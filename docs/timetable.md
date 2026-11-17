@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-16 at 2f88c54
+verified: 2026-11-17 at 43f1811
 ---
 # The timetable and cover
 
@@ -38,7 +38,8 @@ all the recommendations for the eight questions"):
    confirmed.
 4. Rahat learns a teacher is away from her own "I can't come today", or from
    whoever arranges her cover marking her absent, for a whole day or some
-   periods. The leave flow will feed the same absences later.
+   periods. Approved leave feeds the same absences (migration
+   `20261117060000`; `docs/leave.md`).
 5. Rahat suggests in this order: free that period, then already teaches that
    Section or that subject, then fewest covers this month. At most two covers a
    day, and never the principal. The school can change these.
@@ -229,8 +230,14 @@ for some Classes or the whole school, with dates, like any other.
 `staff_absences`: a member of staff away from one day to the day it ends (at
 most 31 days), the whole day, or chosen periods of a single day; an optional
 reason from a short list (unwell, personal, training, school duty, other);
-whether she said so herself (`self`) or an in-charge did (`in_charge`); and,
-when she is back, `withdrawn_at` and `withdrawn_by`. Nothing is deleted.
+whether she said so herself (`self`), an in-charge did (`in_charge`) or her
+approved leave made it (`leave`, which may run up to a year; `docs/leave.md`);
+and, when she is back, `withdrawn_at` and `withdrawn_by`. Nothing is deleted.
+
+Since `20261117060000` an absence she or an in-charge reports, unless it is
+for training or school duty, becomes leave by itself (Casual, then Medical,
+then without pay), and withdrawing an absence gives back the leave's days
+from that day; `docs/leave.md`, "Leave and absences".
 
 Read by the person herself, the admin, and whoever arranges cover anywhere in
 the school (they must know who is away to know who is free); the principal
@@ -238,7 +245,8 @@ always arranges for somewhere, so reads them too. Never by a substitute or a
 colleague as such, and never by a parent.
 
 Written only through these functions, each granted to signed-in people and
-checking inside:
+checking inside, and by the leave functions for an approved leave
+(`docs/leave.md`):
 
 - `report_absence(school, staff, starts, ends, periods, reason, key)`: she
   herself, or whoever arranges cover for her lessons on those days. Today up to
@@ -415,5 +423,5 @@ In the order agreed for this flow:
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;
-separate bell times for a wing or shift. Leave, a later flow, will write
-absences through `report_absence()`.
+separate bell times for a wing or shift. Leave writes its own absences
+(`docs/leave.md`).

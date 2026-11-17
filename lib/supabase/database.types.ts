@@ -3818,6 +3818,127 @@ export type Database = {
           },
         ]
       }
+      leave_staff_days: {
+        Row: {
+          days: number | null
+          id: string
+          leave_type_id: string
+          school_id: string
+          staff_id: string
+          taken_before: number
+          updated_at: string
+          updated_by: string
+          year_starts_on: string
+        }
+        Insert: {
+          days?: number | null
+          id?: string
+          leave_type_id: string
+          school_id: string
+          staff_id: string
+          taken_before?: number
+          updated_at?: string
+          updated_by: string
+          year_starts_on: string
+        }
+        Update: {
+          days?: number | null
+          id?: string
+          leave_type_id?: string
+          school_id?: string
+          staff_id?: string
+          taken_before?: number
+          updated_at?: string
+          updated_by?: string
+          year_starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_staff_days_leave_type_id_school_id_fkey"
+            columns: ["leave_type_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "leave_types"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_staff_days_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_staff_days_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_staff_days_updated_by_school_id_fkey"
+            columns: ["updated_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      leave_types: {
+        Row: {
+          allowance: string
+          built_in_key: string | null
+          counts: string
+          created_at: string
+          days: number | null
+          emergency_order: number | null
+          id: string
+          name: string
+          paid: boolean
+          retired_at: string | null
+          school_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          allowance: string
+          built_in_key?: string | null
+          counts?: string
+          created_at?: string
+          days?: number | null
+          emergency_order?: number | null
+          id?: string
+          name: string
+          paid: boolean
+          retired_at?: string | null
+          school_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          allowance?: string
+          built_in_key?: string | null
+          counts?: string
+          created_at?: string
+          days?: number | null
+          emergency_order?: number | null
+          id?: string
+          name?: string
+          paid?: boolean
+          retired_at?: string | null
+          school_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_types_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lessons: {
         Row: {
           created_at: string
@@ -7527,6 +7648,125 @@ export type Database = {
           },
         ]
       }
+      staff_leaves: {
+        Row: {
+          absence_id: string | null
+          applied_at: string
+          applied_by: string
+          back_on: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decline_reason: string | null
+          ended_at: string | null
+          ended_by: string | null
+          ends_on: string
+          half: string | null
+          id: string
+          leave_type_id: string
+          note: string | null
+          request_key: string
+          school_id: string
+          source: string
+          staff_id: string
+          starts_on: string
+          state: string
+        }
+        Insert: {
+          absence_id?: string | null
+          applied_at?: string
+          applied_by: string
+          back_on?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decline_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          ends_on: string
+          half?: string | null
+          id?: string
+          leave_type_id: string
+          note?: string | null
+          request_key: string
+          school_id: string
+          source: string
+          staff_id: string
+          starts_on: string
+          state: string
+        }
+        Update: {
+          absence_id?: string | null
+          applied_at?: string
+          applied_by?: string
+          back_on?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decline_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          ends_on?: string
+          half?: string | null
+          id?: string
+          leave_type_id?: string
+          note?: string | null
+          request_key?: string
+          school_id?: string
+          source?: string
+          staff_id?: string
+          starts_on?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_leaves_absence_id_school_id_fkey"
+            columns: ["absence_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_absences"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_applied_by_school_id_fkey"
+            columns: ["applied_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_decided_by_school_id_fkey"
+            columns: ["decided_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_ended_by_school_id_fkey"
+            columns: ["ended_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_leave_type_id_school_id_fkey"
+            columns: ["leave_type_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "leave_types"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_leaves_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_admissions: {
         Row: {
           admitted_on: string
@@ -8778,6 +9018,19 @@ export type Database = {
         }[]
       }
       // Called only inside the absence and cover functions (no grant to anyone).
+      apply_leave: {
+        Args: {
+          p_ends: string
+          p_half: string | null
+          p_key: string
+          p_note: string | null
+          p_school: string
+          p_staff: string
+          p_starts: string
+          p_type: string
+        }
+        Returns: string
+      }
       arranges_for_lesson: { Args: { p_lesson: string }; Returns: boolean }
       // Called only inside the absence and cover functions (no grant to anyone).
       arranges_for_staff: {
@@ -8810,6 +9063,7 @@ export type Database = {
       // Called only inside the calendar's functions (no grant to anyone).
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
+      cancel_leave: { Args: { p_leave: string }; Returns: undefined }
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
       change_layout_draft: {
@@ -9015,6 +9269,7 @@ export type Database = {
         }
         Returns: string
       }
+      decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null }; Returns: undefined }
       decline_request: {
         Args: { p_reason: string; p_request_id: string; p_words?: string }
         Returns: undefined
@@ -9292,6 +9547,41 @@ export type Database = {
         }[]
       }
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
+      leave_approvers: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
+      leave_back_today: { Args: { p_leave: string }; Returns: undefined }
+      leave_balances: {
+        Args: { p_day: string; p_school: string; p_staff: string }
+        Returns: {
+          allowance: string
+          days_allowed: number | null
+          days_left: number | null
+          days_taken: number
+          days_waiting: number
+          leave_type_id: string
+          name: string
+          paid: boolean
+          retired: boolean
+          year_ends_on: string
+          year_starts_on: string
+        }[]
+      }
+      leave_counted_days: {
+        Args: { p_from: string; p_school: string; p_staff: string | null; p_to: string }
+        Returns: { amount: number; day: string; leave_id: string; leave_type_id: string; staff_id: string }[]
+      }
+      leave_days: {
+        Args: { p_counts: string; p_from: string; p_half: string | null; p_school: string; p_to: string }
+        Returns: number
+      }
+      leave_end_absence: { Args: { p_absence: string; p_by: string }; Returns: undefined }
+      leave_make_absence: { Args: { p_by: string; p_leave: string }; Returns: string }
+      leave_staff_classes: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
+      leave_without_pay_days: {
+        Args: { p_month: string; p_school: string }
+        Returns: { days: number; staff_id: string }[]
+      }
+      leave_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
+      leave_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_pay: {
@@ -10371,6 +10661,7 @@ export type Database = {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }
         Returns: string
       }
+      school_open_on: { Args: { p_day: string; p_school: string }; Returns: boolean }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
@@ -10388,6 +10679,7 @@ export type Database = {
       }
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
+      seed_default_leave_types: { Args: { s: string }; Returns: undefined }
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
       seed_default_staff_kinds: { Args: { s: string }; Returns: undefined }
@@ -10516,6 +10808,17 @@ export type Database = {
       set_group_children: { Args: { p_children: string[]; p_group_id: string }; Returns: Json }
       // Reachable only through the service-role client (Rahat's server records
       // JEV's level); a typed entry here is not a grant.
+      set_leave_staff_days: {
+        Args: {
+          p_days: number | null
+          p_school: string
+          p_staff: string
+          p_taken_before: number
+          p_type: string
+          p_year_starts_on: string
+        }
+        Returns: undefined
+      }
       set_notice_level: {
         Args: {
           p_confidence: number
@@ -10670,6 +10973,7 @@ export type Database = {
       }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
+      staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }
       staff_meetings: {
         Args: { s: string }
         Returns: {
@@ -10715,6 +11019,10 @@ export type Database = {
           title: string
           withdrawn_at: string | null
         }[]
+      }
+      staff_on_leave: {
+        Args: { p_from: string; p_school: string; p_to: string }
+        Returns: { ends_on: string; full_name: string; half: boolean; staff_id: string; starts_on: string }[]
       }
       start_arranging_again: { Args: { p_school_id: string }; Returns: undefined }
       start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
@@ -10806,6 +11114,7 @@ export type Database = {
         }[]
       }
       withdraw_absence: { Args: { p_absence: string }; Returns: undefined }
+      withdraw_leave: { Args: { p_leave: string }; Returns: undefined }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_request: { Args: { p_request_id: string }; Returns: undefined }
       withdraw_signing: {
