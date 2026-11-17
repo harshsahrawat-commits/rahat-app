@@ -469,7 +469,9 @@ stands on it), still tells why.
   was confirmed, "You cover Period 2, English, 3-A on Thursday 19 November";
   once called off, "Your cover of … is called off" with why ("Mrs Sharma is
   back.", "Someone else covers it now.", "You're marked away then.", "The
-  lesson's group has closed.").
+  lesson's group has closed."). A cover called off and given to them again,
+  as when its kind changes, says nothing: the newer cover speaks for it,
+  standing or called off in its turn (#871).
 - **The teacher who is away**: "Ms Rao covers your Period 2, English, 3-A
   tomorrow", and "Ms Rao no longer covers…" when the one covering is away too
   or whoever arranges cover called it off. A cover changed to someone else is

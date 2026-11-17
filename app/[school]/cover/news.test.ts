@@ -106,6 +106,13 @@ describe("whoever covers", () => {
     expect(news([off, again]).information.map((i) => i.key)).toEqual(["cover-yours:c2"]);
     expect(news([off, again], { me: "sharma" }).information.map((i) => i.key)).toEqual(["cover-for-you:c2"]);
   });
+
+  it("is told only of the latest when a cover changed for them is then called off (#871)", () => {
+    const changed = row({ id: "c1", onDate: "2026-11-18", cancelledAt: "2026-11-17T03:00:00Z", cancelledBy: "mehta", cancelledWhy: "changed" });
+    const then = row({ id: "c2", onDate: "2026-11-18", kind: "supervision", confirmedAt: "2026-11-17T03:00:00Z", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });
+    expect(news([changed, then]).information.map((i) => [i.key, i.detail])).toEqual([["cover-off:c2", "Whoever arranges cover called it off."]]);
+    expect(news([changed, then], { me: "sharma" }).information.map((i) => i.key)).toEqual(["cover-for-you-off:c2"]);
+  });
 });
 
 describe("the teacher who is away", () => {
