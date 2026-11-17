@@ -107,6 +107,23 @@ describe("teachingSlots", () => {
     expect(teachingSlots(input({ sessions: [{ id: "s26", startsOn: "2026-04-01", endsOn: "2026-11-16", periods: P }] })).map((s) => s.day)).toEqual(["2026-11-16"]);
   });
 
+  it("leaves out a cover on a day the calendar closed after it was confirmed", () => {
+    const cover = { id: "c4", lessonId: "maths-wed", onDate: "2026-11-18", kind: "substitute" as const, staffId: "sharma" };
+    const holiday = (wholeSchool: boolean, classLevelIds: string[]): DatedCalendar => ({
+      startsOn: "2026-04-01",
+      endsOn: "2027-03-31",
+      calendar: {
+        saturdays: "all",
+        classSaturdays: new Map(),
+        days: [{ id: "h", kind: "closed", name: "Rain day", startsOn: "2026-11-18", endsOn: "2026-11-18", wholeSchool, classLevelIds, marksDueOn: null, createdAt: "2026-04-01T00:00:00Z" }],
+      },
+    });
+    expect(teachingSlots(input({ covers: [cover], calendars: [holiday(true, [])] })).filter((s) => s.role === "cover")).toEqual([]);
+    // Closed for Class 4 only: the cover of 4-A's lesson goes; closed for Class 3 only, it stays.
+    expect(teachingSlots(input({ covers: [cover], calendars: [holiday(false, ["c4"])] })).filter((s) => s.role === "cover")).toEqual([]);
+    expect(teachingSlots(input({ covers: [cover], calendars: [holiday(false, ["c3"])] })).filter((s) => s.role === "cover")).toHaveLength(1);
+  });
+
   it("never lists one of her own lessons as a cover, nor another's lesson she does not cover", () => {
     const odd = teachingSlots(input({ covers: [{ id: "c3", lessonId: "eng-mon", onDate: "2026-11-16", kind: "substitute", staffId: "sharma" }] }));
     expect(odd.filter((s) => s.role === "cover")).toEqual([]);

@@ -414,7 +414,9 @@ she covers and her own absences; `teachingSlots()` in
   began before she said she was back stays away, as `confirm_cover()` reads it.
 - **A lesson she covers**, with a coloured edge: "10:20 am, Period 4, cover",
   "Maths, 4-A", "For Mr Mehta"; its card says whether she teaches the lesson
-  or sits with the class. A cover called off is gone.
+  or sits with the class. A cover called off is gone, and so is one on a day
+  the calendar closed after it was confirmed: a holiday added later calls off
+  nothing, but a lesson the school does not teach that day is no duty.
 
 The month keeps the covers and the lessons she is away for, and leaves out the
 lessons she simply teaches, which would fill every day alike; the week shows

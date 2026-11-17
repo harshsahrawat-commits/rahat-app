@@ -91,7 +91,8 @@ export function teachingSlots(input: TeachingInput): TeachingSlot[] {
     const periods = new Map(session.periods.map((p) => [p.id, p] as const));
     const covers = input.covers.filter((c) => c.onDate === day);
     const own = input.lessons.filter((l) => l.sessionId === session.id && l.staffId === input.staffId);
-    for (const l of lessonsOn(day, own, input.groups, closedSectionsOn(input.calendars, day, input.classOf))) {
+    const closed = closedSectionsOn(input.calendars, day, input.classOf);
+    for (const l of lessonsOn(day, own, input.groups, closed)) {
       const period = periods.get(l.periodId);
       if (!period) continue;
       const cover = covers.find((c) => c.lessonId === l.id && c.staffId !== input.staffId);
@@ -117,6 +118,9 @@ export function teachingSlots(input: TeachingInput): TeachingSlot[] {
       // The lesson is the session's own, read with it; one of the person's own is never theirs to cover.
       const period = l && l.sessionId === session.id && l.staffId !== input.staffId ? periods.get(l.periodId) : undefined;
       if (!l || !period) continue;
+      // A cover stands until someone calls it off, but a holiday added after it was confirmed calls off nothing:
+      // a lesson the school does not teach that day is no duty, as for the person's own lessons above.
+      if (lessonsOn(day, [l], input.groups, closed).length === 0) continue;
       out.push({
         key: `cover:${c.id}`,
         day,

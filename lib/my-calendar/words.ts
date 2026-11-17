@@ -103,7 +103,7 @@ export const MY_CALENDAR_WORDS = {
       away: "You're away this period.",
       coveredBy: (name: string, kind: "substitute" | "supervision") =>
         kind === "substitute" ? `${name} teaches it for you.` : `${name} sits with the class for you.`,
-      notCovered: "Nobody covers it yet. Whoever arranges cover for this Class sees it on their Cover page.",
+      notCovered: "Nobody covers it. Whoever arranges cover for this Class can arrange it on their Cover page, for today and the next 14 days.",
     },
     /** A meeting or class's card. */
     meeting: {
