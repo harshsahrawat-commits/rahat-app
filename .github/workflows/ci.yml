@@ -140,9 +140,20 @@ jobs:
         # now needs about 2 GB: on 5 November 2026 it ran out of Node 22's
         # default heap on #611 twice, and a 2 GB heap fails on main too (#613).
         # 4 GB leaves room on the runner.
+        #
+        # --no-lint: next build would also run ESLint over app/, components/
+        # and lib/, in a second worker beside that type check, each worker
+        # allowed the 4 GB heap. The Lint step above has already linted every
+        # file with the same config, so this only repeated work, and it made
+        # the type check the heaviest moment of the job: in three cloud builds
+        # on 17 November 2026 the two workers together took 3.6, 3.6 and
+        # 5 GB, against about 3.5 GB for the type check alone. The Mac's
+        # runner may use 5 GB, and on 16 November 2026 the kernel stopped its
+        # build there twice (SIGKILL) after every test had passed (#862).
+        # Vercel's own build still lints.
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-        run: npm run build
+        run: npm run build -- --no-lint
 
   rls-integration:
     name: RLS integration
