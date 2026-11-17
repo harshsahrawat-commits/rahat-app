@@ -21,8 +21,8 @@ import type { Terms } from "@/lib/terms";
 import { clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../admin/ui/fields";
-import { useSetupAction } from "../admin/ui/useSetupAction";
 import { ABSENCE_REASONS, coverCopy } from "./copy";
+import { useCoverAction } from "./voice";
 
 export type FormPeriod = { id: string; name: string; startsAt: string; endsAt: string };
 
@@ -67,7 +67,7 @@ export default function AbsenceForm(props: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const key = useRef<string | null>(null);
-  const action = useSetupAction();
+  const action = useCoverAction();
 
   const oneDay = from === to;
   const some = oneDay && length === "some";
@@ -150,7 +150,7 @@ export default function AbsenceForm(props: Props) {
           id={`${id}-to`}
           type="date"
           label={f.to}
-          hint={f.toHint}
+          after={f.toHint}
           value={to}
           min={from || today}
           max={addDays(from || today, LONGEST)}

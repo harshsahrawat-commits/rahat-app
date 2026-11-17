@@ -91,6 +91,7 @@ import { coverCopy } from "./cover/copy";
 import { readMyAbsences, sectionsIArrange } from "./cover/read";
 import AbsenceForm from "./cover/AbsenceForm";
 import MyAbsences from "./cover/MyAbsences";
+import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
 
 type ClassNames = { name: string; short_name: string } | null;
@@ -326,37 +327,41 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             ) : null}
 
             {/* "I can't come today": a small action under the list too, so a
-                teacher tells whoever arranges her cover in a few presses. */}
-            {myAbsences && myAbsences.teaches ? (
-              <details className="mt-2">
-                <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
-                  {cover.cantCome.heading}
-                </summary>
-                <div className="mt-1 max-w-[48rem]">
-                  <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{cover.cantCome.hint}</p>
-                  <AbsenceForm
-                    id="cant-come"
-                    mode="self"
-                    staffId={actor.staffId}
-                    slug={school}
-                    terms={termsFor(settings)}
-                    today={today}
-                    firstDay={today}
-                    periods={myAbsences.periods}
-                    lessonsByDay={myAbsences.lessonsByDay}
-                  />
-                </div>
-              </details>
-            ) : null}
-            {myAbsences && myAbsences.absences.length > 0 ? (
-              <MyAbsences
-                slug={school}
-                terms={termsFor(settings)}
-                today={today}
-                absences={myAbsences.absences}
-                periodNames={Object.fromEntries(myAbsences.periods.map((p) => [p.id, p.name]))}
-              />
-            ) : null}
+                teacher tells whoever arranges her cover in a few presses. It
+                and her absences speak with one voice (#856). */}
+            <CoverVoice>
+              {myAbsences && myAbsences.teaches ? (
+                <details className="mt-2">
+                  <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                    {cover.cantCome.heading}
+                  </summary>
+                  <div className="mt-1 max-w-[48rem]">
+                    <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{cover.cantCome.hint}</p>
+                    <AbsenceForm
+                      id="cant-come"
+                      mode="self"
+                      staffId={actor.staffId}
+                      slug={school}
+                      terms={termsFor(settings)}
+                      today={today}
+                      firstDay={today}
+                      periods={myAbsences.periods}
+                      lessonsByDay={myAbsences.lessonsByDay}
+                    />
+                  </div>
+                </details>
+              ) : null}
+              {myAbsences && myAbsences.absences.length > 0 ? (
+                <MyAbsences
+                  slug={school}
+                  terms={termsFor(settings)}
+                  today={today}
+                  absences={myAbsences.absences}
+                  periodNames={Object.fromEntries(myAbsences.periods.map((p) => [p.id, p.name]))}
+                />
+              ) : null}
+              {myAbsences ? <VoiceLine className="mt-3" /> : null}
+            </CoverVoice>
           </section>
 
           <section aria-labelledby="for-your-information">

@@ -12,8 +12,8 @@ import { withdrawAbsence } from "@/app/actions/cover";
 import type { Terms } from "@/lib/terms";
 import { SecondaryButton } from "../admin/ui/buttons";
 import { FormMessage } from "../admin/ui/fields";
-import { useSetupAction } from "../admin/ui/useSetupAction";
 import { absenceSaid, coverCopy } from "./copy";
+import { useCoverAction } from "./voice";
 
 export type MyAbsence = { id: string; startsOn: string; endsOn: string; periodIds: readonly string[] | null };
 
@@ -45,7 +45,7 @@ export default function MyAbsences({
 }
 
 function Away({ slug, words, when, absenceId }: { slug: string; words: ReturnType<typeof coverCopy>; when: string; absenceId: string }) {
-  const action = useSetupAction();
+  const action = useCoverAction();
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
       <p className="text-[16px] leading-[1.45] text-text">{when}</p>
@@ -55,7 +55,7 @@ function Away({ slug, words, when, absenceId }: { slug: string; words: ReturnTyp
           type="button"
           busy={action.pending}
           aria-label={words.cantCome.takeBackAria(when)}
-          onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: words.cantCome.takenBack })}
+          onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: words.cantCome.takenBack, aloud: true })}
         >
           {words.cantCome.takeBack}
         </SecondaryButton>
