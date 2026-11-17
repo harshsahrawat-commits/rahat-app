@@ -396,16 +396,39 @@ Elsewhere:
   approves leave, a sick day of someone whose leave they approve, a leave
   cancelled, or a return before its end. Each opens the Leave page.
 
+## Who is on leave, elsewhere
+
+What leave changes on the screens that were there before it, part one:
+
+- **What's happening in school,** on every member of staff's home: a line
+  for each colleague on approved leave today or in the next seven days,
+  names and dates only ("Ritu Sharma is on leave today", "Amit Verma is on
+  leave until 19 November 2026", "Neha Gupta will be on leave, 20 November
+  to 21 November 2026"), never the person's own leave or its kind
+  (`app/[school]/leave-news.ts`). Each line arrives a week before its first
+  day, so a leave running for days is not "New" again each morning.
+- **On leave today,** the principal's tile under "Your school at a glance":
+  how many are away today, how many of them for half a day, and how many
+  more in the next seven days. Numbers only, like the tiles beside it.
+- **Leave without pay,** under each month on Salaries for whoever looks
+  after salaries: one line a person with any ("Ritu Sharma: 2 days"), from
+  `leave_without_pay_days()`, with "Rahat only counts the days: any change
+  to pay is made outside Rahat."
+  (`app/[school]/salaries/[month]/unpaid-leave.ts`).
+
+The news and the tile share one read of `staff_on_leave()`. A failed read
+leaves the news lines out, since nothing there says nobody is away, and
+says so on the tile and on Salaries, never "nobody".
+
 ## Still to build
 
 In order, each its own pull request:
 
-1. What leave changes (no database change): "What's happening in school", the
-   principal's tile, My calendar, "on leave" on the Cover page and its words
-   for `leave_not_yours` and `leave_has_cover` when a leave's absence is taken
-   back there (`app/[school]/cover/refusals.ts` knows only the absence and
-   cover hints today), "I can't come today" for a later day sent as an
-   application, and Accounts' count on Salaries.
+1. What leave changes, part two (no database change): My calendar, "on
+   leave" on the Cover page and its words for `leave_not_yours` and
+   `leave_has_cover` when a leave's absence is taken back there
+   (`app/[school]/cover/refusals.ts` knows only the absence and cover hints
+   today), and "I can't come today" for a later day sent as an application.
 2. The plan for a long leave by rules, for her Leave approver and the
    Arrangement in-charge, and the Rahat bar's tools. A model joins only after
    it is named, discussed with the owner and tested (decision B).

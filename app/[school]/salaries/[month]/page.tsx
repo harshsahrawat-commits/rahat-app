@@ -7,6 +7,7 @@ import { monthCounts, monthOf, payDays, salaryRows } from "@/lib/pay/salaries";
 import { readSalaryMonth, salariesForPage } from "@/lib/pay/salaries-reads";
 import { SALARIES_WORDS as words } from "@/lib/pay/salaries-words";
 import TickPaid, { type TickRow } from "./TickPaid";
+import { readUnpaidLeave, UNPAID_LEAVE_WORDS, unpaidLeaveLines } from "./unpaid-leave";
 import UploadSheet from "./UploadSheet";
 
 // One month on Salaries, for whoever looks after salaries (docs/pay.md;
@@ -15,7 +16,8 @@ import UploadSheet from "./UploadSheet";
 // staff that month (Rahat's own rule, lib/pay/salaries.ts, as the counts and
 // the ticks ask it) with their status, net pay and payslip, Tick paid for
 // several at once (./TickPaid.tsx), and the month's sheet to upload
-// (./UploadSheet.tsx, pull request 4).
+// (./UploadSheet.tsx, pull request 4), and under them each person's days
+// of leave without pay that month (./unpaid-leave.ts; docs/leave.md).
 //
 // The address names the month (/salaries/2026-10), up to this month: a
 // month is recorded once it has come (mark_pay()). Only for whoever looks
@@ -37,7 +39,11 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
   const actor = await salariesForPage(school);
   if (!actor) notFound();
 
+  // Leave without pay is read beside the month, not after it.
+  const unpaidRead = readUnpaidLeave(actor, first);
   const { staff, slips } = await readSalaryMonth(actor, first);
+  const unpaid = await unpaidRead;
+  const unpaidLines = unpaidLeaveLines(unpaid, new Map(staff.map((p) => [p.id, p.full_name?.trim() || words.noName] as const)), words.noName);
   const list = salaryRows(staff, slips, first);
   const counts = monthCounts(list);
   const label = monthWords(first);
@@ -70,6 +76,25 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
           <TickPaid slug={school} month={monthSlug(first)} rows={rows} days={days} />
         </>
       )}
+      <section aria-labelledby="unpaid-leave" className={`mt-12 ${PROSE}`}>
+        <h2 id="unpaid-leave" className="font-heading font-semibold text-text text-[22px] leading-[1.25]">
+          {UNPAID_LEAVE_WORDS.heading(label)}
+        </h2>
+        <p className="mt-2 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.about}</p>
+        {unpaidLines === null ? (
+          <p className="mt-3 text-[18px] leading-[1.5] text-error">{UNPAID_LEAVE_WORDS.failed}</p>
+        ) : unpaidLines.length === 0 ? (
+          <p className="mt-3 text-[18px] leading-[1.5] text-text">{UNPAID_LEAVE_WORDS.nobody(label)}</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border rounded-md border border-border bg-surface">
+            {unpaidLines.map((line, i) => (
+              <li key={`${i}:${line}`} className="px-5 py-3 text-[18px] leading-[1.4] text-text tabular-nums">
+                {line}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

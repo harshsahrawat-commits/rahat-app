@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-16 at 191bd3a
+verified: 2026-11-17 at 626f043
 ---
 # Salaries
 
@@ -205,6 +205,12 @@ The principal's view is one count with no amounts, on the home page (below).
   sending the same month, people and day again after "Couldn't save just
   now" keeps the key, so a save that did reach the database is recorded
   once, and anything else is a new save with a new key.
+- **Leave without pay** (`app/[school]/salaries/[month]/unpaid-leave.ts`):
+  under a month's list, each person's days of unpaid leave that month, and
+  of paid leave beyond the days they have, from `leave_without_pay_days()`
+  ("Ritu Sharma: 2 days"), with "Rahat only counts the days: any change to
+  pay is made outside Rahat." A failed read says so, never "nobody"
+  (`docs/leave.md`).
 - **A person's month** (`/salaries/2026-10/<staff id>`): the payslip in
   force, drawn as the person sees it on My pay
   (`app/[school]/pay/PayslipBody.tsx`), with Download as PDF, and under it
