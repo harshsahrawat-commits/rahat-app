@@ -40,8 +40,13 @@ export type DayAbsence = {
   /** Null for the whole day. */
   periodIds: readonly string[] | null;
   reason: string | null;
-  source: "self" | "in_charge";
-  /** Who said so: the teacher herself, or whoever marked her absent. */
+  /**
+   * self: she said so on Rahat; in_charge: whoever arranges her cover marked
+   * her absent; leave: an approved leave made it (docs/leave.md, "Leave and
+   * absences"), which only she or whoever approves her leave ends.
+   */
+  source: "self" | "in_charge" | "leave";
+  /** Who said so: the teacher herself, whoever marked her absent, or whoever approved or recorded her leave. */
   reportedBy: string;
   createdAt: string;
   /**

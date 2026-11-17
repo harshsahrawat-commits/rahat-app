@@ -15,6 +15,11 @@
  * or called off; a teacher can be marked back, which calls off the covers of
  * periods still to come. A period already over today shows what happened and
  * offers nothing.
+ *
+ * A teacher away on approved leave shows "On leave", never its kind
+ * (docs/leave.md). Marking her back ends her leave, so only she or whoever
+ * approves her leave is offered it (withdraw_absence() refuses anyone else,
+ * leave_not_yours); anyone else reads who ends it.
  */
 
 import { useState } from "react";
@@ -40,6 +45,8 @@ type Props = {
   teachers: readonly AbsentTeacher[];
   names: Record<string, string>;
   labels: CoverLabels;
+  /** Of those away on leave, whose leave the person may end: their own, or one they approve today. */
+  mayEndLeaveOf: readonly string[];
 };
 
 const SELECT =
@@ -53,7 +60,7 @@ function opening(teachers: readonly AbsentTeacher[]): Record<string, Choice | nu
   return out;
 }
 
-export default function CoverDay({ slug, terms, day, today, periods, teachers, names, labels }: Props) {
+export default function CoverDay({ slug, terms, day, today, periods, teachers, names, labels, mayEndLeaveOf }: Props) {
   const copy = coverCopy(terms);
   const period = new Map(periods.map((p) => [p.id, p] as const));
   const [chosen, setChosen] = useState(() => opening(teachers));
@@ -135,12 +142,20 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
                 <p className="text-[16px] leading-[1.45] text-text">
                   {absenceSaid(a, (id) => period.get(id)?.name, today)}
                   {a.reason ? <span className="text-muted">{` · ${copy.reasons[a.reason as keyof typeof copy.reasons] ?? ""}`}</span> : null}
-                  <span className="text-muted">{` · ${a.source === "self" ? copy.saidSelf : copy.markedBy(names[a.reportedBy] ?? "")}`}</span>
+                  <span className="text-muted">{` · ${a.source === "leave" ? copy.onLeave : a.source === "self" ? copy.saidSelf : copy.markedBy(names[a.reportedBy] ?? "")}`}</span>
                 </p>
                 {a.withdrawnAt ? (
                   <p className="text-[16px] text-muted">{copy.back.since(clockInWords(a.withdrawnAt.slice(11, 16)))}</p>
+                ) : a.source === "leave" && !mayEndLeaveOf.includes(t.staffId) ? (
+                  <p className="text-[16px] text-muted">{copy.back.leaveEnds}</p>
                 ) : (
-                  <BackAfterAll slug={slug} absenceId={a.id} name={names[t.staffId] ?? ""} words={copy} />
+                  <BackAfterAll
+                    slug={slug}
+                    absenceId={a.id}
+                    name={names[t.staffId] ?? ""}
+                    words={copy}
+                    leave={a.source === "leave" ? (a.startsOn > today ? "ahead" : "running") : null}
+                  />
                 )}
               </li>
             ))}
@@ -358,7 +373,20 @@ function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: str
   );
 }
 
-function BackAfterAll({ slug, absenceId, name, words }: { slug: string; absenceId: string; name: string; words: CoverCopy }) {
+function BackAfterAll({
+  slug,
+  absenceId,
+  name,
+  words,
+  leave,
+}: {
+  slug: string;
+  absenceId: string;
+  name: string;
+  words: CoverCopy;
+  /** Whether the absence is a leave's, and whether that leave has begun: one not begun is cancelled whole. */
+  leave: "ahead" | "running" | null;
+}) {
   const [asking, setAsking] = useState(false);
   const action = useCoverAction();
   const w = words.back;
@@ -373,7 +401,9 @@ function BackAfterAll({ slug, absenceId, name, words }: { slug: string; absenceI
     );
   return (
     <span role="group" aria-label={w.aria(name)} className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="text-[15px] text-text">{w.question(name)}</span>
+      <span className="text-[15px] text-text">
+        {leave === "ahead" ? w.questionLeaveAhead(name) : leave === "running" ? w.questionLeave(name) : w.question(name)}
+      </span>
       <SecondaryButton
         type="button"
         busy={action.pending}

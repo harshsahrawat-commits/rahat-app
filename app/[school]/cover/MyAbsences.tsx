@@ -6,6 +6,10 @@
  * of a period still to come is arranged; once one is, whoever arranged it
  * undoes it (withdraw_absence(), migration 20261115060000), and the page
  * says so.
+ *
+ * An absence her approved leave made says "On leave" and opens the Leave
+ * page instead, where she cancels it or says she is back (docs/leave.md):
+ * ending one there gives the right days back, and says why when it can't.
  */
 
 import { withdrawAbsence } from "@/app/actions/cover";
@@ -15,7 +19,7 @@ import { FormMessage } from "../admin/ui/fields";
 import { absenceSaid, coverCopy } from "./copy";
 import { useCoverAction } from "./voice";
 
-export type MyAbsence = { id: string; startsOn: string; endsOn: string; periodIds: readonly string[] | null };
+export type MyAbsence = { id: string; startsOn: string; endsOn: string; periodIds: readonly string[] | null; source: "self" | "in_charge" | "leave" };
 
 export default function MyAbsences({
   slug,
@@ -34,13 +38,35 @@ export default function MyAbsences({
   const copy = coverCopy(terms);
   return (
     <div className="mt-4">
-      <h3 className="text-[16px] font-semibold text-text">{copy.cantCome.yours}</h3>
+      <h3 className="text-[16px] font-semibold text-text">{absences.some((a) => a.source === "leave") ? copy.cantCome.yoursAway : copy.cantCome.yours}</h3>
       <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-surface">
-        {absences.map((a) => (
-          <Away key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today)} absenceId={a.id} />
-        ))}
+        {absences.map((a) =>
+          a.source === "leave" ? (
+            <OnLeave key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today)} />
+          ) : (
+            <Away key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today)} absenceId={a.id} />
+          ),
+        )}
       </ul>
     </div>
+  );
+}
+
+function OnLeave({ slug, words, when }: { slug: string; words: ReturnType<typeof coverCopy>; when: string }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+      <p className="text-[16px] leading-[1.45] text-text">
+        {when}
+        <span className="text-muted">{` · ${words.cantCome.onLeave}`}</span>
+      </p>
+      <a
+        href={`/${slug}/leave`}
+        aria-label={words.cantCome.openLeaveAria(when)}
+        className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+      >
+        {words.cantCome.openLeave}
+      </a>
+    </li>
   );
 }
 

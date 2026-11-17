@@ -65,7 +65,7 @@ function reads(over: Partial<CoverToolReads> = {}, mine: Partial<MyAbsences> = {
     now: () => NOW,
     me: vi.fn(async () => ME),
     calendars: vi.fn(async () => []),
-    absences: vi.fn(async () => ({ today: "2026-11-17", periods: PERIODS, sessionEndsOn: "2027-03-31", lessonsByDay: {}, absences: [], teaches: true, ...mine })),
+    absences: vi.fn(async () => ({ today: "2026-11-17", periods: PERIODS, sessionEndsOn: "2027-03-31", lessonsByDay: {}, absences: [], teaches: true, leaveTypes: [], ...mine })),
     lessons: vi.fn(async () => slots),
     sectionDay: vi.fn(async () => ({ session: true, otherSession: false, closed: false, periods: PERIODS, lessons: [] })),
     coverPage: vi.fn(async (): Promise<CoverPage> => ({ kind: "not_yours" })),

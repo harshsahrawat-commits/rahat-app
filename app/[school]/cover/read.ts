@@ -39,6 +39,7 @@ import { coversByStaff, coversTaught } from "@/lib/timetable/cover-count";
 import { sectionDay, type SectionLesson } from "@/lib/timetable/section-day";
 import { readLessons, readPeriods } from "../admin/timetable/read";
 import type { CalledOffWhy, CoverNewsRow } from "./news";
+import { readLeaveTypeChoices, type LeaveTypeChoice } from "../leave/read";
 
 type Supabase = StaffActor["supabase"];
 
@@ -143,7 +144,8 @@ async function readAbsences(
     endsOn: r.ends_on,
     periodIds: r.period_ids,
     reason: r.reason,
-    source: r.source === "in_charge" ? "in_charge" : "self",
+    // An approved leave's absence has words of its own ("On leave"); any other source reads as her own.
+    source: r.source === "in_charge" || r.source === "leave" ? r.source : "self",
     reportedBy: r.reported_by,
     createdAt: r.created_at,
     // A moment the database gave always reads; were it not to, the absence counts as taken back before the day began.
@@ -407,6 +409,12 @@ export type CoverPage =
       labels: CoverLabels;
       /** The teachers the person may mark absent: those who teach in their Sections. */
       markable: { id: string; name: string }[];
+      /**
+       * Of those away on leave, whose leave the person may end: their own, or
+       * one they approve today. Only they may mark one back, which ends the
+       * leave (withdraw_absence(), leave_end_check()).
+       */
+      mayEndLeaveOf: string[];
     };
 
 /** A day in the strip above the page, with how many teachers in the person's Sections are away then. */
@@ -453,10 +461,13 @@ export async function readCoverPage(actor: Pick<StaffActor, "supabase" | "school
     return { kind: "no_session", today, day, days: strip(now ? teachersHere(now, mine, last) : new Set(), now) };
   }
 
-  const [data, monthCovers] = await Promise.all([
+  const onLeave = new Set(absences.filter((a) => a.source === "leave" && a.startsOn <= day && day <= a.endsOn).map((a) => a.staffId));
+  const [data, monthCovers, approves] = await Promise.all([
     readSession(supabase, schoolId, session, today < day ? today : day, true),
     // "Fewest covers this month" counts only the covers of lessons taught on their days (#868).
     readCountedCovers(supabase, schoolId, month.from, month.to, calendars),
+    // Whose leave the person approves, asked only when someone that day is away on leave.
+    onLeave.size > 0 ? supabase.rpc("staff_i_approve_leave").then((r) => readData(r) ?? []) : Promise.resolve([] as string[]),
   ]);
   const here = teachersHere(data, mine, reach);
   const todays = !current ? null : current.id === session.id ? data : await readSession(supabase, schoolId, current, today, false);
@@ -490,6 +501,7 @@ export async function readCoverPage(actor: Pick<StaffActor, "supabase" | "school
     names: Object.fromEntries(staff.map((s) => [s.id, s.name])),
     labels: data.labels,
     markable,
+    mayEndLeaveOf: [...new Set([...approves, actor.staffId])].filter((id) => onLeave.has(id)),
   };
 }
 
@@ -566,6 +578,8 @@ export type MyAbsences = {
   absences: DayAbsence[];
   /** Whether they teach any lesson in today's session from today on: only then is the form shown. */
   teaches: boolean;
+  /** The kinds of leave the school offers, for the form's day ahead, which is leave (docs/leave.md); none when the form is not shown. */
+  leaveTypes: LeaveTypeChoice[];
 };
 
 /** A few teaching groups with their words ("English, 3-A") and their Sections' Classes, for one teacher's days. */
@@ -607,15 +621,18 @@ export async function readMyAbsences(actor: Pick<StaffActor, "supabase" | "schoo
   const last = addDays(today, COVER_AHEAD);
   const [sessions, found] = await Promise.all([
     sessionsBetween(supabase, schoolId, today, today),
-    // Every absence starts within 14 days of the day it was said, so none touching today on starts later than that.
+    // Every absence she says starts within 14 days of the day she said it. A
+    // leave starting later is on the Leave page and My calendar; one touching
+    // the next 14 days shows here, "On leave".
     readAbsences(supabase, schoolId, today, last, { takenBack: false, staffId }),
   ]);
   const absences = found.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.createdAt.localeCompare(b.createdAt));
   const session = sessionFor(sessions, today);
-  if (!session) return { today, periods: [], sessionEndsOn: null, lessonsByDay: {}, absences, teaches: false };
-  const [periods, lessons] = await Promise.all([
+  if (!session) return { today, periods: [], sessionEndsOn: null, lessonsByDay: {}, absences, teaches: false, leaveTypes: [] };
+  const [periods, lessons, leaveTypes] = await Promise.all([
     readPeriods(supabase, schoolId, session.id),
     readLessons(supabase, schoolId, session.id, today, { staffId }),
+    readLeaveTypeChoices(supabase, schoolId),
   ]);
   const ahead = lessons.filter((l) => l.valid_from <= last).map(dayLesson);
   const lessonsByDay: Record<string, Record<string, string>> = {};
@@ -628,7 +645,7 @@ export async function readMyAbsences(actor: Pick<StaffActor, "supabase" | "schoo
       if (Object.keys(byPeriod).length > 0) lessonsByDay[d] = byPeriod;
     }
   }
-  return { today, periods, sessionEndsOn: session.endsOn, lessonsByDay, absences, teaches: lessons.length > 0 };
+  return { today, periods, sessionEndsOn: session.endsOn, lessonsByDay, absences, teaches: lessons.length > 0, leaveTypes };
 }
 
 /**

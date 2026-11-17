@@ -352,7 +352,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                     {cover.cantCome.heading}
                   </summary>
                   <div className="mt-1 max-w-[48rem]">
-                    <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{cover.cantCome.hint}</p>
+                    <p className={`text-muted text-[15px] leading-[1.55] ${PROSE}`}>{myAbsences.leaveTypes.length > 0 ? cover.cantCome.hint : cover.cantCome.hintNoLeave}</p>
                     <AbsenceForm
                       id="cant-come"
                       mode="self"
@@ -363,6 +363,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       firstDay={today}
                       periods={myAbsences.periods}
                       lessonsByDay={myAbsences.lessonsByDay}
+                      leaveTypes={myAbsences.leaveTypes}
                     />
                   </div>
                 </details>

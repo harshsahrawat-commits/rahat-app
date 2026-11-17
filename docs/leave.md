@@ -55,8 +55,10 @@ Readings taken where the owner did not say (reversible): several Leave
 approvers may hold the same person, and the first to decide settles it; with
 nobody holding it the principal approves; a sick day comes off the paid types
 in the school's order (Casual first); only an absence reported for the same
-day is a sick day (one for a later day is planned, and goes as an application
-once the screens are built); training and school duty are not leave; a sick
+day is a sick day (her own for a later day is planned, and goes as an
+application from "I can't come today"; training and school duty ahead go as
+Duty leave, which counts against nothing); training and school duty on the
+day are not leave; a sick
 day counts what she missed: every period of the day's bell times is a whole
 day and some periods are half a day, however many reports make them up and
 whichever was taken back, a period counting when it began before she came
@@ -236,9 +238,8 @@ Two triggers on `staff_absences` call it:
   Periods 1 to 4 and 5 to 8, the second taken back before its periods leaves
   half a day. A leave its own functions already ended is left as it is.
 
-The Cover page reads an absence's unknown source as "self"
-(`app/[school]/cover/read.ts`), so a leave's absence shows like any other until
-the screens say "on leave".
+The Cover page and the home page say "On leave" for an absence a leave made,
+never its kind ("What leave changes elsewhere").
 
 ## Counting days
 
@@ -401,9 +402,9 @@ Elsewhere:
   approves leave, a sick day of someone whose leave they approve, a leave
   cancelled, or a return before its end. Each opens the Leave page.
 
-## Who is on leave, elsewhere
+## What leave changes elsewhere
 
-What leave changes on the screens that were there before it, part one:
+What leave changes on the screens that were there before it:
 
 - **What's happening in school,** on every member of staff's home: a line
   for each colleague on approved leave today or in the next seven days,
@@ -426,6 +427,41 @@ What leave changes on the screens that were there before it, part one:
   approved days still to come, and says so.
   (`app/[school]/salaries/[month]/unpaid-leave.ts`).
 
+- **The Cover page:** a teacher away on approved leave reads "On leave"
+  where others read "Said so on Rahat" (`DayAbsence.source` `leave`), never
+  the kind, which whoever arranges cover may not see. Marking her back ends
+  her leave, so "Back after all" is offered only to her and whoever approves
+  her leave (`staff_i_approve_leave()`, asked only when someone that day is on
+  leave), with "Their leave ends from now", or on a day of a leave not yet
+  begun "Their leave hasn't started, so all of it is cancelled"
+  (`staff_absences_end_leave` cancels it whole); anyone else reads "Ended by
+  them or whoever approves their leave". `withdraw_absence()`'s leave hints
+  (`leave_not_yours`, `leave_has_cover`, `leave_sick_day`) are worded in the
+  Leave page's own words (`app/[school]/cover/refusals.ts`,
+  `LEAVE_END_HINTS`).
+- **"I can't come today",** on the home page: a day ahead is leave. Once
+  From is a later day, the form asks the kind of leave, the whole day or the
+  first or second half of one day, and a note read only by her approvers,
+  and Apply sends `apply_leave()`, as the Leave page does; it may run up to a
+  year from a day in the next 14. Today stays an absence, which makes a sick
+  day by itself. Training or school duty ahead is Duty leave. With no kind
+  of leave offered, a day ahead stays an absence, and the hint above the
+  form leaves out the words about leave. "Mark a teacher absent" on
+  the Cover page stays an absence on any day, and makes no leave for a later
+  day.
+- **"You said you're away"** under it lists an absence her approved leave
+  made as "On leave" with "Open Leave", in place of "I can come after all",
+  since the Leave page cancels it or ends it with the right days given back;
+  the heading reads "You're away" once one is there.
+- **My calendar:** her own approved leave, a sick day's included, across the
+  top of each day she is away that the school is open, up to the day before
+  she came back if she did early: "On leave" (or "On leave, first half",
+  "On leave, some periods") and its kind, which is hers to see; its card
+  says "You're on leave this day" (true of a sick day nobody approved, and
+  of someone with no lessons) and opens the Leave page (`readMyLeaveSpans()` in `app/[school]/leave/read.ts`,
+  `lib/my-calendar/build.ts`). The Rahat bar's calendar read leaves it out
+  until the bar's leave tools.
+
 The news and the tile share one read of `staff_on_leave()`. A failed read
 leaves the news lines out, since nothing there says nobody is away, and
 says so on the tile and on Salaries, never "nobody".
@@ -434,12 +470,7 @@ says so on the tile and on Salaries, never "nobody".
 
 In order, each its own pull request:
 
-1. What leave changes, part two (no database change): My calendar, "on
-   leave" on the Cover page and its words for `leave_not_yours` and
-   `leave_has_cover` when a leave's absence is taken back there
-   (`app/[school]/cover/refusals.ts` knows only the absence and cover hints
-   today), and "I can't come today" for a later day sent as an application.
-2. The plan for a long leave by rules, for her Leave approver and the
+1. The plan for a long leave by rules, for her Leave approver and the
    Arrangement in-charge, and the Rahat bar's tools. A model joins only after
    it is named, discussed with the owner and tested (decision B).
 
