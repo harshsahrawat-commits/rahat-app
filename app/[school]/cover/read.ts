@@ -551,6 +551,8 @@ export type MyAbsences = {
   today: string;
   /** The bell times of today's session; empty when no session covers today. */
   periods: DayPeriod[];
+  /** Today's session's last day, after which those bell times name nothing; null when no session covers today. */
+  sessionEndsOn: string | null;
   /**
    * For each day from today to 14 days on, the lesson the person teaches in
    * each period ("English, 3-A" by period id), to show beside the period the
@@ -597,7 +599,7 @@ async function readGroupLabels(supabase: Supabase, schoolId: string, groupIds: r
   return { groups, labels, classOf };
 }
 
-export async function readMyAbsences(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<MyAbsences> {
+export async function readMyAbsences(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string, calendars: readonly DatedCalendar[]): Promise<MyAbsences> {
   const { supabase, schoolId, staffId } = actor;
   const last = addDays(today, COVER_AHEAD);
   const [sessions, found] = await Promise.all([
@@ -607,7 +609,7 @@ export async function readMyAbsences(actor: StaffActor, today: string, calendars
   ]);
   const absences = found.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.createdAt.localeCompare(b.createdAt));
   const session = sessionFor(sessions, today);
-  if (!session) return { today, periods: [], lessonsByDay: {}, absences, teaches: false };
+  if (!session) return { today, periods: [], sessionEndsOn: null, lessonsByDay: {}, absences, teaches: false };
   const [periods, lessons] = await Promise.all([
     readPeriods(supabase, schoolId, session.id),
     readLessons(supabase, schoolId, session.id, today, { staffId }),
@@ -623,7 +625,7 @@ export async function readMyAbsences(actor: StaffActor, today: string, calendars
       if (Object.keys(byPeriod).length > 0) lessonsByDay[d] = byPeriod;
     }
   }
-  return { today, periods, lessonsByDay, absences, teaches: lessons.length > 0 };
+  return { today, periods, sessionEndsOn: session.endsOn, lessonsByDay, absences, teaches: lessons.length > 0 };
 }
 
 /**
@@ -634,7 +636,7 @@ export async function readMyAbsences(actor: StaffActor, today: string, calendars
  * covers, bell times and names are read by all staff, absences by the person
  * herself (staff_absences_read).
  */
-export async function readMyLessons(actor: StaffActor, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<TeachingSlot[]> {
+export async function readMyLessons(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<TeachingSlot[]> {
   const { supabase, schoolId, staffId } = actor;
   /** The covers that stand on the days. */
   function coversBetween() {

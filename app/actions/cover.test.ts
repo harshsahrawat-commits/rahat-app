@@ -16,7 +16,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { cancelCover, confirmCovers, reportAbsence, withdrawAbsence } from "./cover";
+import { cancelCover, confirmCovers, reportAbsence, reportMyAbsence, withdrawAbsence } from "./cover";
 
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
 const SHARMA = "22222222-2222-4222-8222-222222222222";
@@ -51,7 +51,7 @@ describe("reportAbsence", () => {
 
   it("sends the absence to report_absence() for the school in the address, then redraws", async () => {
     const supabase = setup({ "rpc.report_absence": { data: "abs-1" } });
-    expect(await reportAbsence("sunrise", { ...DAY, periodIds: [P2], reason: "unwell" })).toEqual({ ok: true });
+    expect(await reportAbsence("sunrise", { ...DAY, periodIds: [P2], reason: "unwell" })).toEqual({ ok: true, absenceId: "abs-1" });
     expect(supabase.callsFor("rpc.report_absence")[0]!.args[0]).toEqual({
       p_school: SCHOOL,
       p_staff: SHARMA,
@@ -73,6 +73,23 @@ describe("reportAbsence", () => {
   it("asks the person to sign in again when the session has gone", async () => {
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
     expect(await reportAbsence("sunrise", DAY)).toEqual({ ok: false, error: "Sign in again to do this." });
+  });
+});
+
+describe("reportMyAbsence", () => {
+  it("is always the signed-in person's own absence, whatever the input holds, and gives its id back", async () => {
+    const supabase = setup({ "rpc.report_absence": { data: "abs-2" } });
+    // A staff id slipped in beside the input is not who is away.
+    expect(await reportMyAbsence("sunrise", { ...DAY, staffId: MEHTA } as never)).toEqual({ ok: true, absenceId: "abs-2" });
+    expect(supabase.callsFor("rpc.report_absence")[0]!.args[0]).toMatchObject({ p_school: SCHOOL, p_staff: SHARMA, p_key: KEY });
+  });
+
+  it("checks the days and the key before asking anyone, and words a refusal as the form does", async () => {
+    setup({ "rpc.report_absence": { error: { code: "23514", hint: "absence_when" } } });
+    expect(await reportMyAbsence("sunrise", { ...DAY, endsOn: "2026-11-16" })).toEqual({ ok: false, error: "Choose the day, or the first and last days." });
+    expect(await reportMyAbsence("sunrise", { ...DAY, key: "card" })).toMatchObject({ ok: false });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    expect(await reportMyAbsence("sunrise", DAY)).toEqual({ ok: false, error: "Choose today or a day in the next 14 days. An absence lasts at most 31 days." });
   });
 });
 
