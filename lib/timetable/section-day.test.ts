@@ -50,6 +50,7 @@ const input = (over: Partial<SectionDayInput> = {}): SectionDayInput => ({
     ["khan", "Mr Khan"],
     ["tarun", "Tarun Mehta"],
   ]),
+  leftOn: new Map(),
   ...over,
 });
 
@@ -69,10 +70,16 @@ describe("one Section's day", () => {
     expect(sectionDay(closedMaths).map((l) => l.what)).toEqual(["English, 3-A"]);
   });
 
-  it("names a teacher or a cover who has left as a former member of staff, and leaves out a lesson whose period is gone", () => {
+  it("names someone whose name could not be read as a former member of staff, and leaves out a lesson whose period is gone", () => {
     const left = sectionDay(input({ names: new Map([["tarun", "Tarun Mehta"]]), lessons: [lesson("l-eng", "p2", "eng-3a", "sharma"), lesson("l-gone", "p9", "eng-3a", "sharma")] }));
     expect(left).toEqual([{ period: "Period 2", startsAt: "08:40", endsAt: "09:20", what: "English, 3-A", teacher: "A former member of staff", room: null, cover: { name: "Tarun Mehta", kind: "substitute" } }]);
     const supervised = sectionDay(input({ covers: [{ id: "c2", lessonId: "l-maths", kind: "supervision", staffId: "gone" }] }));
     expect(supervised[0]!.cover).toEqual({ name: "A former member of staff", kind: "supervision" });
+  });
+
+  it("counts no cover by someone whose last day has passed, as the Cover page does, and keeps one on their last day", () => {
+    const left = (on: string) => sectionDay(input({ leftOn: new Map([["tarun", on]]) })).find((l) => l.period === "Period 2")!.cover;
+    expect(left("2026-11-17")).toBeNull();
+    expect(left("2026-11-18")).toEqual({ name: "Tarun Mehta", kind: "substitute" });
   });
 });

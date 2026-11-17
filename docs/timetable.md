@@ -291,7 +291,7 @@ cover. When a teaching group closes, however it is closed, the trigger
 `teaching_groups_close_covers` calls off its covers still to come from that
 day (`lesson_ended`, by whoever closed it). A cover by someone whose last day
 has since passed stays on the record, and the Cover page will show that class
-as needing cover.
+as needing cover; My calendar and the Rahat bar count it as no cover too.
 
 ### Counting covers
 
@@ -519,7 +519,8 @@ sign-in, and each change is a card the person approves.
   or the whole day, from a week back to two weeks ahead. Rahat answers each
   lesson's period and times, its subject or option group, its teacher and
   room, and while a cover stands who covers it and how: teaching the lesson
-  (substitute) or sitting with the class (supervision). Both groups of a
+  (substitute) or sitting with the class (supervision). A cover by someone
+  whose last day has passed is no cover, as on the Cover page. Both groups of a
   period the Section splits for (its Hindi and Sanskrit) are listed. It reads
   what every member of staff reads (bell times, lessons, covers and names),
   never absences, so it never says who is away or why: a lesson with no cover

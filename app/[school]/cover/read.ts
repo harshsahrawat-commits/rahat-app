@@ -681,7 +681,7 @@ export async function readMyLessons(actor: Pick<StaffActor, "supabase" | "school
   const [{ groups, labels, classOf }, rooms, people] = await Promise.all([
     readGroupLabels(supabase, schoolId, [...new Set(lessons.map((l) => l.groupId))]),
     roomIds.length > 0 ? (readData(await supabase.from("rooms").select("id, name").eq("school_id", schoolId).in("id", roomIds)) ?? []) : [],
-    readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", peopleIds)) ?? [],
+    readData(await supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId).in("id", peopleIds)) ?? [],
   ]);
   return teachingSlots({
     staffId,
@@ -697,6 +697,7 @@ export async function readMyLessons(actor: Pick<StaffActor, "supabase" | "school
     lessonWords: Object.fromEntries(labels),
     rooms: Object.fromEntries(rooms.map((r) => [r.id, r.name])),
     names: Object.fromEntries(people.map((p) => [p.id, p.full_name ?? p.email ?? ""])),
+    leftOn: Object.fromEntries(people.map((p) => [p.id, p.left_on])),
   });
 }
 
@@ -729,7 +730,7 @@ export async function readSectionDay(supabase: Supabase, schoolId: string, secti
   // Past staff included: a lesson's teacher or its cover may have left since.
   const ids = [...new Set([...data.lessons.filter((l) => lessonIds.has(l.id)).map((l) => l.staffId), ...theirCovers.map((c) => c.staffId)])];
   const people = (
-    await Promise.all(inPieces(ids).map(async (piece) => readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", piece)) ?? []))
+    await Promise.all(inPieces(ids).map(async (piece) => readData(await supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId).in("id", piece)) ?? []))
   ).flat();
   const lessons = sectionDay({
     day,
@@ -742,6 +743,8 @@ export async function readSectionDay(supabase: Supabase, schoolId: string, secti
     labels: data.labels.lessons,
     rooms: data.labels.rooms,
     names: new Map(people.map((p) => [p.id, p.full_name ?? p.email ?? ""] as const)),
+    // A cover by someone whose last day has passed covers nothing, as on the Cover page.
+    leftOn: new Map(people.map((p) => [p.id, p.left_on] as const)),
   });
   return { session: true, otherSession: false, closed: false, periods: data.periods, lessons };
 }

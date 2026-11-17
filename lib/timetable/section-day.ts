@@ -7,7 +7,9 @@
  *
  * Covers are what every member of staff reads; absences are not, so a lesson
  * with no cover is simply the timetable's: nothing here says whether its
- * teacher is away, and never why. The reads are in
+ * teacher is away, and never why. A cover by someone whose last day has
+ * passed is no cover, as on the Cover page (buildCoverDay()): it stays on
+ * the record, but nobody is with the class. The reads are in
  * app/[school]/cover/read.ts (readSectionDay()); this is the pure half.
  */
 
@@ -44,6 +46,8 @@ export type SectionDayInput = {
   rooms: Readonly<Record<string, string>>;
   /** Names by staff id, past staff included. */
   names: ReadonlyMap<string, string>;
+  /** Each cover's person's last day ("YYYY-MM-DD"), null while they are on the staff. */
+  leftOn: ReadonlyMap<string, string | null>;
 };
 
 /** The Section's lessons that day, in the bell times' order, then by their words. */
@@ -60,7 +64,9 @@ export function sectionDay(input: SectionDayInput): SectionLesson[] {
     .map((l) => ({ l, p: periodOf.get(l.periodId)! }))
     .sort((a, b) => (order.get(a.l.periodId) ?? 0) - (order.get(b.l.periodId) ?? 0) || (input.labels[a.l.groupId] ?? "").localeCompare(input.labels[b.l.groupId] ?? ""))
     .map(({ l, p }) => {
-      const cover = coverOf.get(l.id);
+      const found = coverOf.get(l.id);
+      const gone = found ? (input.leftOn.get(found.staffId) ?? null) : null;
+      const cover = found && !(gone !== null && gone < input.day) ? found : null;
       return {
         period: p.name,
         startsAt: p.startsAt,
