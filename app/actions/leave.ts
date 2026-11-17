@@ -1,0 +1,144 @@
+"use server";
+
+/**
+ * Leave (docs/leave.md, "The Leave page"): she applies for leave, takes back
+ * an application nobody has decided, cancels an approved leave not yet
+ * begun, and says she is back while one runs; whoever approves her leave
+ * approves or declines, and records leave for someone who told them instead.
+ *
+ * Each action re-reads who is asking (staffForAction, which asks Supabase
+ * Auth again) and writes through the person's own session to the database's
+ * functions (migration 20261117060000): apply_leave(), withdraw_leave(),
+ * decide_leave(), cancel_leave() and leave_back_today(). Those functions hold
+ * every rule that may never be broken (who approves whose leave, the dates,
+ * no day counted twice) and check them again inside the save, so the page
+ * only ever proposes. She applies for herself by her own staff row, never
+ * one the page sent. Their refusals are put into words in
+ * app/[school]/leave/refusals.ts. The leave rows keep their own history (who
+ * applied, decided and ended it, and when), so nothing is written to the
+ * events ledger.
+ */
+
+import { revalidatePath } from "next/cache";
+import { LEAVE_COPY } from "@/app/[school]/leave/copy";
+import { leaveRefusalWords, type LeaveStep } from "@/app/[school]/leave/refusals";
+import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
+import { isUuid } from "@/lib/school/sessions";
+import { FIELD_LIMITS } from "@/lib/text-input";
+import { isIsoDay as isDay } from "@/lib/timetable/cover-day";
+
+const E = LEAVE_COPY.errors;
+
+export type LeaveResult = { ok: true; approved?: boolean } | { ok: false; error: string };
+
+async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: string }> {
+  const result = await staffForAction(slug);
+  if (result.ok) return result;
+  return { ok: false, error: result.refusal === "sign_in" ? E.signIn : result.refusal === "not_staff" ? E.notStaff : E.tryAgain };
+}
+
+/** The Leave page, the home page, the bell, the Cover page and My calendar read these rows. */
+function refresh(): void {
+  revalidatePath("/[school]", "layout");
+}
+
+function refused(error: { code?: string; hint?: string; message?: string }, step: LeaveStep, what: string): LeaveResult {
+  const words = leaveRefusalWords(error, E, step);
+  if (words === E.tryAgain) console.error(`[leave] ${what} failed:`, error);
+  return { ok: false, error: words };
+}
+
+export type LeaveInput = {
+  /** Null to apply for herself; otherwise the person an approver records leave for. */
+  staffId: string | null;
+  typeId: string;
+  startsOn: string;
+  endsOn: string;
+  /** The first or the second half of one day, or null for whole days. */
+  half: "first" | "second" | null;
+  note: string | null;
+  /** The form's own id for this press, so a second press saves nothing new. */
+  key: string;
+};
+
+/** "Apply", or "Record leave" by whoever approves the person's leave. */
+export async function applyLeave(slug: string, input: LeaveInput): Promise<LeaveResult> {
+  const step: LeaveStep = input.staffId === null ? "apply" : "record";
+  if (input.staffId !== null && !isUuid(input.staffId)) return { ok: false, error: E.pickPerson };
+  if (!isUuid(input.typeId)) return { ok: false, error: E.pickType };
+  if (!isDay(input.startsOn) || !isDay(input.endsOn) || input.endsOn < input.startsOn) return { ok: false, error: E.pickDays };
+  if (input.half !== null && (!(input.half === "first" || input.half === "second") || input.startsOn !== input.endsOn)) {
+    return { ok: false, error: E.half };
+  }
+  const note = input.note?.trim() || null;
+  if (note !== null && note.length > FIELD_LIMITS.leaveNote) return { ok: false, error: E.note };
+  if (!isUuid(input.key)) return { ok: false, error: E.stale };
+
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { supabase, schoolId, staffId } = g.actor;
+  const { data, error } = await supabase.rpc("apply_leave", {
+    p_school: schoolId,
+    p_staff: input.staffId ?? staffId,
+    p_type: input.typeId,
+    p_starts: input.startsOn,
+    p_ends: input.endsOn,
+    p_half: input.half,
+    p_note: note,
+    p_key: input.key,
+  });
+  if (error) return refused(error, step, "apply_leave");
+  refresh();
+  // The principal's own, with nobody to approve it, is approved as she applies.
+  if (step === "apply" && typeof data === "string") {
+    const { data: row } = await supabase.from("staff_leaves").select("state").eq("id", data).eq("staff_id", staffId).maybeSingle();
+    return { ok: true, approved: row?.state === "approved" };
+  }
+  return { ok: true, approved: step === "record" };
+}
+
+/** "Take back": her application, before anyone decides. */
+export async function withdrawLeave(slug: string, leaveId: string): Promise<LeaveResult> {
+  if (!isUuid(leaveId)) return { ok: false, error: E.stale };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("withdraw_leave", { p_leave: leaveId });
+  if (error) return refused(error, "withdraw", "withdraw_leave");
+  refresh();
+  return { ok: true };
+}
+
+/** "Approve", or "Decline" with an optional reason she reads. */
+export async function decideLeave(slug: string, leaveId: string, approve: boolean, reason: string | null): Promise<LeaveResult> {
+  if (!isUuid(leaveId)) return { ok: false, error: E.stale };
+  const why = approve ? null : reason?.trim() || null;
+  if (why !== null && why.length > FIELD_LIMITS.leaveDeclineReason) return { ok: false, error: E.reason };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("decide_leave", { p_leave: leaveId, p_approve: approve, p_reason: why });
+  if (error) return refused(error, "decide", "decide_leave");
+  refresh();
+  return { ok: true };
+}
+
+/** "Cancel": an approved leave not yet begun, by her or whoever approves her leave. */
+export async function cancelLeave(slug: string, leaveId: string): Promise<LeaveResult> {
+  if (!isUuid(leaveId)) return { ok: false, error: E.stale };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("cancel_leave", { p_leave: leaveId });
+  if (error) return refused(error, "cancel", "cancel_leave");
+  refresh();
+  return { ok: true };
+}
+
+/** "I'm back today": a leave running ends, and the days from her return no longer count. */
+export async function leaveBackToday(slug: string, leaveId: string): Promise<LeaveResult> {
+  if (!isUuid(leaveId)) return { ok: false, error: E.stale };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("leave_back_today", { p_leave: leaveId });
+  if (error) return refused(error, "back", "leave_back_today");
+  refresh();
+  return { ok: true };
+}

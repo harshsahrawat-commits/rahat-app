@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * The leave actions with Supabase mocked: the checks that come before the
+ * database, what each sends to apply_leave(), withdraw_leave(),
+ * decide_leave(), cancel_leave() and leave_back_today(), and how a refusal is
+ * put into words. The rules themselves are the database's (migration
+ * 20261117060000) and are tested in the RLS suite.
+ */
+
+const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+  mockStaffForAction: vi.fn(),
+  mockRevalidatePath: vi.fn(),
+}));
+vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
+
+import { applyLeave, cancelLeave, decideLeave, leaveBackToday, withdrawLeave } from "./leave";
+
+const SCHOOL = "11111111-1111-4111-8111-111111111111";
+const SHARMA = "22222222-2222-4222-8222-222222222222";
+const MEHTA = "33333333-3333-4333-8333-333333333333";
+const CASUAL = "44444444-4444-4444-8444-444444444444";
+const LEAVE = "55555555-5555-4555-8555-555555555555";
+const KEY = "66666666-6666-4666-8666-666666666666";
+
+function setup(responses: MockResponses = {}) {
+  const supabase = createMockSupabase({ user: { id: "u1" }, responses });
+  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: SHARMA, role: "teacher" } });
+  return supabase;
+}
+
+const MINE = { staffId: null, typeId: CASUAL, startsOn: "2026-11-20", endsOn: "2026-11-21", half: null, note: null, key: KEY };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("applyLeave", () => {
+  it("checks the form before asking anyone", async () => {
+    setup();
+    expect(await applyLeave("sunrise", { ...MINE, typeId: "" })).toEqual({ ok: false, error: "Choose a kind of leave." });
+    expect(await applyLeave("sunrise", { ...MINE, staffId: "someone" })).toEqual({ ok: false, error: "Choose who the leave is for." });
+    expect(await applyLeave("sunrise", { ...MINE, endsOn: "2026-11-19" })).toEqual({ ok: false, error: "Choose the first and last days." });
+    expect(await applyLeave("sunrise", { ...MINE, half: "first" })).toEqual({
+      ok: false,
+      error: "Half a day is the first or the second half of one day.",
+    });
+    expect(await applyLeave("sunrise", { ...MINE, note: "x".repeat(301) })).toEqual({ ok: false, error: "A note is at most 300 characters." });
+    expect(await applyLeave("sunrise", { ...MINE, key: "again" })).toMatchObject({ ok: false });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+  });
+
+  it("applies for herself by her own staff row, never one the page sent, then redraws", async () => {
+    const supabase = setup({ "rpc.apply_leave": { data: LEAVE }, "staff_leaves.select": { data: { state: "applied" } } });
+    expect(await applyLeave("sunrise", { ...MINE, note: "  Sister's wedding  " })).toEqual({ ok: true, approved: false });
+    expect(supabase.callsFor("rpc.apply_leave")[0]!.args[0]).toEqual({
+      p_school: SCHOOL,
+      p_staff: SHARMA,
+      p_type: CASUAL,
+      p_starts: "2026-11-20",
+      p_ends: "2026-11-21",
+      p_half: null,
+      p_note: "Sister's wedding",
+      p_key: KEY,
+    });
+    // Whether it was approved as she applied is read from her own row.
+    expect(supabase.callsFor("staff_leaves")).toContainEqual(expect.objectContaining({ method: "eq", args: ["staff_id", SHARMA] }));
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("says when the principal's own leave, with nobody to approve it, is approved at once", async () => {
+    setup({ "rpc.apply_leave": { data: LEAVE }, "staff_leaves.select": { data: { state: "approved" } } });
+    expect(await applyLeave("sunrise", { ...MINE, startsOn: "2026-11-20", endsOn: "2026-11-20", half: "second" })).toEqual({
+      ok: true,
+      approved: true,
+    });
+  });
+
+  it("records leave for the person an approver chose", async () => {
+    const supabase = setup({ "rpc.apply_leave": { data: LEAVE } });
+    expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toEqual({ ok: true, approved: true });
+    expect(supabase.callsFor("rpc.apply_leave")[0]!.args[0]).toMatchObject({ p_staff: MEHTA });
+    expect(supabase.callsFor("staff_leaves")).toEqual([]);
+  });
+
+  it("puts the database's refusal into words for applying and for recording", async () => {
+    setup({ "rpc.apply_leave": { error: { code: "23514", hint: "leave_overlap" } } });
+    expect(await applyLeave("sunrise", MINE)).toEqual({
+      ok: false,
+      error: "You're already on leave, or waiting for leave, on some of those days.",
+    });
+    expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toEqual({
+      ok: false,
+      error: "This person is already on leave, or waiting for leave, on some of those days.",
+    });
+    setup({ "rpc.apply_leave": { error: { code: "42501", hint: "leave_not_yours" } } });
+    expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toEqual({
+      ok: false,
+      error: "You don't approve this person's leave, so you can't record it.",
+    });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("asks the person to sign in again when the session has gone, and says leave is for staff", async () => {
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
+    expect(await applyLeave("sunrise", MINE)).toEqual({ ok: false, error: "Sign in again to do that." });
+    mockStaffForAction.mockResolvedValue({ ok: false, refusal: "not_staff" });
+    expect(await applyLeave("sunrise", MINE)).toMatchObject({ ok: false, error: expect.stringContaining("Leave is for the school's staff") });
+  });
+});
+
+describe("decideLeave", () => {
+  it("approves with no reason, and declines with the reason trimmed", async () => {
+    const supabase = setup();
+    expect(await decideLeave("sunrise", LEAVE, true, "ignored")).toEqual({ ok: true });
+    expect(await decideLeave("sunrise", LEAVE, false, "  Exams that week  ")).toEqual({ ok: true });
+    expect(await decideLeave("sunrise", LEAVE, false, "   ")).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.decide_leave").map((c) => c.args[0])).toEqual([
+      { p_leave: LEAVE, p_approve: true, p_reason: null },
+      { p_leave: LEAVE, p_approve: false, p_reason: "Exams that week" },
+      { p_leave: LEAVE, p_approve: false, p_reason: null },
+    ]);
+  });
+
+  it("refuses a long reason or a bad id before asking anyone, and words a later press", async () => {
+    setup({ "rpc.decide_leave": { error: { code: "23514", hint: "leave_decided" } } });
+    expect(await decideLeave("sunrise", LEAVE, false, "x".repeat(301))).toEqual({ ok: false, error: "A reason is at most 300 characters." });
+    expect(await decideLeave("sunrise", "nope", true, null)).toEqual({ ok: false, error: "This page is out of date. Reload it and try again." });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    expect(await decideLeave("sunrise", LEAVE, true, null)).toEqual({ ok: false, error: "It has already been decided or taken back. Reload the page." });
+  });
+});
+
+describe("take back, cancel and I'm back today", () => {
+  it("send the leave to its own function", async () => {
+    const supabase = setup();
+    expect(await withdrawLeave("sunrise", LEAVE)).toEqual({ ok: true });
+    expect(await cancelLeave("sunrise", LEAVE)).toEqual({ ok: true });
+    expect(await leaveBackToday("sunrise", LEAVE)).toEqual({ ok: true });
+    for (const fn of ["withdraw_leave", "cancel_leave", "leave_back_today"]) {
+      expect(supabase.callsFor(`rpc.${fn}`)[0]!.args[0]).toEqual({ p_leave: LEAVE });
+    }
+    expect(mockRevalidatePath).toHaveBeenCalledTimes(3);
+  });
+
+  it("put each refusal into words", async () => {
+    setup({
+      "rpc.cancel_leave": { error: { code: "23514", hint: "leave_started" } },
+      "rpc.leave_back_today": { error: { code: "23514", hint: "leave_sick_day" } },
+      "rpc.withdraw_leave": { error: { code: "40P01" } },
+    });
+    expect(await cancelLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "It has started. Say you're back instead." });
+    expect(await leaveBackToday("sunrise", LEAVE)).toEqual({
+      ok: false,
+      error: "A sick day ends when you say you can come after all, on your home page.",
+    });
+    expect(await withdrawLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "Someone else was saving at the same moment. Press again." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});

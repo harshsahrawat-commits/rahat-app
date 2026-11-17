@@ -6,9 +6,9 @@
  * sides share (components/app/MenuFrame.tsx). Beside the Rahat name, the bell
  * with what is waiting for the person and what is new for them
  * (components/app/Bell.tsx). The person's
- * places: Home, Students, Messages, the Calendar, and, for those who use
- * them, Your Class, Classes, Marks, Remarks, Notices, Cover, Admissions,
- * Salaries and School set-up. At the
+ * places: Home, Students, Messages, the Calendar, Workspace, Leave, and, for
+ * those who use them, Your Class, Classes, Marks, Remarks, Notices, Cover,
+ * Admissions, Salaries and School set-up. At the
  * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
  * My memory (everything the person noted; the memory plan, pull
  * request 5), My pay (their own salary; docs/pay.md), My details, the parent
@@ -32,6 +32,7 @@ import {
   FolderOpen,
   GraduationCap,
   House,
+  Luggage,
   Mail,
   Megaphone,
   MessageSquareText,
@@ -182,6 +183,10 @@ export default function SideMenu({
               <MenuLink href={`/${school}/cover`} icon={UserRoundCheck} move="step" label={MENU_COPY.cover} current={place === "cover"} />
             </li>
           ) : null}
+          {/* Everyone's: her days left, Apply and her own leave, and for whoever approves leave, what waits for their decision (docs/leave.md; the owner, 17 November 2026). */}
+          <li>
+            <MenuLink href={`/${school}/leave`} icon={Luggage} move="roll" label={MENU_COPY.leave} current={place === "leave"} />
+          </li>
           {runsAdmissions ? (
             <li>
               <MenuLink href={`/${school}/admissions`} icon={ClipboardList} move="tilt" label={MENU_COPY.admissions} current={place === "admissions"} />

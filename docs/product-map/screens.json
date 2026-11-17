@@ -94,115 +94,121 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:136"
+     "at": "components/app/SideMenu.tsx:137"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:141"
+     "at": "components/app/SideMenu.tsx:142"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:147"
+     "at": "components/app/SideMenu.tsx:148"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:155"
+     "at": "components/app/SideMenu.tsx:156"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:160"
+     "at": "components/app/SideMenu.tsx:161"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:165"
+     "at": "components/app/SideMenu.tsx:166"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:170"
+     "at": "components/app/SideMenu.tsx:171"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:174"
+     "at": "components/app/SideMenu.tsx:175"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:178"
+     "at": "components/app/SideMenu.tsx:179"
     },
     {
      "label": "Cover",
      "to": "/[school]/cover",
      "when": "Whoever arranges cover for a Section of this school today: the Arrangement in-charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:182"
+     "at": "components/app/SideMenu.tsx:183"
+    },
+    {
+     "label": "Leave",
+     "to": "/[school]/leave",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:188"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:187"
+     "at": "components/app/SideMenu.tsx:192"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today (schools_i_pay(); the Accounts kind by default)",
-     "at": "components/app/SideMenu.tsx:192"
+     "at": "components/app/SideMenu.tsx:197"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:206"
+     "at": "components/app/SideMenu.tsx:211"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:209"
+     "at": "components/app/SideMenu.tsx:214"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:213"
+     "at": "components/app/SideMenu.tsx:218"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:216"
+     "at": "components/app/SideMenu.tsx:221"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:221"
+     "at": "components/app/SideMenu.tsx:226"
     }
    ]
   },
@@ -1282,13 +1288,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     },
     {
      "label": "Sign out on this device",
@@ -1365,9 +1371,21 @@
      "at": "components/app/WaitingCard.tsx:98"
     },
     {
+     "label": "Decide (a card in Waiting for you, and in the bell)",
+     "to": "/[school]/leave",
+     "when": "An application waits for the person's decision: someone whose leave they approve today applied",
+     "at": "components/app/WaitingCard.tsx:98"
+    },
+    {
      "label": "See the payslip (a paid month in For your information)",
      "to": "/[school]/pay/[month]",
      "when": "a month of the person's own pay recorded as paid in the last 30 days, not cleared",
+     "at": "components/app/InformationCard.tsx:83"
+    },
+    {
+     "label": "Open Leave (leave news in For your information)",
+     "to": "/[school]/leave",
+     "when": "The person's own leave approved, declined or recorded, or a sick day of theirs counted by itself, in the last 30 days; for whoever approves leave, a sick day, a cancelled leave or an early return of someone whose leave they approve",
      "at": "components/app/InformationCard.tsx:83"
     },
     {
@@ -1432,7 +1450,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:153",
+     "at": "app/[school]/waiting.ts:160",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
     }
    ],
@@ -1711,6 +1729,121 @@
    ],
    "differences": "What each person sees depends on whom they arrange cover for, not on their kind of account.",
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school has a timetable from School set-up › Timetable once its admin enters one; nobody is away until someone says so."
+  },
+  {
+   "route": "/[school]/leave",
+   "name": "Leave",
+   "area": "Staff",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, and 'Record leave for someone' for a person who told them instead. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "shows": [
+    "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
+    "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.'",
+    "Under it, folded, 'Record leave for someone': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
+    "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
+    "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
+    "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave · Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
+    "A sick day's leave still running: 'A sick day ends when you say you can come after all, on your home page.'",
+    "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up › Leave'"
+   ],
+   "actions": [
+    {
+     "label": "Apply / Record leave",
+     "does": "Applies for the person's own leave (approved at once when nobody approves theirs), or, under 'Record leave for someone', records approved leave for someone whose leave they approve; a second press saves nothing new. The database checks again whose leave the person approves, the dates, and that no day is already leave",
+     "calls": "app/actions/leave.applyLeave",
+     "at": "app/[school]/leave/ApplyForm.tsx:179"
+    },
+    {
+     "label": "Take back",
+     "does": "Takes back an application nobody has decided yet",
+     "calls": "app/actions/leave.withdrawLeave",
+     "at": "app/[school]/leave/MyLeave.tsx:54"
+    },
+    {
+     "label": "Cancel",
+     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need cover. Refused once cover is arranged, unless the person arranges their own cover",
+     "calls": "app/actions/leave.cancelLeave",
+     "at": "app/[school]/leave/MyLeave.tsx:63"
+    },
+    {
+     "label": "I'm back today",
+     "does": "Ends a leave that is running: the days from the return no longer count, and covers still to come are called off",
+     "calls": "app/actions/leave.leaveBackToday",
+     "at": "app/[school]/leave/MyLeave.tsx:72"
+    },
+    {
+     "label": "Approve",
+     "does": "Approves the application in one press: it becomes an absence, so the person's lessons come up for cover. The first to decide settles it; a later press is refused in words",
+     "calls": "app/actions/leave.decideLeave",
+     "at": "app/[school]/leave/ToDecide.tsx:84"
+    },
+    {
+     "label": "Decline (then Decline leave, or Keep it waiting)",
+     "does": "Declines the application with an optional reason the person reads, at most 300 characters",
+     "calls": "app/actions/leave.decideLeave",
+     "at": "app/[school]/leave/ToDecide.tsx:67"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open School set-up › Leave",
+     "to": "/[school]/admin/leave",
+     "when": "The admin",
+     "at": "app/[school]/leave/page.tsx:49"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it.",
+     "at": "app/[school]/leave/page.tsx:41",
+     "text": "const page = await readLeavePage(actor, today);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The admin's account takes no leave, so sees the words saying so and the link to School set-up › Leave, and 'To decide' only if it approves someone's leave.",
+     "at": "app/[school]/leave/page.tsx:48",
+     "text": "{!page.takesLeave ? ("
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Everyone sees their own leave; 'To decide' and 'Record leave for someone' depend on whose leave the person approves today, not on their kind of account. The admin takes no leave.",
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack every school has the six kinds of leave from the start, and nobody has applied until someone does."
   },
   {
    "route": "/[school]/cover/month",
@@ -2658,13 +2791,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -2948,13 +3081,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     },
     {
      "label": "See what changed (the one-time notice)",
@@ -3123,13 +3256,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -3380,13 +3513,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -3598,13 +3731,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -3834,13 +3967,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -4134,13 +4267,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -4352,13 +4485,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -4596,13 +4729,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -4841,13 +4974,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -5099,13 +5232,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -5309,13 +5442,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -5658,13 +5791,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -6053,13 +6186,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -6281,13 +6414,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -6527,13 +6660,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -6789,13 +6922,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -6992,13 +7125,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -7177,13 +7310,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -7397,13 +7530,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     }
    ],
    "access": [
@@ -7573,7 +7706,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     },
     {
      "label": "Back to your home page",
@@ -9584,7 +9717,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Go to your Rahat home",
@@ -9754,13 +9887,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:151"
+     "at": "components/app/SideMenu.tsx:152"
     },
     {
      "label": "Go to your home",
@@ -9961,7 +10094,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:202"
     },
     {
      "label": "Back to your home page",

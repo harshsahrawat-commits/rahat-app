@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { LEAVE_COPY } from "./copy";
+import { LEAVE_HINTS, leaveRefusal, leaveRefusalWords } from "./refusals";
+
+// The leave functions' hints (migration 20261117060000), each put into words:
+// a new hint there is added here, or a refusal would read "try again". The
+// two that only School set-up's days of one person raise are worded there
+// (app/actions/setup-leave.ts).
+const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261117060000_staff_leave.sql"), "utf8");
+const SET_UP_ONLY = ["leave_days", "leave_year"];
+const E = LEAVE_COPY.errors;
+
+describe("leave refusals", () => {
+  it("knows exactly the leave hints the migration raises, but School set-up's own", () => {
+    const raised = [...MIGRATION.matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
+    expect(new Set(raised)).toEqual(new Set(LEAVE_HINTS));
+  });
+
+  it("puts every hint into words of its own at every step, never the plain try again", () => {
+    for (const step of ["apply", "record", "withdraw", "decide", "cancel", "back"] as const) {
+      for (const hint of LEAVE_HINTS) expect(leaveRefusalWords({ hint }, E, step), `${hint} ${step}`).not.toBe(E.tryAgain);
+    }
+  });
+
+  it("words a refusal for what the person was doing", () => {
+    expect(leaveRefusalWords({ hint: "leave_when" }, E, "apply")).toBe(E.whenApply);
+    expect(leaveRefusalWords({ hint: "leave_when" }, E, "record")).toBe(E.whenRecord);
+    expect(leaveRefusalWords({ hint: "leave_when" }, E, "decide")).toBe(E.whenDecide);
+    expect(leaveRefusalWords({ hint: "leave_overlap" }, E, "apply")).toBe(E.overlapMine);
+    expect(leaveRefusalWords({ hint: "leave_overlap" }, E, "decide")).toBe(E.overlapTheirs);
+    expect(leaveRefusalWords({ hint: "leave_not_yours" }, E, "decide")).toBe(E.notYoursDecide);
+    expect(leaveRefusalWords({ hint: "leave_not_yours" }, E, "cancel")).toBe(E.notYoursEnd);
+    expect(leaveRefusalWords({ hint: "leave_decided" }, E, "cancel")).toBe(E.notApproved);
+    expect(leaveRefusalWords({ hint: "leave_decided" }, E, "decide")).toBe(E.decided);
+  });
+
+  it("reads two saves meeting at one moment, and calls anything else unknown", () => {
+    expect(leaveRefusal({ code: "40P01" })).toBe("at_that_moment");
+    expect(leaveRefusal({ code: "08006" })).toBe("unknown");
+    expect(leaveRefusal(null)).toBe("unknown");
+    expect(leaveRefusalWords({ code: "08006" }, E, "apply")).toBe(E.tryAgain);
+  });
+});

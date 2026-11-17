@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The Leave page, "Waiting for you", the bell and "For your information" show
+// the person's OWN leave and the leave of the people whose leave they approve
+// today, nobody else's (docs/leave.md, "Who sees what"; the owner's follow-up
+// A of 17 November 2026). The database's row rule lets the principal and the
+// admin read the whole school's leave (staff_leaves_read), so a page that
+// leaned on it alone would show them everyone's applications as theirs to
+// decide and everyone's leave as their own. vitest here cannot render a page,
+// so this reads the code: every read of staff_leaves in ./read.ts names this
+// school and either the person's own staff row or the people
+// staff_i_approve_leave() answers, and the pages read only through it.
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "..", "..", "..");
+
+function stripComments(src: string): string {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+const read = (...p: string[]) => stripComments(readFileSync(path.join(...p), "utf8"));
+const reads = read(here, "read.ts");
+const screens = {
+  "the Leave page": read(here, "page.tsx"),
+  "Apply and Record": read(here, "ApplyForm.tsx"),
+  "Your leave": read(here, "MyLeave.tsx"),
+  "To decide": read(here, "ToDecide.tsx"),
+  "the waiting item": read(here, "waiting-item.ts"),
+  "the news items": read(here, "info-items.ts"),
+  "Waiting for you": read(root, "app", "[school]", "waiting.ts"),
+  "For your information": read(root, "app", "[school]", "information.ts"),
+};
+const actions = read(root, "app", "actions", "leave.ts");
+
+describe("the Leave page reads only the person's own leave and that of the people they approve", () => {
+  it("every read of staff_leaves in read.ts is of this school and of her own row or the people she approves", () => {
+    const chains = reads.split('.from("staff_leaves")').slice(1);
+    // To decide, her own leave, and the news: hers, and theirs applied for and ended.
+    expect(chains.length).toBe(5);
+    for (const chain of chains) {
+      // The chain of the read, up to the statement's end.
+      const query = chain.slice(0, chain.search(/[;\]]|\)\s*\?\?|\),\s*$/m) + 1 || undefined);
+      expect(query).toMatch(/\.eq\("school_id", schoolId\)/);
+      expect(query).toMatch(/\.eq\("staff_id", staffId\)|\.in\(\s*"staff_id",\s*(ids|approve\.map\(\(p\) => p\.id\))/);
+    }
+    // "ids" and "approve" are the people staff_i_approve_leave() answers, kept to this school.
+    expect(reads).toMatch(/const ids = readData\(await supabase\.rpc\("staff_i_approve_leave"\)\)/);
+    expect(reads).toMatch(/const approve = people \?\? \(await readPeopleIApprove\(supabase, schoolId, today\)\);/);
+    expect(reads).toMatch(/const ids = people\.map\(\(p\) => p\.id\);/);
+    // Her days left are her own.
+    expect(reads).toMatch(/supabase\.rpc\("leave_balances", \{ p_school: schoolId, p_staff: staffId, p_day: today \}\)/);
+    // Through the person's own client, never the service role.
+    expect(reads).not.toMatch(/createAdminClient|service_role/);
+  });
+
+  for (const [name, src] of Object.entries(screens)) {
+    it(`${name}: reads leave only through read.ts, as the signed-in member of staff`, () => {
+      expect(src, name).not.toMatch(/\.from\(\s*["']staff_leaves["']\s*\)/);
+      expect(src, name).not.toMatch(/createAdminClient|service_role/);
+    });
+  }
+
+  it("the page names the person by their own session before reading anything", () => {
+    expect(screens["the Leave page"]).toMatch(/const actor = await staffForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+    expect(screens["the Leave page"]).toMatch(/await readLeavePage\(actor, today\)/);
+  });
+
+  it("she applies by her own staff row; only a named person is someone else's, and the database checks she approves them", () => {
+    expect(actions).toMatch(/const \{ supabase, schoolId, staffId \} = g\.actor;/);
+    expect(actions).toMatch(/p_staff: input\.staffId \?\? staffId,/);
+    expect(actions).not.toMatch(/createAdminClient|service_role/);
+  });
+});
