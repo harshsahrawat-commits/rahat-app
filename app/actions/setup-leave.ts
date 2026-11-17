@@ -255,8 +255,11 @@ export async function restoreLeaveType(slug: string, typeId: string): Promise<Se
 
 /**
  * The order a sick day is taken from: each kind's place (1 first), or null
- * for none. The places are cleared first and then set one by one, because
- * no two kinds may hold the same place even for a moment.
+ * for none. Only the kinds whose place changes are written: their places are
+ * cleared first and then set one by one, because no two kinds may hold the
+ * same place even for a moment. If a write fails part way, the kinds are put
+ * back as they were, so a sick day is never left taking from fewer kinds than
+ * the admin had chosen (with none, every sick day would be leave without pay).
  */
 export async function saveSickDayOrder(slug: string, chosen: Record<string, number | null>): Promise<SetupResult> {
   const S = copy.sick.errors;
@@ -271,28 +274,17 @@ export async function saveSickDayOrder(slug: string, chosen: Record<string, numb
   const order = sickDayOrder(types, chosen);
   if (order === null) return { ok: false, error: S.gone };
   if (order.length > MOST_SICK_DAY_PLACES) return { ok: false, error: S.tooMany };
-  const before = types
-    .filter((t) => t.emergencyOrder !== null)
-    .sort((a, b) => a.emergencyOrder! - b.emergencyOrder!)
-    .map((t) => t.id);
+  const was = new Map(types.filter((t) => t.emergencyOrder !== null).map((t) => [t.id, t.emergencyOrder!] as const));
+  const before = [...was.keys()].sort((a, b) => was.get(a)! - was.get(b)!);
   if (before.length === order.length && before.every((id, i) => id === order[i])) return done();
 
-  const cleared = await actor.supabase
-    .from("leave_types")
-    .update({ emergency_order: null })
-    .eq("school_id", actor.schoolId)
-    .not("emergency_order", "is", null);
-  if (cleared.error) return writeRefusal(cleared.error, "sick day order clear");
-  for (const [i, id] of order.entries()) {
-    const set = await actor.supabase
-      .from("leave_types")
-      .update({ emergency_order: i + 1 })
-      .eq("school_id", actor.schoolId)
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
-    if (set.error) return writeRefusal(set.error, "sick day order set");
-    if (!set.data) return { ok: false, error: S.gone };
+  const now = new Map(order.map((id, i) => [id, i + 1] as const));
+  const moved = [...new Set([...was.keys(), ...now.keys()])].filter((id) => was.get(id) !== now.get(id));
+  const wrote = await placeKinds(actor, moved, now);
+  if (!wrote.ok) {
+    const back = await placeKinds(actor, moved, was);
+    if (!back.ok) console.error("[setup-leave] sick day order: putting the order back failed too");
+    return wrote;
   }
 
   await recordEvent(actor.supabase, {
@@ -304,6 +296,42 @@ export async function saveSickDayOrder(slug: string, chosen: Record<string, numb
     payload: { from: before, to: order },
   });
   return done();
+}
+
+/**
+ * Gives each of `ids` its place in `places` (none when it has no place
+ * there): clears them all, then sets them in place order. Two saves at the
+ * same moment meet at the unique place (leave_types_emergency_uq), which is
+ * said as that, not as a name in use.
+ */
+async function placeKinds(
+  actor: AdminActor,
+  ids: readonly string[],
+  places: ReadonlyMap<string, number>,
+): Promise<{ ok: true } | Refusal> {
+  const S = copy.sick.errors;
+  const refused = (error: { code?: string; message?: string; hint?: string }, where: string): Refusal =>
+    setupErrorKind(error) === "duplicate" ? { ok: false, error: S.atTheSameMoment } : writeRefusal(error, where);
+  if (ids.length === 0) return { ok: true };
+  const cleared = await actor.supabase
+    .from("leave_types")
+    .update({ emergency_order: null })
+    .eq("school_id", actor.schoolId)
+    .in("id", [...ids]);
+  if (cleared.error) return refused(cleared.error, "sick day order clear");
+  const placed = ids.filter((id) => places.has(id)).sort((a, b) => places.get(a)! - places.get(b)!);
+  for (const id of placed) {
+    const set = await actor.supabase
+      .from("leave_types")
+      .update({ emergency_order: places.get(id)! })
+      .eq("school_id", actor.schoolId)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (set.error) return refused(set.error, "sick day order set");
+    if (!set.data) return { ok: false, error: S.gone };
+  }
+  return { ok: true };
 }
 
 export type PersonDaysInput = {

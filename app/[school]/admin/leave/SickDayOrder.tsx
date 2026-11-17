@@ -12,7 +12,7 @@
 
 import { useId, useState } from "react";
 import { saveSickDayOrder } from "@/app/actions/setup-leave";
-import { takesSickDays, type LeaveType } from "@/lib/leave/types";
+import { sickDayPlaces, takesSickDays, type LeaveType } from "@/lib/leave/types";
 import { PrimaryButton } from "../ui/buttons";
 import { FormMessage, SelectField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
@@ -29,9 +29,10 @@ export default function SickDayOrder({
 }) {
   const c = copy.sick;
   const eligible = types.filter(takesSickDays);
-  const [places, setPlaces] = useState<Record<string, string>>(() =>
-    Object.fromEntries(eligible.map((t) => [t.id, t.emergencyOrder === null ? "" : String(t.emergencyOrder)])),
-  );
+  const [places, setPlaces] = useState<Record<string, string>>(() => {
+    const now = sickDayPlaces(types);
+    return Object.fromEntries(eligible.map((t) => [t.id, now.has(t.id) ? String(now.get(t.id)) : ""]));
+  });
   const action = useSetupAction();
   const idBase = useId();
   const chosen = Object.values(places).filter((p) => p !== "").length;

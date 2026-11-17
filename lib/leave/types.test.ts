@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkLeaveType, leaveTypeFromRow, parseDays, sickDayOrder, takesSickDays, type LeaveType } from "./types";
+import { checkLeaveType, leaveTypeFromRow, parseDays, sickDayOrder, sickDayPlaces, takesSickDays, type LeaveType } from "./types";
 
 const row = {
   id: "t1",
@@ -115,5 +115,29 @@ describe("sickDayOrder", () => {
 
   it("refuses a kind that is not the school's", () => {
     expect(sickDayOrder(all, { someone_elses: 1 })).toBeNull();
+  });
+});
+
+describe("sickDayPlaces", () => {
+  it("counts the places 1, 2, 3 in the order a sick day takes them, whatever numbers are stored", () => {
+    // Medical left the order and Earned kept its 3: Earned is second, not third.
+    const places = sickDayPlaces([
+      type("casual", { emergencyOrder: 1 }),
+      type("medical", { emergencyOrder: null }),
+      type("earned", { emergencyOrder: 3, sortOrder: 25 }),
+    ]);
+    expect([...places]).toEqual([
+      ["casual", 1],
+      ["earned", 2],
+    ]);
+  });
+
+  it("leaves out a kind that no longer takes a sick day", () => {
+    const places = sickDayPlaces([
+      type("casual", { emergencyOrder: 2 }),
+      type("old", { emergencyOrder: 1, retired: true }),
+      type("maternity", { emergencyOrder: 3, allowance: "each_time" }),
+    ]);
+    expect([...places]).toEqual([["casual", 1]]);
   });
 });

@@ -122,6 +122,7 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
       errors: {
         tooMany: "Choose at most nine kinds.",
         gone: "A kind of leave has changed. Reload the page.",
+        atTheSameMoment: "Someone else saved the order at the same moment. Reload the page and choose again.",
       },
     },
 

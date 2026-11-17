@@ -241,10 +241,65 @@ describe("saveSickDayOrder", () => {
       .filter((c) => c.method === "eq" && c.args[0] === "id")
       .map((c) => c.args[1]);
     expect(ids).toEqual([MEDICAL, CASUAL, EARNED]);
+    expect(callsOf(supabase, "leave_types", "in").map((c) => c.args)).toEqual([["id", [CASUAL, MEDICAL, EARNED]]]);
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({
       action: "leave_type.sick_day_order",
       payload: { from: [CASUAL, MEDICAL], to: [MEDICAL, CASUAL, EARNED] },
     });
+  });
+
+  it("touches only the kinds whose place changes", async () => {
+    const supabase = setup({
+      "leave_types.select": { data: [casual, medical, unpaid, earned] },
+      "leave_types.update": { data: { id: "x" } },
+    });
+    // Casual stays first; Medical leaves the order and Earned takes second.
+    expect(await saveSickDayOrder("sunrise", { [CASUAL]: 1, [MEDICAL]: null, [EARNED]: 2 })).toEqual({ ok: true });
+    expect(callsOf(supabase, "leave_types", "in").map((c) => c.args)).toEqual([["id", [MEDICAL, EARNED]]]);
+    expect(callsOf(supabase, "leave_types", "update").map((c) => c.args[0])).toEqual([
+      { emergency_order: null },
+      { emergency_order: 2 },
+    ]);
+    const ids = supabase
+      .callsFor("leave_types")
+      .filter((c) => c.method === "eq" && c.args[0] === "id")
+      .map((c) => c.args[1]);
+    expect(ids).toEqual([EARNED]);
+  });
+
+  it("puts the order back when a write fails part way, and says two saves met at the same moment", async () => {
+    let refused = false;
+    const supabase = setup({
+      "leave_types.select": { data: [casual, medical, unpaid, earned] },
+      "leave_types.update": (chain) => {
+        const placing = chain.find((c) => c.method === "update")!.args[0] as { emergency_order: number | null };
+        const kind = chain.find((c) => c.method === "eq" && c.args[0] === "id")?.args[1];
+        if (!refused && kind === CASUAL && placing.emergency_order === 2) {
+          refused = true;
+          return { error: { code: "23505", message: "duplicate key value violates unique constraint" } };
+        }
+        return { data: { id: "x" } };
+      },
+    });
+    expect(await saveSickDayOrder("sunrise", { [MEDICAL]: 1, [CASUAL]: 2 })).toEqual({
+      ok: false,
+      error: "Someone else saved the order at the same moment. Reload the page and choose again.",
+    });
+    // Medical first went in; Casual's place was refused; then both went back: Casual 1, Medical 2.
+    expect(callsOf(supabase, "leave_types", "update").map((c) => c.args[0])).toEqual([
+      { emergency_order: null },
+      { emergency_order: 1 },
+      { emergency_order: 2 },
+      { emergency_order: null },
+      { emergency_order: 1 },
+      { emergency_order: 2 },
+    ]);
+    const ids = supabase
+      .callsFor("leave_types")
+      .filter((c) => c.method === "eq" && c.args[0] === "id")
+      .map((c) => c.args[1]);
+    expect(ids).toEqual([MEDICAL, CASUAL, CASUAL, MEDICAL]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
   it("writes nothing when the order is unchanged, and leaves out kinds a sick day never takes", async () => {

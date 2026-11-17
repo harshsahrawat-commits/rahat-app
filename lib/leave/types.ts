@@ -123,6 +123,22 @@ export function checkLeaveType(input: LeaveTypeInput | undefined): CheckedLeaveT
 }
 
 /**
+ * Each kind's place for a sick day as the screens say it: 1, 2, 3 in the
+ * order the database takes them (staff_absences_make_leave orders by the
+ * stored number), whatever numbers are stored. A kind keeps its stored
+ * number when another leaves the order, so "3" can be the second; the
+ * screens show "Second". A kind that no longer takes a sick day is left out.
+ */
+export function sickDayPlaces(
+  types: readonly Pick<LeaveType, "id" | "emergencyOrder" | "paid" | "allowance" | "retired" | "sortOrder">[],
+): Map<string, number> {
+  const ranked = types
+    .filter((t) => t.emergencyOrder !== null && takesSickDays(t))
+    .sort((a, b) => a.emergencyOrder! - b.emergencyOrder! || a.sortOrder - b.sortOrder);
+  return new Map(ranked.map((t, i) => [t.id, i + 1] as const));
+}
+
+/**
  * The order a sick day is taken from, as the admin chose it: each kind's
  * place (1 first), or null for a kind a sick day never takes. Kinds that may
  * not take a sick day are left out, and the places are made 1, 2, 3 in the

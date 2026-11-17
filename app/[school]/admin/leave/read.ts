@@ -165,7 +165,11 @@ export async function readPersonDays(
     });
 }
 
-/** The people with their own days or days before Rahat this leave year, by name. */
+/**
+ * The people with their own days or days before Rahat this leave year, by
+ * name. Emptying both boxes keeps the person's row (set_leave_staff_days
+ * never deletes), so a row with neither is not counted.
+ */
 export async function readPeopleWithOwnDays(
   supabase: ServerSupabase,
   schoolId: string,
@@ -178,7 +182,8 @@ export async function readPeopleWithOwnDays(
         .from("leave_staff_days")
         .select("staff_id")
         .eq("school_id", schoolId)
-        .eq("year_starts_on", yearStartsOn),
+        .eq("year_starts_on", yearStartsOn)
+        .or("days.not.is.null,taken_before.gt.0"),
     ) ?? [];
   const ids = new Set(rows.map((r) => r.staff_id));
   return staff.filter((s) => ids.has(s.id));

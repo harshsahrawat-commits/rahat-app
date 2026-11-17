@@ -17,7 +17,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { addLeaveType, restoreLeaveType, retireLeaveType, updateLeaveType } from "@/app/actions/setup-leave";
-import { isWithoutPay, type LeaveAllowance, type LeaveCounts, type LeaveType } from "@/lib/leave/types";
+import { isWithoutPay, sickDayPlaces, type LeaveAllowance, type LeaveCounts, type LeaveType } from "@/lib/leave/types";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
@@ -25,14 +25,17 @@ import type { LeaveSetupCopy } from "./copy";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 
-/** "Paid · 12 days a year · school days counted · First for a sick day" */
-export function typeSummary(t: LeaveType, c: LeaveSetupCopy["types"]): string {
+/**
+ * "Paid · 12 days a year · school days counted · First for a sick day";
+ * `sickPlace` is the kind's place as sickDayPlaces() counts it.
+ */
+export function typeSummary(t: LeaveType, c: LeaveSetupCopy["types"], sickPlace?: number): string {
   const parts = [t.paid ? c.paid : c.unpaid];
   if (t.allowance === "year" && t.days !== null) parts.push(c.perYear(t.days));
   else if (t.allowance === "each_time" && t.days !== null) parts.push(c.eachTime(t.days));
   else parts.push(c.none);
   parts.push(t.counts === "all_days" ? c.allDays : c.schoolDays);
-  if (t.emergencyOrder !== null) parts.push(c.sickPlace(t.emergencyOrder));
+  if (sickPlace !== undefined) parts.push(c.sickPlace(sickPlace));
   return parts.join(" · ");
 }
 
@@ -51,6 +54,7 @@ export default function LeaveTypesManager({
   const [announce, setAnnounce] = useState<string | null>(null);
   const active = types.filter((t) => !t.retired);
   const retired = types.filter((t) => t.retired);
+  const sickPlaces = sickDayPlaces(types);
 
   function left(message: string) {
     setAnnounce(message);
@@ -70,7 +74,7 @@ export default function LeaveTypesManager({
       <ul aria-label={c.listLabel} className="mt-2 divide-y divide-border rounded-md border border-border bg-surface">
         {active.map((t) => (
           <li key={t.id} className="px-4 py-3 sm:px-5">
-            <TypeRow school={school} type={t} copy={copy} onSaid={setAnnounce} onLeft={left} />
+            <TypeRow school={school} type={t} sickPlace={sickPlaces.get(t.id)} copy={copy} onSaid={setAnnounce} onLeft={left} />
           </li>
         ))}
       </ul>
@@ -98,12 +102,15 @@ export default function LeaveTypesManager({
 function TypeRow({
   school,
   type,
+  sickPlace,
   copy,
   onSaid,
   onLeft,
 }: {
   school: string;
   type: LeaveType;
+  /** Its place for a sick day (1 first), or undefined when a sick day never takes it. */
+  sickPlace: number | undefined;
   copy: LeaveSetupCopy;
   onSaid: (message: string) => void;
   onLeft: (message: string) => void;
@@ -138,7 +145,7 @@ function TypeRow({
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
         <p className="text-[18px] font-medium leading-[1.35] text-text">{type.name}</p>
-        <p className="mt-0.5 text-[15px] leading-[1.5] text-muted">{typeSummary(type, c)}</p>
+        <p className="mt-0.5 text-[15px] leading-[1.5] text-muted">{typeSummary(type, c, sickPlace)}</p>
         {isWithoutPay(type) ? <p className="mt-0.5 text-[15px] leading-[1.5] text-muted">{c.alwaysThere}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-3">

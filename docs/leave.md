@@ -287,12 +287,18 @@ principal approves all leave"):
   days it counts. A kind that is no longer paid with days a year leaves the
   sick day's order.
 - **A sick day:** each paid kind with days a year gets a place ("First",
-  "Second") or "Not for a sick day". Saving clears the places and sets them
-  one by one (no two kinds may hold a place even for a moment), at most nine.
+  "Second") or "Not for a sick day", at most nine. The places are counted
+  in the order a sick day takes them, so a kind that kept a stored 3 after
+  another left the order still reads "Second". Saving clears the places of
+  only the kinds that move and sets them one by one (no two kinds may hold
+  a place even for a moment); if a write fails part way, those kinds are
+  put back as they were, and two saves meeting at the same moment are told
+  to reload.
 - **One person's days:** choosing someone (`?person=`) shows each yearly kind
   with what they took since Rahat and what is left, and two boxes: their own
   days this year (empty keeps the kind's) and the days taken before Rahat.
-  Below, the people with their own days this leave year.
+  Below, the people with their own days this leave year (emptying both
+  boxes keeps the row, so it no longer counts them).
 
 Every change goes through `app/actions/setup-leave.ts` as the admin, so the
 table's own rules decide again; each is written to the events ledger
