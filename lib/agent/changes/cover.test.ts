@@ -102,7 +102,7 @@ describe("sending I can't come", () => {
     expect(a.report).not.toHaveBeenCalled();
   });
 
-  it("sends nothing for some periods of today once the first of them is over", async () => {
+  it("sends nothing for some periods of a day once the first of them is over on that day", async () => {
     const today = { ...WEDNESDAY, startsOn: "2026-11-17", endsOn: "2026-11-17", periodIds: [P2], overAt: "09:20" };
     const late = actions({ now: () => new Date("2026-11-17T03:55:00Z") });
     expect(await reportAbsenceRuntime(late).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toEqual({
@@ -113,6 +113,10 @@ describe("sending I can't come", () => {
     expect(late.report).not.toHaveBeenCalled();
     const early = actions({ now: () => new Date("2026-11-17T03:45:00Z") });
     expect(await reportAbsenceRuntime(early).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
+    // A card for tomorrow's periods is not out of date at that hour today.
+    const tomorrow = { ...today, startsOn: "2026-11-18", endsOn: "2026-11-18" };
+    const sameHour = actions({ now: () => new Date("2026-11-17T03:55:00Z") });
+    expect(await reportAbsenceRuntime(sameHour).carryOut(tomorrow, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
   });
 
   it("takes the absence back on Undo, and leaves one taken back or covered since, saying so", async () => {

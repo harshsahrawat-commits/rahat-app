@@ -180,7 +180,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
           ...covers.slice(0, COVERS_NAMED).map((s) => clip(`Your cover of ${s.period}, ${s.what}${s.teacher ? ` for ${s.teacher}` : ""} on ${dayNamed(s.day)} is called off, and that class needs cover again.`, 300)),
           ...(covers.length > COVERS_NAMED ? [`${covers.length - COVERS_NAMED} more of your covers then are called off too.`] : []),
         ],
-        overAt: from === ctx.today && periods !== null ? periods.reduce((first, p) => (p.endsAt < first ? p.endsAt : first), periods[0]!.endsAt) : null,
+        overAt: periods !== null ? periods.reduce((first, p) => (p.endsAt < first ? p.endsAt : first), periods[0]!.endsAt) : null,
       });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {

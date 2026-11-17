@@ -9,9 +9,9 @@
  * person, never an id on the card. The card's id is the press's key, so a
  * second Approve sends nothing more.
  *
- * A card for some periods of today sends nothing once the first of them is
- * over (`overAt`): the database records an absence for a period that has
- * ended, and asks for cover it can no longer get.
+ * A card for some periods of a day sends nothing once the first of them is
+ * over on that day (`overAt`): the database records an absence for a period
+ * that has ended, and asks for cover it can no longer get.
  *
  * Undo is the home page's "I can come after all" (withdrawAbsence()), only
  * while the absence is as Rahat left it: one already taken back, or with a

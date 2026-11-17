@@ -48,9 +48,10 @@ export const ReportAbsence = z
     /** The person's covers in those days that this calls off, a line each. */
     coversOff: z.array(z.string().trim().min(1).max(300)).max(40),
     /**
-     * For some periods of today: the time ("HH:MM", India) the first of them
-     * ends, after which the card is out of date and sends nothing, since the
-     * database does not ask whether a period is over. Null otherwise.
+     * For some periods of a day: the time ("HH:MM", India) the first of them
+     * ends; once that time has passed on the card's day the card is out of
+     * date and sends nothing, since the database does not ask whether a
+     * period is over. Null for a whole day or days.
      */
     overAt: z
       .string()

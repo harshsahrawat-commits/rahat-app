@@ -102,6 +102,9 @@ describe("report_absence", () => {
       when: "Wednesday, 18 November 2026, Period 1 and Period 3",
       lessons: ["Period 1, Mathematics, 4-A", "Period 3, English, 3-B"],
       coversOff: [],
+      // A later day's periods are dated too: the card goes out of date once
+      // Period 1 is over on Wednesday, if it is still waiting then.
+      overAt: "08:40",
     });
     const unknown = await run(reads(), { from: "2026-11-18", periods: ["Zero period"] });
     expect(unknown.card).toBeUndefined();

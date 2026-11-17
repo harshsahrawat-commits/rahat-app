@@ -503,8 +503,9 @@ sign-in, and each change is a card the person approves.
   over today, or for days they already said they can't come; it says each in
   words. Approve sends through `reportMyAbsence()` in `app/actions/cover.ts`,
   which takes who is away from the sign-in, never from the card, with the
-  card as the press's key; a card for some periods of today sends nothing
-  once the first of them is over, since `report_absence()` does not ask. Undo
+  card as the press's key; a card for some periods of a day sends nothing
+  once the first of them is over on that day, since `report_absence()` does
+  not ask. Undo
   is "I can come after all" (`withdrawAbsence()`) while the absence is as
   Rahat left it: once it was taken back, or a cover of it arranged, Undo
   leaves it and says so, never calling that cover off. A cover of theirs it
