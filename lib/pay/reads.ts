@@ -6,7 +6,8 @@
  * The database's row rule lets whoever looks after salaries read the whole
  * school's payslips (payslips_own_or_accounts_read), so a reader that leaned
  * on it alone would show an accountant everyone's months as "My pay". Both
- * pages read only through these two functions, and
+ * pages, "I have not received it" and the Rahat bar's my_pay
+ * (lib/agent/tools/pay.ts) read only through these two functions, and
  * app/[school]/pay/pay-pages.test.ts holds them to it. Accounts' view of
  * everyone is the Salaries page's, with reads of its own.
  *

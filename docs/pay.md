@@ -1,8 +1,8 @@
 ---
-purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is still to build
-read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", or the principal's salaries tile
+purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
+read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-16 at b17cf7d
+verified: 2026-11-16 at 191bd3a
 ---
 # Salaries
 
@@ -349,12 +349,30 @@ month with nothing recorded has no page.
   has Salaries, and the admin sees only their own pay. A count that could
   not be read says so on the tile.
 
-## Still to build
+## From the Rahat bar
 
-In the order of the flow's build (lane B, from 15 November 2026):
+"Has my October salary come?" in the bar is answered by `my_pay`
+(`lib/agent/tools/pay.ts`), offered to every member of staff. For one month
+it gives "Paid on 1 November 2026" or "Not paid yet", the net pay, gross pay
+and deductions with the payslip's lines, and "these figures don't add up"
+where the database found they do not; with no month named, the six most
+recent months, newest first, as My pay lists them. A month with nothing
+recorded is said as nothing recorded, never as not paid. Every answer that
+names a recorded month says that "paid" is the accounts office's record,
+since Rahat does not see the bank, and that "I have not received it" on the
+month's payslip is the way to say the money has not come, paid on the
+record or not paid yet; a button under the answer opens that payslip (or My
+pay). The bar points to the button and sends nothing itself.
 
-1. The Rahat bar's answer to "Has my October salary come?" for the
-   person's own pay.
+It reads only the person's own pay, through `lib/pay/reads.ts` by their own
+staff row, found from their own sign-in, never a staff id the model names;
+so whoever looks after salaries gets their own pay here too, and sees
+everyone's on the Salaries page, which the bar does not read
+(`app/[school]/pay/pay-pages.test.ts`). While Rahat looks it says "Reading
+your pay for October…" (`lib/agent/doing.ts`), and the race's task bank asks
+it as `pay-1`.
+
+## Not built
 
 Not built, and not planned: calculating pay, sending money, tax forms
 (Form 16), loans and advances, bank files, cover counts turned into pay, a
