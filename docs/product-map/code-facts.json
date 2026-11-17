@@ -25130,7 +25130,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=scheduled",
      "pattern": "/*/chats",
-     "at": "app/[school]/calendar/EntryButton.tsx:80",
+     "at": "app/[school]/calendar/EntryButton.tsx:87",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -25141,7 +25141,7 @@
      "kind": "link",
      "written": "/${school}/calendar?tab=school",
      "pattern": "/*/calendar",
-     "at": "app/[school]/calendar/EntryButton.tsx:106",
+     "at": "app/[school]/calendar/EntryButton.tsx:115",
      "from": "screen",
      "targets": [
       "/[school]/calendar",
@@ -25151,13 +25151,13 @@
     {
      "kind": "link",
      "computed": "e.href",
-     "at": "app/[school]/calendar/EntryButton.tsx:92",
+     "at": "app/[school]/calendar/EntryButton.tsx:99",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "e.link",
-     "at": "app/[school]/calendar/EntryButton.tsx:137",
+     "at": "app/[school]/calendar/EntryButton.tsx:170",
      "from": "screen"
     },
     {

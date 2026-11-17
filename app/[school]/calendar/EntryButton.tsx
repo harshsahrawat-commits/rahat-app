@@ -14,6 +14,9 @@
  *   - a deadline: its own button, to where it is done;
  *   - a School calendar day: its dates and Classes, an exam week's "Marks
  *     due by", and the School calendar tab;
+ *   - a lesson: its period and times, its room, and whose it is: the
+ *     person's own (away, and who covers it), or one they cover for a
+ *     colleague who is away (docs/timetable.md, "A teacher's own week");
  *   - a meeting or class: its times, Join with the service's name, its
  *     room, its note, who set it up or whom it invites, a closed day's
  *     reason; for the organiser who can't come that day ("2 can't come"),
@@ -43,6 +46,10 @@ function tone(e: CalendarEntry): string {
   if (e.kind === "reminder" && e.state === "done") return "bg-bg text-muted border border-border";
   if (e.kind === "meeting" && e.cancelled) return "bg-bg text-muted border border-dashed border-edge";
   if (e.kind === "meeting") return "bg-primary-tint text-text border-l-4 border-primary";
+  // A lesson is the week's routine, drawn plainer than what is the person's own to remember; a cover stands out as a meeting does.
+  if (e.kind === "lesson" && e.role === "cover") return "bg-primary-tint text-text border-l-4 border-primary";
+  if (e.kind === "lesson" && e.away) return "bg-bg text-muted border border-dashed border-edge";
+  if (e.kind === "lesson") return "bg-bg text-text border border-border";
   return "bg-primary-tint text-text";
 }
 
@@ -95,6 +102,8 @@ function CardBody({ school, entry: e }: { school: string; entry: CalendarEntry }
           </div>
         </>
       );
+    case "lesson":
+      return <LessonBody entry={e} />;
     case "meeting":
       return <MeetingBody school={school} entry={e} />;
     case "school":
@@ -110,6 +119,30 @@ function CardBody({ school, entry: e }: { school: string; entry: CalendarEntry }
         </>
       );
   }
+}
+
+/** A lesson's card: its period, its room, and whose it is. */
+function LessonBody({ entry: e }: { entry: Extract<CalendarEntry, { kind: "lesson" }> }) {
+  const L = W.card.lesson;
+  const line = "text-[18px] leading-[1.5] text-text";
+  return (
+    <>
+      <p className={line}>{L.period(e.period, e.times)}</p>
+      {e.room ? <p className={line}>{L.room(e.room)}</p> : null}
+      {e.role === "cover" && e.coverKind ? (
+        <p className={`mt-3 ${line}`}>{L.cover(e.teacher ?? "", e.coverKind)}</p>
+      ) : e.away ? (
+        <>
+          <p className={`mt-3 text-[15px] font-medium text-primary-hover`}>{L.away}</p>
+          <p className={line}>{e.coveredBy ? L.coveredBy(e.coveredBy.name, e.coveredBy.kind) : L.notCovered}</p>
+        </>
+      ) : e.coveredBy ? (
+        <p className={`mt-3 ${line}`}>{L.coveredBy(e.coveredBy.name, e.coveredBy.kind)}</p>
+      ) : (
+        <p className={`mt-3 ${line}`}>{L.yours}</p>
+      )}
+    </>
+  );
 }
 
 /** A meeting or class's card: when, Join, where, what it says, who, and the organiser's own buttons. */
@@ -173,6 +206,8 @@ export default function EntryButton({ school, entry, look }: { school: string; e
             {entry.kind === "meeting" && entry.cantCome.length > 0 && !entry.cancelled ? (
               <span className="block text-[15px] leading-[1.35] text-muted">{W.cantCount(entry.cantCome.length)}</span>
             ) : null}
+            {entry.kind === "lesson" && entry.coveredBy ? <span className="block text-[15px] leading-[1.35] text-muted">{W.coveredBy(entry.coveredBy.name)}</span> : null}
+            {entry.kind === "lesson" && entry.role === "cover" && entry.teacher ? <span className="block text-[15px] leading-[1.35] text-muted">{W.coverFor(entry.teacher)}</span> : null}
           </>
         )}
       </button>

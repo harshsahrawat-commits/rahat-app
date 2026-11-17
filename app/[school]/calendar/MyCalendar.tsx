@@ -34,7 +34,7 @@ export default async function MyCalendar({
   const now = new Date();
   const today = todayInIndia(now);
   const range = shownRange(readView(askedView), readOn(askedOn, today));
-  const facts = await readMyCalendar(school, actor, today, now);
+  const facts = await readMyCalendar(school, actor, today, now, range);
   const days = myCalendarDays(range, facts);
   const hrefFor: HrefFor = (view, on) => `/${school}/calendar?${view === "month" ? "view=month&" : ""}on=${on}`;
   const entry = (look: "week" | "month") =>
