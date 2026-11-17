@@ -146,8 +146,8 @@ jobs:
         # allowed the 4 GB heap. The Lint step above has already linted every
         # file with the same config, so this only repeated work, and it made
         # the type check the heaviest moment of the job: in three cloud builds
-        # on 17 November 2026 the two workers together took 3.6, 3.6 and
-        # 5 GB, against about 3.5 GB for the type check alone. The Mac's
+        # on 17 November 2026 the step took 3.5, 3.6 and 5.0 GB, against
+        # about 3.4 GB for the type check alone. The Mac's
         # runner may use 5 GB, and on 16 November 2026 the kernel stopped its
         # build there twice (SIGKILL) after every test had passed (#862).
         # Vercel's own build still lints.
