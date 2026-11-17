@@ -234,10 +234,10 @@ whether she said so herself (`self`), an in-charge did (`in_charge`) or her
 approved leave made it (`leave`, which may run up to a year; `docs/leave.md`);
 and, when she is back, `withdrawn_at` and `withdrawn_by`. Nothing is deleted.
 
-Since `20261117060000` an absence she or an in-charge reports, unless it is
-for training or school duty, becomes leave by itself (Casual, then Medical,
-then without pay), and withdrawing an absence gives back the leave's days
-from that day; `docs/leave.md`, "Leave and absences".
+Since `20261117060000` an absence she or an in-charge reports for the same
+day, unless it is for training or school duty, becomes leave by itself
+(Casual, then Medical, then without pay), and withdrawing an absence gives
+back the leave's days from her return; `docs/leave.md`, "Leave and absences".
 
 Read by the person herself, the admin, and whoever arranges cover anywhere in
 the school (they must know who is away to know who is free); the principal

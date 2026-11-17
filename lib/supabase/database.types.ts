@@ -9574,6 +9574,7 @@ export type Database = {
         Returns: number
       }
       leave_end_absence: { Args: { p_absence: string; p_by: string }; Returns: undefined }
+      leave_end_check: { Args: { p_id: string; p_me: string }; Returns: undefined }
       leave_make_absence: { Args: { p_by: string; p_leave: string }; Returns: string }
       leave_staff_classes: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
       leave_without_pay_days: {
@@ -10661,6 +10662,7 @@ export type Database = {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }
         Returns: string
       }
+      school_day_begun: { Args: { p_at: string; p_school: string }; Returns: boolean }
       school_open_on: { Args: { p_day: string; p_school: string }; Returns: boolean }
       schools_i_admin: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }

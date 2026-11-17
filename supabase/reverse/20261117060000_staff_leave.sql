@@ -28,6 +28,7 @@ drop function public.staff_absences_make_leave();
 drop function public.set_leave_staff_days(uuid, uuid, uuid, date, numeric, numeric);
 drop function public.leave_back_today(uuid);
 drop function public.cancel_leave(uuid);
+drop function public.leave_end_check(uuid, uuid);
 drop function public.decide_leave(uuid, boolean, text);
 drop function public.withdraw_leave(uuid);
 drop function public.apply_leave(uuid, uuid, uuid, date, date, text, text, uuid);
@@ -75,6 +76,7 @@ drop table public.leave_staff_days;
 drop function public.seed_default_leave_types(uuid);
 drop table public.leave_types;
 
+drop function public.school_day_begun(uuid, timestamptz);
 drop function public.leave_year_end(uuid, date);
 drop function public.leave_year_start(uuid, date);
 drop function public.school_open_on(uuid, date);

@@ -36,7 +36,8 @@
 --   §2 school_open_on(): whether the school as a whole is open on a day, the
 --      rule of lib/calendar/days.ts for no Class (a test keeps the two
 --      equal); leave_year_start(): the academic session a day falls in, or
---      April to March when it falls in none.
+--      April to March when it falls in none; school_day_begun(): whether a
+--      day's first period had started by a moment.
 --   §3 leave_types, the school's own list, seeded in every school: Casual 12
 --      a year and Medical 10, both paid and taken for a sick day in that
 --      order; Maternity 182 days and Paternity 15 days each time, counted
@@ -56,10 +57,10 @@
 --   §7 apply_leave(), withdraw_leave(), decide_leave(), cancel_leave() and
 --      leave_back_today(), the only ways in, and set_leave_staff_days() for
 --      the admin.
---   §8 Two triggers on staff_absences: an absence that starts, not for
---      training or school duty and not made by a leave, becomes leave by
---      itself (decision 3); an absence withdrawn ("I'm back") gives back the
---      days from that day.
+--   §8 Two triggers on staff_absences: an absence reported for the same
+--      day, not for training or school duty and not made by a leave, becomes
+--      leave by itself (decision 3); an absence withdrawn ("I'm back") gives
+--      back the days from her return.
 --
 -- WHO SEES WHAT. Leave types: every member of staff. A person's leave and
 -- days: herself, whoever approves her leave today, the principal and the
@@ -71,7 +72,7 @@
 -- leave_not_yours, leave_key, leave_type, leave_when, leave_half,
 -- leave_note, leave_after_leaving, leave_overlap, leave_already_away,
 -- leave_unknown, leave_decided, leave_reason, leave_started,
--- leave_not_started, leave_days, leave_year.
+-- leave_not_started, leave_sick_day, leave_has_cover, leave_days, leave_year.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Three new tables that app never reads;
 -- new functions it never calls; a new preset in every school's list of
@@ -197,6 +198,24 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.leave_year_end(uuid, date) from public, anon, authenticated, service_role;
 
+-- Whether the school day of a moment had begun by then: the first of that
+-- day's bell times had started, or 08:00 when the session has none. Back
+-- after it began, she was away part of it, so that day still counts; back
+-- before it, it does not (a teacher reporting sick at 7:00 and back by
+-- 15:00 would otherwise take a whole day away and count none).
+create or replace function public.school_day_begun(p_school uuid, p_at timestamptz) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select (p_at at time zone 'Asia/Kolkata')::time >= coalesce(
+    (select min(tp.starts_at)
+       from public.timetable_periods tp
+       join public.academic_sessions s on s.id = tp.session_id and s.school_id = tp.school_id
+      where tp.school_id = p_school
+        and (p_at at time zone 'Asia/Kolkata')::date between s.starts_on and s.ends_on),
+    time '08:00'
+  );
+$$;
+revoke execute on function public.school_day_begun(uuid, timestamptz) from public, anon, authenticated, service_role;
+
 -- ─── §3 the school's leave types, and one person's days ─────────────────────
 
 create table public.leave_types (
@@ -307,7 +326,7 @@ create table public.leave_staff_days (
   -- The leave year's first day (leave_year_start()).
   year_starts_on date not null,
   -- This person's days in place of the type's (a teacher who joined in
-  -- October); empty keeps the type's.
+  -- October); empty keeps the type's. Yearly types only.
   days numeric(5,1),
   -- Days taken this leave year before the school used Rahat.
   taken_before numeric(5,1) not null default 0,
@@ -445,8 +464,9 @@ revoke execute on function public.leave_staff_classes(uuid, uuid, date) from pub
 -- whose Classes include one she works in, or who holds it for the whole
 -- school. A person who works in no Class (the office, support staff) reaches
 -- the whole-school holders. When nobody holds it for her, the principal does
--- (the Principal kind, not an in-charge of only some Classes). Empty only for
--- the principal's own leave when nobody holds it for her: she records it.
+-- (the Principal kind, not an in-charge of only some Classes). Empty for the
+-- principal's own leave when nobody holds it for her, which is approved as
+-- she applies, and in a school with no principal on Rahat.
 create or replace function public.leave_approvers(p_school uuid, p_staff uuid, p_day date) returns setof uuid
 language sql stable security definer set search_path = '' as $$
   with held as (
@@ -590,8 +610,10 @@ begin
               then coalesce(sd.days, t.days) - coalesce(sd.taken_before, 0) - coalesce(c.taken, 0) end,
          v_start, v_end
   from public.leave_types t
+  -- A person's own days and days before Rahat are for yearly types only, as
+  -- leave_without_pay_days() and the sick day read them.
   left join public.leave_staff_days sd
-    on sd.leave_type_id = t.id and sd.staff_id = p_staff and sd.year_starts_on = v_start
+    on t.allowance = 'year' and sd.leave_type_id = t.id and sd.staff_id = p_staff and sd.year_starts_on = v_start
   left join counted c on c.leave_type_id = t.id
   left join waiting w on w.leave_type_id = t.id
   where t.school_id = p_school
@@ -606,15 +628,26 @@ comment on function public.leave_balances(uuid, uuid, date) is
 
 -- How many days a leave between two days counts, before any approval: its
 -- type's days (school days or every day), half a day for a half.
+-- Only the school's own staff ask: the answer shows the school's calendar.
 create or replace function public.leave_days(p_school uuid, p_counts text, p_from date, p_to date, p_half text) returns numeric
-language sql stable security definer set search_path = '' as $$
-  select case
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_school_staff(p_school) then
+    raise exception 'only the school''s staff count its days'
+      using errcode = 'insufficient_privilege', hint = 'leave_not_staff';
+  end if;
+  if p_from is null or p_to is null or p_to > p_from + 366 then
+    raise exception 'count at most a year'
+      using errcode = 'check_violation', hint = 'leave_when';
+  end if;
+  return case
     when p_to < p_from then 0::numeric
     when p_half is not null then case when p_counts = 'all_days' or public.school_open_on(p_school, p_from) then 0.5 else 0 end
     when p_counts = 'all_days' then (p_to - p_from + 1)::numeric
     else (select count(*) from generate_series(p_from, p_to, interval '1 day') as d(day)
           where public.school_open_on(p_school, d.day::date))::numeric
   end;
+end;
 $$;
 revoke execute on function public.leave_days(uuid, text, date, date, text) from public, anon;
 grant execute on function public.leave_days(uuid, text, date, date, text) to authenticated;
@@ -798,9 +831,10 @@ $$;
 revoke execute on function public.leave_end_absence(uuid, uuid) from public, anon, authenticated, service_role;
 
 -- Applies for leave, or records it. She herself applies for today up to a
--- year ahead, and it waits for whoever approves her leave; when nobody but
--- she could (the principal, with no Leave approver for her), it is approved
--- at once. Whoever approves her leave may record one for her, from a month
+-- year ahead, and it waits for whoever approves her leave; the principal's
+-- own, with nobody to approve it, is approved at once. Anyone else nobody
+-- approves (a school with no principal on Rahat yet) waits until the admin
+-- gives someone Leave approver. Whoever approves her leave may record one for her, from a month
 -- back up to a year ahead, already approved (a driver who never signs in).
 -- A second press with the same key returns the same leave.
 create or replace function public.apply_leave(
@@ -849,7 +883,16 @@ begin
 
   if p_staff = v_me then
     v_source := 'applied';
-    v_state := case when exists (select 1 from public.leave_approvers(p_school, p_staff, v_today)) then 'applied' else 'approved' end;
+    v_state := case
+      when exists (select 1 from public.leave_approvers(p_school, p_staff, v_today)) then 'applied'
+      when v_staff.role = 'principal' and not exists (
+        select 1 from public.responsibility_assignments ra
+        where ra.school_id = p_school and ra.staff_id = p_staff and ra.code = 'in_charge'
+          and ra.class_level_ids is not null
+          and ra.valid_from <= v_today and (ra.valid_to is null or ra.valid_to >= v_today)
+      ) then 'approved'
+      else 'applied'
+    end;
   elsif v_me in (select public.leave_approvers(p_school, p_staff, v_today)) then
     v_source := 'recorded';
     v_state := 'approved';
@@ -1023,6 +1066,45 @@ grant execute on function public.decide_leave(uuid, boolean, text) to authentica
 comment on function public.decide_leave(uuid, boolean, text) is
   'Approves or declines an application, by whoever approves her leave today; the first to decide settles it. Approved, it is an absence at once (the owner, 17 November 2026).';
 
+-- Who may end an approved leave before its time, and when: she herself or
+-- whoever approves her leave. A sick day's leave ends only when its absence
+-- does ("I'm back", through withdraw_absence()), since one absence may have
+-- made several. Once cover is arranged for days still to come, she ends it
+-- herself only if she arranges her own cover, as withdraw_absence() asks;
+-- her approver may at any time. Called only by the two functions below.
+create or replace function public.leave_end_check(p_id uuid, p_me uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_l public.staff_leaves;
+  v_approver boolean;
+begin
+  select l.* into v_l from public.staff_leaves l where l.id = p_id;
+  v_approver := p_me in (select public.leave_approvers(v_l.school_id, v_l.staff_id, v_today));
+  if v_l.staff_id <> p_me and not v_approver then
+    raise exception 'only she or whoever approves her leave ends it'
+      using errcode = 'insufficient_privilege', hint = 'leave_not_yours';
+  end if;
+  if v_l.source = 'emergency' then
+    raise exception 'a sick day ends when she says she is back'
+      using errcode = 'check_violation', hint = 'leave_sick_day';
+  end if;
+  if not v_approver and v_l.absence_id is not null
+     and exists (
+       select 1 from public.substitutions s
+       join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
+       join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+       where s.absence_id = v_l.absence_id and s.cancelled_at is null
+         and s.on_date + tp.starts_at > (now() at time zone 'Asia/Kolkata')
+     )
+     and not public.arranges_for_staff(v_l.school_id, v_l.staff_id, greatest(v_l.starts_on, v_today), v_l.ends_on) then
+    raise exception 'cover is already arranged; ask whoever approves your leave'
+      using errcode = 'check_violation', hint = 'leave_has_cover';
+  end if;
+end;
+$$;
+revoke execute on function public.leave_end_check(uuid, uuid) from public, anon, authenticated, service_role;
+
 -- She, or whoever approves her leave, cancels an approved leave that has not
 -- started: its absence ends and covers still to come are called off.
 create or replace function public.cancel_leave(p_leave uuid) returns void
@@ -1038,10 +1120,7 @@ begin
       using errcode = 'check_violation', hint = 'leave_unknown';
   end if;
   select l.* into v_l from public.staff_leaves l where l.id = p_leave for update;
-  if v_l.staff_id <> v_me and v_me not in (select public.leave_approvers(v_l.school_id, v_l.staff_id, v_today)) then
-    raise exception 'only she or whoever approves her leave cancels it'
-      using errcode = 'insufficient_privilege', hint = 'leave_not_yours';
-  end if;
+  perform public.leave_end_check(v_l.id, v_me);
   if v_l.state = 'cancelled' then
     return;
   end if;
@@ -1062,15 +1141,18 @@ $$;
 revoke execute on function public.cancel_leave(uuid) from public, anon;
 grant execute on function public.cancel_leave(uuid) to authenticated;
 
--- She is back today, before her leave ends: the days from today no longer
--- count, its absence ends, and covers still to come are called off. On the
--- leave's first day that is the whole leave, so it is cancelled.
+-- She is back today, before her leave ends: its absence ends, covers still
+-- to come are called off, and the days from her return no longer count.
+-- Back before today's first period, today does not count either; after it,
+-- today does (school_day_begun()). A leave with no day left to give back is
+-- cancelled when none of it was taken, and otherwise counts in full.
 create or replace function public.leave_back_today(p_leave uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_l record;
   v_me uuid;
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
+  v_back date;
 begin
   select public.my_staff_id(l.school_id) into v_me from public.staff_leaves l where l.id = p_leave;
   if v_me is null then
@@ -1078,10 +1160,7 @@ begin
       using errcode = 'check_violation', hint = 'leave_unknown';
   end if;
   select l.* into v_l from public.staff_leaves l where l.id = p_leave for update;
-  if v_l.staff_id <> v_me and v_me not in (select public.leave_approvers(v_l.school_id, v_l.staff_id, v_today)) then
-    raise exception 'only she or whoever approves her leave says she is back'
-      using errcode = 'insufficient_privilege', hint = 'leave_not_yours';
-  end if;
+  perform public.leave_end_check(v_l.id, v_me);
   if v_l.state <> 'approved' or v_l.back_on is not null then
     raise exception 'only an approved leave still running ends early'
       using errcode = 'check_violation', hint = 'leave_decided';
@@ -1094,13 +1173,14 @@ begin
     raise exception 'that leave is over'
       using errcode = 'check_violation', hint = 'leave_when';
   end if;
-  if v_l.starts_on = v_today then
+  v_back := v_today + case when public.school_day_begun(v_l.school_id, now()) then 1 else 0 end;
+  if v_l.starts_on >= v_back then
     update public.staff_leaves
        set state = 'cancelled', ended_at = now(), ended_by = v_me
      where id = v_l.id;
-  else
+  elsif v_l.ends_on >= v_back then
     update public.staff_leaves
-       set back_on = v_today, ended_at = now(), ended_by = v_me
+       set back_on = v_back, ended_at = now(), ended_by = v_me
      where id = v_l.id;
   end if;
   perform public.leave_end_absence(v_l.absence_id, v_me);
@@ -1109,8 +1189,8 @@ $$;
 revoke execute on function public.leave_back_today(uuid) from public, anon;
 grant execute on function public.leave_back_today(uuid) to authenticated;
 
--- The admin sets one person's days of one type for a leave year, and the
--- days they took before the school used Rahat.
+-- The admin sets one person's days of one yearly type for a leave year, and
+-- the days they took before the school used Rahat.
 create or replace function public.set_leave_staff_days(
   p_school uuid,
   p_staff uuid,
@@ -1131,8 +1211,8 @@ begin
     raise exception 'not a member of this school''s staff'
       using errcode = 'check_violation', hint = 'leave_not_staff';
   end if;
-  if not exists (select 1 from public.leave_types t where t.id = p_type and t.school_id = p_school and t.allowance <> 'none') then
-    raise exception 'not one of the school''s leave types with days'
+  if not exists (select 1 from public.leave_types t where t.id = p_type and t.school_id = p_school and t.allowance = 'year') then
+    raise exception 'not one of the school''s leave types with days a year'
       using errcode = 'check_violation', hint = 'leave_type';
   end if;
   if p_year_starts_on is null or p_year_starts_on <> public.leave_year_start(p_school, p_year_starts_on) then
@@ -1157,12 +1237,14 @@ grant execute on function public.set_leave_staff_days(uuid, uuid, uuid, date, nu
 
 -- ─── §8 a sick day is leave by itself, and "I'm back" gives days back ───────
 
--- An absence she says she can't come for, or an in-charge marks, becomes
--- leave by itself (decision 3), unless it is for training or school duty:
--- each school day of it is taken from the first paid type in the school's
--- order that still has the day left in its leave year, else it is leave
--- without pay. Days in a row from one type make one leave. Some periods of a
--- day count half a day.
+-- An absence she says she can't come for, or an in-charge marks, starting on
+-- the day it is reported, becomes leave by itself (decision 3, a same-day
+-- sick call), unless it is for training or school duty: each school day of
+-- it is taken from the first paid type in the school's order that still has
+-- the day (or half day) left in its leave year, else it is leave without pay.
+-- Days in a row from one type make one leave. Some periods of a day count
+-- half a day. An absence reported for a later day is planned, not a sick
+-- day: the screens send it to apply_leave() as an application.
 create or replace function public.staff_absences_make_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -1173,12 +1255,14 @@ declare
   v_run_type uuid;
   v_run_start date;
   v_run_end date;
-  v_used jsonb := '{}';
+  v_left_of jsonb := '{}';
+  v_key text;
   v_yr date;
   v_left numeric;
   v_t record;
 begin
-  if new.source not in ('self', 'in_charge') or coalesce(new.reason, '') in ('training', 'school_duty') then
+  if new.source not in ('self', 'in_charge') or coalesce(new.reason, '') in ('training', 'school_duty')
+     or new.starts_on > (new.created_at at time zone 'Asia/Kolkata')::date then
     return null;
   end if;
   select t.id into v_unpaid from public.leave_types t
@@ -1197,15 +1281,19 @@ begin
         where t.school_id = new.school_id and t.emergency_order is not null and t.retired_at is null
         order by t.emergency_order
       loop
-        select v_t.allowed - v_t.before - coalesce(sum(c.amount), 0)
-               - coalesce((v_used ->> (v_t.id::text || ':' || v_yr::text))::numeric, 0)
-          into v_left
-        from public.leave_counted_days(new.school_id, new.staff_id, v_yr, public.leave_year_end(new.school_id, v_yr)) c
-        where c.leave_type_id = v_t.id;
+        -- What is left of a type in a leave year, counted once and then kept
+        -- as this absence's days are taken from it.
+        v_key := v_t.id::text || ':' || v_yr::text;
+        if not v_left_of ? v_key then
+          select v_t.allowed - v_t.before - coalesce(sum(c.amount), 0) into v_left
+          from public.leave_counted_days(new.school_id, new.staff_id, v_yr, public.leave_year_end(new.school_id, v_yr)) c
+          where c.leave_type_id = v_t.id;
+          v_left_of := v_left_of || jsonb_build_object(v_key, v_left);
+        end if;
+        v_left := (v_left_of ->> v_key)::numeric;
         if v_left >= v_amount then
           v_type := v_t.id;
-          v_used := jsonb_set(v_used, array[v_t.id::text || ':' || v_yr::text],
-                      to_jsonb(coalesce((v_used ->> (v_t.id::text || ':' || v_yr::text))::numeric, 0) + v_amount));
+          v_left_of := v_left_of || jsonb_build_object(v_key, v_left - v_amount);
           exit;
         end if;
       end loop;
@@ -1248,13 +1336,15 @@ revoke execute on function public.staff_absences_make_leave() from public, anon,
 create trigger staff_absences_make_leave after insert on public.staff_absences
   for each row execute function public.staff_absences_make_leave();
 
--- "I'm back": the leave an absence made or came from stops counting from the
--- day she came back. A leave that had not started by then is cancelled.
--- A leave already ended by its own functions is left as it is.
+-- "I'm back": the leave an absence made or came from stops counting from her
+-- return: the day she came back, or the day after when that day's first
+-- period had begun (school_day_begun()). A leave that had not started by then
+-- is cancelled. A leave already ended by its own functions is left as it is.
 create or replace function public.staff_absences_end_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_back date := (new.withdrawn_at at time zone 'Asia/Kolkata')::date;
+  v_back date := (new.withdrawn_at at time zone 'Asia/Kolkata')::date
+    + case when public.school_day_begun(new.school_id, new.withdrawn_at) then 1 else 0 end;
 begin
   update public.staff_leaves
      set state = 'cancelled', ended_at = now(), ended_by = new.withdrawn_by

@@ -23205,6 +23205,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       tpri: string;
       tsec: string;
       cns: string;
+      off: string;
       p1: string;
       adm: string;
       casual: string;
@@ -23230,6 +23231,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         tpri: await staffOf(TPRI),
         tsec: await staffOf(TSEC),
         cns: await staffOf(CNS),
+        off: await staffOf(OFF),
         p1: await staffOf(P1),
         adm: await staffOf(ADM),
         casual: await type("casual"),
@@ -23575,6 +23577,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const own = await apply(p.p1, p.casual, x, x);
         await as(null);
         expect((await leaveRow(own)).state).toBe("applied");
+        // With nobody holding Leave approver, the principal's own is approved as she applies.
+        await client.query(
+          `update responsibility_assignments set valid_to = ${TODAY} - 1 where school_id = $1 and code = 'leave_approver'`,
+          [S1],
+        );
+        await as(P1);
+        const top = await apply(p.p1, p.casual, addDays(x, 1), addDays(x, 1));
+        await as(null);
+        expect(await leaveRow(top)).toMatchObject({ state: "approved", source: "applied", decided_by: p.p1 });
+        // With no principal on Rahat either, anyone else's waits: nobody approves it at once.
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [p.p1]);
+        await as(CNS);
+        const waits = await apply(p.cns, p.casual, x, x);
+        await as(null);
+        expect(await leaveRow(waits)).toMatchObject({ state: "applied", decided_by: null, absence_id: null });
       });
     });
 
@@ -23599,6 +23616,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(one(await client.query("select withdrawn_by from staff_absences where id = $1", [row.absence_id])).withdrawn_by).toBe(p.tpri);
 
         // Recorded from three days back to three days on; she is back today.
+        // Today counts too once its first period has begun (08:00 with no bell times).
+        const begun = one(await client.query<{ b: boolean }>("select school_day_begun($1, now()) as b", [S1])).b;
+        const backOn = addDays(today, begun ? 1 : 0);
         await as(VP);
         const run = await apply(p.tpri, p.casual, addDays(today, -3), addDays(today, 3));
         await as(TPRI);
@@ -23607,7 +23627,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select leave_back_today($1)", [run])).toBe("leave_decided");
         await as(null);
         const back = await leaveRow(run);
-        expect(back).toMatchObject({ state: "approved", back_on: today, ended_by: p.tpri });
+        expect(back).toMatchObject({ state: "approved", back_on: backOn, ended_by: p.tpri });
         expect(one(await client.query("select withdrawn_at is not null as w from staff_absences where id = $1", [back.absence_id])).w).toBe(true);
         const counted = one(
           await client.query<{ n: number }>(
@@ -23615,18 +23635,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, p.tpri, today, run],
           ),
         ).n;
-        expect(counted).toBe(await openBetween(addDays(today, -3), addDays(today, -1)));
+        expect(counted).toBe(await openBetween(addDays(today, -3), addDays(backOn, -1)));
         await as(TSEC);
         expect(
           (await client.query("select ends_on::text from staff_on_leave($1, $2::date, $3::date)", [S1, addDays(today, -3), addDays(today, 3)])).rows,
-        ).toEqual([{ ends_on: addDays(today, -1) }]);
+        ).toEqual([{ ends_on: addDays(backOn, -1) }]);
 
-        // One that starts today, with her back today, is no leave at all.
-        await as(VP);
-        const same = await apply(p.tpri, p.medical, today, addDays(today, 1));
+        // One that starts today, with him back today: no leave before school
+        // begins, and today alone once it has.
+        await as(P1);
+        const same = await apply(p.tsec, p.medical, today, addDays(today, 1));
+        await as(TSEC);
         await client.query("select leave_back_today($1)", [same]);
         await as(null);
-        expect((await leaveRow(same)).state).toBe("cancelled");
+        expect(await leaveRow(same)).toMatchObject(
+          begun ? { state: "approved", back_on: addDays(today, 1) } : { state: "cancelled", back_on: null },
+        );
+
+        // Cover arranged for a day still to come: she no longer ends it herself, her approver may.
+        const f = await openDay(5);
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 7', '13:00', '13:40') returning id",
+          [S1, s.sess1],
+        );
+        const lesson = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, extract(isodow from $4::date)::int, $5, $6, '2026-04-01') returning id`,
+          [S1, s.sess1, period, f, s.grpPriA, p.tpri],
+        );
+        await as(TPRI);
+        const covered = await apply(p.tpri, p.casual, f, f);
+        await as(VP);
+        await decide(covered, true);
+        await as(P1); // Nobody arranges Class III's cover, so the principal does.
+        const [sub] = (
+          await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+            S1,
+            JSON.stringify([{ lesson, on_date: f, kind: "substitute", staff: p.tsec }]),
+          ])
+        ).rows.map((r) => r.id);
+        await as(TPRI);
+        expect(await hintFrom("select cancel_leave($1)", [covered])).toBe("leave_has_cover");
+        await as(VP);
+        await client.query("select cancel_leave($1)", [covered]);
+        await as(null);
+        expect((await leaveRow(covered)).state).toBe("cancelled");
+        expect(one(await client.query("select cancelled_why from substitutions where id = $1", [sub])).cancelled_why).toBe("absence_withdrawn");
       });
     });
 
@@ -23641,6 +23695,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom(SET, [S1, p.tpri, p.casual, year.s, 8, 2])).toBe("no error");
         expect(await hintFrom(SET, [S1, p.tpri, p.casual, addDays(year.s, 1), 8, 2])).toBe("leave_year");
         expect(await hintFrom(SET, [S1, p.tpri, p.duty, year.s, 8, 2])).toBe("leave_type");
+        expect(await hintFrom(SET, [S1, p.tpri, p.maternity, year.s, 270, 0])).toBe("leave_type");
         expect(await hintFrom(SET, [S1, p.tpri, p.casual, year.s, 2.3, 0])).toBe("leave_days");
         expect(await hintFrom(SET, [S1, p.tpri, p.casual, year.s, 8, -1])).toBe("leave_days");
         expect(await hintFrom(SET, [S1, p.adm, p.casual, year.s, 8, 0])).toBe("leave_not_staff");
@@ -23710,31 +23765,66 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const expected = await openBetween(d, addDays(d, 9));
         await as(TPRI);
         expect(await days("school_days", d, addDays(d, 9))).toBe(expected);
+        // Another school's calendar, or a parent asking, is refused.
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(await hintFrom("select leave_days($1, 'school_days', $2::date, $3::date, null)", [S1, d, d]), uid).toBe("leave_not_staff");
+        }
       });
     });
 
-    it("a sick day is leave by itself: Casual, then Medical, then without pay; never for training; some periods are half a day; 'I'm back' gives the days back; Accounts sees days without pay", async () => {
+    it("a sick day is leave by itself: Casual, then Medical, then without pay; only on the day it is reported; never for training; some periods are half a day; 'I'm back' gives the days back from her return; Accounts sees days without pay", async () => {
       await inTx(async (as) => {
         const p = await people();
-        // Three open days in a row from tomorrow on, in one leave year.
-        let d1 = "";
-        let d2 = "";
-        let d3 = "";
-        for (let n = 1; n <= 10; n++) {
-          d1 = await openDay(n);
-          d2 = await openOnOrAfter(addDays(d1, 1));
-          d3 = await openOnOrAfter(addDays(d2, 1));
-          if ((await yearOf(d1)).s === (await yearOf(d3)).s) break;
-        }
-        const year = await yearOf(d1);
-        for (const type of [p.casual, p.medical]) {
-          await client.query(
-            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 1, $5)",
-            [S1, p.tpri, type, year.s, p.adm],
+        const today = await todayIs();
+        // Her bell times start at 13:00 in this case; a school with none starts at 08:00.
+        const period = (name: string, from: string, to: string) =>
+          insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+            [S1, s.sess1, name, from, to],
           );
+        const pa = await period("Period 7", "13:00", "13:40");
+        await period("Period 8", "13:40", "14:20");
+        const at = (time: string) => `${today} ${time}+05:30`;
+        const begun = async (school: string, time: string) =>
+          one(await client.query<{ b: boolean }>("select school_day_begun($1, $2::timestamptz) as b", [school, at(time)])).b;
+        expect([await begun(S1, "12:59"), await begun(S1, "13:00"), await begun(S2, "07:59"), await begun(S2, "08:00")]).toEqual([
+          false, true, false, true,
+        ]);
+
+        // From today to the third open day: one day each of Casual and Medical
+        // left in every leave year those days fall in.
+        const d1 = await openOnOrAfter(today);
+        const d2 = await openOnOrAfter(addDays(d1, 1));
+        const d3 = await openOnOrAfter(addDays(d2, 1));
+        const years = [...new Set(await Promise.all([d1, d2, d3].map(async (d) => (await yearOf(d)).s)))];
+        for (const y of years) {
+          for (const type of [p.casual, p.medical]) {
+            await client.query(
+              "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 1, $5)",
+              [S1, p.tpri, type, y, p.adm],
+            );
+          }
         }
+        // What the school's order gives each day, and the leaves the days in a row make.
+        const left = new Map(years.map((y) => [y, { casual: 1, medical: 1 }]));
+        const each: { day: string; type: string }[] = [];
+        for (const day of [d1, d2, d3]) {
+          const l = left.get((await yearOf(day)).s)!;
+          const type = l.casual >= 1 ? "casual" : l.medical >= 1 ? "medical" : "without_pay";
+          if (type !== "without_pay") l[type] -= 1;
+          each.push({ day, type });
+        }
+        const sick = { source: "emergency", state: "approved", decided_by: null, applied_by: p.tpri, half: null };
+        const expected: Record<string, unknown>[] = [];
+        for (const { day, type } of each) {
+          const last = expected[expected.length - 1];
+          if (last && last.type === type) last.ends_on = day;
+          else expected.push({ type, starts_on: day, ends_on: day, ...sick });
+        }
+
         await as(TPRI);
-        const absence = await report(p.tpri, d1, d3);
+        const absence = await report(p.tpri, today, d3);
         await as(null);
         const made = async (absenceId: string) =>
           (
@@ -23745,22 +23835,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [absenceId],
             )
           ).rows;
-        const sick = { source: "emergency", state: "approved", decided_by: null, applied_by: p.tpri, half: null };
-        expect(await made(absence)).toEqual([
-          { type: "casual", starts_on: d1, ends_on: d1, ...sick },
-          { type: "medical", starts_on: d2, ends_on: d2, ...sick },
-          { type: "without_pay", starts_on: d3, ends_on: d3, ...sick },
-        ]);
+        expect(await made(absence)).toEqual(expected);
         // She and her approver read them; colleagues see her name and the days.
         for (const uid of [TPRI, VP, P1]) {
           await as(uid);
-          expect((await seen()).length, uid).toBe(3);
+          expect((await seen()).length, uid).toBe(expected.length);
         }
         await as(TSEC);
         expect(await seen()).toEqual([]);
-        expect((await client.query("select 1 from staff_on_leave($1, $2::date, $3::date)", [S1, d1, d3])).rowCount).toBe(3);
+        expect((await client.query("select 1 from staff_on_leave($1, $2::date, $3::date)", [S1, d1, d3])).rowCount).toBe(expected.length);
 
-        // Whoever looks after salaries sees the day without pay in its month, and nobody else does.
+        // A sick day's leave ends only with its absence: neither she nor her approver cancels it.
+        await as(null);
+        const firstLeave = one(
+          await client.query<{ id: string }>("select id from staff_leaves where absence_id = $1 order by starts_on desc limit 1", [absence]),
+        ).id;
+        for (const uid of [TPRI, VP]) {
+          await as(uid);
+          expect(await hintFrom("select cancel_leave($1)", [firstLeave]), uid).toBe("leave_sick_day");
+          expect(await hintFrom("select leave_back_today($1)", [firstLeave]), uid).toBe("leave_sick_day");
+        }
+
+        // Whoever looks after salaries sees the days without pay in their month, and nobody else does.
         await as(null);
         await giveAbility(OFF, "pay.manage");
         const unpaid = async (month: string) =>
@@ -23770,74 +23866,73 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [S1, month],
             )
           ).rows;
+        const unpaidIn = each.filter((e) => e.type === "without_pay" && e.day.slice(0, 7) === d3.slice(0, 7)).length;
         await as(OFF);
-        expect(await unpaid(d3)).toEqual([{ staff_id: p.tpri, days: 1 }]);
+        expect(await unpaid(d3)).toEqual(unpaidIn > 0 ? [{ staff_id: p.tpri, days: unpaidIn }] : []);
         for (const uid of [TPRI, P1, VP, P2, GPAR]) {
           await as(uid);
           expect(await hintFrom("select * from leave_without_pay_days($1, $2::date)", [S1, d3]), uid).toBe("leave_not_yours");
         }
 
-        // Training is no leave; some periods of a day are half a day of Casual.
+        // An absence for a later day is planned, not a sick day; training is no leave.
         await as(TSEC);
-        await report(p.tsec, d1, d1, null, "training");
+        await report(p.tsec, addDays(d3, 1), addDays(d3, 1));
+        await report(p.tsec, today, today, null, "training");
         await as(null);
         expect((await client.query("select 1 from staff_leaves where staff_id = $1", [p.tsec])).rowCount).toBe(0);
-        const period = (name: string, from: string, to: string) =>
-          insId(
-            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
-            [S1, s.sess1, name, from, to],
-          );
-        const pa = await period("Period 7", "13:00", "13:40");
-        await period("Period 8", "13:40", "14:20");
-        await as(TSEC);
-        const some = await report(p.tsec, d2, d2, [pa]);
+
+        // Some periods of today are half a day of Casual, when the school is open today.
+        await as(OFF);
+        const some = await report(p.off, today, today, [pa]);
         await as(null);
-        expect(await made(some)).toEqual([
-          { type: "casual", starts_on: d2, ends_on: d2, source: "emergency", state: "approved", decided_by: null, applied_by: p.tsec, half: "periods" },
-        ]);
-        await as(TSEC);
-        const casualOf = async (staff: string, day: string) =>
+        const todayOpen = (await openOnOrAfter(today)) === today;
+        expect(await made(some)).toEqual(
+          todayOpen
+            ? [{ type: "casual", starts_on: today, ends_on: today, source: "emergency", state: "approved", decided_by: null, applied_by: p.off, half: "periods" }]
+            : [],
+        );
+        await as(OFF);
+        expect(
           one(
             await client.query<{ taken: number }>(
               "select days_taken::float8 as taken from leave_balances($1, $2, $3::date) where name = 'Casual leave'",
-              [S1, staff, day],
+              [S1, p.off, today],
             ),
-          ).taken;
-        expect(await casualOf(p.tsec, d2)).toBe(0.5);
+          ).taken,
+        ).toBe(todayOpen ? 0.5 : 0);
 
-        // "I'm back" before the days come: those days are no longer leave.
-        await as(TPRI);
-        await client.query("select withdraw_absence($1)", [absence]);
+        // "I'm back" before today's first period: none of her days is leave any more.
         await as(null);
-        expect(
-          (await client.query("select state, ended_by from staff_leaves where absence_id = $1", [absence])).rows,
-        ).toEqual([
-          { state: "cancelled", ended_by: p.tpri },
-          { state: "cancelled", ended_by: p.tpri },
-          { state: "cancelled", ended_by: p.tpri },
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [
+          absence, at("06:00"), p.tpri,
         ]);
+        expect((await client.query("select state, ended_by from staff_leaves where absence_id = $1", [absence])).rows).toEqual(
+          expected.map(() => ({ state: "cancelled", ended_by: p.tpri })),
+        );
         await as(OFF);
         expect(await unpaid(d3)).toEqual([]);
 
-        // Marked away from two days back; back today: the days before today still count.
+        // Marked away from two days back to two days on; back today after
+        // school began, today still counts, and before it, it does not.
         await as(null);
-        const today = await todayIs();
-        const away = await insId(
-          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
-           values ($1, $2, $3::date - 2, $3::date + 2, 'unwell', 'in_charge', $4, gen_random_uuid()) returning id`,
-          [S1, p.cns, today, p.p1],
-        );
-        const counted = async (from: string, to: string) =>
+        const counted = async (staff: string, from: string, to: string) =>
           one(
             await client.query<{ n: number }>(
               "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date)",
-              [S1, p.cns, from, to],
+              [S1, staff, from, to],
             ),
           ).n;
-        expect(await counted(addDays(today, -2), addDays(today, 2))).toBe(await openBetween(addDays(today, -2), addDays(today, 2)));
-        await client.query("update staff_absences set withdrawn_at = now(), withdrawn_by = $2 where id = $1", [away, p.p1]);
-        expect(await counted(today, addDays(today, 2))).toBe(0);
-        expect(await counted(addDays(today, -2), addDays(today, -1))).toBe(await openBetween(addDays(today, -2), addDays(today, -1)));
+        for (const [staff, time, backOn] of [[p.cns, "15:00", addDays(today, 1)], [p.vp, "06:00", today]] as const) {
+          const away = await insId(
+            `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
+             values ($1, $2, $3::date - 2, $3::date + 2, 'unwell', 'in_charge', $4, gen_random_uuid()) returning id`,
+            [S1, staff, today, p.p1],
+          );
+          expect(await counted(staff, addDays(today, -2), addDays(today, 2)), staff).toBe(await openBetween(addDays(today, -2), addDays(today, 2)));
+          await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [away, at(time), p.p1]);
+          expect(await counted(staff, backOn, addDays(today, 2)), staff).toBe(0);
+          expect(await counted(staff, addDays(today, -2), addDays(backOn, -1)), staff).toBe(await openBetween(addDays(today, -2), addDays(backOn, -1)));
+        }
       });
     });
 
@@ -24190,6 +24285,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_end_absence(uuid,uuid)",
         "staff_absences_make_leave()",
         "staff_absences_end_leave()",
+        "school_day_begun(uuid,timestamp with time zone)",
+        "leave_end_check(uuid,uuid)",
       ];
       const can = async (role: string, fn: string) =>
         one(
