@@ -41,8 +41,12 @@ describe("the Arrange cover card", () => {
   });
 });
 
+// Tuesday 17 November 2026, 9:30 am in India.
+const NOW = new Date("2026-11-17T04:00:00Z");
+
 function actions(standing: Map<string, StandingCover> = new Map(), over: Partial<ArrangeActions> = {}) {
   return {
+    now: () => NOW,
     confirm: vi.fn(async () => ({ ok: true as const })),
     standing: vi.fn(async () => standing),
     ...over,
@@ -78,6 +82,27 @@ describe("confirming Arrange cover", () => {
     // A second Approve finds its own covers standing, and confirm_cover() keeps them.
     const again = actions(new Map([[L1, { staffId: TARUN, kind: "substitute" }]]));
     expect(await arrangeCoverRuntime(again).carryOut(TUESDAY, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
+  });
+
+  it("replaces the cover of a colleague who has left the school, as the card says", async () => {
+    const GONE = "00000000-0000-4000-8000-000000000109";
+    const replacing = { ...TUESDAY, covers: [{ ...TUESDAY.covers[0]!, was: GONE }] };
+    const a = actions(new Map([[L1, { staffId: GONE, kind: "supervision" }]]));
+    expect(await arrangeCoverRuntime(a).carryOut(replacing, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
+    expect(a.confirm).toHaveBeenCalledWith("dev-school", [{ lessonId: L1, onDate: "2026-11-17", kind: "substitute", staffId: TARUN }]);
+  });
+
+  it("confirms nothing for today once the first of its periods is over, in the bar's words", async () => {
+    const today = { ...TUESDAY, overAt: "09:20" };
+    const late = actions(new Map(), { now: () => new Date("2026-11-17T03:55:00Z") });
+    expect(await arrangeCoverRuntime(late).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toEqual({
+      ok: false,
+      reason: "over",
+      words: "A period on this card is over now, so nothing was confirmed. Ask Rahat again for the periods still to cover.",
+    });
+    expect(late.confirm).not.toHaveBeenCalled();
+    const early = actions(new Map(), { now: () => new Date("2026-11-17T03:45:00Z") });
+    expect(await arrangeCoverRuntime(early).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
   });
 
   it("says the database's refusal in the page's words, and sends nothing for a card that is not right", async () => {

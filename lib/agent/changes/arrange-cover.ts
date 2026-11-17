@@ -47,6 +47,8 @@ export const ArrangeCover = z.object({
         kind: z.enum(["substitute", "supervision"]),
         staffId: z.guid(),
         line: z.string().trim().min(1).max(400),
+        /** The cover that stood for a colleague who has since left the school, which this one replaces; null when none stood. */
+        was: z.guid().nullable().optional(),
       }),
     )
     .min(1)
@@ -54,6 +56,16 @@ export const ArrangeCover = z.object({
     .refine((cs) => new Set(cs.map((c) => c.lessonId)).size === cs.length, "Each lesson once."),
   /** The periods needing cover that the card leaves for the Cover page, a line each. */
   left: z.array(z.string().trim().min(1).max(400)).max(COVERS_ON_A_CARD),
+  /**
+   * For today: the time ("HH:MM", India) the first of the card's periods
+   * ends, after which the card is out of date and confirms nothing, as the
+   * Cover page refuses a period that is over. Null for a later day.
+   */
+  overAt: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .nullable()
+    .optional(),
 });
 export type ArrangeCover = z.infer<typeof ArrangeCover>;
 
@@ -67,6 +79,11 @@ export const ARRANGE_CARD_WORDS = {
   /** A period nobody is free for within the rules, left for the Cover page. */
   left: (period: string, lesson: string, teacher: string) =>
     `${period}, ${lesson}, ${teacher}'s: nobody is free within the school's cover rules. Choose someone on the Cover page, or name them to Rahat.`,
+  /** A period whose suggestion the person put on another lesson then. */
+  moved: (period: string, lesson: string, teacher: string, name: string, other: string) =>
+    `${period}, ${lesson}, ${teacher}'s: Rahat suggested ${name}, whom you chose for ${other}. Choose someone on the Cover page, or name them to Rahat.`,
+  /** Beside a cover that replaces one by a colleague who has left. */
+  replaces: (name: string) => ` ${name} has left the school.`,
   told: "Each teacher sees their cover on their calendar at once.",
   cannotUndo: "Each teacher sees their cover at once, so it can't be undone here. You can call a cover off on the Cover page.",
 } as const;

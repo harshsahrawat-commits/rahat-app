@@ -35,6 +35,7 @@
  */
 
 import { z } from "zod";
+import { listInWords } from "@/app/[school]/admin/calendar/helpers";
 import { ABSENCE_REASONS, coverCopy, dayNamed } from "@/app/[school]/cover/copy";
 import { readCoverPage, readMyAbsences, readMyLessons, readSectionDay, type CoverPage, type MyAbsences, type SectionDay } from "@/app/[school]/cover/read";
 import { addDays, daysBetween, type DatedCalendar } from "@/lib/calendar/days";
@@ -324,6 +325,9 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         away = away.filter((t) => t.staffId === found.id);
       }
       if (away.length === 0) return no(C.nobody(dayNamed(on)), "Nobody away");
+      if (away.every((t) => t.rows.length === 0)) {
+        return no(`${listInWords(away.map((t) => name(t.staffId)))} ${away.length === 1 ? "teaches" : "teach"} no lesson in the Classes you arrange cover for that day.`, "No lessons of theirs here");
+      }
 
       const needs: Need[] = away
         .flatMap((t) => t.rows.filter((r) => r.status === "needs" && periodOf.has(r.periodId)).map((r) => ({ row: r, teacherId: t.staffId, period: periodOf.get(r.periodId)!, lesson: page.labels.lessons[r.groupId] ?? "" })))
@@ -332,7 +336,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       if (needs.length > COVERS_ON_A_CARD) return no(`More than ${COVERS_ON_A_CARD} periods need cover that day. Ask for one teacher at a time.`, "Too many periods");
 
       // The colleagues the person named, each from those the Cover page offers for that period.
-      const chosen = new Map<string, { staffId: string; kind: "substitute" | "supervision"; full: boolean; coversThatDay: number }>();
+      const chosen = new Map<string, { staffId: string; name: string; kind: "substitute" | "supervision"; full: boolean; coversThatDay: number }>();
       for (const c of choices ?? []) {
         const p = periodNamed(page.periods, c.period);
         if (!p) return no(`No period called "${c.period}" in that day's bell times.`, "Which period?", { periods: page.periods.map((x) => x.name) });
@@ -351,12 +355,23 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
             freeThen: need.row.choices.slice(0, FREE_NAMED).map((x) => x.name),
           });
         }
-        chosen.set(need.row.lessonId, { staffId: who.staffId, kind: who.kind, full: who.full, coversThatDay: who.coversThatDay });
+        const before = chosen.get(need.row.lessonId);
+        if (before && before.staffId !== who.staffId) return no(`Two colleagues were named for ${p.name}, ${need.lesson}. Say which one.`, "Which colleague?", { fits: [before.name, who.name] });
+        chosen.set(need.row.lessonId, { staffId: who.staffId, name: who.name, kind: who.kind, full: who.full, coversThatDay: who.coversThatDay });
+      }
+
+      // The colleagues the person named take their periods first: nobody in two classes at once.
+      const taken = new Map<string, string>();
+      for (const n of needs) {
+        const mine = chosen.get(n.row.lessonId);
+        if (!mine) continue;
+        const at = `${n.period.id}:${mine.staffId}`;
+        if (taken.has(at)) return no(C.choose.sameTwice(mine.name, n.period.name), "Chosen twice", { lessons: [taken.get(at), n.lesson] });
+        taken.set(at, n.lesson);
       }
 
       const covers: ArrangeCover["covers"] = [];
       const left: string[] = [];
-      const taken = new Map<string, string>();
       for (const n of needs) {
         const mine = chosen.get(n.row.lessonId);
         const s = n.row.suggestion;
@@ -365,10 +380,14 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
           left.push(clip(ARRANGE_CARD_WORDS.left(n.period.name, n.lesson, name(n.teacherId)), 400));
           continue;
         }
-        // One colleague in two classes at once: a name the person gave and Rahat's suggestion for another lesson then.
-        const at = `${n.period.id}:${pick.staffId}`;
-        if (taken.has(at)) return no(`${C.choose.sameTwice(name(pick.staffId), n.period.name)} Name someone for each.`, "Chosen twice", { lessons: [taken.get(at), n.lesson] });
-        taken.set(at, n.lesson);
+        // Rahat's suggestion for a lesson whose colleague the person put on another lesson then.
+        const other = mine ? undefined : taken.get(`${n.period.id}:${pick.staffId}`);
+        if (other !== undefined) {
+          left.push(clip(ARRANGE_CARD_WORDS.moved(n.period.name, n.lesson, name(n.teacherId), name(pick.staffId), other), 400));
+          continue;
+        }
+        // A cover by a colleague who has left the school is the one this replaces.
+        const was = n.row.coverLeft;
         const why = mine
           ? mine.full
             ? ARRANGE_CARD_WORDS.full(mine.coversThatDay)
@@ -380,14 +399,18 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
                   ? C.rahat.subject(n.period.name, page.labels.subjects[n.row.groupId] ?? "")
                   : C.rahat.fewest(n.period.name, s!.reason.coversThisMonth)
             }`;
-        covers.push({ lessonId: n.row.lessonId, kind: pick.kind, staffId: pick.staffId, line: clip(ARRANGE_CARD_WORDS.cover(n.period.name, n.lesson, name(n.teacherId), name(pick.staffId), pick.kind) + why, 400) });
+        const line = ARRANGE_CARD_WORDS.cover(n.period.name, n.lesson, name(n.teacherId), name(pick.staffId), pick.kind) + why + (was ? ARRANGE_CARD_WORDS.replaces(name(was)) : "");
+        covers.push({ lessonId: n.row.lessonId, kind: pick.kind, staffId: pick.staffId, line: clip(line, 400), was });
       }
       if (covers.length === 0) {
         return no("Nobody is free within the school's cover rules for the periods that still need cover that day. The person may name someone free then, or choose on the Cover page.", "Nobody free", {
           periods: needs.map((n) => ({ period: n.period.name, lesson: n.lesson, teacher: name(n.teacherId), freeThen: n.row.choices.slice(0, FREE_NAMED).map((x) => x.name) })),
         });
       }
-      const checked = ArrangeCover.safeParse({ day: on, when: dateWords(on), covers, left });
+      // For today, the card is out of date once the first of its periods is over.
+      const ends = needs.filter((n) => covers.some((c) => c.lessonId === n.row.lessonId)).map((n) => n.period.endsAt);
+      const overAt = on === ctx.today ? ends.reduce((first, e) => (e < first ? e : first), ends[0]!) : null;
+      const checked = ArrangeCover.safeParse({ day: on, when: dateWords(on), covers, left, overAt });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {
         output: { waiting: CARD_WAITING, covers: covers.length, ...(left.length > 0 ? { leftForTheCoverPage: left.length } : {}) },

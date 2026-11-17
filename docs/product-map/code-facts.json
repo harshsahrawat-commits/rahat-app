@@ -41848,7 +41848,7 @@
     },
     {
      "action": "cover.confirmCovers",
-     "at": "lib/agent/changes/arrange-cover-run.ts:23",
+     "at": "lib/agent/changes/arrange-cover-run.ts:30",
      "from": "screen"
     },
     {

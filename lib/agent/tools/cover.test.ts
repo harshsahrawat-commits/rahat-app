@@ -325,10 +325,11 @@ describe("arrange_cover", () => {
         day: "2026-11-17",
         when: "Tuesday, 17 November 2026",
         covers: [
-          { lessonId: lid(1), kind: "substitute", staffId: TARUN, line: "Period 1, English, 3-A, Mrs Sharma's: Tarun Mehta teaches it (substitute). Free in Period 1, and teaches 3-A." },
-          { lessonId: lid(4), kind: "supervision", staffId: KHAN, line: "Period 3, English, 5-A, Ms Rao's: Imran Khan sits with the class (supervision). Free in Period 3, with the fewest covers this month (2)." },
+          { lessonId: lid(1), kind: "substitute", staffId: TARUN, line: "Period 1, English, 3-A, Mrs Sharma's: Tarun Mehta teaches it (substitute). Free in Period 1, and teaches 3-A.", was: null },
+          { lessonId: lid(4), kind: "supervision", staffId: KHAN, line: "Period 3, English, 5-A, Ms Rao's: Imran Khan sits with the class (supervision). Free in Period 3, with the fewest covers this month (2).", was: null },
         ],
         left: [LEFT_HINDI],
+        overAt: "08:40",
       },
     });
     expect(out.output).toEqual({ waiting: expect.any(String), covers: 2, leftForTheCoverPage: 1 });
@@ -352,6 +353,7 @@ describe("arrange_cover", () => {
       kind: "substitute",
       staffId: VERMA,
       line: "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: Sunita Verma teaches it (substitute). Already has 2 covers that day.",
+      was: null,
     });
     expect((out.card?.proposal as { left: string[] }).left).toEqual([]);
   });
@@ -362,9 +364,36 @@ describe("arrange_cover", () => {
     expect((await arrange(r, { choices: [{ period: "lunch", lesson: null, person: "Verma" }] })).output).toMatchObject({ periods: ["Period 1", "Period 2", "Period 3", "Period 4"] });
     expect((await arrange(r, { choices: [{ period: "2", lesson: null, person: "Verma" }] })).output).toMatchObject({ needingCover: ["Period 1, English, 3-A", "Period 3, English, 5-A", "Period 3, Hindi, 3-A, 3-B"] });
     expect((await arrange(r, { choices: [{ period: "1", lesson: null, person: "Sunita" }] })).output).toMatchObject({ freeThen: ["Tarun Mehta", "Imran Khan", "Asha Nair"] });
-    const twice = await arrange(r, { choices: [{ period: "3", lesson: "3-A", person: "Khan" }] });
+    const twice = await arrange(r, { choices: [{ period: "3", lesson: "3-A", person: "Khan" }, { period: "3", lesson: "5-A", person: "Khan" }] });
     expect(twice.card).toBeUndefined();
-    expect(twice.output).toMatchObject({ notProposed: "Imran Khan is chosen twice in Period 3. Choose someone else for one of them. Name someone for each." });
+    expect(twice.output).toMatchObject({ notProposed: "Imran Khan is chosen twice in Period 3. Choose someone else for one of them." });
+    expect((await arrange(r, { choices: [{ period: "1", lesson: null, person: "Tarun" }, { period: "1", lesson: null, person: "Khan" }] })).output).toMatchObject({ fits: ["Tarun Mehta", "Imran Khan"] });
+  });
+
+  it("leaves for the Cover page a lesson whose suggestion the person put on another lesson then", async () => {
+    const out = await arrange(withPage(), { choices: [{ period: "3", lesson: "Hindi", person: "Khan" }] });
+    const p = out.card?.proposal as { covers: { lessonId: string; staffId: string }[]; left: string[] };
+    expect(p.covers.map((c) => [c.lessonId, c.staffId])).toEqual([
+      [lid(1), TARUN],
+      [lid(3), KHAN],
+    ]);
+    expect(p.left).toEqual(["Period 3, English, 5-A, Ms Rao's: Rahat suggested Imran Khan, whom you chose for Hindi, 3-A, 3-B. Choose someone on the Cover page, or name them to Rahat."]);
+  });
+
+  it("replaces a cover by a colleague who has left, saying so, and dates a card for today by the first of its periods to end", async () => {
+    const gone = sid(9);
+    const left = [awayAll(SHARMA, [{ ...TEACHERS[0]!.rows[0]!, cover: { id: "c9", lessonId: lid(1), kind: "supervision", staffId: gone }, coverLeft: gone }])];
+    const out = await arrange(withPage({ ...PAGE, teachers: left, names: { ...PAGE.names, [gone]: "Rekha Das" } }), {});
+    const p = out.card?.proposal as { covers: { was: string | null; line: string }[]; overAt: string | null };
+    expect(p.covers[0]).toMatchObject({ was: gone, line: expect.stringMatching(/ Rekha Das has left the school\.$/) });
+    expect(p.overAt).toBe("08:40");
+    const later = await arrange(withPage({ ...PAGE, day: "2026-11-18" }), { day: "2026-11-18" });
+    expect((later.card?.proposal as { overAt: string | null }).overAt).toBeNull();
+  });
+
+  it("says a teacher away that day teaches no lesson in the Classes the person arranges for", async () => {
+    const elsewhere = [awayAll(RAO, [])];
+    expect((await arrange(withPage({ ...PAGE, teachers: elsewhere }), {})).output).toMatchObject({ notProposed: "Ms Rao teaches no lesson in the Classes you arrange cover for that day." });
   });
 
   it("proposes nothing for someone who arranges no cover, a day with no session, a day passed or too far, nobody away, or nothing left to cover", async () => {

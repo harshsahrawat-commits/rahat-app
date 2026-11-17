@@ -548,17 +548,23 @@ sign-in, and each change is a card the person approves.
   one-line reason ("Free in Period 1, and teaches 3-A."), or the colleague
   they named for a period ("Put Mr Khan on 3-A's Period 3"), taken only from
   those the page offers for it, and marked when they already have as many
-  covers that day as Rahat would suggest. A period nobody is free for within
-  the cover rules is named on the card and left for the Cover page. Rahat
-  asks which lesson, period or colleague when the words fit several or none,
-  never puts one colleague in two classes at once, and proposes nothing for
-  someone who arranges no cover. Approve is the page's "Confirm covers"
-  (`confirmCovers()`, `confirm_cover()`), all or nothing; when a colleague
-  has arranged one of the card's periods since, nothing is confirmed and the
-  person is told, since `confirm_cover()` would replace that cover. Each
-  teacher sees their cover at once, so the card says before the tap that it
-  can't be undone here: a cover is changed or called off on the Cover page,
-  as is marking a teacher absent.
+  covers that day as Rahat would suggest. A period whose cover has left the
+  school needs cover again, and the card says whom it replaces. A period
+  nobody is free for within the cover rules is named on the card and left
+  for the Cover page, and so is one whose suggestion the person put on
+  another lesson then. Rahat asks which lesson, period or colleague when the
+  words fit several or none, never puts one colleague in two classes at
+  once, and proposes nothing for someone who arranges no cover. Approve is
+  the page's "Confirm covers" (`confirmCovers()`, `confirm_cover()`), all or
+  nothing. Just before confirming, Rahat checks that nobody has arranged one
+  of the card's periods since, since `confirm_cover()` would replace that
+  cover; if someone has, nothing is confirmed and the person is told (a
+  colleague confirming in the same instant could still be replaced, as with
+  two people pressing Confirm on the page at once). A card for today
+  confirms nothing once the first of its periods is over. Each teacher sees
+  their cover at once, so the card says before the tap that it can't be
+  undone here: a cover is changed or called off on the Cover page, as is
+  marking a teacher absent.
 
 ## The first period's register
 
