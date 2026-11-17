@@ -166,11 +166,11 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
     if (r.cancelledAt === null || r.cancelledWhy === null || r.onDate < f.today || r.cancelledBy === f.me) continue;
     // On a day the calendar closes for the lesson's Sections there was nothing to cover, so a cover called off then is no news.
     if (r.dayClosed) continue;
-    // Called off and then given to the same person again: the latest cover speaks for them, standing (that is the news)
-    // or called off in its turn (its own item says why), so "Someone else covers it now" is never said of a cover they kept.
+    // Called off and then given to the same person again: the latest cover speaks for them, standing or called off in its
+    // turn, so "Someone else covers it now" is never said of a cover they kept. One cover stands per lesson and day
+    // (substitutions_live_uq), so a newer one for them was confirmed at or after this one was called off, taught or not.
     const offAt = Date.parse(r.cancelledAt);
-    const again = (l: CoverNewsRow) => l !== r && l.lessonId === r.lessonId && l.onDate === r.onDate && l.staffId === r.staffId;
-    if (live.some(again) || rows.some((l) => again(l) && l.cancelledAt !== null && Date.parse(l.confirmedAt) >= offAt)) continue;
+    if (rows.some((l) => l !== r && l.lessonId === r.lessonId && l.onDate === r.onDate && l.staffId === r.staffId && Date.parse(l.confirmedAt) >= offAt)) continue;
     const when = whenSaid(r.onDate, f.today);
     if (r.staffId === f.me) {
       const why = w.offWhy[r.cancelledWhy];

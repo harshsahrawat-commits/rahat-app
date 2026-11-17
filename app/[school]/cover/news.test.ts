@@ -112,6 +112,10 @@ describe("whoever covers", () => {
     const then = row({ id: "c2", onDate: "2026-11-18", kind: "supervision", confirmedAt: "2026-11-17T03:00:00Z", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });
     expect(news([changed, then]).information.map((i) => [i.key, i.detail])).toEqual([["cover-off:c2", "Whoever arranges cover called it off."]]);
     expect(news([changed, then], { me: "sharma" }).information.map((i) => i.key)).toEqual(["cover-for-you-off:c2"]);
+    // Its group closed from today after the period began: the newer cover stands, untaught, and nothing says it was called off.
+    const kept = row({ id: "c2", kind: "supervision", confirmedAt: "2026-11-17T02:00:00Z", taught: false });
+    const today = row({ id: "c1", cancelledAt: "2026-11-17T02:00:00Z", cancelledBy: "mehta", cancelledWhy: "changed" });
+    expect(news([today, kept], { now: "10:00" })).toEqual({ waiting: [], information: [] });
   });
 });
 
