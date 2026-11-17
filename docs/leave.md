@@ -405,15 +405,20 @@ What leave changes on the screens that were there before it, part one:
   names and dates only ("Ritu Sharma is on leave today", "Amit Verma is on
   leave until 19 November 2026", "Neha Gupta will be on leave, 20 November
   to 21 November 2026"), never the person's own leave or its kind
-  (`app/[school]/leave-news.ts`). Each line arrives a week before its first
-  day, so a leave running for days is not "New" again each morning.
+  (`app/[school]/leave-news.ts`). Two half days of one person on one day (a
+  sick day reported in two parts) are one whole day. Each line arrives a
+  week before its first day, so a leave running for days is not "New" again
+  each morning; a leave made less than a week ahead, such as a sick day,
+  is dated a week back too, so it is not "New" either (#876, which needs
+  `staff_on_leave()` to say when each leave was approved).
 - **On leave today,** the principal's tile under "Your school at a glance":
   how many are away today, how many of them for half a day, and how many
   more in the next seven days. Numbers only, like the tiles beside it.
 - **Leave without pay,** under each month on Salaries for whoever looks
   after salaries: one line a person with any ("Ritu Sharma: 2 days"), from
   `leave_without_pay_days()`, with "Rahat only counts the days: any change
-  to pay is made outside Rahat."
+  to pay is made outside Rahat." The month not yet over also counts
+  approved days still to come, and says so.
   (`app/[school]/salaries/[month]/unpaid-leave.ts`).
 
 The news and the tile share one read of `staff_on_leave()`. A failed read

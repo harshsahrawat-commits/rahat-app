@@ -81,6 +81,8 @@ export default async function SalaryMonthPage({ params }: { params: Promise<{ sc
           {UNPAID_LEAVE_WORDS.heading(label)}
         </h2>
         <p className="mt-2 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.about}</p>
+        {/* The month's count takes in approved days not yet reached (leave_without_pay_days()). */}
+        {first === monthOf(today) ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{UNPAID_LEAVE_WORDS.stillToCome}</p> : null}
         {unpaidLines === null ? (
           <p className="mt-3 text-[18px] leading-[1.5] text-error">{UNPAID_LEAVE_WORDS.failed}</p>
         ) : unpaidLines.length === 0 ? (

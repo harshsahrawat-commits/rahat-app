@@ -21,7 +21,8 @@ export type UnpaidLeave = { rows: { staffId: string; days: number }[] } | { fail
 export const UNPAID_LEAVE_WORDS = {
   heading: (month: string) => `Leave without pay in ${month}`,
   about: "Days of unpaid leave, and of paid leave beyond the days each person has. Rahat only counts the days: any change to pay is made outside Rahat.",
-  nobody: (month: string) => `Nobody had leave without pay in ${month}.`,
+  nobody: (month: string) => `No leave without pay in ${month}.`,
+  stillToCome: "This month is not over: approved days still to come are counted too, and may change if leave is cancelled or someone comes back early.",
   failed: "Couldn't read leave without pay for this month. Try again in a moment.",
   line: (name: string, days: number) => `${name}: ${daysInWords(days)}`,
 } as const;

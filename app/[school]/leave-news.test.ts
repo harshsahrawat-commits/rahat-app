@@ -44,6 +44,17 @@ describe("colleagues on leave in What's happening in school", () => {
   it("says nothing when the read failed", () => {
     expect(leaveNewsItems({ failed: true }, "me", today)).toEqual([]);
   });
+
+  it("makes one whole day of two halves on one day, with one line", () => {
+    // A sick day reported as Periods 1 to 4 and then 5 to 8 is two half-day leaves.
+    const two = leaveNewsItems({ rows: [row("a", "Ritu Sharma", today, today, true), row("a", "Ritu Sharma", today, today, true)] }, "me", today);
+    expect(two.map((i) => i.what)).toEqual(["Ritu Sharma is on leave today"]);
+    expect(leaveTileOf({ rows: [row("a", "Ritu Sharma", today, today, true), row("a", "Ritu Sharma", today, today, true)] }, today)).toEqual({
+      today: 1,
+      half: 0,
+      later: 0,
+    });
+  });
 });
 
 describe("the principal's On leave today tile", () => {

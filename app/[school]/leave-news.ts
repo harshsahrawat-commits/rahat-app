@@ -70,12 +70,32 @@ export async function readLeaveAhead(actor: Actor, today: string): Promise<Leave
   }
 }
 
-/** Colleagues' leave in "What's happening in school": today's first, then by first day. Never the person's own. */
+/**
+ * One row for each person and first day: two half days on one day (a sick
+ * day reported in two parts, Periods 1 to 4 and then 5 to 8, or half a
+ * day's leave with a sick half beside it) are that whole day away, as
+ * staff_on_leave() gives each leave of its own.
+ */
+export function joinHalves(rows: readonly OnLeaveRow[]): OnLeaveRow[] {
+  const byDay = new Map<string, OnLeaveRow>();
+  for (const r of rows) {
+    const key = `${r.staffId}:${r.startsOn}`;
+    const was = byDay.get(key);
+    byDay.set(key, was ? { ...was, endsOn: was.endsOn > r.endsOn ? was.endsOn : r.endsOn, half: false } : r);
+  }
+  return [...byDay.values()];
+}
+
+/**
+ * Colleagues' leave in "What's happening in school", one line for each
+ * person and first day. Never the person's own. The news puts every item in
+ * the order it arrived (lib/notices/staff-items.ts, schoolNewsItems).
+ */
 export function leaveNewsItems(ahead: LeaveAhead, me: string, today: string): NewsItem[] {
   if ("failed" in ahead) return [];
   const w = LEAVE_NEWS_WORDS;
   const last = addDays(today, LEAVE_AHEAD_DAYS);
-  return ahead.rows
+  return joinHalves(ahead.rows)
     .filter((r) => r.staffId !== me && r.endsOn >= today && r.startsOn <= last)
     .map((r): NewsItem => {
       const first = dayInWords(r.startsOn) ?? r.startsOn;
@@ -117,7 +137,7 @@ export async function readLeaveTile(actor: Actor, ahead: LeaveAhead, today: stri
 
 export function leaveTileOf(ahead: LeaveAhead, today: string): LeaveTile {
   if ("failed" in ahead) return { failed: true };
-  const away = ahead.rows.filter((r) => r.startsOn <= today && today <= r.endsOn);
+  const away = joinHalves(ahead.rows).filter((r) => r.startsOn <= today && today <= r.endsOn);
   const awayToday = new Set(away.map((r) => r.staffId));
   // Half a day only when every leave of theirs today is a half.
   const half = [...awayToday].filter((id) => away.every((r) => r.staffId !== id || r.half)).length;

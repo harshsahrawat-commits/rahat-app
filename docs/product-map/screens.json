@@ -2214,7 +2214,7 @@
     "'Choose everyone on the list' (the box in the heading) and 'Choose everyone not paid yet', with '3 people chosen'",
     "'Paid on', a day from 31 days before the month to today, starting on the 1st of the next month (today, for this month), and 'The day the money went: today or before, never after.'",
     "With nobody on the staff in the month: 'Nobody was on the staff in this month, as Rahat's staff list has it.'",
-    "Under the list, 'Leave without pay in October 2026': 'Days of unpaid leave, and of paid leave beyond the days each person has. Rahat only counts the days: any change to pay is made outside Rahat.', then one line a person with any ('Ritu Sharma: 2 days', 'Amit Verma: half a day'), by name; with none, 'Nobody had leave without pay in October 2026.'; a read that failed says so in red"
+    "Under the list, 'Leave without pay in October 2026': 'Days of unpaid leave, and of paid leave beyond the days each person has. Rahat only counts the days: any change to pay is made outside Rahat.', then one line a person with any ('Ritu Sharma: 2 days', 'Amit Verma: half a day'), by name; with none, 'No leave without pay in October 2026.'; on the month not yet over, also 'This month is not over: approved days still to come are counted too, and may change if leave is cancelled or someone comes back early.'; a read that failed says so in red"
    ],
    "actions": [
     {
