@@ -68,7 +68,7 @@ function Item({ slug, item }: { slug: string; item: LeaveToDecide }) {
               type="button"
               busy={action.pending}
               onClick={() =>
-                action.run(() => decideLeave(slug, item.id, false, reason.trim() || null), { doneMessage: D.declined(item.name), aloud: true })
+                action.run(() => decideLeave(slug, item.id, false, reason.trim() || null), { doneMessage: D.declined(item.name, reason.trim() !== ""), aloud: true })
               }
             >
               {D.confirmDecline}

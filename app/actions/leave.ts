@@ -29,6 +29,7 @@ import { isIsoDay as isDay } from "@/lib/timetable/cover-day";
 
 const E = LEAVE_COPY.errors;
 
+/** `approved` is left out when an application was saved but where it stands could not be read back. */
 export type LeaveResult = { ok: true; approved?: boolean } | { ok: false; error: string };
 
 async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { ok: false; error: string }> {
@@ -91,8 +92,15 @@ export async function applyLeave(slug: string, input: LeaveInput): Promise<Leave
   refresh();
   // The principal's own, with nobody to approve it, is approved as she applies.
   if (step === "apply" && typeof data === "string") {
-    const { data: row } = await supabase.from("staff_leaves").select("state").eq("id", data).eq("staff_id", staffId).maybeSingle();
-    return { ok: true, approved: row?.state === "approved" };
+    const { data: row, error: readError } = await supabase
+      .from("staff_leaves")
+      .select("state")
+      .eq("id", data)
+      .eq("staff_id", staffId)
+      .maybeSingle();
+    // Saved, but where it stands could not be read back: neither "sent" nor "approved" is promised.
+    if (readError || !row) return { ok: true };
+    return { ok: true, approved: row.state === "approved" };
   }
   return { ok: true, approved: step === "record" };
 }

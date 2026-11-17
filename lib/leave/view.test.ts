@@ -62,6 +62,12 @@ describe("the button a leave of hers carries", () => {
     expect(leaveAction(leave({ state: "approved", startsOn: "2026-11-10", endsOn: "2026-11-12" }), TODAY)).toBeNull();
     for (const state of ["declined", "withdrawn", "cancelled"] as const) expect(leaveAction(leave({ state }), TODAY), state).toBeNull();
   });
+
+  it("carries none once she said she is back on its last day, which still counts", () => {
+    const lastDay = leave({ state: "approved", startsOn: "2026-11-16", endsOn: TODAY, decidedBy: "Mrs Verma", saidBackToday: true });
+    expect(leaveAction(lastDay, TODAY)).toBeNull();
+    expect(leaveStatus(lastDay, TODAY)).toBe("Back today, after the school day began, so today still counts");
+  });
 });
 
 describe("where a leave stands", () => {

@@ -216,10 +216,49 @@ export async function readLeaveToDecide(
       ]);
       const mine = (readData(balances) ?? []).find((b) => b.leave_type_id === type?.id);
       const balance = mine ? balanceFrom(mine) : null;
-      const others = [...new Set((readData(away) ?? []).filter((a) => a.staff_id !== v.staffId).map((a) => a.full_name))];
+      // One name for each person away, by their staff row: two people may share a name.
+      const others = [
+        ...new Map((readData(away) ?? []).filter((a) => a.staff_id !== v.staffId).map((a) => [a.staff_id, a.full_name] as const)).values(),
+      ];
       return { ...v, days: Number(readData(days) ?? 0), daysLeft: balance ? balanceInWords(balance) : null, alsoAway: others };
     }),
   );
+}
+
+const MINE_COLUMNS = `${LEAVE_COLUMNS}, absence_id`;
+
+/**
+ * Her leave running today whose absence has ended although the leave did
+ * not: "I'm back today" on its last day once the school day had begun keeps
+ * the day counted and ends only the absence (leave_back_today()). By her
+ * own staff row, as staff_absences' row rule lets her read her own.
+ */
+async function saidBackToday(
+  actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">,
+  rows: readonly (LeaveRow & { absence_id: string | null })[],
+  today: string,
+): Promise<Set<string>> {
+  const running = rows.filter(
+    (r) => r.state === "approved" && r.back_on === null && r.absence_id !== null && r.starts_on <= today && today <= r.ends_on,
+  );
+  if (running.length === 0) return new Set();
+  const ended = new Set(
+    (
+      readData(
+        await actor.supabase
+          .from("staff_absences")
+          .select("id")
+          .eq("school_id", actor.schoolId)
+          .eq("staff_id", actor.staffId)
+          .in(
+            "id",
+            running.map((r) => r.absence_id!),
+          )
+          .not("withdrawn_at", "is", null),
+      ) ?? []
+    ).map((a) => a.id),
+  );
+  return new Set(running.filter((r) => ended.has(r.absence_id!)).map((r) => r.id));
 }
 
 /** Everything the Leave page shows the person. */
@@ -232,7 +271,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     takesLeave
       ? supabase
           .from("staff_leaves")
-          .select(LEAVE_COLUMNS)
+          .select(MINE_COLUMNS)
           .eq("school_id", schoolId)
           .eq("staff_id", staffId)
           .gte("ends_on", addDays(today, -366))
@@ -249,7 +288,11 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     schoolId,
     mineRows.flatMap((r) => (r.decided_by ? [r.decided_by] : [])),
   );
-  const mine = mineRows.flatMap((r) => leaveView(r, (id) => typeName.get(id) ?? "Leave", (id) => deciders.get(id) ?? null) ?? []);
+  const backToday = await saidBackToday(actor, mineRows, today);
+  const mine = mineRows.flatMap((r) => {
+    const v = leaveView(r, (id) => typeName.get(id) ?? "Leave", (id) => deciders.get(id) ?? null);
+    return v ? [backToday.has(r.id) ? { ...v, saidBackToday: true } : v] : [];
+  });
   const balances = balanceRows.filter((b) => !b.retired).flatMap((b) => balanceFrom(b) ?? []);
   const first = balanceRows[0];
   return {

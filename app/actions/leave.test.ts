@@ -79,6 +79,11 @@ describe("applyLeave", () => {
     });
   });
 
+  it("promises neither sent nor approved when where it stands cannot be read back", async () => {
+    setup({ "rpc.apply_leave": { data: LEAVE }, "staff_leaves.select": { error: { message: "down" } } });
+    expect(await applyLeave("sunrise", MINE)).toEqual({ ok: true });
+  });
+
   it("records leave for the person an approver chose", async () => {
     const supabase = setup({ "rpc.apply_leave": { data: LEAVE } });
     expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toEqual({ ok: true, approved: true });

@@ -34,6 +34,11 @@ describe("leave refusals", () => {
     expect(leaveRefusalWords({ hint: "leave_not_yours" }, E, "cancel")).toBe(E.notYoursEnd);
     expect(leaveRefusalWords({ hint: "leave_decided" }, E, "cancel")).toBe(E.notApproved);
     expect(leaveRefusalWords({ hint: "leave_decided" }, E, "decide")).toBe(E.decided);
+    // "I'm back today" pressed on a page left open past the leave's last day.
+    expect(leaveRefusalWords({ hint: "leave_when" }, E, "back")).toBe(E.over);
+    // The principal's own leave, approved as she applies, meets an absence of hers.
+    expect(leaveRefusalWords({ hint: "leave_already_away" }, E, "apply")).toBe(E.alreadyAwayMine);
+    expect(leaveRefusalWords({ hint: "leave_already_away" }, E, "decide")).toBe(E.alreadyAway);
   });
 
   it("reads two saves meeting at one moment, and calls anything else unknown", () => {

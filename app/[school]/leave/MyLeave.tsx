@@ -5,7 +5,9 @@
  * come, what waits or is coming first, each with its kind, dates and days,
  * where it stands, and the one button it carries today: Take back an
  * application, Cancel an approved leave not yet begun, "I'm back today"
- * while one runs (lib/leave/view.ts, leaveAction). A sick day's leave ends
+ * while one runs (lib/leave/view.ts, leaveAction). On its last day "I'm
+ * back" may leave that day counted (the school day had begun), so its words
+ * there speak only of the covers called off. A sick day's leave ends
  * only when she says she can come after all, on her home page.
  */
 
@@ -73,7 +75,7 @@ function Row({ slug, today, leave }: { slug: string; today: string; leave: Leave
               type="button"
               busy={action.pending}
               aria-label={M.backAria(when)}
-              onClick={() => action.run(() => leaveBackToday(slug, leave.id), { doneMessage: M.backDone, aloud: true })}
+              onClick={() => action.run(() => leaveBackToday(slug, leave.id), { doneMessage: leave.endsOn === today ? M.backDoneLastDay : M.backDone, aloud: true })}
             >
               {M.back}
             </SecondaryButton>

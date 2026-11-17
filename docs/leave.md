@@ -157,7 +157,9 @@ checking inside:
 - `leave_back_today(leave)`: she or her approver says she is back today; the
   days from her return no longer count: today too when she is back before its
   first period (`school_day_begun()`), otherwise from tomorrow. A leave none of
-  which was taken is cancelled.
+  which was taken is cancelled. On its last day once the school day has
+  begun, the leave stays as it was (that day counts) and only its absence
+  ends, calling off covers still to come.
 
 A sick day's leave ends only when she says she is back ("I'm back" on the
 Cover page), since one absence may have made several leaves
@@ -350,8 +352,11 @@ Quick link too):
   or is coming first, each with where it stands and the one button it
   carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an
   application, Cancel an approved leave not yet begun, "I'm back today"
-  while one runs. A sick day's leave ends only when they say they can come
-  after all, on the home page.
+  while one runs. Said on its last day once the school day had begun, the
+  button goes and the leave reads "Back today, after the school day began,
+  so today still counts" (its absence has ended, read by their own staff
+  row). A sick day's leave ends only when they say they can come after all,
+  on the home page.
 
 The admin's account takes no leave, so the admin sees only what waits for
 them and the way to School set-up › Leave.

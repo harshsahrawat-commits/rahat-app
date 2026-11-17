@@ -1750,25 +1750,25 @@
      "label": "Apply / Record leave",
      "does": "Applies for the person's own leave (approved at once when nobody approves theirs), or, under 'Record leave for someone', records approved leave for someone whose leave they approve; a second press saves nothing new. The database checks again whose leave the person approves, the dates, and that no day is already leave",
      "calls": "app/actions/leave.applyLeave",
-     "at": "app/[school]/leave/ApplyForm.tsx:179"
+     "at": "app/[school]/leave/ApplyForm.tsx:187"
     },
     {
      "label": "Take back",
      "does": "Takes back an application nobody has decided yet",
      "calls": "app/actions/leave.withdrawLeave",
-     "at": "app/[school]/leave/MyLeave.tsx:54"
+     "at": "app/[school]/leave/MyLeave.tsx:56"
     },
     {
      "label": "Cancel",
      "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need cover. Refused once cover is arranged, unless the person arranges their own cover",
      "calls": "app/actions/leave.cancelLeave",
-     "at": "app/[school]/leave/MyLeave.tsx:63"
+     "at": "app/[school]/leave/MyLeave.tsx:65"
     },
     {
      "label": "I'm back today",
      "does": "Ends a leave that is running: the days from the return no longer count, and covers still to come are called off",
      "calls": "app/actions/leave.leaveBackToday",
-     "at": "app/[school]/leave/MyLeave.tsx:72"
+     "at": "app/[school]/leave/MyLeave.tsx:74"
     },
     {
      "label": "Approve",

@@ -58,7 +58,7 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
     case "leave_not_yours":
       return step === "decide" ? E.notYoursDecide : step === "record" ? E.notYoursRecord : E.notYoursEnd;
     case "leave_when":
-      return step === "decide" ? E.whenDecide : step === "record" ? E.whenRecord : E.whenApply;
+      return step === "decide" ? E.whenDecide : step === "record" ? E.whenRecord : step === "back" ? E.over : E.whenApply;
     case "leave_half":
       return E.half;
     case "leave_note":
@@ -72,7 +72,7 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
     case "leave_overlap":
       return step === "apply" ? E.overlapMine : E.overlapTheirs;
     case "leave_already_away":
-      return E.alreadyAway;
+      return step === "apply" ? E.alreadyAwayMine : E.alreadyAway;
     case "leave_decided":
       return step === "cancel" || step === "back" ? E.notApproved : E.decided;
     case "leave_started":

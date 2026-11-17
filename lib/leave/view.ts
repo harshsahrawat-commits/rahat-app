@@ -46,6 +46,13 @@ export type LeaveView = {
   decidedBy: string | null;
   appliedAt: string;
   decidedAt: string | null;
+  /**
+   * She said "I'm back today" on its last day once the school day had begun:
+   * the leave stays as it was (that day still counts, leave_back_today())
+   * and only its absence ended, so nothing is left to end. Read only for her
+   * own leave (app/[school]/leave/read.ts, readLeavePage).
+   */
+  saidBackToday?: boolean;
 };
 
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -80,9 +87,12 @@ export function datesInWords(startsOn: string, endsOn: string, half: LeaveHalf |
 /** The button a leave of her own carries today, if any. */
 export type LeaveAction = "withdraw" | "cancel" | "back";
 
-export function leaveAction(l: Pick<LeaveView, "state" | "source" | "startsOn" | "endsOn" | "backOn">, today: string): LeaveAction | null {
+export function leaveAction(
+  l: Pick<LeaveView, "state" | "source" | "startsOn" | "endsOn" | "backOn" | "saidBackToday">,
+  today: string,
+): LeaveAction | null {
   if (l.state === "applied") return "withdraw";
-  if (l.state !== "approved" || l.source === "emergency" || l.backOn !== null) return null;
+  if (l.state !== "approved" || l.source === "emergency" || l.backOn !== null || l.saidBackToday) return null;
   if (l.startsOn > today) return "cancel";
   if (l.endsOn >= today) return "back";
   return null;
@@ -104,6 +114,7 @@ export function leaveStatus(l: LeaveView, today: string): string {
         return l.backOn ? `Sick day, counted by itself. Back on ${dayInWords(l.backOn)}` : "Sick day, counted by itself";
       }
       if (l.backOn) return `Back on ${dayInWords(l.backOn)}`;
+      if (l.saidBackToday) return "Back today, after the school day began, so today still counts";
       const by = l.source === "recorded" && l.decidedBy ? `Recorded by ${l.decidedBy}` : l.decidedBy ? `Approved by ${l.decidedBy}` : "Approved";
       return l.endsOn < today ? `${by}, taken` : by;
     }

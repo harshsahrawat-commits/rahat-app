@@ -42,6 +42,7 @@ export const LEAVE_COPY = {
     pending: "Applying…",
     done: "Sent. You'll see the answer here.",
     doneApproved: "Approved and recorded.",
+    doneSaved: "Saved. See where it stands under Your leave.",
   },
 
   record: {
@@ -66,6 +67,7 @@ export const LEAVE_COPY = {
     back: "I'm back today",
     backAria: (when: string) => `Say you're back today from your leave for ${when}`,
     backDone: "Welcome back. The days from your return no longer count.",
+    backDoneLastDay: "Welcome back. Covers of periods still to come today are called off.",
     sickDayHint: "A sick day ends when you say you can come after all, on your home page.",
     reason: (reason: string) => `Reason: ${reason}`,
     days: (n: number) => daysInWords(n),
@@ -90,7 +92,8 @@ export const LEAVE_COPY = {
     reasonHint: "Optional, at most 300 characters. To ask for one day instead, message them.",
     confirmDecline: "Decline leave",
     keep: "Keep it waiting",
-    declined: (name: string) => `Declined. ${name} will see your reason.`,
+    declined: (name: string, withReason: boolean) =>
+      withReason ? `Declined. ${name} will see your reason.` : `Declined. ${name} will see it.`,
   },
 
   errors: {
@@ -105,6 +108,7 @@ export const LEAVE_COPY = {
     whenApply: "Leave starts today or within a year, and lasts at most a year.",
     whenRecord: "Recorded leave starts within a month back or a year ahead, and lasts at most a year.",
     whenDecide: "That leave is over. Record it instead.",
+    over: "That leave is over. Reload the page.",
     half: "Half a day is the first or the second half of one day.",
     note: "A note is at most 300 characters.",
     reason: "A reason is at most 300 characters.",
@@ -113,6 +117,7 @@ export const LEAVE_COPY = {
     overlapMine: "You're already on leave, or waiting for leave, on some of those days.",
     overlapTheirs: "This person is already on leave, or waiting for leave, on some of those days.",
     alreadyAway: "This person is already marked away on some of those days. Once they're back, try again.",
+    alreadyAwayMine: "You're already marked away on some of those days. Once you're back, try again.",
     decided: "It has already been decided or taken back. Reload the page.",
     notApproved: "Only approved leave is cancelled. Reload the page.",
     started: "It has started. Say you're back instead.",

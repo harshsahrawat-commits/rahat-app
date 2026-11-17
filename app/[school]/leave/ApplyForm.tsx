@@ -74,7 +74,15 @@ export default function ApplyForm(props: Props) {
         }),
       {
         // The principal's own leave, with nobody to approve it, is approved as she applies.
-        doneMessage: (result) => (recording ? LEAVE_COPY.record.done(name) : result.approved ? a.doneApproved : a.done),
+        // When the action could not read back where it stands, the words say only that it was saved.
+        doneMessage: (result) =>
+          recording
+            ? LEAVE_COPY.record.done(name)
+            : result.approved === undefined
+              ? a.doneSaved
+              : result.approved
+                ? a.doneApproved
+                : a.done,
         onDone: () => {
           key.current = null;
           setLength("whole");
