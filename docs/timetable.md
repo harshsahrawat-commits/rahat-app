@@ -1,6 +1,6 @@
 ---
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, the Cover page, a teacher's lessons on My calendar, how covers are counted or the principal's "Covers this month", or registers_i_cover()
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson in the Rahat bar, the Cover page, a teacher's lessons on My calendar, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
 verified: 2026-11-17 at 04e8799
 ---
@@ -443,8 +443,8 @@ she covers and her own absences; `teachingSlots()` in
 The month keeps the covers and the lessons she is away for, and leaves out the
 lessons she simply teaches, which would fill every day alike; the week shows
 them all. The admin teaches no lesson, so nothing is read for them. The Rahat
-bar's calendar read (`my_calendar`) leaves lessons out until the bar's
-timetable tools ([Still to build](#still-to-build)).
+bar's calendar read (`my_calendar`) lists them the same way
+([From the Rahat bar](#from-the-rahat-bar)).
 
 ## Covers this month
 
@@ -512,6 +512,27 @@ sign-in, and each change is a card the person approves.
   called off stays called off. Some periods are named from today's session's
   bell times, so a day in the next session takes the whole day. Marking a
   colleague absent stays on the Cover page.
+- **"Who is covering 3-A's Period 2?"** (`section_timetable` in
+  `lib/agent/tools/cover.ts`; the read is `readSectionDay()` in
+  `app/[school]/cover/read.ts`, its pure half `lib/timetable/section-day.ts`).
+  Any member of staff asks about any Section of this session, for one period
+  or the whole day, from a week back to two weeks ahead. Rahat answers each
+  lesson's period and times, its subject or option group, its teacher and
+  room, and while a cover stands who covers it and how: teaching the lesson
+  (substitute) or sitting with the class (supervision). Both groups of a
+  period the Section splits for (its Hindi and Sanskrit) are listed. It reads
+  what every member of staff reads (bell times, lessons, covers and names),
+  never absences, so it never says who is away or why: a lesson with no cover
+  is the timetable's, and whether its teacher is away and not yet covered is
+  the Cover page's. It says so when the day has no session, falls in another
+  session (whose Sections are not this one's), or the calendar closes the
+  Section's Class, and lists the periods when none fits the name asked.
+- **Lessons in the calendar read.** `my_calendar` lists a teacher's lessons
+  and covers as My calendar does (`readMyLessons()`): over a week or less
+  every lesson at its period's time with the room, one they are away for with
+  who covers it, and a colleague's lesson they cover; over more than a week
+  only the covers and the lessons they are away for, as the month shows them.
+  The admin teaches none.
 
 ## The first period's register
 
@@ -533,10 +554,11 @@ In the order agreed for this flow:
    teacher and the Class teacher in For your information, and the first
    period's register. Each teacher's own week is built
    ([A teacher's own week](#a-teachers-own-week)).
-2. The Rahat bar's other tools: "Who is covering 3-A's Period 2?", lessons
-   in the bar's calendar read, and the in-charge's cover by card. "I can't
-   come" is built ([From the Rahat bar](#from-the-rahat-bar)), and so is the
-   principal's "Covers this month" ([Covers this month](#covers-this-month)).
+2. The Rahat bar's last timetable tool: the in-charge's cover by card. "I
+   can't come", "Who is covering 3-A's Period 2?" and lessons in the bar's
+   calendar read are built ([From the Rahat bar](#from-the-rahat-bar)), and
+   so is the principal's "Covers this month"
+   ([Covers this month](#covers-this-month)).
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;
