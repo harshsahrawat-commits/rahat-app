@@ -1342,16 +1342,19 @@ grant execute on function public.set_leave_staff_days(uuid, uuid, uuid, date, nu
 -- it is taken from the first paid type in the school's order that still has
 -- the day (or half day) left in its leave year, else it is leave without pay.
 -- Days in a row from one type make one leave. Some periods of a day count
--- half a day. What an approved leave of hers already counts of a day is not
--- counted again: a day counted in full is left as it is, and a day counted
--- half takes only the other half. An absence reported for a later day is
--- planned, not a sick day: the screens send it to apply_leave() as an
--- application.
+-- half a day, however many reports make them up. What an approved leave of
+-- hers already counts of a day is not counted again: a day counted in full
+-- is left as it is, and a day counted half takes the other half only once
+-- her absences that day cover every period of its bell times (this one, any
+-- that still stand, and one she came back from up to her return; never
+-- training or school duty). An absence reported for a later day is planned,
+-- not a sick day: the screens send it to apply_leave() as an application.
 create or replace function public.staff_absences_make_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_day date;
   v_amount numeric := case when new.period_ids is null then 1.0 else 0.5 end;
+  v_counted numeric;
   v_need numeric;
   v_half text;
   v_type uuid;
@@ -1378,12 +1381,38 @@ begin
     if public.school_open_on(new.school_id, v_day) then
       v_type := null;
       -- What an approved leave of hers already counts of the day (she came
-      -- back after it began, and is away again) is not counted twice: a day
-      -- counted in full is left as it is, and a day counted half takes only
-      -- the other half. Either ends the run of days before it, so no leave
-      -- made here spans it.
-      select least(v_amount, 1.0 - coalesce(sum(c.amount), 0)) into v_need
+      -- back after it began, and is away again, or a half day of leave) is
+      -- not counted twice: a day counted in full is left as it is, and a day
+      -- counted half takes the other half only when she is now away for every
+      -- period of it. Periods 1 and 2, then Period 3, stay half a day;
+      -- Periods 1 to 4, then 5 to 8, make a whole one. Either ends the run of
+      -- days before it, so no leave made here spans it.
+      select coalesce(sum(c.amount), 0) into v_counted
       from public.leave_counted_days(new.school_id, new.staff_id, v_day, v_day) c;
+      if v_counted = 0 then
+        v_need := v_amount;
+      elsif v_counted < 1.0 and (
+        new.period_ids is null
+        or not exists (
+          select 1 from public.timetable_periods tp
+          join public.academic_sessions s on s.id = tp.session_id and s.school_id = tp.school_id
+          where tp.school_id = new.school_id and v_day between s.starts_on and s.ends_on
+            and not tp.id = any (new.period_ids)
+            and not exists (
+              select 1 from public.staff_absences a
+              where a.school_id = new.school_id and a.staff_id = new.staff_id and a.id <> new.id
+                and v_day between a.starts_on and a.ends_on
+                and coalesce(a.reason, '') not in ('training', 'school_duty')
+                and (a.period_ids is null or tp.id = any (a.period_ids))
+                and (a.withdrawn_at is null
+                     or v_day + tp.starts_at < (a.withdrawn_at at time zone 'Asia/Kolkata'))
+            )
+        )
+      ) then
+        v_need := 1.0 - v_counted;
+      else
+        v_need := 0;
+      end if;
       v_half := case when v_need < 1.0 then 'periods' end;
       if v_need > 0 then
         v_yr := public.leave_year_start(new.school_id, v_day);

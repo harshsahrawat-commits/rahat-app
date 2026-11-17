@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
 kind: living
-verified: 2026-11-17 at 634cf19
+verified: 2026-11-17 at 9aae0f0
 ---
 # Staff leave
 
@@ -57,7 +57,9 @@ nobody holding it the principal approves; a sick day comes off the paid types
 in the school's order (Casual first); only an absence reported for the same
 day is a sick day (one for a later day is planned, and goes as an application
 once the screens are built); training and school duty are not leave; some
-periods of a day count half a day, and half a day left of a type is kept for a
+periods of a day count half a day, however many reports make them up, and the
+day becomes a whole one only once her absences cover every period of it; half
+a day left of a type is kept for a
 later half day; back before the day's first period, that day does not count,
 and back after it, it does; maternity leave is 182 days each time,
 counted every day; school days are those of the school as a whole; no
@@ -196,12 +198,16 @@ Two triggers on `staff_absences` carry the rest:
   school's order that still has the day (or the half day) left in that day's
   leave year, else it is leave without pay. Days in a row from one type make
   one leave (`source` `emergency`, approved by nobody). Some periods of a day
-  count half a day. What an approved leave of hers already counts of a day
-  (she came back after the day began and is away again) is not counted
-  again: a day counted in full is left as it is, a day counted half takes
-  only the other half (a leave of half a day, `half` `periods`), and no leave
-  made here spans either. An absence reported for a later day makes no
-  leave.
+  count half a day, however many reports make them up. What an approved leave
+  of hers already counts of a day (she came back after the day began and is
+  away again, or a half day of leave) is not counted again: a day counted in
+  full is left as it is, and a day counted half takes the other half (a leave
+  of half a day, `half` `periods`) only once her absences that day cover
+  every period of its bell times: this one, those that still stand, and one
+  she came back from up to her return, never training or school duty.
+  Periods 1 and 2, then Period 3, stay half a day; Periods 1 to 4, then 5 to
+  8, make a whole one. No leave made here spans such a day. An absence
+  reported for a later day makes no leave.
 - `staff_absences_end_leave`, when an absence is withdrawn ("I'm back"): the
   leave it made or came from stops counting from her return (the day she came
   back, or the next day when that day's first period had begun), and a leave

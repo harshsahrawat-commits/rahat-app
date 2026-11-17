@@ -23977,26 +23977,53 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await made(around)).map((l) => [l.starts_on, l.ends_on])).toEqual([[h1, h1], [h3, h3]]);
         expect(await counted(p.p1, h1, h3)).toBe(3);
 
-        // A day counted half already takes only the other half: some periods,
-        // then the others; some periods, then the whole day.
+        // A day counted half takes the other half only once she is away for
+        // every period of it. Periods 7 and 8 were the whole of these bell
+        // times; with Period 9 they are two of three.
+        const pc = await period("Period 9", "14:20", "15:00");
         const k1 = await openOnOrAfter(addDays(today, -40));
         const k2 = await openOnOrAfter(addDays(k1, 1));
-        const awayOn = (day: string, periods: string[] | null) =>
+        const k3 = await openOnOrAfter(addDays(k2, 1));
+        const k4 = await openOnOrAfter(addDays(k3, 1));
+        const k5 = await openOnOrAfter(addDays(k4, 1));
+        const awayOn = (day: string, periods: string[] | null, reason = "unwell") =>
           insId(
             `insert into staff_absences (school_id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, request_key)
-             values ($1, $2, $3, $3, $4::uuid[], 'unwell', 'in_charge', $5, gen_random_uuid()) returning id`,
-            [S1, p.tsec, day, periods, p.p1],
+             values ($1, $2, $3, $3, $4::uuid[], $5, 'in_charge', $6, gen_random_uuid()) returning id`,
+            [S1, p.tsec, day, periods, reason, p.p1],
           );
+        // Two short absences on one morning stay half a day; the last period makes it whole.
         await awayOn(k1, [pa]);
+        expect(await made(await awayOn(k1, [pb]))).toEqual([]);
         expect(await counted(p.tsec, k1, k1)).toBe(0.5);
-        const others = await awayOn(k1, [pb]);
-        expect((await made(others)).map((l) => [l.starts_on, l.half])).toEqual([[k1, "periods"]]);
+        expect((await made(await awayOn(k1, [pc]))).map((l) => [l.starts_on, l.half])).toEqual([[k1, "periods"]]);
         expect(await counted(p.tsec, k1, k1)).toBe(1);
-        await awayOn(k2, [pa]);
-        const wholeDay = await awayOn(k2, null);
-        expect((await made(wholeDay)).map((l) => [l.starts_on, l.ends_on, l.half])).toEqual([[k2, k2, "periods"]]);
-        expect(await counted(p.tsec, k1, k2)).toBe(2);
-        expect(await made(await awayOn(k2, [pb]))).toEqual([]);
+        // The first periods, then the rest, are a whole day.
+        await awayOn(k2, [pa, pb]);
+        expect(await counted(p.tsec, k2, k2)).toBe(0.5);
+        expect((await made(await awayOn(k2, [pc]))).map((l) => [l.starts_on, l.half])).toEqual([[k2, "periods"]]);
+        expect(await counted(p.tsec, k2, k2)).toBe(1);
+        // Some periods, then the whole day; then nothing more.
+        await awayOn(k3, [pa]);
+        const wholeDay = await awayOn(k3, null);
+        expect((await made(wholeDay)).map((l) => [l.starts_on, l.ends_on, l.half])).toEqual([[k3, k3, "periods"]]);
+        expect(await counted(p.tsec, k3, k3)).toBe(1);
+        expect(await made(await awayOn(k3, [pb]))).toEqual([]);
+        // Training in between is not leave, so it does not make the day whole.
+        await awayOn(k4, [pa]);
+        await awayOn(k4, [pb], "training");
+        expect(await made(await awayOn(k4, [pc]))).toEqual([]);
+        expect(await counted(p.tsec, k4, k4)).toBe(0.5);
+        // An absence she came back from covers the periods that had begun by then.
+        const backAt = async (day: string, id: string, time: string) =>
+          client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [
+            id, `${day} ${time}+05:30`, p.p1,
+          ]);
+        await backAt(k5, await awayOn(k5, [pa, pb]), "13:30");
+        expect(await counted(p.tsec, k5, k5)).toBe(0.5);
+        expect(await made(await awayOn(k5, [pc]))).toEqual([]);
+        expect((await made(await awayOn(k5, [pb]))).map((l) => [l.starts_on, l.half])).toEqual([[k5, "periods"]]);
+        expect(await counted(p.tsec, k1, k5)).toBe(4.5);
       });
     });
 
