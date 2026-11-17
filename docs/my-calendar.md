@@ -1,12 +1,12 @@
 ---
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
-read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes), I can't come, or the bar of a meeting starting soon
+read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-11-09 at 91e9715
+verified: 2026-11-17 at 634cf19
 ---
 # My calendar
 
-Every person gets a calendar of their own inside Rahat, not a link to Google Calendar, because most teachers and parents are not at home in such tools (the owner, 6 November 2026). It shows a week or a month with the school days, the person's reminders, their promises with a date, the tasks Rahat runs for them, their deadlines, and their online meetings and classes with a joining link.
+Every person gets a calendar of their own inside Rahat, not a link to Google Calendar, because most teachers and parents are not at home in such tools (the owner, 6 November 2026). It shows a week or a month with the school days, the person's reminders, their promises with a date, the tasks Rahat runs for them, their deadlines, their online meetings and classes with a joining link, and a teacher's lessons and the lessons they cover.
 
 ## Where it is
 
@@ -26,9 +26,10 @@ Everything here comes from what Rahat already keeps (`lib/my-calendar/build.ts`,
 | A promise with a date | "Waiting for you" (`lib/waiting/promise-items.ts`) | Across the top of its date, until Done |
 | A task Rahat runs | `rahat_scheduled_tasks`, the person's own | At each run by `nextRun()` (`lib/agent/schedule.ts`): its days when the school is open, at its time or when the quiet hours end, from the day it was made. It shows when Rahat runs it, not whether a run happened |
 | A deadline | "Waiting for you": a notice sent to the person with a due date, and "Enter marks" for a test of theirs | Across the top of its date: the owner's question 5, answer (a), 7 November 2026 (`DEADLINES_ON_CALENDAR`) |
-| A meeting or class | `staff_meetings()`: those the person set up and those that invite them | At its time on each day it falls on (`lib/my-calendar/meetings.ts`), first among the timed items, with "4 pm to 5 pm" and a coloured edge; a day cancelled stays, dashed and struck through, "4 pm, cancelled". On a day the school is closed it still shows: a holiday does not cancel a class |
+| A meeting or class | `staff_meetings()`: those the person set up and those that invite them | At its time on each day it falls on (`lib/my-calendar/meetings.ts`), first among the timed items after lessons, with "4 pm to 5 pm" and a coloured edge; a day cancelled stays, dashed and struck through, "4 pm, cancelled". On a day the school is closed it still shows: a holiday does not cancel a class |
+| A lesson, and a lesson they cover | The timetable: their lessons, the covers that stand and their own absences (`readMyLessons()`, `lib/timetable/my-lessons.ts`; `docs/timetable.md`, "A teacher's own week") | At its period's bell time, first among the timed items: "8:40 am, Period 2" in plain white; one they are away for dashed, "you're away", with who covers it; one they cover with a coloured edge, "cover", and whose it is. The month shows only the covers and the lessons they are away for |
 
-The week runs Monday to Sunday: a row "All day", then the hours from 7 am to 6 pm, wider when something falls outside them. The month shows whole weeks, the days of the months beside it with their month ("26 Oct"), up to three items a day in up to two lines each, the whole name on hover, and "2 more", which opens that week. Pressing an item opens a card over the calendar, never a new page: a reminder showing now has "In an hour" and Done, as in the bar; a promise has Done; a deadline its own button; a task and a reminder still to come lead to their lists in Your chats, and a repeating reminder says how often ("Every day at 8 am."). A meeting's card says how often ("Every Saturday until Saturday, 27 March 2027"), the room, who set it up (or, for the person's own, whom it invites), its note, the closed day beside it, and **Join on Google Meet** (Zoom, Microsoft Teams, or plain **Join** for another link), which opens the link in a new tab. Done redraws the page, so the calendar, the bell and the bar change together.
+The week runs Monday to Sunday: a row "All day", then the hours from 7 am to 6 pm, wider when something falls outside them. The month shows whole weeks, the days of the months beside it with their month ("26 Oct"), up to three items a day in up to two lines each, the whole name on hover, and "2 more", which opens that week. Pressing an item opens a card over the calendar, never a new page: a reminder showing now has "In an hour" and Done, as in the bar; a promise has Done; a deadline its own button; a task and a reminder still to come lead to their lists in Your chats, and a repeating reminder says how often ("Every day at 8 am."). A lesson's card gives its period and times, its room, and whose it is: theirs (away, and who covers it, or that nobody does yet) or a colleague's they cover, teaching it or sitting with the class. A meeting's card says how often ("Every Saturday until Saturday, 27 March 2027"), the room, who set it up (or, for the person's own, whom it invites), its note, the closed day beside it, and **Join on Google Meet** (Zoom, Microsoft Teams, or plain **Join** for another link), which opens the link in a new tab. Done redraws the page, so the calendar, the bell and the bar change together.
 
 ## Meetings and classes (pull request 2, the database)
 
@@ -126,4 +127,4 @@ An Olympiad batch or a remedial class is a teaching group the admin makes in Sch
 
 ## Still to come
 
-My calendar's seven pull requests are built. Later, as the owner's plan keeps them: the timetable's periods in the week view and parent-teacher meeting slots, phone notifications (with the iOS and Android apps), Rahat making the joining link itself, and Yes, Maybe or No answers.
+My calendar's seven pull requests are built. A teacher's lessons came with the timetable (`docs/timetable.md`, "A teacher's own week"); the Rahat bar's calendar read will list them, together with the timetable's bar tools. Later, as the owner's plan keeps them: parent-teacher meeting slots, phone notifications (with the iOS and Android apps), Rahat making the joining link itself, and Yes, Maybe or No answers.

@@ -18,7 +18,13 @@
  *     invite them (staff_meetings(), ./meetings.ts; pull request 3), on
  *     each day they fall on, a cancelled day marked rather than left out,
  *     and a day the school is closed named beside it, since a holiday
- *     does not cancel a class by itself.
+ *     does not cancel a class by itself;
+ *   - a teacher's own lessons and the lessons they cover
+ *     (lib/timetable/my-lessons.ts; docs/timetable.md, "A teacher's own
+ *     week"), at each period's bell time, a lesson they are away for
+ *     marked with who covers it. The month leaves out the lessons they
+ *     simply teach, which fill every day alike, and keeps the covers and
+ *     the lessons they are away for.
  *
  * A week runs Monday to Sunday. A month shows whole weeks, Monday before
  * the 1st to Sunday after the last day; the days of the months beside it
@@ -34,6 +40,8 @@ import { KIND_LABEL, closedWhy } from "@/lib/calendar/words";
 import { isValidISODate } from "@/lib/dates";
 import { todayInIndia } from "@/lib/attendance/register";
 import { reminderLine, reminderWhen, type FoundReminder } from "@/lib/reminders/view";
+import type { TeachingSlot } from "@/lib/timetable/my-lessons";
+import type { CoverKind } from "@/lib/timetable/suggest";
 import type { WaitingItem } from "@/lib/waiting/items";
 import { dayCancelled, dayTimes, joinWords, meetingDays, repeatWords, seriesOver, timesWords, type MeetingSeries } from "./meetings";
 import { reminderTimes, taskRuns, type TaskForCalendar } from "./times";
@@ -211,6 +219,22 @@ export type CalendarEntry =
       canCancelDay: boolean;
       canChange: boolean;
     })
+  | (Base & {
+      kind: "lesson";
+      /** "Period 2". */
+      period: string;
+      /** "8:40 am to 9:20 am". */
+      times: string;
+      room: string | null;
+      /** teach: the person's own lesson; cover: someone else's they cover. */
+      role: "teach" | "cover";
+      /** For a cover: how they cover it, and whose lesson it is. */
+      coverKind: CoverKind | null;
+      teacher: string | null;
+      /** For their own lesson: they are away that period, and who covers it, once someone does. */
+      away: boolean;
+      coveredBy: { name: string; kind: CoverKind } | null;
+    })
   | (Base & { kind: "promise"; promiseId: string; byRahat: boolean })
   | (Base & { kind: "task"; every: string })
   | (Base & { kind: "deadline"; detail: string | null; href: string; action: string; urgent: boolean })
@@ -243,6 +267,13 @@ export type MyCalendarFacts = {
   waiting: readonly WaitingItem[];
   /** Their meetings and classes (staff_meetings()). */
   meetings: readonly MeetingSeries[];
+  /**
+   * A teacher's own lessons and covers on the days shown
+   * (readMyLessons()); none for the admin, who teaches no lesson. The
+   * Rahat bar's calendar read leaves them out until the bar's timetable
+   * tools (docs/timetable.md, "Still to build").
+   */
+  teaching?: readonly TeachingSlot[];
 };
 
 /** A calendar day's dates in words, for its card. */
@@ -290,8 +321,8 @@ function schoolOn(day: string, facts: MyCalendarFacts): { closed: boolean; entri
   return { closed: !answer.open, entries };
 }
 
-const ALL_DAY_ORDER = { school: 0, deadline: 1, promise: 2, reminder: 3, task: 4, meeting: 5 } as const;
-const TIMED_ORDER = { meeting: 0, reminder: 1, task: 2, school: 3, deadline: 4, promise: 5 } as const;
+const ALL_DAY_ORDER = { school: 0, deadline: 1, promise: 2, reminder: 3, task: 4, meeting: 5, lesson: 6 } as const;
+const TIMED_ORDER = { lesson: 0, meeting: 1, reminder: 2, task: 3, school: 4, deadline: 5, promise: 6 } as const;
 
 function allDayOrder(a: CalendarEntry, b: CalendarEntry): number {
   const rank = (e: CalendarEntry) =>
@@ -387,6 +418,30 @@ export function myCalendarDays(range: ShownRange, facts: MyCalendarFacts, deadli
     }
   }
 
+  for (const t of facts.teaching ?? []) {
+    if (t.day < range.from || t.day > range.to) continue;
+    // A month keeps what is out of the ordinary: a cover, and a lesson the person is away for.
+    if (range.view === "month" && t.role === "teach" && !t.away) continue;
+    const times = `${clockWords(t.startsAt)} to ${clockWords(t.endsAt)}`;
+    own.push({
+      day: t.day,
+      at: t.startsAt,
+      when: `${dateWords(t.day)}, ${times}`,
+      kind: "lesson",
+      key: t.key,
+      label: t.role === "cover" ? W.kind.cover(clockWords(t.startsAt), t.period) : t.away ? W.kind.away(clockWords(t.startsAt), t.period) : W.kind.lesson(clockWords(t.startsAt), t.period),
+      what: t.what,
+      period: t.period,
+      times,
+      room: t.room,
+      role: t.role,
+      coverKind: t.coverKind,
+      teacher: t.teacher,
+      away: t.away,
+      coveredBy: t.coveredBy,
+    });
+  }
+
   return range.days.map((day) => {
     const school = schoolOn(day, facts);
     // A closed day's reason, for a meeting held on it: its name, or a plain Sunday's.
@@ -432,6 +487,8 @@ export function shortWords(e: CalendarEntry): string {
       return W.short.timed(clockWords(e.at ?? "00:00"), e.what);
     case "meeting":
       return e.cancelled ? W.short.cancelled(e.what) : W.short.timed(clockWords(e.at ?? "00:00"), e.what);
+    case "lesson":
+      return e.role === "cover" ? W.short.cover(clockWords(e.at ?? "00:00"), e.what) : e.away ? W.short.away(clockWords(e.at ?? "00:00"), e.what) : W.short.timed(clockWords(e.at ?? "00:00"), e.what);
     case "promise":
       return W.short.promise(e.what);
     case "deadline":

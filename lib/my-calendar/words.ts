@@ -36,10 +36,10 @@ export const MY_CALENDAR_WORDS = {
   more: (n: number) => `${n} more`,
   moreLabel: (n: number, day: string) => `${n} more on ${day}: open that week`,
   legend:
-    "Shaded days: school closed. Across the top: what lasts all day, such as a deadline, a promise or a day in the School calendar. In the hours: your meetings and classes, your reminders and what Rahat runs for you. Press any of them to open it.",
+    "Shaded days: school closed. Across the top: what lasts all day, such as a deadline, a promise or a day in the School calendar. In the hours: your lessons and the lessons you cover, your meetings and classes, your reminders and what Rahat runs for you. The month shows your covers and the lessons you are away for, not every lesson. Press any of them to open it.",
   nothing: {
-    week: "Nothing of yours this week. Your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
-    month: "Nothing of yours this month. Your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+    week: "Nothing of yours this week. Your lessons and covers, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+    month: "Nothing of yours this month. Your covers, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here; your lessons show in the week.",
   },
   /** A plain Sunday, as the reason the school is closed beside a meeting held on it. */
   sunday: "Sunday",
@@ -60,6 +60,8 @@ export const MY_CALENDAR_WORDS = {
     urgent: (what: string) => `Urgent: ${what}`,
     closed: (what: string) => `${what}, closed`,
     cancelled: (what: string) => `Cancelled: ${what}`,
+    cover: (clock: string, what: string) => `${clock} Cover: ${what}`,
+    away: (clock: string, what: string) => `${clock} Away: ${what}`,
   },
   /** The first line of an item, before its words. */
   kind: {
@@ -71,6 +73,9 @@ export const MY_CALENDAR_WORDS = {
     urgent: "Urgent, due",
     meeting: (times: string) => times,
     meetingCancelled: (clock: string) => `${clock}, cancelled`,
+    lesson: (clock: string, period: string) => `${clock}, ${period}`,
+    cover: (clock: string, period: string) => `${clock}, ${period}, cover`,
+    away: (clock: string, period: string) => `${clock}, ${period}, you're away`,
   },
   /** The card an item opens. */
   card: {
@@ -88,6 +93,18 @@ export const MY_CALENDAR_WORDS = {
     school: "On the School calendar.",
     marksDue: (day: string) => `Marks due by ${day}.`,
     seeSchool: "Open the School calendar",
+    /** A lesson's card: one of the person's own, or one they cover. */
+    lesson: {
+      period: (period: string, times: string) => `${period}, ${times}.`,
+      room: (room: string) => `In ${room}.`,
+      yours: "Your lesson, as the timetable has it.",
+      cover: (teacher: string, kind: "substitute" | "supervision") =>
+        kind === "substitute" ? `You teach this lesson for ${teacher}, who is away.` : `You sit with the class for ${teacher}, who is away.`,
+      away: "You're away this period.",
+      coveredBy: (name: string, kind: "substitute" | "supervision") =>
+        kind === "substitute" ? `${name} teaches it for you.` : `${name} sits with the class for you.`,
+      notCovered: "Nobody covers it. Whoever arranges cover for this Class can arrange it on their Cover page, for today and the next 14 days.",
+    },
     /** A meeting or class's card. */
     meeting: {
       yours: "You set this up.",
@@ -127,6 +144,9 @@ export const MY_CALENDAR_WORDS = {
   },
   /** Under the organiser's meeting in the week: "2 can't come". */
   cantCount: (n: number) => `${n} can't come`,
+  /** Under a lesson in the week: who covers one of the person's own, and whose one they cover is. */
+  coveredBy: (name: string) => `${name} covers`,
+  coverFor: (teacher: string) => `For ${teacher}`,
 } as const;
 
 /** The reminder set by hand from "+ New" (app/actions/reminders.ts). */
