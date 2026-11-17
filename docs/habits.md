@@ -116,8 +116,8 @@ with a bulb, the tag "Suggested", one line ("You open it most afternoons",
 "You open it most Tuesdays", never the hour itself), "Keep", which pins the
 page, and "Remove", which keeps it away for four weeks. Rahat never suggests a
 page the side menu already holds (Home, Your Class, Classes, Students, Marks,
-Remarks, Notices, Messages, Calendar, Workspace, Applications, Salaries, School
-set-up, Your chats, My memory, My pay, My details: `MENU_PLACES`), nor the day's register (a Class
+Remarks, Notices, Messages, Calendar, Workspace, Cover, Applications, Salaries,
+School set-up, Your chats, My memory, My pay, My details: `MENU_PLACES`), nor the day's register (a Class
 teacher's own waits in "Waiting for you" every morning, and any other is a
 choice in the class chooser); a person may still pin any of them. Each link is
 checked against what the person can open today; one they no longer can is set
@@ -573,7 +573,7 @@ the owner's answers Q1 to Q5). Built on 1 November 2026, in this order:
 
 Since then the side menu's new places joined that list with the pull requests
 that added them: the Workspace (#494), Classes (#534), Your chats (#554),
-Messages, and My pay and Salaries (salaries, pull request 3).
+Messages, My pay and Salaries (salaries, pull request 3), and Cover (#864).
 Skills from habits came with the Rahat bar in #601 (migration
 `20261105120000`). This document replaced the plan on 9 November 2026 (#407).
 
