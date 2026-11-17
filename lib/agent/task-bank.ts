@@ -666,6 +666,19 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── Cover (the timetable flow's bar tools) ──────────────────────────────
+  // The teacher teaches 4-A this session, so "I can't come" is theirs; the
+  // card names their lessons that day. Nothing is sent before Approve.
+  {
+    id: "cover-1",
+    who: "teacher",
+    lang: "en",
+    words: "I'm unwell and can't come to school tomorrow",
+    reads: [],
+    card: { tool: "report_absence", holds: { reason: "unwell", periodIds: null } },
+    says: [],
+  },
+
   // ── Notices (pull request 11) ───────────────────────────────────────────
   // The teacher writes to 4-A's parents (its Class teacher), one child's
   // parents within reach and the staff; the principal to the whole school.
