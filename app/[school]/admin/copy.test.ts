@@ -14,6 +14,7 @@ import { staffCopy } from "./staff/copy";
 import { subjectsCopy } from "./subjects/copy";
 import { teachingCopy } from "./teaching/copy";
 import { timetableCopy } from "./timetable/copy";
+import { leaveSetupCopy } from "./leave/copy";
 import { welcomeGuideCopy } from "./guide/copy";
 import { documentsCopy } from "./documents/copy";
 
@@ -40,6 +41,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   staff: staffCopy,
   teaching: teachingCopy,
   timetable: timetableCopy,
+  leave: leaveSetupCopy,
   settings: settingsCopy,
   documents: documentsCopy,
   guide: welcomeGuideCopy,
@@ -208,6 +210,7 @@ describe("the set-up areas", () => {
       "Staff",
       "Who teaches what",
       "Timetable",
+      "Leave",
       "Settings",
       "Documents",
       "Welcome guide",
@@ -229,6 +232,7 @@ describe("the set-up areas", () => {
       "staff",
       "teaching",
       "timetable",
+      "leave",
       "settings",
       "documents",
       "guide",

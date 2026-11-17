@@ -1,0 +1,154 @@
+/**
+ * The words of School set-up › Leave (docs/leave.md): the school's kinds of
+ * leave, the order a sick day is taken from, the leave year, one person's
+ * days, and who approves. The actions in app/actions/setup-leave.ts return
+ * these too, so a refusal reads the same wherever it is shown.
+ *
+ * Plain apostrophes, sentence case, no exclamation marks.
+ */
+
+import { daysInWords, placeInWords } from "@/lib/leave/words";
+import { FIELD_LIMITS } from "@/lib/text-input";
+import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
+
+export type LeaveSetupCopy = ReturnType<typeof leaveSetupCopy>;
+
+/** The words of the page, in the school's words for Class and Section (lib/terms.ts). */
+export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
+  return {
+    title: "Leave",
+    intro:
+      "The kinds of leave your staff take, how many days each has, and which kinds a sick day comes off. Your staff see their days left and apply on their own Leave page.",
+
+    approvers: {
+      heading: "Who approves leave",
+      intro: `Approving leave is a responsibility you give on the Staff page: "Leave approver", for some ${t.Classes} or the whole school. It approves the leave of everyone who teaches in those ${t.Classes} or is Class teacher there; someone who works in no ${t.Class}, such as the office, reaches whoever holds it for the whole school. Anyone nobody holds it for has their leave approved by the principal.`,
+      none: "Nobody holds it yet, so the principal approves everyone's leave.",
+      listLabel: "Leave approvers today",
+      wholeSchool: "the whole school",
+      give: "Give it on the Staff page",
+    },
+
+    year: {
+      heading: "The leave year",
+      session: (session: string, from: string, to: string) =>
+        `A leave year is your academic session. This one is ${session}, from ${from} to ${to}. Each person's days start again with the next session.`,
+      aprilToMarch: (from: string, to: string) =>
+        `With no academic session for today, a leave year runs from April to March: this one from ${from} to ${to}.`,
+    },
+
+    types: {
+      heading: "Kinds of leave",
+      intro:
+        "Every school starts with Rahat's usual list. Rename any of them, change their days, or add your own. A kind you stop using stays on the leave already taken.",
+      listLabel: "Kinds of leave in use",
+      paid: "Paid",
+      unpaid: "Unpaid",
+      perYear: (n: number) => `${daysInWords(n)} a year`,
+      eachTime: (n: number) => `${daysInWords(n)} each time`,
+      none: "counts against no days",
+      schoolDays: "school days counted",
+      allDays: "every day counted",
+      sickPlace: (n: number) => `${placeInWords(n)} for a sick day`,
+      alwaysThere: "Always there: a sick day with no paid days left becomes leave without pay.",
+      edit: "Edit",
+      editLabel: (name: string) => `Edit ${name}`,
+      saved: (name: string) => `${name} saved.`,
+      fields: {
+        name: "Name",
+        paid: "Is it paid?",
+        paidYes: "Paid",
+        paidNo: "Unpaid",
+        allowance: "How many days",
+        allowanceYear: "So many days a year",
+        allowanceEachTime: "So many days each time, such as maternity leave",
+        allowanceNone: "Counts against no days, such as duty leave",
+        days: "Days",
+        daysHint: "Whole or half days, such as 12 or 7.5.",
+        counts: "Which days count",
+        countsSchool: "Only the days the school is open",
+        countsAll: "Every day, Sundays and holidays too",
+        changeHint: "Changing the days changes everyone's days left this leave year.",
+      },
+      save: "Save",
+      saving: "Saving…",
+      cancel: "Cancel",
+      add: {
+        heading: "Add a kind of leave",
+        button: "Add",
+        adding: "Adding…",
+        added: (name: string) => `${name} added.`,
+      },
+      retire: {
+        button: "Stop using",
+        label: (name: string) => `Stop using ${name}`,
+        question: (name: string) =>
+          `Stop using ${name}? Nobody can apply for it any more. Leave already taken or approved stays as it is.`,
+        confirm: "Stop using it",
+        pending: "Stopping…",
+        done: (name: string) => `${name} is no longer used.`,
+      },
+      retiredHeading: "No longer used",
+      restore: {
+        button: "Use again",
+        label: (name: string) => `Use ${name} again`,
+        pending: "One moment…",
+        done: (name: string) => `${name} is used again.`,
+      },
+      errors: {
+        nameMissing: "Give the kind of leave a name.",
+        nameTooLong: `Keep the name to ${FIELD_LIMITS.leaveTypeName} characters.`,
+        daysMissing: "Give the number of days.",
+        daysWrong: "Days are whole or half, from 0 to 366, such as 12 or 7.5.",
+        notAnOption: "Choose one of the options.",
+        duplicate: "Another kind of leave in use already has this name.",
+        gone: "That kind of leave is no longer here. Reload the page.",
+        withoutPay: "Leave without pay stays unpaid and is always there. Only its name and the days it counts change.",
+      },
+    },
+
+    sick: {
+      heading: "A sick day",
+      intro:
+        'When someone says "I can\'t come today", that day comes off their paid leave by itself: nobody applies and nobody approves. Choose which kinds it comes off, in order. Once their days of those are used up, a sick day is leave without pay.',
+      placeLabel: (name: string) => `${name}: place for a sick day`,
+      never: "Not for a sick day",
+      place: (n: number) => placeInWords(n),
+      noKinds: "No paid kind of leave has so many days a year, so a sick day is leave without pay.",
+      noneChosen: "With none chosen, a sick day is leave without pay.",
+      save: "Save the order",
+      saving: "Saving…",
+      saved: "Order saved.",
+      errors: {
+        tooMany: "Choose at most nine kinds.",
+        gone: "A kind of leave has changed. Reload the page.",
+      },
+    },
+
+    person: {
+      heading: "One person's days",
+      intro:
+        "For someone who joined partway through the year, or took leave before your school used Rahat: their own days this leave year, and the days they had already taken.",
+      choose: "Person",
+      choosePlaceholder: "Choose someone",
+      noStaff: "Add your staff on the Staff page first.",
+      goToStaff: "Go to Staff",
+      noYearly: "No kind of leave has so many days a year.",
+      tableLabel: (name: string) => `${name}'s days this leave year`,
+      kind: "Kind of leave",
+      days: "Their days this year",
+      daysHint: (n: number) => `Empty keeps the usual ${daysInWords(n)}.`,
+      before: "Taken before Rahat",
+      left: (n: number) => (n < 0 ? `${daysInWords(-n)} beyond their days` : `${daysInWords(n)} left`),
+      takenSince: (n: number) => `${daysInWords(n)} taken`,
+      save: "Save",
+      saving: "Saving…",
+      saved: (kind: string, name: string) => `${kind} saved for ${name}.`,
+      withOwn: "With their own days this leave year",
+      errors: {
+        daysWrong: "Days are whole or half, from 0 to 366, such as 12 or 7.5.",
+        gone: "That person or kind of leave is no longer here. Reload the page.",
+      },
+    },
+  };
+}

@@ -67,6 +67,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
     {
+      slug: "leave",
+      title: "Leave",
+      summary: `The kinds of leave your staff take and their days, which kinds a sick day comes off, and one person's own days. Who approves leave is given on the Staff page.`,
+      ready: true,
+    },
+    {
       slug: "settings",
       title: "Settings",
       summary: "Your school's name, board and UDISE code, its words for Class and Section, and its pass mark.",
@@ -134,6 +140,9 @@ export const ADMIN_COPY = {
       periodCount: (n: number, session: string) =>
         n === 0 ? `No bell times for ${session} yet` : n === 1 ? `1 period in ${session}` : `${n} periods in ${session}`,
       roomCount: (n: number) => (n === 0 ? "no rooms yet" : n === 1 ? "1 room" : `${n} rooms`),
+      leaveKinds: (n: number) => (n === 1 ? "1 kind of leave" : `${n} kinds of leave`),
+      leaveApprovers: (n: number) =>
+        n === 0 ? "the principal approves all leave" : n === 1 ? "1 Leave approver" : `${n} Leave approvers`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%`),
       letterhead: (layout: string) => `Letterhead: ${layout}`,

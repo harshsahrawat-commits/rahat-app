@@ -268,23 +268,52 @@ checks the SQL against the TypeScript day by day; change both together.
   most 63 days: who is on approved leave, with names, dates and whether it is
   half a day. Never the type or the note.
 
+## School set-up › Leave
+
+The admin's page (`app/[school]/admin/leave/`), after Timetable in School
+set-up's list, with its count on the Overview ("6 kinds of leave · the
+principal approves all leave"):
+
+- **Who approves leave:** whoever holds "Leave approver" today and for which
+  Classes, or "the principal approves everyone's leave" while nobody does,
+  with a link to the Staff page, where it is given like any responsibility.
+- **The leave year:** the academic session holding today, or April to March.
+- **Kinds of leave:** each with its summary ("Paid · 12 days a year · school
+  days counted · First for a sick day"). The admin renames one, changes
+  whether it is paid, its days a year or each time or none, and which days
+  count; adds the school's own; stops using one, which takes it out of the
+  sick day's order and keeps the leave on record; and uses one again, unless
+  its name is now in use. Leave without pay changes only its name and the
+  days it counts. A kind that is no longer paid with days a year leaves the
+  sick day's order.
+- **A sick day:** each paid kind with days a year gets a place ("First",
+  "Second") or "Not for a sick day". Saving clears the places and sets them
+  one by one (no two kinds may hold a place even for a moment), at most nine.
+- **One person's days:** choosing someone (`?person=`) shows each yearly kind
+  with what they took since Rahat and what is left, and two boxes: their own
+  days this year (empty keeps the kind's) and the days taken before Rahat.
+  Below, the people with their own days this leave year.
+
+Every change goes through `app/actions/setup-leave.ts` as the admin, so the
+table's own rules decide again; each is written to the events ledger
+(`leave_type.added`, `.changed`, `.retired`, `.restored`,
+`.sick_day_order`, `leave_staff_days.set`). The rules and words the Leave
+page will share are in `lib/leave/types.ts` and `lib/leave/words.ts`.
+
 ## Still to build
 
 In order, each its own pull request:
 
-1. School set-up › Leave (no database change): the types and their days, the
-   order for a sick day, a person's days and days taken before Rahat. "Leave
-   approver" is given on the Staff page like any responsibility.
-2. The Leave page and its side-menu row (a menu migration): Apply, Withdraw
+1. The Leave page and its side-menu row (a menu migration): Apply, Withdraw
    and Cancel, the approver's "To decide", Waiting for you and the bell, and
    For your information.
-3. What leave changes (no database change): "What's happening in school", the
+2. What leave changes (no database change): "What's happening in school", the
    principal's tile, My calendar, "on leave" on the Cover page and its words
    for `leave_not_yours` and `leave_has_cover` when a leave's absence is taken
    back there (`app/[school]/cover/refusals.ts` knows only the absence and
    cover hints today), "I can't come today" for a later day sent as an
    application, and Accounts' count on Salaries.
-4. The plan for a long leave by rules, for her Leave approver and the
+3. The plan for a long leave by rules, for her Leave approver and the
    Arrangement in-charge, and the Rahat bar's tools. A model joins only after
    it is named, discussed with the owner and tested (decision B).
 
