@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import type { MyAbsences, SectionDay } from "@/app/[school]/cover/read";
-import type { DayAbsence } from "@/lib/timetable/cover-day";
+import type { CoverPage, MyAbsences, SectionDay } from "@/app/[school]/cover/read";
+import type { AbsentTeacher, CoverRow, DayAbsence } from "@/lib/timetable/cover-day";
+import type { CoverChoice } from "@/lib/timetable/suggest";
+import { arrangeCoverChange } from "../changes/arrange-cover";
 import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import type { SectionLesson } from "@/lib/timetable/section-day";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { ServerSupabase, StaffToolContext } from "./context";
-import { coverTools, periodNamed, REAL_COVER_TOOL_READS, type CoverToolReads } from "./cover";
+import { coverTools, lessonFits, periodNamed, REAL_COVER_TOOL_READS, type CoverToolReads } from "./cover";
 
 // "I can't come" from the Rahat bar (docs/timetable.md, "From the Rahat bar").
 // Today is Tuesday 17 November 2026, 9:30 am in India; Tarun teaches 4-A's
@@ -66,6 +68,7 @@ function reads(over: Partial<CoverToolReads> = {}, mine: Partial<MyAbsences> = {
     absences: vi.fn(async () => ({ today: "2026-11-17", periods: PERIODS, sessionEndsOn: "2027-03-31", lessonsByDay: {}, absences: [], teaches: true, ...mine })),
     lessons: vi.fn(async () => slots),
     sectionDay: vi.fn(async () => ({ session: true, otherSession: false, closed: false, periods: PERIODS, lessons: [] })),
+    coverPage: vi.fn(async (): Promise<CoverPage> => ({ kind: "not_yours" })),
     ...over,
   } satisfies CoverToolReads;
 }
@@ -267,6 +270,129 @@ describe("section_timetable", () => {
     expect((await ask(r, { day: "2026-11-09" })).output).toEqual({ notRead: "Ask for a day from Tuesday 10 November to Tuesday 1 December." });
     expect((await ask(r, { day: "2026-12-02" })).line).toBe("Too far from today");
     expect(r.sectionDay).not.toHaveBeenCalled();
+  });
+});
+
+// "Arrange cover for today": the in-charge of Classes 3 and 5. Mrs Sharma is
+// away the whole day (3-A's English in Period 1, its Maths in Period 2,
+// covered already, and the Hindi group in Period 3); Ms Rao is away for
+// Period 3 (5-A's English).
+const sid = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
+const lid = (n: number) => `00000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`;
+const SHARMA = sid(1);
+const RAO = sid(2);
+const TARUN = sid(3);
+const KHAN = sid(4);
+const VERMA = sid(5);
+const PRINCIPAL = sid(6);
+const choice = (staffId: string, name: string, over: Partial<CoverChoice> = {}): CoverChoice => ({ staffId, name, isPrincipal: false, coversThatDay: 0, full: false, kind: "supervision", ...over });
+const row = (over: Partial<CoverRow>): CoverRow => ({ lessonId: lid(1), periodId: pid(1), groupId: "g", roomId: null, status: "needs", cover: null, coverLeft: null, suggestion: null, choices: [], ...over });
+const awayAll = (staffId: string, rows: CoverRow[]): AbsentTeacher => ({ staffId, absences: [absence({ staffId, startsOn: "2026-11-17", endsOn: "2026-11-17" })], rows });
+const TEACHERS: AbsentTeacher[] = [
+  awayAll(SHARMA, [
+    row({ lessonId: lid(1), periodId: pid(1), groupId: "eng-3a", suggestion: { staffId: TARUN, kind: "substitute", reason: { knows: "section", sectionId: "sec-3a" } }, choices: [choice(TARUN, "Tarun Mehta", { kind: "substitute" }), choice(KHAN, "Imran Khan"), choice(PRINCIPAL, "Asha Nair", { isPrincipal: true })] }),
+    row({ lessonId: lid(2), periodId: pid(2), groupId: "maths-3a", status: "covered", cover: { id: "c1", lessonId: lid(2), kind: "supervision", staffId: VERMA } }),
+    row({ lessonId: lid(3), periodId: pid(3), groupId: "hin-3", choices: [choice(KHAN, "Imran Khan"), choice(VERMA, "Sunita Verma", { kind: "substitute", coversThatDay: 2, full: true })] }),
+  ]),
+  awayAll(RAO, [row({ lessonId: lid(4), periodId: pid(3), groupId: "eng-5a", suggestion: { staffId: KHAN, kind: "supervision", reason: { knows: null, coversThisMonth: 2 } }, choices: [choice(KHAN, "Imran Khan"), choice(VERMA, "Sunita Verma", { full: true, coversThatDay: 2 })] })]),
+];
+const PAGE: CoverPage = {
+  kind: "day",
+  today: "2026-11-17",
+  day: "2026-11-17",
+  days: [],
+  session: { id: "session", name: "2026-27" },
+  periods: PERIODS,
+  teachers: TEACHERS,
+  names: { [SHARMA]: "Mrs Sharma", [RAO]: "Ms Rao", [TARUN]: "Tarun Mehta", [KHAN]: "Imran Khan", [VERMA]: "Sunita Verma", [PRINCIPAL]: "Asha Nair" },
+  labels: { sections: { "sec-3a": "3-A" }, lessons: { "eng-3a": "English, 3-A", "maths-3a": "Mathematics, 3-A", "hin-3": "Hindi, 3-A, 3-B", "eng-5a": "English, 5-A" }, subjects: { "eng-3a": "English", "hin-3": "Hindi", "eng-5a": "English" }, rooms: {} },
+  markable: [],
+};
+const arrange = (r: CoverToolReads, input: Record<string, unknown>) => tool(ctx, r, "arrange_cover").run({ day: null, teacher: null, choices: null, ...input } as never, undefined);
+const withPage = (page: CoverPage = PAGE) => reads({ coverPage: vi.fn(async () => page) });
+const LEFT_HINDI = "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: nobody is free within the school's cover rules. Choose someone on the Cover page, or name them to Rahat.";
+
+describe("arrange_cover", () => {
+  it("proposes Rahat's suggestion for each period that needs cover, with its reason, and leaves the one nobody is free for", async () => {
+    const r = withPage();
+    const out = await arrange(r, {});
+    expect(r.coverPage).toHaveBeenCalledWith(ctx, "2026-11-17", []);
+    expect(out.card).toEqual({
+      tool: "arrange_cover",
+      title: "Arrange cover",
+      cannotUndo: true,
+      proposal: {
+        day: "2026-11-17",
+        when: "Tuesday, 17 November 2026",
+        covers: [
+          { lessonId: lid(1), kind: "substitute", staffId: TARUN, line: "Period 1, English, 3-A, Mrs Sharma's: Tarun Mehta teaches it (substitute). Free in Period 1, and teaches 3-A." },
+          { lessonId: lid(4), kind: "supervision", staffId: KHAN, line: "Period 3, English, 5-A, Ms Rao's: Imran Khan sits with the class (supervision). Free in Period 3, with the fewest covers this month (2)." },
+        ],
+        left: [LEFT_HINDI],
+      },
+    });
+    expect(out.output).toEqual({ waiting: expect.any(String), covers: 2, leftForTheCoverPage: 1 });
+    const proposal = out.card!.proposal as Parameters<typeof arrangeCoverChange.lines>[0];
+    expect(arrangeCoverChange.lines(proposal).at(-1)).toBe("Each teacher sees their cover on their calendar at once.");
+    expect(arrangeCoverChange.approve?.label(proposal)).toBe("Confirm 2 covers");
+  });
+
+  it("takes only the teacher named, and says who is away when nobody of that name is", async () => {
+    const r = withPage();
+    const rao = await arrange(r, { teacher: "ms rao" });
+    expect((rao.card?.proposal as { covers: { lessonId: string }[] }).covers.map((c) => c.lessonId)).toEqual([lid(4)]);
+    expect((await arrange(r, { teacher: "Mr Iyer" })).output).toMatchObject({ notProposed: expect.stringContaining('Nobody called "Mr Iyer" is away'), away: ["Mrs Sharma", "Ms Rao"] });
+  });
+
+  it("puts the colleague the person named on a period, from those free then, marking one who already has the day's covers", async () => {
+    const out = await arrange(withPage(), { choices: [{ period: "3", lesson: "Hindi", person: "Sunita" }] });
+    const covers = (out.card?.proposal as { covers: { lessonId: string; staffId: string; kind: string; line: string }[]; left: string[] }).covers;
+    expect(covers.find((c) => c.lessonId === lid(3))).toEqual({
+      lessonId: lid(3),
+      kind: "substitute",
+      staffId: VERMA,
+      line: "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: Sunita Verma teaches it (substitute). Already has 2 covers that day.",
+    });
+    expect((out.card?.proposal as { left: string[] }).left).toEqual([]);
+  });
+
+  it("asks which lesson, which period or whom when the words fit none or several, and never puts one colleague in two classes at once", async () => {
+    const r = withPage();
+    expect((await arrange(r, { choices: [{ period: "Period 3", lesson: null, person: "Verma" }] })).output).toMatchObject({ lessons: ["English, 5-A", "Hindi, 3-A, 3-B"] });
+    expect((await arrange(r, { choices: [{ period: "lunch", lesson: null, person: "Verma" }] })).output).toMatchObject({ periods: ["Period 1", "Period 2", "Period 3", "Period 4"] });
+    expect((await arrange(r, { choices: [{ period: "2", lesson: null, person: "Verma" }] })).output).toMatchObject({ needingCover: ["Period 1, English, 3-A", "Period 3, English, 5-A", "Period 3, Hindi, 3-A, 3-B"] });
+    expect((await arrange(r, { choices: [{ period: "1", lesson: null, person: "Sunita" }] })).output).toMatchObject({ freeThen: ["Tarun Mehta", "Imran Khan", "Asha Nair"] });
+    const twice = await arrange(r, { choices: [{ period: "3", lesson: "3-A", person: "Khan" }] });
+    expect(twice.card).toBeUndefined();
+    expect(twice.output).toMatchObject({ notProposed: "Imran Khan is chosen twice in Period 3. Choose someone else for one of them. Name someone for each." });
+  });
+
+  it("proposes nothing for someone who arranges no cover, a day with no session, a day passed or too far, nobody away, or nothing left to cover", async () => {
+    const said = async (page: CoverPage, input: Record<string, unknown> = {}) => (await arrange(withPage(page), input)).output as { notProposed: string };
+    expect((await said({ kind: "not_yours" })).notProposed).toContain("Arrangement in-charge");
+    expect((await said({ kind: "no_session", today: "2026-11-17", day: "2026-11-17", days: [] })).notProposed).toBe("No session covers this day, so it has no timetable.");
+    expect((await said(PAGE, { day: "2026-11-16" })).notProposed).toContain("has passed");
+    expect((await said(PAGE, { day: "2026-12-02" })).notProposed).toBe("Cover is arranged for today and the next 14 days.");
+    expect((await said({ ...PAGE, teachers: [] })).notProposed).toBe("Nobody is away on Tuesday 17 November in the Classes you arrange cover for.");
+    const covered = TEACHERS.map((t) => ({ ...t, rows: t.rows.map((x) => ({ ...x, status: "covered" as const })) }));
+    expect((await said({ ...PAGE, teachers: covered })).notProposed).toContain("No period still needs cover");
+  });
+
+  it("names who is free for each period when nobody is free within the rules for any of them", async () => {
+    const none = TEACHERS.map((t) => ({ ...t, rows: t.rows.map((x) => ({ ...x, suggestion: null })) }));
+    const out = await arrange(withPage({ ...PAGE, teachers: none }), {});
+    expect(out.card).toBeUndefined();
+    expect(out.output).toMatchObject({ periods: [{ period: "Period 1", lesson: "English, 3-A", teacher: "Mrs Sharma", freeThen: ["Tarun Mehta", "Imran Khan", "Asha Nair"] }, expect.anything(), expect.anything()] });
+  });
+});
+
+describe("lessonFits", () => {
+  it("fits a lesson by its subject or group, one of its Sections, or all of it", () => {
+    expect(lessonFits("Hindi, 3-A, 3-B", "hindi")).toBe(true);
+    expect(lessonFits("Hindi, 3-A, 3-B", "3b")).toBe(true);
+    expect(lessonFits("Hindi, 3-A, 3-B", "Hindi 3-A 3-B")).toBe(true);
+    expect(lessonFits("Hindi, 3-A, 3-B", "3")).toBe(false);
+    expect(lessonFits("Hindi, 3-A, 3-B", "  ")).toBe(false);
   });
 });
 

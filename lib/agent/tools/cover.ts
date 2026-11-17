@@ -13,9 +13,18 @@
  * page's "I can't come today" sends (lib/agent/changes/cover.ts). Nothing is
  * sent until they press Approve.
  *
- * Only for the person asking, and only when the form is theirs: someone who
- * teaches a lesson this session. Marking a colleague absent stays on the
- * Cover page, with whoever arranges that colleague's cover. The reads are
+ * "Arrange cover" (`arrange_cover`): whoever arranges cover asks Rahat to
+ * cover a day, and Rahat proposes a cover for each period still needing one
+ * in the Classes they arrange for: the Cover page's own suggestion
+ * (readCoverPage(), lib/timetable/suggest.ts), or the colleague they named,
+ * from those the page offers for that period. Approve is the page's Confirm
+ * (lib/agent/changes/arrange-cover.ts); a period nobody is free for stays
+ * for the Cover page. Changing or calling off a cover stays on the page.
+ *
+ * "I can't come" is only for the person asking, and only when the form is
+ * theirs: someone who teaches a lesson this session. Marking a colleague
+ * absent stays on the Cover page, with whoever arranges that colleague's
+ * cover. Its reads are
  * the home page's and My calendar's own (readMyAbsences() and
  * readMyLessons() in app/[school]/cover/read.ts), under the person's own
  * sign-in, by their own staff row: the bell times of today's session, their
@@ -27,16 +36,19 @@
 
 import { z } from "zod";
 import { ABSENCE_REASONS, coverCopy, dayNamed } from "@/app/[school]/cover/copy";
-import { readMyAbsences, readMyLessons, readSectionDay, type MyAbsences, type SectionDay } from "@/app/[school]/cover/read";
+import { readCoverPage, readMyAbsences, readMyLessons, readSectionDay, type CoverPage, type MyAbsences, type SectionDay } from "@/app/[school]/cover/read";
 import { addDays, daysBetween, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import type { CoverRow, DayPeriod } from "@/lib/timetable/cover-day";
 import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import { CARD_WAITING, dayInWords } from "../cards";
+import { ARRANGE_CARD_WORDS, ARRANGE_COVER_TOOL, ArrangeCover, arrangeCoverChange, COVERS_ON_A_CARD } from "../changes/arrange-cover";
 import { absenceWhen, LESSONS_NAMED, REPORT_ABSENCE_TOOL, ReportAbsence, reportAbsenceChange } from "../changes/cover";
-import { clockInIndia, clockWords } from "../schedule";
+import { clockInIndia, clockWords, dateWords } from "../schedule";
 import { findSection, noSuchSection, type StaffToolContext } from "./context";
+import { personNamed } from "./setup-teaching";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The furthest ahead an absence may start, and the longest it may last after its first day (report_absence()). */
@@ -59,6 +71,8 @@ export type CoverToolReads = {
   lessons(ctx: StaffToolContext, staffId: string, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<TeachingSlot[]>;
   /** One Section's lessons on a day, with their teachers, rooms and covers (readSectionDay()). */
   sectionDay(ctx: StaffToolContext, sectionId: string, day: string, calendars: readonly DatedCalendar[]): Promise<SectionDay>;
+  /** The Cover page for a day, as the person sees it: who is away in the Classes they arrange for, and Rahat's suggestions (readCoverPage()). */
+  coverPage(ctx: StaffToolContext, day: string, calendars: readonly DatedCalendar[]): Promise<CoverPage>;
 };
 
 const actorOf = (ctx: StaffToolContext, staffId: string) => ({ supabase: ctx.db, schoolId: ctx.schoolId, staffId });
@@ -73,6 +87,7 @@ export const REAL_COVER_TOOL_READS: CoverToolReads = {
   absences: (ctx, staffId, calendars) => readMyAbsences(actorOf(ctx, staffId), ctx.today, calendars),
   lessons: (ctx, staffId, from, to, calendars) => readMyLessons(actorOf(ctx, staffId), from, to, calendars),
   sectionDay: (ctx, sectionId, day, calendars) => readSectionDay(ctx.db, ctx.schoolId, sectionId, day, calendars),
+  coverPage: (ctx, day, calendars) => readCoverPage({ supabase: ctx.db, schoolId: ctx.schoolId }, day, ctx.today, calendars),
 };
 
 /** How far from today a Section's day may be asked: a week back, and as far ahead as cover is arranged. */
@@ -108,6 +123,20 @@ type Input = { from: string | null; to: string | null; periods: string[] | null;
 const clip = (line: string, most: number) => (line.length <= most ? line : `${line.slice(0, most - 1).trimEnd()}…`);
 
 const no = (notProposed: string, line: string, more: Record<string, unknown> = {}) => ({ output: { notProposed, ...more }, line });
+
+/** A lesson's words fit what the person called it: its subject or group, one of its Sections, or all of it ("Hindi", "3-A"). */
+export function lessonFits(label: string, asked: string): boolean {
+  const key = squash(asked);
+  return key.length > 0 && (squash(label) === key || label.split(",").some((part) => squash(part) === key));
+}
+
+type ArrangeInput = { day: string | null; teacher: string | null; choices: { period: string; lesson: string | null; person: string }[] | null };
+
+/** A period needing cover, as the card takes it. */
+type Need = { row: CoverRow; teacherId: string; period: DayPeriod; lesson: string };
+
+/** The colleagues free for a period, as the model is told them, best first. */
+const FREE_NAMED = 8;
 
 export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_COVER_TOOL_READS): AnyRahatTool[] {
   const reportAbsence: RahatTool<Input> = {
@@ -252,5 +281,121 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
     },
   };
 
-  return [reportAbsence, sectionTimetable];
+  const arrangeCover: RahatTool<ArrangeInput> = {
+    name: ARRANGE_COVER_TOOL,
+    does: "draft",
+    description: `For whoever arranges cover: proposes a cover for each period that still needs one on one day, today or one of the next ${AHEAD}, in the Classes they arrange cover for, as the Cover page suggests it (someone free then who teaches the class or the subject, with the fewest covers this month, within the school's cover rules), or the colleague they named for a period. Use it for "Arrange cover for today", "Who should cover Mrs Sharma's periods tomorrow?" or "Put Mr Khan on 3-A's Period 3". It proposes a card; nothing is a cover until they press Approve, which confirms them all as the Cover page's Confirm does, and each teacher then sees their cover at once. A period nobody is free for is left for the Cover page, or for them to name someone free then. Changing or calling off a cover that stands, and marking a teacher absent, are on the Cover page.`,
+    input: z.object({
+      day: z.iso.date().nullable().describe("The day, YYYY-MM-DD; null for today"),
+      teacher: z.string().trim().min(1).max(80).nullable().describe("Only one absent teacher's periods, as the person named them; null for everyone away that day"),
+      choices: z
+        .array(
+          z.object({
+            period: z.string().trim().min(1).max(40).describe('The period, as they named it ("Period 3", "3")'),
+            lesson: z.string().trim().min(1).max(80).nullable().describe('The Section or subject, only when two lessons in that period need cover ("3-A", "Hindi"); else null'),
+            person: z.string().trim().min(1).max(80).describe("The colleague they want to cover it, as they named them"),
+          }),
+        )
+        .min(1)
+        .max(20)
+        .nullable()
+        .describe("Only the periods they chose someone for themselves; null to take Rahat's suggestion for each"),
+    }),
+    async run({ day, teacher, choices }) {
+      const on = day ?? ctx.today;
+      if (on < ctx.today) return no(`${dayNamed(on)} has passed. Cover is arranged from today on.`, "A day that has passed");
+      if (on > addDays(ctx.today, AHEAD)) return no(C.errors.coverWhen, "Too far ahead");
+      const page = await reads.coverPage(ctx, on, await reads.calendars(ctx));
+      if (page.kind === "not_yours") return no(C.notYours.body, "Others arrange cover here");
+      if (page.kind === "no_session") return no(C.noSession, "No session that day");
+      const periodOf = new Map(page.periods.map((p) => [p.id, p] as const));
+      const name = (id: string) => page.names[id] || "A former member of staff";
+
+      let away = page.teachers;
+      if (teacher !== null) {
+        const found = personNamed(
+          away.map((t) => ({ id: t.staffId, name: name(t.staffId) })),
+          teacher,
+        );
+        if (Array.isArray(found)) {
+          if (found.length > 1) return no(`More than one teacher away that day fits "${teacher}".`, "Which teacher?", { fits: found.map((f) => f.name) });
+          return no(`Nobody called "${teacher}" is away on ${dayNamed(on)} in the Classes you arrange cover for.`, "Not away that day", { away: away.map((t) => name(t.staffId)) });
+        }
+        away = away.filter((t) => t.staffId === found.id);
+      }
+      if (away.length === 0) return no(C.nobody(dayNamed(on)), "Nobody away");
+
+      const needs: Need[] = away
+        .flatMap((t) => t.rows.filter((r) => r.status === "needs" && periodOf.has(r.periodId)).map((r) => ({ row: r, teacherId: t.staffId, period: periodOf.get(r.periodId)!, lesson: page.labels.lessons[r.groupId] ?? "" })))
+        .sort((a, b) => a.period.startsAt.localeCompare(b.period.startsAt) || a.lesson.localeCompare(b.lesson, "en", { numeric: true }));
+      if (needs.length === 0) return no("No period still needs cover that day: each is covered or over. A cover that stands is changed or called off on the Cover page.", "Nothing needs cover");
+      if (needs.length > COVERS_ON_A_CARD) return no(`More than ${COVERS_ON_A_CARD} periods need cover that day. Ask for one teacher at a time.`, "Too many periods");
+
+      // The colleagues the person named, each from those the Cover page offers for that period.
+      const chosen = new Map<string, { staffId: string; kind: "substitute" | "supervision"; full: boolean; coversThatDay: number }>();
+      for (const c of choices ?? []) {
+        const p = periodNamed(page.periods, c.period);
+        if (!p) return no(`No period called "${c.period}" in that day's bell times.`, "Which period?", { periods: page.periods.map((x) => x.name) });
+        const inPeriod = needs.filter((n) => n.period.id === p.id && (c.lesson === null || lessonFits(n.lesson, c.lesson)));
+        if (inPeriod.length === 0) {
+          return no(`No lesson that still needs cover in ${p.name}${c.lesson ? ` fits "${c.lesson}"` : ""} that day. A cover that stands is changed on the Cover page.`, "Not a period needing cover", {
+            needingCover: needs.map((n) => `${n.period.name}, ${n.lesson}`),
+          });
+        }
+        if (inPeriod.length > 1) return no(`More than one lesson needs cover in ${p.name}. Say which, by its Section or subject.`, "Which lesson?", { lessons: inPeriod.map((n) => n.lesson) });
+        const need = inPeriod[0]!;
+        const who = personNamed(need.row.choices, c.person);
+        if (Array.isArray(who)) {
+          if (who.length > 1) return no(`More than one colleague free in ${p.name} fits "${c.person}".`, "Which colleague?", { fits: who.map((x) => x.name) });
+          return no(`Nobody free in ${p.name} that day is called "${c.person}": they teach or cover another class then, are away, or are not on the staff.`, "Not free then", {
+            freeThen: need.row.choices.slice(0, FREE_NAMED).map((x) => x.name),
+          });
+        }
+        chosen.set(need.row.lessonId, { staffId: who.staffId, kind: who.kind, full: who.full, coversThatDay: who.coversThatDay });
+      }
+
+      const covers: ArrangeCover["covers"] = [];
+      const left: string[] = [];
+      const taken = new Map<string, string>();
+      for (const n of needs) {
+        const mine = chosen.get(n.row.lessonId);
+        const s = n.row.suggestion;
+        const pick = mine ?? (s ? { staffId: s.staffId, kind: s.kind } : null);
+        if (!pick) {
+          left.push(clip(ARRANGE_CARD_WORDS.left(n.period.name, n.lesson, name(n.teacherId)), 400));
+          continue;
+        }
+        // One colleague in two classes at once: a name the person gave and Rahat's suggestion for another lesson then.
+        const at = `${n.period.id}:${pick.staffId}`;
+        if (taken.has(at)) return no(`${C.choose.sameTwice(name(pick.staffId), n.period.name)} Name someone for each.`, "Chosen twice", { lessons: [taken.get(at), n.lesson] });
+        taken.set(at, n.lesson);
+        const why = mine
+          ? mine.full
+            ? ARRANGE_CARD_WORDS.full(mine.coversThatDay)
+            : ""
+          : ` ${
+              s!.reason.knows === "section"
+                ? C.rahat.section(n.period.name, page.labels.sections[s!.reason.sectionId] ?? "")
+                : s!.reason.knows === "subject"
+                  ? C.rahat.subject(n.period.name, page.labels.subjects[n.row.groupId] ?? "")
+                  : C.rahat.fewest(n.period.name, s!.reason.coversThisMonth)
+            }`;
+        covers.push({ lessonId: n.row.lessonId, kind: pick.kind, staffId: pick.staffId, line: clip(ARRANGE_CARD_WORDS.cover(n.period.name, n.lesson, name(n.teacherId), name(pick.staffId), pick.kind) + why, 400) });
+      }
+      if (covers.length === 0) {
+        return no("Nobody is free within the school's cover rules for the periods that still need cover that day. The person may name someone free then, or choose on the Cover page.", "Nobody free", {
+          periods: needs.map((n) => ({ period: n.period.name, lesson: n.lesson, teacher: name(n.teacherId), freeThen: n.row.choices.slice(0, FREE_NAMED).map((x) => x.name) })),
+        });
+      }
+      const checked = ArrangeCover.safeParse({ day: on, when: dateWords(on), covers, left });
+      if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
+      return {
+        output: { waiting: CARD_WAITING, covers: covers.length, ...(left.length > 0 ? { leftForTheCoverPage: left.length } : {}) },
+        line: `Card waiting: ${covers.length === 1 ? "1 cover" : `${covers.length} covers`}, ${dayNamed(on)}`,
+        card: { tool: ARRANGE_COVER_TOOL, title: arrangeCoverChange.title, proposal: checked.data, cannotUndo: true },
+      };
+    },
+  };
+
+  return [reportAbsence, sectionTimetable, arrangeCover];
 }

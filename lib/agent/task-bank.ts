@@ -689,6 +689,17 @@ export const TASK_BANK: readonly BankTask[] = [
     card: null,
     says: [],
   },
+  // The principal arranges cover for every Class without an in-charge. The
+  // seed has nobody away, so Rahat reads the day and proposes no card.
+  {
+    id: "cover-3",
+    who: "principal",
+    lang: "en",
+    words: "Arrange cover for today",
+    reads: ["arrange_cover"],
+    card: null,
+    says: [],
+  },
 
   // ── Notices (pull request 11) ───────────────────────────────────────────
   // The teacher writes to 4-A's parents (its Class teacher), one child's

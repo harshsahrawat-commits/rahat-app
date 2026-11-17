@@ -417,7 +417,7 @@ export type CoverDayPill = { day: string; away: number };
  * session gives its bell times and lessons; the strip of days counts who is
  * away in the person's Sections, by the lessons of that same session.
  */
-export async function readCoverPage(actor: StaffActor, day: string, today: string, calendars: readonly DatedCalendar[]): Promise<CoverPage> {
+export async function readCoverPage(actor: Pick<StaffActor, "supabase" | "schoolId">, day: string, today: string, calendars: readonly DatedCalendar[]): Promise<CoverPage> {
   const { supabase, schoolId } = actor;
   const mine = await sectionsIArrange(supabase, schoolId);
   if (mine.size === 0) return { kind: "not_yours" };
