@@ -287,7 +287,7 @@ function dayLesson(l: Awaited<ReturnType<typeof readLessons>>[number]): DayLesso
 }
 
 /** A list of ids in pieces small enough for one address each. */
-function inPieces<T>(ids: readonly T[], size = 150): T[][] {
+export function inPieces<T>(ids: readonly T[], size = 150): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < ids.length; i += size) out.push(ids.slice(i, i + size));
   return out;

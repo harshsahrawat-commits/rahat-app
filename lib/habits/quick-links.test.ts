@@ -174,7 +174,9 @@ describe("the pages Quick links can name", () => {
     // Quick link holds one record (hrefFor). Changing one meeting keeps no record of which meeting, as a document,
     // and nor does one conversation in Messages, or one document being signed, which is signed once and done.
     // A month's payslip is named by the month in its address; My pay holds every month. So is a month on
-    // Salaries, and one person's month there names two things; Salaries holds every month.
+    // Salaries, and one person's month there names two things; Salaries holds every month. Covers this month is
+    // the principal's alone (schools_i_principal()), reached from their home page's tile: no place in the menu is
+    // theirs alone to hold it, and under Cover it would show to whoever arranges cover, whom it turns away.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -184,6 +186,7 @@ describe("the pages Quick links can name", () => {
       "/calendar/meeting/[meetingId]",
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
+      "/cover/month",
       "/messages/[requestId]",
       "/pay/[month]",
       "/salaries/[month]",

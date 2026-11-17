@@ -1,6 +1,6 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, a teacher's lessons on My calendar, or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, the principal's "Covers this month", the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, a teacher's lessons on My calendar, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
 verified: 2026-11-17 at 9aae0f0
 ---
@@ -457,6 +457,41 @@ them all. The admin teaches no lesson, so nothing is read for them. The Rahat
 bar's calendar read (`my_calendar`) leaves lessons out until the bar's
 timetable tools ([Still to build](#still-to-build)).
 
+## Covers this month
+
+The owner's decision 8a: Rahat counts covers per teacher each month for the
+principal, and pay stays outside Rahat. A count per teacher, never the covers
+one by one, since the principal sees the school as numbers. No database
+change: covers, lessons and names are read by all staff, under the
+principal's own sign-in.
+
+- **The tile.** "Covers this month" sits under "Your school at a glance" on
+  the principal's home page, beside Salaries. It shows the month's covers
+  large, then "covers in November 2026, by 6 teachers", then "3 of them are
+  still to come" when some are on a day after today, and **See each teacher's
+  covers**. With none it says "No covers in November 2026 yet."; a count that
+  could not be read says so in place of a number, and the home page still
+  opens (`readCoversTile()` in `app/[school]/cover/month-read.ts`, its words
+  in `month-copy.ts`).
+- **The page**, `/<school>/cover/month` (`app/[school]/cover/month/page.tsx`):
+  "Covers in November 2026", "14 covers by 6 teachers." and a row per teacher
+  with a cover that month, the most first, then by name: their covers, how
+  many they taught (a substitute) and sat with the class (supervision), and,
+  while some are on a day after today, how many are still to come. "Everyone else
+  on the staff has no covers" closes it. `?m=2026-10` opens another month;
+  Other months steps back, and forward up to the month of the last
+  day cover can be arranged for.
+- **Who.** The principal as the database knows them (`schools_i_principal()`:
+  the Principal kind, not an in-charge of only some Classes), as the Salaries
+  tile asks it. Everyone else, the admin included, finds the page not there
+  and sees no tile.
+- **What counts** (`coverMonth()` in `lib/timetable/cover-month.ts`, pure,
+  with its test): the covers that stand on any day of the month, the days
+  still to come included, as Rahat's "fewest covers this month" counts them,
+  and only those whose lesson is taught that day
+  ([Counting covers](#counting-covers)). A cover by someone who has since left
+  still counts, under their name.
+
 ## The first period's register
 
 `registers_i_cover()` (requests' cover, `docs/communication.md`, "Cover") also
@@ -477,8 +512,9 @@ In the order agreed for this flow:
    teacher and the Class teacher in For your information, and the first
    period's register. Each teacher's own week is built
    ([A teacher's own week](#a-teachers-own-week)).
-2. The principal's "Covers this month" and the Rahat bar's tools, among them
-   lessons in the bar's calendar read.
+2. The Rahat bar's tools, among them lessons in the bar's calendar read. The
+   principal's "Covers this month" is built
+   ([Covers this month](#covers-this-month)).
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;

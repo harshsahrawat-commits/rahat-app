@@ -115,6 +115,7 @@ const SHORT = {
   "/[school]/memory": "My memory",
   "/[school]/memory/skills": "Your skills",
   "/[school]/cover": "Cover",
+  "/[school]/cover/month": "Covers this month",
   "/[school]/pay": "My pay",
   "/[school]/pay/[month]": "A month's payslip",
   "/[school]/salaries": "Salaries",
