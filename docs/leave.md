@@ -56,12 +56,13 @@ approvers may hold the same person, and the first to decide settles it; with
 nobody holding it the principal approves; a sick day comes off the paid types
 in the school's order (Casual first); only an absence reported for the same
 day is a sick day (one for a later day is planned, and goes as an application
-once the screens are built); training and school duty are not leave; some
-periods of a day count half a day, however many reports make them up, and the
-day becomes a whole one only once her absences cover every period of it; half
-a day left of a type is kept for a
-later half day; back before the day's first period, that day does not count,
-and back after it, it does; maternity leave is 182 days each time,
+once the screens are built); training and school duty are not leave; a sick
+day counts what she missed: every period of the day's bell times is a whole
+day and some periods are half a day, however many reports make them up and
+whichever was taken back, a period counting when it began before she came
+back; half a day left of a type is kept for a later half day; from an approved
+leave, back before the day's first period, that day does not count, and back
+after it, it does; maternity leave is 182 days each time,
 counted every day; school days are those of the school as a whole; no
 "sandwich" rule (a holiday between two days of leave is not counted).
 
@@ -190,29 +191,48 @@ year (maternity leave); every other stays within 31 days. The leave functions
 write these rows directly, since `report_absence()` takes only today to 14
 days ahead.
 
-Two triggers on `staff_absences` carry the rest:
+An absence reported (`self` or `in_charge`) starting on the day it is
+reported, and not for training or school duty, is a sick day and becomes
+leave by itself (`source` `emergency`, approved by nobody). An absence
+reported for a later day makes no leave. What a school day of sick-day leave
+counts is worked out in one place:
 
-- `staff_absences_make_leave`, after an absence is reported (`self` or
-  `in_charge`) starting on the day it is reported, and not for training or
-  school duty: each school day of it is taken from the first paid type in the
+- `leave_sick_day_target(school, staff, day)` (internal): from the union of
+  every period she is away that day, whatever number or kind of reports made
+  it up. Every period of the day's bell times is a whole day, some are half a
+  day, none is nothing. A period counts when one of her absences that day
+  covers it (a whole-day absence covers them all) and it began before she
+  came back from that absence, if she did. Training and school duty, and
+  absences reported for a later day, never count; the absences an approved
+  leave made do, and what that leave already counts of the day is taken off,
+  so an approved first half and a sick afternoon make one whole day. A day
+  with no bell times is a whole day while a whole-day absence stands, or once
+  8 am has passed before she came back. So one report ticking every period is
+  a whole day; Periods 1 to 4, then 5 to 8, a whole day; Periods 1 and 2, then
+  Period 3, half a day; "I can't come today" and back at 10 am, having missed
+  the first periods, half a day.
+- `leave_settle_sick_days(absence, from, to)` (internal) makes her sick-day
+  leave on each school day match it. What is too much goes first: single-day
+  sick-day leaves of that day are cancelled, the absence's own first and then
+  the latest. What is missing is taken from the first paid type in the
   school's order that still has the day (or the half day) left in that day's
-  leave year, else it is leave without pay. Days in a row from one type make
-  one leave (`source` `emergency`, approved by nobody). Some periods of a day
-  count half a day, however many reports make them up. What an approved leave
-  of hers already counts of a day (she came back after the day began and is
-  away again, or a half day of leave) is not counted again: a day counted in
-  full is left as it is, and a day counted half takes the other half (a leave
-  of half a day, `half` `periods`) only once her absences that day cover
-  every period of its bell times: this one, those that still stand, and one
-  she came back from up to her return, never training or school duty.
-  Periods 1 and 2, then Period 3, stay half a day; Periods 1 to 4, then 5 to
-  8, make a whole one. No leave made here spans such a day. An absence
-  reported for a later day makes no leave.
-- `staff_absences_end_leave`, when an absence is withdrawn ("I'm back"): the
-  leave it made or came from stops counting from her return (the day she came
-  back, or the next day when that day's first period had begun), and a leave
-  that had not started by then is cancelled. A leave its own functions
-  already ended is left as it is.
+  leave year, else it is leave without pay; whole days in a row from one type
+  make one leave, half a day is a leave of its own (`half` `periods`), and
+  what it makes belongs to that absence.
+
+Two triggers on `staff_absences` call it:
+
+- `staff_absences_make_leave`, after a sick day is reported: its days are
+  settled.
+- `staff_absences_end_leave`, when an absence is withdrawn ("I'm back"). An
+  approved leave it came from counts the days it was approved for, up to her
+  return (the day she came back, or the next day when that day's first period
+  had begun), and one that had not started by then is cancelled. A sick day's
+  run of whole days stops at the day she came back (or goes, if it starts
+  then or later), and that day and the rest of the absence are settled again,
+  which also takes back what another report's leave no longer needs: of
+  Periods 1 to 4 and 5 to 8, the second taken back before its periods leaves
+  half a day. A leave its own functions already ended is left as it is.
 
 The Cover page reads an absence's unknown source as "self"
 (`app/[school]/cover/read.ts`), so a leave's absence shows like any other until

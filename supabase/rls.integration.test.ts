@@ -23809,7 +23809,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, s.sess1, name, from, to],
           );
         const pa = await period("Period 7", "13:00", "13:40");
-        const pb = await period("Period 8", "13:40", "14:20");
+        await period("Period 8", "13:40", "14:20");
         const at = (time: string) => `${today} ${time}+05:30`;
         const begun = async (school: string, time: string) =>
           one(await client.query<{ b: boolean }>("select school_day_begun($1, $2::timestamptz) as b", [school, at(time)])).b;
@@ -23977,53 +23977,126 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await made(around)).map((l) => [l.starts_on, l.ends_on])).toEqual([[h1, h1], [h3, h3]]);
         expect(await counted(p.p1, h1, h3)).toBe(3);
 
-        // A day counted half takes the other half only once she is away for
-        // every period of it. Periods 7 and 8 were the whole of these bell
-        // times; with Period 9 they are two of three.
-        const pc = await period("Period 9", "14:20", "15:00");
-        const k1 = await openOnOrAfter(addDays(today, -40));
-        const k2 = await openOnOrAfter(addDays(k1, 1));
-        const k3 = await openOnOrAfter(addDays(k2, 1));
-        const k4 = await openOnOrAfter(addDays(k3, 1));
-        const k5 = await openOnOrAfter(addDays(k4, 1));
-        const awayOn = (day: string, periods: string[] | null, reason = "unwell") =>
+      });
+    });
+
+    it("a sick day counts what she missed: every period of the day is a whole day, some are half, however many reports made it up and whichever was taken back", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        // Three periods in this school's day; S1 has no other bell times here.
+        const period = (name: string, from: string, to: string) =>
           insId(
-            `insert into staff_absences (school_id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, request_key)
-             values ($1, $2, $3, $3, $4::uuid[], $5, 'in_charge', $6, gen_random_uuid()) returning id`,
-            [S1, p.tsec, day, periods, reason, p.p1],
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+            [S1, s.sess1, name, from, to],
           );
-        // Two short absences on one morning stay half a day; the last period makes it whole.
-        await awayOn(k1, [pa]);
-        expect(await made(await awayOn(k1, [pb]))).toEqual([]);
-        expect(await counted(p.tsec, k1, k1)).toBe(0.5);
-        expect((await made(await awayOn(k1, [pc]))).map((l) => [l.starts_on, l.half])).toEqual([[k1, "periods"]]);
-        expect(await counted(p.tsec, k1, k1)).toBe(1);
-        // The first periods, then the rest, are a whole day.
-        await awayOn(k2, [pa, pb]);
-        expect(await counted(p.tsec, k2, k2)).toBe(0.5);
-        expect((await made(await awayOn(k2, [pc]))).map((l) => [l.starts_on, l.half])).toEqual([[k2, "periods"]]);
-        expect(await counted(p.tsec, k2, k2)).toBe(1);
-        // Some periods, then the whole day; then nothing more.
-        await awayOn(k3, [pa]);
-        const wholeDay = await awayOn(k3, null);
-        expect((await made(wholeDay)).map((l) => [l.starts_on, l.ends_on, l.half])).toEqual([[k3, k3, "periods"]]);
-        expect(await counted(p.tsec, k3, k3)).toBe(1);
-        expect(await made(await awayOn(k3, [pb]))).toEqual([]);
-        // Training in between is not leave, so it does not make the day whole.
-        await awayOn(k4, [pa]);
-        await awayOn(k4, [pb], "training");
-        expect(await made(await awayOn(k4, [pc]))).toEqual([]);
-        expect(await counted(p.tsec, k4, k4)).toBe(0.5);
-        // An absence she came back from covers the periods that had begun by then.
-        const backAt = async (day: string, id: string, time: string) =>
-          client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [
-            id, `${day} ${time}+05:30`, p.p1,
-          ]);
-        await backAt(k5, await awayOn(k5, [pa, pb]), "13:30");
-        expect(await counted(p.tsec, k5, k5)).toBe(0.5);
-        expect(await made(await awayOn(k5, [pc]))).toEqual([]);
-        expect((await made(await awayOn(k5, [pb]))).map((l) => [l.starts_on, l.half])).toEqual([[k5, "periods"]]);
-        expect(await counted(p.tsec, k1, k5)).toBe(4.5);
+        const P = { a: await period("Period 7", "13:00", "13:40"), b: await period("Period 8", "13:40", "14:20"), c: await period("Period 9", "14:20", "15:00") };
+        await as(null);
+        type Step =
+          | { away: ("a" | "b" | "c")[] | "day"; reason?: string; by?: "self" | "in_charge"; dayBefore?: true; then: number }
+          | { back: number; at: string; then: number }
+          | { approvedFirstHalf: true; then: number };
+        // Each case on a school day of its own, in the past: every report is a
+        // sick day, reported that day. `back` takes back the case's report
+        // number N at that time of day; `then` is what the day counts after.
+        const cases: [string, Step[]][] = [
+          ["one report, some periods", [{ away: ["a"], then: 0.5 }]],
+          ["one report ticking every period", [{ away: ["a", "b", "c"], then: 1 }]],
+          ["one whole-day report", [{ away: "day", then: 1 }]],
+          ["some periods, then one more, not all", [{ away: ["a"], then: 0.5 }, { away: ["b"], then: 0.5 }]],
+          ["the first periods, then the rest", [{ away: ["a", "b"], then: 0.5 }, { away: ["c"], then: 1 }]],
+          ["some periods, then the whole day", [{ away: ["a"], then: 0.5 }, { away: "day", then: 1 }]],
+          ["training in between is not leave", [{ away: ["a"], then: 0.5 }, { away: ["b"], reason: "training", then: 0.5 }, { away: ["c"], then: 0.5 }]],
+          ["only training", [{ away: ["a", "b", "c"], reason: "training", then: 0 }]],
+          ["she says, then the in-charge marks the rest", [{ away: ["a"], by: "self", then: 0.5 }, { away: ["b", "c"], by: "in_charge", then: 1 }]],
+          ["two reports make the day; the second taken back before its periods", [{ away: ["a"], then: 0.5 }, { away: ["b", "c"], then: 1 }, { back: 1, at: "13:30", then: 0.5 }]],
+          ["two reports make the day; the first taken back before its period", [{ away: ["a"], then: 0.5 }, { away: ["b", "c"], then: 1 }, { back: 0, at: "12:00", then: 0.5 }]],
+          ["three reports make the day; the middle one taken back before its period", [{ away: ["a"], then: 0.5 }, { away: ["b"], then: 0.5 }, { away: ["c"], then: 1 }, { back: 1, at: "13:30", then: 0.5 }]],
+          ["the whole day, back before school", [{ away: "day", then: 1 }, { back: 0, at: "12:00", then: 0 }]],
+          ["the whole day, back after the first period began", [{ away: "day", then: 1 }, { back: 0, at: "13:30", then: 0.5 }]],
+          ["the whole day, back after every period began", [{ away: "day", then: 1 }, { back: 0, at: "14:30", then: 1 }]],
+          ["every period ticked, back after the first began", [{ away: ["a", "b", "c"], then: 1 }, { back: 0, at: "13:00", then: 0.5 }]],
+          ["back after both periods began, then the rest", [{ away: ["a", "b"], then: 0.5 }, { back: 0, at: "13:45", then: 0.5 }, { away: ["c"], then: 1 }]],
+          ["back before the second period, then the rest, then it again", [{ away: ["a", "b"], then: 0.5 }, { back: 0, at: "13:30", then: 0.5 }, { away: ["c"], then: 0.5 }, { away: ["b"], then: 1 }]],
+          ["some periods, back before they began, then the whole day", [{ away: ["b", "c"], then: 0.5 }, { back: 0, at: "12:00", then: 0 }, { away: "day", then: 1 }]],
+          ["periods reported the day before are planned, not a sick day", [{ away: ["a", "b"], dayBefore: true, then: 0 }, { away: ["c"], then: 0.5 }]],
+          ["an approved first half, then sick for the rest", [{ approvedFirstHalf: true, then: 0.5 }, { away: ["c"], then: 1 }]],
+          ["an approved first half, then sick in it and after", [{ approvedFirstHalf: true, then: 0.5 }, { away: ["b", "c"], then: 1 }]],
+        ];
+        const counted = async (from: string, to: string) =>
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date)",
+              [S1, p.tsec, from, to],
+            ),
+          ).n;
+        let day = addDays(today, -80);
+        for (const [name, steps] of cases) {
+          day = await openOnOrAfter(addDays(day, 1));
+          const ids: string[] = [];
+          for (const [i, step] of steps.entries()) {
+            if ("away" in step) {
+              const by = step.by ?? "in_charge";
+              ids.push(
+                await insId(
+                  `insert into staff_absences (school_id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, request_key, created_at)
+                   values ($1, $2, $3, $3, $4::uuid[], $5, $6, $7, gen_random_uuid(), case when $8 then ($3::date - 1) + time '13:00' else now() end) returning id`,
+                  [S1, p.tsec, day, step.away === "day" ? null : step.away.map((k) => P[k]), step.reason ?? "unwell", by, by === "self" ? p.tsec : p.p1, step.dayBefore === true],
+                ),
+              );
+            } else if ("approvedFirstHalf" in step) {
+              // As decide_leave() leaves it: the leave, and the absence it made for the first half of the bell times.
+              const key = randomUUID();
+              const absence = await insId(
+                `insert into staff_absences (school_id, staff_id, starts_on, ends_on, period_ids, source, reported_by, request_key)
+                 values ($1, $2, $3, $3, $4::uuid[], 'leave', $5, $6) returning id`,
+                [S1, p.tsec, day, [P.a, P.b], p.vp, key],
+              );
+              ids.push(absence);
+              await client.query(
+                `insert into staff_leaves (school_id, staff_id, leave_type_id, starts_on, ends_on, half, source, state, applied_by, decided_by, decided_at, absence_id, request_key)
+                 values ($1, $2, $3, $4, $4, 'first', 'recorded', 'approved', $5, $5, now(), $6, $7)`,
+                [S1, p.tsec, p.casual, day, p.vp, absence, key],
+              );
+            } else {
+              await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [
+                ids[step.back], `${day} ${step.at}+05:30`, p.p1,
+              ]);
+            }
+            expect(await counted(day, day), `${name}, step ${i + 1}`).toBe(step.then);
+          }
+          // Every leave the day holds is of the day alone, and at most two halves or one whole.
+          const rows = (
+            await client.query<{ starts_on: string; ends_on: string; half: string | null }>(
+              "select starts_on::text, ends_on::text, half from staff_leaves where staff_id = $1 and state = 'approved' and $2::date between starts_on and ends_on",
+              [p.tsec, day],
+            )
+          ).rows;
+          expect(rows.every((r) => r.starts_on === day && r.ends_on === day), name).toBe(true);
+          expect(rows.length, name).toBeLessThanOrEqual(2);
+        }
+
+        // Three whole days, back on the second after its first period began:
+        // the first counts in full, the second half, the third not at all,
+        // and no leave runs on past the second.
+        const w1 = await openOnOrAfter(addDays(day, 1));
+        const w2 = await openOnOrAfter(addDays(w1, 1));
+        const w3 = await openOnOrAfter(addDays(w2, 1));
+        const run = await insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
+           values ($1, $2, $3, $4, 'unwell', 'self', $2, gen_random_uuid()) returning id`,
+          [S1, p.tsec, w1, w3],
+        );
+        expect([await counted(w1, w1), await counted(w2, w2), await counted(w3, w3)]).toEqual([1, 1, 1]);
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [run, `${w2} 13:30+05:30`, p.tsec]);
+        expect([await counted(w1, w1), await counted(w2, w2), await counted(w3, w3)]).toEqual([1, 0.5, 0]);
+        const still = (
+          await client.query<{ n: number }>(
+            "select count(*)::int as n from staff_leaves where absence_id = $1 and state = 'approved' and coalesce(back_on - 1, ends_on) > $2::date",
+            [run, w2],
+          )
+        ).rows[0]!.n;
+        expect(still).toBe(0);
       });
     });
 
@@ -24376,6 +24449,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_end_absence(uuid,uuid)",
         "staff_absences_make_leave()",
         "staff_absences_end_leave()",
+        "leave_sick_day_target(uuid,uuid,date)",
+        "leave_settle_sick_days(uuid,date,date)",
         "school_day_begun(uuid,timestamp with time zone)",
         "leave_end_check(uuid,uuid)",
       ];

@@ -59,10 +59,12 @@
 --      the admin. withdraw_absence() is replaced so that an absence a leave
 --      made is withdrawn only as the leave is ended: by herself or her
 --      approver, never by someone who only arranges her cover.
---   §8 Two triggers on staff_absences: an absence reported for the same
---      day, not for training or school duty and not made by a leave, becomes
---      leave by itself (decision 3); an absence withdrawn ("I'm back") gives
---      back the days from her return.
+--   §8 A sick day is leave by itself (decision 3). What a day of it counts
+--      is worked out in one place, leave_sick_day_target(), from every period
+--      she is away that day, however many reports make it up, and
+--      leave_settle_sick_days() makes her sick-day leave on that day match
+--      it. Two triggers on staff_absences call it: when an absence is
+--      reported, and when one is withdrawn ("I'm back").
 --
 -- WHO SEES WHAT. Leave types: every member of staff. A person's leave and
 -- days: herself, whoever approves her leave today, the principal and the
@@ -1337,23 +1339,90 @@ grant execute on function public.set_leave_staff_days(uuid, uuid, uuid, date, nu
 -- ─── §8 a sick day is leave by itself, and "I'm back" gives days back ───────
 
 -- An absence she says she can't come for, or an in-charge marks, starting on
--- the day it is reported, becomes leave by itself (decision 3, a same-day
--- sick call), unless it is for training or school duty: each school day of
--- it is taken from the first paid type in the school's order that still has
--- the day (or half day) left in its leave year, else it is leave without pay.
--- Days in a row from one type make one leave. Some periods of a day count
--- half a day, however many reports make them up. What an approved leave of
--- hers already counts of a day is not counted again: a day counted in full
--- is left as it is, and a day counted half takes the other half only once
--- her absences that day cover every period of its bell times (this one, any
--- that still stand, and one she came back from up to her return; never
--- training or school duty). An absence reported for a later day is planned,
--- not a sick day: the screens send it to apply_leave() as an application.
-create or replace function public.staff_absences_make_leave() returns trigger
+-- the day it is reported, is a sick day and becomes leave by itself, unless it
+-- is for training or school duty (decision 3). An absence reported for a later
+-- day is planned, not a sick day: the screens send it to apply_leave() as an
+-- application.
+--
+-- What a school day of sick-day leave counts is worked out here and nowhere
+-- else, from the union of every period she is away that day, whatever number
+-- or kind of reports made it up: every period of the day's bell times is a
+-- whole day, some periods are half a day, none is nothing. A period counts
+-- when one of her absences that day covers it (a whole-day absence covers
+-- them all) and it began before she came back from that absence, if she did.
+-- So one report ticking every period is a whole day; Periods 1 to 4, then 5
+-- to 8, are a whole day; Periods 1 and 2, then Period 3, are half a day; and
+-- back at 10 am from "I can't come today", having missed the first periods,
+-- is half a day. A day with no bell times is a whole day when a whole-day
+-- absence of hers stands, or she came back after 8 am (school_day_begun()'s
+-- start for a school with none). Training and school duty, and absences
+-- reported for a later day, are never counted; the absences an approved leave
+-- made are, and what that leave already counts of the day is taken off, so
+-- an approved half day and a sick afternoon make one whole day.
+create or replace function public.leave_sick_day_target(p_school uuid, p_staff uuid, p_day date) returns numeric
+language sql stable security definer set search_path = '' as $$
+  with periods as (
+    select tp.id, tp.starts_at
+    from public.timetable_periods tp
+    join public.academic_sessions s on s.id = tp.session_id and s.school_id = tp.school_id
+    where tp.school_id = p_school and p_day between s.starts_on and s.ends_on
+  ),
+  away as (
+    select a.period_ids, a.withdrawn_at
+    from public.staff_absences a
+    where a.school_id = p_school and a.staff_id = p_staff
+      and p_day between a.starts_on and a.ends_on
+      and coalesce(a.reason, '') not in ('training', 'school_duty')
+      and (a.source = 'leave'
+           or (a.source in ('self', 'in_charge')
+               and a.starts_on <= (a.created_at at time zone 'Asia/Kolkata')::date))
+  ),
+  charge as (
+    select case
+      when not exists (select 1 from periods) then
+        case when exists (
+          select 1 from away w
+          where w.period_ids is null
+            and (w.withdrawn_at is null or p_day + time '08:00' <= (w.withdrawn_at at time zone 'Asia/Kolkata'))
+        ) then 1.0 else 0.0 end
+      else (
+        select case when bool_and(x.missed) then 1.0 when bool_or(x.missed) then 0.5 else 0.0 end
+        from (
+          select exists (
+            select 1 from away w
+            where (w.period_ids is null or p.id = any (w.period_ids))
+              and (w.withdrawn_at is null or p_day + p.starts_at <= (w.withdrawn_at at time zone 'Asia/Kolkata'))
+          ) as missed
+          from periods p
+        ) x
+      )
+    end as amount
+  )
+  select greatest(0.0, (select amount from charge) - coalesce((
+    select sum(c.amount)
+    from public.leave_counted_days(p_school, p_staff, p_day, p_day) c
+    join public.staff_leaves l on l.id = c.leave_id
+    where l.source <> 'emergency'
+  ), 0.0));
+$$;
+revoke execute on function public.leave_sick_day_target(uuid, uuid, date) from public, anon, authenticated, service_role;
+
+-- Makes her sick-day leave on each school day from p_from to p_to count what
+-- leave_sick_day_target() says, and nothing else does. First what is too
+-- much (she came back, or one of two reports was taken back): single-day
+-- sick-day leaves of that day are cancelled, the absence's own first and
+-- then the latest, until it no longer counts more. Then what is missing:
+-- each day's shortfall is taken from the first paid type in the school's
+-- order that still has the day (or half day) left in its leave year, else it
+-- is leave without pay; whole days in a row from one type make one leave,
+-- and half a day is a leave of its own (half 'periods'). What it makes
+-- belongs to p_absence. Called only by the two triggers below.
+create or replace function public.leave_settle_sick_days(p_absence uuid, p_from date, p_to date) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_a record;
   v_day date;
-  v_amount numeric := case when new.period_ids is null then 1.0 else 0.5 end;
+  v_target numeric;
   v_counted numeric;
   v_need numeric;
   v_half text;
@@ -1368,68 +1437,64 @@ declare
   v_yr date;
   v_left numeric;
   v_t record;
+  v_r record;
 begin
-  if new.source not in ('self', 'in_charge') or coalesce(new.reason, '') in ('training', 'school_duty')
-     or new.starts_on > (new.created_at at time zone 'Asia/Kolkata')::date then
-    return null;
-  end if;
+  select a.* into v_a from public.staff_absences a where a.id = p_absence;
   select t.id into v_unpaid from public.leave_types t
-  where t.school_id = new.school_id and t.built_in_key = 'without_pay';
+  where t.school_id = v_a.school_id and t.built_in_key = 'without_pay';
 
-  v_day := new.starts_on;
-  while v_day <= new.ends_on loop
-    if public.school_open_on(new.school_id, v_day) then
+  -- Too much first, so what is left of each type below counts it.
+  v_day := p_from;
+  while v_day <= p_to loop
+    if public.school_open_on(v_a.school_id, v_day) then
+      v_target := public.leave_sick_day_target(v_a.school_id, v_a.staff_id, v_day);
+      select coalesce(sum(c.amount), 0.0) into v_counted
+      from public.leave_counted_days(v_a.school_id, v_a.staff_id, v_day, v_day) c
+      join public.staff_leaves l on l.id = c.leave_id
+      where l.source = 'emergency';
+      for v_r in
+        select l.id, c.amount
+        from public.leave_counted_days(v_a.school_id, v_a.staff_id, v_day, v_day) c
+        join public.staff_leaves l on l.id = c.leave_id
+        where l.source = 'emergency' and l.starts_on = l.ends_on
+        order by (l.absence_id is not distinct from p_absence) desc, l.applied_at desc, l.id desc
+      loop
+        exit when v_counted <= v_target;
+        update public.staff_leaves
+           set state = 'cancelled', ended_at = now(), ended_by = coalesce(v_a.withdrawn_by, v_a.reported_by)
+         where id = v_r.id;
+        v_counted := v_counted - v_r.amount;
+      end loop;
+    end if;
+    v_day := v_day + 1;
+  end loop;
+
+  v_day := p_from;
+  while v_day <= p_to loop
+    if public.school_open_on(v_a.school_id, v_day) then
       v_type := null;
-      -- What an approved leave of hers already counts of the day (she came
-      -- back after it began, and is away again, or a half day of leave) is
-      -- not counted twice: a day counted in full is left as it is, and a day
-      -- counted half takes the other half only when she is now away for every
-      -- period of it. Periods 1 and 2, then Period 3, stay half a day;
-      -- Periods 1 to 4, then 5 to 8, make a whole one. Either ends the run of
-      -- days before it, so no leave made here spans it.
-      select coalesce(sum(c.amount), 0) into v_counted
-      from public.leave_counted_days(new.school_id, new.staff_id, v_day, v_day) c;
-      if v_counted = 0 then
-        v_need := v_amount;
-      elsif v_counted < 1.0 and (
-        new.period_ids is null
-        or not exists (
-          select 1 from public.timetable_periods tp
-          join public.academic_sessions s on s.id = tp.session_id and s.school_id = tp.school_id
-          where tp.school_id = new.school_id and v_day between s.starts_on and s.ends_on
-            and not tp.id = any (new.period_ids)
-            and not exists (
-              select 1 from public.staff_absences a
-              where a.school_id = new.school_id and a.staff_id = new.staff_id and a.id <> new.id
-                and v_day between a.starts_on and a.ends_on
-                and coalesce(a.reason, '') not in ('training', 'school_duty')
-                and (a.period_ids is null or tp.id = any (a.period_ids))
-                and (a.withdrawn_at is null
-                     or v_day + tp.starts_at < (a.withdrawn_at at time zone 'Asia/Kolkata'))
-            )
-        )
-      ) then
-        v_need := 1.0 - v_counted;
-      else
-        v_need := 0;
-      end if;
+      select greatest(0.0, public.leave_sick_day_target(v_a.school_id, v_a.staff_id, v_day) - coalesce(sum(c.amount), 0.0))
+        into v_need
+      from public.leave_counted_days(v_a.school_id, v_a.staff_id, v_day, v_day) c
+      join public.staff_leaves l on l.id = c.leave_id
+      where l.source = 'emergency';
       v_half := case when v_need < 1.0 then 'periods' end;
       if v_need > 0 then
-        v_yr := public.leave_year_start(new.school_id, v_day);
+        v_yr := public.leave_year_start(v_a.school_id, v_day);
         for v_t in
           select t.id, coalesce(sd.days, t.days) as allowed, coalesce(sd.taken_before, 0) as before
           from public.leave_types t
           left join public.leave_staff_days sd
-            on sd.leave_type_id = t.id and sd.staff_id = new.staff_id and sd.year_starts_on = v_yr
-          where t.school_id = new.school_id and t.emergency_order is not null and t.retired_at is null
+            on sd.leave_type_id = t.id and sd.staff_id = v_a.staff_id and sd.year_starts_on = v_yr
+          where t.school_id = v_a.school_id and t.emergency_order is not null and t.retired_at is null
           order by t.emergency_order
         loop
           -- What is left of a type in a leave year, counted once and then kept
-          -- as this absence's days are taken from it.
+          -- as these days are taken from it.
           v_key := v_t.id::text || ':' || v_yr::text;
           if not v_left_of ? v_key then
             select v_t.allowed - v_t.before - coalesce(sum(c.amount), 0) into v_left
-            from public.leave_counted_days(new.school_id, new.staff_id, v_yr, public.leave_year_end(new.school_id, v_yr)) c
+            from public.leave_counted_days(v_a.school_id, v_a.staff_id, v_yr, public.leave_year_end(v_a.school_id, v_yr)) c
             where c.leave_type_id = v_t.id;
             v_left_of := v_left_of || jsonb_build_object(v_key, v_left);
           end if;
@@ -1442,7 +1507,8 @@ begin
         end loop;
         v_type := coalesce(v_type, v_unpaid);
       end if;
-      -- Whole days in a row from one type make one leave; half a day is a leave of its own.
+      -- Whole days in a row from one type make one leave; half a day is a
+      -- leave of its own, and a day that needs nothing ends the run.
       if v_type is not null and v_run_start is not null and v_run_type = v_type
          and v_half is null and v_run_half is null then
         v_run_end := v_day;
@@ -1452,9 +1518,9 @@ begin
             (school_id, staff_id, leave_type_id, starts_on, ends_on, half, source, state,
              applied_by, decided_at, absence_id, request_key)
           values
-            (new.school_id, new.staff_id, v_run_type, v_run_start, v_run_end,
+            (v_a.school_id, v_a.staff_id, v_run_type, v_run_start, v_run_end,
              v_run_half, 'emergency', 'approved',
-             new.reported_by, now(), new.id, gen_random_uuid());
+             v_a.reported_by, now(), v_a.id, gen_random_uuid());
         end if;
         v_run_type := v_type;
         v_run_half := v_half;
@@ -1469,9 +1535,21 @@ begin
       (school_id, staff_id, leave_type_id, starts_on, ends_on, half, source, state,
        applied_by, decided_at, absence_id, request_key)
     values
-      (new.school_id, new.staff_id, v_run_type, v_run_start, v_run_end,
+      (v_a.school_id, v_a.staff_id, v_run_type, v_run_start, v_run_end,
        v_run_half, 'emergency', 'approved',
-       new.reported_by, now(), new.id, gen_random_uuid());
+       v_a.reported_by, now(), v_a.id, gen_random_uuid());
+  end if;
+end;
+$$;
+revoke execute on function public.leave_settle_sick_days(uuid, date, date) from public, anon, authenticated, service_role;
+
+-- A sick day reported: its days are settled.
+create or replace function public.staff_absences_make_leave() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.source in ('self', 'in_charge') and coalesce(new.reason, '') not in ('training', 'school_duty')
+     and new.starts_on <= (new.created_at at time zone 'Asia/Kolkata')::date then
+    perform public.leave_settle_sick_days(new.id, new.starts_on, new.ends_on);
   end if;
   return null;
 end;
@@ -1481,24 +1559,46 @@ revoke execute on function public.staff_absences_make_leave() from public, anon,
 create trigger staff_absences_make_leave after insert on public.staff_absences
   for each row execute function public.staff_absences_make_leave();
 
--- "I'm back": the leave an absence made or came from stops counting from her
--- return: the day she came back, or the day after when that day's first
--- period had begun (school_day_begun()). A leave that had not started by then
--- is cancelled. A leave already ended by its own functions is left as it is.
+-- "I'm back". An approved leave the absence came from (applied for or
+-- recorded) counts the days it was approved for, up to her return: from the
+-- day she came back, or the day after when that day's first period had begun
+-- (school_day_begun()); one that had not started by then is cancelled. A
+-- sick day's leave counts what she missed instead: a run of whole days stops
+-- at the day she came back (or goes, if it starts then or later), and that
+-- day and the rest of the absence are settled again from every period she is
+-- away (leave_settle_sick_days()), which also takes back what another
+-- report's leave no longer needs. A leave already ended by its own functions
+-- is left as it is.
 create or replace function public.staff_absences_end_leave() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_day date := (new.withdrawn_at at time zone 'Asia/Kolkata')::date;
   v_back date := (new.withdrawn_at at time zone 'Asia/Kolkata')::date
     + case when public.school_day_begun(new.school_id, new.withdrawn_at) then 1 else 0 end;
 begin
   update public.staff_leaves
      set state = 'cancelled', ended_at = now(), ended_by = new.withdrawn_by
-   where absence_id = new.id and school_id = new.school_id
+   where absence_id = new.id and school_id = new.school_id and source <> 'emergency'
      and state = 'approved' and back_on is null and starts_on >= v_back;
   update public.staff_leaves
      set back_on = v_back, ended_at = now(), ended_by = new.withdrawn_by
-   where absence_id = new.id and school_id = new.school_id
+   where absence_id = new.id and school_id = new.school_id and source <> 'emergency'
      and state = 'approved' and back_on is null and starts_on < v_back and ends_on >= v_back;
+
+  update public.staff_leaves
+     set state = 'cancelled', ended_at = now(), ended_by = new.withdrawn_by
+   where absence_id = new.id and school_id = new.school_id and source = 'emergency'
+     and state = 'approved' and back_on is null and starts_on < ends_on and starts_on >= v_day;
+  update public.staff_leaves
+     set back_on = v_day, ended_at = now(), ended_by = new.withdrawn_by
+   where absence_id = new.id and school_id = new.school_id and source = 'emergency'
+     and state = 'approved' and back_on is null and starts_on < v_day and ends_on >= v_day;
+  if v_day <= new.ends_on
+     and (new.source = 'leave'
+          or (new.source in ('self', 'in_charge') and coalesce(new.reason, '') not in ('training', 'school_duty')
+              and new.starts_on <= (new.created_at at time zone 'Asia/Kolkata')::date)) then
+    perform public.leave_settle_sick_days(new.id, greatest(new.starts_on, v_day), new.ends_on);
+  end if;
   return null;
 end;
 $$;

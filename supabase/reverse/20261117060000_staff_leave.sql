@@ -24,6 +24,8 @@ drop trigger staff_absences_end_leave on public.staff_absences;
 drop function public.staff_absences_end_leave();
 drop trigger staff_absences_make_leave on public.staff_absences;
 drop function public.staff_absences_make_leave();
+drop function public.leave_settle_sick_days(uuid, date, date);
+drop function public.leave_sick_day_target(uuid, uuid, date);
 
 -- As 20261115060000 made it, so nothing calls leave_end_check(), dropped below.
 create or replace function public.withdraw_absence(p_absence uuid) returns void
