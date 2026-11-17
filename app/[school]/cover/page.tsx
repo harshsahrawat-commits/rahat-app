@@ -8,9 +8,9 @@
  * each, and Confirm. "Mark a teacher absent" sits above, for when a teacher
  * tells the person instead of Rahat.
  *
- * Reached from "Arrange cover" in "Waiting for you" and the link under it on
- * the home page; its side-menu row comes with its own migration. Anyone else
- * on the staff is told who arranges cover here.
+ * Reached from "Cover" in the side menu (app/[school]/menu-reach.ts), from
+ * "Arrange cover" in "Waiting for you" and from the link under it on the home
+ * page. Anyone else on the staff is told who arranges cover here.
  */
 
 import type { Metadata } from "next";

@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-16 at 2f88c54
+verified: 2026-11-17 at 43f1811
 ---
 # The timetable and cover
 
@@ -341,10 +341,13 @@ inside each save, so the screens only propose.
   (#856): "Cover called off." and "Mrs Sharma is marked back." show under the
   day's heading, since their row or card goes, and each new action clears
   what an earlier one said (`app/[school]/cover/voice.tsx`).
-  `app/[school]/cover/CoverDay.tsx`. Reached from "Arrange cover" in Waiting
-  for you and "Arrange cover for absent teachers" under it; its side-menu row
-  needs a migration of its own (`habits_suggest_links()`), so it comes later.
-  The page can be pinned in Quick links.
+  `app/[school]/cover/CoverDay.tsx`. Reached from "Cover" in the side menu,
+  after Workspace, for whoever arranges cover at the school
+  (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
+  `20261116213000` keeps it out of habits' suggested Quick links), from
+  "Arrange cover" in Waiting for you, and from "Arrange cover for absent
+  teachers" under it. The page can be pinned in Quick links by whoever
+  arranges cover.
 - **Waiting for you**, for whoever arranges cover: one item a day, today or
   one of the next 14, with a period in their Sections still needing cover ("2
   periods need cover tomorrow", "Mrs Sharma is away."), due that day, until
@@ -406,12 +409,10 @@ screen's words for it ("You said you'd take…") change when the screens arrive.
 
 In the order agreed for this flow:
 
-1. The Cover page's row in the side menu, with its migration
-   (`habits_suggest_links()`).
-2. Telling people: the substitute in Waiting for you and the bell, the absent
+1. Telling people: the substitute in Waiting for you and the bell, the absent
    teacher and the Class teacher in For your information, the first period's
    register, and each teacher's own week.
-3. The principal's "Covers this month" and the Rahat bar's tools.
+2. The principal's "Covers this month" and the Rahat bar's tools.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;

@@ -18,6 +18,7 @@ const NONE: QuickLinkReach = {
   writesRemarks: false,
   writesNotices: false,
   looksAfterSalaries: false,
+  arrangesCover: false,
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
 const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };

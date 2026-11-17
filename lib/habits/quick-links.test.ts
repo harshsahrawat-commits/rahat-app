@@ -109,6 +109,7 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/notices")).toBe("writesNotices");
     expect(screenNeeds("/salaries")).toBe("looksAfterSalaries");
     expect(screenNeeds("/salaries/[month]/[staffId]")).toBe("looksAfterSalaries");
+    expect(screenNeeds("/cover")).toBe("arrangesCover");
     // My pay is everyone's own.
     expect(screenNeeds("/pay")).toBeNull();
     // A notice's own page opens for whoever it reached.
@@ -129,6 +130,7 @@ describe("reachesScreen", () => {
     writesRemarks: false,
     writesNotices: false,
     looksAfterSalaries: false,
+    arrangesCover: false,
   };
   it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
     expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, seesClasses: true })).toBe(true);

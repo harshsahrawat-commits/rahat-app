@@ -1,8 +1,8 @@
 /**
  * Which of the side menu's places a member of staff has
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Remarks,
- * Notices, Admissions, Salaries and School set-up appear only to those who
- * use them.
+ * Notices, Cover, Admissions, Salaries and School set-up appear only to
+ * those who use them.
  * The layout draws the menu and the Quick links from it, and Rahat's bar
  * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
  * so the two never disagree.
@@ -16,6 +16,7 @@ import type { QuickLinkReach } from "@/lib/habits/quick-links";
 import { isAdminRole } from "@/lib/roles";
 import type { createClient } from "@/lib/supabase/server";
 import { seesClasses as classesFor } from "./classes/read";
+import { arrangesCoverAt } from "./cover/read";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -34,7 +35,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching, paying] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     isAdmin || codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -64,6 +65,14 @@ export async function readMenuReach(
     // the database's own answer, schools_i_pay(), which the page asks too and
     // which payslips' read rule keeps (docs/pay.md; the owner's 3a).
     supabase.rpc("schools_i_pay"),
+    // Cover, who is away and who covers, for whoever arranges cover for some
+    // Section of this school today: the Arrangement in-charge of some Classes,
+    // or the principal for any Class without one. sections_i_arrange() answers
+    // for every school of theirs, so it is asked of this school's Sections, as
+    // the Cover page asks it (docs/timetable.md; the owner's 3a). The admin
+    // is asked too: an admin who holds the Arrangement in-charge reaches the
+    // page, so the menu shows it to them as well.
+    arrangesCoverAt(supabase, schoolId).catch(() => false),
   ]);
   const held: readonly string[] | null = isAdmin ? null : (codes ?? (read && !read.error ? (read.data ?? []) : null));
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
@@ -77,5 +86,5 @@ export async function readMenuReach(
   const usesMarks = keepsMarks || (seesResults && !seesClasses);
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries };
+  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging };
 }
