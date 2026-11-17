@@ -227,6 +227,19 @@ describe("buildCoverDay", () => {
     expect(t!.rows[0]!.choices.map((c) => c.staffId)).not.toContain("rao");
   });
 
+  it("keeps a cover of a lesson the calendar closed later busy in its period, but not counted against its person's day (#868)", () => {
+    // Ms Rao was to sit with 5-B in Period 2; 5-B's Class is then closed for the day. With one cover a day at most,
+    // that cover would leave her full; it is no duty, so she is still put forward for 3-A's Period 3.
+    const covers = [{ id: "c5", lessonId: "s2", kind: "supervision" as const, staffId: "rao" }];
+    const [t] = buildCoverDay(input({ closedSections: new Set(["5b"]), covers, rules: { maxADay: 1, principal: "never", order: "knows_the_class" } }));
+    expect(t!.rows.map((r) => r.lessonId)).toEqual(["s1", "s3"]);
+    expect(t!.rows[1]!.suggestion).toMatchObject({ staffId: "rao", kind: "substitute" });
+    expect(t!.rows[1]!.choices.find((c) => c.staffId === "rao")).toMatchObject({ coversThatDay: 0, full: false });
+    // Taught after all (the day open again), the cover counts.
+    const [open] = buildCoverDay(input({ covers, rules: { maxADay: 1, principal: "never", order: "knows_the_class" } }));
+    expect(open!.rows.find((r) => r.lessonId === "s3")!.choices.find((c) => c.staffId === "rao")).toMatchObject({ coversThatDay: 1, full: true });
+  });
+
   it("keeps a teacher back mid-morning busy in the periods that began before, and free after", () => {
     const [t] = buildCoverDay(input({ absences: [away("a1", "sharma"), away("a2", "mehta", { withdrawnAt: "2026-11-17T09:00:00.000000", createdAt: "2026-11-17T03:00:00Z" })] }));
     // Mr Mehta was away until 9:00, so he is away for Period 1 and free for Period 3.

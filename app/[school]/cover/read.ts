@@ -35,6 +35,7 @@ import {
 import type { CoverRules } from "@/lib/timetable/suggest";
 import { teachingSlots, type TeachingSlot } from "@/lib/timetable/my-lessons";
 import { readMyClasses } from "@/lib/school/new-in-my-classes";
+import { coversByStaff, coversTaught } from "@/lib/timetable/cover-count";
 import { readLessons, readPeriods } from "../admin/timetable/read";
 import type { CalledOffWhy, CoverNewsRow } from "./news";
 
@@ -165,6 +166,62 @@ async function readCovers(supabase: Supabase, schoolId: string, from: string, to
       .range(a, b),
   );
   return rows.map((r) => ({ id: r.id, lessonId: r.lesson_id, onDate: r.on_date, kind: r.kind === "substitute" ? "substitute" : "supervision", staffId: r.staff_id }));
+}
+
+/**
+ * The covers that stand on the days from `from` to `to` and count
+ * (lib/timetable/cover-count.ts, #868): those whose lesson the school teaches
+ * on the cover's day by its calendar. A holiday added after a cover was
+ * confirmed calls off nothing, but the cover of a lesson not taught that day
+ * is no duty to count. Each cover's lesson, its group and the group's
+ * Sections are read, whatever session they are in, since a month can reach
+ * across two.
+ */
+export async function readCountedCovers(supabase: Supabase, schoolId: string, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<LiveCover[]> {
+  const covers = await readCovers(supabase, schoolId, from, to);
+  if (covers.length === 0) return [];
+  const lessonRows = (
+    await Promise.all(
+      inPieces([...new Set(covers.map((c) => c.lessonId))]).map(
+        async (ids) =>
+          readData(await supabase.from("lessons").select("id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to").eq("school_id", schoolId).in("id", ids)) ?? [],
+      ),
+    )
+  ).flat();
+  const groupIds = inPieces([...new Set(lessonRows.map((l) => l.teaching_group_id))]);
+  const [groupRows, links] = await Promise.all([
+    Promise.all(groupIds.map(async (ids) => readData(await supabase.from("teaching_groups").select("id, subject_id, closed_on").eq("school_id", schoolId).in("id", ids)) ?? [])).then((p) => p.flat()),
+    Promise.all(
+      groupIds.map((ids) =>
+        allPages((a, b) =>
+          supabase
+            .from("teaching_group_sections")
+            .select("teaching_group_id, section_id")
+            .eq("school_id", schoolId)
+            .in("teaching_group_id", ids)
+            .order("teaching_group_id")
+            .order("section_id")
+            .range(a, b),
+        ),
+      ),
+    ).then((p) => p.flat()),
+  ]);
+  const sectionRows = (
+    await Promise.all(
+      inPieces([...new Set(links.map((l) => l.section_id))]).map(
+        async (ids) => readData(await supabase.from("sections").select("id, class_level_id").eq("school_id", schoolId).in("id", ids)) ?? [],
+      ),
+    )
+  ).flat();
+  const sectionsOf = new Map<string, string[]>();
+  for (const l of links) sectionsOf.set(l.teaching_group_id, [...(sectionsOf.get(l.teaching_group_id) ?? []), l.section_id]);
+  return coversTaught(
+    covers,
+    new Map(lessonRows.map((l) => [l.id, dayLesson(l)] as const)),
+    new Map(groupRows.map((g) => [g.id, { id: g.id, subjectId: g.subject_id, sectionIds: sectionsOf.get(g.id) ?? [], closedOn: g.closed_on }] as const)),
+    new Map(sectionRows.map((s) => [s.id, s.class_level_id] as const)),
+    calendars,
+  );
 }
 
 /** The school's staff, past staff included, since a cover may name someone who has since left. */
@@ -370,7 +427,7 @@ export async function readCoverPage(actor: StaffActor, day: string, today: strin
   const [sessions, absences, covers, staff, settings] = await Promise.all([
     sessionsBetween(supabase, schoolId, today, last),
     readAbsences(supabase, schoolId, today, last, { takenBack: true }),
-    readCovers(supabase, schoolId, month.from < today ? month.from : today, month.to > last ? month.to : last),
+    readCovers(supabase, schoolId, day, day),
     readStaff(supabase, schoolId, day),
     readSchoolSettings(supabase, schoolId),
   ]);
@@ -395,11 +452,14 @@ export async function readCoverPage(actor: StaffActor, day: string, today: strin
     return { kind: "no_session", today, day, days: strip(now ? teachersHere(now, mine, last) : new Set(), now) };
   }
 
-  const data = await readSession(supabase, schoolId, session, today < day ? today : day, true);
+  const [data, monthCovers] = await Promise.all([
+    readSession(supabase, schoolId, session, today < day ? today : day, true),
+    // "Fewest covers this month" counts only the covers of lessons taught on their days (#868).
+    readCountedCovers(supabase, schoolId, month.from, month.to, calendars),
+  ]);
   const here = teachersHere(data, mine, reach);
   const todays = !current ? null : current.id === session.id ? data : await readSession(supabase, schoolId, current, today, false);
-  const coversThisMonth = new Map<string, number>();
-  for (const c of covers) if (c.onDate >= month.from && c.onDate <= month.to) coversThisMonth.set(c.staffId, (coversThisMonth.get(c.staffId) ?? 0) + 1);
+  const coversThisMonth = coversByStaff(monthCovers);
   const teachers = buildCoverDay({
     day,
     now: day === today ? clockInIndia() : null,
@@ -407,7 +467,7 @@ export async function readCoverPage(actor: StaffActor, day: string, today: strin
     lessons: data.lessons,
     groups: data.groups,
     absences: absences.filter((a) => a.startsOn <= day && day <= a.endsOn),
-    covers: covers.filter((c) => c.onDate === day),
+    covers,
     coversThisMonth,
     staff,
     mySections: mine,
