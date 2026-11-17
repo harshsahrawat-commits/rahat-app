@@ -455,8 +455,9 @@ told, and nobody is told of a cover they confirmed or called off themselves.
 A cover still standing on a day the school calendar closed after it was
 confirmed makes no item, as on My calendar; the cover itself stays in the
 database (#868). Called off on such a day, it makes none either, since there
-was nothing to cover, unless it was called off because its group closed:
-whoever covered it is still told why.
+was nothing to cover. A cover called off for a lesson that then ended, by its
+group closing or by a timetable change (which must wait until no cover
+stands on it), still tells why.
 
 - **Whoever covers, on the day**: in "Waiting for you" and the bell, from the
   day's start until the period ends, as today's meetings are: "Cover Period 2,

@@ -646,9 +646,11 @@ export async function readMyLessons(actor: StaffActor, from: string, to: string,
  * of, standing or called off. Covers, lessons, bell times and names are read
  * by all staff. Most days nothing is covered, and one read answers. Each
  * row says whether the school teaches its lesson that day (lessonsOn(), as
- * on My calendar): a holiday added later calls off nothing (#868), so
- * coverNews() tells nobody of a standing cover on such a day, while a cover
- * called off, after its group closed included, still tells why.
+ * on My calendar) and whether the calendar closes the day for all of its
+ * Sections: a holiday added later calls off nothing (#868), so coverNews()
+ * tells nobody of a cover on such a day, standing or called off, while a
+ * cover called off for a lesson ended by its group closing or a timetable
+ * change still tells why.
  */
 export async function readCoverNews(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<{ rows: CoverNewsRow[]; classSections: ReadonlySet<string>; registers: ReadonlySet<string> }> {
   const { supabase, schoolId, staffId } = actor;
@@ -717,10 +719,19 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
   const roomOf = new Map(rooms.map((r) => [r.id, r.name] as const));
   const nameOf = new Map(people.map((p) => [p.id, p.full_name ?? p.email ?? ""] as const));
   const closedOn = new Map<string, Set<string>>();
-  const taught = (day: string, l: (typeof lessonRows)[number]) => {
+  const closedSections = (day: string) => {
     if (!closedOn.has(day)) closedOn.set(day, closedSectionsOn(calendars, day, classOf));
+    return closedOn.get(day)!;
+  };
+  const taught = (day: string, l: (typeof lessonRows)[number]) => {
     const dayLesson: DayLesson = { id: l.id, periodId: l.period_id, weekday: l.weekday, groupId: l.teaching_group_id, staffId: l.staff_id, roomId: l.room_id, validFrom: l.valid_from, validTo: l.valid_to };
-    return lessonsOn(day, [dayLesson], groups, closedOn.get(day)).length > 0;
+    return lessonsOn(day, [dayLesson], groups, closedSections(day)).length > 0;
+  };
+  // As lessonsOn() reads Sections: a group with none is never closed by the calendar.
+  const dayClosed = (day: string, l: (typeof lessonRows)[number]) => {
+    const sections = groups.get(l.teaching_group_id)?.sectionIds ?? [];
+    const closed = closedSections(day);
+    return sections.length > 0 && sections.every((s) => closed.has(s));
   };
   const rows: CoverNewsRow[] = theirs.flatMap((c) => {
     const l = lessons.get(c.lesson_id)!;
@@ -748,6 +759,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
         substitute: nameOf.get(c.staff_id) ?? "",
         teacher: nameOf.get(l.staff_id) ?? "",
         taught: taught(c.on_date, l),
+        dayClosed: dayClosed(c.on_date, l),
       },
     ];
   });

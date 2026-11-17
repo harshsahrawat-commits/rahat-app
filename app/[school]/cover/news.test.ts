@@ -31,6 +31,7 @@ function row(over: Partial<CoverNewsRow> = {}): CoverNewsRow {
     substitute: "Ms Rao",
     teacher: "Mrs Sharma",
     taught: true,
+    dayClosed: false,
     ...over,
   };
 }
@@ -156,11 +157,11 @@ describe("the Class teacher", () => {
 
 describe("a lesson the school does not teach that day", () => {
   it("makes no item for a cover still standing, as on a day made a holiday after it was confirmed (#868)", () => {
-    const later = row({ onDate: "2026-11-18", taught: false });
+    const later = row({ onDate: "2026-11-18", taught: false, dayClosed: true });
     expect(news([later])).toEqual({ waiting: [], information: [] });
     expect(news([later], { me: "sharma" })).toEqual({ waiting: [], information: [] });
     expect(news([later], { me: "sharma", classSections: new Set(["3a"]) })).toEqual({ waiting: [], information: [] });
-    expect(news([row({ taught: false })])).toEqual({ waiting: [], information: [] });
+    expect(news([row({ taught: false, dayClosed: true })])).toEqual({ waiting: [], information: [] });
   });
 
   it("still tells whoever covered it that a cover called off because its group closed is off, and why", () => {
@@ -170,12 +171,19 @@ describe("a lesson the school does not teach that day", () => {
     ]);
   });
 
-  it("tells nobody a cover was called off for any other reason on such a day, as when the one covering is then away or it changed", () => {
-    const away = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "rao", cancelledWhy: "substitute_away" });
+  it("tells nobody a cover was called off on a day the calendar closed, as when the one covering is then away or it changed", () => {
+    const away = row({ onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "rao", cancelledWhy: "substitute_away" });
     expect(news([away], { me: "sharma" })).toEqual({ waiting: [], information: [] });
-    const changed = row({ id: "c1", onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "changed" });
-    const again = row({ id: "c2", onDate: "2026-11-19", taught: false, kind: "supervision", confirmedAt: "2026-11-17T04:00:00Z" });
+    const changed = row({ id: "c1", onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "changed" });
+    const again = row({ id: "c2", onDate: "2026-11-19", taught: false, dayClosed: true, kind: "supervision", confirmedAt: "2026-11-17T04:00:00Z" });
     expect(news([changed, again])).toEqual({ waiting: [], information: [] });
     expect(news([changed, again], { me: "sharma" })).toEqual({ waiting: [], information: [] });
+  });
+
+  it("still tells both that a cover is off when it was called off before a timetable change ended its lesson", () => {
+    // The lesson must stand uncovered before it can end, so the cover is called off first; its day is still a school day.
+    const moved = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });
+    expect(news([moved]).information.map((i) => i.key)).toEqual(["cover-off:c1"]);
+    expect(news([moved], { me: "sharma" }).information.map((i) => [i.key, i.detail])).toEqual([["cover-for-you-off:c1", "Whoever arranges cover for this Class called it off."]]);
   });
 });

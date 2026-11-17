@@ -65,12 +65,19 @@ export type CoverNewsRow = {
   substitute: string;
   teacher: string;
   /**
-   * Whether the school teaches the lesson that day. On a day the calendar
-   * closed after it was confirmed (#868) a cover is no duty, standing or
-   * called off, so it makes no item; only one called off because its group
-   * closed still tells whoever covered it why.
+   * Whether the school teaches the lesson that day (lessonsOn(), as on My
+   * calendar). A cover still standing on a day it does not is no duty, as on
+   * a day the calendar closed after the cover was confirmed (#868), so it
+   * makes no item.
    */
   taught: boolean;
+  /**
+   * Whether the school calendar closes that day for all of the lesson's
+   * Sections. A cover called off on such a day is no news either: there was
+   * nothing to cover. One called off for a lesson its group's closing or a
+   * timetable change ended still tells why.
+   */
+  dayClosed: boolean;
 };
 
 export type CoverNewsFacts = {
@@ -157,8 +164,8 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
 
   for (const r of rows) {
     if (r.cancelledAt === null || r.cancelledWhy === null || r.onDate < f.today || r.cancelledBy === f.me) continue;
-    // On a day the school does not teach the lesson, a cover lost for any other reason is no news: there was nothing to cover.
-    if (!r.taught && r.cancelledWhy !== "lesson_ended") continue;
+    // On a day the calendar closes for the lesson's Sections there was nothing to cover, so a cover called off then is no news.
+    if (r.dayClosed) continue;
     // Called off and then given to the same person again: the cover stands, and that is the news.
     if (live.some((l) => l.lessonId === r.lessonId && l.onDate === r.onDate && l.staffId === r.staffId)) continue;
     const when = whenSaid(r.onDate, f.today);
