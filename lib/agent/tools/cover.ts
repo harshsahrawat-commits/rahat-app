@@ -407,9 +407,9 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
           periods: needs.map((n) => ({ period: n.period.name, lesson: n.lesson, teacher: name(n.teacherId), freeThen: n.row.choices.slice(0, FREE_NAMED).map((x) => x.name) })),
         });
       }
-      // For today, the card is out of date once the first of its periods is over.
+      // The card is out of date once the first of its periods is over on its day.
       const ends = needs.filter((n) => covers.some((c) => c.lessonId === n.row.lessonId)).map((n) => n.period.endsAt);
-      const overAt = on === ctx.today ? ends.reduce((first, e) => (e < first ? e : first), ends[0]!) : null;
+      const overAt = ends.reduce((first, e) => (e < first ? e : first), ends[0]!);
       const checked = ArrangeCover.safeParse({ day: on, when: dateWords(on), covers, left, overAt });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {

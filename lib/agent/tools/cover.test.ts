@@ -380,7 +380,7 @@ describe("arrange_cover", () => {
     expect(p.left).toEqual(["Period 3, English, 5-A, Ms Rao's: Rahat suggested Imran Khan, whom you chose for Hindi, 3-A, 3-B. Choose someone on the Cover page, or name them to Rahat."]);
   });
 
-  it("replaces a cover by a colleague who has left, saying so, and dates a card for today by the first of its periods to end", async () => {
+  it("replaces a cover by a colleague who has left, saying so, and dates a card by the first of its periods to end, for a later day too", async () => {
     const gone = sid(9);
     const left = [awayAll(SHARMA, [{ ...TEACHERS[0]!.rows[0]!, cover: { id: "c9", lessonId: lid(1), kind: "supervision", staffId: gone }, coverLeft: gone }])];
     const out = await arrange(withPage({ ...PAGE, teachers: left, names: { ...PAGE.names, [gone]: "Rekha Das" } }), {});
@@ -388,7 +388,7 @@ describe("arrange_cover", () => {
     expect(p.covers[0]).toMatchObject({ was: gone, line: expect.stringMatching(/ Rekha Das has left the school\.$/) });
     expect(p.overAt).toBe("08:40");
     const later = await arrange(withPage({ ...PAGE, day: "2026-11-18" }), { day: "2026-11-18" });
-    expect((later.card?.proposal as { overAt: string | null }).overAt).toBeNull();
+    expect((later.card?.proposal as { overAt: string | null }).overAt).toBe("08:40");
   });
 
   it("says a teacher away that day teaches no lesson in the Classes the person arranges for", async () => {

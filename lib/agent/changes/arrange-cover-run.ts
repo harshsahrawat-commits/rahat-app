@@ -17,7 +17,7 @@
  * being replaced. A colleague confirming in the same instant could still be
  * replaced, as when two people press Confirm on the Cover page at once.
  *
- * A card for today confirms nothing once the first of its periods is over
+ * A card confirms nothing once the first of its periods is over on its day
  * (`overAt`), as the page refuses a period that is over, and says so in the
  * bar's words rather than the page's.
  *

@@ -560,8 +560,8 @@ sign-in, and each change is a card the person approves.
   of the card's periods since, since `confirm_cover()` would replace that
   cover; if someone has, nothing is confirmed and the person is told (a
   colleague confirming in the same instant could still be replaced, as with
-  two people pressing Confirm on the page at once). A card for today
-  confirms nothing once the first of its periods is over. Each teacher sees
+  two people pressing Confirm on the page at once). A card confirms nothing
+  once the first of its periods is over on its day. Each teacher sees
   their cover at once, so the card says before the tap that it can't be
   undone here: a cover is changed or called off on the Cover page, as is
   marking a teacher absent.

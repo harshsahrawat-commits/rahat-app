@@ -92,7 +92,7 @@ describe("confirming Arrange cover", () => {
     expect(a.confirm).toHaveBeenCalledWith("dev-school", [{ lessonId: L1, onDate: "2026-11-17", kind: "substitute", staffId: TARUN }]);
   });
 
-  it("confirms nothing for today once the first of its periods is over, in the bar's words", async () => {
+  it("confirms nothing once the first of its periods is over on its day, in the bar's words", async () => {
     const today = { ...TUESDAY, overAt: "09:20" };
     const late = actions(new Map(), { now: () => new Date("2026-11-17T03:55:00Z") });
     expect(await arrangeCoverRuntime(late).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toEqual({
@@ -103,6 +103,9 @@ describe("confirming Arrange cover", () => {
     expect(late.confirm).not.toHaveBeenCalled();
     const early = actions(new Map(), { now: () => new Date("2026-11-17T03:45:00Z") });
     expect(await arrangeCoverRuntime(early).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
+    // A card for tomorrow is not out of date at that hour today.
+    const sameHour = actions(new Map(), { now: () => new Date("2026-11-17T03:55:00Z") });
+    expect(await arrangeCoverRuntime(sameHour).carryOut({ ...today, day: "2026-11-18" }, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
   });
 
   it("says the database's refusal in the page's words, and sends nothing for a card that is not right", async () => {

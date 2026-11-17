@@ -57,9 +57,9 @@ export const ArrangeCover = z.object({
   /** The periods needing cover that the card leaves for the Cover page, a line each. */
   left: z.array(z.string().trim().min(1).max(400)).max(COVERS_ON_A_CARD),
   /**
-   * For today: the time ("HH:MM", India) the first of the card's periods
-   * ends, after which the card is out of date and confirms nothing, as the
-   * Cover page refuses a period that is over. Null for a later day.
+   * The time ("HH:MM", India) the first of the card's periods ends; once it
+   * has passed on the card's day the card is out of date and confirms
+   * nothing, as the Cover page refuses a period that is over.
    */
   overAt: z
     .string()
