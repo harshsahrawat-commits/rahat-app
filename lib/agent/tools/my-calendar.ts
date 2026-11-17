@@ -389,7 +389,8 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
       if (daysBetween(from, to) > MY_CALENDAR_SPAN) return { output: { notRead: `Ask for at most ${MY_CALENDAR_SPAN} days at a time.` }, line: "Too many days" };
       const now = reads.now();
       const [facts, meetings, teaching] = await Promise.all([reads.facts(ctx, now), reads.meetings(ctx), reads.teaching(ctx, from, to)]);
-      const days = myCalendarDays(stretch(from, to), { ...facts, meetings, teaching });
+      const range = stretch(from, to);
+      const days = myCalendarDays(range, { ...facts, meetings, teaching });
       let count = 0;
       const listed = days.flatMap((d) => {
         const closed = d.allDay.find((e) => e.kind === "school" && e.closed);
@@ -398,11 +399,10 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
         count += items.length;
         return [{ date: dayInWords(d.day), ...(closed ? { schoolClosed: closed.what } : {}), ...(items.length > 0 ? { items } : {}) }];
       });
-      const month = days.length > 7;
       return {
         output: { from: dayInWords(from), to: dayInWords(to), days: listed, ...(listed.length === 0 ? { nothing: "Nothing is on this person's calendar on these days, and the school is open on each." } : {}) },
         line: `${count} on the calendar over ${days.length} ${days.length === 1 ? "day" : "days"}`,
-        links: [{ href: `/${ctx.slug}/calendar?${month ? "view=month&" : ""}on=${from}`, title: "Open My calendar" }],
+        links: [{ href: `/${ctx.slug}/calendar?${range.view === "month" ? "view=month&" : ""}on=${from}`, title: "Open My calendar" }],
       };
     },
   };
