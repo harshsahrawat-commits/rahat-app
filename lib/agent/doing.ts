@@ -155,6 +155,15 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   draft_message: (i) => (value(i, "to") ? `Writing the message to ${value(i, "to")}…` : "Writing the message…"),
   draft_reply: () => "Writing the reply…",
 
+  // ── My pay ───────────────────────────────────────────────────────────────
+  // "2026-10" is October's salary: the year is said only when it is not this one, as a day is.
+  my_pay: (i, t) => {
+    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value(i, "month") ?? "");
+    if (!m) return "Reading your pay…";
+    const sameYear = t !== null && t.slice(0, 4) === m[1];
+    return `Reading your pay for ${MONTHS[Number(m[2]) - 1]}${sameYear ? "" : ` ${m[1]}`}…`;
+  },
+
   // ── The office ───────────────────────────────────────────────────────────
   applications: (i) => {
     const search = value(i, "search");

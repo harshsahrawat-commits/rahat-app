@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 // whoever looks after salaries read the whole school's payslips
 // (payslips_own_or_accounts_read), so a page that leaned on it alone would show
 // an accountant everyone's months as "My pay". vitest here cannot render a
-// page, so this reads the code: both pages read payslips only through
-// lib/pay/reads.ts, and every read there names the person's own staff row and
-// this school.
+// page, so this reads the code: both pages, "I have not received it" and the
+// Rahat bar's my_pay read payslips only through lib/pay/reads.ts, and every
+// read there names the person's own staff row and this school.
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", "..", "..");
@@ -56,6 +56,16 @@ describe("My pay and the payslip read only the person's own pay", () => {
     expect(ask).not.toMatch(/\.from\(\s*["']payslips["']\s*\)/);
     expect(ask).not.toMatch(/createAdminClient|service_role/);
     expect(ask).toMatch(/await readMyPayslip\(who\.actor, month\)/);
+  });
+
+  it("the Rahat bar's my_pay reads through lib/pay/reads.ts by the person's own staff row, never a staff id the model names", () => {
+    const tool = stripComments(readFileSync(path.join(root, "lib", "agent", "tools", "pay.ts"), "utf8"));
+    expect(tool).not.toMatch(/\.from\(\s*["']payslips["']\s*\)/);
+    expect(tool).not.toMatch(/createAdminClient|service_role/);
+    // The staff row is the signed-in person's own, found by their user id in this school.
+    expect(tool).toMatch(/\.from\("staff"\)\.select\("id"\)\.eq\("school_id", ctx\.schoolId\)\.eq\("user_id", ctx\.userId\)/);
+    expect(tool).toMatch(/readMyMonths\(\{ supabase: ctx\.db, schoolId: ctx\.schoolId, staffId \}\)/);
+    expect(tool).toMatch(/readMyPayslip\(\{ supabase: ctx\.db, schoolId: ctx\.schoolId, staffId \}, month\)/);
   });
 
   it("My pay reads every month the person has; the payslip, the version in force of one", () => {

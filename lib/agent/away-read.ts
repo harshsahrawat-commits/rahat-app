@@ -41,6 +41,8 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   entry_level: [{ session: null }],
   find_child: [{ name: "Aarav" }, { name: "Diya" }],
   kinds_of_account: [{ kind: null, person: null }, { kind: "Teacher", person: null }, { kind: null, person: "Sunita Teacher Test" }],
+  // The seed records the three months before the month it runs in: October 2026 when it runs in November.
+  my_pay: [{ month: null }, { month: "2026-10" }],
   my_scheduled_tasks: [{}],
   my_skills: [{}],
   my_tests: [{ group: null }],

@@ -652,6 +652,20 @@ export const TASK_BANK: readonly BankTask[] = [
     says: [],
   },
 
+  // ── My pay (the salary flow, pull request 6) ────────────────────────────
+  // The seed records the last three months for every member of staff, each
+  // paid on the first of the next month but the last month of Sunita's and
+  // the office's; the teacher's own pay only, never anyone else's.
+  {
+    id: "pay-1",
+    who: "teacher",
+    lang: "en",
+    words: "Has my salary for last month been paid?",
+    reads: ["my_pay"],
+    card: null,
+    says: [],
+  },
+
   // ── Notices (pull request 11) ───────────────────────────────────────────
   // The teacher writes to 4-A's parents (its Class teacher), one child's
   // parents within reach and the staff; the principal to the whole school.
