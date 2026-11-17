@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-11-17 at 9aae0f0
+verified: 2026-11-17 at 847b1fe
 ---
 # My calendar
 
