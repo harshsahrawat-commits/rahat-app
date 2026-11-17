@@ -1,0 +1,115 @@
+"use client";
+
+/**
+ * One voice for the actions of cover (#856): only the latest action's words
+ * show, as on School set-up's timetable lists (#847). An action whose row,
+ * card or list item goes once it is done (Call off, Back after all, "I can
+ * come after all") says its words on the voice's line, which stays on the
+ * page; an action whose form stays (Confirm, Mark absent, "I can't come
+ * today") says them beside its button. Either way a new action clears what
+ * an earlier one said, so "1 cover confirmed." never sits beside a cover just
+ * called off, nor "Sent." beside an absence just taken back.
+ */
+
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import type { SetupResult } from "@/lib/school/setup-result";
+import { FormMessage } from "../admin/ui/fields";
+import { useSetupAction } from "../admin/ui/useSetupAction";
+
+type Voice = {
+  /** The latest turn: an action takes the next number as it starts, and again as it answers. */
+  latest: number;
+  begin: () => number;
+  /** Words for the line, from an action whose own place on the page is gone. */
+  say: (turn: number, words: string) => void;
+  said: string | null;
+};
+
+const VoiceContext = createContext<Voice | null>(null);
+
+/** Gives the actions inside it one voice. */
+export function CoverVoice({ children }: { children: ReactNode }) {
+  const count = useRef(0);
+  const [latest, setLatest] = useState(0);
+  const [said, setSaid] = useState<{ turn: number; words: string } | null>(null);
+  const voice: Voice = {
+    latest,
+    begin: () => {
+      count.current += 1;
+      setLatest(count.current);
+      return count.current;
+    },
+    // An answer that comes after a later one has spoken never talks over it.
+    say: (turn, words) => setSaid((was) => (was && was.turn > turn ? was : { turn, words })),
+    said: said && said.turn === latest ? said.words : null,
+  };
+  return <VoiceContext.Provider value={voice}>{children}</VoiceContext.Provider>;
+}
+
+/** The line where an action whose place has gone speaks; it is on the page before it speaks, so a screen reader hears it. */
+export function VoiceLine({ className }: { className: string }) {
+  const said = useContext(VoiceContext)?.said ?? null;
+  return (
+    <div className={said ? className : undefined}>
+      <FormMessage done={said} />
+    </div>
+  );
+}
+
+/**
+ * useSetupAction() with the page's one voice: the action takes a turn as it
+ * starts, which quiets what earlier actions said, and another as it answers,
+ * so the latest answer always speaks, a refusal that comes back after a
+ * later press included. Its words and error show only while they are the
+ * latest. With `aloud`, its words go to the voice's line, for an action whose
+ * place on the page goes once it is done. Outside a CoverVoice it speaks in
+ * its own place, as useSetupAction() does.
+ */
+export function useCoverAction() {
+  const voice = useContext(VoiceContext);
+  const action = useSetupAction();
+  const [turn, setTurn] = useState(0);
+  const latest = voice === null || turn === voice.latest;
+
+  function take(): number {
+    const next = voice ? voice.begin() : 0;
+    setTurn(next);
+    return next;
+  }
+
+  function run<R extends SetupResult>(
+    fn: () => Promise<R>,
+    options: { doneMessage?: string; onDone?: (result: Extract<R, { ok: true }>) => void; aloud?: boolean } = {},
+  ) {
+    take();
+    const { doneMessage, onDone, aloud } = options;
+    let answered = 0;
+    const answer = async () => {
+      const result = await fn();
+      answered = take();
+      return result;
+    };
+    if (aloud && voice) {
+      action.run(answer, {
+        onDone: (result) => {
+          if (doneMessage) voice.say(answered, doneMessage);
+          onDone?.(result);
+        },
+      });
+      return;
+    }
+    action.run(answer, { doneMessage, onDone });
+  }
+
+  return {
+    pending: action.pending,
+    error: latest ? action.error : null,
+    done: latest ? action.done : null,
+    run,
+    /** A refusal found before anything is sent; it is the latest action's words too. */
+    setError: (message: string) => {
+      take();
+      action.setError(message);
+    },
+  };
+}

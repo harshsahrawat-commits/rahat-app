@@ -114,7 +114,7 @@ export default function SectionWeek({
         <table aria-label={S.gridLabel(sectionLabel)} className="w-full table-fixed border-collapse text-[15px]">
           <thead>
             <tr>
-              <th scope="col" className="w-[9rem] px-2 pb-2 text-left font-medium text-muted">
+              <th scope="col" className="w-[7rem] px-2 pb-2 text-left font-medium text-muted">
                 {copy.week.period}
               </th>
               {days.map((d) => (
@@ -146,7 +146,7 @@ export default function SectionWeek({
                           setSaid(null);
                           setFocusLesson(null);
                         }}
-                        className={`flex min-h-[4.5rem] w-full flex-col items-start gap-1 rounded-md border px-2 py-1.5 text-left transition-colors cursor-pointer ${
+                        className={`flex min-h-[4.5rem] w-full flex-col items-start gap-1 rounded-md border px-1.5 py-1.5 text-left transition-colors cursor-pointer ${
                           pressed ? "border-primary bg-surface" : "border-border bg-bg hover:border-edge"
                         }`}
                       >

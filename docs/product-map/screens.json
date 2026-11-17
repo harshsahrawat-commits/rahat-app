@@ -1010,7 +1010,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:267"
+     "at": "app/[school]/page.tsx:268"
     },
     {
      "label": "Class (Choose a class)",
@@ -1245,7 +1245,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:491"
+     "at": "app/[school]/page.tsx:496"
     },
     {
      "label": "Open the register",
@@ -1257,7 +1257,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:425"
+     "at": "app/[school]/page.tsx:430"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1323,14 +1323,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:235",
+     "at": "app/[school]/page.tsx:236",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:436",
+     "at": "app/[school]/page.tsx:441",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1343,7 +1343,7 @@
      "label": "Arrange cover for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges cover for some Section",
-     "at": "app/[school]/page.tsx:320"
+     "at": "app/[school]/page.tsx:321"
     },
     {
      "label": "Arrange cover (a card in Waiting for you)",
@@ -1392,7 +1392,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:116",
+     "at": "app/[school]/page.tsx:117",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1404,7 +1404,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile; nobody else does",
-     "at": "app/[school]/page.tsx:116",
+     "at": "app/[school]/page.tsx:117",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1636,7 +1636,7 @@
      "label": "Today, Tomorrow, Thu 19 … (the strip of days)",
      "to": "/[school]/cover",
      "when": null,
-     "at": "app/[school]/cover/page.tsx:52"
+     "at": "app/[school]/cover/page.tsx:53"
     }
    ],
    "access": [
@@ -1659,7 +1659,7 @@
      ],
      "result": "opens",
      "note": "Whoever arranges cover sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Cover is arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:79",
+     "at": "app/[school]/cover/page.tsx:80",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
     {
@@ -1668,7 +1668,7 @@
      ],
      "result": "opens",
      "note": "The admin arranges no cover, so sees 'Cover is arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:81",
+     "at": "app/[school]/cover/page.tsx:82",
      "text": "if (page.kind === \"not_yours\") {"
     },
     {

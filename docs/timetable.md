@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, or registers_i_cover()
 kind: living
-verified: 2026-11-16 at 9c1f25d
+verified: 2026-11-16 at 2f88c54
 ---
 # The timetable and cover
 
@@ -108,7 +108,8 @@ set but not yet reached).
 screen, as the documents' editor does: the side menu folds to its icons and
 School set-up's list steps aside, so the chosen box opens beside the grid on a
 1440-pixel laptop. It is a grid of the session's periods down and Monday to
-Saturday across, a long subject or name wrapping inside its box; Saturday is
+Saturday across, a long subject or name wrapping inside its box (at 1440 a
+word up to about "Mathematics" stays whole, #857); Saturday is
 left out when the session's calendar closes every Saturday for that Class and no lesson
 is set on one. Choosing a box opens it beside the grid: its lessons, each with
 Edit (teacher and room) and Remove, and a form to add one. The subjects offered
@@ -314,7 +315,9 @@ inside each save, so the screens only propose.
   period with the lesson she teaches then, "Period 2 (English, 3-A)"), and a
   reason from the short list or none. Below it, "You said you're away" lists
   her absences still to come, each with "I can come after all"
-  (`withdraw_absence()`), refused once a cover of a later period is arranged.
+  (`withdraw_absence()`), refused once a cover of a later period is arranged;
+  its "Taken back." shows under the list, since its line goes, and clears the
+  form's "Sent." (#856).
   `app/[school]/cover/AbsenceForm.tsx` and `MyAbsences.tsx`, read by
   `readMyAbsences()` in `app/[school]/cover/read.ts`.
 - **The Cover page**, `/<school>/cover` (`app/[school]/cover/page.tsx`), for
@@ -334,7 +337,10 @@ inside each save, so the screens only propose.
   suggestion, tagged "Rahat" with its one-line reason. "Confirm 2 covers"
   saves the day's choices in one `confirm_cover()` call, all or nothing; one
   person chosen twice in one period, or a period that ended while the page was
-  open, is named before anything is sent.
+  open, is named before anything is sent. Only the latest action speaks
+  (#856): "Cover called off." and "Mrs Sharma is marked back." show under the
+  day's heading, since their row or card goes, and each new action clears
+  what an earlier one said (`app/[school]/cover/voice.tsx`).
   `app/[school]/cover/CoverDay.tsx`. Reached from "Arrange cover" in Waiting
   for you and "Arrange cover for absent teachers" under it; its side-menu row
   needs a migration of its own (`habits_suggest_links()`), so it comes later.

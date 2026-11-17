@@ -25,9 +25,9 @@ import type { Terms } from "@/lib/terms";
 import { clockInIndia, clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons";
 import { FormMessage } from "../admin/ui/fields";
-import { useSetupAction } from "../admin/ui/useSetupAction";
 import { absenceSaid, coverCopy, type CoverCopy } from "./copy";
 import type { CoverLabels } from "./read";
+import { useCoverAction } from "./voice";
 
 type Choice = { staffId: string; kind: CoverKind };
 
@@ -59,7 +59,7 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
   const [chosen, setChosen] = useState(() => opening(teachers));
   // Covered periods the person opened with Change.
   const [changing, setChanging] = useState<ReadonlySet<string>>(new Set());
-  const confirm = useSetupAction();
+  const confirm = useCoverAction();
 
   const rows = teachers.flatMap((t) => t.rows);
 
@@ -329,7 +329,7 @@ function Choose({
 
 function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: string; coverId: string; name: string; periodName: string; lesson: string; words: CoverCopy }) {
   const [asking, setAsking] = useState(false);
-  const action = useSetupAction();
+  const action = useCoverAction();
   const w = words.callOff;
   if (!asking)
     return (
@@ -346,7 +346,7 @@ function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: str
       <SecondaryButton
         type="button"
         busy={action.pending}
-        onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false) })}
+        onClick={() => action.run(() => cancelCover(slug, coverId), { doneMessage: w.done, onDone: () => setAsking(false), aloud: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
@@ -360,7 +360,7 @@ function CallOff({ slug, coverId, name, periodName, lesson, words }: { slug: str
 
 function BackAfterAll({ slug, absenceId, name, words }: { slug: string; absenceId: string; name: string; words: CoverCopy }) {
   const [asking, setAsking] = useState(false);
-  const action = useSetupAction();
+  const action = useCoverAction();
   const w = words.back;
   if (!asking)
     return (
@@ -377,7 +377,7 @@ function BackAfterAll({ slug, absenceId, name, words }: { slug: string; absenceI
       <SecondaryButton
         type="button"
         busy={action.pending}
-        onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false) })}
+        onClick={() => action.run(() => withdrawAbsence(slug, absenceId), { doneMessage: w.done(name), onDone: () => setAsking(false), aloud: true })}
       >
         {action.pending ? w.pending : w.confirm}
       </SecondaryButton>
