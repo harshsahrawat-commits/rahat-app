@@ -644,10 +644,11 @@ export async function readMyLessons(actor: StaffActor, from: string, to: string,
  * with its lesson in words, for telling people (./news.ts): those they cover,
  * those of their own lessons, and those in a Section they are Class teacher
  * of, standing or called off. Covers, lessons, bell times and names are read
- * by all staff. Most days nothing is covered, and one read answers. A cover
- * on a day the school calendar closed after it was confirmed is left out, as
- * on My calendar: a holiday added later calls off nothing, but a lesson the
- * school does not teach that day is no duty to tell anyone about (#868).
+ * by all staff. Most days nothing is covered, and one read answers. Each
+ * row says whether the school teaches its lesson that day (lessonsOn(), as
+ * on My calendar): a holiday added later calls off nothing (#868), so
+ * coverNews() tells nobody of a standing cover on such a day, while a cover
+ * called off, after its group closed included, still tells why.
  */
 export async function readCoverNews(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<{ rows: CoverNewsRow[]; classSections: ReadonlySet<string>; registers: ReadonlySet<string> }> {
   const { supabase, schoolId, staffId } = actor;
@@ -724,7 +725,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
   const rows: CoverNewsRow[] = theirs.flatMap((c) => {
     const l = lessons.get(c.lesson_id)!;
     const period = periodOf.get(l.period_id);
-    if (!period || !taught(c.on_date, l)) return [];
+    if (!period) return [];
     return [
       {
         id: c.id,
@@ -746,6 +747,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
         room: l.room_id ? (roomOf.get(l.room_id) ?? null) : null,
         substitute: nameOf.get(c.staff_id) ?? "",
         teacher: nameOf.get(l.staff_id) ?? "",
+        taught: taught(c.on_date, l),
       },
     ];
   });

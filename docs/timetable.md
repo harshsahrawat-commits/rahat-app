@@ -452,8 +452,10 @@ today and the next 14 days, standing or called off, and keeps those that
 concern the person; `coverNews()` in `app/[school]/cover/news.ts` makes the
 items, read once per request for both lists (`news-reads.ts`). Parents are not
 told, and nobody is told of a cover they confirmed or called off themselves.
-A cover on a day the school calendar closed after it was confirmed makes no
-item, as on My calendar; the cover itself stays in the database (#868).
+A cover still standing on a day the school calendar closed after it was
+confirmed makes no item, as on My calendar; the cover itself stays in the
+database (#868). A cover called off still tells why, even once its lesson is
+not taught that day (its group closed).
 
 - **Whoever covers, on the day**: in "Waiting for you" and the bell, from the
   day's start until the period ends, as today's meetings are: "Cover Period 2,
@@ -464,7 +466,8 @@ item, as on My calendar; the cover itself stays in the database (#868).
 - **Whoever covers, before the day**: in "For your information", from when it
   was confirmed, "You cover Period 2, English, 3-A on Thursday 19 November";
   once called off, "Your cover of … is called off" with why ("Mrs Sharma is
-  back.", "Someone else covers it now.", "You're marked away then.").
+  back.", "Someone else covers it now.", "You're marked away then.", "The
+  lesson's group has closed.").
 - **The teacher who is away**: "Ms Rao covers your Period 2, English, 3-A
   tomorrow", and "Ms Rao no longer covers…" when the one covering is away too
   or whoever arranges cover called it off. A cover changed to someone else is

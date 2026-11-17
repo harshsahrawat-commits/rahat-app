@@ -64,6 +64,13 @@ export type CoverNewsRow = {
   room: string | null;
   substitute: string;
   teacher: string;
+  /**
+   * Whether the school teaches the lesson that day. A cover still standing on
+   * a day the calendar closed after it was confirmed (#868) is no duty, so it
+   * makes no item; a cover called off, after its group closed included, still
+   * tells why.
+   */
+  taught: boolean;
 };
 
 export type CoverNewsFacts = {
@@ -85,7 +92,7 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
   const times = (r: CoverNewsRow) => w.times(clockWords(r.startsAt), clockWords(r.endsAt), r.room);
   const waiting: WaitingItem[] = [];
   const information: InfoItem[] = [];
-  const live = rows.filter((r) => r.cancelledAt === null && r.onDate >= f.today);
+  const live = rows.filter((r) => r.cancelledAt === null && r.onDate >= f.today && r.taught);
 
   // Whoever covers, today: the period not yet over. The earliest of their covers in a Section whose register a cover opens to them takes them to it.
   const todays = live.filter((r) => r.staffId === f.me && r.onDate === f.today && r.endsAt > f.now).sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));

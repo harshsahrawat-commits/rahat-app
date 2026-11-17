@@ -30,6 +30,7 @@ function row(over: Partial<CoverNewsRow> = {}): CoverNewsRow {
     room: "Room 12",
     substitute: "Ms Rao",
     teacher: "Mrs Sharma",
+    taught: true,
     ...over,
   };
 }
@@ -150,5 +151,22 @@ describe("the Class teacher", () => {
     expect(news([row()], { me: "kapoor" })).toEqual({ waiting: [], information: [] });
     expect(news([row({ onDate: "2026-11-18" })], { me: "rao", classSections: new Set(["3a"]) }).information.map((i) => i.key)).toEqual(["cover-yours:c1"]);
     expect(news([row()], { me: "sharma", classSections: new Set(["3a"]) }).information.map((i) => i.key)).toEqual(["cover-for-you:c1"]);
+  });
+});
+
+describe("a lesson the school does not teach that day", () => {
+  it("makes no item for a cover still standing, as on a day made a holiday after it was confirmed (#868)", () => {
+    const later = row({ onDate: "2026-11-18", taught: false });
+    expect(news([later])).toEqual({ waiting: [], information: [] });
+    expect(news([later], { me: "sharma" })).toEqual({ waiting: [], information: [] });
+    expect(news([later], { me: "sharma", classSections: new Set(["3a"]) })).toEqual({ waiting: [], information: [] });
+    expect(news([row({ taught: false })])).toEqual({ waiting: [], information: [] });
+  });
+
+  it("still tells whoever covered it that a cover called off because its group closed is off, and why", () => {
+    const ended = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "admin", cancelledWhy: "lesson_ended" });
+    expect(news([ended]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-off:c1", "Your cover of Period 2, English, 3-A on Thursday 19 November is called off", "The lesson's group has closed."],
+    ]);
   });
 });
