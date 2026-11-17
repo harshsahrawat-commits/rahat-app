@@ -50,7 +50,8 @@ const MINE: MyLeaveNow = {
 
 function reads(over: Partial<LeaveToolReads> = {}) {
   return {
-    me: vi.fn(async () => ME),
+    me: vi.fn(async (): Promise<{ id: string; principal: boolean } | null> => ({ id: ME, principal: false })),
+    away: vi.fn(async () => false),
     mine: vi.fn(async () => MINE),
     kinds: vi.fn(async () => KINDS),
     days: vi.fn(async () => 2),
@@ -187,6 +188,20 @@ describe("apply_for_leave", () => {
     expect(back.card).toBeDefined();
   });
 
+  it("tells the principal their own leave may be approved at once, and says when they are already marked away then", async () => {
+    const r = reads({ me: vi.fn(async () => ({ id: ME, principal: true })) });
+    const out = await apply(r, {});
+    expect(r.away).toHaveBeenCalledWith(ctx, ME, "2026-11-20", "2026-11-21");
+    expect(out.card?.proposal).toMatchObject({ principal: true });
+    const away = await apply(reads({ me: vi.fn(async () => ({ id: ME, principal: true })), away: vi.fn(async () => true) }), {});
+    expect(away.card).toBeUndefined();
+    expect(away.output).toMatchObject({ notProposed: expect.stringContaining("I can come after all") });
+    // Anyone else's application waits for whoever approves it, so their absences are not asked.
+    const teacher = reads();
+    expect((await apply(teacher, {})).card?.proposal).not.toHaveProperty("principal");
+    expect(teacher.away).not.toHaveBeenCalled();
+  });
+
   it("proposes nothing for the admin, someone with no staff record, a school with no kind of leave, or days the school is closed", async () => {
     const r = reads();
     expect((await apply(r, {}, admin)).card).toBeUndefined();
@@ -206,8 +221,17 @@ describe("the card's words", () => {
     expect(kindNamed(KINDS, "casual leaves")?.id).toBe(CASUAL);
     expect(kindNamed(KINDS, "medical")?.id).toBe(MEDICAL);
     expect(kindNamed(KINDS, "leave")).toBeNull();
-    expect(kindNamed(KINDS, "cl")).toBeNull();
     expect(kindNamed([...KINDS, { id: "x", name: "Casual leave (half pay)", counts: "school_days" }], "casual")).toBeNull();
+    // As staff say them: CL, ML.
+    expect(kindNamed(KINDS, "CL")?.id).toBe(CASUAL);
+    expect(kindNamed([KINDS[0]!, KINDS[1]!], "m.l.")?.id).toBe(MEDICAL);
+    // Medical leave and Maternity leave are both ML: Rahat asks which.
+    expect(kindNamed(KINDS, "ML")).toBeNull();
+    expect(kindNamed([...KINDS, { id: "c2", name: "Compensatory leave", counts: "school_days" }], "CL")).toBeNull();
+    // The kind whose name holds the words comes before one whose name the words hold.
+    const special = { id: "sc", name: "Special casual leave", counts: "school_days" as const };
+    expect(kindNamed([...KINDS, special], "special casual")?.id).toBe("sc");
+    expect(kindNamed([...KINDS, special], "casual leave for Friday")?.id).toBe(CASUAL);
   });
 
   it("counts school days or every day", () => {
@@ -238,14 +262,24 @@ describe("the reads", () => {
     const mock = createMockSupabase({
       user: { id: "user-sunita" },
       responses: {
-        "staff.select": { data: { id: ME } },
+        "staff.select": { data: { id: ME, role: "principal" } },
+        "staff_absences.select": { data: [{ id: "abs" }] },
         "rpc.leave_balances": { data: [{ leave_type_id: CASUAL, name: "Casual leave", paid: true, allowance: "year", retired: false, days_allowed: 12, days_taken: 4, days_waiting: 0, days_left: 8, year_starts_on: "2026-04-01", year_ends_on: "2027-03-31" }] },
         "rpc.leave_days": { data: 2 },
         "rpc.staff_on_leave": { data: [{ staff_id: "a", full_name: "Ritu Sharma", starts_on: "2026-11-17", ends_on: "2026-11-17", half: false }] },
       },
     });
     const c = { ...ctx, db: mock as unknown as ServerSupabase };
-    expect(await REAL_LEAVE_TOOL_READS.me(c)).toBe(ME);
+    expect(await REAL_LEAVE_TOOL_READS.me(c)).toEqual({ id: ME, principal: true });
+    expect(await REAL_LEAVE_TOOL_READS.away(c, ME, "2026-11-20", "2026-11-21")).toBe(true);
+    expect(mock.callsFor("staff_absences")).toEqual(
+      expect.arrayContaining([
+        { table: "staff_absences", method: "eq", args: ["staff_id", ME] },
+        { table: "staff_absences", method: "is", args: ["withdrawn_at", null] },
+        { table: "staff_absences", method: "lte", args: ["starts_on", "2026-11-21"] },
+        { table: "staff_absences", method: "gte", args: ["ends_on", "2026-11-20"] },
+      ]),
+    );
     expect(mock.callsFor("staff")).toEqual(expect.arrayContaining([{ table: "staff", method: "eq", args: ["school_id", "school-dev"] }, { table: "staff", method: "eq", args: ["user_id", "user-sunita"] }]));
     expect(await REAL_LEAVE_TOOL_READS.balance(c, ME, CASUAL, "2027-05-03")).toEqual({ balance: casual(), paid: true });
     expect(mock.callsFor("rpc.leave_balances")[0]!.args[0]).toEqual({ p_school: "school-dev", p_staff: ME, p_day: "2027-05-03" });

@@ -33,8 +33,12 @@ export type LeaveActions = {
   apply: typeof applyLeave;
   withdraw: typeof withdrawLeave;
   cancel: typeof cancelLeave;
-  /** The leave as it is now (its own row, which the person may read), or null when they cannot read it. */
-  read(db: ServerSupabase, leaveId: string): Promise<{ state: string; startsOn: string } | null>;
+  /**
+   * The leave as it is now (its own row, which the person may read), or null
+   * when they cannot read it. `ownApproval` is true when it was approved by
+   * the person themselves: the principal's own, approved as they applied.
+   */
+  read(db: ServerSupabase, leaveId: string): Promise<{ state: string; startsOn: string; ownApproval: boolean } | null>;
 };
 
 export const REAL_LEAVE_ACTIONS: LeaveActions = {
@@ -43,8 +47,8 @@ export const REAL_LEAVE_ACTIONS: LeaveActions = {
   withdraw: withdrawLeave,
   cancel: cancelLeave,
   async read(db, leaveId) {
-    const row = readData(await db.from("staff_leaves").select("state, starts_on").eq("id", leaveId).maybeSingle());
-    return row ? { state: row.state, startsOn: row.starts_on } : null;
+    const row = readData(await db.from("staff_leaves").select("state, starts_on, staff_id, decided_by").eq("id", leaveId).maybeSingle());
+    return row ? { state: row.state, startsOn: row.starts_on, ownApproval: row.decided_by !== null && row.decided_by === row.staff_id } : null;
   },
 };
 
@@ -100,8 +104,10 @@ export function applyLeaveRuntime(actions: LeaveActions = REAL_LEAVE_ACTIONS): C
         const back = await actions.withdraw(ctx.slug, id);
         return back.ok ? { ok: true, outcome: "undone" } : { ok: false, words: back.error };
       }
-      // Approved as they applied (the principal's own), and not begun: Cancel. Approved by someone since is theirs to cancel on the Leave page.
-      if (now.state === "approved" && change.after?.approved === true && now.startsOn > todayInIndia(actions.now())) {
+      // Approved by themselves as they applied (the principal's own), and not begun: Cancel. Approved by
+      // someone since is theirs to cancel on the Leave page. Read from the row, since where it stood when
+      // it was applied for may not have been read back (applyLeave()).
+      if (now.state === "approved" && now.ownApproval && now.startsOn > todayInIndia(actions.now())) {
         const off = await actions.cancel(ctx.slug, id);
         return off.ok ? { ok: true, outcome: "undone" } : { ok: false, words: off.error };
       }

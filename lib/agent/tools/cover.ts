@@ -44,6 +44,7 @@ import { z } from "zod";
 import { listInWords } from "@/app/[school]/admin/calendar/helpers";
 import { ABSENCE_REASONS, coverCopy, dayNamed } from "@/app/[school]/cover/copy";
 import { readCoverPage, readMyAbsences, readMyLessons, readSectionDay, type CoverPage, type MyAbsences, type SectionDay } from "@/app/[school]/cover/read";
+import { readLeaveTypeChoices, type LeaveTypeChoice } from "@/app/[school]/leave/read";
 import { addDays, daysBetween, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { readData } from "@/lib/supabase/read-guard";
@@ -81,6 +82,8 @@ export type CoverToolReads = {
   sectionDay(ctx: StaffToolContext, sectionId: string, day: string, calendars: readonly DatedCalendar[]): Promise<SectionDay>;
   /** The Cover page for a day, as the person sees it: who is away in the Classes they arrange for, and Rahat's suggestions (readCoverPage()). */
   coverPage(ctx: StaffToolContext, day: string, calendars: readonly DatedCalendar[]): Promise<CoverPage>;
+  /** The kinds of leave the school offers today (readLeaveTypeChoices()): with any, a later day away is leave. */
+  leaveKinds(ctx: StaffToolContext): Promise<LeaveTypeChoice[]>;
 };
 
 const actorOf = (ctx: StaffToolContext, staffId: string) => ({ supabase: ctx.db, schoolId: ctx.schoolId, staffId });
@@ -99,6 +102,7 @@ export const REAL_COVER_TOOL_READS: CoverToolReads = {
   async coverPage(ctx, day, calendars) {
     return readCoverPage({ supabase: ctx.db, schoolId: ctx.schoolId, staffId: await REAL_COVER_TOOL_READS.me(ctx) }, day, ctx.today, calendars);
   },
+  leaveKinds: (ctx) => readLeaveTypeChoices(ctx.db, ctx.schoolId),
 };
 
 /** How far from today a Section's day may be asked: a week back, and as far ahead as cover is arranged. */
@@ -171,19 +175,23 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       const to = input.to ?? from;
       if (to < from) return no("The last day comes before the first.", "Days the wrong way round");
       if (from < ctx.today) return no(`${dayNamed(from)} has passed. An absence is told from today on.`, "A day that has passed");
+      // A later day away is leave, as on the home page's form (AbsenceForm.tsx), when the school offers a kind of
+      // leave: however far ahead, and for half a day rather than some periods. Asked of the school's kinds
+      // themselves, so it holds between two sessions too, when the home page shows no form.
+      if (from > ctx.today) {
+        const kinds = await reads.leaveKinds(ctx);
+        if (kinds.length > 0) {
+          return no(
+            `${dayNamed(from)} is a later day, and a later day away is leave at this school: propose it with ${APPLY_LEAVE_TOOL} (the kind of leave, the days, half a day if so), which goes to whoever approves their leave. "${C.cantCome.heading}" is for today.`,
+            "A later day is leave",
+            { useInstead: APPLY_LEAVE_TOOL, kinds: kinds.map((t) => t.name) },
+          );
+        }
+      }
 
       const [staffId, calendars] = await Promise.all([reads.me(ctx), reads.calendars(ctx)]);
       if (!staffId) return no("This person has no staff record at this school.", "No staff record");
       const mine = await reads.absences(ctx, staffId, calendars);
-      // A later day away is leave, as on the home page's form (AbsenceForm.tsx), when the school offers a kind of
-      // leave: however far ahead, and for half a day rather than some periods.
-      if (from > ctx.today && mine.leaveTypes.length > 0) {
-        return no(
-          `${dayNamed(from)} is a later day, and a later day away is leave at this school: propose it with ${APPLY_LEAVE_TOOL} (the kind of leave, the days, half a day if so), which goes to whoever approves their leave. "${C.cantCome.heading}" is for today.`,
-          "A later day is leave",
-          { useInstead: APPLY_LEAVE_TOOL, kinds: mine.leaveTypes.map((t) => t.name) },
-        );
-      }
       if (from > addDays(ctx.today, AHEAD) || daysBetween(from, to) > LONGEST) return no(C.errors.when, "Too far ahead or too long");
       if (input.periods !== null && from !== to) return no(C.form.somePeriodsOneDay, "Periods for several days");
       if (!mine.teaches) {

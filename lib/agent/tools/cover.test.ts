@@ -69,6 +69,7 @@ function reads(over: Partial<CoverToolReads> = {}, mine: Partial<MyAbsences> = {
     lessons: vi.fn(async () => slots),
     sectionDay: vi.fn(async () => ({ session: true, otherSession: false, closed: false, periods: PERIODS, lessons: [] })),
     coverPage: vi.fn(async (): Promise<CoverPage> => ({ kind: "not_yours" })),
+    leaveKinds: vi.fn(async () => []),
     ...over,
   } satisfies CoverToolReads;
 }
@@ -169,7 +170,7 @@ describe("report_absence", () => {
       expect(out.card, JSON.stringify(input)).toBeUndefined();
       expect(r.me, JSON.stringify(input)).not.toHaveBeenCalled();
     }
-    // Whether a later day is leave is read first; with no kind of leave offered, these stay refused as absences.
+    // Whether a later day is leave is asked first; with no kind of leave offered, these stay refused as absences.
     for (const input of [
       { from: "2026-12-02" },
       { from: "2026-11-18", to: "2026-12-19" },
@@ -206,22 +207,26 @@ describe("report_absence", () => {
   });
 
   it("sends a later day to apply_for_leave when the school offers a kind of leave, and keeps today an absence", async () => {
-    const kinds = { leaveTypes: [{ id: pid(7), name: "Casual leave" }, { id: pid(8), name: "Medical leave" }] };
-    const later = reads({}, kinds);
+    const offered = () => ({ leaveKinds: vi.fn(async () => [{ id: pid(7), name: "Casual leave" }, { id: pid(8), name: "Medical leave" }]) });
+    const later = reads(offered());
     const out = await run(later, { from: "2026-11-18", reason: "unwell" });
     expect(out.card).toBeUndefined();
     expect(out.output).toMatchObject({ useInstead: "apply_for_leave", kinds: ["Casual leave", "Medical leave"], notProposed: expect.stringContaining("a later day away is leave") });
-    expect(later.lessons).not.toHaveBeenCalled();
+    expect(later.me).not.toHaveBeenCalled();
+    // Between two sessions too, when there is no session today to read absences from.
+    expect((await run(reads(offered(), { teaches: false, leaveTypes: [] }), { from: "2026-11-18" })).output).toMatchObject({ useInstead: "apply_for_leave" });
     // From today, even for several days, it stays an absence, as on the home page's form.
-    expect((await run(reads({}, kinds), { to: "2026-11-19" })).card?.tool).toBe("report_absence");
+    const today = reads(offered());
+    expect((await run(today, { to: "2026-11-19" })).card?.tool).toBe("report_absence");
+    expect(today.leaveKinds).not.toHaveBeenCalled();
     // With no kind of leave offered, a later day stays an absence.
     expect((await run(reads(), { from: "2026-11-18" })).card?.tool).toBe("report_absence");
     // However far ahead or long, and for some periods of a later day: leave, with half a day.
     for (const input of [{ from: "2026-12-10" }, { from: "2026-11-18", to: "2027-01-08" }, { from: "2026-11-18", periods: ["Period 1"] }]) {
-      expect((await run(reads({}, kinds), input)).output, JSON.stringify(input)).toMatchObject({ useInstead: "apply_for_leave" });
+      expect((await run(reads(offered()), input)).output, JSON.stringify(input)).toMatchObject({ useInstead: "apply_for_leave" });
     }
     // From today, the absence's own limit holds.
-    expect((await run(reads({}, kinds), { to: "2026-12-31" })).output).toMatchObject({ notProposed: expect.not.stringContaining("leave") });
+    expect((await run(reads(offered()), { to: "2026-12-31" })).output).toMatchObject({ notProposed: expect.not.stringContaining("leave") });
   });
 
   it("names five of their covers it calls off, and counts the rest on one line", async () => {

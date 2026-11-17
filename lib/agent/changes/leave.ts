@@ -46,6 +46,12 @@ export const ApplyForLeave = z
     counts: z.string().trim().min(1).max(120),
     /** What the person has of that kind in its leave year, in words, with what this would leave; null when nothing is counted. */
     balance: z.string().trim().min(1).max(300).nullable(),
+    /**
+     * The principal's own: apply_leave() approves it as they apply when
+     * nobody approves their leave, so the card says so rather than promising
+     * an answer to come.
+     */
+    principal: z.boolean().optional(),
   })
   .refine((p) => p.startsOn <= p.endsOn && (p.half === null || p.startsOn === p.endsOn), "Half a day is for one day only.");
 export type ApplyForLeave = z.infer<typeof ApplyForLeave>;
@@ -56,6 +62,7 @@ export const LEAVE_CARD_WORDS = {
   counts: (words: string) => `It counts ${words}.`,
   note: (note: string) => `Note for whoever approves it: ${note}`,
   decides: "It goes to whoever approves your leave, and you'll see their answer on your Leave page.",
+  decidesPrincipal: "If someone approves your leave, it goes to them and you'll see their answer on your Leave page. If nobody does, it is approved as you apply.",
   colleagues: "Colleagues see only that you're away and when, never the kind or the note.",
 } as const;
 
@@ -79,7 +86,7 @@ export const applyLeaveChange: ChangeSpec<ApplyForLeave> = {
     LEAVE_CARD_WORDS.counts(p.counts),
     ...(p.balance ? [p.balance] : []),
     ...(p.note ? [LEAVE_CARD_WORDS.note(p.note)] : []),
-    LEAVE_CARD_WORDS.decides,
+    p.principal ? LEAVE_CARD_WORDS.decidesPrincipal : LEAVE_CARD_WORDS.decides,
     LEAVE_CARD_WORDS.colleagues,
   ],
   fields: FIELDS,

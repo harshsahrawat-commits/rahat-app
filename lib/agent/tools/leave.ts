@@ -26,12 +26,14 @@
 
 import { z } from "zod";
 import { joinHalves, type OnLeaveRow } from "@/app/[school]/leave-news";
+import { coverCopy } from "@/app/[school]/cover/copy";
 import { LEAVE_COPY } from "@/app/[school]/leave/copy";
 import { balanceFrom, readLeaveKinds, readMyLeaveNow, type LeaveKind, type MyLeaveNow } from "@/app/[school]/leave/read";
 import { addDays, daysBetween } from "@/lib/calendar/days";
 import { applyWindow, balanceInWords, datesInWords, dayInWords, leaveStatus, waitingInWords, type LeaveBalance } from "@/lib/leave/view";
 import { daysInWords } from "@/lib/leave/words";
 import { readData } from "@/lib/supabase/read-guard";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { CARD_WAITING } from "../cards";
 import { APPLY_LEAVE_TOOL, ApplyForLeave, applyLeaveChange, leaveWhen } from "../changes/leave";
@@ -49,8 +51,14 @@ const LONGEST = 365;
 export type KindBalance = { balance: LeaveBalance; paid: boolean };
 
 export type LeaveToolReads = {
-  /** The person's own staff id at the school, or null when they have none there. */
-  me(ctx: StaffToolContext): Promise<string | null>;
+  /** The person's own staff row at the school (its id, and whether they are its principal), or null when they have none there. */
+  me(ctx: StaffToolContext): Promise<{ id: string; principal: boolean } | null>;
+  /**
+   * Whether an absence of theirs not taken back covers any of these days.
+   * Asked only for the principal, whose own leave apply_leave() may approve
+   * as they apply, and then refuses such days (leave_already_away).
+   */
+  away(ctx: StaffToolContext, staffId: string, from: string, to: string): Promise<boolean>;
   /** Their days left and their leave still to come (readMyLeaveNow()). */
   mine(ctx: StaffToolContext, staffId: string): Promise<MyLeaveNow>;
   /** The kinds of leave the school offers today, with the days each counts. */
@@ -65,8 +73,23 @@ export type LeaveToolReads = {
 
 export const REAL_LEAVE_TOOL_READS: LeaveToolReads = {
   async me(ctx) {
-    const row = readData(await ctx.db.from("staff").select("id").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle());
-    return row?.id ?? null;
+    const row = readData(await ctx.db.from("staff").select("id, role").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle());
+    return row ? { id: row.id, principal: row.role === "principal" } : null;
+  },
+  async away(ctx, staffId, from, to) {
+    const rows =
+      readData(
+        await ctx.db
+          .from("staff_absences")
+          .select("id")
+          .eq("school_id", ctx.schoolId)
+          .eq("staff_id", staffId)
+          .is("withdrawn_at", null)
+          .lte("starts_on", to)
+          .gte("ends_on", from)
+          .limit(1),
+      ) ?? [];
+    return rows.length > 0;
   },
   mine: (ctx, staffId) => readMyLeaveNow({ supabase: ctx.db, schoolId: ctx.schoolId, staffId }, ctx.today),
   kinds: (ctx) => readLeaveKinds(ctx.db, ctx.schoolId),
@@ -90,19 +113,36 @@ const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\
 /** The name without a last "leave": "casual" for "Casual leave". */
 const bare = (s: string) => s.replace(/leaves?$/, "");
 
-/** The kind a name fits: the same name whatever its spacing or case; else the only kind whose name holds it ("casual" for "Casual leave"). */
+/** A name's first letters: "cl" for "Casual leave", "lwp" for "Leave without pay". */
+const initials = (s: string) =>
+  s
+    .normalize("NFC")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("");
+
+/**
+ * The kind a name fits: the same name whatever its spacing or case; else
+ * the only kind whose first letters it is, as staff say "CL" for Casual
+ * leave; else the only kind whose name holds it ("casual" for "Casual
+ * leave"); else the only kind whose name it holds ("casual leave for
+ * Friday").
+ */
 export function kindNamed<K extends { name: string }>(kinds: readonly K[], asked: string): K | null {
   const key = squash(asked);
   if (key.length === 0) return null;
+  const one = (found: K[]) => (found.length === 1 ? found[0] : null);
   const same = kinds.filter((k) => squash(k.name) === key);
-  if (same.length === 1) return same[0];
+  if (same.length > 0) return one(same);
+  const short = kinds.filter((k) => initials(k.name).length >= 2 && initials(k.name) === key);
+  if (short.length > 0) return one(short);
   const word = bare(key);
   if (word.length < 3) return null;
-  const holds = kinds.filter((k) => {
-    const name = squash(k.name);
-    return name.includes(word) || (bare(name).length >= 3 && word.includes(bare(name)));
-  });
-  return holds.length === 1 ? holds[0] : null;
+  const holding = kinds.filter((k) => squash(k.name).includes(word));
+  if (holding.length > 0) return one(holding);
+  return one(kinds.filter((k) => bare(squash(k.name)).length >= 3 && word.includes(bare(squash(k.name)))));
 }
 
 /** What a leave counts, in words: "2 school days", "half a school day", "84 days". */
@@ -162,9 +202,9 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
     input: z.object({}),
     async run() {
       if (ctx.who.admin) return { output: { notRead: NO_LEAVE_ADMIN }, line: "The admin takes no leave" };
-      const staffId = await reads.me(ctx);
-      if (!staffId) return { output: { notRead: "This person has no staff record at this school, so no leave of theirs is recorded here." }, line: "No staff record" };
-      const mine = await reads.mine(ctx, staffId);
+      const me = await reads.me(ctx);
+      if (!me) return { output: { notRead: "This person has no staff record at this school, so no leave of theirs is recorded here." }, line: "No staff record" };
+      const mine = await reads.mine(ctx, me.id);
       if (mine.balances.length === 0 && mine.soon.length === 0) {
         return { output: { none: "The school offers no kind of leave on Rahat yet, and this person has no leave recorded." }, line: "No kinds of leave", links: [leaveLink] };
       }
@@ -201,7 +241,7 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
       if (daysBetween(from, to) > ON_LEAVE_SPAN) return { output: { notRead: `Ask about at most ${ON_LEAVE_SPAN + 1} days at a time.` }, line: "Too many days" };
       const [rows, me] = await Promise.all([reads.onLeave(ctx, from, to), ctx.who.admin ? Promise.resolve(null) : reads.me(ctx)]);
       const people = joinHalves(rows).map((r) => ({
-        name: r.staffId === me ? "You" : r.name,
+        name: r.staffId === me?.id ? "You" : r.name,
         when: datesInWords(r.startsOn, r.endsOn),
         ...(r.half ? { half: "half a day" } : {}),
       }));
@@ -220,7 +260,7 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
   const applyForLeave: RahatTool<ApplyInput> = {
     name: APPLY_LEAVE_TOOL,
     does: "draft",
-    description: `Applies for leave for THIS PERSON, as Apply on their Leave page does: a kind of leave the school offers, from today up to a year ahead, whole days or the first or second half of one day, with a note for whoever approves it only if they gave one. Use it when they ask for leave, and for a later day they can't come ("I can't come tomorrow", "I'll be away from Monday to Wednesday"): a later day away is leave, while today is "I can't come" (report_absence). Training or school duty on a later day is Duty leave when the school offers it. It proposes a card naming the kind, the days, how many days it counts and what they would have left; nothing is sent until they press Approve, and then it goes to whoever approves their leave. Never for a colleague: whoever approves a colleague's leave records it on the Leave page.`,
+    description: `Applies for leave for THIS PERSON, as Apply on their Leave page does: a kind of leave the school offers, from today up to a year ahead, whole days or the first or second half of one day, with a note for whoever approves it only if they gave one. Use it when they ask for leave, and for a later day they can't come ("I can't come tomorrow", "I'll be away from Monday to Wednesday"): a later day away is leave, while today is "I can't come" (report_absence). Training or school duty on a later day is Duty leave when the school offers it. It proposes a card naming the kind, the days, how many days it counts and what they would have left; nothing is sent until they press Approve, and then it goes to whoever approves their leave (the principal's own, when nobody approves it, is approved at once). Never for a colleague: whoever approves a colleague's leave records it on the Leave page.`,
     input: z.object({
       kind: z.string().trim().min(1).max(80).nullable().describe('The kind of leave as they named it ("casual", "Medical leave"); null when they named none'),
       from: z.iso.date().describe("The first day of leave, YYYY-MM-DD"),
@@ -238,8 +278,9 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
       if (from > window.to || daysBetween(from, to) > LONGEST) return no(LEAVE_COPY.errors.whenApply, "Too far ahead or too long");
       if (input.half !== null && from !== to) return no(LEAVE_COPY.apply.halfOneDay, "Half of several days");
 
-      const [staffId, kinds] = await Promise.all([reads.me(ctx), reads.kinds(ctx)]);
-      if (!staffId) return no("This person has no staff record at this school.", "No staff record");
+      const [me, kinds] = await Promise.all([reads.me(ctx), reads.kinds(ctx)]);
+      if (!me) return no("This person has no staff record at this school.", "No staff record");
+      const staffId = me.id;
       if (kinds.length === 0) {
         return no('The school offers no kind of leave on Rahat yet, so there is no leave to apply for. A teacher who can\'t come tells the school with "I can\'t come" (report_absence), up to 14 days ahead.', "No kinds of leave");
       }
@@ -260,8 +301,16 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
         );
       }
 
-      const [days, balance] = await Promise.all([reads.days(ctx, kind.counts, from, to, input.half), reads.balance(ctx, staffId, kind.id, from)]);
+      const [days, balance, away] = await Promise.all([
+        reads.days(ctx, kind.counts, from, to, input.half),
+        reads.balance(ctx, staffId, kind.id, from),
+        me.principal ? reads.away(ctx, staffId, from, to) : false,
+      ]);
       if (days === 0) return no("The school is closed on every one of those days, so this leave would count no day. Nothing to apply for.", "Closed on those days");
+      // The principal's own leave may be approved as they apply, and apply_leave() then refuses days they are already marked away.
+      if (away) {
+        return no(`This person already said they can't come on some of those days. To make them leave, they press "${coverCopy(DEFAULT_TERMS).cantCome.takeBack}" beside it on their home page, then ask again.`, "Already away then");
+      }
 
       const checked = ApplyForLeave.safeParse({
         typeId: kind.id,
@@ -273,6 +322,7 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
         when: leaveWhen(from, to, input.half),
         counts: countsInWords(days, kind.counts),
         balance: balance ? balanceLine(kind.name, balance, days) : null,
+        ...(me.principal ? { principal: true } : {}),
       });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {

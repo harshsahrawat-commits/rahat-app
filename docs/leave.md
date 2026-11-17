@@ -487,25 +487,28 @@ takes no leave, so Rahat reads and proposes none for it.
   Applications not yet approved are not listed.
 - **"Apply for leave on 20 and 21 November."** `apply_for_leave` proposes a
   card with the application Apply sends (`lib/agent/changes/leave.ts`): a
-  kind the school offers, matched to her words ("casual" is Casual leave)
-  or asked when it fits none or several, today up to a year ahead, whole
+  kind the school offers, matched to her words ("casual" or "CL" is Casual
+  leave) or asked when it fits none or several, today up to a year ahead, whole
   days or half of one day, and a note only when she gave one. The card
   names the days, the kind, what it counts (`leave_days()`), what she has of
   that kind in the leave year of its first day and what would be left,
   counting what is waiting, or how far beyond what she has it goes (those
-  days are without pay), that whoever approves her leave decides it, and
-  that colleagues see only that she is away and when. Edit changes only the
-  note. Rahat says when leave of hers waiting or approved already takes in
-  those days, or when the school is closed on all of them. Approve applies
+  days are without pay), that whoever approves her leave decides it (for
+  the principal, that it is approved as she applies if nobody approves her
+  leave), and that colleagues see only that she is away and when. Edit
+  changes only the note. Rahat says when leave of hers waiting or approved
+  already takes in those days, when the principal is already marked away on
+  one of them (her leave approved at once would be refused,
+  `leave_already_away`), or when the school is closed on all of them. Approve applies
   through `applyLeave()` with the card as the press's key
   (`lib/agent/changes/leave-run.ts`). Undo takes back an application nobody
   has decided, or cancels the principal's own leave approved as she
-  applied while it has not begun; a leave decided, taken back or begun
+  applied (its `decided_by` is her own) while it has not begun; a leave decided, taken back or begun
   since is left as it is, and Undo says so.
 - **A later day in "I can't come"** is leave, as on the home page: once the
   school offers a kind of leave, `report_absence` proposes no absence for a
-  later day and says to apply for leave, and Rahat proposes
-  `apply_for_leave` instead (the coordinator's decision of 17 November 2026
+  later day, however far ahead and between two sessions too, and says to
+  apply for leave, and Rahat proposes `apply_for_leave` instead (the coordinator's decision of 17 November 2026
   for this pull request). Today stays an absence.
 
 ## Still to build
