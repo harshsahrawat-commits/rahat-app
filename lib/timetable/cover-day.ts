@@ -103,7 +103,7 @@ export type CoverDayInput = {
   absences: readonly DayAbsence[];
   /** Covers on the day that have not been called off. */
   covers: readonly DayCover[];
-  /** Covers confirmed for each member of staff in the day's month. */
+  /** Covers confirmed for each member of staff in the day's month, of lessons taught on their days (lib/timetable/cover-count.ts). */
   coversThisMonth: ReadonlyMap<string, number>;
   staff: readonly DayStaff[];
   /** The Sections the person arranges cover for. */
@@ -243,9 +243,12 @@ export function absenceIn(
  * Whoever may cover on the day: on the staff, not the admin, not left, and on
  * the week's timetable or the principal. Busy is every lesson of theirs that
  * day as confirm_cover() counts it, a lesson of a Class the calendar closes
- * included, so Rahat never puts forward someone the save would refuse.
+ * included, so Rahat never puts forward someone the save would refuse. Their
+ * covers that day are those of lessons taught (`taught`): a cover of a lesson
+ * the calendar closed after it was confirmed still makes them busy in its
+ * period, as confirm_cover() counts it, but is no duty that day (#868).
  */
-function candidatesOn(input: CoverDayInput, scheduled: readonly DayLesson[], groups: ReadonlyMap<string, DayGroup>): CoverCandidate[] {
+function candidatesOn(input: CoverDayInput, scheduled: readonly DayLesson[], taught: ReadonlySet<string>, groups: ReadonlyMap<string, DayGroup>): CoverCandidate[] {
   const { day, lessons, absences, covers, staff, coversThisMonth, periods } = input;
   const periodOf = new Map(lessons.map((l) => [l.id, l.periodId] as const));
   const teaches = new Set(lessons.map((l) => l.staffId));
@@ -269,7 +272,8 @@ function candidatesOn(input: CoverDayInput, scheduled: readonly DayLesson[], gro
         sections: new Set(own.flatMap((l) => groups.get(l.groupId)?.sectionIds ?? [])),
         subjects: new Set(own.flatMap((l) => groups.get(l.groupId)?.subjectId ?? [])),
         coversThisMonth: coversThisMonth.get(s.id) ?? 0,
-        coversThatDay: covering.length,
+        // As coversTaught() counts: only a lesson known not to be taught that day leaves the count.
+        coversThatDay: covering.filter((c) => taught.has(c.lessonId) || !periodOf.has(c.lessonId)).length,
       };
     });
 }
@@ -289,7 +293,7 @@ export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
   const scheduled = lessonsOn(day, input.lessons, groups).filter((l) => period.has(l.periodId));
   const taught = lessonsOn(day, input.lessons, groups, input.closedSections).filter((l) => period.has(l.periodId));
   const coverOf = new Map(covers.map((c) => [c.lessonId, c] as const));
-  const candidates = candidatesOn(input, scheduled, groups);
+  const candidates = candidatesOn(input, scheduled, new Set(taught.map((l) => l.id)), groups);
 
   type Draft = { lesson: DayLesson; absence: DayAbsence; status: CoverRow["status"]; cover: DayCover | null; coverLeft: string | null };
   const drafts: Draft[] = [];
