@@ -2,7 +2,8 @@
  * The Leave page (docs/leave.md, "The Leave page"), every member of staff's:
  * her days left of each kind of leave, Apply, and her leave of the last year
  * and still to come with Take back, Cancel and "I'm back today". For whoever
- * approves leave, "To decide" comes first, with Approve and Decline, and
+ * approves leave, "To decide" comes first, with Approve and Decline, then
+ * the approved leave of the people they approve, to cancel or end early, and
  * "Record leave for someone" for a person who told them instead. The
  * admin's account takes no leave of its own, so the admin sees only what
  * waits for them and the way to School set-up › Leave.
@@ -21,6 +22,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { CoverVoice, VoiceLine } from "../cover/voice";
 import ApplyForm from "./ApplyForm";
+import ApprovedLeave from "./ApprovedLeave";
 import MyLeave from "./MyLeave";
 import ToDecide from "./ToDecide";
 import { LEAVE_COPY } from "./copy";
@@ -52,7 +54,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
       ) : null}
 
       <CoverVoice>
-        {/* Where Take back, Cancel, "I'm back today", Approve and Decline speak, since the row or card they were in goes. */}
+        {/* Where Take back, Cancel, "I'm back today", Approve, Decline and an approver's Cancel and "Back today" speak, since the row or card they were in goes. */}
         <VoiceLine className="mt-4" />
 
         {approves || page.toDecide.length > 0 ? (
@@ -61,7 +63,14 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
               {LEAVE_COPY.decide.heading}
             </h2>
             <p className={`mt-2 text-[16px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.decide.intro}</p>
-            <ToDecide slug={school} items={page.toDecide} />
+            <ToDecide slug={school} today={today} items={page.toDecide} />
+            {page.toEnd.length > 0 ? (
+              <div className="mt-8">
+                <h3 className="text-[20px] font-semibold leading-[1.3] text-text">{LEAVE_COPY.approved.heading}</h3>
+                <p className={`mt-1 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.approved.intro}</p>
+                <ApprovedLeave slug={school} today={today} items={page.toEnd} />
+              </div>
+            ) : null}
             {approves && page.types.length > 0 ? (
               <details className="mt-6">
                 <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">

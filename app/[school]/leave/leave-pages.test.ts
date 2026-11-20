@@ -28,6 +28,7 @@ const screens = {
   "Apply and Record": read(here, "ApplyForm.tsx"),
   "Your leave": read(here, "MyLeave.tsx"),
   "To decide": read(here, "ToDecide.tsx"),
+  "Approved leave": read(here, "ApprovedLeave.tsx"),
   "the waiting item": read(here, "waiting-item.ts"),
   "the news items": read(here, "info-items.ts"),
   "Waiting for you": read(root, "app", "[school]", "waiting.ts"),
@@ -38,8 +39,8 @@ const actions = read(root, "app", "actions", "leave.ts");
 describe("the Leave page reads only the person's own leave and that of the people they approve", () => {
   it("every read of staff_leaves in read.ts is of this school and of her own row or the people she approves", () => {
     const chains = reads.split('.from("staff_leaves")').slice(1);
-    // To decide, her own leave, and the news: hers, and theirs applied for and ended.
-    expect(chains.length).toBe(5);
+    // To decide, the approved leave theirs to end, her own leave, and the news: hers decided and ended, and theirs applied for and ended.
+    expect(chains.length).toBe(7);
     for (const chain of chains) {
       // The chain of the read, up to the statement's end.
       const query = chain.slice(0, chain.search(/[;\]]|\)\s*\?\?|\),\s*$/m) + 1 || undefined);

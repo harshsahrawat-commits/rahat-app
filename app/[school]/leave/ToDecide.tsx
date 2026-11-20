@@ -8,7 +8,9 @@
  * asks for an optional reason the person reads, at most 300 characters.
  * Rahat never decides anything itself (the owner, 17 November 2026). The
  * first to decide settles it (decide_leave()); a later press is refused in
- * words.
+ * words. An application whose last day has passed can no longer be approved
+ * (decide_leave(), leave_when), so it carries no Approve: its words say to
+ * decline it and record the days, which is the way the database leaves open.
  */
 
 import { useState } from "react";
@@ -23,18 +25,18 @@ import type { LeaveToDecide } from "./read";
 
 const D = LEAVE_COPY.decide;
 
-export default function ToDecide({ slug, items }: { slug: string; items: readonly LeaveToDecide[] }) {
+export default function ToDecide({ slug, today, items }: { slug: string; today: string; items: readonly LeaveToDecide[] }) {
   if (items.length === 0) return <p className="mt-3 text-[18px] text-text">{D.none}</p>;
   return (
     <ul className="mt-3 grid gap-4 xl:grid-cols-2">
       {items.map((l) => (
-        <Item key={l.id} slug={slug} item={l} />
+        <Item key={l.id} slug={slug} over={l.endsOn < today} item={l} />
       ))}
     </ul>
   );
 }
 
-function Item({ slug, item }: { slug: string; item: LeaveToDecide }) {
+function Item({ slug, over, item }: { slug: string; over: boolean; item: LeaveToDecide }) {
   const action = useCoverAction();
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
@@ -80,20 +82,25 @@ function Item({ slug, item }: { slug: string; item: LeaveToDecide }) {
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <PrimaryButton
-            type="button"
-            busy={action.pending}
-            aria-label={D.approveAria(item.name, when)}
-            onClick={() => action.run(() => decideLeave(slug, item.id, true, null), { doneMessage: D.approved(item.name), aloud: true })}
-          >
-            {D.approve}
-          </PrimaryButton>
-          <SecondaryButton type="button" aria-label={D.declineAria(item.name, when)} onClick={() => setDeclining(true)}>
-            {D.decline}
-          </SecondaryButton>
-          <FormMessage error={action.error} done={action.done} />
-        </div>
+        <>
+          {over ? <p className="mt-3 text-[15px] leading-[1.45] text-text">{D.over}</p> : null}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            {over ? null : (
+              <PrimaryButton
+                type="button"
+                busy={action.pending}
+                aria-label={D.approveAria(item.name, when)}
+                onClick={() => action.run(() => decideLeave(slug, item.id, true, null), { doneMessage: D.approved(item.name), aloud: true })}
+              >
+                {D.approve}
+              </PrimaryButton>
+            )}
+            <SecondaryButton type="button" aria-label={D.declineAria(item.name, when)} onClick={() => setDeclining(true)}>
+              {D.decline}
+            </SecondaryButton>
+            <FormMessage error={action.error} done={action.done} />
+          </div>
+        </>
       )}
     </li>
   );

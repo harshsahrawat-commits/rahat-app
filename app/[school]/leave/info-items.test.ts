@@ -20,11 +20,46 @@ const row = (o: Partial<LeaveNewsRow> = {}): LeaveNewsRow => ({
   appliedAt: "2026-11-16T04:00:00Z",
   decidedAt: "2026-11-16T06:00:00Z",
   endedBy: null,
+  enderName: null,
   endedAt: null,
   ...o,
 });
 
 describe("her own leave news", () => {
+  it("tells her when whoever approves her leave cancels it or says she is back, never what she did herself", () => {
+    const byApprover = { endedBy: "vp", enderName: "Mrs Verma", endedAt: "2026-11-18T03:00:00Z" };
+    // Approved before the news began, cancelled since: one item, the cancelling.
+    expect(myLeaveNews("dev-school", [row({ state: "cancelled", decidedAt: "2026-10-01T06:00:00Z", ...byApprover })], SINCE)).toEqual([
+      {
+        key: "leave-ended:l1:cancelled",
+        what: "Your leave was cancelled: 20 to 21 November",
+        detail: "Casual leave · Mrs Verma",
+        arrivedAt: "2026-11-18T03:00:00Z",
+        href: "/dev-school/leave",
+        action: "Open Leave",
+      },
+    ]);
+    // Approved and cancelled since: still only the cancelling, since the approval no longer stands.
+    expect(myLeaveNews("dev-school", [row({ state: "cancelled", ...byApprover })], SINCE).map((i) => i.key)).toEqual(["leave-ended:l1:cancelled"]);
+    // Said back early by her approver: told with the day she is back.
+    const back = row({ startsOn: "2026-11-16", backOn: "2026-11-18", decidedAt: "2026-10-01T06:00:00Z", ...byApprover });
+    expect(myLeaveNews("dev-school", [back], SINCE)).toEqual([
+      {
+        key: "leave-ended:l1:back",
+        what: "Your leave now ends early: you are back on Wednesday 18 November",
+        detail: "Casual leave, 16 to 21 November · Mrs Verma",
+        arrivedAt: "2026-11-18T03:00:00Z",
+        href: "/dev-school/leave",
+        action: "Open Leave",
+      },
+    ]);
+    // What she ended herself, a sick day's leave, and an ending before the news began are no news to her.
+    const old = { decidedAt: "2026-10-01T06:00:00Z" };
+    expect(myLeaveNews("dev-school", [row({ state: "cancelled", ...old, endedBy: "her", endedAt: "2026-11-18T03:00:00Z" })], SINCE)).toEqual([]);
+    expect(myLeaveNews("dev-school", [row({ state: "cancelled", source: "emergency", ...old, ...byApprover })], SINCE)).toEqual([]);
+    expect(myLeaveNews("dev-school", [row({ state: "cancelled", ...old, ...byApprover, endedAt: "2026-10-02T03:00:00Z" })], SINCE)).toEqual([]);
+  });
+
   it("tells her the answer, with who decided and the reason for a decline", () => {
     expect(myLeaveNews("dev-school", [row()], SINCE)).toEqual([
       {

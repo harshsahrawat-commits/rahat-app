@@ -157,7 +157,7 @@ describe("take back, cancel and I'm back today", () => {
       "rpc.leave_back_today": { error: { code: "23514", hint: "leave_sick_day" } },
       "rpc.withdraw_leave": { error: { code: "40P01" } },
     });
-    expect(await cancelLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "It has started. Say you're back instead." });
+    expect(await cancelLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead." });
     expect(await leaveBackToday("sunrise", LEAVE)).toEqual({
       ok: false,
       error: "A sick day ends when you say you can come after all, on your home page.",

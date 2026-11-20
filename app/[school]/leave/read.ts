@@ -46,6 +46,9 @@ export type LeaveToDecide = LeaveView & {
   alsoAway: string[];
 };
 
+/** An approved leave, running or still to come, of someone whose leave the person approves: theirs to end. */
+export type LeaveToEnd = LeaveView & { name: string };
+
 export type LeavePageData = {
   /** The admin's account takes no leave of its own (apply_leave(), leave_not_staff). */
   takesLeave: boolean;
@@ -55,6 +58,7 @@ export type LeavePageData = {
   types: LeaveTypeChoice[];
   mine: LeaveView[];
   toDecide: LeaveToDecide[];
+  toEnd: LeaveToEnd[];
   people: LeavePerson[];
 };
 
@@ -225,6 +229,50 @@ export async function readLeaveToDecide(
   );
 }
 
+/**
+ * The approved leave, running or still to come, of the people whose leave
+ * the person approves today, the soonest first: theirs to cancel or to end
+ * early (cancel_leave() and leave_back_today() let her approver through at
+ * any time). Once cover is arranged she can no longer end it herself, so
+ * her approver must have the buttons. Never the person's own leave, which
+ * "Your leave" holds, nor a sick day's, which ends with its absence.
+ */
+export async function readLeaveToEnd(
+  actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">,
+  today: string,
+  people: readonly LeavePerson[],
+): Promise<LeaveToEnd[]> {
+  const { supabase, schoolId, staffId } = actor;
+  const approve = people.filter((p) => p.id !== staffId);
+  if (approve.length === 0) return [];
+  const rows =
+    readData(
+      await supabase
+        .from("staff_leaves")
+        .select(LEAVE_COLUMNS)
+        .eq("school_id", schoolId)
+        .eq("state", "approved")
+        .neq("source", "emergency")
+        .is("back_on", null)
+        .gte("ends_on", today)
+        .in(
+          "staff_id",
+          approve.map((p) => p.id),
+        )
+        .order("starts_on")
+        .order("applied_at")
+        .limit(200),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const types = await schoolTypes(supabase, schoolId);
+  const typeName = new Map(types.map((t) => [t.id, t.name] as const));
+  const nameOf = new Map(approve.map((p) => [p.id, p.name] as const));
+  return rows.flatMap((r) => {
+    const v = leaveView(r, (id) => typeName.get(id) ?? "Leave", () => null);
+    return v ? [{ ...v, name: nameOf.get(r.staff_id) ?? "A member of staff" }] : [];
+  });
+}
+
 const MINE_COLUMNS = `${LEAVE_COLUMNS}, absence_id`;
 
 /**
@@ -302,6 +350,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     types: types.filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name })),
     mine,
     toDecide: await readLeaveToDecide(actor, today, { detail: true, people }),
+    toEnd: await readLeaveToEnd(actor, today, people),
     people,
   };
 }
@@ -311,9 +360,9 @@ const NEWS_COLUMNS = `${LEAVE_COLUMNS}, ended_by, ended_at`;
 
 /**
  * Leave news since a moment, for "For your information" (./info-items.ts):
- * her own leave decided since then, and the leave of the people whose leave
- * she approves today applied for or ended since then. Two reads by the
- * person's own staff row and staff_i_approve_leave(), never the row rule
+ * her own leave decided or ended since then, and the leave of the people
+ * whose leave she approves today applied for or ended since then. Reads by
+ * the person's own staff row and staff_i_approve_leave(), never the row rule
  * alone, which would tell the principal and the admin of everyone's.
  */
 export async function readLeaveNews(
@@ -322,11 +371,15 @@ export async function readLeaveNews(
   today: string,
 ): Promise<{ mine: LeaveNewsRow[]; theirs: LeaveNewsRow[] }> {
   const { supabase, schoolId, staffId } = actor;
-  const [mineRes, people] = await Promise.all([
+  const [mineDecided, mineEnded, people] = await Promise.all([
     supabase.from("staff_leaves").select(NEWS_COLUMNS).eq("school_id", schoolId).eq("staff_id", staffId).gte("decided_at", since),
+    // Her approver cancelling her leave, or saying she is back, is news to her too.
+    supabase.from("staff_leaves").select(NEWS_COLUMNS).eq("school_id", schoolId).eq("staff_id", staffId).gte("ended_at", since),
     readPeopleIApprove(supabase, schoolId, today),
   ]);
-  const mineRows = readData(mineRes) ?? [];
+  const mineById = new Map<string, NewsRow>();
+  for (const r of [...(readData(mineDecided) ?? []), ...(readData(mineEnded) ?? [])]) mineById.set(r.id, r);
+  const mineRows = [...mineById.values()];
   let theirRows: NewsRow[] = [];
   if (people.length > 0) {
     const ids = people.map((p) => p.id);
@@ -341,10 +394,11 @@ export async function readLeaveNews(
   if (mineRows.length === 0 && theirRows.length === 0) return { mine: [], theirs: [] };
   const [types, deciders] = await Promise.all([
     schoolTypes(supabase, schoolId),
+    // Whoever decided her leave, and whoever else ended it.
     names(
       supabase,
       schoolId,
-      mineRows.flatMap((r) => (r.decided_by ? [r.decided_by] : [])),
+      mineRows.flatMap((r) => [r.decided_by, r.ended_by].filter((id): id is string => id !== null && id !== staffId)),
     ),
   ]);
   const typeName = new Map(types.map((t) => [t.id, t.name] as const));
@@ -369,6 +423,7 @@ export async function readLeaveNews(
       appliedAt: v.appliedAt,
       decidedAt: v.decidedAt,
       endedBy: r.ended_by,
+      enderName: r.ended_by && r.ended_by !== r.staff_id ? (deciders.get(r.ended_by) ?? null) : null,
       endedAt: r.ended_at,
     };
   };

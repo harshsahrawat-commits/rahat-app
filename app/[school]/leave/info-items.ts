@@ -2,8 +2,9 @@
  * Leave news in "For your information" (../information.ts; docs/leave.md,
  * "The Leave page"), each kept 30 days from when it happened:
  *   - for her: the answer to her application ("Your leave is approved: 20 to
- *     21 November", or declined with the reason), and leave an approver
- *     recorded for her;
+ *     21 November", or declined with the reason), leave an approver
+ *     recorded for her, and her leave cancelled or ended early by her
+ *     approver;
  *   - for whoever approves her leave: each sick day's leave, which counts by
  *     itself with nobody asked ("Mrs Sharma is away sick: Tuesday 17
  *     November", "Taken from Casual leave, by itself"; the owner's decision 3),
@@ -40,39 +41,56 @@ export type LeaveNewsRow = {
   appliedAt: string;
   decidedAt: string | null;
   endedBy: string | null;
+  /** Whoever else ended it, by name; null when she ended it herself or nobody did. */
+  enderName: string | null;
   endedAt: string | null;
 };
 
 const I = LEAVE_COPY.info;
 const after = (at: string | null, since: string): at is string => at !== null && Date.parse(at) >= Date.parse(since);
 
-/** Her own news: the answer to her application, and leave recorded for her. */
+/**
+ * Her own news: the answer to her application, leave recorded for her, and
+ * her leave ended by someone else (her approver cancelling it, or saying she
+ * is back today). What she did herself is no news to her.
+ */
 export function myLeaveNews(slug: string, rows: readonly LeaveNewsRow[], since: string): InfoItem[] {
   const href = `/${slug}/leave`;
   return rows.flatMap((l): InfoItem[] => {
-    // Her own decision (the principal's, approved as she applied) is no news to her.
-    if (!after(l.decidedAt, since) || l.decidedBy === null || l.decidedBy === l.staffId) return [];
     const when = datesInWords(l.startsOn, l.endsOn, l.half);
+    const items: InfoItem[] = [];
+    // Ended by someone else. A sick day's leave ends with its absence, which cover's own news tells.
+    const byOther = l.endedBy !== null && l.endedBy !== l.staffId && after(l.endedAt, since) && l.source !== "emergency";
+    if (byOther && l.state === "cancelled") {
+      items.push({ key: `leave-ended:${l.id}:cancelled`, what: I.cancelledForYou(when), detail: I.byWhom(l.typeName, l.enderName), arrivedAt: l.endedAt!, href, action: I.action });
+    }
+    if (byOther && l.state === "approved" && l.backOn !== null) {
+      items.push({
+        key: `leave-ended:${l.id}:back`,
+        what: I.backForYou(dayInWords(l.backOn)),
+        detail: I.byWhom(`${l.typeName}, ${when}`, l.enderName),
+        arrivedAt: l.endedAt!,
+        href,
+        action: I.action,
+      });
+    }
+    // Her own decision (the principal's, approved as she applied) is no news to her.
+    if (!after(l.decidedAt, since) || l.decidedBy === null || l.decidedBy === l.staffId) return items;
     if (l.source === "recorded" && l.state === "approved") {
-      return [{ key: `leave-recorded:${l.id}`, what: I.recorded(when), detail: I.byWhom(l.typeName, l.deciderName), arrivedAt: l.decidedAt, href, action: I.action }];
+      items.push({ key: `leave-recorded:${l.id}`, what: I.recorded(when), detail: I.byWhom(l.typeName, l.deciderName), arrivedAt: l.decidedAt, href, action: I.action });
+    } else if (l.source === "applied" && l.state === "approved") {
+      items.push({ key: `leave-decided:${l.id}:approved`, what: I.approved(when), detail: I.byWhom(l.typeName, l.deciderName), arrivedAt: l.decidedAt, href, action: I.action });
+    } else if (l.source === "applied" && l.state === "declined") {
+      items.push({
+        key: `leave-decided:${l.id}:declined`,
+        what: I.declined(when),
+        detail: I.declinedWhy(l.typeName, l.deciderName, l.declineReason),
+        arrivedAt: l.decidedAt,
+        href,
+        action: I.action,
+      });
     }
-    if (l.source !== "applied") return [];
-    if (l.state === "approved") {
-      return [{ key: `leave-decided:${l.id}:approved`, what: I.approved(when), detail: I.byWhom(l.typeName, l.deciderName), arrivedAt: l.decidedAt, href, action: I.action }];
-    }
-    if (l.state === "declined") {
-      return [
-        {
-          key: `leave-decided:${l.id}:declined`,
-          what: I.declined(when),
-          detail: I.declinedWhy(l.typeName, l.deciderName, l.declineReason),
-          arrivedAt: l.decidedAt,
-          href,
-          action: I.action,
-        },
-      ];
-    }
-    return [];
+    return items;
   });
 }
 

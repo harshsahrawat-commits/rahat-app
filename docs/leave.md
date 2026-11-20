@@ -326,8 +326,9 @@ page shares are in `lib/leave/types.ts` and `lib/leave/words.ts`.
 
 Every member of staff's page (`app/[school]/leave/`), from **Leave** in the
 side menu, which everyone sees, right after Cover (migration
-20261117090000 adds `/leave` to `habits_suggest_links()`, so it can be a
-Quick link too):
+20261117090000 adds `/leave` to the menu's places in
+`habits_suggest_links()`, so Rahat never suggests it as a Quick link;
+pinning it by hand is still allowed):
 
 - **To decide** comes first for whoever approves someone's leave today: each
   application waiting, the soonest first, with the person's name, the kind
@@ -335,9 +336,22 @@ Quick link too):
   kind for them (`leave_balances()` on its first day), who else is away then
   (`staff_on_leave()`, at most 63 days from its first day) and their note.
   Approve takes one press; Decline asks for an optional reason they read, at
-  most 300 characters. Under it, folded, **Record leave for someone**, for a
-  person whose leave they approve who told them instead: approved at once,
-  from a month back to a year ahead.
+  most 300 characters. An application whose last day has passed cannot be
+  approved (`decide_leave()`, `leave_when`), so it carries no Approve and
+  says to decline it and then record the days: recording while it still
+  waits is refused as an overlap (`apply_leave()`, `leave_overlap`). The
+  person then reads both a decline and a recorded leave (#892 asks whether
+  Approve should simply work there). Under it, **Approved leave**: the
+  approved leave, running or still to come, of the people they approve
+  (never their own, nor a sick day's), each with Cancel leave before it
+  begins or "Back today" while it runs (`readLeaveToEnd()`). Once cover is
+  arranged for days still to come, the person can no longer end their leave
+  themselves and is told to ask whoever approves it (`leave_end_check()`,
+  `leave_has_cover`), so their approver ends it here; the person reads
+  "Your leave was cancelled" or "Your leave now ends early" in For your
+  information. Then, folded, **Record leave for someone**, for a person
+  whose leave they approve who told them instead: approved at once, from a
+  month back to a year ahead.
 - **Your days:** the leave year, and a card for each kind not retired: "7 of
   12 days left", "182 days each time", "2 days taken this year", or "3 days
   over: those days are without pay", with the days still waiting for a
@@ -376,9 +390,11 @@ Elsewhere:
   and always in the bell (`app/[school]/leave/waiting-item.ts`).
 - **For your information,** for 30 days and until cleared
   (`app/[school]/leave/info-items.ts`): their own leave approved, declined
-  (with the reason) or recorded for them; and for whoever approves leave, a
-  sick day of someone whose leave they approve, a leave cancelled, or a
-  return before its end. Each opens the Leave page.
+  (with the reason) or recorded for them, and their leave cancelled or ended
+  early by someone else ("Your leave was cancelled", "Your leave now ends
+  early: you are back on Mon 24 Nov", each with who did it); and for whoever
+  approves leave, a sick day of someone whose leave they approve, a leave
+  cancelled, or a return before its end. Each opens the Leave page.
 
 ## Still to build
 

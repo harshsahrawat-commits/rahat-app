@@ -1734,10 +1734,11 @@
    "route": "/[school]/leave",
    "name": "Leave",
    "area": "Staff",
-   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, and 'Record leave for someone' for a person who told them instead. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
    "shows": [
     "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
-    "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.'",
+    "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
+    "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone's plans change: once their cover is arranged, they can no longer end it themselves.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · On leave now' or '· Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
     "Under it, folded, 'Record leave for someone': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
@@ -1774,13 +1775,25 @@
      "label": "Approve",
      "does": "Approves the application in one press: it becomes an absence, so the person's lessons come up for cover. The first to decide settles it; a later press is refused in words",
      "calls": "app/actions/leave.decideLeave",
-     "at": "app/[school]/leave/ToDecide.tsx:84"
+     "at": "app/[school]/leave/ToDecide.tsx:93"
     },
     {
      "label": "Decline (then Decline leave, or Keep it waiting)",
      "does": "Declines the application with an optional reason the person reads, at most 300 characters",
      "calls": "app/actions/leave.decideLeave",
-     "at": "app/[school]/leave/ToDecide.tsx:67"
+     "at": "app/[school]/leave/ToDecide.tsx:73"
+    },
+    {
+     "label": "Cancel leave (Approved leave)",
+     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once cover is arranged, when the person can no longer cancel it themselves. Its absence goes and its lessons no longer need cover; the person reads 'Your leave was cancelled' in For your information",
+     "calls": "app/actions/leave.cancelLeave",
+     "at": "app/[school]/leave/ApprovedLeave.tsx:61"
+    },
+    {
+     "label": "Back today (Approved leave)",
+     "does": "Whoever approves a person's leave says they are back today from a leave that is running: the days from the return no longer count, and covers still to come are called off; the person reads 'Your leave now ends early' in For your information",
+     "calls": "app/actions/leave.leaveBackToday",
+     "at": "app/[school]/leave/ApprovedLeave.tsx:71"
     }
    ],
    "leadsTo": [
@@ -1788,7 +1801,7 @@
      "label": "Open School set-up › Leave",
      "to": "/[school]/admin/leave",
      "when": "The admin",
-     "at": "app/[school]/leave/page.tsx:49"
+     "at": "app/[school]/leave/page.tsx:51"
     }
    ],
    "access": [
@@ -1811,7 +1824,7 @@
      ],
      "result": "opens",
      "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it.",
-     "at": "app/[school]/leave/page.tsx:41",
+     "at": "app/[school]/leave/page.tsx:43",
      "text": "const page = await readLeavePage(actor, today);"
     },
     {
@@ -1820,7 +1833,7 @@
      ],
      "result": "opens",
      "note": "The admin's account takes no leave, so sees the words saying so and the link to School set-up › Leave, and 'To decide' only if it approves someone's leave.",
-     "at": "app/[school]/leave/page.tsx:48",
+     "at": "app/[school]/leave/page.tsx:50",
      "text": "{!page.takesLeave ? ("
     },
     {

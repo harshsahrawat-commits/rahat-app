@@ -94,6 +94,22 @@ export const LEAVE_COPY = {
     keep: "Keep it waiting",
     declined: (name: string, withReason: boolean) =>
       withReason ? `Declined. ${name} will see your reason.` : `Declined. ${name} will see it.`,
+    over: "Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.",
+  },
+
+  approved: {
+    heading: "Approved leave",
+    intro:
+      "Leave you approve that is running or still to come. End one here when someone's plans change: once their cover is arranged, they can no longer end it themselves.",
+    line: (name: string, type: string) => `${name}: ${type}`,
+    running: "On leave now",
+    toCome: "Still to come",
+    cancel: "Cancel leave",
+    cancelAria: (name: string, when: string) => `Cancel ${name}'s leave for ${when}`,
+    cancelled: (name: string) => `Cancelled. ${name} will see it, and their lessons no longer need cover.`,
+    back: "Back today",
+    backAria: (name: string, when: string) => `Say ${name} is back today from their leave for ${when}`,
+    backDone: (name: string) => `${name} is marked back today. Covers of periods still to come are called off.`,
   },
 
   errors: {
@@ -107,7 +123,7 @@ export const LEAVE_COPY = {
     pickDays: "Choose the first and last days.",
     whenApply: "Leave starts today or within a year, and lasts at most a year.",
     whenRecord: "Recorded leave starts within a month back or a year ahead, and lasts at most a year.",
-    whenDecide: "That leave is over. Record it instead.",
+    whenDecide: "That leave is over, so it can't be approved now. If they were away, decline it and then record it.",
     over: "That leave is over. Reload the page.",
     half: "Half a day is the first or the second half of one day.",
     note: "A note is at most 300 characters.",
@@ -120,10 +136,10 @@ export const LEAVE_COPY = {
     alreadyAwayMine: "You're already marked away on some of those days. Once you're back, try again.",
     decided: "It has already been decided or taken back. Reload the page.",
     notApproved: "Only approved leave is cancelled. Reload the page.",
-    started: "It has started. Say you're back instead.",
+    started: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead.",
     notStarted: "It hasn't started yet. Cancel it instead.",
     sickDay: "A sick day ends when you say you can come after all, on your home page.",
-    hasCover: "Cover is already arranged for it. Ask whoever approves your leave.",
+    hasCover: "Cover is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
     stale: "This page is out of date. Reload it and try again.",
     atThatMoment: "Someone else was saving at the same moment. Press again.",
     tryAgain: "Couldn't save. Try again.",
@@ -139,6 +155,8 @@ export const LEAVE_COPY = {
     approved: (when: string) => `Your leave is approved: ${when}`,
     declined: (when: string) => `Your leave was declined: ${when}`,
     recorded: (when: string) => `Leave recorded for you: ${when}`,
+    cancelledForYou: (when: string) => `Your leave was cancelled: ${when}`,
+    backForYou: (day: string) => `Your leave now ends early: you are back on ${day}`,
     byWhom: (type: string, name: string | null) => (name ? `${type} · ${name}` : type),
     declinedWhy: (type: string, name: string | null, reason: string | null) =>
       [type, name, reason ? `"${reason}"` : null].filter((x): x is string => Boolean(x)).join(" · "),
