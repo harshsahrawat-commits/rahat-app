@@ -157,6 +157,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
 
   // ── Cover ────────────────────────────────────────────────────────────────
   report_absence: () => "Checking your lessons…",
+  section_timetable: (i) => (value(i, "section") ? `Reading ${value(i, "section")}'s timetable…` : "Reading the Section's timetable…"),
 
   // ── My pay ───────────────────────────────────────────────────────────────
   // "2026-10" is October's salary: the year is said only when it is not this one, as a day is.

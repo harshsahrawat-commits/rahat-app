@@ -1,9 +1,17 @@
 /**
  * Cover, from the Rahat bar (docs/timetable.md, "From the Rahat bar"; the
- * owner's timetable decisions of 15 November 2026). First, "I can't come":
- * a teacher tells Rahat they can't come tomorrow, or for Period 3 today, and
- * Rahat proposes the absence their home page's "I can't come today" sends
- * (lib/agent/changes/cover.ts). Nothing is sent until they press Approve.
+ * owner's timetable decisions of 15 November 2026).
+ *
+ * "Who is covering 3-A's Period 2?" (`section_timetable`): one Section's
+ * lessons on one day, with each lesson's teacher and room and who covers it
+ * while a cover stands, as every member of staff reads them
+ * (readSectionDay()). Absences are not read, so it never says who is away
+ * or why: a lesson with no cover is the timetable's.
+ *
+ * "I can't come" (`report_absence`): a teacher tells Rahat they can't come
+ * tomorrow, or for Period 3 today, and Rahat proposes the absence their home
+ * page's "I can't come today" sends (lib/agent/changes/cover.ts). Nothing is
+ * sent until they press Approve.
  *
  * Only for the person asking, and only when the form is theirs: someone who
  * teaches a lesson this session. Marking a colleague absent stays on the
@@ -19,16 +27,16 @@
 
 import { z } from "zod";
 import { ABSENCE_REASONS, coverCopy, dayNamed } from "@/app/[school]/cover/copy";
-import { readMyAbsences, readMyLessons, type MyAbsences } from "@/app/[school]/cover/read";
+import { readMyAbsences, readMyLessons, readSectionDay, type MyAbsences, type SectionDay } from "@/app/[school]/cover/read";
 import { addDays, daysBetween, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import type { TeachingSlot } from "@/lib/timetable/my-lessons";
-import { CARD_WAITING } from "../cards";
+import { CARD_WAITING, dayInWords } from "../cards";
 import { absenceWhen, LESSONS_NAMED, REPORT_ABSENCE_TOOL, ReportAbsence, reportAbsenceChange } from "../changes/cover";
 import { clockInIndia, clockWords } from "../schedule";
-import type { StaffToolContext } from "./context";
+import { findSection, noSuchSection, type StaffToolContext } from "./context";
 import type { AnyRahatTool, RahatTool } from "./shape";
 
 /** The furthest ahead an absence may start, and the longest it may last after its first day (report_absence()). */
@@ -49,6 +57,8 @@ export type CoverToolReads = {
   absences(ctx: StaffToolContext, staffId: string, calendars: readonly DatedCalendar[]): Promise<MyAbsences>;
   /** Their lessons and covers on the days, as My calendar draws them (readMyLessons()). */
   lessons(ctx: StaffToolContext, staffId: string, from: string, to: string, calendars: readonly DatedCalendar[]): Promise<TeachingSlot[]>;
+  /** One Section's lessons on a day, with their teachers, rooms and covers (readSectionDay()). */
+  sectionDay(ctx: StaffToolContext, sectionId: string, day: string, calendars: readonly DatedCalendar[]): Promise<SectionDay>;
 };
 
 const actorOf = (ctx: StaffToolContext, staffId: string) => ({ supabase: ctx.db, schoolId: ctx.schoolId, staffId });
@@ -62,7 +72,11 @@ export const REAL_COVER_TOOL_READS: CoverToolReads = {
   calendars: (ctx) => readSchoolCalendars(ctx.db, ctx.schoolId),
   absences: (ctx, staffId, calendars) => readMyAbsences(actorOf(ctx, staffId), ctx.today, calendars),
   lessons: (ctx, staffId, from, to, calendars) => readMyLessons(actorOf(ctx, staffId), from, to, calendars),
+  sectionDay: (ctx, sectionId, day, calendars) => readSectionDay(ctx.db, ctx.schoolId, sectionId, day, calendars),
 };
+
+/** How far from today a Section's day may be asked: a week back, and as far ahead as cover is arranged. */
+const SECTION_BACK = 7;
 
 /** A period's name without spacing, punctuation or case: "period 3" and "Period-3" are one. */
 const squash = (s: string) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -190,5 +204,53 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       };
     },
   };
-  return [reportAbsence];
+  const sectionTimetable: RahatTool<{ section: string; day: string | null; period: string | null }> = {
+    name: "section_timetable",
+    does: "read",
+    description: `One Section's lessons on one day, period by period, as the timetable has them: each lesson's times, subject or group, teacher and room, and who covers it and how (teaching the lesson as a substitute, or sitting with the class as supervision) while a cover stands. Use it for "Who is covering 3-A's Period 2?", "Who takes 4-A after lunch today?" or "What does 8-B have on Friday?". Any day from ${SECTION_BACK} days ago to ${AHEAD} days ahead. It never says who is away or why: a lesson with no cover listed is as the timetable has it, and Rahat can't tell from here whether its teacher is away and not yet covered; whoever arranges cover sees that on the Cover page.`,
+    input: z.object({
+      section: z.string().trim().min(1).max(40).describe('The Section as the briefing names it ("3-A")'),
+      day: z.iso.date().nullable().describe("The day, YYYY-MM-DD; null for today"),
+      period: z.string().trim().min(1).max(40).nullable().describe('Only one period, as the person named it ("Period 2", "2"); null for the whole day'),
+    }),
+    async run({ section, day, period }) {
+      const on = day ?? ctx.today;
+      if (on < addDays(ctx.today, -SECTION_BACK) || on > addDays(ctx.today, AHEAD)) {
+        return { output: { notRead: `Ask for a day from ${dayNamed(addDays(ctx.today, -SECTION_BACK))} to ${dayNamed(addDays(ctx.today, AHEAD))}.` }, line: "Too far from today" };
+      }
+      const found = findSection(await ctx.sections(), section);
+      if (!found) return noSuchSection(await ctx.sections(), section);
+      const data = await reads.sectionDay(ctx, found.id, on, await reads.calendars(ctx));
+      const date = dayInWords(on);
+      if (!data.session) return { output: { section: found.label, date, noSession: "No session of the school covers this day, so it has no timetable." }, line: "No session that day" };
+      if (data.otherSession) return { output: { section: found.label, date, otherSession: `That day falls in another session of the school, and ${found.label} is a Section of this session, so it has no lessons then. Ask about a day in this session.` }, line: "Another session" };
+      if (data.closed) return { output: { section: found.label, date, schoolClosed: `${found.label}'s Class is closed that day by the school calendar, so it has no lessons.` }, line: "Closed that day" };
+      let lessons = data.lessons;
+      if (period !== null) {
+        const p = periodNamed(data.periods, period);
+        if (!p) return { output: { section: found.label, date, notFound: `No period called "${period}" in that day's bell times.`, periods: data.periods.map((x) => x.name) }, line: "Which period?" };
+        lessons = lessons.filter((l) => l.period === p.name);
+        if (lessons.length === 0) return { output: { section: found.label, date, period: p.name, times: `${clockWords(p.startsAt)} to ${clockWords(p.endsAt)}`, noLesson: `${found.label} has no lesson in ${p.name} that day.` }, line: "No lesson in that period" };
+      }
+      const covered = lessons.filter((l) => l.cover !== null).length;
+      return {
+        output: {
+          section: found.label,
+          date,
+          lessons: lessons.map((l) => ({
+            period: l.period,
+            times: `${clockWords(l.startsAt)} to ${clockWords(l.endsAt)}`,
+            lesson: l.what,
+            teacher: l.teacher,
+            ...(l.room ? { room: l.room } : {}),
+            ...(l.cover ? { coveredBy: l.cover.name, how: l.cover.kind === "substitute" ? "teaches the lesson (substitute)" : "sits with the class (supervision)" } : {}),
+          })),
+          ...(lessons.length === 0 ? { nothing: `${found.label} has no lesson that day in the timetable.` } : {}),
+        },
+        line: `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}, ${covered} covered`,
+      };
+    },
+  };
+
+  return [reportAbsence, sectionTimetable];
 }

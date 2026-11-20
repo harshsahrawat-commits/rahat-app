@@ -270,8 +270,8 @@ export type MyCalendarFacts = {
   /**
    * A teacher's own lessons and covers on the days shown
    * (readMyLessons()); none for the admin, who teaches no lesson. The
-   * Rahat bar's calendar read leaves them out until the bar's timetable
-   * tools (docs/timetable.md, "Still to build").
+   * Rahat bar's calendar read (lib/agent/tools/my-calendar.ts) lists them
+   * too.
    */
   teaching?: readonly TeachingSlot[];
 };
