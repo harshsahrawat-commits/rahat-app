@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
 kind: living
-verified: 2026-11-17 at 9aae0f0
+verified: 2026-11-20 at e805fb8
 ---
 # Staff leave
 
@@ -157,7 +157,9 @@ checking inside:
 - `leave_back_today(leave)`: she or her approver says she is back today; the
   days from her return no longer count: today too when she is back before its
   first period (`school_day_begun()`), otherwise from tomorrow. A leave none of
-  which was taken is cancelled.
+  which was taken is cancelled. On its last day once the school day has
+  begun, the leave stays as it was (that day counts) and only its absence
+  ends, calling off covers still to come.
 
 A sick day's leave ends only when she says she is back ("I'm back" on the
 Cover page), since one absence may have made several leaves
@@ -268,23 +270,143 @@ checks the SQL against the TypeScript day by day; change both together.
   most 63 days: who is on approved leave, with names, dates and whether it is
   half a day. Never the type or the note.
 
+## School set-up › Leave
+
+The admin's page (`app/[school]/admin/leave/`), after Timetable in School
+set-up's list, with its count on the Overview ("6 kinds of leave · the
+principal approves all leave"):
+
+- **Who approves leave:** whoever holds "Leave approver" today and for which
+  Classes, or "the principal approves everyone's leave" while nobody does,
+  with a link to the Staff page, where it is given like any responsibility.
+- **The leave year:** the academic session holding today, or April to March.
+- **Kinds of leave:** each with its summary ("Paid · 12 days a year · school
+  days counted · First for a sick day"). The admin renames one, changes
+  whether it is paid, its days a year or each time or none, and which days
+  count; adds the school's own; stops using one, which takes it out of the
+  sick day's order and keeps the leave on record; and uses one again, unless
+  its name is now in use. Leave without pay changes only its name and the
+  days it counts. A kind that is no longer paid with days a year leaves the
+  sick day's order.
+- **A sick day:** each paid kind with days a year gets a place ("First",
+  "Second") or "Not for a sick day", at most nine. The places are counted
+  in the order a sick day takes them, so a kind that kept a stored 3 after
+  another left the order still reads "Second". Saving clears the places of
+  only the kinds that move and sets them one by one (no two kinds may hold
+  a place even for a moment); if a write fails part way, those kinds are
+  put back as they were, and two saves meeting at the same moment are told
+  to reload.
+- **One person's days:** choosing someone (`?person=`) shows each yearly kind
+  with what they took since Rahat and what is left, and two boxes: their own
+  days this year (empty keeps the kind's) and the days taken before Rahat.
+  Below, the people with their own days this leave year (emptying both
+  boxes keeps the row, so it no longer counts them). When the database does
+  not take the leave year the page sent, the save says so in its own words
+  and not that the person is gone: between two sessions, at a school whose
+  last session still holds that 1 April, nobody's days can be saved until
+  the next session begins (#875).
+- **Words made in the browser:** the page hands its three interactive parts
+  the school's words for Class and Section (`terms`), and each makes its own
+  copy with `leaveSetupCopy(terms)`, as the other School set-up pages do. The
+  copy holds small functions, which a page drawn on the server cannot hand
+  to a part that runs in the browser.
+- **A "saved" line stays:** the sick day's boxes and a person's two boxes
+  take the stored values again whenever those change, by comparing them
+  while drawing and never by a `key` built from them. A `key` rebuilt the
+  part when the page redrew after its own save, and "Order saved." and
+  "Casual leave saved for …" were gone a tenth of a second after they came.
+
+Every change goes through `app/actions/setup-leave.ts` as the admin, so the
+table's own rules decide again; each is written to the events ledger
+(`leave_type.added`, `.changed`, `.retired`, `.restored`,
+`.sick_day_order`, `leave_staff_days.set`). The rules and words the Leave
+page shares are in `lib/leave/types.ts` and `lib/leave/words.ts`.
+
+## The Leave page
+
+Every member of staff's page (`app/[school]/leave/`), from **Leave** in the
+side menu, which everyone sees, right after Cover (migration
+20261117090000 adds `/leave` to the menu's places in
+`habits_suggest_links()`, so Rahat never suggests it as a Quick link;
+pinning it by hand is still allowed):
+
+- **To decide** comes first for whoever approves someone's leave today: each
+  application waiting, the soonest first, with the person's name, the kind
+  and dates, the days it would count (`leave_days()`), what is left of that
+  kind for them (`leave_balances()` on its first day), who else is away then
+  (`staff_on_leave()`, at most 63 days from its first day) and their note.
+  Approve takes one press; Decline asks for an optional reason they read, at
+  most 300 characters. An application whose last day has passed cannot be
+  approved (`decide_leave()`, `leave_when`), so it carries no Approve and
+  says to decline it and then record the days: recording while it still
+  waits is refused as an overlap (`apply_leave()`, `leave_overlap`). The
+  person then reads both a decline and a recorded leave (#892 asks whether
+  Approve should simply work there). Under it, **Approved leave**: the
+  approved leave, running or still to come, of the people they approve
+  (never their own, nor a sick day's), each with Cancel leave before it
+  begins or "Back today" while it runs (`readLeaveToEnd()`). Once cover is
+  arranged for days still to come, the person can no longer end their leave
+  themselves and is told to ask whoever approves it (`leave_end_check()`,
+  `leave_has_cover`), so their approver ends it here; the person reads
+  "Your leave was cancelled" or "Your leave now ends early" in For your
+  information. Then, folded, **Record leave for someone**, for a person
+  whose leave they approve who told them instead: approved at once, from a
+  month back to a year ahead.
+- **Your days:** the leave year, and a card for each kind not retired: "7 of
+  12 days left", "182 days each time", "2 days taken this year", or "3 days
+  over: those days are without pay", with the days still waiting for a
+  decision.
+- **Apply for leave:** the kind, the first and last days (today to a year
+  ahead, at most a year long), the first or second half of one day, and a
+  note at most 300 characters, read only by their approvers, the principal
+  and the admin. The principal's own leave, with nobody to approve it, is
+  approved as they apply. Each press carries its own key, so pressing twice
+  saves one leave.
+- **Your leave:** their leave of the last year and still to come, what waits
+  or is coming first, each with where it stands and the one button it
+  carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an
+  application, Cancel an approved leave not yet begun, "I'm back today"
+  while one runs. Said on its last day once the school day had begun, the
+  button goes and the leave reads "Back today, after the school day began,
+  so today still counts" (its absence has ended, read by their own staff
+  row). A sick day's leave ends only when they say they can come after all,
+  on the home page.
+
+The admin's account takes no leave, so the admin sees only what waits for
+them and the way to School set-up › Leave.
+
+Every read (`app/[school]/leave/read.ts`) names the person's own staff row,
+or the people `staff_i_approve_leave()` answers kept to this school's staff
+who have not left; never the row rule alone, which lets the principal and
+the admin read everyone's leave (`leave-pages.test.ts` holds this). The
+actions (`app/actions/leave.ts`) apply by the person's own staff row, never
+one the page sent, and put each refusal into words
+(`app/[school]/leave/refusals.ts`).
+
+Elsewhere:
+
+- **Waiting for you and the bell:** "Mrs Sharma asks for leave" for each
+  application waiting for the person, with "Decide", due on its first day
+  and always in the bell (`app/[school]/leave/waiting-item.ts`).
+- **For your information,** for 30 days and until cleared
+  (`app/[school]/leave/info-items.ts`): their own leave approved, declined
+  (with the reason) or recorded for them, and their leave cancelled or ended
+  early by someone else ("Your leave was cancelled", "Your leave now ends
+  early: you are back on Mon 24 Nov", each with who did it); and for whoever
+  approves leave, a sick day of someone whose leave they approve, a leave
+  cancelled, or a return before its end. Each opens the Leave page.
+
 ## Still to build
 
 In order, each its own pull request:
 
-1. School set-up › Leave (no database change): the types and their days, the
-   order for a sick day, a person's days and days taken before Rahat. "Leave
-   approver" is given on the Staff page like any responsibility.
-2. The Leave page and its side-menu row (a menu migration): Apply, Withdraw
-   and Cancel, the approver's "To decide", Waiting for you and the bell, and
-   For your information.
-3. What leave changes (no database change): "What's happening in school", the
+1. What leave changes (no database change): "What's happening in school", the
    principal's tile, My calendar, "on leave" on the Cover page and its words
    for `leave_not_yours` and `leave_has_cover` when a leave's absence is taken
    back there (`app/[school]/cover/refusals.ts` knows only the absence and
    cover hints today), "I can't come today" for a later day sent as an
    application, and Accounts' count on Salaries.
-4. The plan for a long leave by rules, for her Leave approver and the
+2. The plan for a long leave by rules, for her Leave approver and the
    Arrangement in-charge, and the Rahat bar's tools. A model joins only after
    it is named, discussed with the owner and tested (decision B).
 

@@ -39,6 +39,10 @@ describe("FIELD_LIMITS", () => {
       // The timetable (docs/timetable.md): the database's own checks say the same.
       periodName: 30,
       roomName: 40,
+      // Staff leave (docs/leave.md): a kind of leave's name, as the database's check.
+      leaveTypeName: 40,
+      leaveNote: 300,
+      leaveDeclineReason: 300,
     });
   });
 
