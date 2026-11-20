@@ -9589,6 +9589,12 @@
      "does": "For the office and whoever may issue for the child, once the child has left: makes a new document in the person's own Workspace from the school certificate chosen, filled in from the child's record as the person may see it, and opens it. Its Issue panel starts with 'It needs signatures' ticked and the Class teacher, the person who prepared it ('Checked by') and the principal as signers",
      "calls": "app/actions/documents.createWorkspaceDocumentFromFormat",
      "at": "app/[school]/students/[studentId]/Leaving.tsx:97"
+    },
+    {
+     "label": "Entered in error… (then 'Take the admission back', in 'Admitted by mistake?')",
+     "does": "For whoever admits children, within seven days of entering the admission or before the child's first day, while no register or mark holds the child: takes the admission back as a mistake (#575). The place never stood, the record is hidden and gives its admission number back, an accepted application returns to the step it was accepted from, the family's records stay, and the ledger keeps who did it, when and their note. The page then says the admission was entered in error",
+     "calls": "app/actions/entered-in-error.enterAdmissionInError",
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:49"
     }
    ],
    "leadsTo": [
@@ -9596,7 +9602,19 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:280"
+     "at": "app/[school]/students/[studentId]/page.tsx:290"
+    },
+    {
+     "label": "Take the admission back",
+     "to": "/[school]/admissions/[applicationId]",
+     "when": "Once an admission that came from an application is entered in error: the application, back at its earlier step",
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:53"
+    },
+    {
+     "label": "Take the admission back (no application)",
+     "to": "/[school]/students/[studentId]",
+     "when": "Once an admission entered straight from 'Admit a child' is entered in error: the same record opens again, now saying so",
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:54"
     },
     {
      "label": "A test in 'Marks'",
@@ -9721,7 +9739,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:153",
+     "at": "app/[school]/students/[studentId]/page.tsx:156",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -9735,7 +9753,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:166",
+     "at": "app/[school]/students/[studentId]/page.tsx:169",
      "text": "if (!student) notFound();"
     },
     {
@@ -9749,7 +9767,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:152",
+     "at": "app/[school]/students/[studentId]/page.tsx:155",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],

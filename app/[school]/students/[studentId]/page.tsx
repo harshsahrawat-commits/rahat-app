@@ -29,7 +29,7 @@ import { NOTES_COPY } from "@/components/memory/copy";
 import { aboutChild, childTimeline, placeAsOf } from "@/lib/memory/operations";
 import { readToldAboutChild } from "@/lib/memory/tellings";
 import { timelineLines } from "@/lib/memory/timeline";
-import { dayWithWeekday } from "@/lib/school/dates";
+import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { readChildDocuments } from "@/lib/documents/child-documents";
 import { readRequestsAbout } from "@/lib/requests/read";
 import { showsChildConversations } from "@/lib/requests/on-record";
@@ -37,6 +37,9 @@ import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
+import EnteredInError from "./EnteredInError";
+import { ERROR_COPY } from "./copy";
+import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
 
@@ -170,7 +173,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -192,6 +195,8 @@ export default async function StudentRecordPage({
     readRequestsAbout(supabase, schoolId, { staffId: actor.staffId, childIds: new Set() }, { studentId }),
     // The child's newest admission, as the person may read it: when and why they left.
     readLeaving(supabase, { schoolId, studentId }),
+    // Whether that admission can still be taken back as entered in error, or was (#575).
+    readAdmissionEntry(supabase, { schoolId, studentId }),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -237,7 +242,12 @@ export default async function StudentRecordPage({
   // admitted; once left, the transfer certificate for the office and for
   // whoever may issue for the child, from the school's certificates.
   const mayRecordLeaving = canChange && leaving?.admitted === true && !student.archived_at;
-  const mayMakeTc = Boolean(leaving?.leftOn) && (canChange || issued.mayIssue);
+  // An admission entered in error (#575) is not a child who left: the record
+  // says so in its own words, and no transfer certificate is made for it.
+  const takenBack = entry.error;
+  // "Admitted by mistake?" for whoever admits children, while the admission is fresh enough to take back.
+  const mayTakeBack = canChange && !student.archived_at && entry.open !== null && stillFresh(entry.open, today);
+  const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.mayIssue);
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
@@ -288,9 +298,16 @@ export default async function StudentRecordPage({
             {student.full_name}
           </h1>
           {student.archived_at ? (
-            <span className="text-muted text-[15px]">archived</span>
+            <span className="text-muted text-[15px]">{takenBack ? ERROR_COPY.tag : "archived"}</span>
           ) : null}
         </div>
+        {takenBack ? (
+          <div className="mt-4 flex max-w-[80ch] flex-col gap-1 rounded-md border border-edge bg-bg px-4 py-3 text-[15px] leading-[1.55] text-text">
+            <p>{ERROR_COPY.was(first, dayInWords(takenBack.on) ?? takenBack.on, takenBack.by)}</p>
+            {takenBack.admissionNo ? <p className="text-muted">{ERROR_COPY.number(takenBack.admissionNo)}</p> : null}
+            {takenBack.note ? <p className="text-muted">{ERROR_COPY.wrong(takenBack.note)}</p> : null}
+          </div>
+        ) : null}
         {teacherTold && canChange ? <TeacherToldNote told={teacherTold} /> : null}
 
         <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -418,7 +435,7 @@ export default async function StudentRecordPage({
           />
         ) : null}
 
-        {mayRecordLeaving || leaving?.leftOn ? (
+        {!takenBack && (mayRecordLeaving || leaving?.leftOn) ? (
           <Leaving
             school={school}
             studentId={studentId}
@@ -428,6 +445,8 @@ export default async function StudentRecordPage({
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
           />
         ) : null}
+
+        {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section} /> : null}
 
         {sees.details || isAdmin || issued.documents.length > 0 || issued.signed.length > 0 || issued.family.length > 0 ? (
           <ChildDocuments

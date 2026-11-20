@@ -106,3 +106,43 @@ export const LEAVING_COPY = {
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",
   },
 };
+
+/**
+ * The words of "Admitted by mistake?" on a child's record (#575): the office
+ * takes back an admission it entered in error, and the record then says so.
+ * The limits are lib/admissions/entered-in-error.ts's and the database's.
+ */
+export const ERROR_COPY = {
+  heading: "Admitted by mistake?",
+  intro: (child: string, days: number) =>
+    `If ${child} was admitted by mistake, such as the wrong child or the wrong Class, take the admission back here. You can for ${days} days after admitting, or any time before ${child}'s first day, while no register or mark has been recorded for ${child}.`,
+  open: "Entered in error…",
+  note: "What went wrong",
+  noteHint: "Optional, for example \"Meant her twin, Kavya\". It is kept with the record.",
+  does: (child: string, place: string | null) => [
+    place ? `${child} comes off ${place} at once and is on no register.` : `${child} comes off the school's lists at once.`,
+    `${child}'s admission number is free to give again.`,
+    `If ${child} came from an application, it goes back to the step it was accepted from, so you can decide it again.`,
+    `The family's details stay on record, but the family no longer sees ${child} on Rahat. Rahat does not write to the family or the Class teacher about this: please tell them yourself.`,
+  ],
+  sure: "This can't be undone. To admit the child after it, admit them again.",
+  yes: "Take the admission back",
+  working: "Taking it back…",
+  cancel: "Cancel",
+  tag: "admission entered in error",
+  was: (child: string, day: string, by: string | null) =>
+    `${child}'s admission was entered in error and taken back on ${day}${by ? ` by ${by}` : ""}. ${child} is on no register, and the family no longer sees ${child} on Rahat.`,
+  number: (admissionNo: string) => `Admission number ${admissionNo} went back to the school to give again.`,
+  wrong: (note: string) => `What went wrong: ${note}`,
+  errors: {
+    notAdmitted: "This child has no admission to take back.",
+    hasHistory: "This child has an earlier admission, has moved Section or has a place for another session too, so the admission can't be taken back. Record them as leaving instead.",
+    tooLate: "An admission can be taken back for 7 days after it was entered, or before the child's first day. Record the child as leaving instead.",
+    hasAttendance: "A register has already been marked for this child, so the admission can't be taken back. Record them as leaving instead.",
+    hasMarks: "Marks have been entered for this child, so the admission can't be taken back. Record them as leaving instead.",
+    note: "Keep what went wrong to 400 characters.",
+    notAllowed: "Only whoever admits children (the office) takes back an admission.",
+    signIn: "Your sign-in has ended. Sign in again, then try once more.",
+    tryAgain: "Rahat couldn't take it back just now. Try again in a moment.",
+  },
+};

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { joinNames, relationWord, SIGN_IN_COPY } from "./copy";
+import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
+import { ERROR_COPY, joinNames, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
   it("names relations as people say them", () => {
@@ -35,5 +36,30 @@ describe("the words of a child's parent sign-in", () => {
     expect(SIGN_IN_COPY.pending("Anika")).toBe("Hasn't confirmed that Anika is their child yet.");
     expect(SIGN_IN_COPY.denied("Anika", "6 Oct, 9:10 am")).toBe("Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.");
     expect(SIGN_IN_COPY.nobody("Anika")).toBe("No parent signs in to Rahat for Anika yet.");
+  });
+});
+
+describe("the words of an admission entered in error (#575)", () => {
+  it("says before the tap what taking it back does, by the child's name and Section", () => {
+    expect(ERROR_COPY.does("Anaya", "8-A")).toEqual([
+      "Anaya comes off 8-A at once and is on no register.",
+      "Anaya's admission number is free to give again.",
+      "If Anaya came from an application, it goes back to the step it was accepted from, so you can decide it again.",
+      "The family's details stay on record, but the family no longer sees Anaya on Rahat. Rahat does not write to the family or the Class teacher about this: please tell them yourself.",
+    ]);
+    expect(ERROR_COPY.does("Anaya", null)[0]).toBe("Anaya comes off the school's lists at once.");
+  });
+
+  it("names the same limit the rule keeps", () => {
+    expect(ERROR_COPY.intro("Anaya", ERROR_DAYS)).toContain(`for ${ERROR_DAYS} days after admitting`);
+    expect(ERROR_COPY.errors.tooLate).toContain(`for ${ERROR_DAYS} days`);
+  });
+
+  it("says on the record afterwards what happened, with who and the number given back", () => {
+    expect(ERROR_COPY.was("Anaya", "20 November 2026", "Mr Gupta")).toBe(
+      "Anaya's admission was entered in error and taken back on 20 November 2026 by Mr Gupta. Anaya is on no register, and the family no longer sees Anaya on Rahat.",
+    );
+    expect(ERROR_COPY.was("Anaya", "20 November 2026", null)).toContain("taken back on 20 November 2026. Anaya");
+    expect(ERROR_COPY.number("ADM-777")).toBe("Admission number ADM-777 went back to the school to give again.");
   });
 });
