@@ -127,8 +127,13 @@ export const LEAVE_COPY = {
     waiting: "Waiting for a decision. The plan is for if it is approved.",
     intro:
       "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and cover for each day is still confirmed on the Cover page, up to 14 days ahead.",
-    rules: (maxADay: number, principal: "never" | "last") =>
-      `Each class goes to someone free in all its periods who already teaches its subject or its Section, those who teach both first, then whoever has the fewest extra periods from this plan and covers this month. At most ${maxADay} extra ${maxADay === 1 ? "period" : "periods"} a day for anyone, and ${principal === "never" ? "never the principal" : "the principal only when nobody else can"}.`,
+    rules: (maxADay: number, principal: "never" | "last", order: "knows_the_class" | "fewest_covers") =>
+      `Each class goes to someone free in all its periods who already teaches its subject or its Section: ${
+        order === "knows_the_class"
+          ? "those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and covers this month"
+          : "whoever has the fewest extra periods from this plan and covers this month first, then those who teach both, then its subject, then its Section"
+      }. At most ${maxADay} extra ${maxADay === 1 ? "period" : "periods"} a day for anyone, and ${principal === "never" ? "never the principal" : "the principal only when nobody else can"}.`,
+    underway: (day: string) => `Their leave has begun, so the plan is for the rest of it, from ${day}, by the timetable then.`,
     pastSession: (session: string, day: string) =>
       `Their leave runs past the end of ${session} on ${day}. This plan is made from ${session}'s timetable; the next session's needs its own look once its timetable is in Rahat.`,
     classes: {

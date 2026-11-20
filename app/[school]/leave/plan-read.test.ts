@@ -24,8 +24,9 @@ const arg = (chain: CallRecord[], method: string, column?: string) =>
 /** One page of rows, then none: readLessons() reads until a page comes back empty. */
 const once = (rows: unknown[]) => (chain: CallRecord[]) => ({ data: (arg(chain, "range")?.[0] ?? 0) === 0 ? rows : [] });
 
+/** Mrs Gupta, who approves leave or arranges cover, as each test has it. */
 function actor(responses: MockResponses) {
-  return { supabase: createMockSupabase({ user: { id: "u" }, responses }) as never, schoolId: SCHOOL };
+  return { supabase: createMockSupabase({ user: { id: "u" }, responses }) as never, schoolId: SCHOOL, staffId: "gupta" };
 }
 
 beforeEach(() => {
@@ -71,12 +72,14 @@ describe("the long leaves the person sees a plan for", () => {
       "sections.select": once([{ id: "s3a" }, { id: "s4a" }]),
       "staff_absences.select": once([
         { id: "a1", staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2027-03-31" },
-        // Ms Rao teaches only 4-A; Mr Verma's leave is a week.
+        // Ms Rao teaches only 4-A; Mr Verma's leave is a week; Mrs Gupta's own leave is not hers to plan for.
         { id: "a2", staff_id: "rao", starts_on: "2026-12-01", ends_on: "2027-03-31" },
         { id: "a3", staff_id: "verma", starts_on: "2026-12-01", ends_on: "2026-12-07" },
+        { id: "a4", staff_id: "gupta", starts_on: "2026-12-01", ends_on: "2027-03-31" },
       ]),
       "lessons.select": once([
         { staff_id: "sharma", teaching_group_id: "g3a", valid_from: "2026-04-01", valid_to: null },
+        { staff_id: "gupta", teaching_group_id: "g3a", valid_from: "2026-04-01", valid_to: null },
         { staff_id: "rao", teaching_group_id: "g4a", valid_from: "2026-04-01", valid_to: null },
       ]),
       "teaching_group_sections.select": once([
@@ -184,18 +187,39 @@ describe("the plan for one long leave", () => {
       kind: "plan",
       leave: SHARMA,
       session: { name: "2026-27", endsOn: "2027-03-31" },
+      from: "2026-12-01",
       plan: {
         groups: [{ groupId: "g3a", label: "English, 3-A", periodsAWeek: 2, takenBy: { staffId: "verma", name: "Amit Verma", knows: "section" } }],
         classTeacher: [{ sectionId: "s3a", label: "3-A", standIn: { staffId: "verma", name: "Amit Verma", periodsAWeek: 2 } }],
         periodsLeft: 0,
       },
       groupWords: { g3a: { subject: "English", sections: "3-A" } },
-      rules: { maxADay: 2, principal: "never" },
+      rules: { maxADay: 2, principal: "never", order: "knows_the_class" },
     });
     // Who else is away is asked for the leave's first 63 days, the most staff_on_leave() answers.
     expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.staff_on_leave")).toEqual([
       expect.objectContaining({ args: [{ p_school: SCHOOL, p_from: "2026-12-01", p_to: "2027-02-01" }] }),
     ]);
+  });
+
+  it("plans a leave already under way from today: today's session, Class teachers and who else is away", async () => {
+    const a = actor({
+      ...TIMETABLE,
+      "academic_sessions.select": {
+        data: [
+          { id: "y27", name: "2027-28", starts_on: "2027-04-01", ends_on: "2028-03-31" },
+          { id: "y26", name: "2026-27", starts_on: "2026-04-01", ends_on: "2027-03-31" },
+        ],
+      },
+    });
+    const running: LongLeave = { ...SHARMA, startsOn: "2027-03-01", endsOn: "2027-06-30" };
+    const got = await readLongLeavePlan(a, running, "2027-05-10", []);
+    expect(got).toMatchObject({ kind: "plan", session: { name: "2027-28" }, from: "2027-05-10" });
+    const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor;
+    expect(calls("academic_sessions")).toContainEqual(expect.objectContaining({ method: "lte", args: ["starts_on", "2027-06-30"] }));
+    expect(calls("academic_sessions")).toContainEqual(expect.objectContaining({ method: "gte", args: ["ends_on", "2027-05-10"] }));
+    expect(calls("responsibility_assignments")).toContainEqual(expect.objectContaining({ method: "lte", args: ["valid_from", "2027-05-10"] }));
+    expect(calls("rpc.staff_on_leave")).toEqual([expect.objectContaining({ args: [{ p_school: SCHOOL, p_from: "2027-05-10", p_to: "2027-06-30" }] })]);
   });
 
   it("says there is nothing to plan when no session reaches her leave", async () => {

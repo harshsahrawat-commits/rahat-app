@@ -542,25 +542,31 @@ page, up to 14 days ahead. A leave is long when it is longer than two weeks
   (`staff_absences` with `source = 'leave'`, which the school's arrangers
   read), as `arranges_for_staff()` reads it. Names and dates only, never the
   kind or her note (follow-up A): the plan reads no `staff_leaves` row.
-- **Made from** the timetable of the session her leave begins in, or the
-  first to begin during it; a leave that runs past that session's end says
-  so, and the next session's timetable needs its own look. Her lessons that
-  run on some day of her leave, in groups not closed by her first day; the
-  Class teachers on her first day; her colleagues at work through all of it
-  (not her, not the admin's account, not leaving before her last day, not on
-  approved leave in its first 63 days, which is what `staff_on_leave()`
-  answers); each one's covers this month as the Cover page counts them; and
-  the school's cover settings (`cover_max_a_day`, `cover_principal`).
-- **The rules** (`lib/leave/long-leave-plan.ts`, pure and tested alone), as
-  the cover suggestion's (`lib/timetable/suggest.ts`), for a whole group at a
-  time so a class keeps one teacher: the groups with the most periods first;
-  each to someone free in every period of its week, after what the plan has
-  already given them, who already teaches its subject and one of its
-  Sections, else its subject, else one of its Sections; then the fewest
-  periods from this plan and covers this month together, then by name; at
-  most the school's covers a day of extra periods on any day; never the
-  principal unless the school lets Rahat suggest the principal when nobody
-  else can. A group nobody can take counts its periods towards the
+- **Made from**, for the rest of her leave (from her first day, or from
+  today once it is under way, which the page says), the timetable of the
+  session that day falls in, or the first to begin after it; a leave that
+  runs past that session's end says so, and the next session's timetable
+  needs its own look. Her lessons that run on some day of it, in groups not
+  closed by then; the Class teachers on that day; her colleagues at work
+  through all of it (not her, not the admin's account, not leaving before
+  her last day, not on approved leave in the 63 days from that day, which is
+  what `staff_on_leave()` answers); each one's covers this month as the
+  Cover page counts them; and the school's cover settings
+  (`cover_max_a_day`, `cover_principal`, `cover_order`). An in-charge's own
+  long leave is not listed for them, as nobody approves their own.
+- **The rules** (`lib/leave/long-leave-plan.ts`, pure and tested alone), the
+  cover suggestion's (`lib/timetable/suggest.ts`) for a whole group at a
+  time, so a class keeps one teacher: the groups with the most periods
+  first; each to someone free in every period of its week, after what the
+  plan has already given them, who already teaches its subject or one of its
+  Sections; in the school's cover order, those who know the class best first
+  (its subject and a Section, then its subject, then a Section) and then the
+  fewest periods from this plan and covers this month together, or the
+  fewest first and then who knows it best; then by name. Unlike one period's
+  cover, which puts the Section first, the subject comes before the Section
+  here: for weeks on end the class needs its subject taught. At most the
+  school's covers a day of extra periods on any day; never the principal
+  unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods towards the
   temporary teacher. Her Class teacher stand-in is whoever teaches that
   Section the most periods a week and is Class teacher of no other Section,
   never the principal, and one person stands in for one Section only (Rahat

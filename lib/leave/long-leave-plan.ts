@@ -7,14 +7,18 @@
  * Class teacher of her Section, and how many periods a week are left for a
  * temporary teacher. Rahat only suggests: nothing here changes anything.
  *
- * The rules, in the order the cover suggestion uses them (lib/timetable/
- * suggest.ts), for a whole group at a time so a class keeps one teacher:
+ * The rules, the cover suggestion's (lib/timetable/suggest.ts) for a whole
+ * group at a time, so a class keeps one teacher:
  *
  *   - someone free in every period of the group's week, after what this
  *     plan has already given them, who already teaches that subject or that
- *     Section (the subject and the Section first, then the subject, then the
- *     Section), with the fewest periods given by this plan and covers this
- *     month first;
+ *     Section; in the school's cover order (cover_order), either those who
+ *     know the class best first (the subject and the Section, then the
+ *     subject, then the Section) and then the fewest periods given by this
+ *     plan and covers this month together, or the fewest first and then who
+ *     knows it best. Unlike one period's cover, which puts the Section first,
+ *     the subject comes before the Section here: for weeks on end the class
+ *     needs its subject taught (the leave brief's "a teacher of English");
  *   - at most the school's "covers a day" of extra periods on any one day;
  *   - never the principal, unless the school lets Rahat suggest the
  *     principal when nobody else can;
@@ -27,10 +31,10 @@
  *
  * Pure: no Supabase, no React, so it is tested alone. A model joins later
  * for moving lessons to free a period, only once it is named, discussed with
- * the owner and tested (leave/long-leave-model-proposal.md).
+ * the owner and tested (docs/leave.md, "Still to build").
  */
 
-import type { CoverPrincipal } from "@/lib/settings/registry";
+import type { CoverOrder, CoverPrincipal } from "@/lib/settings/registry";
 import { daysBetween } from "@/lib/calendar/days";
 import type { DayGroup, DayLesson } from "@/lib/timetable/cover-day";
 
@@ -81,7 +85,7 @@ export type PlanColleague = {
   coversThisMonth: number;
 };
 
-export type PlanRules = { maxADay: number; principal: CoverPrincipal };
+export type PlanRules = { maxADay: number; principal: CoverPrincipal; order: CoverOrder };
 
 /** How a colleague knows a group: the subject and one of its Sections, the subject, or one of its Sections. */
 export type Knows = "subject_and_section" | "subject" | "section";
@@ -149,9 +153,12 @@ export function planLongLeave(
     });
     const others = pool.filter((p) => !p.c.isPrincipal);
     const from = others.length > 0 ? others : rules.principal === "last" ? pool : [];
-    const best = [...from].sort(
-      (a, b) => KNOWS_RANK[b.k] - KNOWS_RANK[a.k] || givenCount(a.c) + a.c.coversThisMonth - (givenCount(b.c) + b.c.coversThisMonth) || byName(a.c, b.c),
-    )[0];
+    const load = (p: { c: PlanColleague }) => givenCount(p.c) + p.c.coversThisMonth;
+    const best = [...from].sort((a, b) => {
+      const knowsMore = KNOWS_RANK[b.k] - KNOWS_RANK[a.k];
+      const fewer = load(a) - load(b);
+      return (rules.order === "knows_the_class" ? knowsMore || fewer : fewer || knowsMore) || byName(a.c, b.c);
+    })[0];
     planned.set(g.groupId, { groupId: g.groupId, label: g.label, periodsAWeek: g.slots.length, takenBy: best ? { staffId: best.c.staffId, name: best.c.name, knows: best.k } : null });
     if (best) {
       const taken = given.get(best.c.staffId) ?? new Set<string>();

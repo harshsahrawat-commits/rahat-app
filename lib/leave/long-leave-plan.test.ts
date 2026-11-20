@@ -28,7 +28,7 @@ function colleague(over: Partial<PlanColleague> & Pick<PlanColleague, "staffId" 
   };
 }
 
-const RULES = { maxADay: 2, principal: "never" as const };
+const RULES = { maxADay: 2, principal: "never" as const, order: "knows_the_class" as const };
 
 describe("the plan for a long leave", () => {
   it("is made for a leave longer than two weeks", () => {
@@ -87,6 +87,14 @@ describe("the plan for a long leave", () => {
       ["g-3b", "verma"],
       ["g-4a", "rao"],
     ]);
+  });
+
+  it("puts the fewest extra periods and covers first when the school's cover order says so", () => {
+    const knows = colleague({ staffId: "rao", name: "Neha Rao", subjects: new Set([ENGLISH]), sections: new Set(["s-3a"]), coversThisMonth: 9 });
+    const quiet = colleague({ staffId: "iyer", name: "Ravi Iyer", sections: new Set(["s-3a"]), coversThisMonth: 0 });
+    const one = GROUPS.slice(0, 1);
+    expect(planLongLeave(one, [], [knows, quiet], RULES).groups[0]!.takenBy?.staffId).toBe("rao");
+    expect(planLongLeave(one, [], [knows, quiet], { ...RULES, order: "fewest_covers" }).groups[0]!.takenBy).toEqual({ staffId: "iyer", name: "Ravi Iyer", knows: "section" });
   });
 
   it("suggests the principal never, or only when nobody else can, as the school chose", () => {

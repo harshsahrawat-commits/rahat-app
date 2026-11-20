@@ -32,10 +32,11 @@ import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read
  * The long leaves, not yet over, of the teachers whose cover the person
  * arranges: approved leave only, by its absence, kept to the teachers with a
  * lesson during it in one of the person's Sections (as arranges_for_staff()
- * reads it).
+ * reads it). Never their own: an in-charge on leave arranges no cover for
+ * herself, as nobody approves their own leave (staff_i_approve_leave()).
  */
-export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string): Promise<LongLeave[]> {
-  const { supabase, schoolId } = actor;
+export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string): Promise<LongLeave[]> {
+  const { supabase, schoolId, staffId } = actor;
   const mine = await sectionsIArrange(supabase, schoolId);
   if (mine.size === 0) return [];
   const absences = (
@@ -51,7 +52,7 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
         .order("id")
         .range(a, b),
     )
-  ).filter((r) => isLongLeave(r.starts_on, r.ends_on));
+  ).filter((r) => r.staff_id !== staffId && isLongLeave(r.starts_on, r.ends_on));
   if (absences.length === 0) return [];
 
   const staffIds = [...new Set(absences.map((r) => r.staff_id))];
@@ -112,7 +113,11 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
  * leave they approve, and those of the teachers whose cover they arrange;
  * one each, the soonest first.
  */
-export async function readLongLeavesIPlan(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string, people?: LeavePerson[]): Promise<LongLeave[]> {
+export async function readLongLeavesIPlan(
+  actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">,
+  today: string,
+  people?: LeavePerson[],
+): Promise<LongLeave[]> {
   const [approve, arrange] = await Promise.all([readLongLeavesIApprove(actor, today, people), readLongLeavesIArrange(actor, today)]);
   const out = new Map<string, LongLeave>();
   // An approver's line goes first: it knows whether the leave still waits for a decision.
@@ -134,17 +139,20 @@ export type LongLeavePlanPage =
       leave: LongLeave;
       /** The session whose timetable the plan is made from, and its last day. */
       session: { name: string; endsOn: string };
+      /** The first day the plan is for: her first day, or today once her leave is under way. */
+      from: string;
       plan: LongLeavePlan;
       groupWords: Record<string, GroupWords>;
       rules: PlanRules;
     };
 
 /**
- * The plan for one long leave, made from the timetable of the session her
- * leave begins in (or the first to begin during it): her lessons then, her
- * colleagues' lessons, the Class teachers on her first day, who else is on
- * leave in its first 63 days (staff_on_leave() answers at most that), the
- * covers each took this month, and the school's cover rules.
+ * The plan for one long leave, for the rest of it: from her first day, or
+ * from today once it is under way. It is made from the timetable of the
+ * session that day falls in (or the first to begin after it): her lessons
+ * then, her colleagues' lessons, the Class teachers on that day, who else is
+ * on leave in the 63 days from it (staff_on_leave() answers at most that),
+ * the covers each took this month, and the school's cover rules.
  */
 export async function readLongLeavePlan(
   actor: Pick<StaffActor, "supabase" | "schoolId">,
@@ -153,13 +161,14 @@ export async function readLongLeavePlan(
   calendars: readonly DatedCalendar[],
 ): Promise<LongLeavePlanPage> {
   const { supabase, schoolId } = actor;
-  const sessions = await sessionsBetween(supabase, schoolId, leave.startsOn, leave.endsOn);
-  const session = sessionFor(sessions, leave.startsOn) ?? [...sessions].sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
+  const from = leave.startsOn > today ? leave.startsOn : today;
+  const sessions = await sessionsBetween(supabase, schoolId, from, leave.endsOn);
+  const session = sessionFor(sessions, from) ?? [...sessions].sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
   if (!session) return { kind: "nothing", leave };
 
   const month = monthOf(today);
-  const firstDay = leave.startsOn > session.startsOn ? leave.startsOn : session.startsOn;
-  const lastAsked = leave.endsOn < addDays(leave.startsOn, 62) ? leave.endsOn : addDays(leave.startsOn, 62);
+  const firstDay = from > session.startsOn ? from : session.startsOn;
+  const lastAsked = leave.endsOn < addDays(firstDay, 62) ? leave.endsOn : addDays(firstDay, 62);
   const [data, staff, classTeachers, onLeave, monthCovers, settings] = await Promise.all([
     readSession(supabase, schoolId, session, firstDay, true),
     readStaff(supabase, schoolId, today),
@@ -174,13 +183,13 @@ export async function readLongLeavePlan(
         .order("id")
         .range(a, b),
     ),
-    supabase.rpc("staff_on_leave", { p_school: schoolId, p_from: leave.startsOn, p_to: lastAsked }).then((r) => readData(r) ?? []),
+    supabase.rpc("staff_on_leave", { p_school: schoolId, p_from: firstDay, p_to: lastAsked }).then((r) => readData(r) ?? []),
     // "Fewest covers this month", counted as the Cover page counts them (#868).
     readCountedCovers(supabase, schoolId, month.from, month.to, calendars),
     readSchoolSettings(supabase, schoolId),
   ]);
 
-  const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal };
+  const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
   const inputs = planInputs({
     staffId: leave.staffId,
     startsOn: firstDay,
@@ -207,6 +216,7 @@ export async function readLongLeavePlan(
     kind: "plan",
     leave,
     session: { name: session.name, endsOn: session.endsOn },
+    from: firstDay,
     plan: planLongLeave(inputs.groups, inputs.sections, inputs.colleagues, rules),
     groupWords,
     rules,
