@@ -227,6 +227,10 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
             : standing.periodIds === null
               ? `on ${dayNamed(standing.startsOn)}, the whole day`
               : `on ${dayNamed(standing.startsOn)}, ${standing.periodIds.flatMap((id) => periodName(id) ?? []).join(", ")}`;
+        // An approved leave's row has "Open Leave" in place of the take-back button: the Leave page ends it, so the days are given back.
+        if (standing.source === "leave") {
+          return no(`This person is on approved leave ${when}. They cancel it, or say they are back, on the Leave page.`, "On leave then");
+        }
         return no(`This person already said they can't come ${when}. To change it, they press "${C.cantCome.takeBack}" beside it on their home page, then tell Rahat again.`, "Already away then");
       }
 
