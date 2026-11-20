@@ -18,10 +18,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { addLeaveType, restoreLeaveType, retireLeaveType, updateLeaveType } from "@/app/actions/setup-leave";
 import { isWithoutPay, sickDayPlaces, type LeaveAllowance, type LeaveCounts, type LeaveType } from "@/lib/leave/types";
+import type { Terms } from "@/lib/terms";
 import { ConfirmRemove, PrimaryButton, SecondaryButton, TextButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
-import type { LeaveSetupCopy } from "./copy";
+import { leaveSetupCopy, type LeaveSetupCopy } from "./copy";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight focus:outline-none";
 
@@ -41,14 +42,16 @@ export function typeSummary(t: LeaveType, c: LeaveSetupCopy["types"], sickPlace?
 
 export default function LeaveTypesManager({
   school,
-  copy,
+  terms,
   types,
 }: {
   school: string;
-  copy: LeaveSetupCopy;
+  /** The school's words for Class and Section. The copy is made here, in the browser: its small functions can't cross from the server page. */
+  terms: Terms;
   /** Every kind of leave, in the school's order. */
   types: LeaveType[];
 }) {
+  const copy = leaveSetupCopy(terms);
   const c = copy.types;
   const heading = useRef<HTMLHeadingElement>(null);
   const [announce, setAnnounce] = useState<string | null>(null);

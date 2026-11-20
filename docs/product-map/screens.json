@@ -7262,37 +7262,37 @@
      "label": "Add",
      "does": "Adds one of the school's own kinds of leave, last in its list",
      "calls": "app/actions/setup-leave.addLeaveType",
-     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:258"
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:261"
     },
     {
      "label": "Edit, then Save",
      "does": "Changes a kind's name, whether it is paid, its days and which days count; one no longer paid with days a year leaves the sick day's order",
      "calls": "app/actions/setup-leave.updateLeaveType",
-     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:258"
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:261"
     },
     {
      "label": "Stop using, then Stop using it",
      "does": "After asking, stops using a kind: nobody applies for it any more and the leave on record keeps it; never Leave without pay",
      "calls": "app/actions/setup-leave.retireLeaveType",
-     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:166"
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:169"
     },
     {
      "label": "Use again",
      "does": "Uses a kind again, unless its name is now in use",
      "calls": "app/actions/setup-leave.restoreLeaveType",
-     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:199"
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:202"
     },
     {
      "label": "Save the order",
      "does": "Saves which kinds a sick day comes off and in what order",
      "calls": "app/actions/setup-leave.saveSickDayOrder",
-     "at": "app/[school]/admin/leave/SickDayOrder.tsx:57"
+     "at": "app/[school]/admin/leave/SickDayOrder.tsx:59"
     },
     {
      "label": "Save (one person's days)",
      "does": "Saves one person's own days of a kind for this leave year and the days they took before Rahat",
      "calls": "app/actions/setup-leave.setPersonLeaveDays",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:157"
+     "at": "app/[school]/admin/leave/PersonDays.tsx:160"
     }
    ],
    "leadsTo": [
@@ -7306,13 +7306,13 @@
      "label": "Go to Staff",
      "to": "/[school]/admin/staff",
      "when": "the school has nobody on its staff whose leave it keeps",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:62"
+     "at": "app/[school]/admin/leave/PersonDays.tsx:65"
     },
     {
      "label": "A name under 'With their own days this leave year'",
      "to": "/[school]/admin/leave",
      "when": "someone has their own days this leave year",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:114",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:117",
      "toNote": "/[school]/admin/leave?person=<id>#leave-person"
     },
     {

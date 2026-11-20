@@ -7651,7 +7651,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:62",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:65",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -7660,7 +7660,7 @@
     {
      "kind": "link",
      "computed": "${pathname}?person=${encodeURIComponent(s.id)}#leave-person",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:114",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:117",
      "from": "screen"
     },
     {

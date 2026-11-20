@@ -13,17 +13,18 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { setPersonLeaveDays } from "@/app/actions/setup-leave";
+import type { Terms } from "@/lib/terms";
 import { PrimaryButton } from "../ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
-import type { LeaveSetupCopy } from "./copy";
+import { leaveSetupCopy, type LeaveSetupCopy } from "./copy";
 import type { PersonDays as PersonDaysRow, StaffChoice } from "./read";
 
 const LINK = "text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted";
 
 export default function PersonDays({
   school,
-  copy,
+  terms,
   staff,
   person,
   rows,
@@ -32,7 +33,8 @@ export default function PersonDays({
   withOwn,
 }: {
   school: string;
-  copy: LeaveSetupCopy;
+  /** The school's words for Class and Section. The copy is made here, in the browser: its small functions can't cross from the server page. */
+  terms: Terms;
   staff: StaffChoice[];
   /** The person shown, or null before one is chosen. */
   person: StaffChoice | null;
@@ -44,6 +46,7 @@ export default function PersonDays({
   /** People with their own days this leave year. */
   withOwn: StaffChoice[];
 }) {
+  const copy = leaveSetupCopy(terms);
   const c = copy.person;
   const router = useRouter();
   const pathname = usePathname();

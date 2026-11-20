@@ -358,6 +358,14 @@ describe("setPersonLeaveDays", () => {
       ok: false,
       error: "That person or kind of leave is no longer here. Reload the page.",
     });
+    // The leave year the page sent was refused (#875): the person and the
+    // kind are still there, so the words must not say they are gone.
+    setup({ "rpc.set_leave_staff_days": { error: { hint: "leave_year" } } });
+    expect(await setPersonLeaveDays("sunrise", PERSON, CASUAL, YEAR, { days: "8", before: "" })).toEqual({
+      ok: false,
+      error:
+        "These days couldn't be saved for this leave year. Reload the page. If today falls between two academic sessions, set them once the next session has begun.",
+    });
     setup({ "rpc.set_leave_staff_days": { error: { message: "down" } } });
     expect(await setPersonLeaveDays("sunrise", PERSON, CASUAL, YEAR, { days: "8", before: "" })).toEqual({
       ok: false,

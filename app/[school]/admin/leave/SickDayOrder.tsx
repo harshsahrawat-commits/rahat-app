@@ -13,21 +13,23 @@
 import { useId, useState } from "react";
 import { saveSickDayOrder } from "@/app/actions/setup-leave";
 import { sickDayPlaces, takesSickDays, type LeaveType } from "@/lib/leave/types";
+import type { Terms } from "@/lib/terms";
 import { PrimaryButton } from "../ui/buttons";
 import { FormMessage, SelectField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
-import type { LeaveSetupCopy } from "./copy";
+import { leaveSetupCopy } from "./copy";
 
 export default function SickDayOrder({
   school,
-  copy,
+  terms,
   types,
 }: {
   school: string;
-  copy: LeaveSetupCopy;
+  /** The school's words for Class and Section. The copy is made here, in the browser: its small functions can't cross from the server page. */
+  terms: Terms;
   types: LeaveType[];
 }) {
-  const c = copy.sick;
+  const c = leaveSetupCopy(terms).sick;
   const eligible = types.filter(takesSickDays);
   const [places, setPlaces] = useState<Record<string, string>>(() => {
     const now = sickDayPlaces(types);

@@ -377,8 +377,11 @@ export async function setPersonLeaveDays(
         return { ok: false, error: P.daysWrong, field: "value" };
       case "leave_not_staff":
       case "leave_type":
-      case "leave_year":
         return { ok: false, error: P.gone };
+      // Not "no longer here": the person and the kind are both there, and it
+      // is the leave year the database refused (#875).
+      case "leave_year":
+        return { ok: false, error: P.year };
       default:
         return failed("set_leave_staff_days", res.error);
     }

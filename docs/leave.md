@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
 kind: living
-verified: 2026-11-20 at e62e4f4
+verified: 2026-11-20 at 042c875
 ---
 # Staff leave
 
@@ -298,7 +298,16 @@ principal approves all leave"):
   with what they took since Rahat and what is left, and two boxes: their own
   days this year (empty keeps the kind's) and the days taken before Rahat.
   Below, the people with their own days this leave year (emptying both
-  boxes keeps the row, so it no longer counts them).
+  boxes keeps the row, so it no longer counts them). When the database does
+  not take the leave year the page sent, the save says so in its own words
+  and not that the person is gone: between two sessions, at a school whose
+  last session still holds that 1 April, no day's days can be saved until
+  the next session begins (#875).
+- **Words made in the browser:** the page hands its three interactive parts
+  the school's words for Class and Section (`terms`), and each makes its own
+  copy with `leaveSetupCopy(terms)`, as the other School set-up pages do. The
+  copy holds small functions, which a page drawn on the server cannot hand
+  to a part that runs in the browser.
 
 Every change goes through `app/actions/setup-leave.ts` as the admin, so the
 table's own rules decide again; each is written to the events ledger
