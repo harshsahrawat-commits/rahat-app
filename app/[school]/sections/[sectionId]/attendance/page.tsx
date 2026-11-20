@@ -17,8 +17,10 @@
  * doesn't exist. Whoever said "I'll do it" on a cover request for this
  * register today takes it too, today only, even if they don't normally take
  * it, such as the principal (#718; registers_i_cover(), migration
- * 20261111020000): the page offers them today's day alone and says why it
- * is open to them.
+ * 20261111020000), and so does whoever covers the Section's first lesson
+ * today while its Class teacher is away (docs/timetable.md, "The first
+ * period's register"): the page offers them today's day alone and says why
+ * it is open to them, "You said you'd take…" or "You cover a lesson in…".
  *
  * When: today and the six days before it, inside the Section's session. A
  * day the school is closed for the Section's Class by its calendar (a holiday
@@ -64,6 +66,7 @@ import { COVER_WORDS, coverHref, coversToday, offersCover } from "@/lib/requests
 import { ON_RECORD_WORDS, showsDayConversations } from "@/lib/requests/on-record";
 import { readRequestsAbout } from "@/lib/requests/read";
 import { schoolCalendars } from "../../../calendar-reads";
+import { coversALessonIn } from "../../../cover/read";
 import ConversationRow from "../../../messages/ConversationRow";
 import { readNames } from "../../../messages/names";
 import AttendanceRegister, { type RegisterRow } from "./AttendanceRegister";
@@ -163,7 +166,7 @@ export default async function AttendancePage({
   const day = typeof asked === "string" && days.includes(asked) ? asked : (days[0] ?? null);
   const activeToday = `valid_to.is.null,valid_to.gte.${today}`;
 
-  const [calendars, classTeachers, places, marks] = await Promise.all([
+  const [calendars, classTeachers, places, marks, coversALesson] = await Promise.all([
     schoolCalendars(schoolId),
     supabase
       .from("responsibility_assignments")
@@ -191,6 +194,8 @@ export default async function AttendancePage({
           .eq("section_id", sectionId)
           .eq("day", day)
       : null,
+    // Which words say why it is open: a lesson they cover in it today, or else their "I'll do it" on a cover request.
+    covering ? coversALessonIn(actor, sectionId, today) : false,
   ]);
 
   const teacherNames = (readData(classTeachers) ?? [])
@@ -279,7 +284,7 @@ export default async function AttendancePage({
             </ul>
           </nav>
           <p className={`mt-3 text-muted text-[15px] ${PROSE}`}>
-            {covering ? COVER_WORDS.covering(label) : COPY.window(dayLabel(oldest, today))}
+            {covering ? (coversALesson ? COVER_WORDS.coveringLesson(label) : COVER_WORDS.covering(label)) : COPY.window(dayLabel(oldest, today))}
           </p>
           {!covering && offersCover(day, today, rows.map((r) => r.status)) ? (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">

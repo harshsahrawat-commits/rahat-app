@@ -968,7 +968,7 @@
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The covers that concern the person, until their day has passed: for whoever covers, before the day, 'You cover Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your cover of Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else covers it now.'); for the teacher who is away, 'Ms Rao covers your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer covers …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao covers Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a cover they confirmed or called off themselves",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
@@ -1076,6 +1076,12 @@
     {
      "label": "Arrange cover (a card in Waiting for you)",
      "does": "For whoever arranges cover: '2 periods need cover today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Cover page on that day",
+     "calls": null,
+     "at": "components/app/WaitingCard.tsx:98"
+    },
+    {
+     "label": "See it on your calendar / Take attendance (a cover in Waiting for you)",
+     "does": "For whoever covers a period today: 'Cover Period 2, English, 3-A', 'Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma' (or 'Supervision for …'), due today and in the bell until the period ends; opens My calendar on the day, or the register, 'Take attendance', for the earliest cover in a Section whose register the cover opens to them",
      "calls": null,
      "at": "components/app/WaitingCard.tsx:98"
     }
@@ -1426,7 +1432,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:148",
+     "at": "app/[school]/waiting.ts:153",
      "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
     }
    ],
@@ -7130,7 +7136,7 @@
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
     "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov · Second Saturday', 'Yesterday · Diwali break', 'Sun 8 Nov · Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
-    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line, and no 'Ask a colleague to take it'",
+    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they cover a lesson in the Section today, 'You cover a lesson in 4-A today. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
     "Today, while a child is not marked yet: 'Ask a colleague to take it', with 'If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.'",
     "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",
@@ -7200,20 +7206,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:239"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:244"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:266",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:271",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:287",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:292",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a cover request"
     },
     {
@@ -7287,7 +7293,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:100",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:103",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -7296,7 +7302,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:98",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:101",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -7310,7 +7316,7 @@
      ],
      "result": "opens",
      "note": "Whoever said \"I'll do it\" on a cover request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:101",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
@@ -7323,7 +7329,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a cover request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:154",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:157",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -7336,7 +7342,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:121",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:124",
      "text": "if (!section) return null;"
     }
    ],

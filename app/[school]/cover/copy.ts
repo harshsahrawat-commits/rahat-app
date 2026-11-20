@@ -200,6 +200,44 @@ export function coverCopy(t: Terms) {
       detail: (names: string) => `${names} ${names.includes(" and ") ? "are" : "is"} away.`,
       action: "Arrange cover",
     },
+    /**
+     * Telling people about each cover (./news.ts): whoever covers, in
+     * "Waiting for you" on the day and in "For your information" before it;
+     * the teacher who is away; and the Section's Class teacher.
+     */
+    news: {
+      kind: { substitute: "Substitute", supervision: "Supervision" } satisfies Record<"substitute" | "supervision", string>,
+      times: (from: string, to: string, room: string | null) => (room ? `${from} to ${to}, in ${room}` : `${from} to ${to}`),
+      /** Whoever covers, on the day: "Cover Period 2, English, 3-A". */
+      today: (period: string, lesson: string) => `Cover ${period}, ${lesson}`,
+      todayDetail: (times: string, kind: string, teacher: string) => `Today, ${times} · ${kind} for ${teacher}`,
+      seeIt: "See it on your calendar",
+      takeRegister: "Take attendance",
+      /** Whoever covers, before the day. */
+      yours: (period: string, lesson: string, when: string) => `You cover ${period}, ${lesson} ${when}`,
+      yoursDetail: (times: string, kind: string, teacher: string) => `${times} · ${kind} for ${teacher}`,
+      off: (period: string, lesson: string, when: string) => `Your cover of ${period}, ${lesson} ${when} is called off`,
+      offWhy: {
+        changed: () => "Someone else covers it now.",
+        absence_withdrawn: (teacher: string) => `${teacher} is back.`,
+        substitute_away: () => "You're marked away then.",
+        lesson_ended: () => "The lesson's group has closed.",
+        cancelled: () => "Whoever arranges cover called it off.",
+      },
+      seeCalendar: "See your calendar",
+      /** The teacher who is away. */
+      forYou: (name: string, period: string, lesson: string, when: string) => `${name} covers your ${period}, ${lesson} ${when}`,
+      forYouDetail: (kind: string, times: string) => `${kind} · ${times}`,
+      forYouOff: (name: string, period: string, lesson: string, when: string) => `${name} no longer covers your ${period}, ${lesson} ${when}`,
+      forYouOffWhy: {
+        substitute_away: (name: string) => `${name} is away then too. Whoever arranges cover for this ${t.Class} can choose someone else.`,
+        cancelled: () => `Whoever arranges cover for this ${t.Class} called it off.`,
+      },
+      /** The Section's Class teacher. */
+      inClass: (name: string, period: string, section: string, when: string) => `${name} covers ${period} in ${section} ${when}`,
+      inClassDetail: (lesson: string, teacher: string, times: string) => `${lesson} · ${teacher} is away · ${times}`,
+      openClass: "Open Your Class",
+    },
     errors: {
       pickTeacher: "Choose the teacher who is away.",
       pickDays: "Choose the day, or the first and last days.",

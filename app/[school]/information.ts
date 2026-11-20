@@ -39,7 +39,11 @@
  * (lib/waiting/rahat-told-item.ts, read in lib/memory/tellings.ts; memory's
  * idea B), and a month of the person's own pay once it is paid, "October
  * salary paid on 1 November", never the amount (lib/waiting/pay-item.ts, read
- * in lib/pay/reads.ts by the person's own staff row; docs/pay.md).
+ * in lib/pay/reads.ts by the person's own staff row; docs/pay.md), and
+ * the covers that concern the person before their day: one they cover, or
+ * its calling off; one of their own lessons, or its calling off; and one in
+ * a Section they are Class teacher of (./cover/news.ts, read in
+ * ./cover/news-reads.ts; docs/timetable.md, "Telling people").
  * Remarks add theirs in a later pull request. The items the person cleared
  * are left out.
  *
@@ -75,6 +79,7 @@ import { staffRequestNews } from "./requests-reads";
 import { readPublishedForMyClass } from "./marks/waiting-reads";
 import { readAskedReplies, staffNotices } from "./notices/received";
 import { myIssueRequests } from "./workspace/request-reads";
+import { staffCoverNews } from "./cover/news-reads";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -94,7 +99,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -116,6 +121,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     staffRequestNews(slug),
     readRahatToldMine(supabase, schoolId, actor.staffId, since),
     readMyPaidNews(actor, since),
+    staffCoverNews(slug),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
@@ -136,6 +142,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...(conversations?.information ?? []),
     ...rahatTold.map((t) => rahatToldItem(slug, t)),
     ...payPaidItems(slug, paid, today),
+    ...(covers?.information ?? []),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps
