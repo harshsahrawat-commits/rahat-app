@@ -21,8 +21,10 @@
  *     12), in place of the old "New in your classes";
  *   - "What's happening in school" (Q2, the owner, 29 October 2026): what
  *     the school told the parents of the whole school, and who joins and who
- *     leaves the staff, for 30 days (lib/notices/staff-items.ts), and the
- *     school calendar's days from a week before each (./calendar-news.ts), on by
+ *     leaves the staff, for 30 days (lib/notices/staff-items.ts), the
+ *     school calendar's days from a week before each (./calendar-news.ts),
+ *     and colleagues on leave this week, names and dates only
+ *     (./leave-news.ts; docs/leave.md), on by
  *     default with a Hide switch for the person alone; a notice that reached
  *     them is in their own two lists instead, which nobody can hide;
  *   - "Your responsibilities" (./my-responsibilities.ts): everything they
@@ -31,11 +33,12 @@
  *     sent to School set-up instead (#404);
  *   - for the principal only, "Your school at a glance" above the rest: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today two tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     Today three tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Covers this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
- *     docs/timetable.md; the owner's decision 8a of 15 November 2026).
+ *     docs/timetable.md; the owner's decision 8a of 15 November 2026), and
+ *     "On leave today" (./leave-news.ts; docs/leave.md).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -84,6 +87,7 @@ import { responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
 import { readCalendarNews } from "./calendar-news";
+import { leaveNewsItems, leaveTileWords, readLeaveAhead, readLeaveTile, type LeaveTile } from "./leave-news";
 import { schoolCalendars } from "./calendar-reads";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
@@ -125,7 +129,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -165,10 +169,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     readPayTile(actor, today),
     // The principal's "Covers this month" (docs/timetable.md); null for everyone else.
     readCoversTile(actor, today, () => schoolCalendars(schoolId)),
+    // Who is on leave this week, for "What's happening in school", and the
+    // principal's "On leave today" tile (./leave-news.ts); null for everyone else.
+    readLeaveAhead(actor, today).then(async (ahead) => ({ ahead, tile: await readLeaveTile(actor, ahead, today) })),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
-  const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, calendarNews);
+  const news = hidesNews ? [] : schoolNewsItems(school, notices, changes, actor.staffId, today, [...calendarNews, ...leaveNewsItems(leave.ahead, actor.staffId, today)]);
   const newsWords = noticesCopy(termsFor(settings)).news;
   const work = await readStaffWork(supabase, schoolId, new Map(kinds.map((k) => [k.code, k.label] as const)), actor.staffId);
   const mine = work.get(actor.staffId) ?? { teaching: [], duties: [] };
@@ -249,7 +256,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {payTile || coversTile ? (
+      {payTile || coversTile || leave.tile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
@@ -257,6 +264,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[72rem]:grid-cols-3">
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
+            {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
           </ul>
         </section>
       ) : null}
@@ -467,6 +475,26 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
  */
 function PayTileCard({ tile }: { tile: PayTile }) {
   const t = payTileWords(tile);
+  return (
+    <li className="rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{t.label}</p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The principal's "On leave today" tile: how many are away today large, and
+ * how many of them for half a day and how many more in the next seven days
+ * under it; numbers only (./leave-news.ts). A failed read says so in place of
+ * a number.
+ */
+function LeaveTileCard({ tile }: { tile: LeaveTile }) {
+  const t = leaveTileWords(tile);
   return (
     <li className="rounded-md border border-border bg-surface px-5 py-4">
       <p className="text-[15px] font-medium text-muted">{t.label}</p>

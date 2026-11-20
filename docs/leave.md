@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
 kind: living
-verified: 2026-11-20 at e805fb8
+verified: 2026-11-20 at 91b9cd2
 ---
 # Staff leave
 
@@ -340,8 +340,9 @@ pinning it by hand is still allowed):
   approved (`decide_leave()`, `leave_when`), so it carries no Approve and
   says to decline it and then record the days: recording while it still
   waits is refused as an overlap (`apply_leave()`, `leave_overlap`). The
-  person then reads both a decline and a recorded leave (#892 asks whether
-  Approve should simply work there). Under it, **Approved leave**: the
+  person then reads both a decline and a recorded leave. Leave is approved
+  beforehand, never for a day already passed (the owner, 20 November 2026;
+  #892). Under it, **Approved leave**: the
   approved leave, running or still to come, of the people they approve
   (never their own, nor a sick day's), each with Cancel leave before it
   begins or "Back today" while it runs (`readLeaveToEnd()`). Once cover is
@@ -349,7 +350,11 @@ pinning it by hand is still allowed):
   themselves and is told to ask whoever approves it (`leave_end_check()`,
   `leave_has_cover`), so their approver ends it here; the person reads
   "Your leave was cancelled" or "Your leave now ends early" in For your
-  information. Then, folded, **Record leave for someone**, for a person
+  information, except when "Back today" is pressed on the leave's last day
+  once the school day has begun, which changes no leave row and so tells
+  them nothing (#896). Someone nobody approves leave for cannot end theirs
+  once cover is arranged; the owner decided on 20 November 2026 that they
+  may, which waits for its migration (#895). Then, folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead.
 - **Your days:** the leave year, and a card for each kind not retired: "7 of
@@ -396,16 +401,44 @@ Elsewhere:
   approves leave, a sick day of someone whose leave they approve, a leave
   cancelled, or a return before its end. Each opens the Leave page.
 
+## Who is on leave, elsewhere
+
+What leave changes on the screens that were there before it, part one:
+
+- **What's happening in school,** on every member of staff's home: a line
+  for each colleague on approved leave today or in the next seven days,
+  names and dates only ("Ritu Sharma is on leave today", "Amit Verma is on
+  leave until 19 November 2026", "Neha Gupta will be on leave, 20 November
+  to 21 November 2026"), never the person's own leave or its kind
+  (`app/[school]/leave-news.ts`). Two half days of one person on one day (a
+  sick day reported in two parts) are one whole day. Each line arrives a
+  week before its first day, so a leave running for days is not "New" again
+  each morning; a leave made less than a week ahead, such as a sick day,
+  is dated a week back too, so it is not "New" either (#876, which needs
+  `staff_on_leave()` to say when each leave was approved).
+- **On leave today,** the principal's tile under "Your school at a glance":
+  how many are away today, how many of them for half a day, and how many
+  more in the next seven days. Numbers only, like the tiles beside it.
+- **Leave without pay,** under each month on Salaries for whoever looks
+  after salaries: one line a person with any ("Ritu Sharma: 2 days"), from
+  `leave_without_pay_days()`, with "Rahat only counts the days: any change
+  to pay is made outside Rahat." The month not yet over also counts
+  approved days still to come, and says so.
+  (`app/[school]/salaries/[month]/unpaid-leave.ts`).
+
+The news and the tile share one read of `staff_on_leave()`. A failed read
+leaves the news lines out, since nothing there says nobody is away, and
+says so on the tile and on Salaries, never "nobody".
+
 ## Still to build
 
 In order, each its own pull request:
 
-1. What leave changes (no database change): "What's happening in school", the
-   principal's tile, My calendar, "on leave" on the Cover page and its words
-   for `leave_not_yours` and `leave_has_cover` when a leave's absence is taken
-   back there (`app/[school]/cover/refusals.ts` knows only the absence and
-   cover hints today), "I can't come today" for a later day sent as an
-   application, and Accounts' count on Salaries.
+1. What leave changes, part two (no database change): My calendar, "on
+   leave" on the Cover page and its words for `leave_not_yours` and
+   `leave_has_cover` when a leave's absence is taken back there
+   (`app/[school]/cover/refusals.ts` knows only the absence and cover hints
+   today), and "I can't come today" for a later day sent as an application.
 2. The plan for a long leave by rules, for her Leave approver and the
    Arrangement in-charge, and the Rahat bar's tools. A model joins only after
    it is named, discussed with the owner and tested (decision B).
