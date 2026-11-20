@@ -97,6 +97,9 @@ export const FIELD_LIMITS = {
   // Staff leave (migration 20261117060000): a kind of leave's name ("Casual
   // leave", 40), matching the database's CHECK.
   leaveTypeName: 40,
+  // staff leave (apply_leave(), decide_leave(): 300 characters each)
+  leaveNote: 300,
+  leaveDeclineReason: 300,
 } as const;
 
 /**

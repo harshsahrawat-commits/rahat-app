@@ -41,6 +41,8 @@ describe("FIELD_LIMITS", () => {
       roomName: 40,
       // Staff leave (docs/leave.md): a kind of leave's name, as the database's check.
       leaveTypeName: 40,
+      leaveNote: 300,
+      leaveDeclineReason: 300,
     });
   });
 

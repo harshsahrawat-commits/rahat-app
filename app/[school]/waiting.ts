@@ -56,6 +56,11 @@
  *     calendar on the day, or the register when the cover opens it to them
  *     (./cover/news.ts, read in ./cover/news-reads.ts; docs/timetable.md,
  *     "Telling people"). One read of the covers answers on a day nobody is;
+ *   - for whoever approves leave, each application waiting for their
+ *     decision, until anyone decides or she takes it back
+ *     (./leave/waiting-item.ts, read in ./leave/read.ts; staff leave, pull
+ *     request 3). One call (staff_i_approve_leave()) answers for everyone
+ *     else;
  *   - the person's conversations with colleagues, families and the office
  *     whose turn is theirs: a question or something to do waiting for their
  *     answer, a reply waiting for them, something they said they'd do, and
@@ -132,6 +137,8 @@ import { slotItem } from "@/lib/my-calendar/soon";
 import { readCoverNeeds } from "./cover/read";
 import { coverWaitingItems } from "./cover/waiting-item";
 import { staffCoverNews } from "./cover/news-reads";
+import { readLeaveToDecide } from "./leave/read";
+import { leaveWaitingItems } from "./leave/waiting-item";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -148,7 +155,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -171,6 +178,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     signingsWaitingForMe(slug),
     coverItems(actor, slug, today, calendars),
     staffCoverNews(slug),
+    readLeaveToDecide(actor, today, { detail: false }).then((waiting) => leaveWaitingItems(slug, waiting)),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -190,7 +198,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
   const fromConversations = prepared.conversations;
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? [])],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
