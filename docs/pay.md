@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-17 at 626f043
+verified: 2026-11-20 at 91b9cd2
 ---
 # Salaries
 
