@@ -145,10 +145,17 @@ the screens:
 
 1. A department is on only while it has at least one member. The admin cannot
    switch one on without naming its first member.
-2. The last member cannot be removed, and cannot be given a last day at the
-   school, until the admin names someone else or switches the department off.
-   The screen says why: "Finance would have nobody from 1 December. Who takes
-   over?" This is the rule that already protects a school's last admin.
+2. No change is accepted that would leave a switched-on department with
+   nobody on any day from today on. The rule is checked by date, not by who
+   is "last" today, and it covers every way a department can lose a person:
+   removing a member, ending a membership on a date, and giving any member a
+   last day at the school. Finance has Ms Kapoor, whose last day of
+   30 November is already set, and Mr Arun: removing Mr Arun is refused,
+   because Finance would have nobody from 1 December, until the admin names
+   someone else or switches Finance off and says which department takes its
+   work (rule 3). The screen says why: "Finance would have nobody from
+   1 December. Who takes over?" This is the rule that already protects a
+   school's last admin, applied to every day ahead.
 3. Work is only ever sent to a department that is on. When the admin switches
    a department off, they choose which department takes its work (a small
    school with no HR sends HR's work to Finance), and the Office can never be
@@ -190,8 +197,8 @@ request that touches who can see what is sensitive under
 
 | # | Pull request | Database |
 | --- | --- | --- |
-| D1 | The records: departments and their dated members, the head and named jobs, the starting list for every school, the Office holding today's office staff, subject departments worked out from who teaches what, the never-empty rules, who reads and writes each, tenant-isolation tests and the reverse | Change 1 |
-| D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs, the plain-words access line; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department's only member has a last day coming | No |
+| D1 | The records: departments and their dated members, the head and named jobs, the starting list for every school, the Office holding today's office staff, subject departments worked out from who teaches what, the never-empty rules checked by date in the database (with tests for removing a member while the other has a last day set, ending a membership, and a last day at the school), who reads and writes each, tenant-isolation tests and the reverse | Change 1 |
+| D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs, the plain-words access line; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department is down to one member, so a second can be named before illness or leave keeps its work waiting (a department with nobody on a coming day is refused by the database in D1, never only warned about) | No |
 | D3 | Work reaches a department: a request addressed to a department with take, "has this", hand on and back to "Not taken"; the upkeep on the clock when a taker leaves; a staff notice sent to a department; the counts the principal's tile reads. The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
 | D4 | Messages for departments: "Not taken" and "Mine" for each department a person is in, the head's list with how long each item has waited and "Hand to", and departments in the picker | No |
 | D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise | Change 3 |

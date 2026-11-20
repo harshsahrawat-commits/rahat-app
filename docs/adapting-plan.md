@@ -287,8 +287,14 @@ document the heads can read in ten minutes:
 - **What Rahat does not do yet**, with the owner's answer on each: being
   built for every school, or not planned.
 
-It never names who said what; findings are given by role and count at most
-("three Class teachers say the leave form is not used").
+It never names who said what, and it never lets a role do the naming. A
+finding carries a role only when at least three of the chosen people hold
+that role, and then with a count ("three Class teachers say the leave form is
+not used"). Where fewer hold it (one person in Accounts, one vice principal,
+one admin), the role is the person, so the finding is given with no source at
+all ("payslips are prepared outside Rahat"). Code applies this rule when the
+plan is made, from the case's list of chosen people; it is not left to the
+wording of a model.
 
 The owner checks it first (decision 4), shows it to the heads, and records
 their go-ahead in the case. Only then is anything applied: through the same
@@ -355,7 +361,9 @@ Both land in the school's case file. Rahat reads each one and sorts it by the
 same three outcomes:
 
 - **It fits** (a setting, a list, a procedure): Rahat prepares the change and
-  the school's admin sees it as one card, with who asked for it by role, and
+  the school's admin sees it as one card, with who asked for it by role only
+  where at least three people at the school hold that role (the rule of
+  section 5.5; otherwise the card names no source), and
   taps Approve. This is the one-tap of decision 11.
 - **It is bigger**, or it would change who can see what in a way the school
   has not agreed: it goes to the owner's list.
@@ -451,7 +459,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
-| A11 | The week-two plan: one document made from the findings, with no names; the owner's check; the heads' go-ahead recorded | No |
+| A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists | Change 4 |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
