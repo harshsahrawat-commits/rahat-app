@@ -155,6 +155,9 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   draft_message: (i) => (value(i, "to") ? `Writing the message to ${value(i, "to")}…` : "Writing the message…"),
   draft_reply: () => "Writing the reply…",
 
+  // ── Cover ────────────────────────────────────────────────────────────────
+  report_absence: () => "Checking your lessons…",
+
   // ── My pay ───────────────────────────────────────────────────────────────
   // "2026-10" is October's salary: the year is said only when it is not this one, as a day is.
   my_pay: (i, t) => {

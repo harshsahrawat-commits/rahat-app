@@ -41857,6 +41857,16 @@
      "from": "screen"
     },
     {
+     "action": "cover.reportMyAbsence",
+     "at": "lib/agent/changes/cover-run.ts:27",
+     "from": "screen"
+    },
+    {
+     "action": "cover.withdrawAbsence",
+     "at": "lib/agent/changes/cover-run.ts:27",
+     "from": "screen"
+    },
+    {
      "action": "marks.saveMark",
      "at": "lib/agent/changes/marks-run.ts:23",
      "from": "screen"

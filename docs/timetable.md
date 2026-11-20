@@ -1,8 +1,8 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today", the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-17 at 04e8799
+verified: 2026-11-20 at 847b1fe
 ---
 # The timetable and cover
 
@@ -22,9 +22,10 @@ upload from Excel ([described below](#school-set-up--timetable)), and
 suggestions ([The Cover page](#the-cover-page)), and each teacher's lessons and
 covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
 telling whoever covers, the teacher away and the Class teacher
-([Telling people](#telling-people)), and the principal's count of each
-teacher's covers ([Covers this month](#covers-this-month)); the rest come in
-the pull requests listed under [Still to build](#still-to-build).
+([Telling people](#telling-people)), the principal's count of each
+teacher's covers ([Covers this month](#covers-this-month)), and "I can't come"
+from the Rahat bar ([From the Rahat bar](#from-the-rahat-bar)); the rest come
+in the pull requests listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -484,6 +485,38 @@ principal's own sign-in.
   ([Counting covers](#counting-covers)). A cover by someone who has since left
   still counts, under their name.
 
+## From the Rahat bar
+
+The bar's timetable tools, built one at a time (docs/rahat-bar.md, section 4).
+Each reads and writes as the screen it stands for, under the person's own
+sign-in, and each change is a card the person approves.
+
+- **"I can't come"** (`lib/agent/tools/cover.ts`, `report_absence`; the card
+  in `lib/agent/changes/cover.ts`, its server half in `cover-run.ts`). A
+  teacher tells Rahat they can't come, and the card is the absence their home
+  page's "I can't come today" sends: today or a day in the next 14, the whole
+  day or some periods of one day, named as the person names them ("Period 3",
+  "3") against today's bell times, or several days up to 31, with a reason
+  only when they gave one. The card says when, the reason, the lessons that
+  will need cover (eight by name, the rest counted), any cover of their own
+  that `report_absence()` calls off, and "Whoever arranges cover for your
+  classes sees it at once and chooses who covers each one." Edit changes only
+  the reason, so the lessons on the card always match its days. Rahat
+  proposes nothing for the admin, for someone who teaches no lesson this
+  session (the home page shows them no form either), for a period already
+  over today, or for days they already said they can't come; it says each in
+  words. Approve sends through `reportMyAbsence()` in `app/actions/cover.ts`,
+  which takes who is away from the sign-in, never from the card, with the
+  card as the press's key; a card for some periods of a day sends nothing
+  once the first of them is over on that day, since `report_absence()` does
+  not ask. Undo
+  is "I can come after all" (`withdrawAbsence()`) while the absence is as
+  Rahat left it: once it was taken back, or a cover of it arranged, Undo
+  leaves it and says so, never calling that cover off. A cover of theirs it
+  called off stays called off. Some periods are named from today's session's
+  bell times, so a day in the next session takes the whole day. Marking a
+  colleague absent stays on the Cover page.
+
 ## The first period's register
 
 `registers_i_cover()` (requests' cover, `docs/communication.md`, "Cover") also
@@ -547,11 +580,12 @@ teaches nothing and is no Class teacher, so nothing is read for them.
 
 In the order agreed for this flow:
 
-1. The Rahat bar's tools, among them lessons in the bar's calendar read.
-   Telling people, each teacher's own week and the principal's "Covers this
-   month" are built ([Telling people](#telling-people),
-   [A teacher's own week](#a-teachers-own-week),
-   [Covers this month](#covers-this-month)).
+1. The Rahat bar's other tools: "Who is covering 3-A's Period 2?", lessons
+   in the bar's calendar read, and the in-charge's cover by card. Telling
+   people ([Telling people](#telling-people)), each teacher's own week
+   ([A teacher's own week](#a-teachers-own-week)), "I can't come" from the bar
+   ([From the Rahat bar](#from-the-rahat-bar)) and the principal's "Covers
+   this month" ([Covers this month](#covers-this-month)) are built.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;

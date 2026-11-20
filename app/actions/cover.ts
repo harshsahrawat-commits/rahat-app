@@ -54,23 +54,27 @@ export type AbsenceInput = {
   key: string;
 };
 
-/** "I can't come today", or "Mark absent" by whoever arranges the teacher's cover. */
-export async function reportAbsence(slug: string, input: AbsenceInput): Promise<CoverResult> {
-  if (!isUuid(input.staffId)) return { ok: false, error: E.pickTeacher };
-  if (!isDay(input.startsOn) || !isDay(input.endsOn) || input.endsOn < input.startsOn) return { ok: false, error: E.pickDays };
-  if (input.periodIds !== null) {
-    if (input.periodIds.length === 0) return { ok: false, error: E.pickPeriods };
-    if (input.startsOn !== input.endsOn || !input.periodIds.every(isUuid)) return { ok: false, error: E.periods };
-  }
-  if (input.reason !== null && !(ABSENCE_REASONS as readonly string[]).includes(input.reason)) return { ok: false, error: E.stale };
-  if (!isUuid(input.key)) return { ok: false, error: E.stale };
+/** An absence saved, with its id (so the Rahat bar's card can take it back), or why not. */
+export type AbsenceResult = { ok: true; absenceId: string | null } | { ok: false; error: string };
 
-  const g = await gate(slug);
-  if (!g.ok) return g;
-  const { supabase, schoolId } = g.actor;
-  const { error } = await supabase.rpc("report_absence", {
+/** What an absence must be before anyone is asked: the days, the periods, the reason and the press's key. */
+function absenceProblem(input: Omit<AbsenceInput, "staffId">): string | null {
+  if (!isDay(input.startsOn) || !isDay(input.endsOn) || input.endsOn < input.startsOn) return E.pickDays;
+  if (input.periodIds !== null) {
+    if (input.periodIds.length === 0) return E.pickPeriods;
+    if (input.startsOn !== input.endsOn || !input.periodIds.every(isUuid)) return E.periods;
+  }
+  if (input.reason !== null && !(ABSENCE_REASONS as readonly string[]).includes(input.reason)) return E.stale;
+  if (!isUuid(input.key)) return E.stale;
+  return null;
+}
+
+/** report_absence(), under the person's own sign-in: the absence's id, or the refusal in words. */
+async function saveAbsence(actor: StaffActor, staffId: string, input: Omit<AbsenceInput, "staffId">): Promise<AbsenceResult> {
+  const { supabase, schoolId } = actor;
+  const { data, error } = await supabase.rpc("report_absence", {
     p_school: schoolId,
-    p_staff: input.staffId,
+    p_staff: staffId,
     p_starts: input.startsOn,
     p_ends: input.endsOn,
     p_periods: input.periodIds === null ? null : [...input.periodIds],
@@ -82,7 +86,30 @@ export async function reportAbsence(slug: string, input: AbsenceInput): Promise<
     return { ok: false, error: refusalWords(error, E, "report") };
   }
   refresh();
-  return { ok: true };
+  return { ok: true, absenceId: typeof data === "string" ? data : null };
+}
+
+/** "I can't come today", or "Mark absent" by whoever arranges the teacher's cover. */
+export async function reportAbsence(slug: string, input: AbsenceInput): Promise<AbsenceResult> {
+  if (!isUuid(input.staffId)) return { ok: false, error: E.pickTeacher };
+  const problem = absenceProblem(input);
+  if (problem) return { ok: false, error: problem };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  return saveAbsence(g.actor, input.staffId, input);
+}
+
+/**
+ * "I can't come" for the person asking, and only them: the Rahat bar's card
+ * (lib/agent/changes/cover-run.ts). Who is away is the signed-in person's own
+ * staff row, never an id the card carries.
+ */
+export async function reportMyAbsence(slug: string, input: Omit<AbsenceInput, "staffId">): Promise<AbsenceResult> {
+  const problem = absenceProblem(input);
+  if (problem) return { ok: false, error: problem };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  return saveAbsence(g.actor, g.actor.staffId, input);
 }
 
 /** "I can come after all" by the teacher, or "Back after all" by whoever arranges her cover. */
