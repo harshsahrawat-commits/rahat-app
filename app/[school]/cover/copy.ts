@@ -4,11 +4,16 @@
  * "Waiting for you", and the cover suggestions in School set-up. Plain
  * apostrophes, sentence case, no exclamation marks. Rahat's own suggestion is
  * tagged "Rahat" with a one-line reason (the owner's product rule). The
- * reason for an absence is never shown to whoever covers.
+ * reason for an absence is never shown to whoever covers. An absence an
+ * approved leave made says only "On leave", never the kind of leave, which
+ * stays with her approvers, the principal and the admin (docs/leave.md, the
+ * owner's follow-up A); the words about applying for and ending leave are
+ * the Leave page's own (../leave/copy.ts).
  */
 
 import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
+import { LEAVE_COPY } from "../leave/copy";
 
 const WEEKDAY_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -101,11 +106,16 @@ export function coverCopy(t: Terms) {
     } satisfies Record<AbsenceReason, string>,
     saidSelf: "Said so on Rahat",
     markedBy: (name: string) => `Marked absent by ${name}`,
+    onLeave: "On leave",
     noLessons: `No lessons in your ${t.Classes} that day.`,
     back: {
       button: "Back after all",
       aria: (name: string) => `Mark ${name} back after all`,
       question: (name: string) => `Mark ${name} back? Covers of periods still to come are called off.`,
+      questionLeave: (name: string) => `Mark ${name} back? Their leave ends from now, and covers of periods still to come are called off.`,
+      /** A leave not yet begun is cancelled whole when its absence is withdrawn (staff_absences_end_leave). */
+      questionLeaveAhead: (name: string) => `Mark ${name} back? Their leave hasn't started, so all of it is cancelled, and its covers are called off.`,
+      leaveEnds: "Ended by them or whoever approves their leave.",
       confirm: "Mark back",
       pending: "Marking…",
       cancel: "Cancel",
@@ -184,11 +194,38 @@ export function coverCopy(t: Terms) {
     },
     cantCome: {
       heading: "I can't come today",
-      hint: "Say which days, or which periods today. Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+      hint: "Say which periods today, or which days. Whoever arranges cover for your classes sees today at once and chooses who covers each one. A day ahead is leave, so it goes to whoever approves your leave.",
+      /** With no kind of leave offered, a day ahead stays an absence (AbsenceForm). */
+      hintNoLeave: "Say which days, or which periods today. Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
       submit: "Send",
       pending: "Sending…",
       done: "Sent. Whoever arranges cover for your classes can see it now.",
       yours: "You said you're away",
+      /** The heading once an approved leave is among them. */
+      yoursAway: "You're away",
+      onLeave: "On leave",
+      openLeave: "Open Leave",
+      openLeaveAria: (when: string) => `Open Leave to change your leave: ${when}`,
+      /** A day ahead is leave (docs/leave.md): the form applies for it instead. */
+      ahead: {
+        says: "A day ahead is leave. It goes to whoever approves your leave, and you'll see their answer in For your information.",
+        daysLeft: "See your days left on the Leave page",
+        type: LEAVE_COPY.apply.type,
+        chooseType: LEAVE_COPY.apply.chooseType,
+        length: LEAVE_COPY.apply.length,
+        wholeDays: LEAVE_COPY.apply.wholeDays,
+        firstHalf: LEAVE_COPY.apply.firstHalf,
+        secondHalf: LEAVE_COPY.apply.secondHalf,
+        halfOneDay: LEAVE_COPY.apply.halfOneDay,
+        note: LEAVE_COPY.apply.note,
+        noteHint: LEAVE_COPY.apply.noteHint,
+        submit: LEAVE_COPY.apply.submit,
+        pending: LEAVE_COPY.apply.pending,
+        done: "Sent to whoever approves your leave. You'll see their answer in For your information.",
+        doneApproved: LEAVE_COPY.apply.doneApproved,
+        doneSaved: LEAVE_COPY.apply.doneSaved,
+        pickType: LEAVE_COPY.errors.pickType,
+      },
       takeBack: "I can come after all",
       takeBackAria: (when: string) => `I can come after all: ${when}`,
       takenBack: "Taken back.",
@@ -255,6 +292,9 @@ export function coverCopy(t: Terms) {
       pastChosen: "A period you chose is already over. Reload the page to see the periods still to cover.",
       teacherPresent: "The teacher is no longer away then. Reload the page.",
       absenceOver: "That absence is already over.",
+      leaveNotYours: LEAVE_COPY.errors.notYoursEnd,
+      leaveSickDay: LEAVE_COPY.errors.sickDay,
+      leaveHasCover: LEAVE_COPY.errors.hasCover,
       staffUnknown: "Choose someone on the school's staff.",
       staffLeft: "Someone you chose has left the school by then.",
       staffAway: "Someone you chose is away then.",

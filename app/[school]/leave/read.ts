@@ -140,6 +140,46 @@ async function schoolTypes(supabase: Supabase, schoolId: string): Promise<TypeRo
   );
 }
 
+/**
+ * The kinds of leave the school offers today, in its order, for an Apply
+ * form: the Leave page's, and "I can't come today" for a day ahead on the
+ * home page (../cover/AbsenceForm.tsx).
+ */
+export async function readLeaveTypeChoices(supabase: Supabase, schoolId: string): Promise<LeaveTypeChoice[]> {
+  return (await schoolTypes(supabase, schoolId)).filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name }));
+}
+
+/** One approved leave of the person's own, for My calendar (lib/my-calendar/build.ts): its kind is theirs to see. */
+export type MyLeaveSpan = Pick<LeaveView, "id" | "typeName" | "startsOn" | "endsOn" | "half" | "backOn">;
+
+/**
+ * The person's own approved leave touching the days from `from` to `to`,
+ * for My calendar: by their own staff row, never the row rule alone, which
+ * would hand the principal and the admin everyone's.
+ */
+export async function readMyLeaveSpans(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, from: string, to: string): Promise<MyLeaveSpan[]> {
+  const { supabase, schoolId, staffId } = actor;
+  const rows =
+    readData(
+      await supabase
+        .from("staff_leaves")
+        .select(LEAVE_COLUMNS)
+        .eq("school_id", schoolId)
+        .eq("staff_id", staffId)
+        .eq("state", "approved")
+        .lte("starts_on", to)
+        .gte("ends_on", from)
+        .order("starts_on"),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const types = await schoolTypes(supabase, schoolId);
+  const typeName = new Map(types.map((t) => [t.id, t.name] as const));
+  return rows.flatMap((r) => {
+    const v = leaveView(r, (id) => typeName.get(id) ?? "Leave", () => null);
+    return v ? [{ id: v.id, typeName: v.typeName, startsOn: v.startsOn, endsOn: v.endsOn, half: v.half, backOn: v.backOn }] : [];
+  });
+}
+
 async function names(supabase: Supabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const rows = readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", [...new Set(ids)])) ?? [];

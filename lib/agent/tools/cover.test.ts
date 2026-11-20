@@ -65,7 +65,7 @@ function reads(over: Partial<CoverToolReads> = {}, mine: Partial<MyAbsences> = {
     now: () => NOW,
     me: vi.fn(async () => ME),
     calendars: vi.fn(async () => []),
-    absences: vi.fn(async () => ({ today: "2026-11-17", periods: PERIODS, sessionEndsOn: "2027-03-31", lessonsByDay: {}, absences: [], teaches: true, ...mine })),
+    absences: vi.fn(async () => ({ today: "2026-11-17", periods: PERIODS, sessionEndsOn: "2027-03-31", lessonsByDay: {}, absences: [], teaches: true, leaveTypes: [], ...mine })),
     lessons: vi.fn(async () => slots),
     sectionDay: vi.fn(async () => ({ session: true, otherSession: false, closed: false, periods: PERIODS, lessons: [] })),
     coverPage: vi.fn(async (): Promise<CoverPage> => ({ kind: "not_yours" })),
@@ -307,6 +307,7 @@ const PAGE: CoverPage = {
   names: { [SHARMA]: "Mrs Sharma", [RAO]: "Ms Rao", [TARUN]: "Tarun Mehta", [KHAN]: "Imran Khan", [VERMA]: "Sunita Verma", [PRINCIPAL]: "Asha Nair" },
   labels: { sections: { "sec-3a": "3-A" }, lessons: { "eng-3a": "English, 3-A", "maths-3a": "Mathematics, 3-A", "hin-3": "Hindi, 3-A, 3-B", "eng-5a": "English, 5-A" }, subjects: { "eng-3a": "English", "hin-3": "Hindi", "eng-5a": "English" }, rooms: {} },
   markable: [],
+  mayEndLeaveOf: [],
 };
 const arrange = (r: CoverToolReads, input: Record<string, unknown>) => tool(ctx, r, "arrange_cover").run({ day: null, teacher: null, choices: null, ...input } as never, undefined);
 const withPage = (page: CoverPage = PAGE) => reads({ coverPage: vi.fn(async () => page) });

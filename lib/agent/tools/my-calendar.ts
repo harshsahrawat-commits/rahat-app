@@ -255,6 +255,8 @@ function entryWords(e: CalendarEntry): Record<string, unknown> {
       return { schoolCalendar: e.label, what: e.what, for: e.detail, ...(e.marksDueOn ? { marksDueBy: dayInWords(e.marksDueOn) } : {}) };
     case "reminder":
       return { reminder: e.what, at: clockWords(e.at ?? "00:00"), ...(e.state === "done" ? { done: true } : {}), ...(e.every ? { repeats: e.every } : {}) };
+    case "leave":
+      return { onLeave: e.what, ...(e.half ? { half: e.half === "periods" ? "some periods" : `${e.half} half` } : {}) };
     case "promise":
       return { promise: e.what, ...(e.byRahat ? { notedByRahat: true } : {}) };
     case "task":
