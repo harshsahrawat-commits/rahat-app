@@ -388,7 +388,8 @@ export default async function StudentRecordPage({
             </div>
           </>
         ) : null}
-        {canChange || isAdmin ? (
+        {/* A taken-back record names a child who never joined: no welcome goes out from it. */}
+        {(canChange || isAdmin) && !takenBack ? (
           <ParentSignIn
             school={school}
             studentId={studentId}

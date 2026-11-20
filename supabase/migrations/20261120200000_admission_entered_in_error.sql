@@ -30,11 +30,12 @@
 -- Section and this is the child's only admission. After that the way out is
 -- the dated withdrawal (withdraw_student).
 --
--- Safe for the deployed app: two checks on enrollments widen, three columns
--- and four functions are new, possible_same_child() leaves out hidden
--- children (nothing hid a child before this), and nothing the deployed app
--- reads changes until someone uses the new function. Its reverse is
--- supabase/reverse/20261120200000_admission_entered_in_error.sql.
+-- Safe for the deployed app: two checks on enrollments widen, four columns
+-- and three functions are new, possible_same_child() leaves out hidden
+-- children (nothing hid a child before this), child_timeline() leaves out a
+-- place entered in error (there is none before this), and nothing the
+-- deployed app reads changes until someone uses the new function. Its
+-- reverse is supabase/reverse/20261120200000_admission_entered_in_error.sql.
 
 set lock_timeout = '5s';
 
@@ -134,9 +135,15 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Whoever may not admit children is refused by the table rules instead,
+  -- as student_admissions_guard() leaves them: answering here first would
+  -- tell them a child's record was taken back.
+  if (select auth.uid()) is not null and not public.has_ability(new.school_id, 'pupils.admit') then
+    return new;
+  end if;
   if exists (
     select 1 from public.student_admissions a
-    where a.student_id = new.student_id and a.entered_in_error_at is not null
+    where a.student_id = new.student_id and a.school_id = new.school_id and a.entered_in_error_at is not null
   ) then
     raise exception 'this child''s admission was entered in error; admit the child as a new one (child %)', new.student_id
       using errcode = 'check_violation', hint = 'child_entered_in_error';
@@ -367,3 +374,69 @@ revoke execute on function public.possible_same_child(uuid, text, date, text) fr
 grant execute on function public.possible_same_child(uuid, text, date, text) to authenticated;
 comment on function public.possible_same_child(uuid, text, date, text) is
   'For whoever holds pupils.admit: the school''s children with the same admission number, or the same name and date of birth, before a child is admitted; a hidden record (an admission entered in error) is left out. Never returns a date of birth. Step 1 of docs/admissions.md.';
+
+-- ─── the child's story leaves out a place that never stood ──────────────────
+
+-- child_timeline(), as 20261101140000_memory_reads_once.sql made it, but
+-- for one line: a place entered in error is not part of the story. The
+-- admission and its end ("Entered in error") still are.
+create or replace function public.child_timeline(s uuid, p_student uuid)
+returns table (happened_on date, at timestamptz, what text, detail text, ref_id uuid)
+language sql stable security definer set search_path = '' as $$
+  -- Whether the reader may see the child, worked out once: every part of the
+  -- story below waits on it.
+  with ok as materialized (
+    select exists (select 1 from public.students stu where stu.id = p_student and stu.school_id = s)
+           and p_student in (select public.children_in_scope('pupils.details')) as yes
+  ),
+  places as (
+    select e.id, e.valid_from, e.valid_to, e.section_id,
+           public.section_label(cl.name, cl.short_name, sec.name) as label
+    from public.enrollments e
+    join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+    join public.class_levels cl on cl.id = sec.class_level_id and cl.school_id = sec.school_id
+    where e.school_id = s and e.student_id = p_student
+      -- A place entered in error never stood: it ends the day before it
+      -- began, which would read as a move from the Section to itself.
+      and e.status <> 'entered_in_error'
+  )
+  select t.happened_on, t.at, t.what, t.detail, t.ref_id
+  from ok, (
+    select a.admitted_on as happened_on, null::timestamptz as at, 'admitted' as what, cl.name as detail, a.id as ref_id
+      from public.student_admissions a
+      join public.class_levels cl on cl.id = a.class_level_id and cl.school_id = a.school_id
+     where a.school_id = s and a.student_id = p_student
+    union all
+    select a.left_on, null, 'left', a.leaving_reason, a.id
+      from public.student_admissions a
+     where a.school_id = s and a.student_id = p_student and a.left_on is not null
+    union all
+    select p.valid_from, null, 'placed', p.label, p.section_id from places p
+    union all
+    select p.valid_to + 1, null, 'left_section', p.label, p.section_id from places p where p.valid_to is not null
+    union all
+    select greatest(ra.valid_from, p.valid_from), null, 'class_teacher', st.full_name, ra.id
+      from places p
+      join public.responsibility_assignments ra
+        on ra.school_id = s and ra.code = 'class_teacher' and ra.section_id = p.section_id
+       and ra.valid_from <= coalesce(p.valid_to, 'infinity'::date)
+       and (ra.valid_to is null or ra.valid_to >= p.valid_from)
+      join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
+    union all
+    select (r.shared_at at time zone 'Asia/Kolkata')::date, max(r.shared_at), 'remarks_shared',
+           count(*)::text, null::uuid
+      from public.remarks r
+     where r.school_id = s and r.student_id = p_student and r.shared_at is not null
+     group by (r.shared_at at time zone 'Asia/Kolkata')::date
+    union all
+    select (n.noted_at at time zone 'Asia/Kolkata')::date, n.noted_at, 'note_on_record', n.writer_name, n.chain_id
+      from public.record_notes n
+     where n.school_id = s and n.student_id = p_student and n.replaces_id is null
+  ) t
+  where ok.yes
+  order by t.happened_on desc, t.at desc nulls last, t.what;
+$$;
+revoke execute on function public.child_timeline(uuid, uuid) from public, anon;
+grant execute on function public.child_timeline(uuid, uuid) to authenticated;
+comment on function public.child_timeline(uuid, uuid) is
+  'A child''s story by date, newest first, for staff whose details rule reaches the child: admitted (the Class) and left (the reason), each place in a Section and the day after it ended (never a place entered in error), each Class teacher of those places from the day they and the child overlapped, each day a parent-teacher meeting''s remarks were shared (how many), and each note on record (its writer, from when it was first written). Empty for anyone else.';

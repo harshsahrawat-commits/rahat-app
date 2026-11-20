@@ -10897,6 +10897,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(OFF);
           expect(await hintFrom(error, [child, null])).toBe("not_admitted");
           expect(await hintFrom("select public.admit_student($1, $2, '2026-04-01')", [child, s.lvl3])).toBe("child_entered_in_error");
+          // The hidden record's story holds the admission and its end, never the place that did not stand
+          // (it ends the day before it began, which would read as a move from 3-B to 3-B).
+          expect(
+            (await client.query<{ what: string; detail: string | null }>("select what, detail from public.child_timeline($1, $2) order by what", [S1, child])).rows,
+          ).toEqual([
+            { what: "admitted", detail: "Class III" },
+            { what: "left", detail: "Entered in error" },
+          ]);
+          // Whoever may not admit children learns nothing of it: the table rules refuse them, as for any child.
+          const direct = "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-06-01', $3)";
+          for (const uid of [TPRI, ADM, P2]) {
+            await as(uid);
+            const refused = await attempt(direct, [S1, child, s.lvl3]);
+            expect(refused?.code, uid).toBe("42501");
+            expect(refused?.hint ?? null, uid).toBeNull();
+          }
+          await as(OFF);
           expect((await client.query("select * from public.possible_same_child($1, 'Kiara Sharma', '2019-01-01', 'ADM-777')", [S1])).rows).toEqual([]);
           const again = one(await client.query<{ r: { student_id: string } }>(accept, [appId, "under_review", s.lvl3, s.secPriA])).r;
           expect(again.student_id).not.toBe(child);
@@ -10914,8 +10931,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               "select public.admit_and_place_student($1, $2, '2018-01-01', null, null, null, $3, $4, $5, null) as r",
               [S1, name, s.lvl3, on, section],
             );
-          // Entered long ago for a first day still to come (the session runs to 31 March 2027).
-          const later = (await admit("Starts Later", "2027-03-30", s.secPriA)).r;
+          // Entered long ago for a first day still to come: tomorrow, whenever the suite runs.
+          const days = await rowOf<{ today: string; tomorrow: string }>(
+            "select ((now() at time zone 'Asia/Kolkata')::date)::text as today, ((now() at time zone 'Asia/Kolkata')::date + 1)::text as tomorrow",
+          );
+          const later = (await admit("Starts Later", days.tomorrow, s.secPriA)).r;
           // Admitted into the Class, in no Section yet.
           const unplaced = (await admit("Not Placed", "2026-04-01", null)).r;
           // Moved Section since: a history a withdrawal keeps.
@@ -10938,7 +10958,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(one(await client.query<{ r: Record<string, unknown> }>(error, [later.student_id])).r).toEqual({
             admission_id: later.admission_id,
             section_id: s.secPriA,
-            first_day: "2027-03-30",
+            first_day: days.tomorrow,
             application_id: null,
             application_status: null,
           });
@@ -10951,8 +10971,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
           await as(null);
           expect(await rowOf("select valid_from::text, valid_to::text, status from enrollments where id = $1", [later.enrollment_id])).toEqual({
-            valid_from: "2027-03-30",
-            valid_to: "2027-03-29",
+            valid_from: days.tomorrow,
+            valid_to: days.today,
             status: "entered_in_error",
           });
           expect(
@@ -10964,7 +10984,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ).rows,
           ).toEqual([
             { admitted_on: "2026-04-01", left_on: "2026-04-01", entered_in_error_note: null, entered_in_error_admission_no: null },
-            { admitted_on: "2027-03-30", left_on: "2027-03-30", entered_in_error_note: null, entered_in_error_admission_no: null },
+            { admitted_on: days.tomorrow, left_on: days.tomorrow, entered_in_error_note: null, entered_in_error_admission_no: null },
           ]);
         });
       });
