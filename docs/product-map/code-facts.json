@@ -41847,13 +41847,18 @@
      "from": "screen"
     },
     {
+     "action": "cover.confirmCovers",
+     "at": "lib/agent/changes/arrange-cover-run.ts:30",
+     "from": "screen"
+    },
+    {
      "action": "memory.forgetMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:27",
+     "at": "lib/agent/changes/carry-out.ts:28",
      "from": "screen"
     },
     {
      "action": "memory.saveMemoryEntry",
-     "at": "lib/agent/changes/carry-out.ts:27",
+     "at": "lib/agent/changes/carry-out.ts:28",
      "from": "screen"
     },
     {

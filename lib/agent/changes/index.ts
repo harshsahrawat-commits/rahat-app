@@ -34,6 +34,7 @@ import { editSlidesChange } from "./slides";
 import { messageChange, replyChange } from "./requests";
 import { tellParentChange } from "./tell-parent";
 import { reportAbsenceChange } from "./cover";
+import { arrangeCoverChange } from "./arrange-cover";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -79,6 +80,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   replyChange,
   tellParentChange,
   reportAbsenceChange,
+  arrangeCoverChange,
   parentMessageChange,
   parentReplyChange,
 ];

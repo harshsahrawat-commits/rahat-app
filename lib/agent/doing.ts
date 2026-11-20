@@ -157,6 +157,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
 
   // ── Cover ────────────────────────────────────────────────────────────────
   report_absence: () => "Checking your lessons…",
+  arrange_cover: () => "Reading who is away and who is free…",
   section_timetable: (i) => (value(i, "section") ? `Reading ${value(i, "section")}'s timetable…` : "Reading the Section's timetable…"),
 
   // ── My pay ───────────────────────────────────────────────────────────────
