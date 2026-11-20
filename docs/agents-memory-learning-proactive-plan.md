@@ -3,7 +3,7 @@ purpose: What the industry does for agents' memory, self-improvement and proacti
 read_when: Planning or building capability 2 (an agent for every user) or capability 3 (agents acting ahead of time), or combining the five capability plans
 kind: plan
 delete_when: The agents are built and a living document describes their memory, learning and proactive behaviour as they are
-verified: 2026-11-20 at 16256f1
+verified: 2026-10-25 at 6340e86
 ---
 # Capabilities 2 and 3: the agents' memory, learning and proactive behaviour
 

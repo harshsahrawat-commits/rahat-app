@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-20 at 16256f1
+verified: 2026-11-15 at 9f6e02f
 ---
 
 # How Rahat understands a school
@@ -1192,7 +1192,8 @@ Screens (5b, except where a line says otherwise):
   old class pages, their actions, the marks export, the results analysis, the
   roster import and the remark drafter, so the app builds without the old
   tables. 5b brings Section and teaching-group pages and the export back on
-  the new model; importing a list of children is step 7. The remark drafter
+  the new model (Section pages came; teaching-group pages left the build plan
+  on 20 November 2026); importing a list of children is step 7. The remark drafter
   did not come back: it was retired on 30 October 2026, when the owner decided
   that no AI writes a remark.
 - **The rebuilt screens follow School set-up.** They use the whole width, with
@@ -1620,7 +1621,8 @@ It comes in three parts:
   the new model.
 - **5b, the screens:** the staff pages move to Sections and teaching groups: a
   new home page ("Your class: 8-B", "What you teach"), and Section and
-  teaching-group pages in place of old-class pages. Exports come back on the
+  teaching-group pages in place of old-class pages (teaching-group pages left
+  the build plan on 20 November 2026, `docs/build-plan.md`, decision 13). Exports come back on the
   new model (the remark drafter was retired on 30 October 2026 instead).
   Built one page at a time (the owner,
   1 October 2026); the first is the attendance register (PR #199).

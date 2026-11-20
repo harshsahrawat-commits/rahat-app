@@ -228,7 +228,8 @@ that the case has anything new:
    contradicted, what is still open, what Rahat cannot do.
 
 It sends nothing at night. Questions go out the next morning, after the
-school's quiet hours. For the first schools the owner sees each morning's
+school's quiet hours. The run starts in the evening so that it is finished
+well before then (section 7 says what happens when it is not). For the first schools the owner sees each morning's
 questions before they go.
 
 The first thing built runs on the owner's own notes and the documents alone,
@@ -332,6 +333,15 @@ every school space starts `school-<id>-`.
   heads included, can reach an answer through it, and one school's answers
   never sit in a namespace with another's (a namespace is a hard boundary in
   Supermemory's multi-tenancy page, read 20 November 2026).
+- **Memory's re-index must learn about it.** Today `npm run memory:reindex`
+  lists every namespace that starts `school-<id>-` and removes each document
+  with no diary or record-note row behind it
+  (`scripts/memory/memory-reindex.mjs`), so it would empty this namespace.
+  The pull request that adds the namespace (A7) teaches that command to leave
+  it alone and gives the case file its own rebuild, with a test that a
+  re-index of the school removes nothing from it. Nothing is lost if it ever
+  were emptied, because the case file is the record, but the nightly run
+  would search an empty copy until the rebuild.
 
 ### 5.8 After go-live: suggesting something to Rahat
 
@@ -408,7 +418,7 @@ in section 8:
 | Job | Proposed | Why |
 | --- | --- | --- |
 | Reading a document or a photo into findings | Opus 5.5 at low, one bounded call per document | What the report card's reader uses today (`lib/ai-models.ts`) |
-| The nightly run | Opus 5.5 at high, as a few bounded calls sent through Anthropic's Message Batches | It is the careful step and nobody is waiting, so it can run at the batch price; each answer must fit a fixed shape that code checks |
+| The nightly run | Opus 5.5 at high, as a few bounded calls sent through Anthropic's Message Batches, started in the evening | It is the careful step and nobody is waiting, so it can run at the batch price; each answer must fit a fixed shape that code checks. Anthropic's batch page (read 20 November 2026) says most batches finish within an hour and one can take up to 24 hours, so the run has a fallback: whatever has not come back by the early morning is cancelled and asked again as direct calls, at the full price, so the morning's questions and the owner's brief are never a day late |
 | Writing the questions and reading the replies | Sonnet 5.5 at medium | Rahat's default for words |
 | Applying and counting | No model | Applying a change is never left to a model |
 
@@ -423,8 +433,11 @@ pass US$10 waits for the owner's yes.
 ## 8. The pull requests, in order
 
 "Database" marks a pull request that carries a migration; one database change
-is in flight at a time. A1, A9, A12, A13 and A14 touch who can see what or
-signing in, so each runs on a careful thread and gets the security review.
+is in flight at a time. Every pull request that carries a migration (A1, A6,
+A9, A12, A13 and A14) is sensitive under [the review rules](code-review.md),
+and so is A10, whose public webhook decides which school's case an outside
+email enters. Each of these runs on a careful thread and gets the security
+review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 
 | # | Pull request | Database |
 | --- | --- | --- |
@@ -434,7 +447,7 @@ signing in, so each runs on a careful thread and gets the security review.
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
-| A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, the rebuild from the case's rows | No |
+| A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, the rebuild from the case's rows, and memory's re-index command taught to leave this namespace alone | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
@@ -450,7 +463,13 @@ a pull request that proves too large is split, as elsewhere.
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
 owner to Rahat. A11 to A13 are needed before any real school goes live. A14
-and A15 are for after go-live.
+and A15 are used after go-live and are built here, in order.
+
+Where capability 6 ends for the build order: with A1 to A12, A14 and A15
+merged. A13 is built and rehearsed on a local database with the rest; its run
+on production waits for #135's checklist and the owner's go, and that wait
+does not hold up the first type of user ([the build plan](build-plan.md),
+section 6.1).
 
 ## 9. Readings taken, and what stays with the owner
 
@@ -511,3 +530,6 @@ first real school goes on the live system.
   of agents that configure its software from a customer's documents, with a
   person approving. Model prices and the batch price are re-checked against
   Anthropic's documentation on the day of the build.
+- Anthropic, read 20 November 2026 through Context7: batch processing
+  (platform.claude.com/docs/en/build-with-claude/batch-processing), for how
+  long a batch can take.

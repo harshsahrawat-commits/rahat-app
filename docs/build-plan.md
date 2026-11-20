@@ -46,7 +46,7 @@ Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 20
 | 4. Habits | 11 | None | Nothing: its document as built, [habits.md](habits.md), replaced its plan after this count (9 November 2026) |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
 
-**Where the build stands on 20 November 2026** (checked against `main` at `16256f1`). The five capabilities and group 1 are built, and so is voice. Of group 2, the timetable with cover and salaries are built; what is finishing is the timetable's last tools for the Rahat bar, staff leave, and children's leave after it. Four of group 2's flows left the plan as flows of their own on 20 November (decision 13). What follows, in order (section 6): the groundwork of step 7, capability 6 at step 8, then one type of user at a time at step 9. The count in the table above is the 9 November count and was not taken again.
+**Where the build stands on 20 November 2026** (checked against `main` at `16256f1`). Group 1 and the main build of each of the five capabilities are done, and so is voice. Still open from the five: memory's page per person (decision 17) and what documents' own document lists as still to come ([documents](documents.md), section 10). Of group 2, the timetable with cover and salaries are built; what is finishing is the timetable's last tools for the Rahat bar, staff leave, and children's leave after it. Four of group 2's flows left the plan as flows of their own on 20 November (decision 13). What follows, in order (section 6): the groundwork of step 7, capability 6 at step 8, then one type of user at a time at step 9. The count in the table above is the 9 November count and was not taken again.
 
 Requests were the critical path; they and memory's last four were built by 11 November 2026, and about half of documents' last thirteen, the ones marked "with requests" above, follow them. Rahat's document tools, the sheet, slides and voice do not wait for requests and can run in the other lane. Not counted above, because they come after the five (step 6 and after): group 2, the loader's second half, memory's page per person (about seven) and the later-in-version-1 flows; nor the groundwork (13 pull requests, 4 database changes) and capability 6 (15 pull requests, about 6 database changes) agreed on 20 November 2026.
 
@@ -179,7 +179,7 @@ was decided and where it sits in the order.
 | 15 | The re-check layer | When a day, a Section or a person changes, Rahat looks again at everything arranged on top of it (a cover on a day later made a holiday, #868) and either puts it right or asks the one person who owns it. "I would definitely want us to build the groundwork to handle such similar edge cases before the launch video or the demo video." Five pull requests, one database change ([the groundwork plan](groundwork-plan.md), section 3) | `groundwork-plan.md` |
 | 16 | Capability 6: Rahat adapts and molds itself to your school | Straight after the groundwork and before the next type of user. Week one is questions and answers, by email from Rahat and in person by the owner, to people chosen after his meeting at the school; at the start of week two the school's heads see one final plan, which the owner checks first for the first five schools, and Rahat is customised only after their go-ahead. No approvals asked of the school along the way, no parents in onboarding, no WhatsApp, and the heads never see what an individual member of staff said. Customising changes only the school's set-up, its written procedures and its rulebook; what Rahat cannot do yet goes to the owner, and a yes is built for every school. Fifteen pull requests, about six database changes ([the capability 6 plan](adapting-plan.md)). It changes three earlier decisions, listed in that plan's section 3 | `adapting-plan.md`, `school-onboarding-plan.md`, `rahat-product-architecture.md`, `agents-memory-learning-proactive-plan.md` |
 | 17 | The memory page and the videos | Memory's page per person (section 4.3, capability 1) is built before the videos. The videos are one short launch video across every user and the capabilities, "the problem and the hook", then a stream of short ones, two to three minutes each, seven to ten a month, by user, department or capability. Rahat need not be perfect at launch; it improves with the first five schools | This file |
-| 18 | Two issues placed | #575, "Entered in error" for an admission, is done now: one small migration in one or two pull requests, in the database queue beside the flows finishing. #310, staff reading a parent link the school has denied, is pulled forward to the first database turn of the groundwork, ahead of departments' own, because departments widen who reads what and must stand on a rule that is already right | This file |
+| 18 | Two issues placed | #575, "Entered in error" for an admission, is done now: one small migration in one or two pull requests, in the database queue beside the flows finishing. #310, staff reading a parent's link to a child that the parent has denied ("this is not my child"), is pulled forward to the first database turn of the groundwork, ahead of departments' own, because departments widen who reads what and must stand on a rule that is already right. The issue's own open question comes first: the admin and the office see denied links today, and the office's "This isn't my child" item reads them, so that read must stay | This file |
 
 ## 4. Everything to build
 
@@ -606,7 +606,7 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
 | The flows finishing in step 6 | The groundwork (step 7) |
 | Departments' records (D1) | Capability 6's case file (A1), which reads and proposes departments |
 | Capability 6's rehearsal on NextGen (A8) | Emailed questions to real people (A9) and a real school on the live system (A13) |
-| Capability 6 | The first type of user of step 9 |
+| Capability 6, through applying a plan and the suggestions route (A1 to A12, A14 and A15) | The first type of user of step 9. A13, a real school on the live system, is built and rehearsed on a local database with the rest; its run on production waits for #135's checklist and the owner's go, and that wait does not hold up step 9 |
 
 **Side by side, one in each lane**
 
@@ -652,9 +652,9 @@ new School set-up screen.
 | #126 Work lost on a reload | The editor and the bar's drafts |
 | #135 Before the first real school | The second copy of files; the email plan for signing codes; and the checklist capability 6 goes through before a real school is created on the live system (A13). #60 (sign-in codes on WhatsApp) and #95 (creating a school) are closed and live on as lines of this checklist |
 | #575 "Entered in error" for an admission | Done now, beside step 6 (decision 18): one small migration |
-| #310 Staff can read a parent link the school denied | The first database turn of step 7 (decision 18) |
+| #310 Staff can read a parent link the parent denied | The first database turn of step 7 (decision 18) |
 | #868 A cover stays on a day later made a holiday | The counting is fixed (#870); the rest closes with the re-check layer's C1 |
-| #860 A salary question moves to the admissions office when the salary person leaves | Fixed by departments' D6 |
+| #860 A salary question moves to the admissions office when the salary person leaves | Fixed by departments' pull request D6 |
 | #325 Stale lines about the access rule | Fixed for the agents plan in this pull request |
 
 ## 9. What changed in each capability plan
@@ -695,7 +695,8 @@ the pointer to capability 6 for its unbuilt phases);
 `rahat-product-architecture.md` (section 6, onboarding, and who switches a
 proposal on); `agents-memory-learning-proactive-plan.md` (Rahat writing first
 to school staff during onboarding; parents and children still never);
-`school-architecture.md` (the year-end promotion screen).
+`school-architecture.md` (the year-end promotion screen and teaching-group
+pages); `communication.md` (PTM slots off its list of flows to come).
 
 ## 10. Sources
 

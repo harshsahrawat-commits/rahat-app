@@ -72,17 +72,18 @@ its note included, to the admissions office (#860).
 ### 2.3 The owner's decisions
 
 All of 20 November 2026, answered by number in the project chat. They are not
-reopened.
+reopened. They are numbered 1 to 7 here; D1 to D8 and C1 to C5, everywhere in
+this plan and in the build plan, are pull requests (sections 2.6 and 3.5).
 
 | # | Decision | The owner's words |
 | --- | --- | --- |
-| D1 | A department is a team the admin sets up. Any member of staff can be in it, and one person can be in several | "1. a". His own description: "another subcategory under which we can place multiple users, and they would have a bunch of common responsibilities, such as ... a finance department, HR, a medical department, or a sports department" |
-| D2 | Every school starts with Finance, HR, Office, Medical, Sports, Exam cell, Transport, Library and IT. Estate is not on the list. The admin creates, renames, switches off and staffs every department, and this is set up when a school is onboarded | "I agree with finance, HR, office, medical, and sports ... I also agree with transport, library, and IT ... this should be something that is configurable through the admin account." The Exam cell (the staff who run exams: the exam timetable, invigilation, question papers and result sheets) stayed on the list after it was explained to him |
-| D3 | Work reaches a department's shared inbox: everyone in it sees it, the first to open it takes it, and the others see who has it. Inside a department the admin can also set a hierarchy: an optional head, and named jobs such as a "Payslips" person in Finance | "Yes, I agree with your recommendation, which is option A, but we should also have the option to set the hierarchy within the departments as well. For example, there could be a finance department head, or there could be a person specifically in finance that handles the payslips for all the teachers" |
-| D4 | A department with nobody in it must never happen. Rahat is designed so that it cannot | "This should never be a case, and I wanted to make sure it never is." |
-| D5 | Being in a department carries the access its work needs, unless a school wants otherwise | "Yes, until a school specifically wants ... certain people to see certain something" |
-| D6 | A department may have a head | "we should have an option to have a department head" |
-| D7 | Subject departments (Hindi, Science) are departments too, filled automatically from who teaches what, as staff notices already are | "7. a" |
+| 1 | A department is a team the admin sets up. Any member of staff can be in it, and one person can be in several | "1. a". His own description: "another subcategory under which we can place multiple users, and they would have a bunch of common responsibilities, such as ... a finance department, HR, a medical department, or a sports department" |
+| 2 | Every school starts with Finance, HR, Office, Medical, Sports, Exam cell, Transport, Library and IT. Estate is not on the list. The admin creates, renames, switches off and staffs every department, and this is set up when a school is onboarded | "I agree with finance, HR, office, medical, and sports ... I also agree with transport, library, and IT ... this should be something that is configurable through the admin account." The Exam cell (the staff who run exams: the exam timetable, invigilation, question papers and result sheets) stayed on the list after it was explained to him |
+| 3 | Work reaches a department's shared inbox: everyone in it sees it, the first to open it takes it, and the others see who has it. Inside a department the admin can also set a hierarchy: an optional head, and named jobs such as a "Payslips" person in Finance | "Yes, I agree with your recommendation, which is option A, but we should also have the option to set the hierarchy within the departments as well. For example, there could be a finance department head, or there could be a person specifically in finance that handles the payslips for all the teachers" |
+| 4 | A department with nobody in it must never happen. Rahat is designed so that it cannot | "This should never be a case, and I wanted to make sure it never is." |
+| 5 | Being in a department carries the access its work needs, unless a school wants otherwise | "Yes, until a school specifically wants ... certain people to see certain something" |
+| 6 | A department may have a head | "we should have an option to have a department head" |
+| 7 | Subject departments (Hindi, Science) are departments too, filled automatically from who teaches what, as staff notices already are | "7. a" |
 | With these | The principal sees a department as counts only. A salary question goes to Finance and never to the principal | The owner's message that opened the discussion, quoted in section 1 |
 
 What departments do not change: Arrangement in-charge (15 November 2026) and
@@ -135,11 +136,11 @@ Finance, the salaries (`pay.manage` today); Medical, children's health
 information (`health.manage`). When the admin adds someone, the screen says so
 in plain words before the tap: "Joining Finance lets Ms Kapoor see every
 employee's salary." A school that wants a member to receive the work without
-the records unticks that for the person (D5's "unless"). A kind of account
+the records unticks that for the person (decision 5's "unless"). A kind of account
 keeps granting what it grants today, so nobody loses access on the day this
 lands.
 
-**Never empty (D4).** Three rules, enforced by the database and not only by
+**Never empty (decision 4).** Three rules, enforced by the database and not only by
 the screens:
 
 1. A department is on only while it has at least one member. The admin cannot
@@ -307,9 +308,11 @@ departments in one, the re-check layer in the other. The database changes
 queue in this order: D1, C1, D3, D5. C3 uses D3 and comes after it. Thirteen
 pull requests and four database changes in all. One issue goes in ahead of
 them, in the first database turn (the build plan, decision 18): #310, where a
-member of staff can still read a parent's link the school has denied. It is a
-small fix to one table rule, and departments widen who reads what, so they
-should stand on a rule that is already right.
+member of staff can still read a parent's link to a child after the parent
+has denied it ("this is not my child"). It is a fix to one table rule, which
+must keep the admin's and the office's read of denied links, because the
+office's "This isn't my child" item is built on it. Departments widen who
+reads what, so they should stand on a rule that is already right.
 
 D1, D3 and D5 are sensitive (who can see what), and so is anything C1 to C4
 change under `supabase/`: each runs on a careful thread, gets the security

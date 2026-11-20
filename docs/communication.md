@@ -924,8 +924,9 @@ counters run from day one, read on the Rahat team's side only.
   prepares a reply, only from what it records: attendance, admissions, a
   child's record and sign-ins, notices, the calendar, marks and remarks,
   documents and the welcome guide. Leave, fees, homework, the timetable and
-  substitution, PTM slots, transport and transfer certificates have no flow
-  yet, so those questions still travel as messages and are answered by a
+  substitution, transport and transfer certificates have no flow
+  yet (PTM slot bookings, once on this list, left the build plan on
+  20 November 2026), so those questions still travel as messages and are answered by a
   person's tap; NextGen's data carries several of them as data without a flow.
 - **A sender closing an overdue family deadline item without withdrawing the
   notice** (decision 11's "closed by the sender").
