@@ -4,7 +4,8 @@
  * each teacher's own week). On each day the school is open for the
  * lesson's Sections, by the bell times of the session that day falls in:
  *   - the person's own lessons, each marked when they are away that
- *     period, with who covers it once someone does;
+ *     period, with who covers it once someone does (a cover by someone
+ *     whose last day has passed is no cover, as on the Cover page);
  *   - the lessons of others they cover, substitute or supervision, with
  *     whose lesson it is.
  * A cover called off is not one, so the reads hand in only the covers that
@@ -48,6 +49,8 @@ export type TeachingInput = {
   rooms: Readonly<Record<string, string>>;
   /** Every member of staff's name, past staff included. */
   names: Readonly<Record<string, string>>;
+  /** Each cover's person's last day ("YYYY-MM-DD"), null while they are on the staff. */
+  leftOn: Readonly<Record<string, string | null>>;
 };
 
 /** One period of the person's day: their own lesson, or one they cover. */
@@ -95,7 +98,9 @@ export function teachingSlots(input: TeachingInput): TeachingSlot[] {
     for (const l of lessonsOn(day, own, input.groups, closed)) {
       const period = periods.get(l.periodId);
       if (!period) continue;
-      const cover = covers.find((c) => c.lessonId === l.id && c.staffId !== input.staffId);
+      const found = covers.find((c) => c.lessonId === l.id && c.staffId !== input.staffId);
+      const gone = found ? (input.leftOn[found.staffId] ?? null) : null;
+      const cover = found && !(gone !== null && gone < day) ? found : null;
       out.push({
         key: `lesson:${l.id}:${day}`,
         day,

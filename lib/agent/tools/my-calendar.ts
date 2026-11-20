@@ -7,11 +7,14 @@
  * "What's on my calendar this week?" reads exactly what My calendar draws
  * (lib/my-calendar/build.ts): the school's days, the person's reminders,
  * their promises with a date, the tasks Rahat runs for them, their
- * deadlines, and their meetings and classes, those they set up and those
- * that invite them. The reads are the page's own, under the person's own
- * sign-in, so row security answers only what is theirs; they take the
- * person from the context, never from Supabase Auth, so a run Rahat's clock
- * started reads the same.
+ * deadlines, their meetings and classes, those they set up and those
+ * that invite them, and a teacher's lessons and the lessons they cover
+ * (readMyLessons(); docs/timetable.md, "A teacher's own week"). Over more
+ * than a week their ordinary lessons are left out, as the month leaves them
+ * out; the covers and the lessons they are away for stay. The reads are the
+ * page's own, under the person's own sign-in, so row security answers only
+ * what is theirs; they take the person from the context, never from
+ * Supabase Auth, so a run Rahat's clock started reads the same.
  *
  * "Set up an Olympiad class every Saturday at 4 pm for the Olympiad Maths
  * group" proposes "Add to calendar", which adds nothing until the person
@@ -31,6 +34,7 @@
 
 import { z } from "zod";
 import { classRuns, listInWords } from "@/app/[school]/admin/calendar/helpers";
+import { readMyLessons } from "@/app/[school]/cover/read";
 import { readTestsToMark } from "@/app/[school]/marks/waiting-reads";
 import { addDays, daysBetween, schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolCalendars } from "@/lib/calendar/read";
@@ -40,6 +44,7 @@ import { myCalendarDays, weekWords, type CalendarEntry, type MyCalendarFacts, ty
 import { firstWeeklyDay, linkOk, MEETING_AUDIENCES, MEETING_FORM_WORDS, MEETING_LIMITS, reachesFamilies, tidyLink, type MeetingAudience } from "@/lib/my-calendar/meeting-form";
 import { dayCancelled, dayTimes, lastDay, meetingDays, meetingFromRow, seriesOver, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { MY_CALENDAR_WORDS } from "@/lib/my-calendar/words";
+import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import { audienceLabel, type AudienceRow } from "@/lib/notices/compose";
 import { noticeWaitingItems } from "@/lib/notices/staff-items";
 import { readReminders } from "@/lib/reminders/read";
@@ -81,6 +86,8 @@ export type MyCalendarReads = {
   facts(ctx: StaffToolContext, now: Date): Promise<Omit<MyCalendarFacts, "meetings">>;
   /** The person's meetings and classes, set up or invited to (staff_meetings()). */
   meetings(ctx: StaffToolContext): Promise<MeetingSeries[]>;
+  /** A teacher's own lessons and covers on the days, as My calendar reads them (readMyLessons()); none for the admin. */
+  teaching(ctx: StaffToolContext, from: string, to: string): Promise<TeachingSlot[]>;
   /** The school's calendars, for the closed days and the session's last day. */
   calendars(ctx: StaffToolContext): Promise<DatedCalendar[]>;
   /** The groups the person may invite (meeting_audiences()). */
@@ -138,6 +145,16 @@ export const REAL_MY_CALENDAR_READS: MyCalendarReads = {
   },
   async meetings(ctx) {
     return (readData(await ctx.db.rpc("staff_meetings", { s: ctx.schoolId })) ?? []).map(meetingFromRow);
+  },
+  async teaching(ctx, from, to) {
+    // The admin teaches no lesson, as My calendar's own read has it.
+    if (ctx.who.admin) return [];
+    const [me, calendars] = await Promise.all([
+      ctx.db.from("staff").select("id").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle(),
+      readSchoolCalendars(ctx.db, ctx.schoolId),
+    ]);
+    const staffId = readData(me)?.id;
+    return staffId ? readMyLessons({ supabase: ctx.db, schoolId: ctx.schoolId, staffId }, from, to, calendars) : [];
   },
   calendars: (ctx) => readSchoolCalendars(ctx.db, ctx.schoolId),
   async audiences(ctx) {
@@ -272,11 +289,15 @@ function entryWords(e: CalendarEntry): Record<string, unknown> {
   }
 }
 
-/** A stretch of days as My calendar's build reads it. */
+/**
+ * A stretch of days as My calendar's build reads it: up to a week as the
+ * week shows it, longer as the month does, which leaves out the lessons a
+ * teacher simply teaches.
+ */
 function stretch(from: string, to: string): ShownRange {
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  return { view: "week", on: from, from, to, days, label: weekWords(from, to), month: null, previous: addDays(from, -7), next: addDays(to, 1) };
+  return { view: days.length > 7 ? "month" : "week", on: from, from, to, days, label: weekWords(from, to), month: null, previous: addDays(from, -7), next: addDays(to, 1) };
 }
 
 /** The day names the model gives, as the card's days of the week. */
@@ -361,14 +382,15 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
   const myCalendar: RahatTool<{ from: string; to: string }> = {
     name: "my_calendar",
     does: "read",
-    description: `This person's own calendar between two dates, at most ${MY_CALENDAR_SPAN} days apart, day by day, as My calendar shows it: the days the school is closed and why, the School calendar's exam weeks, PTMs and events, their reminders, their promises with a date, the tasks Rahat runs for them, their deadlines (notices to act on, tests' marks to enter), and their meetings and classes, those they set up and those a colleague invited them to, with the times, the joining link's service, the room, who set each up, a day cancelled, and for their own whom it invites and who can't come. Days with nothing are left out, and Sundays are closed and not listed. Nobody else's calendar can be read, the principal's and the admin's included.`,
+    description: `This person's own calendar between two dates, at most ${MY_CALENDAR_SPAN} days apart, day by day, as My calendar shows it: the days the school is closed and why, the School calendar's exam weeks, PTMs and events, their reminders, their promises with a date, the tasks Rahat runs for them, their deadlines (notices to act on, tests' marks to enter), their meetings and classes, those they set up and those a colleague invited them to, with the times, the joining link's service, the room, who set each up, a day cancelled, and for their own whom it invites and who can't come, and a teacher's lessons at their periods' times with the room, a lesson they are away for and who covers it, and a colleague's lesson they cover. Over more than 7 days their ordinary lessons are left out, as the month leaves them out; ask for a week or less to list every lesson. Days with nothing are left out, and Sundays are closed and not listed. Nobody else's calendar can be read, the principal's and the admin's included.`,
     input: z.object({ from: z.iso.date().describe("The first day, YYYY-MM-DD"), to: z.iso.date().describe("The last day, YYYY-MM-DD") }),
     async run({ from, to }) {
       if (to < from) return { output: { notRead: "The second date comes before the first." }, line: "Dates the wrong way round" };
       if (daysBetween(from, to) > MY_CALENDAR_SPAN) return { output: { notRead: `Ask for at most ${MY_CALENDAR_SPAN} days at a time.` }, line: "Too many days" };
       const now = reads.now();
-      const [facts, meetings] = await Promise.all([reads.facts(ctx, now), reads.meetings(ctx)]);
-      const days = myCalendarDays(stretch(from, to), { ...facts, meetings });
+      const [facts, meetings, teaching] = await Promise.all([reads.facts(ctx, now), reads.meetings(ctx), reads.teaching(ctx, from, to)]);
+      const range = stretch(from, to);
+      const days = myCalendarDays(range, { ...facts, meetings, teaching });
       let count = 0;
       const listed = days.flatMap((d) => {
         const closed = d.allDay.find((e) => e.kind === "school" && e.closed);
@@ -377,11 +399,10 @@ export function myCalendarTools(ctx: StaffToolContext, reads: MyCalendarReads = 
         count += items.length;
         return [{ date: dayInWords(d.day), ...(closed ? { schoolClosed: closed.what } : {}), ...(items.length > 0 ? { items } : {}) }];
       });
-      const month = daysBetween(from, to) > 7;
       return {
         output: { from: dayInWords(from), to: dayInWords(to), days: listed, ...(listed.length === 0 ? { nothing: "Nothing is on this person's calendar on these days, and the school is open on each." } : {}) },
         line: `${count} on the calendar over ${days.length} ${days.length === 1 ? "day" : "days"}`,
-        links: [{ href: `/${ctx.slug}/calendar?${month ? "view=month&" : ""}on=${from}`, title: "Open My calendar" }],
+        links: [{ href: `/${ctx.slug}/calendar?${range.view === "month" ? "view=month&" : ""}on=${from}`, title: "Open My calendar" }],
       };
     },
   };

@@ -1,8 +1,8 @@
 ---
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-20 at 847b1fe
+verified: 2026-11-20 at 96db7db
 ---
 # The timetable and cover
 
@@ -23,9 +23,10 @@ suggestions ([The Cover page](#the-cover-page)), and each teacher's lessons and
 covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
 telling whoever covers, the teacher away and the Class teacher
 ([Telling people](#telling-people)), the principal's count of each
-teacher's covers ([Covers this month](#covers-this-month)), and "I can't come"
-from the Rahat bar ([From the Rahat bar](#from-the-rahat-bar)); the rest come
-in the pull requests listed under [Still to build](#still-to-build).
+teacher's covers ([Covers this month](#covers-this-month)), and "I can't come",
+who covers a Section's lesson and a teacher's own lessons from the Rahat bar
+([From the Rahat bar](#from-the-rahat-bar)); the rest comes in the pull request
+listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -306,7 +307,7 @@ cover. When a teaching group closes, however it is closed, the trigger
 `teaching_groups_close_covers` calls off its covers still to come from that
 day (`lesson_ended`, by whoever closed it). A cover by someone whose last day
 has since passed stays on the record, and the Cover page will show that class
-as needing cover.
+as needing cover; My calendar and the Rahat bar count it as no cover too.
 
 ### Counting covers
 
@@ -458,8 +459,8 @@ she covers and her own absences; `teachingSlots()` in
 The month keeps the covers and the lessons she is away for, and leaves out the
 lessons she simply teaches, which would fill every day alike; the week shows
 them all. The admin teaches no lesson, so nothing is read for them. The Rahat
-bar's calendar read (`my_calendar`) leaves lessons out until the bar's
-timetable tools ([Still to build](#still-to-build)).
+bar's calendar read (`my_calendar`) lists them the same way
+([From the Rahat bar](#from-the-rahat-bar)).
 
 ## Covers this month
 
@@ -527,6 +528,28 @@ sign-in, and each change is a card the person approves.
   called off stays called off. Some periods are named from today's session's
   bell times, so a day in the next session takes the whole day. Marking a
   colleague absent stays on the Cover page.
+- **"Who is covering 3-A's Period 2?"** (`section_timetable` in
+  `lib/agent/tools/cover.ts`; the read is `readSectionDay()` in
+  `app/[school]/cover/read.ts`, its pure half `lib/timetable/section-day.ts`).
+  Any member of staff asks about any Section of this session, for one period
+  or the whole day, from a week back to two weeks ahead. Rahat answers each
+  lesson's period and times, its subject or option group, its teacher and
+  room, and while a cover stands who covers it and how: teaching the lesson
+  (substitute) or sitting with the class (supervision). A cover by someone
+  whose last day has passed is no cover, as on the Cover page. Both groups of a
+  period the Section splits for (its Hindi and Sanskrit) are listed. It reads
+  what every member of staff reads (bell times, lessons, covers and names),
+  never absences, so it never says who is away or why: a lesson with no cover
+  is the timetable's, and whether its teacher is away and not yet covered is
+  the Cover page's. It says so when the day has no session, falls in another
+  session (whose Sections are not this one's), or the calendar closes the
+  Section's Class, and lists the periods when none fits the name asked.
+- **Lessons in the calendar read.** `my_calendar` lists a teacher's lessons
+  and covers as My calendar does (`readMyLessons()`): over a week or less
+  every lesson at its period's time with the room, one they are away for with
+  who covers it, and a colleague's lesson they cover; over more than a week
+  only the covers and the lessons they are away for, as the month shows them.
+  The admin teaches none.
 
 ## The first period's register
 
@@ -591,10 +614,10 @@ teaches nothing and is no Class teacher, so nothing is read for them.
 
 In the order agreed for this flow:
 
-1. The Rahat bar's other tools: "Who is covering 3-A's Period 2?", lessons
-   in the bar's calendar read, and the in-charge's cover by card. Telling
-   people ([Telling people](#telling-people)), each teacher's own week
-   ([A teacher's own week](#a-teachers-own-week)), "I can't come" from the bar
+1. The Rahat bar's last timetable tool: the in-charge's cover by card.
+   Telling people ([Telling people](#telling-people)), each teacher's own
+   week ([A teacher's own week](#a-teachers-own-week)), "I can't come", "Who
+   is covering 3-A's Period 2?" and lessons in the bar's calendar read
    ([From the Rahat bar](#from-the-rahat-bar)) and the principal's "Covers
    this month" ([Covers this month](#covers-this-month)) are built.
 

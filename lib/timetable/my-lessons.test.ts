@@ -44,6 +44,7 @@ function input(over: Partial<TeachingInput> = {}): TeachingInput {
     lessonWords: { eng3a: "English, 3-A", maths4a: "Maths, 4-A" },
     rooms: { r12: "Room 12" },
     names: { sharma: "Mrs Sharma", mehta: "Mr Mehta", rao: "Ms Rao" },
+    leftOn: {},
     ...over,
   };
 }
@@ -65,6 +66,13 @@ describe("teachingSlots", () => {
 
     const covered = teachingSlots(input({ absences: [away()], covers: [{ id: "c1", lessonId: "eng-tue", onDate: "2026-11-17", kind: "substitute", staffId: "rao" }] }));
     expect(covered.find((s) => s.day === "2026-11-17")).toMatchObject({ away: true, coveredBy: { name: "Ms Rao", kind: "substitute" } });
+
+    // A cover by someone whose last day has passed is no cover, as on the Cover page; on their last day it still is.
+    const raoCover = { id: "c1", lessonId: "eng-tue", onDate: "2026-11-17", kind: "substitute" as const, staffId: "rao" };
+    const gone = teachingSlots(input({ absences: [away()], covers: [raoCover], leftOn: { rao: "2026-11-16" } }));
+    expect(gone.find((s) => s.day === "2026-11-17")).toMatchObject({ away: true, coveredBy: null });
+    const lastDay = teachingSlots(input({ absences: [away()], covers: [raoCover], leftOn: { rao: "2026-11-17" } }));
+    expect(lastDay.find((s) => s.day === "2026-11-17")).toMatchObject({ coveredBy: { name: "Ms Rao", kind: "substitute" } });
   });
 
   it("keeps her away for a period that began before she said she was back, not for one after", () => {

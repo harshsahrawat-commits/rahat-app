@@ -70,7 +70,8 @@
  * (./requests.ts). Then pay (the salary flow's pull request 6): the person's
  * own salary, one month or the most recent months, never anyone else's, also
  * for whoever looks after salaries (./pay.ts). Then cover (the timetable
- * flow's bar tools): "I can't come", the person's own absence by card
+ * flow's bar tools): "I can't come", the person's own absence by card, and
+ * "Who is covering 3-A's Period 2?", one Section's day with its covers
  * (./cover.ts).
  */
 
