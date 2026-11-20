@@ -576,14 +576,29 @@ page, up to 14 days ahead. A leave is long when it is longer than two weeks
 
 In order, each its own pull request:
 
-1. Applying the plan for a long leave: who presses the button that hands
-   her classes and her Section over for her dates waits for the owner's
-   answer (17 November 2026). Today only the admin writes Class teachers,
-   who teaches each group and timetable lessons, each with from and to dates
-   (School set-up's hand-over takes a future date), and cover is confirmed
-   at most 14 days ahead. A model for moving lessons to free a period joins
-   only after it is named, discussed with the owner and tested (decision B;
-   the proposal waits for him).
+1. Same-day emergency leave, and ending leave nobody approves (the owner,
+   20 November 2026; #897, #895; one small migration). Someone who cannot
+   come the same morning (unwell, a family emergency) gives a reason: a pick
+   and a line of their own words. They are away at once and cover starts at
+   once; nobody waits for an approver. Whoever approves their leave then
+   reads the reason and decides once whether the day is paid leave or leave
+   without pay; until they decide, and if they never do, it counts as paid,
+   from their days as a sick day does today. Personal, training and school
+   duty stop being reasons for the same day. And someone nobody approves
+   leave for may end their own leave at any time, also once cover is
+   arranged: the covers are called off and the people covering are told.
+2. Applying the plan for a long leave. The Arrangement in-charge for her
+   Classes presses Apply; her approver sees the plan and its outcome and
+   does not apply it (the owner, 20 November 2026). Apply gives each
+   colleague her teaching group, and someone the Class teacher post, for
+   exactly her leave dates, and each is told. Today only the admin writes
+   Class teachers, who teaches each group and timetable lessons, each with
+   from and to dates (School set-up's hand-over takes a future date), and
+   cover is confirmed at most 14 days ahead, so this needs a small migration
+   that gives the in-charge that right. A model for moving lessons to free a
+   period joins only after it is named, discussed with the owner and tested
+   (decision B): the owner agreed on 20 November 2026 to a first test of
+   one, costing US$3 to 6, once this plan is merged.
 
 Then children's leave, told by parents (decision 6): one migration and two
 pull requests.

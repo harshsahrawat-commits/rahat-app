@@ -3,7 +3,8 @@
  * long leave"; lib/leave/long-leave-plan.ts): which long leaves the person
  * sees a plan for, and the timetable the plan is made from. Rahat only
  * suggests: nothing here writes, and the page carries no button that changes
- * anything (who presses one waits for the owner's answer).
+ * anything (Apply, pressed by the Arrangement in-charge, comes with its own
+ * migration: docs/leave.md, "Still to build").
  *
  * A plan is for whoever approves her leave, from her application on
  * (./read.ts, readLongLeavesIApprove), and for whoever arranges cover for one
