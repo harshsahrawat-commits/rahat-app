@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-17 at 9aae0f0
+verified: 2026-11-20 at e62e4f4
 ---
 
 # How Rahat understands a school
@@ -811,7 +811,12 @@ names, such as `parent` or `sign-in` (#32).
   presets (In charge of a part of the school, Examination in-charge, Head of
   department, Subject coordinator, Examination duty and others), which it stops
   using or uses again, and adds its own;
-- extra parts of a subject's assessment beyond the basic ones.
+- extra parts of a subject's assessment beyond the basic ones;
+- kinds of staff leave: every school starts with Rahat's list (Casual 12 a
+  year, Medical 10, Maternity 182 days and Paternity 15 days each time, Duty
+  leave and Leave without pay), whose days it changes, which it renames, stops
+  using or adds to, with the order a sick day is taken from and one person's
+  own days, in School set-up › Leave ([leave.md](leave.md)).
 
 Only the admin changes these lists.
 

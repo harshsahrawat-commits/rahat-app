@@ -64,7 +64,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -87,6 +87,19 @@ export default async function AdminOverview({
     supabase.from("document_settings").select("font, number_prefix, letterhead").eq("school_id", found.id).maybeSingle(),
     // Timetable (docs/timetable.md): the school's rooms, which every session shares.
     supabase.from("rooms").select("id", { count: "exact", head: true }).eq("school_id", found.id),
+    // Leave (docs/leave.md): the kinds in use, and who holds "Leave approver" today.
+    supabase
+      .from("leave_types")
+      .select("id", { count: "exact", head: true })
+      .eq("school_id", found.id)
+      .is("retired_at", null),
+    supabase
+      .from("responsibility_assignments")
+      .select("id", { count: "exact", head: true })
+      .eq("school_id", found.id)
+      .eq("code", "leave_approver")
+      .lte("valid_from", waiting.today)
+      .or(`valid_to.is.null,valid_to.gte.${waiting.today}`),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -95,6 +108,8 @@ export default async function AdminOverview({
   const staffCount = readCount(staffCountRes);
   const withoutSignIn = readCount(noSignInRes);
   const roomCount = readCount(roomCountRes);
+  const leaveKinds = readCount(leaveKindsRes);
+  const leaveApprovers = readCount(leaveApproversRes);
   const guide = readData(guideRes);
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
@@ -209,6 +224,7 @@ export default async function AdminOverview({
     timetable: {
       parts: [current ? status.periodCount(periodCount, current.name) : status.noCurrentSession, status.roomCount(roomCount)],
     },
+    leave: { parts: [status.leaveKinds(leaveKinds), status.leaveApprovers(leaveApprovers)] },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)] },
     documents: { parts: [status.letterhead(lookLayout), status.font(DOCUMENT_FONTS[lookFont].name), status.prefix(look?.number_prefix ?? null)] },
     guide: {

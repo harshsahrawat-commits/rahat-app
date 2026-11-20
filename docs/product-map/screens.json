@@ -2723,7 +2723,7 @@
     "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'See what changed' and 'OK'",
     "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the admin's own month of habits has switched the tie-break on, the pages they usually open first come first. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
-    "'What to set up': eight cards, Step 1 to Step 8, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Settings, Welcome guide",
+    "'What to set up': eleven cards, Step 1 to Step 11, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Timetable, Leave, Settings, Documents, Welcome guide",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 · 2 terms', or 'No session yet', or 'No current session chosen'",
     "Calendar status: 'No current session chosen', 'No calendar for 2026-27 yet', or 'Saturdays: second and fourth Saturdays off · 14 entries added' (or 'nothing added', '1 entry added')",
@@ -2732,6 +2732,7 @@
     "Staff status: '1 staff member' or '24 staff', plus '3 without a sign-in' when any",
     "Who teaches what status: 'No current session chosen', 'no Sections in 2026-27 yet', or '28 of 30 Sections have a Class teacher · 4 subjects without a teacher' (or 'every subject has a teacher'). Both count today: a Class teacher or teacher whose end date is still ahead counts until that day, and one who has left the school does not",
     "Settings status: 'Words: Class and Section · Pass mark 33%' or 'Pass mark not set'",
+    "Leave status: '6 kinds of leave' and 'the principal approves all leave', or '2 Leave approvers' once someone holds it today",
     "Welcome guide status: 'Nothing written yet' or '3 of 4 parts written', plus 'book lists for 5 of 15 Classes' once the school has Classes",
     "A closing note: 'Your staff see what you set up here, on their home page and in the attendance register.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
@@ -2761,61 +2762,67 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Who teaches what (Step 6 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Timetable (Step 7 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
-     "label": "Settings (Step 8 card)",
+     "label": "Leave (Step 8 card)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:284"
+    },
+    {
+     "label": "Settings (Step 9 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
-     "label": "Documents (Step 9 card)",
+     "label": "Documents (Step 10 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
-     "label": "Welcome guide (Step 10 card)",
+     "label": "Welcome guide (Step 11 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:268"
+     "at": "app/[school]/admin/page.tsx:284"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -2904,6 +2911,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3073,6 +3086,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3322,6 +3341,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -3536,6 +3561,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3766,6 +3797,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4064,6 +4101,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -4272,6 +4315,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4514,6 +4563,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -4749,6 +4804,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5005,6 +5066,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -5205,6 +5272,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5542,6 +5615,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5941,6 +6020,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -6159,6 +6244,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -6399,6 +6490,12 @@
     {
      "label": "Timetable (side menu)",
      "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -6659,6 +6756,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -6856,6 +6959,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -7035,6 +7144,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -7124,6 +7239,226 @@
    ],
    "differences": null,
    "asBuilt": "Read only: lessons are set on each Section's week. The load counts the boxes of the week the teacher teaches in, as the week stands from today."
+  },
+  {
+   "route": "/[school]/admin/leave",
+   "name": "Leave",
+   "area": "School set-up",
+   "purpose": "Set the school's kinds of leave and their days, which kinds a sick day comes off, and one person's own days for the leave year; see who approves leave, which is given on the Staff page.",
+   "shows": [
+    "Heading 'Leave' and an intro: the kinds of leave your staff take, how many days each has, and which kinds a sick day comes off",
+    "'Who approves leave': what Leave approver is and where it is given, then whoever holds it today with their Classes or 'the whole school', or 'Nobody holds it yet, so the principal approves everyone's leave.', and 'Give it on the Staff page'",
+    "'The leave year': 'A leave year is your academic session. This one is 2026-27, from 1 April 2026 to 31 March 2027.', or April to March with no session for today",
+    "'Kinds of leave': each kind in use with its summary ('Paid · 12 days a year · school days counted · First for a sick day'), Edit and Stop using; Leave without pay says it is always there and has no Stop using",
+    "'No longer used': the kinds the school stopped using, each with Use again",
+    "'Add a kind of leave': Name, 'Is it paid?', 'How many days' (so many a year, so many each time, or none), Days, 'Which days count' and Add",
+    "'A sick day': a place ('First', 'Second' … or 'Not for a sick day') for each paid kind with days a year, 'With none chosen, a sick day is leave without pay.' when none is chosen, and 'Save the order'",
+    "'One person's days': a Person chooser; once chosen, each kind with days a year with what they took and what is left ('2 days taken · 10 days left'), 'Their days this year' (empty keeps the usual) and 'Taken before Rahat', each with Save; below, 'With their own days this leave year' and their names",
+    "Plain-words confirmations ('Earned leave added.', 'Casual leave saved.', 'Order saved.', 'Casual leave saved for Mrs Sharma.') and refusals (a name already in use, days that are not whole or half, Leave without pay kept unpaid)",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Add",
+     "does": "Adds one of the school's own kinds of leave, last in its list",
+     "calls": "app/actions/setup-leave.addLeaveType",
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:261"
+    },
+    {
+     "label": "Edit, then Save",
+     "does": "Changes a kind's name, whether it is paid, its days and which days count; one no longer paid with days a year leaves the sick day's order",
+     "calls": "app/actions/setup-leave.updateLeaveType",
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:261"
+    },
+    {
+     "label": "Stop using, then Stop using it",
+     "does": "After asking, stops using a kind: nobody applies for it any more and the leave on record keeps it; never Leave without pay",
+     "calls": "app/actions/setup-leave.retireLeaveType",
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:169"
+    },
+    {
+     "label": "Use again",
+     "does": "Uses a kind again, unless its name is now in use",
+     "calls": "app/actions/setup-leave.restoreLeaveType",
+     "at": "app/[school]/admin/leave/LeaveTypesManager.tsx:202"
+    },
+    {
+     "label": "Save the order",
+     "does": "Saves which kinds a sick day comes off and in what order",
+     "calls": "app/actions/setup-leave.saveSickDayOrder",
+     "at": "app/[school]/admin/leave/SickDayOrder.tsx:70"
+    },
+    {
+     "label": "Save (one person's days)",
+     "does": "Saves one person's own days of a kind for this leave year and the days they took before Rahat",
+     "calls": "app/actions/setup-leave.setPersonLeaveDays",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:172"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Give it on the Staff page",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/leave/page.tsx:105"
+    },
+    {
+     "label": "Go to Staff",
+     "to": "/[school]/admin/staff",
+     "when": "the school has nobody on its staff whose leave it keeps",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:65"
+    },
+    {
+     "label": "A name under 'With their own days this leave year'",
+     "to": "/[school]/admin/leave",
+     "when": "someone has their own days this leave year",
+     "at": "app/[school]/admin/leave/PersonDays.tsx:117",
+     "toNote": "/[school]/admin/leave?person=<id>#leave-person"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:146"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:197"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:151"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/leave/page.tsx:54",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Built in leave's second pull request (docs/leave.md, 'School set-up › Leave'). The Leave page where staff apply and approvers decide comes in the next pull request. Saving the sick day's order clears the places and sets them one by one, since no two kinds may hold a place even for a moment."
   },
   {
    "route": "/[school]/sections/[sectionId]/attendance",

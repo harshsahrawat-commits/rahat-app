@@ -94,6 +94,9 @@ export const FIELD_LIMITS = {
   // matching the database's CHECK.
   periodName: 30,
   roomName: 40,
+  // Staff leave (migration 20261117060000): a kind of leave's name ("Casual
+  // leave", 40), matching the database's CHECK.
+  leaveTypeName: 40,
 } as const;
 
 /**
