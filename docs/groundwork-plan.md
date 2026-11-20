@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-20 at 16256f1
+verified: 2026-11-20 at 712f5cd
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -51,13 +51,13 @@ The principal sees only "Finance: 1 open". If Ms Kapoor is away, it sits under
 
 ### 2.2 What Rahat has today
 
-Checked against `main` at `16256f1`. Rahat groups staff in four ways, each
+Checked against `main` at `712f5cd`. Rahat groups staff in four ways, each
 built for one job, and none of them is a team the admin sets up.
 
 | Today | Where | What it cannot do |
 | --- | --- | --- |
 | **Kinds of account**: one per person, chosen by the admin (admin, principal, teacher, counsellor, office, accounts, medical, library and lab, transport, support, and the school's own). A kind decides what a person may see and do | `lib/permissions/catalogue.ts`, [staff kinds](staff-kinds.md) | One per person, so it cannot say "Mrs Iyer is a teacher who also sits in Sports" |
-| **Responsibilities**: dated duties the admin gives to anyone, several per person (Class teacher, Arrangement in-charge, Head of department, Examination in-charge, House master or mistress, Club or activity in-charge) | `lib/school/presets.ts` | Each belongs to one person; there is no team |
+| **Responsibilities**: dated duties the admin gives to anyone, several per person (Class teacher, Arrangement in-charge, Leave approver, Head of department, Examination in-charge, House master or mistress, Club or activity in-charge) | `lib/school/presets.ts` | Each belongs to one person; there is no team |
 | **Groups a staff notice reaches**: all staff, the teachers of some Classes, the teachers of one subject. They fill themselves from who teaches what | `lib/notices/compose.ts`, `audience_staff()` (migration `20261029180000`) | Nobody can add non-teaching staff to one |
 | **The office as a shared inbox**: "the office" is whoever admits children today; the first clerk to open or answer a request takes it, and the others see who has it | `request_office_today()` and the recipient kind `office` (migration `20261110150000`); [requests](communication.md), "The office and the admin" | It is one fixed team, found from a permission, not a team the admin names |
 
@@ -87,7 +87,7 @@ this plan and in the build plan, are pull requests (sections 2.6 and 3.5).
 | With these | The principal sees a department as counts only. A salary question goes to Finance and never to the principal | The owner's message that opened the discussion, quoted in section 1 |
 
 What departments do not change: Arrangement in-charge (15 November 2026) and
-Leave approver (agreed 17 November 2026, arriving with staff leave) stay
+Leave approver (17 November 2026; [leave](leave.md)) stay
 responsibilities given to named people. A leave application still goes to the
 person's Leave approver.
 
@@ -328,7 +328,8 @@ still his.
 - The owner's messages in the project chat on 20 November 2026 (17:30, 17:45
   and 17:55 UTC), and the homework prepared for that discussion (the project's
   files, `progress/next-plan-homework-20-nov.md`, read at `847b1fe`).
-- The code and documents named above, read at `16256f1`; issues #860, #868
+- The code and documents named above, read at `16256f1` and checked again at
+  `712f5cd`; issues #860, #868
   and #870.
 - How others send work to a team: help desks route a ticket to a group and
   any agent in it picks it up (Freshdesk and Zendesk groups); Microsoft 365

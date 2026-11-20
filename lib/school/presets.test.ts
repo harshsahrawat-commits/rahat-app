@@ -73,6 +73,7 @@ describe("the preset responsibilities", () => {
     expect(PRESET_RESPONSIBILITIES.map((r) => r.code)).not.toContain("class_teacher");
     expect(presetResponsibility("in_charge")?.scope).toBe("classes");
     expect(presetResponsibility("arrangement_in_charge")?.scope).toBe("classes");
+    expect(presetResponsibility("leave_approver")?.scope).toBe("classes");
     expect(presetResponsibility("head_of_department")?.scope).toBe("subject");
     expect(presetResponsibility("hod")).toBeNull();
   });
