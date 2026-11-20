@@ -1,0 +1,292 @@
+---
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the owner's decisions and what is still to build
+read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen
+kind: living
+verified: 2026-11-17 at 9aae0f0
+---
+# Staff leave
+
+Mrs Sharma, Class teacher of 3-A, needs Thursday and Friday off for her
+sister's wedding. Today she writes a paper application or a WhatsApp to the
+vice principal, does not know how many casual leaves she has left, and the vice
+principal counts them in a register. With Rahat she sees "Casual leave: 7 of 12
+days left", applies, and whoever approves her leave taps Approve. From that
+moment she is away on those days, so her lessons come up for cover exactly as
+if she had said "I can't come today" (`docs/timetable.md`).
+
+On a morning she wakes up with a fever she says "I can't come today", as
+before. Rahat counts that day as leave by itself: Casual first, then Medical,
+and leave without pay once her paid days are used up. Nobody applies and
+nobody approves.
+
+## The owner's decisions
+
+Planned with the owner on 17 November 2026, six questions and two follow-ups:
+
+1. Approving leave is a responsibility the admin gives to anyone, "Leave
+   approver", for some Classes or the whole school, like the Arrangement
+   in-charge ("she asks the vice principal or sometimes the headmistress").
+2. Rahat keeps track of the days each person has left of their paid leave.
+3. A same-day sick call is an emergency that comes off paid leave by itself;
+   once paid leave is used up it is leave without pay. No application.
+4. The whole staff sees who is on leave or not present.
+5. Maternity and paternity leave have their own days apart from paid leave.
+   Rahat helps plan how her work is shared out (a temporary teacher, changed
+   schedules) and suggests schedules.
+6. Parents tell the school of a child's leave through Rahat, ahead or on the
+   day, with no approval. Built after staff leave.
+
+Follow-ups, "I'll go with your recommendation":
+
+- **A (a).** Colleagues see names and dates only. The kind of leave and her
+  note stay with her approvers, the principal and the admin. Accounts sees
+  each person's days without pay for a month.
+- **B (c).** The plan for a long leave is built by rules first. A Claude model
+  joins later, only once it is named, discussed with the owner and tested.
+  Rahat only suggests the school's schedule changes, to her Leave approver and
+  the Arrangement in-charge, and nothing is applied without their tap.
+
+Settled before planning: leave is built after salaries; approved leave feeds
+`staff_absences` (the timetable's decision 4a); "What's happening in school"
+shows who is on leave (notices, decision 2a); parents are not told about a
+teacher's cover (6a); Rahat calculates no pay.
+
+Readings taken where the owner did not say (reversible): several Leave
+approvers may hold the same person, and the first to decide settles it; with
+nobody holding it the principal approves; a sick day comes off the paid types
+in the school's order (Casual first); only an absence reported for the same
+day is a sick day (one for a later day is planned, and goes as an application
+once the screens are built); training and school duty are not leave; a sick
+day counts what she missed: every period of the day's bell times is a whole
+day and some periods are half a day, however many reports make them up and
+whichever was taken back, a period counting when it began before she came
+back; half a day left of a type is kept for a later half day; from an approved
+leave, back before the day's first period, that day does not count, and back
+after it, it does; maternity leave is 182 days each time,
+counted every day; school days are those of the school as a whole; no
+"sandwich" rule (a holiday between two days of leave is not counted).
+
+## Leave types
+
+`leave_types`: the school's own list, seeded in every school and in every new
+school (`seed_default_leave_types()`, called from the schools trigger):
+
+| Type | Paid | Days | Counted on | A sick day takes it |
+| --- | --- | --- | --- | --- |
+| Casual leave | yes | 12 a year | school days | first |
+| Medical leave | yes | 10 a year | school days | second |
+| Maternity leave | yes | 182 each time | every day | no |
+| Paternity leave | yes | 15 each time | every day | no |
+| Duty leave | yes | counts against nothing | school days | no |
+| Leave without pay | no | counts against nothing | school days | when no paid day is left |
+
+Each type is paid or not; has so many days a leave year (`year`), so many each
+time (`each_time`) or none (`none`); counts school days or every day; and may
+have a place in the order a sick day is taken from (`emergency_order`, paid
+yearly types only). Rahat's own keep a `built_in_key`, so a renamed one is
+still known; the school's own have none. A type is never deleted: retired, it
+takes no new leave and keeps the leave on record. Leave without pay is always
+there and never retired.
+
+Every member of staff reads the list. The admin writes it directly (insert and
+update, with the grants naming the columns they may set); `built_in_key` and
+the school are never theirs to set.
+
+`leave_staff_days`: one person's days of one yearly type for one leave year, in place
+of the type's (a teacher who joined in October), and the days they took that
+year before the school used Rahat. Read by the person and the admin; written
+only by `set_leave_staff_days()`.
+
+The leave year is the academic session a day falls in, or April to March when
+it falls in none (`leave_year_start()`, `leave_year_end()`).
+
+## Who approves
+
+The preset responsibility `leave_approver`, "Leave approver", for some Classes
+or the whole school (lib/school/presets.ts). `leave_approvers(school, staff,
+day)` names whoever approves one person's leave on a day: every holder then,
+not herself and not past their last day, whose Classes include one she works
+in (the Classes of the teaching groups she teaches, and the Section she is
+Class teacher of), or who holds it for the whole school. Someone who works in
+no Class (the office, support staff) reaches the whole-school holders. When
+nobody holds it for her, the principal does (the Principal kind, not an
+in-charge of only some Classes). The principal's own leave, with nobody
+holding it for her, is approved as she applies; anyone else's, with nobody to
+approve it (a school with no principal on its staff), waits until someone
+holds it.
+
+`staff_i_approve_leave()`: the staff whose leave the signed-in person approves
+today, in every school they are on the staff of. A leave's readers and the
+screens' "To decide" use it.
+
+## One leave
+
+`staff_leaves`: one leave of one member of staff, from one day to another (at
+most a year), or half of one day (`first`, `second`, or `periods` for a sick
+day of some periods), with her optional note (at most 300 characters). Its
+source: `applied` (she asked), `emergency` (a sick day made it) or `recorded`
+(an approver entered it for her, already approved). Its state: `applied`,
+`approved`, `declined`, `withdrawn` or `cancelled`. Who applied, who decided
+and when (nobody, for a sick day), an optional reason with a decline, the
+absence it made or came from, `back_on` when she came back early, and who
+ended it. Nothing is deleted.
+
+Read by herself, whoever approves her leave today, the principal and the
+admin. Nobody else reads the rows; every member of staff reads names and dates
+through `staff_on_leave()`. No parent reads any of it.
+
+Written only through these functions, each granted to signed-in people and
+checking inside:
+
+- `apply_leave(school, staff, type, starts, ends, half, note, key)`: she
+  herself applies for today up to a year ahead; it waits for whoever approves
+  her leave, or is approved at once when nobody could. Whoever approves her
+  leave may record one for her from a month back, approved at once (a driver
+  who never signs in). Refuses days she is already on leave or waiting for
+  leave, and, for an approved leave, days she is already marked away. A second
+  press with the same key returns the same leave.
+- `withdraw_leave(leave)`: she takes back an application nobody has decided.
+- `decide_leave(leave, approve, reason)`: whoever approves her leave today
+  approves or declines; the first to decide settles it. A reason goes only with
+  a decline. Approving checks again what `apply_leave()` checked: a sick day's
+  leave made while hers waited already counts that day (`leave_overlap`), and
+  a standing absence is refused (`leave_already_away`), so one day never counts
+  twice.
+- `cancel_leave(leave)`: she or her approver cancels an approved leave that has
+  not started.
+- `leave_back_today(leave)`: she or her approver says she is back today; the
+  days from her return no longer count: today too when she is back before its
+  first period (`school_day_begun()`), otherwise from tomorrow. A leave none of
+  which was taken is cancelled.
+
+A sick day's leave ends only when she says she is back ("I'm back" on the
+Cover page), since one absence may have made several leaves
+(`leave_sick_day`). Once cover is arranged for days still to come, she cancels
+or ends her leave herself only if she arranges her own cover, as
+`withdraw_absence()` asks; otherwise her approver does (`leave_has_cover`).
+The same rule holds when the absence an approved leave made is withdrawn
+("Back after all" on the Cover page): this migration replaces
+`withdraw_absence()` so that such an absence ends only by her or whoever
+approves her leave (`leave_not_yours`), never by whoever arranges her cover
+alone, since withdrawing it ends the leave (`staff_absences_end_leave`).
+- `set_leave_staff_days(school, staff, type, year_starts_on, days,
+  taken_before)`: the admin only.
+
+Hints, put into words by the screens: `leave_not_staff`, `leave_not_yours`,
+`leave_key`, `leave_type`, `leave_when`, `leave_half`, `leave_note`,
+`leave_after_leaving`, `leave_overlap`, `leave_already_away`, `leave_unknown`,
+`leave_decided`, `leave_reason`, `leave_started`, `leave_not_started`,
+`leave_sick_day`, `leave_has_cover`, `leave_days`, `leave_year`.
+
+## Leave and absences
+
+An approved leave is an absence: `leave_make_absence()` writes a
+`staff_absences` row with the source `leave` and the leave's own key, and calls
+off her own covers still to come in it, as `report_absence()` does. A half day
+is the first or the second half of that day's bell times; with fewer than two
+periods there is nothing to cover and no absence. Ending a leave early
+(cancel, back today) ends its absence and calls off covers still to come, as
+`withdraw_absence()` does. An absence with the source `leave` may run up to a
+year (maternity leave); every other stays within 31 days. The leave functions
+write these rows directly, since `report_absence()` takes only today to 14
+days ahead.
+
+An absence reported (`self` or `in_charge`) starting on the day it is
+reported, and not for training or school duty, is a sick day and becomes
+leave by itself (`source` `emergency`, approved by nobody). An absence
+reported for a later day makes no leave. What a school day of sick-day leave
+counts is worked out in one place:
+
+- `leave_sick_day_target(school, staff, day)` (internal): from the union of
+  every period she is away that day, whatever number or kind of reports made
+  it up. Every period of the day's bell times is a whole day, some are half a
+  day, none is nothing. A period counts when one of her absences that day
+  covers it (a whole-day absence covers them all) and it began before she
+  came back from that absence, if she did. Training and school duty, and
+  absences reported for a later day, never count; the absences an approved
+  leave made do, and what that leave already counts of the day is taken off,
+  so an approved first half and a sick afternoon make one whole day. A day
+  with no bell times is a whole day while a whole-day absence stands, or once
+  8 am has passed before she came back. So one report ticking every period is
+  a whole day; Periods 1 to 4, then 5 to 8, a whole day; Periods 1 and 2, then
+  Period 3, half a day; "I can't come today" and back at 10 am, having missed
+  the first periods, half a day.
+- `leave_settle_sick_days(absence, from, to)` (internal) makes her sick-day
+  leave on each school day match it. What is too much goes first: single-day
+  sick-day leaves of that day are cancelled, the absence's own first and then
+  the latest. What is missing is taken from the first paid type in the
+  school's order that still has the day (or the half day) left in that day's
+  leave year, else it is leave without pay; whole days in a row from one type
+  make one leave, half a day is a leave of its own (`half` `periods`), and
+  what it makes belongs to that absence.
+
+Two triggers on `staff_absences` call it:
+
+- `staff_absences_make_leave`, after a sick day is reported: its days are
+  settled.
+- `staff_absences_end_leave`, when an absence is withdrawn ("I'm back"). An
+  approved leave it came from counts the days it was approved for, up to her
+  return (the day she came back, or the next day when that day's first period
+  had begun), and one that had not started by then is cancelled. A sick day's
+  run of whole days stops at the day she came back (or goes, if it starts
+  then or later), and that day and the rest of the absence are settled again,
+  which also takes back what another report's leave no longer needs: of
+  Periods 1 to 4 and 5 to 8, the second taken back before its periods leaves
+  half a day. A leave its own functions already ended is left as it is.
+
+The Cover page reads an absence's unknown source as "self"
+(`app/[school]/cover/read.ts`), so a leave's absence shows like any other until
+the screens say "on leave".
+
+## Counting days
+
+`school_open_on(school, day)`: whether the school as a whole is open on a day,
+the rule of `lib/calendar/days.ts`'s `schoolDayIn(calendars, day, null)`: a
+session with no whole-school week keeps Sundays off; otherwise a whole-school
+holiday or working day that covers the day decides (the shortest, then the
+later added, then the earlier starting), then Sunday is off and a Saturday
+follows the school's week. A Class's own days and Saturdays, exam weeks, PTMs
+and events never change it. A test in the tenant suite builds a calendar and
+checks the SQL against the TypeScript day by day; change both together.
+
+- `school_day_begun(school, moment)` (internal): whether that day's first bell
+  time had started by a moment, or 08:00 when the session has no bell times.
+- `leave_counted_days()` (internal): each day an approved leave counts between
+  two days, up to the day before she came back; half a day for a half.
+- `leave_balances(school, staff, day)`: one person's days of each type for the
+  leave year of a day: allowed, taken (before Rahat and since), waiting for a
+  decision, and left (yearly types; below nothing is leave without pay). Read
+  by herself, her approvers, the principal and the admin.
+- `leave_days(school, counts, from, to, half)`: how many days a leave would
+  count, for the form before Apply. The school's staff only, at most a year.
+- `leave_without_pay_days(school, month)`: for whoever looks after salaries
+  (`pay.manage`): each person's days of unpaid leave in a month, and of paid
+  leave beyond the days they have, counted in the order the days fall (a
+  yearly type over its leave year, a type with days each time over that one
+  leave). Duty leave never counts. One number per person.
+- `staff_on_leave(school, from, to)`: every member of staff of the school, at
+  most 63 days: who is on approved leave, with names, dates and whether it is
+  half a day. Never the type or the note.
+
+## Still to build
+
+In order, each its own pull request:
+
+1. School set-up › Leave (no database change): the types and their days, the
+   order for a sick day, a person's days and days taken before Rahat. "Leave
+   approver" is given on the Staff page like any responsibility.
+2. The Leave page and its side-menu row (a menu migration): Apply, Withdraw
+   and Cancel, the approver's "To decide", Waiting for you and the bell, and
+   For your information.
+3. What leave changes (no database change): "What's happening in school", the
+   principal's tile, My calendar, "on leave" on the Cover page and its words
+   for `leave_not_yours` and `leave_has_cover` when a leave's absence is taken
+   back there (`app/[school]/cover/refusals.ts` knows only the absence and
+   cover hints today), "I can't come today" for a later day sent as an
+   application, and Accounts' count on Salaries.
+4. The plan for a long leave by rules, for her Leave approver and the
+   Arrangement in-charge, and the Rahat bar's tools. A model joins only after
+   it is named, discussed with the owner and tested (decision B).
+
+Then children's leave, told by parents (decision 6): one migration and two
+pull requests.

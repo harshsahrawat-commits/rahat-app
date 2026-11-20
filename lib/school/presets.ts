@@ -100,6 +100,10 @@ export const PRESET_RESPONSIBILITIES: readonly PresetResponsibility[] = [
   // school; the principal arranges for any Class nobody holds it for
   // (migration 20261115060000; docs/timetable.md).
   { kind: "principal", code: "arrangement_in_charge", label: "Arrangement in-charge", scope: "classes" },
+  // Approves the leave of the staff who work in its Classes, or of the whole
+  // school; the principal approves for anyone nobody holds it for (migration
+  // 20261117060000; docs/leave.md).
+  { kind: "principal", code: "leave_approver", label: "Leave approver", scope: "classes" },
   { kind: "teacher", code: "head_of_department", label: "Head of department", scope: "subject" },
   { kind: "teacher", code: "subject_coordinator", label: "Subject coordinator", scope: "subject" },
   { kind: "teacher", code: "house_master", label: "House master or mistress", scope: "none" },
