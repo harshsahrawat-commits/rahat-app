@@ -12,15 +12,27 @@
  * (report_absence(), migration 20261115060000); a new key is made once a
  * save works. The database checks everything again: whose cover the person
  * arranges, the dates, and that the teacher is not already away then.
+ *
+ * Her own day ahead is leave (docs/leave.md, "Leave and absences"): once
+ * "I can't come today" starts on a later day, the form asks the kind of
+ * leave, whole days or half of one day, and a note, and applies for it
+ * (apply_leave(), migration 20261117060000). It goes to whoever approves her
+ * leave, and her lessons come up for cover once it is approved. Training and
+ * school duty ahead are a kind of leave too ("Duty leave" in Rahat's list),
+ * which counts against nothing. Today stays an absence, which makes a sick
+ * day by itself. "Mark a teacher absent" stays an absence on any day.
  */
 
 import { useRef, useState } from "react";
 import { reportAbsence } from "@/app/actions/cover";
+import { applyLeave } from "@/app/actions/leave";
 import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
+import { FIELD_LIMITS } from "@/lib/text-input";
 import { clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton } from "../admin/ui/buttons";
-import { ChoiceGroup, FormMessage, SelectField, TextField, WIDTH } from "../admin/ui/fields";
+import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
+import type { LeaveTypeChoice } from "../leave/read";
 import { ABSENCE_REASONS, coverCopy } from "./copy";
 import { useCoverAction } from "./voice";
 
@@ -40,7 +52,12 @@ type Props = {
   /** Unique on the page, for the fields' ids. */
   id: string;
 } & (
-  | { mode: "self"; staffId: string }
+  | {
+      mode: "self";
+      staffId: string;
+      /** The kinds of leave the school offers: a day ahead applies for one of them. With none, a day ahead stays an absence. */
+      leaveTypes: readonly LeaveTypeChoice[];
+    }
   | {
       mode: "mark";
       /** The teachers whose cover the person arranges. */
@@ -51,6 +68,10 @@ type Props = {
 /** The 14 days ahead an absence may start in, and its 31 days at most. */
 const AHEAD = 14;
 const LONGEST = 30;
+/** A leave lasts a year at most (apply_leave(), staff_leaves_dates_check), as on the Leave page. */
+const LONGEST_LEAVE = 365;
+
+type Half = "whole" | "first" | "second";
 
 function newKey(): string {
   return crypto.randomUUID();
@@ -66,16 +87,55 @@ export default function AbsenceForm(props: Props) {
   const [length, setLength] = useState<"whole" | "some">("whole");
   const [picked, setPicked] = useState<string[]>([]);
   const [reason, setReason] = useState("");
+  const [leaveType, setLeaveType] = useState("");
+  const [half, setHalf] = useState<Half>("whole");
+  const [note, setNote] = useState("");
   const key = useRef<string | null>(null);
   const action = useCoverAction();
+  const ahead = copy.cantCome.ahead;
 
+  const leaveTypes = props.mode === "self" ? props.leaveTypes : [];
+  /** Her own day ahead, which is leave. */
+  const leaveFrom = (day: string) => props.mode === "self" && leaveTypes.length > 0 && day > today;
+  const asLeave = leaveFrom(from);
+  const longest = (day: string) => (leaveFrom(day) ? LONGEST_LEAVE : LONGEST);
   const oneDay = from === to;
-  const some = oneDay && length === "some";
+  const some = !asLeave && oneDay && length === "some";
+
+  function apply() {
+    if (!leaveType) return action.setError(ahead.pickType);
+    key.current ??= newKey();
+    const pressKey = key.current;
+    action.run(
+      () =>
+        applyLeave(slug, {
+          staffId: null,
+          typeId: leaveType,
+          startsOn: from,
+          endsOn: to,
+          half: oneDay && half !== "whole" ? half : null,
+          note: note.trim() || null,
+          key: pressKey,
+        }),
+      {
+        // The principal's own leave, with nobody to approve it, is approved as they apply.
+        // Left out when where it stands could not be read back (app/actions/leave.ts): only "saved" is promised.
+        doneMessage: (result) => (result.approved === undefined ? ahead.doneSaved : result.approved ? ahead.doneApproved : ahead.done),
+        onDone: () => {
+          key.current = null;
+          setLeaveType("");
+          setHalf("whole");
+          setNote("");
+        },
+      },
+    );
+  }
 
   function submit() {
     if (action.pending) return;
     if (!teacher) return action.setError(copy.errors.pickTeacher);
     if (!from || !to || to < from) return action.setError(copy.errors.pickDays);
+    if (asLeave) return apply();
     if (some && picked.length === 0) return action.setError(copy.errors.pickPeriods);
     key.current ??= newKey();
     const pressKey = key.current;
@@ -142,7 +202,7 @@ export default function AbsenceForm(props: Props) {
           onChange={(e) => {
             const v = e.target.value;
             changed(setFrom)(v);
-            if (v && (to < v || to > addDays(v, LONGEST))) setTo(v);
+            if (v && (to < v || to > addDays(v, longest(v)))) setTo(v);
           }}
           required
         />
@@ -153,14 +213,55 @@ export default function AbsenceForm(props: Props) {
           after={f.toHint}
           value={to}
           min={from || today}
-          max={addDays(from || today, LONGEST)}
+          max={addDays(from || today, longest(from || today))}
           width={WIDTH.date}
           onChange={(e) => changed(setTo)(e.target.value)}
           required
         />
       </div>
 
-      {periods.length > 0 ? (
+      {asLeave ? (
+        <>
+          <p className="text-[15px] leading-[1.55] text-text">
+            {ahead.says}{" "}
+            <a href={`/${slug}/leave`} className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+              {ahead.daysLeft}
+            </a>
+          </p>
+          <SelectField id={`${id}-type`} label={ahead.type} value={leaveType} onChange={(e) => changed(setLeaveType)(e.target.value)}>
+            <option value="">{ahead.chooseType}</option>
+            {leaveTypes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </SelectField>
+          <ChoiceGroup
+            name={`${id}-half`}
+            legend={ahead.length}
+            hint={oneDay ? undefined : ahead.halfOneDay}
+            value={oneDay ? half : "whole"}
+            onChange={(v) => changed(setHalf)(v === "first" || v === "second" ? v : "whole")}
+            readOnly={!oneDay}
+            options={[
+              { value: "whole", label: ahead.wholeDays },
+              { value: "first", label: ahead.firstHalf },
+              { value: "second", label: ahead.secondHalf },
+            ]}
+          />
+          <TextAreaField
+            id={`${id}-note`}
+            label={ahead.note}
+            hint={ahead.noteHint}
+            value={note}
+            rows={2}
+            maxLength={FIELD_LIMITS.leaveNote}
+            onChange={(e) => changed(setNote)(e.target.value)}
+          />
+        </>
+      ) : null}
+
+      {!asLeave && periods.length > 0 ? (
         <ChoiceGroup
           name={`${id}-length`}
           legend={f.length}
@@ -203,18 +304,30 @@ export default function AbsenceForm(props: Props) {
         </fieldset>
       ) : null}
 
-      <SelectField id={`${id}-reason`} label={f.reason} hint={f.reasonHint} value={reason} onChange={(e) => changed(setReason)(e.target.value)}>
-        <option value="">{f.reasonNone}</option>
-        {ABSENCE_REASONS.map((r) => (
-          <option key={r} value={r}>
-            {copy.reasons[r]}
-          </option>
-        ))}
-      </SelectField>
+      {asLeave ? null : (
+        <SelectField id={`${id}-reason`} label={f.reason} hint={f.reasonHint} value={reason} onChange={(e) => changed(setReason)(e.target.value)}>
+          <option value="">{f.reasonNone}</option>
+          {ABSENCE_REASONS.map((r) => (
+            <option key={r} value={r}>
+              {copy.reasons[r]}
+            </option>
+          ))}
+        </SelectField>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <PrimaryButton type="submit" busy={action.pending}>
-          {action.pending ? (props.mode === "mark" ? copy.mark.pending : copy.cantCome.pending) : props.mode === "mark" ? copy.mark.submit : copy.cantCome.submit}
+          {asLeave
+            ? action.pending
+              ? ahead.pending
+              : ahead.submit
+            : action.pending
+              ? props.mode === "mark"
+                ? copy.mark.pending
+                : copy.cantCome.pending
+              : props.mode === "mark"
+                ? copy.mark.submit
+                : copy.cantCome.submit}
         </PrimaryButton>
         <FormMessage error={action.error} done={action.done} />
       </div>

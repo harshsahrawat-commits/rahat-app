@@ -24,7 +24,10 @@
  *     week"), at each period's bell time, a lesson they are away for
  *     marked with who covers it. The month leaves out the lessons they
  *     simply teach, which fill every day alike, and keeps the covers and
- *     the lessons they are away for.
+ *     the lessons they are away for;
+ *   - their own approved leave (docs/leave.md), as an all-day item on each
+ *     day they are away that the school is open, up to the day before they
+ *     came back if they did early, with its kind, which is theirs to see.
  *
  * A week runs Monday to Sunday. A month shows whole weeks, Monday before
  * the 1st to Sunday after the last day; the days of the months beside it
@@ -235,6 +238,12 @@ export type CalendarEntry =
       away: boolean;
       coveredBy: { name: string; kind: CoverKind } | null;
     })
+  | (Base & {
+      kind: "leave";
+      leaveId: string;
+      /** Half of the day: the first or second half applied for, or some periods of a sick day; null for the whole day. */
+      half: CalendarLeave["half"];
+    })
   | (Base & { kind: "promise"; promiseId: string; byRahat: boolean })
   | (Base & { kind: "task"; every: string })
   | (Base & { kind: "deadline"; detail: string | null; href: string; action: string; urgent: boolean })
@@ -251,6 +260,18 @@ export type ShownDay = {
   allDay: CalendarEntry[];
   /** In the hours, by time. */
   timed: CalendarEntry[];
+};
+
+/** One approved leave of the person's own (app/[school]/leave/read.ts, readMyLeaveSpans()). */
+export type CalendarLeave = {
+  id: string;
+  /** Its kind, "Casual leave": the person's own, so theirs to see. */
+  typeName: string;
+  startsOn: string;
+  endsOn: string;
+  half: "first" | "second" | "periods" | null;
+  /** They came back on this day, before the leave's end: the days from it are no longer leave. */
+  backOn: string | null;
 };
 
 /** What the calendar is built from. */
@@ -274,6 +295,8 @@ export type MyCalendarFacts = {
    * too.
    */
   teaching?: readonly TeachingSlot[];
+  /** Their own approved leave touching the days shown; none for the admin, who takes no leave. The Rahat bar's calendar read leaves it out until the bar's leave tools. */
+  leave?: readonly CalendarLeave[];
 };
 
 /** A calendar day's dates in words, for its card. */
@@ -321,8 +344,8 @@ function schoolOn(day: string, facts: MyCalendarFacts): { closed: boolean; entri
   return { closed: !answer.open, entries };
 }
 
-const ALL_DAY_ORDER = { school: 0, deadline: 1, promise: 2, reminder: 3, task: 4, meeting: 5, lesson: 6 } as const;
-const TIMED_ORDER = { lesson: 0, meeting: 1, reminder: 2, task: 3, school: 4, deadline: 5, promise: 6 } as const;
+const ALL_DAY_ORDER = { school: 0, leave: 1, deadline: 2, promise: 3, reminder: 4, task: 5, meeting: 6, lesson: 7 } as const;
+const TIMED_ORDER = { lesson: 0, meeting: 1, reminder: 2, task: 3, school: 4, deadline: 5, promise: 6, leave: 7 } as const;
 
 function allDayOrder(a: CalendarEntry, b: CalendarEntry): number {
   const rank = (e: CalendarEntry) =>
@@ -442,6 +465,16 @@ export function myCalendarDays(range: ShownRange, facts: MyCalendarFacts, deadli
     });
   }
 
+  for (const l of facts.leave ?? []) {
+    // Away to the day before they came back, when they did before its end.
+    const last = l.backOn !== null && l.backOn <= l.endsOn ? addDays(l.backOn, -1) : l.endsOn;
+    for (let day = l.startsOn < range.from ? range.from : l.startsOn; day <= last && day <= range.to; day = addDays(day, 1)) {
+      // A day the whole school is closed is no day away from it.
+      if (!schoolDayIn(facts.calendars, day, null).open) continue;
+      own.push({ day, at: null, when: dateWords(day), kind: "leave", key: `leave:${l.id}:${day}`, label: W.kind.leave(l.half), what: l.typeName, leaveId: l.id, half: l.half });
+    }
+  }
+
   return range.days.map((day) => {
     const school = schoolOn(day, facts);
     // A closed day's reason, for a meeting held on it: its name, or a plain Sunday's.
@@ -489,6 +522,8 @@ export function shortWords(e: CalendarEntry): string {
       return e.cancelled ? W.short.cancelled(e.what) : W.short.timed(clockWords(e.at ?? "00:00"), e.what);
     case "lesson":
       return e.role === "cover" ? W.short.cover(clockWords(e.at ?? "00:00"), e.what) : e.away ? W.short.away(clockWords(e.at ?? "00:00"), e.what) : W.short.timed(clockWords(e.at ?? "00:00"), e.what);
+    case "leave":
+      return W.short.leave(e.what);
     case "promise":
       return W.short.promise(e.what);
     case "deadline":

@@ -1072,13 +1072,19 @@
      "label": "Send (I can't come today)",
      "does": "Records that the person is away on those days or periods, with the reason if given; whoever arranges cover for their classes sees it on the Cover page and in Waiting for you",
      "calls": "app/actions/cover.reportAbsence",
-     "at": "app/[school]/cover/AbsenceForm.tsx:216"
+     "at": "app/[school]/cover/AbsenceForm.tsx:319"
+    },
+    {
+     "label": "Apply (I can't come today, from a day ahead)",
+     "does": "A day ahead is leave: with the kind of leave, the whole day or half of one day, and a note, it applies for leave, which goes to whoever approves the person's leave ('Sent to whoever approves your leave.'), or is approved at once for the principal with nobody to approve it",
+     "calls": "app/actions/leave.applyLeave",
+     "at": "app/[school]/cover/AbsenceForm.tsx:319"
     },
     {
      "label": "I can come after all",
-     "does": "Takes the absence back while no cover of a period still to come is arranged; once one is: 'Cover is arranged, so ask whoever arranged it to undo it.'",
+     "does": "Takes the absence back while no cover of a period still to come is arranged; once one is: 'Cover is arranged, so ask whoever arranged it to undo it.' An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
      "calls": "app/actions/cover.withdrawAbsence",
-     "at": "app/[school]/cover/MyAbsences.tsx:58"
+     "at": "app/[school]/cover/MyAbsences.tsx:84"
     },
     {
      "label": "Arrange cover (a card in Waiting for you)",
@@ -1265,7 +1271,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:560"
+     "at": "app/[school]/page.tsx:561"
     },
     {
      "label": "Open the register",
@@ -1277,7 +1283,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:446"
+     "at": "app/[school]/page.tsx:447"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1350,7 +1356,7 @@
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:457",
+     "at": "app/[school]/page.tsx:458",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1390,10 +1396,22 @@
      "at": "components/app/InformationCard.tsx:83"
     },
     {
+     "label": "See your days left on the Leave page (I can't come today, from a day ahead)",
+     "to": "/[school]/leave",
+     "when": "Anyone who teaches, once the form's first day is a later day",
+     "at": "app/[school]/cover/AbsenceForm.tsx:227"
+    },
+    {
+     "label": "Open Leave (a day of leave under You're away)",
+     "to": "/[school]/leave",
+     "when": "Their approved leave reaches today or the next 14 days",
+     "at": "app/[school]/cover/MyAbsences.tsx:63"
+    },
+    {
      "label": "See each teacher's covers (the 'Covers this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:528"
+     "at": "app/[school]/page.tsx:529"
     }
    ],
    "access": [
@@ -1441,7 +1459,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile and 'Covers this month'; nobody else does",
+     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Covers this month' and 'On leave today'; nobody else does",
      "at": "app/[school]/page.tsx:125",
      "text": "const teacher = takesAttendance(actor);"
     },
@@ -1642,31 +1660,31 @@
      "label": "Mark absent",
      "does": "Records that the chosen teacher is away on those days or periods, with the reason if given; a second press saves nothing new. Refused when the person does not arrange that teacher's cover, the teacher is already away then, or has left by then",
      "calls": "app/actions/cover.reportAbsence",
-     "at": "app/[school]/cover/AbsenceForm.tsx:216"
+     "at": "app/[school]/cover/AbsenceForm.tsx:319"
     },
     {
      "label": "Confirm 2 covers",
      "does": "Saves every chosen cover of the day in one go, all or none; the database checks again that each person is on the staff, free in that period and not away, and a cover changed with 'Change' replaces the one before",
      "calls": "app/actions/cover.confirmCovers",
-     "at": "app/[school]/cover/CoverDay.tsx:243"
+     "at": "app/[school]/cover/CoverDay.tsx:258"
     },
     {
      "label": "Call off (then Call off again to be sure)",
      "does": "Calls off one cover whose period has not ended; the class then needs cover again",
      "calls": "app/actions/cover.cancelCover",
-     "at": "app/[school]/cover/CoverDay.tsx:349"
+     "at": "app/[school]/cover/CoverDay.tsx:364"
     },
     {
      "label": "Back after all (then Mark back)",
-     "does": "The teacher is back from now: covers of periods still to come are called off, and those already taught stay on record",
+     "does": "The teacher is back from now: covers of periods still to come are called off, and those already taught stay on record. A teacher on approved leave reads 'On leave'; only whoever approves their leave is offered this, since it ends the leave ('Their leave ends from now', or for a leave not yet begun 'Their leave hasn't started, so all of it is cancelled'), and anyone else reads 'Ended by them or whoever approves their leave.'",
      "calls": "app/actions/cover.withdrawAbsence",
-     "at": "app/[school]/cover/CoverDay.tsx:380"
+     "at": "app/[school]/cover/CoverDay.tsx:410"
     },
     {
      "label": "Change / Keep as it was",
      "does": "Opens a confirmed cover's choice again, to choose someone else on Confirm, or puts it back",
      "calls": null,
-     "at": "app/[school]/cover/CoverDay.tsx:225"
+     "at": "app/[school]/cover/CoverDay.tsx:240"
     }
    ],
    "leadsTo": [
@@ -1675,6 +1693,12 @@
      "to": "/[school]/cover",
      "when": null,
      "at": "app/[school]/cover/page.tsx:53"
+    },
+    {
+     "label": "See your days left on the Leave page",
+     "to": "/[school]/leave",
+     "when": "Never here: the form shares its code with 'I can't come today' on the home page, where a day ahead is leave",
+     "at": "app/[school]/cover/AbsenceForm.tsx:227"
     }
    ],
    "access": [
@@ -17241,29 +17265,35 @@
      "label": "See your reminders (in a reminder's card)",
      "to": "/[school]/chats",
      "when": "A reminder's card",
-     "at": "app/[school]/calendar/EntryButton.tsx:66",
+     "at": "app/[school]/calendar/EntryButton.tsx:68",
      "toNote": "/[school]/chats?view=reminders"
     },
     {
      "label": "See your scheduled tasks (in a task's card)",
      "to": "/[school]/chats",
      "when": "A card of a task Rahat runs",
-     "at": "app/[school]/calendar/EntryButton.tsx:87",
+     "at": "app/[school]/calendar/EntryButton.tsx:89",
      "toNote": "/[school]/chats?view=scheduled"
     },
     {
      "label": "[a deadline's own button] (in its card)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice sent to the person with a due date",
-     "at": "app/[school]/calendar/EntryButton.tsx:99",
+     "at": "app/[school]/calendar/EntryButton.tsx:101",
      "toNote": "where the deadline's work is done: the notice, or a test's marks (/[school]/marks/tests/[testId])"
     },
     {
      "label": "Open the School calendar (in a School calendar day's card)",
      "to": "/[school]/calendar",
      "when": "A School calendar day's card",
-     "at": "app/[school]/calendar/EntryButton.tsx:115",
+     "at": "app/[school]/calendar/EntryButton.tsx:128",
      "toNote": "/[school]/calendar?tab=school"
+    },
+    {
+     "label": "Open Leave (in a day of leave's card)",
+     "to": "/[school]/leave",
+     "when": "A day of the person's own approved leave",
+     "at": "app/[school]/calendar/EntryButton.tsx:112"
     },
     {
      "label": "Meeting or class (in '+ New')",
@@ -17289,7 +17319,7 @@
      "label": "Join on Google Meet / Zoom / Microsoft Teams, or Join (in a meeting's card)",
      "to": null,
      "when": "A meeting or class with a joining link, on a day not cancelled; opens in a new tab",
-     "at": "app/[school]/calendar/EntryButton.tsx:170",
+     "at": "app/[school]/calendar/EntryButton.tsx:183",
      "toNote": "the joining link its organiser pasted (an outside site)"
     },
     {

@@ -79,7 +79,12 @@ export function useCoverAction() {
 
   function run<R extends SetupResult>(
     fn: () => Promise<R>,
-    options: { doneMessage?: string; onDone?: (result: Extract<R, { ok: true }>) => void; aloud?: boolean } = {},
+    options: {
+      /** A quiet confirmation, fixed or built from what the action returned (an application approved at once). */
+      doneMessage?: string | ((result: Extract<R, { ok: true }>) => string);
+      onDone?: (result: Extract<R, { ok: true }>) => void;
+      aloud?: boolean;
+    } = {},
   ) {
     take();
     const { doneMessage, onDone, aloud } = options;
@@ -92,7 +97,8 @@ export function useCoverAction() {
     if (aloud && voice) {
       action.run(answer, {
         onDone: (result) => {
-          if (doneMessage) voice.say(answered, doneMessage);
+          const words = typeof doneMessage === "function" ? doneMessage(result) : doneMessage;
+          if (words) voice.say(answered, words);
           onDone?.(result);
         },
       });

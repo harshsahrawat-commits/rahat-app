@@ -14,6 +14,8 @@
  *   - a deadline: its own button, to where it is done;
  *   - a School calendar day: its dates and Classes, an exam week's "Marks
  *     due by", and the School calendar tab;
+ *   - their own approved leave: its kind, and the Leave page, where it is
+ *     cancelled or ended (docs/leave.md);
  *   - a lesson: its period and times, its room, and whose it is: the
  *     person's own (away, and who covers it), or one they cover for a
  *     colleague who is away (docs/timetable.md, "A teacher's own week");
@@ -98,6 +100,17 @@ function CardBody({ school, entry: e }: { school: string; entry: CalendarEntry }
           <div className="mt-5 flex justify-end">
             <a href={e.href} className={`${ACTION} ${FOCUS}`}>
               {e.action}
+            </a>
+          </div>
+        </>
+      );
+    case "leave":
+      return (
+        <>
+          <p className="text-[18px] leading-[1.5] text-text">{W.card.leave}</p>
+          <div className="mt-5">
+            <a href={`/${school}/leave`} className={LINK}>
+              {W.card.seeLeave}
             </a>
           </div>
         </>

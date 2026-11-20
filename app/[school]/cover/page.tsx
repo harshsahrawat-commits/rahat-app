@@ -126,6 +126,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
               teachers={page.teachers}
               names={page.names}
               labels={page.labels}
+              mayEndLeaveOf={page.mayEndLeaveOf}
             />
           )}
         </CoverVoice>

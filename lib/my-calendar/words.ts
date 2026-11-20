@@ -36,10 +36,10 @@ export const MY_CALENDAR_WORDS = {
   more: (n: number) => `${n} more`,
   moreLabel: (n: number, day: string) => `${n} more on ${day}: open that week`,
   legend:
-    "Shaded days: school closed. Across the top: what lasts all day, such as a deadline, a promise or a day in the School calendar. In the hours: your lessons and the lessons you cover, your meetings and classes, your reminders and what Rahat runs for you. The month shows your covers and the lessons you are away for, not every lesson. Press any of them to open it.",
+    "Shaded days: school closed. Across the top: what lasts all day, such as your leave, a deadline, a promise or a day in the School calendar. In the hours: your lessons and the lessons you cover, your meetings and classes, your reminders and what Rahat runs for you. The month shows your covers and the lessons you are away for, not every lesson. Press any of them to open it.",
   nothing: {
-    week: "Nothing of yours this week. Your lessons and covers, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
-    month: "Nothing of yours this month. Your covers, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here; your lessons show in the week.",
+    week: "Nothing of yours this week. Your lessons and covers, your leave, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+    month: "Nothing of yours this month. Your covers, your leave, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here; your lessons show in the week.",
   },
   /** A plain Sunday, as the reason the school is closed beside a meeting held on it. */
   sunday: "Sunday",
@@ -62,6 +62,7 @@ export const MY_CALENDAR_WORDS = {
     cancelled: (what: string) => `Cancelled: ${what}`,
     cover: (clock: string, what: string) => `${clock} Cover: ${what}`,
     away: (clock: string, what: string) => `${clock} Away: ${what}`,
+    leave: (what: string) => `On leave: ${what}`,
   },
   /** The first line of an item, before its words. */
   kind: {
@@ -76,6 +77,8 @@ export const MY_CALENDAR_WORDS = {
     lesson: (clock: string, period: string) => `${clock}, ${period}`,
     cover: (clock: string, period: string) => `${clock}, ${period}, cover`,
     away: (clock: string, period: string) => `${clock}, ${period}, you're away`,
+    leave: (half: "first" | "second" | "periods" | null) =>
+      half === "first" ? "On leave, first half" : half === "second" ? "On leave, second half" : half === "periods" ? "On leave, some periods" : "On leave",
   },
   /** The card an item opens. */
   card: {
@@ -93,6 +96,8 @@ export const MY_CALENDAR_WORDS = {
     school: "On the School calendar.",
     marksDue: (day: string) => `Marks due by ${day}.`,
     seeSchool: "Open the School calendar",
+    leave: "You're on leave this day. Its kind and dates are on your Leave page.",
+    seeLeave: "Open Leave",
     /** A lesson's card: one of the person's own, or one they cover. */
     lesson: {
       period: (period: string, times: string) => `${period}, ${times}.`,

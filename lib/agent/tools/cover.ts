@@ -88,7 +88,10 @@ export const REAL_COVER_TOOL_READS: CoverToolReads = {
   absences: (ctx, staffId, calendars) => readMyAbsences(actorOf(ctx, staffId), ctx.today, calendars),
   lessons: (ctx, staffId, from, to, calendars) => readMyLessons(actorOf(ctx, staffId), from, to, calendars),
   sectionDay: (ctx, sectionId, day, calendars) => readSectionDay(ctx.db, ctx.schoolId, sectionId, day, calendars),
-  coverPage: (ctx, day, calendars) => readCoverPage({ supabase: ctx.db, schoolId: ctx.schoolId }, day, ctx.today, calendars),
+  // The page says whose leave the person may end, their own included, so it is read as them.
+  async coverPage(ctx, day, calendars) {
+    return readCoverPage({ supabase: ctx.db, schoolId: ctx.schoolId, staffId: await REAL_COVER_TOOL_READS.me(ctx) }, day, ctx.today, calendars);
+  },
 };
 
 /** How far from today a Section's day may be asked: a week back, and as far ahead as cover is arranged. */

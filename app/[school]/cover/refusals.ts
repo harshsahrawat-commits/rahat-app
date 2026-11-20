@@ -7,6 +7,11 @@
  * could send (a lesson or cover no longer there, a kind or reason the form
  * never offers) asks the person to reload.
  *
+ * Staff leave (migration 20261117060000) replaced withdraw_absence(): taking
+ * back an absence an approved leave made ends the leave, so only she or
+ * whoever approves her leave may, through leave_end_check(), and its leave
+ * hints are worded here too, in the Leave page's words (LEAVE_END_HINTS).
+ *
  * Pure: no Supabase, no React.
  */
 
@@ -38,7 +43,13 @@ export const COVER_HINTS = [
   "cover_unknown",
 ] as const;
 
-export type CoverHint = (typeof COVER_HINTS)[number];
+/**
+ * The leave hints withdraw_absence() raises for an absence an approved leave
+ * made (leave_end_check()); refusals.test.ts keeps this list equal to them.
+ */
+export const LEAVE_END_HINTS = ["leave_not_yours", "leave_sick_day", "leave_has_cover"] as const;
+
+export type CoverHint = (typeof COVER_HINTS)[number] | (typeof LEAVE_END_HINTS)[number];
 
 type DbError = { code?: string; hint?: string; message?: string } | null;
 
@@ -46,7 +57,7 @@ type DbError = { code?: string; hint?: string; message?: string } | null;
 export function coverRefusal(error: DbError): CoverHint | "at_that_moment" | "unknown" {
   if (!error) return "unknown";
   const hint = error.hint ?? "";
-  if ((COVER_HINTS as readonly string[]).includes(hint)) return hint as CoverHint;
+  if ((COVER_HINTS as readonly string[]).includes(hint) || (LEAVE_END_HINTS as readonly string[]).includes(hint)) return hint as CoverHint;
   // Two saves for the same people waited for each other and Postgres gave up
   // on one: pressing again works.
   if (error.code === "40P01" || error.code === "40001") return "at_that_moment";
@@ -91,6 +102,12 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
       return E.staffAway;
     case "cover_staff_busy":
       return E.staffBusy;
+    case "leave_not_yours":
+      return E.leaveNotYours;
+    case "leave_sick_day":
+      return E.leaveSickDay;
+    case "leave_has_cover":
+      return E.leaveHasCover;
     case "at_that_moment":
       return E.atThatMoment;
     case "absence_reason":

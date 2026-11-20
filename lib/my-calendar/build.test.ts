@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { schoolDayIn, type CalendarDay, type DatedCalendar } from "@/lib/calendar/days";
 import type { FoundReminder } from "@/lib/reminders/view";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { hasOwn, hourWords, monthDayWords, myCalendarDays, readOn, readView, shortWords, shownRange, weekHours, weekWords, type MyCalendarFacts, type ShownDay } from "./build";
+import { hasOwn, hourWords, monthDayWords, myCalendarDays, readOn, readView, shortWords, shownRange, weekHours, weekWords, type CalendarLeave, type MyCalendarFacts, type ShownDay } from "./build";
 import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import type { MeetingSeries } from "./meetings";
 
@@ -365,5 +365,51 @@ describe("a teacher's lessons and covers on the calendar (docs/timetable.md, \"A
     const sat = myCalendarDays(week, facts({ teaching: [at, slot({ key: "lesson:l1:2026-11-30", day: "2026-11-30" })], meetings: [meeting()] })).find((d) => d.day === "2026-11-14")!;
     expect(sat.timed.map((e) => e.kind)).toEqual(["lesson", "meeting"]);
     expect(myCalendarDays(week, facts({ teaching: [slot({ key: "lesson:l1:2026-11-30", day: "2026-11-30" })] })).every((d) => d.timed.length === 0)).toBe(true);
+  });
+});
+
+describe("the person's own approved leave", () => {
+  const leave = (over: Partial<CalendarLeave> = {}): CalendarLeave => ({
+    id: "lv1",
+    typeName: "Casual leave",
+    startsOn: "2026-11-09",
+    endsOn: "2026-11-16",
+    half: null,
+    backOn: null,
+    ...over,
+  });
+  const onLeave = (days: ShownDay[]) => days.flatMap((d) => d.allDay.filter((e) => e.kind === "leave").map((e) => [d.day, e.label, e.what]));
+
+  it("marks each day the school is open as a day on leave, across the top, with its kind, and none the school is closed", () => {
+    // 9 to 11 November is the Diwali break, 14 November the second Saturday, 15 November a Sunday.
+    const days = myCalendarDays(week, facts({ leave: [leave()] }));
+    expect(onLeave(days)).toEqual([
+      ["2026-11-12", "On leave", "Casual leave"],
+      ["2026-11-13", "On leave", "Casual leave"],
+    ]);
+    const thu = days.find((d) => d.day === "2026-11-12")!;
+    // The School calendar's day comes first, then the leave.
+    expect(thu.allDay.map((e) => e.kind)).toEqual(["school", "leave"]);
+    expect(thu.allDay[1]).toEqual(expect.objectContaining({ key: "leave:lv1:2026-11-12", at: null, when: "Thursday, 12 November 2026", leaveId: "lv1", half: null }));
+    expect(thu.timed).toEqual([]);
+    expect(hasOwn(days)).toBe(true);
+  });
+
+  it("stops the day before they came back, when they did before its end", () => {
+    expect(onLeave(myCalendarDays(week, facts({ leave: [leave({ backOn: "2026-11-13" })] })))).toEqual([["2026-11-12", "On leave", "Casual leave"]]);
+    expect(onLeave(myCalendarDays(week, facts({ leave: [leave({ backOn: "2026-11-12" })] })))).toEqual([]);
+  });
+
+  it("says which half of a day, and reads in a line of the month", () => {
+    const days = myCalendarDays(shownRange("month", "2026-11-12"), facts({ leave: [leave({ startsOn: "2026-11-13", endsOn: "2026-11-13", half: "first" }), leave({ id: "lv2", startsOn: "2026-11-16", endsOn: "2026-11-16", half: "periods" })] }));
+    expect(onLeave(days)).toEqual([
+      ["2026-11-13", "On leave, first half", "Casual leave"],
+      ["2026-11-16", "On leave, some periods", "Casual leave"],
+    ]);
+    expect(days.find((d) => d.day === "2026-11-13")!.allDay.filter((e) => e.kind === "leave").map(shortWords)).toEqual(["On leave: Casual leave"]);
+  });
+
+  it("leaves out days outside the view", () => {
+    expect(onLeave(myCalendarDays(week, facts({ leave: [leave({ startsOn: "2026-11-30", endsOn: "2026-12-04" })] })))).toEqual([]);
   });
 });
