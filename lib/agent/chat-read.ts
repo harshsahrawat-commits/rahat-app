@@ -164,7 +164,7 @@ export async function readDoneChanges(db: ServerSupabase, where: { schoolId: str
     readData(
       await db
         .from("rahat_steps")
-        .select("id, run_id, summary, done_at, undo_outcome, cannot_undo")
+        .select("id, run_id, tool, summary, done_at, undo_outcome, cannot_undo")
         .eq("school_id", where.schoolId)
         .eq("does", "change")
         .order("done_at", { ascending: false })
@@ -183,6 +183,7 @@ export async function readDoneChanges(db: ServerSupabase, where: { schoolId: str
     const title = chatId === null ? undefined : titles.get(chatId);
     return {
       stepId: s.id,
+      tool: s.tool,
       summary: s.summary!,
       doneAt: s.done_at,
       undo: s.undo_outcome === "undone" || s.undo_outcome === "changed_since" ? s.undo_outcome : null,

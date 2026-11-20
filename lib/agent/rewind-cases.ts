@@ -343,7 +343,29 @@ export const REWIND_CASES: readonly RewindCase[] = [
     who: "office",
     words: "Accept Anaya Kapoor into 8-A",
     call: { tool: "accept_application", input: { application: "ADM-5EED-0001", section: "8-A", notPlacedYet: false, admissionNo: "DEV-101", admittedOn: null, notTheSameChild: false } },
-    cannotUndo: true,
+    // Undo ends the admission as entered in error (#575): the application is
+    // back where it stood, and what the mistake made stays as its trace.
+    leaves: {
+      columns: { admission_applications: ["updated_at"], admission_application_people: ["guardian_id"] },
+      rowsAdded: {
+        students: (row) => row.archived_at !== null && row.admission_no === null,
+        student_admissions: (row) => row.entered_in_error_at !== null && row.leaving_reason === "Entered in error",
+        enrollments: (row) => row.status === "entered_in_error",
+        guardians: true,
+        student_guardians: true,
+        admission_application_steps: true,
+      },
+      why: "the application is back where it stood and no register or roster holds the child; the admission stays as entered in error, with the hidden record that gave its number back, the family's records, and the application's history of the accept and the take-back",
+    },
+    colleague: {
+      who: "office",
+      does: "the office records the child as leaving on the child's record",
+      async change(h, after) {
+        const { recordLeaving } = await import("@/app/actions/leaving");
+        const { todayInIndia } = await import("@/lib/attendance/register");
+        ok("record the child as leaving", await h.act("office", () => recordLeaving(h.slug, { studentId: str(after.studentId), lastDay: todayInIndia(), reason: "Family moved away" })));
+      },
+    },
   },
   {
     kind: "keep_as_skill",

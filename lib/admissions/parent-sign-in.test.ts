@@ -320,6 +320,34 @@ describe("changing a child's parent sign-in from the child's record (step 9a)", 
   });
 });
 
+describe("a hidden record: a child whose admission was taken back as entered in error (#894)", () => {
+  const HIDDEN = "This child's admission was taken back, so no sign-in is given or sent for this record. Use the record of the child who was admitted instead.";
+  const hidden = { "students.select": { data: { full_name: "Anika Test", archived_at: "2026-11-20T10:00:00Z" } } };
+
+  it("gives or changes no sign-in for it, and sends no welcome again", async () => {
+    const give = actorWith(
+      world({
+        "student_guardians.select": { data: [{ guardian_id: GUARDIAN }] },
+        "guardians.select": { data: [{ id: GUARDIAN, full_name: "Pooja Parent Test", email: EMAIL, user_id: null }] },
+        ...hidden,
+      }),
+    );
+    expect(await setParentSignIn(give.actor, { studentId: CHILD, guardianId: GUARDIAN, email: "pooja@example.test" })).toEqual({ ok: false, error: HIDDEN });
+    expect(give.supabase.callsFor("guardians")).toEqual([]);
+    const again = actorWith(
+      world({
+        "student_guardians.select": { data: { guardian_id: GUARDIAN } },
+        "guardians.select": { data: { full_name: "Pooja Parent Test", user_id: USER } },
+        ...hidden,
+      }),
+    );
+    expect(await resendParentWelcome(again.actor, { studentId: CHILD, guardianId: GUARDIAN })).toEqual({ ok: false, error: HIDDEN });
+    expect(mockResolveAccount).not.toHaveBeenCalled();
+    expect(mockSendWelcome).not.toHaveBeenCalled();
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+});
+
 describe("sending the welcome email again (requests, R9: \"Send it again?\")", () => {
   const resendWorld = (over: MockResponses = {}) =>
     world({

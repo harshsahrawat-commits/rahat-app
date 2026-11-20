@@ -32,6 +32,9 @@ export const SIGN_IN_COPY = {
   denied: (child: string, when: string) => `Said on ${when} that ${child} isn't their child. Check the email with the family.`,
   adminNote: "The office gives and changes parents' sign-ins; as the admin you can see them.",
   arrivedFailed: "Rahat couldn't give the sign-in when the child was admitted. Give it below.",
+  /** On a record whose admission was taken back (#894): a sign-in is only taken away here. */
+  takenBack: (child: string) =>
+    `${child}'s admission was taken back, so no sign-in is given or changed here. A parent who signs in for ${child} sees no child on this record; take the sign-in away if they have no other child at the school.`,
   actions: {
     change: "Change the email",
     give: (name: string) => `Give ${name} the sign-in`,
@@ -123,7 +126,9 @@ export const ERROR_COPY = {
     place ? `${child} comes off ${place} at once and is on no register.` : `${child} comes off the school's lists at once.`,
     `${child}'s admission number is free to give again.`,
     `If ${child} came from an application, it goes back to the step it was accepted from, so you can decide it again.`,
-    `The family's details stay on record, but the family no longer sees ${child} on Rahat. Rahat does not write to the family or the Class teacher about this: please tell them yourself.`,
+    place
+      ? `The family's details stay on record, but the family no longer sees ${child} on Rahat. Rahat emails ${place}'s Class teacher a short correction. It does not write to the family: please tell them yourself.`
+      : `The family's details stay on record, but the family no longer sees ${child} on Rahat. Rahat does not write to the family: please tell them yourself.`,
   ],
   sure: "This can't be undone. To admit the child after it, admit them again.",
   yes: "Take the admission back",

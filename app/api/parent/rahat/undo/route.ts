@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   try {
     const answer = await undoChange(who.deps, { stepId: who.id });
     if (!answer.ok) return barJson({ ok: false, error: answer.error }, answer.status);
-    return barJson({ ok: true, undo: answer.undo }, 200);
+    return barJson({ ok: true, undo: answer.undo, ...(answer.words ? { words: answer.words } : {}) }, 200);
   } catch (error) {
     console.error("[rahat] a parent's undo failed:", error instanceof Error ? error.message : "error");
     return barJson({ ok: false, error: BAR_WORDS.unreachable }, 502);

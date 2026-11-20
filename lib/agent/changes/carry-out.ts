@@ -100,7 +100,13 @@ export type Carried =
   /** `reason` is a short code for the card's record; `words` what the person reads. */
   | { ok: false; reason: string; words: string };
 
-export type Undone = { ok: true; outcome: "undone" | "changed_since" } | { ok: false; words: string };
+/**
+ * `words`, when an undo did something beside putting the record back whose
+ * outcome the person needs to know at once (a correction email that went, or
+ * could not go, #575): said under the card for this tap only. What the card
+ * says for good is the change's own `undone` words.
+ */
+export type Undone = { ok: true; outcome: "undone" | "changed_since"; words?: string } | { ok: false; words: string };
 
 export type ChangeRuntime = {
   carryOut(final: JsonObject, ctx: ChangeContext): Promise<Carried>;

@@ -196,6 +196,17 @@ describe("Undo", () => {
     ]);
   });
 
+  it("passes on the line an undo has of its own for this tap, and records only that it was undone", async () => {
+    const rt = runtime({ undo: vi.fn(async () => ({ ok: true as const, outcome: "undone" as const, words: "Couldn't email the Class teacher a correction. Tell them another way." })) });
+    const { s, deps: d } = deps({ "rahat_steps.select": { data: step(), error: null }, ...staffRun }, rt);
+    expect(await undoChange(d, { stepId: "step-9" })).toEqual({
+      ok: true,
+      undo: "undone",
+      words: "Couldn't email the Class teacher a correction. Tell them another way.",
+    });
+    expect(s.undos).toEqual([{ stepId: "step-9", outcome: "undone" }]);
+  });
+
   it("records a change left as it was, because it was changed since", async () => {
     const rt = runtime({ undo: vi.fn(async () => ({ ok: true as const, outcome: "changed_since" as const })) });
     const { s, deps: d } = deps({ "rahat_steps.select": { data: step(), error: null }, ...staffRun }, rt);

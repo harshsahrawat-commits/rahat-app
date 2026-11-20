@@ -33,6 +33,10 @@ describe("the words of a child's parent sign-in", () => {
   it("says who signs in and what they have answered", () => {
     expect(SIGN_IN_COPY.signsIn("parent@dev-school.test")).toBe("Signs in to Rahat with parent@dev-school.test.");
     expect(SIGN_IN_COPY.signsIn(null)).toBe("Signs in to Rahat.");
+    // On a record whose admission was taken back, a sign-in is only taken away (#894).
+    expect(SIGN_IN_COPY.takenBack("Anaya")).toBe(
+      "Anaya's admission was taken back, so no sign-in is given or changed here. A parent who signs in for Anaya sees no child on this record; take the sign-in away if they have no other child at the school.",
+    );
     expect(SIGN_IN_COPY.pending("Anika")).toBe("Hasn't confirmed that Anika is their child yet.");
     expect(SIGN_IN_COPY.denied("Anika", "6 Oct, 9:10 am")).toBe("Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.");
     expect(SIGN_IN_COPY.nobody("Anika")).toBe("No parent signs in to Rahat for Anika yet.");
@@ -45,9 +49,14 @@ describe("the words of an admission entered in error (#575)", () => {
       "Anaya comes off 8-A at once and is on no register.",
       "Anaya's admission number is free to give again.",
       "If Anaya came from an application, it goes back to the step it was accepted from, so you can decide it again.",
-      "The family's details stay on record, but the family no longer sees Anaya on Rahat. Rahat does not write to the family or the Class teacher about this: please tell them yourself.",
+      "The family's details stay on record, but the family no longer sees Anaya on Rahat. Rahat emails 8-A's Class teacher a short correction. It does not write to the family: please tell them yourself.",
     ]);
-    expect(ERROR_COPY.does("Anaya", null)[0]).toBe("Anaya comes off the school's lists at once.");
+    // In no Section there is no Class teacher to write to, so no correction is promised.
+    const notPlaced = ERROR_COPY.does("Anaya", null);
+    expect(notPlaced[0]).toBe("Anaya comes off the school's lists at once.");
+    expect(notPlaced[3]).toBe(
+      "The family's details stay on record, but the family no longer sees Anaya on Rahat. Rahat does not write to the family: please tell them yourself.",
+    );
   });
 
   it("names the same limit the rule keeps", () => {

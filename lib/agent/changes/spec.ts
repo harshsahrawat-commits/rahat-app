@@ -53,6 +53,12 @@ export type ChangeSpec<P extends Record<string, unknown> = Record<string, unknow
    */
   approve?: { label(p: P): string; cannotUndo: string };
   /**
+   * What the card says once Undo has run, when "back as it was" would not be
+   * true: an admission taken back keeps its trace, and the emails that went
+   * cannot be called back (#575).
+   */
+  undone?: string;
+  /**
    * Why Approve can't go yet, in the card's words, or null when it can: a
    * reply Rahat drafted around a blank waits for the person to fill it in
    * ("Fill in [which chapters] before you send it.", #727). The card holds

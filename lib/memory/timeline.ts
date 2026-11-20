@@ -10,7 +10,8 @@
  * A move between Sections arrives as two events on one day (the old place
  * ended the day before; the new one starts): it reads as one line, "Moved
  * from 8-D to 8-B", and a Class teacher who starts with the place that day
- * joins it ("Class teacher: Ritu Sharma").
+ * joins it ("Class teacher: Ritu Sharma"). An admission that begins and ends
+ * on one day says the leaving first.
  */
 
 import { dayWithWeekday } from "@/lib/school/dates";
@@ -69,6 +70,20 @@ export function timelineLines(events: readonly TimelineEvent[]): TimelineLine[] 
     const left = day.filter((e) => e.what === "left_section" && e.detail);
     const teachers = day.filter((e) => e.what === "class_teacher" && e.detail);
     const joined = new Set<TimelineEvent>();
+
+    // A day's events carry no time, and the database lists "admitted" before
+    // "left". When one admission begins and ends on the same day (very often
+    // one taken back as entered in error), the leaving is that day's newest
+    // line, so it is said first (#898). A child who left and was admitted
+    // again that day keeps the database's order: those are two admissions.
+    for (const e of day) {
+      if (e.what !== "left" || !e.ref_id) continue;
+      if (!day.some((a) => a.what === "admitted" && a.ref_id === e.ref_id)) continue;
+      const what = words(e);
+      if (!what) continue;
+      lines.push({ key: `${on}:${e.what}:${e.ref_id}`, on, when, what });
+      joined.add(e);
+    }
 
     // One place starting: a move (when one ended that day) or a first place,
     // with that day's Class teacher beside it.
