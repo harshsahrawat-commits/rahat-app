@@ -2,7 +2,7 @@
 purpose: How every change is reviewed before it merges, wherever Claude Code is working (a project, a Terminal or Desktop session, a single cloud session), with who reviews, what a reviewer may report, the reviewer's steps and the proof a merge needs
 read_when: Before opening a pull request, reviewing one, answering a review or merging; before changing how review works or setting it up in a new repository
 kind: living
-verified: 2026-11-14 at efe407a
+verified: 2026-11-20 at 847b1fe
 ---
 
 # Code review
@@ -27,11 +27,11 @@ This file is the owner's standard for every repository. Everything above "This p
     ```
     git fetch origin main
     git worktree add --detach ../review-<short sha> origin/main
-    (cd ../review-<short sha> && claude -p "You are the second reviewer of pull request <number> at commit <full sha>. Follow docs/code-review.md, The reviewer's steps, as a second session. You wrote none of this change." --permission-mode auto --permission-prompts none --model opus --effort xhigh)
+    (cd ../review-<short sha> && claude -p "You are the second reviewer of pull request <number> at commit <full sha>. Follow docs/code-review.md, The reviewer's steps, as a second session. You wrote none of this change." --permission-mode auto --permission-prompts none --model claude-fable-5-2 --effort high)
     git worktree remove --force ../review-<short sha>
     ```
 
-    The command names the reviewer's model and effort, and both stay in it. A session started from a shell otherwise takes whichever model that machine's settings name, or the default model when no setting reaches it, so an unnamed reviewer can run on a weaker model than the owner chose. The owner asks for a reviewer on at least `opus` at extra high effort (12 November 2026): a stronger model may take its place in the command, never a weaker one.
+    The command names the reviewer's model and effort, and both stay in it. A session started from a shell otherwise takes whichever model that machine's settings name, or the default model when no setting reaches it, so an unnamed reviewer can run on a weaker model than the owner chose. The owner asks for a reviewer on Fable 5.2 at high effort (20 November 2026, in place of at least `opus` at extra high of 12 November 2026): no session runs above high effort, and a model weaker than Fable 5.2 never takes its place in the command.
 
     The builder posts that report word for word as the summary comment, answers each finding, and starts a second reviewer again on the new head until the report says "No findings." If the `claude` command is missing or the run is refused, the builder says so to the owner in one line and uses a fresh subagent as the second reader instead, given the same model and effort; it never asks the owner to open a session.
 
@@ -88,7 +88,7 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 - **Who uses Rahat:** schools, parents and staff. A finding says how it affects them, in plain words for a founder who is not an engineer.
 - **The default branch is `main`; the required checks are `Quality gates` and `RLS integration`.**
 - **A change is sensitive when it touches** `supabase/` (a migration, a policy, a function, storage), signing in or sessions (`app/auth`, `app/actions/auth.ts`, `lib/supabase`, `middleware.ts`), payments, a child's or a family's data, or `.github/workflows/`.
-- **The reviewer thread's model and effort are the owner's choice;** project memory names them, and the test set is there too.
+- **The reviewer thread runs on Fable 5.2 at high,** as `CLAUDE.md`, "Claude Code projects", sets out for every session in a project; project memory holds the test set.
 - **A reviewer also checks these, each a rule of `CLAUDE.md`:**
   - A new table enables RLS, gets explicit grants and coverage in `supabase/rls.integration.test.ts`.
   - A new function revokes `execute` from `public` and `anon` and grants it to the one role that needs it; a `security definer` function sets `search_path = ''`.
