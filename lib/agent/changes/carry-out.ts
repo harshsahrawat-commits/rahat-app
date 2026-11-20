@@ -21,7 +21,8 @@
  * skill's in ./skills-run.ts, a scheduled task's in ./scheduled-run.ts, a
  * reminder's in ./reminders-run.ts, a meeting's in ./meetings-run.ts, a
  * document Rahat makes or changes in ./documents-run.ts, a message or a
- * reply in ./requests-run.ts, and "I can't come" in ./cover-run.ts.
+ * reply in ./requests-run.ts, "I can't come" in ./cover-run.ts, and
+ * "Arrange cover" in ./arrange-cover-run.ts.
  */
 
 import { forgetMemoryEntry, saveMemoryEntry } from "@/app/actions/memory";
@@ -66,6 +67,8 @@ import { TELL_PARENT_TOOL } from "./tell-parent";
 import { tellParentRuntime } from "./tell-parent-run";
 import { REPORT_ABSENCE_TOOL } from "./cover";
 import { reportAbsenceRuntime } from "./cover-run";
+import { ARRANGE_COVER_TOOL } from "./arrange-cover";
+import { arrangeCoverRuntime } from "./arrange-cover-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -203,5 +206,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === REPLY_TOOL) return replyRuntime();
   if (tool === TELL_PARENT_TOOL) return tellParentRuntime();
   if (tool === REPORT_ABSENCE_TOOL) return reportAbsenceRuntime();
+  if (tool === ARRANGE_COVER_TOOL) return arrangeCoverRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }

@@ -1,8 +1,8 @@
 ---
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-20 at 96db7db
+verified: 2026-11-20 at f144445
 ---
 # The timetable and cover
 
@@ -24,9 +24,9 @@ covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
 telling whoever covers, the teacher away and the Class teacher
 ([Telling people](#telling-people)), the principal's count of each
 teacher's covers ([Covers this month](#covers-this-month)), and "I can't come",
-who covers a Section's lesson and a teacher's own lessons from the Rahat bar
-([From the Rahat bar](#from-the-rahat-bar)); the rest comes in the pull request
-listed under [Still to build](#still-to-build).
+who covers a Section's lesson, a teacher's own lessons and arranging cover by
+card from the Rahat bar ([From the Rahat bar](#from-the-rahat-bar)). Nothing
+in the agreed order is left ([Still to build](#still-to-build)).
 
 ## The owner's decisions
 
@@ -550,6 +550,32 @@ sign-in, and each change is a card the person approves.
   who covers it, and a colleague's lesson they cover; over more than a week
   only the covers and the lessons they are away for, as the month shows them.
   The admin teaches none.
+- **"Arrange cover"** (`arrange_cover` in `lib/agent/tools/cover.ts`; the card
+  in `lib/agent/changes/arrange-cover.ts`, its server half in
+  `arrange-cover-run.ts`). Whoever arranges cover asks Rahat to cover a day,
+  today or one of the next 14, everyone away or one teacher, and Rahat
+  proposes a cover for each period that still needs one in the Classes they
+  arrange for: the Cover page's own suggestion (`readCoverPage()`), with its
+  one-line reason ("Free in Period 1, and teaches 3-A."), or the colleague
+  they named for a period ("Put Mr Khan on 3-A's Period 3"), taken only from
+  those the page offers for it, and marked when they already have as many
+  covers that day as Rahat would suggest. A period whose cover has left the
+  school needs cover again, and the card says whom it replaces. A period
+  nobody is free for within the cover rules is named on the card and left
+  for the Cover page, and so is one whose suggestion the person put on
+  another lesson then. Rahat asks which lesson, period or colleague when the
+  words fit several or none, never puts one colleague in two classes at
+  once, and proposes nothing for someone who arranges no cover. Approve is
+  the page's "Confirm covers" (`confirmCovers()`, `confirm_cover()`), all or
+  nothing. Just before confirming, Rahat checks that nobody has arranged one
+  of the card's periods since, since `confirm_cover()` would replace that
+  cover; if someone has, nothing is confirmed and the person is told (a
+  colleague confirming in the same instant could still be replaced, as with
+  two people pressing Confirm on the page at once). A card confirms nothing
+  once the first of its periods is over on its day. Each teacher sees
+  their cover at once, so the card says before the tap that it can't be
+  undone here: a cover is changed or called off on the Cover page, as is
+  marking a teacher absent.
 
 ## The first period's register
 
@@ -612,14 +638,11 @@ teaches nothing and is no Class teacher, so nothing is read for them.
 
 ## Still to build
 
-In the order agreed for this flow:
-
-1. The Rahat bar's last timetable tool: the in-charge's cover by card.
-   Telling people ([Telling people](#telling-people)), each teacher's own
-   week ([A teacher's own week](#a-teachers-own-week)), "I can't come", "Who
-   is covering 3-A's Period 2?" and lessons in the bar's calendar read
-   ([From the Rahat bar](#from-the-rahat-bar)) and the principal's "Covers
-   this month" ([Covers this month](#covers-this-month)) are built.
+Nothing in the order agreed for this flow is left. Telling people
+([Telling people](#telling-people)), each teacher's own week
+([A teacher's own week](#a-teachers-own-week)), the Rahat bar's timetable
+tools ([From the Rahat bar](#from-the-rahat-bar)) and the principal's
+"Covers this month" ([Covers this month](#covers-this-month)) are built.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;

@@ -3,14 +3,14 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-20 at 712f5cd
+verified: 2026-11-20 at e62e4f4
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
 Agreed with the owner on 20 November 2026, in the planning discussion that
 followed the progress review. [The build plan](build-plan.md) places this
-groundwork (its step 7): after the flows now finishing (the timetable's last
-pieces, staff leave and children's leave) and before
+groundwork (its step 7): after the flows now finishing (staff leave and
+children's leave) and before
 [capability 6](adapting-plan.md) and the next type of user. This file is the
 detail: what the owner decided, how each piece works, what Rahat has today,
 and the pull requests in order.
