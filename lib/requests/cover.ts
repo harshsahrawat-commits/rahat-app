@@ -66,6 +66,12 @@ export const COVER_WORDS = {
   /** On the register, for someone covering it today who doesn't normally take it. */
   covering: (section: string) =>
     `You said you'd take ${section}'s attendance today, so this register is open to you until the end of the day.`,
+  /**
+   * The same, for someone who covers a lesson in the Section today
+   * (docs/timetable.md, "The first period's register"). It names no cause:
+   * a cover request they took on may be what opened it.
+   */
+  coveringLesson: (section: string) => `You cover a lesson in ${section} today. Its register is open to you until the end of the day.`,
 } as const;
 
 /** Whether a day can be asked for: today, or a day in the next two weeks (needed by it, so never before today). */

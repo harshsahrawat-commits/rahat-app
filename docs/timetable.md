@@ -1,8 +1,8 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson in the Rahat bar, the Cover page, a teacher's lessons on My calendar, how covers are counted or the principal's "Covers this month", or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-17 at 847b1fe
+verified: 2026-11-20 at 96db7db
 ---
 # The timetable and cover
 
@@ -20,8 +20,13 @@ School set-up › Timetable with the bell times, the rooms, the week and its
 upload from Excel ([described below](#school-set-up--timetable)), and
 "I can't come today", "Mark a teacher absent", the Cover page and the cover
 suggestions ([The Cover page](#the-cover-page)), and each teacher's lessons and
-covers on My calendar ([A teacher's own week](#a-teachers-own-week)); the rest
-come in the pull requests listed under [Still to build](#still-to-build).
+covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
+telling whoever covers, the teacher away and the Class teacher
+([Telling people](#telling-people)), the principal's count of each
+teacher's covers ([Covers this month](#covers-this-month)), and "I can't come",
+who covers a Section's lesson and a teacher's own lessons from the Rahat bar
+([From the Rahat bar](#from-the-rahat-bar)); the rest comes in the pull request
+listed under [Still to build](#still-to-build).
 
 ## The owner's decisions
 
@@ -544,22 +549,66 @@ teacher is the Section's Class teacher and her absence has not been withdrawn
 (once back, she takes it herself), unless a cover request about that
 Section and day (closed by the register, open or done) already exists. The
 attendance rules then open that register to them for that day, as for anyone
-covering it. No row can raise this until a cover is confirmed, and the register
-screen's words for it ("You said you'd take…") change when the screens arrive.
+covering it. No row can raise this until a cover is confirmed. Someone who
+normally takes that register sees nothing new on it; for anyone else the
+register says "You cover a lesson in 3-A today. Its register is open to you until
+the end of the day." when a cover of theirs in the Section stands today
+(`coversALessonIn()`; the words name no cause, since a cover request she took
+on may have opened it), and "You said you'd take…" of a cover request
+otherwise.
+
+## Telling people
+
+Each cover is told to the people the brief names (its question 5), with no
+database change: covers, lessons, bell times and names are read by all staff.
+`readCoverNews()` in `app/[school]/cover/read.ts` reads the school's covers of
+today and the next 14 days, standing or called off, and keeps those that
+concern the person; `coverNews()` in `app/[school]/cover/news.ts` makes the
+items, read once per request for both lists (`news-reads.ts`). Parents are not
+told, and nobody is told of a cover they confirmed or called off themselves.
+A cover still standing on a day the school calendar closed after it was
+confirmed makes no item, as on My calendar; the cover itself stays in the
+database (#868). Called off on such a day, it makes none either, since there
+was nothing to cover. A cover called off for a lesson that then ended, by its
+group closing or by a timetable change (which must wait until no cover
+stands on it), still tells why.
+
+- **Whoever covers, on the day**: in "Waiting for you" and the bell, from the
+  day's start until the period ends, as today's meetings are: "Cover Period 2,
+  English, 3-A", "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs
+  Sharma" (or "Supervision for…"). It opens My calendar on the day; the
+  earliest cover in a Section whose register the cover opens to them
+  (`registers_i_cover()`, above) opens the register instead, "Take attendance".
+- **Whoever covers, before the day**: in "For your information", from when it
+  was confirmed, "You cover Period 2, English, 3-A on Thursday 19 November";
+  once called off, "Your cover of … is called off" with why ("Mrs Sharma is
+  back.", "Someone else covers it now.", "You're marked away then.", "The
+  lesson's group has closed."). A cover called off and given to them again,
+  as when its kind changes, says nothing: the newer cover speaks for it,
+  standing or called off in its turn (#871).
+- **The teacher who is away**: "Ms Rao covers your Period 2, English, 3-A
+  tomorrow", and "Ms Rao no longer covers…" when the one covering is away too
+  or whoever arranges cover called it off. A cover changed to someone else is
+  the new cover's news, and one called off because she is back is no news to
+  her.
+- **The Section's Class teacher**, when the lesson is not hers and she does not
+  cover it: "Ms Rao covers Period 2 in 3-A tomorrow", "Maths, 3-A · Mr Iyer is
+  away · 8:40 am to 9:20 am", opening Your Class; gone once called off.
+
+Each item of "For your information" stays until its day has passed or the
+person clears it, and its key names its cover. The admin covers nothing,
+teaches nothing and is no Class teacher, so nothing is read for them.
 
 ## Still to build
 
 In the order agreed for this flow:
 
-1. Telling people: the substitute in Waiting for you and the bell, the absent
-   teacher and the Class teacher in For your information, and the first
-   period's register. Each teacher's own week is built
-   ([A teacher's own week](#a-teachers-own-week)).
-2. The Rahat bar's last timetable tool: the in-charge's cover by card. "I
-   can't come", "Who is covering 3-A's Period 2?" and lessons in the bar's
-   calendar read are built ([From the Rahat bar](#from-the-rahat-bar)), and
-   so is the principal's "Covers this month"
-   ([Covers this month](#covers-this-month)).
+1. The Rahat bar's last timetable tool: the in-charge's cover by card.
+   Telling people ([Telling people](#telling-people)), each teacher's own
+   week ([A teacher's own week](#a-teachers-own-week)), "I can't come", "Who
+   is covering 3-A's Period 2?" and lessons in the bar's calendar read
+   ([From the Rahat bar](#from-the-rahat-bar)) and the principal's "Covers
+   this month" ([Covers this month](#covers-this-month)) are built.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;
