@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-16 at 6b2bbe0
+verified: 2026-11-17 at 9aae0f0
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -392,7 +392,7 @@ school can rename, add or stop using any of them.
 | Kind | Post titles | Responsibilities offered |
 | --- | --- | --- |
 | Admin | School Administrator | none: the admin sets the school up |
-| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | In charge of a part of the school (the whole school, or Classes from one to another); Examination in-charge; Admissions in-charge; Discipline in-charge; Arrangement in-charge (arranges cover for absent teachers, the whole school or some Classes; the owner, 15 November 2026; `docs/timetable.md`) |
+| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | In charge of a part of the school (the whole school, or Classes from one to another); Examination in-charge; Admissions in-charge; Discipline in-charge; Arrangement in-charge (arranges cover for absent teachers, the whole school or some Classes; the owner, 15 November 2026; `docs/timetable.md`); Leave approver (approves the leave of the staff who work in some Classes, or of the whole school; the owner, 17 November 2026; `docs/leave.md`) |
 | Teacher | PGT, TGT, PRT, NTT (pre-primary), PET (physical education) | Teaches a subject to Sections; Class teacher of a Section; Head of department; Subject coordinator; House master or mistress; Club or activity in-charge; Examination duty; Section allotment (moving children into the new year's Sections, the whole school or some Classes; the owner, 3 October 2026) |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | none yet |
 | Office | Administrative Officer, Office Superintendent, Head Clerk, Upper Division Clerk, Lower Division Clerk, Admissions Clerk, Receptionist | none yet |
