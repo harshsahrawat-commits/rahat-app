@@ -651,7 +651,7 @@ export function officeTools(ctx: StaffToolContext, reads: OfficeReads = REAL_OFF
     name: ACCEPT_TOOL,
     does: "draft",
     description: [
-      "Proposes, as a card, accepting an application and admitting the child, as its accept page does: into the Class applied for, in the Section the person named (or, with section null, the one with the most free seats, as the page suggests; or none with notPlacedYet), with the admission number the person gave (or, with null, the next one Rahat suggests), admitted today unless they gave a day. The family is linked to any parent the school already has. It changes nothing until the person presses Approve, and then the parent gets their sign-in with a welcome email and the Class teacher is told, so it cannot be undone.",
+      "Proposes, as a card, accepting an application and admitting the child, as its accept page does: into the Class applied for, in the Section the person named (or, with section null, the one with the most free seats, as the page suggests; or none with notPlacedYet), with the admission number the person gave (or, with null, the next one Rahat suggests), admitted today unless they gave a day. The family is linked to any parent the school already has. It changes nothing until the person presses Approve, and then the parent gets their sign-in with a welcome email and the Class teacher is told. For 30 minutes afterwards Undo takes the admission back as entered in error and Rahat emails the Class teacher of the child's Section a short correction; the family's email cannot be called back, so tell the person to let the family know themselves.",
       "When it answers that a child with the same name and date of birth is already on the register, tell the person who, and ask whether this is a different child; only if they say so, propose again with notTheSameChild true. When it answers with several applications, ask which. An entry-level child is admitted from the lists on the application's page.",
     ].join(" "),
     input: z.object({
@@ -730,7 +730,7 @@ export function officeTools(ctx: StaffToolContext, reads: OfficeReads = REAL_OFF
       return {
         output: { waiting: CARD_WAITING, application: `${app.child} (${app.reference})`, into: place ? place.label : `${app.className}, not placed yet`, admissionNo: number },
         line: `Card waiting: admit ${app.reference} into ${place ? place.label : app.className}`,
-        card: { tool: ACCEPT_TOOL, title: acceptTitle(app.child), proposal: checked.data, cannotUndo: true },
+        card: { tool: ACCEPT_TOOL, title: acceptTitle(app.child), proposal: checked.data, cannotUndo: false },
       };
     },
   };

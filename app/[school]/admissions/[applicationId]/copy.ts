@@ -217,6 +217,7 @@ export function applicationCopy(t: Terms) {
         unchanged: "That is already the email this parent signs in with.",
         notOnRecord: "That parent isn't on this child's record any more. Reload the page.",
         noSignIn: "That parent doesn't sign in to Rahat any more. Reload the page.",
+        hiddenRecord: "This child's admission was taken back, so no sign-in is given or sent for this record. Use the record of the child who was admitted instead.",
         stillSignsIn: (names: string) => `The sign-in was given, but ${names} still signs in too. Take that sign-in away below.`,
       },
     },

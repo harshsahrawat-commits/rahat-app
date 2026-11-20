@@ -8097,13 +8097,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:206"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:208"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:230",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:233",
      "toNote": "that application's own page"
     },
     {
@@ -8116,26 +8116,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:368"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:371"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:449"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:452"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:625",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:628",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:472",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:475",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -8198,7 +8198,7 @@
      ],
      "result": "opens",
      "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:84",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
     {
@@ -8208,7 +8208,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:91",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:93",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
@@ -8218,7 +8218,7 @@
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:99",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:101",
      "text": "if (!app) notFound();"
     },
     {
@@ -8230,7 +8230,7 @@
      ],
      "result": "refused",
      "note": "Neither the admin nor holding 'admit children': 'This page is for the staff who run admissions.' and who they are signed in as, with 'Go to your home', beside the side menu (#228), whatever the address names",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:89",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:91",
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
@@ -10041,25 +10041,25 @@
      "label": "Change the email (then 'Save and send the welcome email')",
      "does": "For the parent who signs in, whoever admits children only: Rahat gives that parent the sign-in for the email typed (found or made ready to use), records it as their email, clears the answers the old one gave, and emails the new address how to sign in. The old address no longer sees the child, nor the parent's other children",
      "calls": "parent-sign-in.changeParentSignIn",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:159"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:166"
     },
     {
      "label": "Give [first name] the sign-in / Give it to [first name] instead (then 'Give the sign-in and send the welcome email')",
      "does": "For a parent who doesn't sign in: gives them the sign-in for the email typed, with the welcome email, and takes it from the child's other parent who had it (one parent signs in for a child)",
      "calls": "parent-sign-in.changeParentSignIn",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:167"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:174"
     },
     {
      "label": "Take the sign-in away (then 'Take it away')",
      "does": "Takes the sign-in off the parent's record and clears the answers it gave; the record, and the sign-in itself, stay",
      "calls": "guardians.unlinkParentAccount",
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:162"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:169"
     },
     {
      "label": "Cancel",
      "does": "Closes the question without changing anything",
      "calls": null,
-     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:205"
+     "at": "app/[school]/students/[studentId]/ParentSignIn.tsx:214"
     },
     {
      "label": "Sign out on this device",
@@ -10101,7 +10101,7 @@
      "label": "Entered in error… (then 'Take the admission back', in 'Admitted by mistake?')",
      "does": "For whoever admits children, within seven days of entering the admission or before the child's first day, while no register or mark holds the child: takes the admission back as a mistake (#575). The place never stood, the record is hidden and gives its admission number back, an accepted application returns to the step it was accepted from, the family's records stay, and the ledger keeps who did it, when and their note. The page then says the admission was entered in error",
      "calls": "app/actions/entered-in-error.enterAdmissionInError",
-     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:49"
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:50"
     }
    ],
    "leadsTo": [
@@ -10109,19 +10109,19 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:290"
+     "at": "app/[school]/students/[studentId]/page.tsx:291"
     },
     {
      "label": "Take the admission back",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Once an admission that came from an application is entered in error: the application, back at its earlier step",
-     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:53"
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:56"
     },
     {
      "label": "Take the admission back (no application)",
      "to": "/[school]/students/[studentId]",
      "when": "Once an admission entered straight from 'Admit a child' is entered in error: the same record opens again, now saying so",
-     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:54"
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:57"
     },
     {
      "label": "A test in 'Marks'",
@@ -10246,7 +10246,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:156",
+     "at": "app/[school]/students/[studentId]/page.tsx:157",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -10260,7 +10260,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:169",
+     "at": "app/[school]/students/[studentId]/page.tsx:170",
      "text": "if (!student) notFound();"
     },
     {
@@ -10274,7 +10274,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:155",
+     "at": "app/[school]/students/[studentId]/page.tsx:156",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -18524,31 +18524,31 @@
      "label": "Approve (a card Rahat proposed, under its answer or above a new chat; also in the panel beside any page)",
      "does": "Carries out exactly the change the card shows, or the person's edit of it, under their own sign-in (the diary's own save, for 'Add to your diary'), then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided anywhere says 'This card was already decided.' and nothing happens twice; the card leaves Waiting for you and the bell at once",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:334"
+     "at": "components/app/rahat-card.tsx:335"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the change's fields in place ('What to write', 'Due on'), checked by the rule the server checks with; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:353"
+     "at": "components/app/rahat-card.tsx:354"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is changed, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/rahat/card",
-     "at": "components/app/rahat-card.tsx:364"
+     "at": "components/app/rahat-card.tsx:365"
     },
     {
      "label": "Undo (on a card carried out, for 30 minutes)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-card.tsx:373"
+     "at": "components/app/rahat-card.tsx:374"
     },
     {
      "label": "Undo (a change in What Rahat did for you, for 30 minutes after it was made)",
      "does": "Puts the record back as it was, or leaves it as it is when it was changed since Rahat did it, and says which; once only, as Undo on the card does",
      "calls": "POST /api/rahat/undo",
-     "at": "components/app/rahat-done.tsx:83"
+     "at": "components/app/rahat-done.tsx:86"
     },
     {
      "label": "Stop (a scheduled task, then Stop it to be sure)",
@@ -18614,7 +18614,7 @@
      "label": "[a chat] (From your chat:, beside a change in What Rahat did for you)",
      "to": "/[school]/chats",
      "when": "A change asked for in a chat that is still kept",
-     "at": "components/app/rahat-done.tsx:66",
+     "at": "components/app/rahat-done.tsx:69",
      "toNote": "opens that chat (?chat=)"
     },
     {
@@ -18642,14 +18642,14 @@
      "label": "See your scheduled tasks (on a Schedule it card once done)",
      "to": "/[school]/chats",
      "when": "A Schedule it card the person approved and has not undone; also in the panel and the bar",
-     "at": "components/app/rahat-card.tsx:305",
+     "at": "components/app/rahat-card.tsx:306",
      "toNote": "?view=scheduled"
     },
     {
      "label": "See your reminders (on a Set a reminder card once done)",
      "to": "/[school]/chats",
      "when": "A reminder Rahat set, at once or once approved, and not undone; also in the panel and the bar",
-     "at": "components/app/rahat-card.tsx:315",
+     "at": "components/app/rahat-card.tsx:316",
      "toNote": "?view=reminders"
     }
    ],
@@ -18729,25 +18729,25 @@
      "label": "Approve (a card for the parent's own diary, under Rahat's answer; also in the panel beside any page)",
      "does": "Saves exactly the note the card shows, or the parent's edit of it, in their own diary at the chat's school, as their own Save on My memory does, then says 'Done.' with what was done, and Undo for 30 minutes. A card already decided says 'This card was already decided.' and nothing is saved twice",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:334"
+     "at": "components/app/rahat-card.tsx:335"
     },
     {
      "label": "Edit (on a waiting card)",
      "does": "Opens the card's fields in place ('What to write', and 'Kind': a note or something you prefer), checked by the rule the server checks with; the child it is about stays as Rahat read it; 'Back' closes them",
      "calls": null,
-     "at": "components/app/rahat-card.tsx:353"
+     "at": "components/app/rahat-card.tsx:354"
     },
     {
      "label": "Decline (on a waiting card)",
      "does": "Declines the card: nothing is saved, and it says 'Declined. Nothing was changed.'",
      "calls": "POST /api/parent/rahat/card",
-     "at": "components/app/rahat-card.tsx:364"
+     "at": "components/app/rahat-card.tsx:365"
     },
     {
      "label": "Undo (on a note Rahat saved, for 30 minutes)",
      "does": "Deletes the note as Delete on My memory does, or leaves it as it is when the parent changed it since, and says which; once only",
      "calls": "POST /api/parent/rahat/undo",
-     "at": "components/app/rahat-card.tsx:373"
+     "at": "components/app/rahat-card.tsx:374"
     }
    ],
    "leadsTo": [

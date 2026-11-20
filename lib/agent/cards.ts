@@ -156,6 +156,8 @@ export function furtherAlong<T extends Pick<ShownCard, "id" | "state" | "change"
  */
 export type DoneChange = {
   stepId: string;
+  /** The change's kind (`rahat_steps.tool`), for the words of its own it says once undone. */
+  tool: string;
   summary: string;
   doneAt: string;
   undo: "undone" | "changed_since" | null;

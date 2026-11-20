@@ -142,7 +142,7 @@ export default async function StudentRecordPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ signIn?: string | string[]; teacher?: string | string[]; asOf?: string | string[] }>;
+  searchParams: Promise<{ signIn?: string | string[]; teacher?: string | string[]; corrected?: string | string[]; asOf?: string | string[] }>;
 }) {
   const { school, studentId } = await params;
   const query = await searchParams;
@@ -150,6 +150,7 @@ export default async function StudentRecordPage({
   const arrived = arrivalFrom(query.signIn);
   // And whether the Class teacher was emailed about the child (?teacher=, #324).
   const teacherTold = teacherToldFrom(query.teacher);
+  const teacherCorrected = teacherToldFrom(query.corrected);
   // A mistyped or cut-short address names no child: say so, rather than let
   // the look-up fail and offer a "Try again" that can never work (#202).
   if (!isUuid(studentId)) notFound();
@@ -309,6 +310,7 @@ export default async function StudentRecordPage({
           </div>
         ) : null}
         {teacherTold && canChange ? <TeacherToldNote told={teacherTold} /> : null}
+        {teacherCorrected && canChange && takenBack ? <TeacherToldNote told={teacherCorrected} correction /> : null}
 
         <dl className="mt-8 grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           <div>
@@ -388,8 +390,10 @@ export default async function StudentRecordPage({
             </div>
           </>
         ) : null}
-        {/* A taken-back record names a child who never joined: no welcome goes out from it. */}
-        {(canChange || isAdmin) && !takenBack ? (
+        {/* A taken-back record names a child who never joined: no welcome goes out from it, and its panel
+            only takes a sign-in away (#894). It stays while the record has parents, also once nobody signs
+            in, so "Done" is still there to read after the last sign-in is taken away. */}
+        {(canChange || isAdmin) && (!takenBack || recordParents.length > 0) ? (
           <ParentSignIn
             school={school}
             studentId={studentId}
@@ -397,7 +401,8 @@ export default async function StudentRecordPage({
             parents={recordParents}
             canChange={canChange}
             isAdmin={isAdmin}
-            arrived={arrived}
+            arrived={takenBack ? null : arrived}
+            takenBack={Boolean(takenBack)}
           />
         ) : null}
         {sees.health ? (

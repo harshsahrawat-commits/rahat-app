@@ -11,7 +11,10 @@
  * all their children at the school. The admin sees it and changes nothing.
  * The actions revalidate the school's pages, so the page redraws with the
  * change (useSetupAction). Arriving from "Admit a child" (step 9b), it first
- * says what admitting did to the sign-in (?signIn=).
+ * says what admitting did to the sign-in (?signIn=). On a record whose
+ * admission was taken back as entered in error (`takenBack`, #894) nothing is
+ * given or changed, so no welcome names a child who never joined; a sign-in
+ * can still be seen and taken away.
  */
 
 import { useState } from "react";
@@ -56,6 +59,7 @@ export default function ParentSignIn({
   canChange,
   isAdmin,
   arrived = null,
+  takenBack = false,
 }: {
   school: string;
   studentId: string;
@@ -66,6 +70,8 @@ export default function ParentSignIn({
   isAdmin: boolean;
   /** What admitting just did to the sign-in, from the address. */
   arrived?: Arrival | null;
+  /** The record's admission was taken back: only "Take the sign-in away" is offered. */
+  takenBack?: boolean;
 }) {
   const done = applicationCopy(DEFAULT_TERMS).parentSignIn.done;
   const action = useSetupAction();
@@ -136,7 +142,7 @@ export default function ParentSignIn({
       <h2 id="parent-sign-in" className={H2}>
         {words.heading}
       </h2>
-      <p className="mt-2 max-w-[75ch] text-[15px] leading-[1.55] text-muted">{words.intro(child)}</p>
+      <p className="mt-2 max-w-[75ch] text-[15px] leading-[1.55] text-muted">{takenBack ? words.takenBack(child) : words.intro(child)}</p>
       {arrived === "failed" && holders.length === 0 ? (
         <p role="status" className="mt-4 text-[15px] leading-[1.55] text-text">
           {words.arrivedFailed}
@@ -154,7 +160,8 @@ export default function ParentSignIn({
         <p className="mt-4 text-[15px] text-muted">{words.noParents}</p>
       ) : (
         <>
-          {holders.length === 0 ? <p className="mt-4 text-[15px] text-text">{words.nobody(child)}</p> : null}
+          {/* "No parent signs in yet" would promise a sign-in to come; a taken-back record gives none. */}
+          {holders.length === 0 && !takenBack ? <p className="mt-4 text-[15px] text-text">{words.nobody(child)}</p> : null}
           <ul className="mt-4 flex flex-col divide-y divide-border border-y border-border">
             {parents.map((p) => (
               <li key={p.guardianId} className="flex flex-col gap-4 py-5">
@@ -174,14 +181,16 @@ export default function ParentSignIn({
                     <div className="flex flex-wrap gap-3">
                       {p.signsIn ? (
                         <>
-                          <SecondaryButton type="button" busy={action.pending} onClick={() => start("change", p)}>
-                            {words.actions.change}
-                          </SecondaryButton>
+                          {takenBack ? null : (
+                            <SecondaryButton type="button" busy={action.pending} onClick={() => start("change", p)}>
+                              {words.actions.change}
+                            </SecondaryButton>
+                          )}
                           <SecondaryButton type="button" busy={action.pending} onClick={() => start("take", p)}>
                             {words.actions.take}
                           </SecondaryButton>
                         </>
-                      ) : (
+                      ) : takenBack ? null : (
                         <SecondaryButton type="button" busy={action.pending} onClick={() => start("give", p)}>
                           {holders.length > 0 ? words.actions.giveInstead(firstName(p.name)) : words.actions.give(firstName(p.name))}
                         </SecondaryButton>

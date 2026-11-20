@@ -177,7 +177,7 @@ export async function decideCard(
   };
 }
 
-export type UndoAnswer = { ok: true; undo: "undone" | "changed_since" } | Refused;
+export type UndoAnswer = { ok: true; undo: "undone" | "changed_since"; words?: string } | Refused;
 
 type StepRow = {
   id: string;
@@ -225,5 +225,5 @@ export async function undoChange(deps: CardDeps, tap: { stepId: string }): Promi
   if (!undone.ok) return refused(409, undone.words);
   const first = await deps.store.undone(step.id, undone.outcome, now());
   if (!first) return refused(409, CARD_WORDS.refused.undoDone);
-  return { ok: true, undo: undone.outcome };
+  return { ok: true, undo: undone.outcome, ...(undone.words ? { words: undone.words } : {}) };
 }

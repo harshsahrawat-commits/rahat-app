@@ -294,6 +294,7 @@ describe("readDoneChanges", () => {
     const step = (id: string, run: string, undo: string | null) => ({
       id,
       run_id: run,
+      tool: "add_to_diary",
       summary: `Added to your diary: ${id}`,
       done_at: "2026-11-04T10:00:00Z",
       undo_outcome: undo,
@@ -313,8 +314,8 @@ describe("readDoneChanges", () => {
     });
     const done = await readDoneChanges(supabase as never, { schoolId: SCHOOL, side: "staff" });
     expect(done).toEqual([
-      { stepId: "step-3", summary: "Added to your diary: step-3", doneAt: "2026-11-04T10:00:00Z", undo: null, cannotUndo: false, chat: null },
-      { stepId: "step-2", summary: "Added to your diary: step-2", doneAt: "2026-11-04T10:00:00Z", undo: "undone", cannotUndo: false, chat: { id: "chat-1", title: "Remind me" } },
+      { stepId: "step-3", tool: "add_to_diary", summary: "Added to your diary: step-3", doneAt: "2026-11-04T10:00:00Z", undo: null, cannotUndo: false, chat: null },
+      { stepId: "step-2", tool: "add_to_diary", summary: "Added to your diary: step-2", doneAt: "2026-11-04T10:00:00Z", undo: "undone", cannotUndo: false, chat: { id: "chat-1", title: "Remind me" } },
     ]);
     const filters = supabase.callsFor("rahat_steps").filter((c) => ["eq", "order", "limit"].includes(c.method)).map((c) => [c.method, ...c.args]);
     expect(filters).toEqual([

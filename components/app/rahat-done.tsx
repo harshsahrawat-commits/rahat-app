@@ -16,6 +16,7 @@
 import { useContext, useEffect, useState } from "react";
 import { CARD_WORDS, changeUndoOpen, doneWhen, undoUntil, type DoneChange } from "@/lib/agent/cards";
 import { CHATS_WORDS } from "@/lib/agent/bar-words";
+import { changeSpec } from "@/lib/agent/changes";
 import { CardsContext, errorOf, PLAIN, tap } from "./rahat-card";
 import { useRefreshPage } from "./use-refresh-page";
 
@@ -46,6 +47,8 @@ export function ChangeRow({ change: given, chatHref }: { change: DoneChange; cha
     setNow(new Date());
     if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
       setChange({ ...change, undo: answer.undo });
+      // An undo with a line of its own for this tap (a correction email that went, or could not go) says it here.
+      if (typeof answer.words === "string") setSaid(answer.words);
       refresh();
       return;
     }
@@ -69,7 +72,7 @@ export function ChangeRow({ change: given, chatHref }: { change: DoneChange; cha
             </>
           ) : null}
         </p>
-        {change.undo === "undone" ? <p className="text-[15px]">{CARD_WORDS.undone}</p> : null}
+        {change.undo === "undone" ? <p className="text-[15px]">{changeSpec(change.tool)?.undone ?? CARD_WORDS.undone}</p> : null}
         {change.undo === "changed_since" ? <p className="text-[15px]">{CARD_WORDS.changedSince}</p> : null}
         {canUndo ? <p className="text-[15px] text-muted">{CARD_WORDS.undoUntil(undoUntil(change.doneAt))}</p> : null}
         {busy ? <p className="text-[15px] text-muted">{CARD_WORDS.undoing}</p> : null}

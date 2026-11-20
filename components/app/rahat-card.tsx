@@ -188,7 +188,8 @@ export function CardView({ card: given }: { card: ShownCard }) {
     setBusy(null);
     setNow(new Date());
     if (status === 200 && answer?.ok === true && (answer.undo === "undone" || answer.undo === "changed_since")) {
-      settle({ ...card, change: { ...card.change, undo: answer.undo } }, null);
+      // An undo with a line of its own for this tap (a correction email that went, or could not go) says it here.
+      settle({ ...card, change: { ...card.change, undo: answer.undo } }, typeof answer.words === "string" ? answer.words : null);
       return;
     }
     setSaid(errorOf(answer));
@@ -299,7 +300,7 @@ export function CardView({ card: given }: { card: ShownCard }) {
             <p className="text-[15px] font-medium">
               {CARD_WORDS.done} {card.change.summary.replace(/\.$/, "")}.
             </p>
-            {card.change.undo === "undone" ? <p className="text-[15px]">{CARD_WORDS.undone}</p> : null}
+            {card.change.undo === "undone" ? <p className="text-[15px]">{spec?.undone ?? CARD_WORDS.undone}</p> : null}
             {card.change.undo === "changed_since" ? <p className="text-[15px]">{CARD_WORDS.changedSince}</p> : null}
             {canUndo && !closed ? <p className="text-[15px] text-muted">{CARD_WORDS.undoUntil(undoUntil(card.change.doneAt))}</p> : null}
             {card.tool === SCHEDULE_TOOL && card.change.undo === null && typeof at?.body.school === "string" ? (
