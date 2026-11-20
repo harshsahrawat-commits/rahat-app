@@ -1759,12 +1759,13 @@
    "route": "/[school]/leave",
    "name": "Leave",
    "area": "Staff",
-   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose cover the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
    "shows": [
     "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
     "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
     "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone's plans change: once their cover is arranged, they can no longer end it themselves.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · On leave now' or '· Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
     "Under it, folded, 'Record leave for someone': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
+    "For whoever approves the leave of someone away longer than two weeks, or arranges cover for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange cover for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See the plan'",
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave · Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
@@ -1826,7 +1827,14 @@
      "label": "Open School set-up › Leave",
      "to": "/[school]/admin/leave",
      "when": "The admin",
-     "at": "app/[school]/leave/page.tsx:51"
+     "at": "app/[school]/leave/page.tsx:57"
+    },
+    {
+     "label": "See the plan (Plans for long leave)",
+     "to": "/[school]/leave/plan",
+     "when": "Whoever approves the leave of someone away longer than two weeks, or arranges cover for their classes once it is approved",
+     "at": "app/[school]/leave/page.tsx:108",
+     "toNote": "that leave's plan (?who=<their staff id>&from=<its first day>)"
     }
    ],
    "access": [
@@ -1848,9 +1856,9 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it.",
-     "at": "app/[school]/leave/page.tsx:43",
-     "text": "const page = await readLeavePage(actor, today);"
+     "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it. 'Plans for long leave' only for those people's long leave and the long leave of the teachers whose cover they arrange (sections_i_arrange()).",
+     "at": "app/[school]/leave/page.tsx:49",
+     "text": "const [page, plans] = await Promise.all([readLeavePage(actor, today), readLongLeavesIPlan(actor, today)]);"
     },
     {
      "people": [
@@ -1858,7 +1866,7 @@
      ],
      "result": "opens",
      "note": "The admin's account takes no leave, so sees the words saying so and the link to School set-up › Leave, and 'To decide' only if it approves someone's leave.",
-     "at": "app/[school]/leave/page.tsx:50",
+     "at": "app/[school]/leave/page.tsx:56",
      "text": "{!page.takesLeave ? ("
     },
     {
@@ -1880,8 +1888,78 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "Everyone sees their own leave; 'To decide' and 'Record leave for someone' depend on whose leave the person approves today, not on their kind of account. The admin takes no leave.",
+   "differences": "Everyone sees their own leave; 'To decide', 'Record leave for someone' and 'Plans for long leave' depend on whose leave the person approves today and whose cover they arrange, not on their kind of account. The admin takes no leave.",
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack every school has the six kinds of leave from the start, and nobody has applied until someone does."
+  },
+  {
+   "route": "/[school]/leave/plan",
+   "name": "Plan for a long leave",
+   "area": "Staff",
+   "purpose": "Rahat's plan for one leave longer than two weeks, made by the school's rules (docs/leave.md, 'The plan for a long leave'; the owner's decision 5 and follow-up B (c) of 17 November 2026): who takes each of the person's classes, who stands in as Class teacher of their Section, and how many periods a week are left for a temporary teacher. It only suggests and carries no button. For whoever approves that person's leave, from the application on, and whoever arranges cover for their classes once it is approved. From 'See the plan' under 'Plans for long leave' on the Leave page.",
+   "shows": [
+    "'← Back to Leave', the heading 'Plan for Asha Sharma's leave', '1 December 2026 to 31 March 2027', and for an application 'Waiting for a decision. The plan is for if it is approved.'",
+    "'Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and cover for each day is still confirmed on the Cover page, up to 14 days ahead.', then the rules used: 'Each class goes to someone free in all its periods who already teaches its subject or its Section, those who teach both first, then whoever has the fewest extra periods from this plan and covers this month. At most 2 extra periods a day for anyone, and never the principal.'",
+    "A leave running past the session's end: 'Their leave runs past the end of 2026-27 on Wednesday 31 March. This plan is made from 2026-27's timetable; the next session's needs its own look once its timetable is in Rahat.'",
+    "'Their classes': a table of Class ('English, 3-A'), Periods a week, Rahat suggests ('Amit Verma', or 'Nobody') and Why ('Already teaches English, and teaches in 3-A', 'Already teaches English', 'Already teaches in 3-A', or 'Nobody who teaches its subject or its Section is free in all its periods: work for a temporary teacher.')",
+    "'Class teacher', for each Section they are Class teacher of: '3-A: Amit Verma stands in' with 'Teaches it 6 periods a week, and is Class teacher of no other Section.', or '3-A: nobody who teaches it is free of a Section of their own.'",
+    "'Left for a temporary teacher': '10 periods a week', or 'Nothing: every class has someone.'",
+    "Nothing to plan: 'They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.'",
+    "An address that is not one of the person's own long leaves: 'This isn't a plan you see' and 'A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.'"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "← Back to Leave",
+     "to": "/[school]/leave",
+     "when": null,
+     "at": "app/[school]/leave/plan/page.tsx:39"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose cover they arrange (sections_i_arrange()). Any other address, the admin's unless they approve or arrange, shows 'This isn't a plan you see' and reads no timetable.",
+     "at": "app/[school]/leave/plan/page.tsx:63",
+     "text": "if (!leave) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "What it shows depends on whose leave the person approves and whose cover they arrange, not on their kind of account; names and dates only, never the kind of leave or the note.",
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack a plan appears once someone applies for leave longer than two weeks."
   },
   {
    "route": "/[school]/cover/month",

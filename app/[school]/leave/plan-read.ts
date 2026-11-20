@@ -1,0 +1,214 @@
+/**
+ * The reads behind the plan for a long leave (docs/leave.md, "The plan for a
+ * long leave"; lib/leave/long-leave-plan.ts): which long leaves the person
+ * sees a plan for, and the timetable the plan is made from. Rahat only
+ * suggests: nothing here writes, and the page carries no button that changes
+ * anything (who presses one waits for the owner's answer).
+ *
+ * A plan is for whoever approves her leave, from her application on
+ * (./read.ts, readLongLeavesIApprove), and for whoever arranges cover for one
+ * of her Sections, once it is approved: an approved leave is an absence,
+ * which the school's arrangers read (staff_absences_read, migration
+ * 20261115060000). The plan names her, her dates, her classes and her
+ * colleagues, never the kind of leave or her note (the owner's follow-up A of
+ * 17 November 2026), so this file reads no staff_leaves row at all.
+ * Lessons, teaching groups, Class teachers, covers and bell times are read by
+ * all staff.
+ *
+ * Server-only. A failed read throws (readData), so a page never shows "nobody
+ * can take it" because a read went wrong.
+ */
+
+import { readData } from "@/lib/supabase/read-guard";
+import type { StaffActor } from "@/lib/school/staff-actor";
+import { addDays, type DatedCalendar } from "@/lib/calendar/days";
+import { readSchoolSettings } from "@/lib/settings/read";
+import { coversByStaff } from "@/lib/timetable/cover-count";
+import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
+import { allPages, inPieces, monthOf, readCountedCovers, readSession, readStaff, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
+import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read";
+
+/**
+ * The long leaves, not yet over, of the teachers whose cover the person
+ * arranges: approved leave only, by its absence, kept to the teachers with a
+ * lesson during it in one of the person's Sections (as arranges_for_staff()
+ * reads it).
+ */
+export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string): Promise<LongLeave[]> {
+  const { supabase, schoolId } = actor;
+  const mine = await sectionsIArrange(supabase, schoolId);
+  if (mine.size === 0) return [];
+  const absences = (
+    await allPages((a, b) =>
+      supabase
+        .from("staff_absences")
+        .select("id, staff_id, starts_on, ends_on")
+        .eq("school_id", schoolId)
+        .eq("source", "leave")
+        .is("withdrawn_at", null)
+        .gte("ends_on", today)
+        .order("starts_on")
+        .order("id")
+        .range(a, b),
+    )
+  ).filter((r) => isLongLeave(r.starts_on, r.ends_on));
+  if (absences.length === 0) return [];
+
+  const staffIds = [...new Set(absences.map((r) => r.staff_id))];
+  const lessons = (
+    await Promise.all(
+      inPieces(staffIds).map((ids) =>
+        allPages((a, b) =>
+          supabase
+            .from("lessons")
+            .select("staff_id, teaching_group_id, valid_from, valid_to")
+            .eq("school_id", schoolId)
+            .in("staff_id", ids)
+            .or(`valid_to.is.null,valid_to.gte.${today}`)
+            .order("id")
+            .range(a, b),
+        ),
+      ),
+    )
+  ).flat();
+  const groupIds = [...new Set(lessons.map((l) => l.teaching_group_id))];
+  const links = (
+    await Promise.all(
+      inPieces(groupIds).map((ids) =>
+        allPages((a, b) =>
+          supabase
+            .from("teaching_group_sections")
+            .select("teaching_group_id, section_id")
+            .eq("school_id", schoolId)
+            .in("teaching_group_id", ids)
+            .order("teaching_group_id")
+            .order("section_id")
+            .range(a, b),
+        ),
+      ),
+    )
+  ).flat();
+  const inMine = new Set(links.filter((l) => mine.has(l.section_id)).map((l) => l.teaching_group_id));
+  const mineDuring = (r: (typeof absences)[number]) =>
+    lessons.some(
+      (l) => l.staff_id === r.staff_id && inMine.has(l.teaching_group_id) && l.valid_from <= r.ends_on && (l.valid_to === null || l.valid_to >= r.starts_on),
+    );
+  const theirs = absences.filter(mineDuring);
+  if (theirs.length === 0) return [];
+  const people =
+    readData(
+      await supabase
+        .from("staff")
+        .select("id, full_name")
+        .eq("school_id", schoolId)
+        .in("id", [...new Set(theirs.map((r) => r.staff_id))]),
+    ) ?? [];
+  const nameOf = new Map(people.map((p) => [p.id, p.full_name ?? "A member of staff"] as const));
+  return theirs.map((r) => ({ staffId: r.staff_id, name: nameOf.get(r.staff_id) ?? "A member of staff", startsOn: r.starts_on, endsOn: r.ends_on, waiting: false }));
+}
+
+/**
+ * Every long leave the person sees a plan for: those of the people whose
+ * leave they approve, and those of the teachers whose cover they arrange;
+ * one each, the soonest first.
+ */
+export async function readLongLeavesIPlan(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string, people?: LeavePerson[]): Promise<LongLeave[]> {
+  const [approve, arrange] = await Promise.all([readLongLeavesIApprove(actor, today, people), readLongLeavesIArrange(actor, today)]);
+  const out = new Map<string, LongLeave>();
+  // An approver's line goes first: it knows whether the leave still waits for a decision.
+  for (const l of [...approve, ...arrange]) {
+    const key = `${l.staffId}:${l.startsOn}`;
+    if (!out.has(key)) out.set(key, l);
+  }
+  return [...out.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.name.localeCompare(b.name, "en"));
+}
+
+/** The words a group's line needs: its subject's name and its Sections. */
+export type GroupWords = { subject: string; sections: string };
+
+export type LongLeavePlanPage =
+  /** No session's timetable reaches her leave, or she teaches nothing then and is Class teacher of no Section. */
+  | { kind: "nothing"; leave: LongLeave }
+  | {
+      kind: "plan";
+      leave: LongLeave;
+      /** The session whose timetable the plan is made from, and its last day. */
+      session: { name: string; endsOn: string };
+      plan: LongLeavePlan;
+      groupWords: Record<string, GroupWords>;
+      rules: PlanRules;
+    };
+
+/**
+ * The plan for one long leave, made from the timetable of the session her
+ * leave begins in (or the first to begin during it): her lessons then, her
+ * colleagues' lessons, the Class teachers on her first day, who else is on
+ * leave in its first 63 days (staff_on_leave() answers at most that), the
+ * covers each took this month, and the school's cover rules.
+ */
+export async function readLongLeavePlan(
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
+  leave: LongLeave,
+  today: string,
+  calendars: readonly DatedCalendar[],
+): Promise<LongLeavePlanPage> {
+  const { supabase, schoolId } = actor;
+  const sessions = await sessionsBetween(supabase, schoolId, leave.startsOn, leave.endsOn);
+  const session = sessionFor(sessions, leave.startsOn) ?? [...sessions].sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0];
+  if (!session) return { kind: "nothing", leave };
+
+  const month = monthOf(today);
+  const firstDay = leave.startsOn > session.startsOn ? leave.startsOn : session.startsOn;
+  const lastAsked = leave.endsOn < addDays(leave.startsOn, 62) ? leave.endsOn : addDays(leave.startsOn, 62);
+  const [data, staff, classTeachers, onLeave, monthCovers, settings] = await Promise.all([
+    readSession(supabase, schoolId, session, firstDay, true),
+    readStaff(supabase, schoolId, today),
+    allPages((a, b) =>
+      supabase
+        .from("responsibility_assignments")
+        .select("staff_id, section_id")
+        .eq("school_id", schoolId)
+        .eq("code", "class_teacher")
+        .lte("valid_from", firstDay)
+        .or(`valid_to.is.null,valid_to.gte.${firstDay}`)
+        .order("id")
+        .range(a, b),
+    ),
+    supabase.rpc("staff_on_leave", { p_school: schoolId, p_from: leave.startsOn, p_to: lastAsked }).then((r) => readData(r) ?? []),
+    // "Fewest covers this month", counted as the Cover page counts them (#868).
+    readCountedCovers(supabase, schoolId, month.from, month.to, calendars),
+    readSchoolSettings(supabase, schoolId),
+  ]);
+
+  const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal };
+  const inputs = planInputs({
+    staffId: leave.staffId,
+    startsOn: firstDay,
+    endsOn: leave.endsOn,
+    lessons: data.lessons,
+    groups: data.groups,
+    groupLabels: data.labels.lessons,
+    sectionLabels: data.labels.sections,
+    staff,
+    classTeachers: classTeachers.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [])),
+    away: new Set(onLeave.map((l) => l.staff_id)),
+    coversThisMonth: coversByStaff(monthCovers),
+  });
+  if (inputs.groups.length === 0 && inputs.sections.length === 0) return { kind: "nothing", leave };
+
+  const groupWords: Record<string, GroupWords> = {};
+  for (const g of inputs.groups) {
+    groupWords[g.groupId] = {
+      subject: data.labels.subjects[g.groupId] ?? "",
+      sections: g.sectionIds.flatMap((id) => data.labels.sections[id] ?? []).join(", "),
+    };
+  }
+  return {
+    kind: "plan",
+    leave,
+    session: { name: session.name, endsOn: session.endsOn },
+    plan: planLongLeave(inputs.groups, inputs.sections, inputs.colleagues, rules),
+    groupWords,
+    rules,
+  };
+}

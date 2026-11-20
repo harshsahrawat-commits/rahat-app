@@ -1,0 +1,255 @@
+/**
+ * The plan for a long leave, made by rules (docs/leave.md, "Still to
+ * build"; the owner's decision 5 and his answer B(c) of 17 November 2026):
+ * when a teacher is away for longer than two weeks, Rahat suggests to
+ * whoever approves her leave and to whoever arranges cover for her classes
+ * who takes each of her teaching groups for those weeks, who stands in as
+ * Class teacher of her Section, and how many periods a week are left for a
+ * temporary teacher. Rahat only suggests: nothing here changes anything.
+ *
+ * The rules, in the order the cover suggestion uses them (lib/timetable/
+ * suggest.ts), for a whole group at a time so a class keeps one teacher:
+ *
+ *   - someone free in every period of the group's week, after what this
+ *     plan has already given them, who already teaches that subject or that
+ *     Section (the subject and the Section first, then the subject, then the
+ *     Section), with the fewest periods given by this plan and covers this
+ *     month first;
+ *   - at most the school's "covers a day" of extra periods on any one day;
+ *   - never the principal, unless the school lets Rahat suggest the
+ *     principal when nobody else can;
+ *   - the groups with the most periods are planned first, since they are
+ *     the hardest to place;
+ *   - a Class teacher stand-in is whoever teaches that Section the most
+ *     periods a week, is Class teacher of no other Section and stands in for
+ *     no other of hers (a Section has one Class teacher at a time and Rahat
+ *     has no co-class teacher: docs/school-architecture.md).
+ *
+ * Pure: no Supabase, no React, so it is tested alone. A model joins later
+ * for moving lessons to free a period, only once it is named, discussed with
+ * the owner and tested (leave/long-leave-model-proposal.md).
+ */
+
+import type { CoverPrincipal } from "@/lib/settings/registry";
+import { daysBetween } from "@/lib/calendar/days";
+import type { DayGroup, DayLesson } from "@/lib/timetable/cover-day";
+
+/** A leave longer than this many days gets a plan ("longer than two weeks"). */
+export const LONG_LEAVE_DAYS = 14;
+
+/** Whether a leave from `startsOn` to `endsOn` is long enough for a plan. */
+export function isLongLeave(startsOn: string, endsOn: string): boolean {
+  return daysBetween(startsOn, endsOn) + 1 > LONG_LEAVE_DAYS;
+}
+
+/** One period of the week: Monday is 1. */
+export type PlanSlot = { weekday: number; periodId: string };
+
+export const slotKey = (s: PlanSlot) => `${s.weekday}:${s.periodId}`;
+
+/** One of her teaching groups, with its periods in her week. */
+export type HerGroup = {
+  groupId: string;
+  /** "English, 3-B". */
+  label: string;
+  subjectId: string;
+  sectionIds: readonly string[];
+  slots: readonly PlanSlot[];
+};
+
+/** A Section she is Class teacher of on the leave's first day. */
+export type HerSection = {
+  sectionId: string;
+  /** "3-A". */
+  label: string;
+};
+
+/** Someone who might take her work: a colleague at work through her leave. */
+export type PlanColleague = {
+  staffId: string;
+  name: string;
+  isPrincipal: boolean;
+  /** The periods of the week they teach (slotKey). */
+  busy: ReadonlySet<string>;
+  /** The Sections and subjects they teach, and how many periods a week in each Section. */
+  sections: ReadonlySet<string>;
+  subjects: ReadonlySet<string>;
+  periodsInSection: ReadonlyMap<string, number>;
+  /** The Sections they are Class teacher of on the leave's first day. */
+  classTeacherOf: ReadonlySet<string>;
+  /** Covers confirmed for them this month. */
+  coversThisMonth: number;
+};
+
+export type PlanRules = { maxADay: number; principal: CoverPrincipal };
+
+/** How a colleague knows a group: the subject and one of its Sections, the subject, or one of its Sections. */
+export type Knows = "subject_and_section" | "subject" | "section";
+
+export type GroupPlan = {
+  groupId: string;
+  label: string;
+  periodsAWeek: number;
+  /** Who Rahat suggests takes it, or null when nobody can within the rules. */
+  takenBy: { staffId: string; name: string; knows: Knows } | null;
+};
+
+export type ClassTeacherPlan = {
+  sectionId: string;
+  label: string;
+  /** Who Rahat suggests stands in, with the periods a week they teach the Section, or null when nobody can. */
+  standIn: { staffId: string; name: string; periodsAWeek: number } | null;
+};
+
+export type LongLeavePlan = {
+  groups: GroupPlan[];
+  classTeacher: ClassTeacherPlan[];
+  /** Her periods a week that nobody is suggested for: work for a temporary teacher. */
+  periodsLeft: number;
+};
+
+function knows(c: PlanColleague, g: HerGroup): Knows | null {
+  const subject = c.subjects.has(g.subjectId);
+  const section = g.sectionIds.some((s) => c.sections.has(s));
+  if (subject && section) return "subject_and_section";
+  if (subject) return "subject";
+  return section ? "section" : null;
+}
+
+const KNOWS_RANK: Record<Knows, number> = { subject_and_section: 3, subject: 2, section: 1 };
+
+const byName = (a: { name: string; staffId: string }, b: { name: string; staffId: string }) => a.name.localeCompare(b.name, "en") || a.staffId.localeCompare(b.staffId);
+
+/** The plan for her teaching groups and her Sections, as the rules above make it. */
+export function planLongLeave(
+  groups: readonly HerGroup[],
+  sections: readonly HerSection[],
+  colleagues: readonly PlanColleague[],
+  rules: PlanRules,
+): LongLeavePlan {
+  // What this plan has given each colleague so far: the periods of the week, and how many on each weekday.
+  const given = new Map<string, Set<string>>();
+  const perDay = new Map<string, Map<number, number>>();
+  const givenCount = (c: PlanColleague) => given.get(c.staffId)?.size ?? 0;
+
+  const fits = (c: PlanColleague, g: HerGroup) => {
+    const taken = given.get(c.staffId);
+    if (g.slots.some((s) => c.busy.has(slotKey(s)) || taken?.has(slotKey(s)))) return false;
+    const days = new Map<number, number>();
+    for (const s of g.slots) days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
+    return [...days].every(([day, n]) => (perDay.get(c.staffId)?.get(day) ?? 0) + n <= rules.maxADay);
+  };
+
+  const order = [...groups].sort((a, b) => b.slots.length - a.slots.length || a.label.localeCompare(b.label, "en", { numeric: true }));
+  const planned = new Map<string, GroupPlan>();
+  for (const g of order) {
+    const pool = colleagues.flatMap((c) => {
+      const k = knows(c, g);
+      return k && fits(c, g) ? [{ c, k }] : [];
+    });
+    const others = pool.filter((p) => !p.c.isPrincipal);
+    const from = others.length > 0 ? others : rules.principal === "last" ? pool : [];
+    const best = [...from].sort(
+      (a, b) => KNOWS_RANK[b.k] - KNOWS_RANK[a.k] || givenCount(a.c) + a.c.coversThisMonth - (givenCount(b.c) + b.c.coversThisMonth) || byName(a.c, b.c),
+    )[0];
+    planned.set(g.groupId, { groupId: g.groupId, label: g.label, periodsAWeek: g.slots.length, takenBy: best ? { staffId: best.c.staffId, name: best.c.name, knows: best.k } : null });
+    if (best) {
+      const taken = given.get(best.c.staffId) ?? new Set<string>();
+      const days = perDay.get(best.c.staffId) ?? new Map<number, number>();
+      for (const s of g.slots) {
+        taken.add(slotKey(s));
+        days.set(s.weekday, (days.get(s.weekday) ?? 0) + 1);
+      }
+      given.set(best.c.staffId, taken);
+      perDay.set(best.c.staffId, days);
+    }
+  }
+
+  const standing = new Set<string>();
+  const classTeacher = [...sections]
+    .sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }))
+    .map((sec): ClassTeacherPlan => {
+      const pick = colleagues
+        .filter((c) => !c.isPrincipal && c.classTeacherOf.size === 0 && !standing.has(c.staffId) && (c.periodsInSection.get(sec.sectionId) ?? 0) > 0)
+        .sort((a, b) => (b.periodsInSection.get(sec.sectionId) ?? 0) - (a.periodsInSection.get(sec.sectionId) ?? 0) || byName(a, b))[0];
+      if (pick) standing.add(pick.staffId);
+      return {
+        sectionId: sec.sectionId,
+        label: sec.label,
+        standIn: pick ? { staffId: pick.staffId, name: pick.name, periodsAWeek: pick.periodsInSection.get(sec.sectionId) ?? 0 } : null,
+      };
+    });
+
+  const inOrder = [...groups].sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true })).map((g) => planned.get(g.groupId)!);
+  return { groups: inOrder, classTeacher, periodsLeft: inOrder.filter((g) => g.takenBy === null).reduce((n, g) => n + g.periodsAWeek, 0) };
+}
+
+/** Everything the plan is made from, as the reads find it (app/[school]/leave/plan-read.ts). */
+export type PlanTimetable = {
+  /** Her staff row, and the days of her leave. */
+  staffId: string;
+  startsOn: string;
+  endsOn: string;
+  /** The lessons of the session her leave is planned by, everyone's, not ended before it begins. */
+  lessons: readonly DayLesson[];
+  groups: readonly DayGroup[];
+  /** "English, 3-A" by teaching group, and "3-A" by Section. */
+  groupLabels: Readonly<Record<string, string>>;
+  sectionLabels: Readonly<Record<string, string>>;
+  /** The school's staff, past staff included. */
+  staff: readonly { id: string; name: string; isAdmin: boolean; isPrincipal: boolean; leftOn: string | null }[];
+  /** Who is Class teacher of which Section on her leave's first day. */
+  classTeachers: readonly { staffId: string; sectionId: string }[];
+  /** Colleagues themselves on approved leave during hers, who can take nothing. */
+  away: ReadonlySet<string>;
+  coversThisMonth: ReadonlyMap<string, number>;
+};
+
+/**
+ * Her teaching groups, her Sections and the colleagues who might take her
+ * work, from the timetable: a lesson counts when it runs on some day of her
+ * leave and its group has not closed by her first day. Colleagues are the
+ * staff at work through all of it: not her, not the admin's account, not
+ * leaving before her last day, not on leave themselves.
+ */
+export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: HerSection[]; colleagues: PlanColleague[] } {
+  const groupOf = new Map(t.groups.map((g) => [g.id, g] as const));
+  const during = t.lessons.filter((l) => {
+    const g = groupOf.get(l.groupId);
+    return g !== undefined && l.validFrom <= t.endsOn && (l.validTo === null || l.validTo >= t.startsOn) && (g.closedOn === null || g.closedOn > t.startsOn);
+  });
+
+  const slotsOf = (ls: readonly DayLesson[]) => [...new Map(ls.map((l) => [slotKey(l), { weekday: l.weekday, periodId: l.periodId }] as const)).values()];
+  const hers = new Map<string, DayLesson[]>();
+  for (const l of during) if (l.staffId === t.staffId) hers.set(l.groupId, [...(hers.get(l.groupId) ?? []), l]);
+  const groups: HerGroup[] = [...hers].map(([groupId, ls]) => {
+    const g = groupOf.get(groupId)!;
+    return { groupId, label: t.groupLabels[groupId] ?? "", subjectId: g.subjectId, sectionIds: g.sectionIds, slots: slotsOf(ls) };
+  });
+
+  const sections: HerSection[] = [
+    ...new Set(t.classTeachers.filter((c) => c.staffId === t.staffId && t.sectionLabels[c.sectionId] !== undefined).map((c) => c.sectionId)),
+  ].map((sectionId) => ({ sectionId, label: t.sectionLabels[sectionId]! }));
+
+  const colleagues: PlanColleague[] = t.staff
+    .filter((s) => s.id !== t.staffId && !s.isAdmin && (s.leftOn === null || s.leftOn >= t.endsOn) && !t.away.has(s.id))
+    .map((s) => {
+      const theirs = during.filter((l) => l.staffId === s.id);
+      const inSection = new Map<string, Set<string>>();
+      for (const l of theirs) {
+        for (const sec of groupOf.get(l.groupId)!.sectionIds) inSection.set(sec, (inSection.get(sec) ?? new Set()).add(slotKey(l)));
+      }
+      return {
+        staffId: s.id,
+        name: s.name,
+        isPrincipal: s.isPrincipal,
+        busy: new Set(theirs.map((l) => slotKey(l))),
+        sections: new Set(inSection.keys()),
+        subjects: new Set(theirs.map((l) => groupOf.get(l.groupId)!.subjectId)),
+        periodsInSection: new Map([...inSection].map(([sec, slots]) => [sec, slots.size] as const)),
+        classTeacherOf: new Set(t.classTeachers.filter((c) => c.staffId === s.id).map((c) => c.sectionId)),
+        coversThisMonth: t.coversThisMonth.get(s.id) ?? 0,
+      };
+    });
+  return { groups, sections, colleagues };
+}
