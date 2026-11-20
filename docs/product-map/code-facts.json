@@ -1354,12 +1354,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -1439,22 +1449,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -2042,12 +2052,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -2127,22 +2147,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -2742,12 +2762,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -2827,22 +2857,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -3502,12 +3532,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -3587,22 +3627,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -4239,12 +4279,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -4324,22 +4374,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -4979,12 +5029,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -5064,22 +5124,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -5752,12 +5812,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -5837,22 +5907,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -6570,12 +6640,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -6655,22 +6735,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -7334,12 +7414,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -7419,22 +7509,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -8017,6 +8107,16 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "screen"
     },
@@ -8067,22 +8167,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "screen"
     },
     {
@@ -8152,7 +8252,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -8735,12 +8835,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -8820,22 +8930,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -9448,12 +9558,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -9533,22 +9653,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -10201,12 +10321,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -10286,22 +10416,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -10976,12 +11106,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -11061,22 +11201,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -11832,12 +11972,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -11917,22 +12067,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -12551,12 +12701,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -12636,22 +12796,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -13300,12 +13460,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -13385,22 +13555,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -14049,12 +14219,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -14134,22 +14314,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -14823,12 +15003,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -14908,22 +15098,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -15562,12 +15752,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -15647,22 +15847,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -16249,12 +16449,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -16334,22 +16544,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -16967,12 +17177,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -17052,22 +17272,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -17698,12 +17918,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -17783,22 +18013,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -18347,12 +18577,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -18432,22 +18672,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -18989,12 +19229,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -19074,22 +19324,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -19620,12 +19870,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -19705,22 +19965,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -20269,12 +20529,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -20354,22 +20624,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -20960,12 +21230,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -21045,22 +21325,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -21619,12 +21899,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -21704,22 +21994,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -22292,12 +22582,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -22377,22 +22677,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -22918,12 +23218,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -23003,22 +23313,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -23569,12 +23879,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -23654,22 +23974,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -24239,12 +24559,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -24324,22 +24654,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -24893,12 +25223,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -24978,22 +25318,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -25597,6 +25937,16 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "screen"
     },
@@ -25637,22 +25987,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "screen"
     },
     {
@@ -25697,7 +26047,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -26248,12 +26598,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -26333,22 +26693,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -26890,12 +27250,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -26975,22 +27345,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -27506,12 +27876,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -27591,22 +27971,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -28144,12 +28524,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -28229,22 +28619,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -28792,12 +29182,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -28877,22 +29277,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -29440,12 +29840,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -29525,22 +29935,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -30073,12 +30483,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -30158,22 +30578,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -30706,12 +31126,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -30791,22 +31221,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -31339,12 +31769,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -31424,22 +31864,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -31973,12 +32413,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -32058,22 +32508,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -32701,12 +33151,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -32786,22 +33246,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -33330,12 +33790,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -33415,22 +33885,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -33967,12 +34437,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -34052,22 +34532,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -34606,12 +35086,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -34691,22 +35181,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -35247,12 +35737,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -35332,22 +35832,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -35848,12 +36348,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -35933,22 +36443,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -36499,12 +37009,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -36584,22 +37104,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -37165,12 +37685,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -37250,22 +37780,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -37792,12 +38322,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -37877,22 +38417,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -38398,12 +38938,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -38483,22 +39033,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -39065,12 +39615,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -39130,22 +39690,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -39704,12 +40264,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -39789,22 +40359,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -40384,12 +40954,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -40469,22 +41049,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -41091,12 +41671,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -41176,22 +41766,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -41870,12 +42460,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -41955,22 +42555,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -42657,12 +43257,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -42732,22 +43342,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -43282,12 +43892,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -43367,22 +43987,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -44019,12 +44639,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -44094,22 +44724,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -44675,12 +45305,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -44760,22 +45400,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -45313,12 +45953,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -45398,22 +46048,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -45951,12 +46601,22 @@
    "gates": [
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "screen"
     },
     {
@@ -46031,22 +46691,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "screen"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "screen"
     },
     {
@@ -46645,12 +47305,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -46730,22 +47400,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -47296,12 +47966,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -47381,22 +48061,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -47920,12 +48600,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -48005,22 +48695,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -48558,12 +49248,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -48643,22 +49343,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -49209,12 +49909,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -49294,22 +50004,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -49837,12 +50547,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -49922,22 +50642,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -50481,12 +51201,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -50566,22 +51296,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -51122,12 +51852,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -51207,22 +51947,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -51718,12 +52458,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -51803,22 +52553,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -52350,12 +53100,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -52435,22 +53195,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -53021,12 +53781,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -53106,22 +53876,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -53245,7 +54015,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:239",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:244",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -53635,17 +54405,17 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:155",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:158",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:88",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:91",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:116",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:119",
      "from": "screen"
     },
     {
@@ -53680,12 +54450,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -53765,22 +54545,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -54338,12 +55118,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -54423,22 +55213,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -55097,12 +55887,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -55182,22 +55982,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -55814,12 +56614,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -55899,22 +56709,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -56447,12 +57257,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -56532,22 +57352,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -57195,12 +58015,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -57280,22 +58110,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -58051,12 +58881,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -58136,22 +58976,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -58806,12 +59646,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -58891,22 +59741,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
@@ -59450,12 +60300,22 @@
     },
     {
      "gate": "staffForPage",
+     "at": "app/[school]/cover/news-reads.ts:28",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/news-reads.ts:30",
+     "from": "layout"
+    },
+    {
+     "gate": "staffForPage",
      "at": "app/[school]/guesses.ts:50",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:91",
+     "at": "app/[school]/information.ts:96",
      "from": "layout"
     },
     {
@@ -59535,22 +60395,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:142",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
      "at": "app/[school]/waiting.ts:147",
      "from": "layout"
     },
     {
-     "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:149",
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:152",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:150",
+     "at": "app/[school]/waiting.ts:154",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:155",
      "from": "layout"
     },
     {
