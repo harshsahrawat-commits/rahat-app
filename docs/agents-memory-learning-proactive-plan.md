@@ -147,7 +147,10 @@ child without one; nothing changes a record.
   stores, Dreams, pushes, agent-initiated contact with parents or children,
   agent-to-agent requests (capability 3's territory, built on the same inbox
   and rules), nudges from record patterns until the school settings that
-  define them exist.
+  define them exist. The line on parents and children stands. What the
+  owner added on 20 November 2026 is beside it, not against it: during a
+  school's onboarding Rahat writes first, by email, to the members of staff
+  the owner chose ([the capability 6 plan](adapting-plan.md), section 3).
 
 ### The reasoning, decision by decision
 

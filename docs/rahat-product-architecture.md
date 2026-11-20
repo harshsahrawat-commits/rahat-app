@@ -43,7 +43,9 @@ explicit "unsupported" item and a founder decision whether to build it, for ever
 Why this matters in plain words: one deploy reaches every school; a fix is a fix for all of
 them; and onboarding gets cheaper as the intake tooling improves, instead of costing more
 with each school. The onboarding weeks are the founder's aspiration for how long it takes
-to learn a school well; no document fixes a duration, and the onboarding plan asks that the
+to learn a school well; since 20 November 2026 the capability 6 plan sets two weeks, one
+of questions and answers and one that opens with the plan the school's heads agree
+([the capability 6 plan](adapting-plan.md), section 1), and the onboarding plan asks that the
 effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onboarding-rehearsal-and-verify-delivery)).
 
 ## 2. What varies per school, and what never does
@@ -81,7 +83,7 @@ renumbered; the additions sit beside the four.
 | --- | --- | --- | --- | --- | --- |
 | **Applicable requirement** | Board, government and school-system rules, each with its authority, version and effective period | Recorded with the feature that enforces it; no central register is decided ([model](school-configuration-model.md#the-minimum-record-for-a-requirement)) | The Rahat team reviews; only the authority issues or exempts | Board, jurisdiction, Class, subject, session | Nothing enforced ([model §4](school-configuration-model.md#4-source-backed-foundations-and-research-limits)) |
 | **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent uses as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, notices, marks, remarks, the school calendar and each person's own, memory, habits, documents' core (each person's Workspace, the school's templates and issuing: [documents](documents.md); signing is still in the [documents plan](documents-plan.md)), and the Rahat bar, whose tools are these operations; the model calls are in section 13. The paperwork pipeline and its Tasks queue stay parked (#210) |
-| **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes; it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
+| **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes and applies one plan after the school's heads' go-ahead ([the capability 6 plan](adapting-plan.md)); it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
 | **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, remarks, notices, documents; the ledger ([events](../lib/events.ts#L36)) is read back in one place, where Rahat's Undo checks that a register mark it made was not changed since ([migration](../supabase/migrations/20261104210000_take_back_a_fresh_mark.sql)) |
 | **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope, proposed by an agent or a person and approved by the admin ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026); shared notes on a child as Rahat records with a copy in product Supermemory, school scope ([memory document](memory.md)); the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Partly built: the school's skills, kept by a member of staff and approved by the admin ([the Rahat bar](rahat-bar.md), section 7); the notes for the record, with their copy in Supermemory ([memory document](memory.md), section 10); the documents store. School memory of the reasons and the informal who-does-what is not built |
 | **Personal** (added) | One person's memory, preferences and approved personal skills; the record of how they use Rahat and the arrangement of their own screens ([habits](habits.md), agreed 20 October 2026, built 1 November 2026), which live in Rahat's database only, with no copy in Supermemory (the owner, 20 October 2026) | Rahat's database as the record, one scope per school–person. Only the person's diary (`personal_memory`) has a full copy in product Supermemory ([memory document](memory.md), decided 15 October 2026); the record of how they use Rahat and the arrangement of their screens are never copied there ([habits](habits.md)); the person's agent writes marked entries into the same diary and has no memory of its own; personal skills versioned in Rahat, proposed by the agent and approved by the person ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026) | The person | Person | Built: the diary ([memory document](memory.md)), the record of how each person uses Rahat and the arrangement of their screens ([habits](habits.md)), and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
@@ -131,7 +133,7 @@ called Coordinator or a test called PT-3 are configuration
 | Who | Today | Planned |
 | --- | --- | --- |
 | The Rahat team | Creates a school and its first admin by hand; only the Rahat team can remove a school's last admin, and only on the database under the production rules in `CLAUDE.md` ([architecture](school-architecture.md#protecting-the-admin-account)) | A `school:create` command; a school-scoped onboarding access for proposing configuration, kept distinct from the admin account and from employee and parent access ([plan item 3](school-onboarding-plan.md#3-design-the-onboarding-brief-and-interview-method)) |
-| The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7) | Activates onboarding proposals; manages every configuration row in the catalogue |
+| The school's admin | Sets up sessions, terms, Classes, Sections, subjects and settings; adds, changes and removes staff and can sign them out of every device; keeps the school's kinds of account (Rahat proposes a new kind's permissions, the admin approves), designations and responsibilities, including Class teachers; makes teaching groups and says who teaches what; makes and removes admins; keeps the school calendar and the documents' layouts and letterhead; approves or declines a skill proposed for the school, and alone changes or stops the school's skills ([the Rahat bar](rahat-bar.md), section 7) | After go-live, approves Rahat's small set-up changes in one tap; during onboarding the school's heads give one go-ahead on the whole plan, with no approvals piece by piece ([the capability 6 plan](adapting-plan.md)); manages every configuration row in the catalogue |
 | Staff | Enter and see records within their kind's permissions and reach, their abilities and their responsibilities (#64; [staff kinds](staff-kinds.md#6-enforcement)); since the access rule's tidy-up, admitting and placing children follow the same rule (`pupils.admit`, `pupils.place`), and the hidden primary/secondary split was retired on 4 October 2026 ([architecture §14](school-architecture.md#14-the-internal-division)); each approves their own personal skills | None now: asking a colleague through Rahat is built ([requests](communication.md)) |
 | Parents | Read what the school has shared about their child (details, attendance, results, remarks and documents), the notices sent to them and the school's and their family's calendars; keep their own diary; confirm pending details; ask Rahat about their own children ([the Rahat bar](rahat-bar.md)) | Correct their child's details ([#112](https://github.com/harshsahrawat-commits/rahat-app/issues/112)) |
 | A person's agent | The Rahat bar: reads what the person can read and proposes every change to a record on a card the person taps; what changes no record (a one-off reminder, a document in the person's own Workspace, a layout's draft) it does at once, with Undo for 30 minutes. All of it through the checked operations, as that person, with that person's current access ([the Rahat bar](rahat-bar.md)). Never raw database authority | Voice ([the Rahat bar](rahat-bar.md), section 10); carrying a request to a colleague is built ([requests](communication.md)) |
@@ -142,15 +144,22 @@ architecture document.
 ## 6. The four flows
 
 **Onboarding.** The school supplies its documents and explains itself in ordinary English
-(Rahat is English only, the founder's decision of 12 October 2026). People ask the questions; a live autonomous AI interviewer was not selected
-([plan](school-onboarding-plan.md#outcome-and-product-boundaries)). Direct model calls read
+(Rahat is English only, the founder's decision of 12 October 2026). The founder asks in
+person, and Rahat asks by email, in its own name, the people the founder chose after his
+meeting at the school; there is still no live voice or chat interviewer (the founder,
+20 November 2026, in place of "People ask the questions" of 29 September;
+[the capability 6 plan](adapting-plan.md), section 3). Direct model calls read
 documents and organise bounded answers into proposals with their source
 ([plan item 8](school-onboarding-plan.md#8-add-natural-language-and-interview-intake)). A
-Rahat team member checks what was read; the school's admin activates the configuration;
+Rahat team member checks what was read; the school's heads see one final plan at the start
+of the second week, which the founder checks first, and Rahat is customised only after
+their go-ahead (20 November 2026, in place of the admin activating each proposal);
 records are committed through the same operations the screens use. A managed agent runs
 the onboarding case only if the case shows the need for multi-step follow-up, waiting and
 resumption ([plan item 10](school-onboarding-plan.md#10-connect-persistent-knowledge-and-selective-ai-assistance)).
 This is the founder's decision of 29 September: **the agent proposes; people activate.**
+It still holds: since 20 November 2026 the activation during onboarding is one go-ahead on
+one plan, and after go-live a small set-up change is the admin's tap.
 
 **Daily use.** A person's agent is one agent definition plus this person's current
 authority, this school's configuration, records and skills, and this person's memory
@@ -432,8 +441,9 @@ not a compliance service and passing a check is never a claim of compliance
    since the education board sets those foundations; the differences between schools do not
    require an entire separate codebase for each school.
 2. **Onboarding.** The onboarding agent proposes; people activate. The Rahat team checks
-   what was read, the school's admin activates, and every write goes through the same
-   checked operations as the admin screens.
+   what was read, the school's heads give one go-ahead on one final plan (the founder,
+   20 November 2026, in place of the admin activating each proposal), and every write goes
+   through the same checked operations as the admin screens.
 3. **Workflows.** A workflow is a skill the person approves before it runs; school-wide
    promotion needs the admin; no workflow engine is built.
 4. **The agent adapts through data.** One tool surface for every school, a description of
