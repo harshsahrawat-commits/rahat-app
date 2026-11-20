@@ -65,6 +65,13 @@ settings through either explicit controls or natural-language proposals.
 - People and AI prepare questions together. The Rahat team chooses the final
   questions and asks them in person, by text or by email. Existing voice tools
   can supply transcripts. A live autonomous AI interviewer is not selected.
+  **Changed on 20 November 2026** ([the capability 6 plan](adapting-plan.md),
+  section 3): Rahat itself now writes to the people the founder chose, by
+  email and in its own name, reads their replies and writes the follow-up
+  questions, while the founder still asks in person. There is still no live
+  voice or chat interviewer. Parents are not asked anything during
+  onboarding, questions never go by WhatsApp, and the school's heads never
+  see what an individual member of staff answered.
 - Desktop web remains first: 1440 and 2000 pixels; phones get their own iOS and Android apps later, so phone widths are not checked (the owner, 3 October 2026).
 
 ## Separate capabilities, school choices and school records
@@ -207,6 +214,15 @@ updating or deleting, with a mapping from the package's stable IDs to Rahat's so
 is safe. It is a Rahat-team tool, not a school door.
 
 ## Ordered work
+
+**Since 20 November 2026** the unbuilt parts of items 3 and 7 to 11 (the
+onboarding case, reading a school's documents, the questions and answers,
+the proposal, and applying it) are planned as capability 6 in
+[the capability 6 plan](adapting-plan.md), with their pull requests in order.
+Where that plan and an item below differ, that plan is the newer decision:
+it has no question guide for parents, one final plan the school's heads agree
+in place of piece-by-piece review by the school, and the rehearsal on NextGen
+as its pull request A8.
 
 Each item below becomes a small feature brief and reviewable PR, or several
 small PRs where needed. Finish a complete usable slice before expanding it.

@@ -1187,7 +1187,8 @@ Screens (5b, except where a line says otherwise):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
   "Take attendance"; for every teacher, "Take attendance for another class";
   no co-class teacher. "What you teach" stays plain text until the
-  teaching-group pages. On 26 October 2026 it became part of "Your
+  teaching-group pages (which left the build plan on 20 November 2026,
+  `docs/build-plan.md`, decision 13). On 26 October 2026 it became part of "Your
   responsibilities" on every staff home page: "Subject teacher, Mathematics"
   with the Sections taught, beside "Class teacher of 8-B" and the person's
   other responsibilities (`app/[school]/my-responsibilities.ts`). On 27
@@ -1200,7 +1201,8 @@ Screens (5b, except where a line says otherwise):
   old class pages, their actions, the marks export, the results analysis, the
   roster import and the remark drafter, so the app builds without the old
   tables. 5b brings Section and teaching-group pages and the export back on
-  the new model; importing a list of children is step 7. The remark drafter
+  the new model (Section pages came; teaching-group pages left the build plan
+  on 20 November 2026); importing a list of children is step 7. The remark drafter
   did not come back: it was retired on 30 October 2026, when the owner decided
   that no AI writes a remark.
 - **The rebuilt screens follow School set-up.** They use the whole width, with
@@ -1424,7 +1426,7 @@ their intended shape.
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
-| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. Not in the build plan since 20 November 2026: the owner never asked for the screen, and it is raised with him when the office's work is planned (`docs/build-plan.md`, decision 13) |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed; Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |
@@ -1628,7 +1630,8 @@ It comes in three parts:
   the new model.
 - **5b, the screens:** the staff pages move to Sections and teaching groups: a
   new home page ("Your class: 8-B", "What you teach"), and Section and
-  teaching-group pages in place of old-class pages. Exports come back on the
+  teaching-group pages in place of old-class pages (teaching-group pages left
+  the build plan on 20 November 2026, `docs/build-plan.md`, decision 13). Exports come back on the
   new model (the remark drafter was retired on 30 October 2026 instead).
   Built one page at a time (the owner,
   1 October 2026); the first is the attendance register (PR #199).
