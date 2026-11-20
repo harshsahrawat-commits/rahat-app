@@ -7772,6 +7772,10 @@ export type Database = {
           admitted_on: string
           class_level_id: string | null
           created_at: string
+          entered_in_error_admission_no: string | null
+          entered_in_error_at: string | null
+          entered_in_error_by: string | null
+          entered_in_error_note: string | null
           id: string
           leaving_reason: string | null
           left_on: string | null
@@ -7783,6 +7787,10 @@ export type Database = {
           admitted_on: string
           class_level_id?: string | null
           created_at?: string
+          entered_in_error_admission_no?: string | null
+          entered_in_error_at?: string | null
+          entered_in_error_by?: string | null
+          entered_in_error_note?: string | null
           id?: string
           leaving_reason?: string | null
           left_on?: string | null
@@ -7794,6 +7802,10 @@ export type Database = {
           admitted_on?: string
           class_level_id?: string | null
           created_at?: string
+          entered_in_error_admission_no?: string | null
+          entered_in_error_at?: string | null
+          entered_in_error_by?: string | null
+          entered_in_error_note?: string | null
           id?: string
           leaving_reason?: string | null
           left_on?: string | null
@@ -7808,6 +7820,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "class_levels"
             referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_admissions_entered_in_error_by_fkey"
+            columns: ["entered_in_error_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_admissions_school_id_fkey"
@@ -9343,6 +9362,10 @@ export type Database = {
       end_entry_offer: {
         Args: { p_application_id: string; p_claim_kind?: string; p_note?: string; p_reason: string }
         Returns: string[]
+      }
+      enter_admission_in_error: {
+        Args: { p_note?: string; p_student_id: string }
+        Returns: Json
       }
       entry_block_members: {
         Args: {

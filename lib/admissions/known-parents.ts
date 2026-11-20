@@ -93,17 +93,19 @@ export async function readKnownParents(
   if (picks.length === 0) return [];
 
   // Their children, and the Section each is in now, so the office knows who they are.
-  const links =
+  // A hidden record, such as an admission entered in error (#575), is not one of them.
+  const links = (
     readData(
       await supabase
         .from("student_guardians")
-        .select("guardian_id, relation, student_id, students(full_name)")
+        .select("guardian_id, relation, student_id, students(full_name, archived_at)")
         .eq("school_id", schoolId)
         .in(
           "guardian_id",
           picks.map((p) => p.guardianId),
         ),
-    ) ?? [];
+    ) ?? []
+  ).filter((l) => !(l.students as unknown as { archived_at: string | null } | null)?.archived_at);
   const childIds = [...new Set(links.map((l) => l.student_id))];
   const places =
     childIds.length === 0

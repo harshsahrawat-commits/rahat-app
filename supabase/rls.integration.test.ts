@@ -10756,6 +10756,239 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("an admission entered in error (#575): only whoever admits children takes back a fresh mistake; the place never stood, the record is hidden and gives its number back, the application returns to its step, the family and the trace stay", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const sent = await submit(childApplication({ first_name: "Kiara" }));
+          await as(null);
+          const appId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [sent.reference])).id;
+          const accept = "select public.accept_admission_application($1, $2, 'Kiara Sharma', '2019-01-01', 'ADM-777', $3, '2026-04-01', $4, '41', '[]') as r";
+          await as(OFF);
+          await client.query("select public.decide_admission_application($1, 'submitted', 'under_review', null)", [appId]);
+          const r = one(
+            await client.query<{ r: { student_id: string; admission_id: string; enrollment_id: string; guardian_ids: string[] } }>(accept, [
+              appId,
+              "under_review",
+              s.lvl3,
+              s.secPriB,
+            ]),
+          ).r;
+          const child = r.student_id;
+          const error = "select public.enter_admission_in_error($1, $2) as r";
+          await as(null);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from subject_enrollments where student_id = $1", [child])).n).toBe(1);
+
+          // The admin, a teacher, a school-added kind and another school do not; a child that is not there answers the same.
+          for (const uid of [ADM, TPRI, CUSTK, P2]) {
+            await as(uid);
+            expect(await hintFrom(error, [child, null]), uid).toBe("admission_error_not_allowed");
+          }
+          await as(OFF);
+          expect(await hintFrom(error, [randomUUID(), null])).toBe("admission_error_not_allowed");
+          expect(await hintFrom(error, [child, "x".repeat(401)])).toBe("admission_error_note");
+          // Nobody marks a place or an admission entered in error by their own write.
+          expect(await hintFrom("update enrollments set valid_to = valid_from - 1, status = 'entered_in_error' where id = $1", [r.enrollment_id])).toBe(
+            "admission_error_is_rahats",
+          );
+          expect(await hintFrom("update student_admissions set entered_in_error_at = now() where id = $1", [r.admission_id])).toBe("admission_error_is_rahats");
+          expect(await hintFrom("update student_admissions set entered_in_error_note = 'mine' where id = $1", [r.admission_id])).toBe("admission_error_is_rahats");
+
+          // A register or a mark that holds the child: record them as leaving instead.
+          await as(null);
+          await client.query("savepoint marked");
+          await insAttendance(S1, s.secPriB, child, "2026-04-02");
+          await as(OFF);
+          expect(await hintFrom(error, [child, null])).toBe("admission_error_has_attendance");
+          await as(null);
+          await client.query("rollback to savepoint marked");
+          await insMark(S1, await insAssessment(S1, s.grpPriB), child);
+          await as(OFF);
+          expect(await hintFrom(error, [child, null])).toBe("admission_error_has_marks");
+          await as(null);
+          await client.query("rollback to savepoint marked");
+          // More than seven days after it was entered, once the child's first day has come.
+          await client.query("update student_admissions set created_at = now() - interval '9 days' where id = $1", [r.admission_id]);
+          await as(OFF);
+          expect(await hintFrom(error, [child, null])).toBe("admission_error_too_late");
+          await as(null);
+          await client.query("rollback to savepoint marked");
+
+          // Taken back, with a note.
+          await as(OFF);
+          const done = one(
+            await client.query<{ r: { admission_id: string; section_id: string; first_day: string; application_id: string; application_status: string } }>(error, [
+              child,
+              `  Meant her twin,\n Kavya ${"x".repeat(378)} `,
+            ]),
+          ).r;
+          expect(done).toEqual({
+            admission_id: r.admission_id,
+            section_id: s.secPriB,
+            first_day: "2026-04-01",
+            application_id: appId,
+            application_status: "under_review",
+          });
+          await as(null);
+          const office = await staffIdOf(OFF);
+          // The place never stood: no day finds it, and it holds no seat and no subject.
+          expect(await rowOf("select valid_from::text, valid_to::text, status from enrollments where id = $1", [r.enrollment_id])).toEqual({
+            valid_from: "2026-04-01",
+            valid_to: "2026-03-31",
+            status: "entered_in_error",
+          });
+          expect(
+            (
+              await rowOf<{ n: number }>(
+                "select count(*)::int as n from enrollments where student_id = $1 and valid_from <= '2026-04-01' and (valid_to is null or valid_to >= '2026-04-01')",
+                [child],
+              )
+            ).n,
+          ).toBe(0);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from subject_enrollments where student_id = $1", [child])).n).toBe(0);
+          // The admission keeps the trace; the record is hidden and its number is free.
+          expect(
+            await rowOf(
+              `select left_on::text, leaving_reason, entered_in_error_at is not null as marked, entered_in_error_by,
+                      entered_in_error_note, entered_in_error_admission_no
+                 from student_admissions where id = $1`,
+              [r.admission_id],
+            ),
+          ).toEqual({
+            left_on: "2026-04-01",
+            leaving_reason: "Entered in error",
+            marked: true,
+            entered_in_error_by: office,
+            // The longest note there is (400 characters), tidied to one line.
+            entered_in_error_note: `Meant her twin, Kavya ${"x".repeat(378)}`,
+            entered_in_error_admission_no: "ADM-777",
+          });
+          expect(await rowOf("select admission_no, archived_at is not null as hidden from students where id = $1", [child])).toEqual({
+            admission_no: null,
+            hidden: true,
+          });
+          // The application is back where it was accepted from, with the step and the reason.
+          expect(await rowOf("select status, student_id from admission_applications where id = $1", [appId])).toEqual({ status: "under_review", student_id: null });
+          expect(
+            await rowOf("select from_status, to_status, note, by_staff_id from admission_application_steps where application_id = $1 and from_status = 'accepted'", [
+              appId,
+            ]),
+          ).toEqual({ from_status: "accepted", to_status: "under_review", note: `Admission entered in error: Meant her twin, Kavya ${"x".repeat(378)}`, by_staff_id: office });
+          // The ledger holds ids, never the note.
+          expect(
+            (await rowOf<{ payload: unknown; actor_id: string }>("select payload, actor_id from events where entity_id = $1 and action = 'student.admission_entered_in_error'", [child])),
+          ).toEqual({
+            actor_id: office,
+            payload: { admission_id: r.admission_id, enrollment_id: r.enrollment_id, section_id: s.secPriB, application_id: appId },
+          });
+          expect(
+            (
+              await rowOf<{ payload: unknown }>(
+                "select payload from events where entity_id = $1 and action = 'admission_application.status_changed' and payload->>'from' = 'accepted'",
+                [appId],
+              )
+            ).payload,
+          ).toEqual({ from: "accepted", to: "under_review", reason: "entered_in_error", student_id: child });
+          // The family's records stay as they are.
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from student_guardians where student_id = $1", [child])).n).toBe(r.guardian_ids.length);
+          expect((await rowOf<{ n: number }>("select count(*)::int as n from guardians where id = any($1)", [r.guardian_ids])).n).toBe(r.guardian_ids.length);
+
+          // Once only; the record takes no new admission; the office admits the child again as a new one, with the same number.
+          await as(OFF);
+          expect(await hintFrom(error, [child, null])).toBe("not_admitted");
+          expect(await hintFrom("select public.admit_student($1, $2, '2026-04-01')", [child, s.lvl3])).toBe("child_entered_in_error");
+          // The hidden record's story holds the admission and its end, never the place that did not stand
+          // (it ends the day before it began, which would read as a move from 3-B to 3-B).
+          expect(
+            (await client.query<{ what: string; detail: string | null }>("select what, detail from public.child_timeline($1, $2) order by what", [S1, child])).rows,
+          ).toEqual([
+            { what: "admitted", detail: "Class III" },
+            { what: "left", detail: "Entered in error" },
+          ]);
+          // Whoever may not admit children learns nothing of it: the table rules refuse them, as for any child.
+          const direct = "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-06-01', $3)";
+          for (const uid of [TPRI, ADM, P2]) {
+            await as(uid);
+            const refused = await attempt(direct, [S1, child, s.lvl3]);
+            expect(refused?.code, uid).toBe("42501");
+            expect(refused?.hint ?? null, uid).toBeNull();
+          }
+          await as(OFF);
+          expect((await client.query("select * from public.possible_same_child($1, 'Kiara Sharma', '2019-01-01', 'ADM-777')", [S1])).rows).toEqual([]);
+          const again = one(await client.query<{ r: { student_id: string } }>(accept, [appId, "under_review", s.lvl3, s.secPriA])).r;
+          expect(again.student_id).not.toBe(child);
+          await as(null);
+          expect(await rowOf("select status, student_id from admission_applications where id = $1", [appId])).toEqual({ status: "accepted", student_id: again.student_id });
+          expect((await rowOf<{ admission_no: string }>("select admission_no from students where id = $1", [again.student_id])).admission_no).toBe("ADM-777");
+        });
+      });
+
+      it("an admission entered in error (#575): a child admitted without an application, before their first day however long ago it was entered; never a child with an earlier place", async () => {
+        await inTx(async (as) => {
+          await as(OFF);
+          const admit = (name: string, on: string, section: string | null) =>
+            rowOf<{ r: { student_id: string; admission_id: string; enrollment_id: string | null } }>(
+              "select public.admit_and_place_student($1, $2, '2018-01-01', null, null, null, $3, $4, $5, null) as r",
+              [S1, name, s.lvl3, on, section],
+            );
+          // Entered long ago for a first day still to come: tomorrow, whenever the suite runs.
+          const days = await rowOf<{ today: string; tomorrow: string }>(
+            "select ((now() at time zone 'Asia/Kolkata')::date)::text as today, ((now() at time zone 'Asia/Kolkata')::date + 1)::text as tomorrow",
+          );
+          const later = (await admit("Starts Later", days.tomorrow, s.secPriA)).r;
+          // Admitted into the Class, in no Section yet.
+          const unplaced = (await admit("Not Placed", "2026-04-01", null)).r;
+          // Moved Section since: a history a withdrawal keeps.
+          const moved = (await admit("Moved Since", "2026-04-01", s.secPriA)).r;
+          await asPlacer(as);
+          await client.query("select public.move_student($1, $2, '2026-04-10')", [moved.enrollment_id, s.secPriB]);
+          await as(null);
+          await client.query("update student_admissions set created_at = now() - interval '90 days' where id = $1", [later.admission_id]);
+          // Placed for next session too: two open places, which ending one of would leave half done.
+          const twice = (await admit("Placed Twice", "2026-04-01", s.secPriA)).r;
+          const nextSection = await insId(
+            "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'Next') returning id",
+            [S1, fx.next, s.lvl3],
+          );
+          await client.query("select public.place_student($1, $2, '2027-04-01')", [twice.student_id, nextSection]);
+          await as(OFF);
+          const error = "select public.enter_admission_in_error($1, null) as r";
+          expect(await hintFrom(error, [moved.student_id])).toBe("admission_error_has_history");
+          expect(await hintFrom(error, [twice.student_id])).toBe("admission_error_has_history");
+          expect(one(await client.query<{ r: Record<string, unknown> }>(error, [later.student_id])).r).toEqual({
+            admission_id: later.admission_id,
+            section_id: s.secPriA,
+            first_day: days.tomorrow,
+            application_id: null,
+            application_status: null,
+          });
+          expect(one(await client.query<{ r: Record<string, unknown> }>(error, [unplaced.student_id])).r).toEqual({
+            admission_id: unplaced.admission_id,
+            section_id: null,
+            first_day: "2026-04-01",
+            application_id: null,
+            application_status: null,
+          });
+          await as(null);
+          expect(await rowOf("select valid_from::text, valid_to::text, status from enrollments where id = $1", [later.enrollment_id])).toEqual({
+            valid_from: days.tomorrow,
+            valid_to: days.today,
+            status: "entered_in_error",
+          });
+          expect(
+            (
+              await client.query(
+                "select admitted_on::text, left_on::text, entered_in_error_note, entered_in_error_admission_no from student_admissions where id = any($1) order by admitted_on",
+                [[later.admission_id, unplaced.admission_id]],
+              )
+            ).rows,
+          ).toEqual([
+            { admitted_on: "2026-04-01", left_on: "2026-04-01", entered_in_error_note: null, entered_in_error_admission_no: null },
+            { admitted_on: days.tomorrow, left_on: days.tomorrow, entered_in_error_note: null, entered_in_error_admission_no: null },
+          ]);
+        });
+      });
+
       it("a school admin's sign-in is never a parent's: not on a new guardian, nor put on one, whoever writes it", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -24340,6 +24573,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Admitting a child (docs/admissions.md, step 1).
         "admit_child_with_family(uuid,text,date,text,text,text,uuid,date,uuid,text,jsonb)",
         "possible_same_child(uuid,text,date,text)",
+        // An admission entered in error (#575).
+        "enter_admission_in_error(uuid,text)",
         // Admissions settings (docs/admissions.md, step 2).
         "admission_seats(uuid,uuid)",
         "admission_streams_ok(text[])",
@@ -24404,6 +24639,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       // The paperwork pipeline's commit is parked (#210): no one's either.
       const triggerOnly = [
         "sync_student_subjects(uuid,uuid)",
+        // An admission entered in error (#575): the triggers that keep the mark to its function.
+        "admission_error_is_rahats()",
+        "student_admissions_after_error()",
         "commit_document_identity(uuid,uuid,text,text,uuid,uuid,text,jsonb,text)",
         "seed_default_staff_designations(uuid)",
         "seed_default_responsibilities(uuid)",

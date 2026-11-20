@@ -58064,6 +58064,25 @@
     },
     {
      "kind": "assign",
+     "written": "/${school}/admissions/${done.applicationId}",
+     "pattern": "/*/admissions/*",
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:53",
+     "from": "screen",
+     "targets": [
+      "/[school]/admissions/[applicationId]",
+      "/[school]/admissions/entry-level",
+      "/[school]/admissions/poster",
+      "/[school]/admissions/settings"
+     ]
+    },
+    {
+     "kind": "assign",
+     "computed": "window.location.pathname",
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:54",
+     "from": "screen"
+    },
+    {
+     "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
      "at": "app/[school]/students/[studentId]/Leaving.tsx:100",
@@ -58076,7 +58095,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:280",
+     "at": "app/[school]/students/[studentId]/page.tsx:290",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -58473,27 +58492,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:152",
+     "at": "app/[school]/students/[studentId]/page.tsx:155",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:154",
+     "at": "app/[school]/students/[studentId]/page.tsx:157",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:166",
+     "at": "app/[school]/students/[studentId]/page.tsx:169",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:153",
+     "at": "app/[school]/students/[studentId]/page.tsx:156",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:168",
+     "at": "app/[school]/students/[studentId]/page.tsx:171",
      "from": "screen"
     },
     {
@@ -58671,6 +58690,11 @@
     {
      "action": "issue.showIssuedDocumentToFamily",
      "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:29",
+     "from": "screen"
+    },
+    {
+     "action": "entered-in-error.enterAdmissionInError",
+     "at": "app/[school]/students/[studentId]/EnteredInError.tsx:16",
      "from": "screen"
     },
     {
