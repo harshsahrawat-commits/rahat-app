@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { cleanErrorNote, ERROR_DAYS, ERROR_NOTE_MAX, readAdmissionEntry, stillFresh } from "./entered-in-error";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+
+/**
+ * An admission entered in error (#575): the note tidied before anything is
+ * sent, how long an admission stays fresh enough to take back, and what the
+ * child's record reads of it. enter_admission_in_error() and its rules are
+ * the database's, proven in the tenant-isolation suite.
+ */
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const R = { schoolId: id(1), studentId: id(2) };
+
+describe("the note on what went wrong", () => {
+  it("is optional, tidied to one line and kept to 400 characters", () => {
+    expect(cleanErrorNote("  Meant her twin,\n Kavya ")).toBe("Meant her twin, Kavya");
+    expect(cleanErrorNote("   ")).toBeNull();
+    expect(cleanErrorNote(null)).toBeNull();
+    expect(cleanErrorNote(undefined)).toBeNull();
+    expect(cleanErrorNote("x".repeat(ERROR_NOTE_MAX))).toHaveLength(ERROR_NOTE_MAX);
+    expect(cleanErrorNote("x".repeat(ERROR_NOTE_MAX + 1))).toBeUndefined();
+    expect(cleanErrorNote(42)).toBeUndefined();
+  });
+});
+
+describe("how long an admission can be taken back", () => {
+  it("is seven days from the day it was entered, once the child's first day has come", () => {
+    expect(ERROR_DAYS).toBe(7);
+    const entered = { enteredOn: "2026-11-10", firstDay: "2026-11-10" };
+    expect(stillFresh(entered, "2026-11-10")).toBe(true);
+    expect(stillFresh(entered, "2026-11-17")).toBe(true);
+    expect(stillFresh(entered, "2026-11-18")).toBe(false);
+  });
+
+  it("is any time before the child's first day, however long ago it was entered", () => {
+    const early = { enteredOn: "2026-01-15", firstDay: "2026-04-01" };
+    expect(stillFresh(early, "2026-03-31")).toBe(true);
+    // From the first day on, only the seven days count.
+    expect(stillFresh(early, "2026-04-01")).toBe(false);
+  });
+});
+
+describe("what the child's record reads", () => {
+  const admission = (over: Record<string, unknown> = {}) => ({
+    admitted_on: "2026-11-10",
+    left_on: null,
+    created_at: "2026-11-09T20:00:00Z",
+    entered_in_error_at: null,
+    entered_in_error_note: null,
+    entered_in_error_admission_no: null,
+    staff: null,
+    ...over,
+  });
+  const db = (a: unknown, place: unknown = null) =>
+    createMockSupabase({
+      user: { id: "u" },
+      responses: { "student_admissions.select": { data: a, error: null }, "enrollments.select": { data: place, error: null } },
+    });
+
+  it("an open admission: the day it was entered in India, and the child's first day", async () => {
+    // 20:00 UTC on the 9th is the 10th in India; the place begins later than the admission.
+    expect(await readAdmissionEntry(db(admission(), { valid_from: "2026-11-12" }) as never, R)).toEqual({
+      open: { enteredOn: "2026-11-10", firstDay: "2026-11-12" },
+      error: null,
+    });
+    // In no Section yet: the first day is the day admitted.
+    expect(await readAdmissionEntry(db(admission()) as never, R)).toEqual({ open: { enteredOn: "2026-11-10", firstDay: "2026-11-10" }, error: null });
+  });
+
+  it("an admission entered in error: when, by whom, why and the number given back", async () => {
+    const taken = admission({
+      left_on: "2026-11-10",
+      entered_in_error_at: "2026-11-10T05:00:00Z",
+      entered_in_error_note: "Meant her twin, Kavya",
+      entered_in_error_admission_no: "ADM-777",
+      staff: { full_name: "Mr Gupta" },
+    });
+    expect(await readAdmissionEntry(db(taken) as never, R)).toEqual({
+      open: null,
+      error: { on: "2026-11-10", by: "Mr Gupta", note: "Meant her twin, Kavya", admissionNo: "ADM-777" },
+    });
+  });
+
+  it("a child who left, or an admission the person may not read: nothing to offer", async () => {
+    expect(await readAdmissionEntry(db(admission({ left_on: "2026-11-14" })) as never, R)).toEqual({ open: null, error: null });
+    expect(await readAdmissionEntry(db(null) as never, R)).toEqual({ open: null, error: null });
+  });
+});

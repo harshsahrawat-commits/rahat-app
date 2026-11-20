@@ -2,7 +2,7 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, what happens when Claude does not answer, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-20 at f144445
+verified: 2026-11-20 at 042c875
 ---
 # The Rahat bar
 
@@ -246,7 +246,7 @@ The gate measures Rahat before the first school, against the owner's pass marks 
 | # | Decision | The owner's answer |
 | --- | --- | --- |
 | 1 | Where the person meets it | The Rahat bar: a press to type, a hold to speak once voice is built; answers and cards in the bar (25 October 2026, replacing the movable blob and resizable chat of 16 October). Since 3 and 4 November 2026: a wide box across the top of every page and ⌘K or Ctrl+K, with no side-menu row; "Continue" opens a panel with the current chat; "Your chats" in the side menu, laid out like Claude's, with what is waiting as cards |
-| 2 | The trail and the rewind | Everything Rahat does is recorded, dated and logged; the person can rewind Rahat's work within 30 minutes. A rewind that would send a child's admission back ends it as entered in error with a trace; an email already sent or a public list already seen cannot be undone, and the card says so before the tap (15 and 16 October 2026; no way to enter an admission in error exists yet, so accepting has no Undo, #575) |
+| 2 | The trail and the rewind | Everything Rahat does is recorded, dated and logged; the person can rewind Rahat's work within 30 minutes. A rewind that would send a child's admission back ends it as entered in error with a trace; an email already sent or a public list already seen cannot be undone, and the card says so before the tap (15 and 16 October 2026; since 20 November 2026 the office enters an admission in error from the child's record, `docs/admissions.md`, "An admission entered in error"; the accept card's Undo does not use it yet, so accepting still has no Undo, #575) |
 | 3 | Access | Exactly the person's own, never more; the database enforces it (15 and 16 October 2026) |
 | 4 | Memory, learning, proactive behaviour, the backbone | Decided in the [agents plan](agents-memory-learning-proactive-plan.md): no memory of Rahat's own, text-only learning with approval, three quiet proactive forms plus scheduled tasks, Rahat's own loop and clock (15 and 16 October 2026) |
 | 5 | Rahat while the person is away | A per-person switch, off by default; on only while the person is signed in on at least one remembered device, and off by itself when the last such sign-in ends (sign-out, 90 days, the admin's sign-out-everywhere, the last day at the school). On: Rahat's clock mints a one-minute pass in the person's name for reads and drafts only; no writes, no memory notes; drafts wait for the person and are checked again when decided. Off: prepare on arrival. The same rule for every kind of account, the admin included (15 and 16 October 2026) |
