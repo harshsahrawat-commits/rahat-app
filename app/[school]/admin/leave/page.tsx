@@ -119,7 +119,7 @@ export default async function LeaveSetupPage({
       </div>
 
       <LeaveTypesManager school={found.slug} terms={terms} types={types} />
-      <SickDayOrder key={types.map((t) => `${t.id}:${t.emergencyOrder ?? ""}:${t.paid}:${t.allowance}:${t.retired}`).join(",")} school={found.slug} terms={terms} types={types} />
+      <SickDayOrder school={found.slug} terms={terms} types={types} />
       <PersonDays
         school={found.slug}
         terms={terms}

@@ -31,10 +31,21 @@ export default function SickDayOrder({
 }) {
   const c = leaveSetupCopy(terms).sick;
   const eligible = types.filter(takesSickDays);
-  const [places, setPlaces] = useState<Record<string, string>>(() => {
+  const storedPlaces = (): Record<string, string> => {
     const now = sickDayPlaces(types);
     return Object.fromEntries(eligible.map((t) => [t.id, now.has(t.id) ? String(now.get(t.id)) : ""]));
-  });
+  };
+  const [places, setPlaces] = useState(storedPlaces);
+  // When the stored order or the kinds that may be chosen change (this save,
+  // or a kind edited or retired above), the boxes take the stored places
+  // again. Done here and not with a `key` on this part, which would also
+  // throw away "Order saved." the moment the page redraws after the save.
+  const stored = types.map((t) => `${t.id}:${t.emergencyOrder ?? ""}:${t.paid}:${t.allowance}:${t.retired}`).join(",");
+  const [shown, setShown] = useState(stored);
+  if (shown !== stored) {
+    setShown(stored);
+    setPlaces(storedPlaces());
+  }
   const action = useSetupAction();
   const idBase = useId();
   const chosen = Object.values(places).filter((p) => p !== "").length;

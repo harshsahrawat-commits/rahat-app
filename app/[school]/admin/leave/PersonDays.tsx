@@ -94,7 +94,7 @@ export default function PersonDays({
                 {rows.map((r) => (
                   <li key={r.typeId} className="rounded-md border border-border bg-surface px-4 py-3 sm:px-5">
                     <DaysRow
-                      key={`${person.id}-${r.typeId}-${r.own ?? ""}-${r.before}`}
+                      key={`${person.id}-${r.typeId}`}
                       school={school}
                       copy={copy}
                       person={person}
@@ -144,8 +144,20 @@ function DaysRow({
   yearStartsOn: string;
 }) {
   const c = copy.person;
-  const [days, setDays] = useState(row.own === null ? "" : String(row.own));
-  const [before, setBefore] = useState(row.before === 0 ? "" : String(row.before));
+  const storedDays = row.own === null ? "" : String(row.own);
+  const storedBefore = row.before === 0 ? "" : String(row.before);
+  const [days, setDays] = useState(storedDays);
+  const [before, setBefore] = useState(storedBefore);
+  // When the stored days change (this save), the boxes take them again. Done
+  // here and not in this row's `key`, which would also throw away the
+  // "saved" line the moment the page redraws after the save.
+  const stored = `${storedDays}:${storedBefore}`;
+  const [shown, setShown] = useState(stored);
+  if (shown !== stored) {
+    setShown(stored);
+    setDays(storedDays);
+    setBefore(storedBefore);
+  }
   const action = useSetupAction();
   const idBase = useId();
   const sinceRahat = row.taken - row.before;

@@ -301,13 +301,18 @@ principal approves all leave"):
   boxes keeps the row, so it no longer counts them). When the database does
   not take the leave year the page sent, the save says so in its own words
   and not that the person is gone: between two sessions, at a school whose
-  last session still holds that 1 April, no day's days can be saved until
+  last session still holds that 1 April, nobody's days can be saved until
   the next session begins (#875).
 - **Words made in the browser:** the page hands its three interactive parts
   the school's words for Class and Section (`terms`), and each makes its own
   copy with `leaveSetupCopy(terms)`, as the other School set-up pages do. The
   copy holds small functions, which a page drawn on the server cannot hand
   to a part that runs in the browser.
+- **A "saved" line stays:** the sick day's boxes and a person's two boxes
+  take the stored values again whenever those change, by comparing them
+  while drawing and never by a `key` built from them. A `key` rebuilt the
+  part when the page redrew after its own save, and "Order saved." and
+  "Casual leave saved for …" were gone a tenth of a second after they came.
 
 Every change goes through `app/actions/setup-leave.ts` as the admin, so the
 table's own rules decide again; each is written to the events ledger

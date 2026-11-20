@@ -7286,13 +7286,13 @@
      "label": "Save the order",
      "does": "Saves which kinds a sick day comes off and in what order",
      "calls": "app/actions/setup-leave.saveSickDayOrder",
-     "at": "app/[school]/admin/leave/SickDayOrder.tsx:59"
+     "at": "app/[school]/admin/leave/SickDayOrder.tsx:70"
     },
     {
      "label": "Save (one person's days)",
      "does": "Saves one person's own days of a kind for this leave year and the days they took before Rahat",
      "calls": "app/actions/setup-leave.setPersonLeaveDays",
-     "at": "app/[school]/admin/leave/PersonDays.tsx:160"
+     "at": "app/[school]/admin/leave/PersonDays.tsx:172"
     }
    ],
    "leadsTo": [
