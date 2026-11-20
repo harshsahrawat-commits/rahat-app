@@ -340,8 +340,9 @@ pinning it by hand is still allowed):
   approved (`decide_leave()`, `leave_when`), so it carries no Approve and
   says to decline it and then record the days: recording while it still
   waits is refused as an overlap (`apply_leave()`, `leave_overlap`). The
-  person then reads both a decline and a recorded leave (#892 asks whether
-  Approve should simply work there). Under it, **Approved leave**: the
+  person then reads both a decline and a recorded leave. Leave is approved
+  beforehand, never for a day already passed (the owner, 20 November 2026;
+  #892). Under it, **Approved leave**: the
   approved leave, running or still to come, of the people they approve
   (never their own, nor a sick day's), each with Cancel leave before it
   begins or "Back today" while it runs (`readLeaveToEnd()`). Once cover is
@@ -349,7 +350,11 @@ pinning it by hand is still allowed):
   themselves and is told to ask whoever approves it (`leave_end_check()`,
   `leave_has_cover`), so their approver ends it here; the person reads
   "Your leave was cancelled" or "Your leave now ends early" in For your
-  information. Then, folded, **Record leave for someone**, for a person
+  information, except when "Back today" is pressed on the leave's last day
+  once the school day has begun, which changes no leave row and so tells
+  them nothing (#896). Someone nobody approves leave for cannot end theirs
+  once cover is arranged; the owner decided on 20 November 2026 that they
+  may, which waits for its migration (#895). Then, folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead.
 - **Your days:** the leave year, and a card for each kind not retired: "7 of
