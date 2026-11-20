@@ -9,7 +9,8 @@
  * optional note on what went wrong, because it cannot be undone
  * (app/actions/entered-in-error.ts). Done, the office lands on the
  * application the child was accepted from, to decide it again, or stays on
- * the record, which then says the admission was entered in error.
+ * the record, which then says the admission was entered in error; either
+ * page says whether the Class teacher was emailed the correction.
  */
 
 import { useState } from "react";
@@ -50,8 +51,10 @@ export default function EnteredInError({
     if (done?.ok) {
       // A plain move, not a refresh: Next.js 15.5 can keep a page's old content after a server action's refresh (#252).
       // The record opens without its query, so "the Class teacher was told" from admitting is not said again.
-      if (done.applicationId) window.location.assign(`/${school}/admissions/${done.applicationId}`);
-      else window.location.assign(window.location.pathname);
+      // How the Class teacher's correction went rides in the address as one word, as "told" does after admitting.
+      const corrected = done.teacher ? `?corrected=${done.teacher}` : "";
+      if (done.applicationId) window.location.assign(`/${school}/admissions/${done.applicationId}${corrected}`);
+      else window.location.assign(`${window.location.pathname}${corrected}`);
       return;
     }
     setBusy(false);

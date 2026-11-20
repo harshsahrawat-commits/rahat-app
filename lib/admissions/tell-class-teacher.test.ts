@@ -3,16 +3,18 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 
 // Telling a child's Class teacher (docs/admissions.md, step 12): whom it
 // writes to, what it says it knows, and that it never throws.
-const { mockSend, mockSignInAddress, mockToday } = vi.hoisted(() => ({
+const { mockSend, mockSendCorrection, mockSignInAddress, mockToday } = vi.hoisted(() => ({
   mockSend: vi.fn(),
+  mockSendCorrection: vi.fn(),
   mockSignInAddress: vi.fn(),
   mockToday: vi.fn(),
 }));
 vi.mock("@/lib/email/new-child", () => ({ sendNewChildEmail: mockSend }));
+vi.mock("@/lib/email/child-not-joining", () => ({ sendChildNotJoiningEmail: mockSendCorrection }));
 vi.mock("./parent-sign-in-state", () => ({ signInAddress: mockSignInAddress }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: mockToday }));
 
-import { tellClassTeacher } from "./tell-class-teacher";
+import { tellClassTeacher, tellClassTeacherTakenBack } from "./tell-class-teacher";
 
 const SCHOOL = "school-1";
 const CHILD = { studentId: "stu-1", sectionId: "sec-4a", childName: "Riya Newfamily" };
@@ -40,6 +42,7 @@ beforeEach(() => {
   mockToday.mockReturnValue("2026-10-06");
   mockSignInAddress.mockResolvedValue("tarun@dev-school.test");
   mockSend.mockResolvedValue({ ok: true });
+  mockSendCorrection.mockResolvedValue({ ok: true });
 });
 
 describe("telling the Class teacher", () => {
@@ -112,5 +115,66 @@ describe("telling the Class teacher", () => {
     expect(await tellClassTeacher(actor(), CHILD)).toBe("not_sent");
     mockSend.mockRejectedValue(new Error("network"));
     expect(await tellClassTeacher(actor(), CHILD)).toBe("not_sent");
+  });
+});
+
+// The correction when an admission is taken back as entered in error (#575; the owner, 20 November 2026).
+describe("telling the Class teacher a child is not joining after all", () => {
+  const BACK = { ...CHILD, firstDay: "2026-10-06" };
+
+  it("writes the same Class teacher a correction naming the child and the Section, and nothing about a new child", async () => {
+    const office = actor();
+    expect(await tellClassTeacherTakenBack(office, BACK)).toBe("sent");
+    expect(mockSendCorrection).toHaveBeenCalledWith({
+      to: "tarun@dev-school.test",
+      teacherName: "Tarun Teacher Test",
+      childName: "Riya Newfamily",
+      section: "4-A",
+      school: "Dev School",
+      signsIn: true,
+    });
+    expect(mockSend).not.toHaveBeenCalled();
+    // The place no longer stands, so it is not read: the first day comes from the take-back itself.
+    expect((office.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("enrollments")).toEqual([]);
+  });
+
+  it("looks for the Class teacher on the first day when it is still to come, and today once it has passed", async () => {
+    const later = actor();
+    await tellClassTeacherTakenBack(later, { ...BACK, firstDay: "2027-04-01" });
+    expect((later.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("responsibility_assignments")).toContainEqual(
+      expect.objectContaining({ method: "lte", args: ["valid_from", "2027-04-01"] }),
+    );
+    const past = actor();
+    await tellClassTeacherTakenBack(past, { ...BACK, firstDay: "2026-04-01" });
+    expect((past.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("responsibility_assignments")).toContainEqual(
+      expect.objectContaining({ method: "lte", args: ["valid_from", "2026-10-06"] }),
+    );
+  });
+
+  it("writes how it went in the ledger under its own name, and to nobody when the Section has no Class teacher", async () => {
+    const office = actor();
+    expect(await tellClassTeacherTakenBack(office, BACK)).toBe("sent");
+    const noTeacher = actor({ "responsibility_assignments.select": { data: null } });
+    expect(await tellClassTeacherTakenBack(noTeacher, BACK)).toBe("no_class_teacher");
+    const line = (told: string) => ({
+      school_id: SCHOOL,
+      actor_id: "staff-office",
+      entity_type: "student",
+      entity_id: "stu-1",
+      action: "student.class_teacher_corrected",
+      payload: { section_id: "sec-4a", told },
+      source_document_id: null,
+    });
+    expect(ledger(office)).toEqual([expect.objectContaining({ args: [line("sent")] })]);
+    expect(ledger(noTeacher)).toEqual([expect.objectContaining({ args: [line("no_class_teacher")] })]);
+    expect(mockSendCorrection).toHaveBeenCalledTimes(1);
+  });
+
+  it("never throws: a failed read or send is only 'not sent'", async () => {
+    expect(await tellClassTeacherTakenBack(actor({ "sections.select": { error: { code: "08006" } } }), BACK)).toBe("not_sent");
+    mockSendCorrection.mockResolvedValue({ ok: false, skipped: true });
+    expect(await tellClassTeacherTakenBack(actor(), BACK)).toBe("not_sent");
+    mockSendCorrection.mockRejectedValue(new Error("network"));
+    expect(await tellClassTeacherTakenBack(actor(), BACK)).toBe("not_sent");
   });
 });

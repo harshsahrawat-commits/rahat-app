@@ -3,8 +3,10 @@ import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy"
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { changeRuntime } from "./carry-out";
 import { changeSpec, draftFrom, editedVersion, fieldsOf } from "./index";
+import type { EnteredInErrorResult } from "@/app/actions/entered-in-error";
+import { ERROR_COPY } from "@/app/[school]/students/[studentId]/copy";
 import type { TeacherTold } from "@/lib/admissions/teacher-told";
-import { acceptChange, acceptSummary, moveChange, moveSummary, moveUndoes, signInChange, signInSummary, testResultChange } from "./office";
+import { ACCEPT_WORDS, acceptChange, acceptSummary, moveChange, moveSummary, moveUndoes, signInChange, signInSummary, testResultChange } from "./office";
 import { acceptRuntime, moveRuntime, OFFICE_WORDS, signInRuntime, testResultRuntime, type OfficeActions } from "./office-run";
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -46,6 +48,7 @@ function actions(over: Partial<OfficeActions> = {}) {
       signIn: { ok: true as const, kind: "created" as const, email: "ritika.kapoor@example.test", emailed: true },
       teacher: "sent" as TeacherTold | null,
     })),
+    takeBack: vi.fn(async (): Promise<EnteredInErrorResult> => ({ ok: true, applicationId: uid(101), teacher: "sent" })),
     decide: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
     saveTestResult: vi.fn(async () => ({ ok: true as const, emailedTo: null, emailFailed: false })),
     changeSignIn: vi.fn(async () => ({ ok: true as const, kind: "created" as const, email: "neha@example.test", emailed: true, movedFrom: ["Vikram Test"] })),
@@ -173,6 +176,7 @@ describe("the accept card", () => {
       "Admission number 2026/015, roll number 32, admitted on Thursday, 5 November 2026",
       "Ritika Kapoor gets a Rahat sign-in for ritika.kapoor@example.test, with a welcome email at once",
       "8-A's Class teacher is told of the new child.",
+      ACCEPT_WORDS.undo,
     ]);
     expect(
       acceptChange.lines({
@@ -189,6 +193,8 @@ describe("the accept card", () => {
       "Pooja Parent Test: the record the school already has is used, so this parent isn't recorded twice",
       "Not the same child as Anaya Kapoor (8-B), as you said",
       "Pooja Parent Test already signs in to Rahat: Anaya Kapoor joins that sign-in, and an email goes to them at once",
+      // In no Section there is no Class teacher to write to, so the card promises no correction.
+      ACCEPT_WORDS.undoNotPlaced,
     ]);
   });
 
@@ -208,7 +214,7 @@ describe("the accept card", () => {
     expect(editedVersion(acceptChange, ACCEPT, { ...draft, admissionNo: "" })).toBeNull();
   });
 
-  it("is carried out by the accept page's action, and cannot be undone", async () => {
+  it("is carried out by the accept page's action, and Undo takes the admission back as entered in error (#575)", async () => {
     const a = actions();
     const done = await acceptRuntime(a).carryOut(ACCEPT, CTX);
     expect(a.accept).toHaveBeenCalledWith("dev-school", uid(101), {
@@ -224,7 +230,56 @@ describe("the accept card", () => {
       differentFrom: [],
     });
     expect(done).toMatchObject({ ok: true, summary: "Admitted Anaya Kapoor into 8-A, admission number 2026/015, and emailed ritika.kapoor@example.test the sign-in" });
-    expect(await acceptRuntime(a).undo({ after: null, undoWith: null }, CTX)).toEqual({ ok: false, words: OFFICE_WORDS.noAcceptUndo });
+    // Undo goes through the child's record's own action, with a note that says where it came from.
+    expect(done).toMatchObject({ undoWith: { studentId: uid(500) } });
+    expect(await acceptRuntime(a).undo({ after: null, undoWith: { studentId: uid(500) } }, CTX)).toEqual({
+      ok: true,
+      outcome: "undone",
+      words: ACCEPT_WORDS.corrected.sent,
+    });
+    expect(a.takeBack).toHaveBeenCalledWith("dev-school", { studentId: uid(500), note: OFFICE_WORDS.undoNote });
+    // A change Rahat can't find is not guessed at.
+    expect(await acceptRuntime(a).undo({ after: null, undoWith: null }, CTX)).toEqual({ ok: false, words: OFFICE_WORDS.lost });
+    expect(a.takeBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a child who has left, was taken back or has moved Section since as they are, and says why a register or a mark stops Undo", async () => {
+    const w = ERROR_COPY.errors;
+    const undo = (error: string) =>
+      acceptRuntime(actions({ takeBack: vi.fn(async (): Promise<EnteredInErrorResult> => ({ ok: false, error })) })).undo({ after: null, undoWith: { studentId: uid(500) } }, CTX);
+    expect(await undo(w.notAdmitted)).toEqual({ ok: true, outcome: "changed_since" });
+    expect(await undo(w.hasHistory)).toEqual({ ok: true, outcome: "changed_since" });
+    for (const words of [w.hasAttendance, w.hasMarks, w.tooLate, w.notAllowed, w.tryAgain]) {
+      expect(await undo(words)).toEqual({ ok: false, words });
+    }
+  });
+
+  it("says before the tap what Undo does and that the emails can't be called back, and after it that the admission was taken back", () => {
+    expect(acceptChange.lines(ACCEPT).at(-1)).toBe(ACCEPT_WORDS.undo);
+    expect(acceptChange.undone).toBe(ACCEPT_WORDS.undone);
+    expect(ACCEPT_WORDS.undo).toContain("entered in error");
+    expect(ACCEPT_WORDS.undo).toContain("Class teacher a short correction");
+    expect(ACCEPT_WORDS.undoNotPlaced).not.toContain("Class teacher");
+    expect(ACCEPT_WORDS.undone).toContain("can't be called back");
+    // What the card keeps for good claims no email: whether the correction went is known only at the tap.
+    expect(ACCEPT_WORDS.undone).not.toContain("Class teacher");
+  });
+
+  it("says at the Undo tap what became of the Class teacher's correction, and nothing of one for a child in no Section", async () => {
+    const undo = (teacher: TeacherTold | null) =>
+      acceptRuntime(actions({ takeBack: vi.fn(async (): Promise<EnteredInErrorResult> => ({ ok: true, applicationId: uid(101), teacher })) })).undo(
+        { after: null, undoWith: { studentId: uid(500) } },
+        CTX,
+      );
+    expect(await undo("sent")).toEqual({ ok: true, outcome: "undone", words: "The Class teacher was emailed a short correction." });
+    expect(await undo("no_class_teacher")).toEqual({
+      ok: true,
+      outcome: "undone",
+      words: "The Section has no Class teacher, so nobody was emailed a correction.",
+    });
+    // The email could not go: the card says so, where it used to say Rahat emails the Class teacher.
+    expect(await undo("not_sent")).toEqual({ ok: true, outcome: "undone", words: "Couldn't email the Class teacher a correction. Tell them another way." });
+    expect(await undo(null)).toEqual({ ok: true, outcome: "undone" });
   });
 
   it("says when another child with the same name has come onto the register since, and when the sign-in failed", async () => {

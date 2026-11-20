@@ -290,13 +290,13 @@ describe("give_parent_sign_in", () => {
 describe("accept_application", () => {
   const ASK = { application: "Anaya", section: null, notPlacedYet: false, admissionNo: null, admittedOn: null, notTheSameChild: false };
 
-  it("proposes the Section with the most free seats, the next admission and roll numbers and today, and cannot be undone", async () => {
+  it("proposes the Section with the most free seats, the next admission and roll numbers and today, with Undo (#575)", async () => {
     const reads = officeReads();
     const done = await tool("accept_application", reads).run(ASK, undefined);
     expect(done.card).toEqual({
       tool: "accept_application",
       title: "Accept Anaya Kapoor and admit",
-      cannotUndo: true,
+      cannotUndo: false,
       proposal: {
         applicationId: uid(101),
         reference: "ADM-5EED-0001",

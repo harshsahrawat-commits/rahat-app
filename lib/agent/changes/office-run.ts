@@ -15,7 +15,11 @@
  * - An acceptance goes through acceptApplication(), from the status the card
  *   was proposed at, with the children the person said this one is not: it
  *   admits the child, gives the family's sign-in with a welcome email and
- *   tells the Class teacher, so it cannot be called back, and Undo says so.
+ *   tells the Class teacher. Undo takes the admission back as entered in
+ *   error through enterAdmissionInError() (#575), as "Admitted by mistake?"
+ *   on the child's record does: the emails that went stay sent, which the
+ *   card says. A child who has left or moved Section since is left as they
+ *   are; one a register or a mark holds is refused in the action's words.
  * - A sign-in goes through changeParentSignIn(), which emails the parent: it
  *   cannot be called back, so Undo answers that it can't, and points to the
  *   child's record.
@@ -25,17 +29,20 @@
 
 import type { decideApplication, saveTestResult } from "@/app/actions/admission-decisions";
 import type { acceptApplication } from "@/app/actions/accept-application";
+import type { enterAdmissionInError } from "@/app/actions/entered-in-error";
 import type { changeParentSignIn } from "@/app/actions/parent-sign-in";
+import { ERROR_COPY } from "@/app/[school]/students/[studentId]/copy";
 import { applicationCopy } from "@/app/[school]/admissions/[applicationId]/copy";
 import { STATUSES, type Status } from "@/lib/admissions/applications";
 import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import type { ServerSupabase } from "../tools/context";
 import type { ChangeRuntime } from "./carry-out";
-import { Acceptance, acceptSummary, ApplicationMove, moveSummary, moveUndoes, ParentSignIn, signInSummary, TestResult, testResultSummary } from "./office";
+import { ACCEPT_WORDS, Acceptance, acceptSummary, ApplicationMove, moveSummary, moveUndoes, ParentSignIn, signInSummary, TestResult, testResultSummary } from "./office";
 
 export type OfficeActions = {
   accept: typeof acceptApplication;
+  takeBack: typeof enterAdmissionInError;
   decide: typeof decideApplication;
   saveTestResult: typeof saveTestResult;
   changeSignIn: typeof changeParentSignIn;
@@ -48,6 +55,7 @@ export type OfficeActions = {
 // load.
 const REAL: OfficeActions = {
   accept: async (...args) => (await import("@/app/actions/accept-application")).acceptApplication(...args),
+  takeBack: async (...args) => (await import("@/app/actions/entered-in-error")).enterAdmissionInError(...args),
   decide: async (...args) => (await import("@/app/actions/admission-decisions")).decideApplication(...args),
   saveTestResult: async (...args) => (await import("@/app/actions/admission-decisions")).saveTestResult(...args),
   changeSignIn: async (...args) => (await import("@/app/actions/parent-sign-in")).changeParentSignIn(...args),
@@ -59,13 +67,16 @@ const REAL: OfficeActions = {
 
 /** The action's word for an application someone moved since: the card's undo leaves it as it is. */
 const MOVED = applicationCopy(DEFAULT_TERMS).errors.moved;
+/** The action's words for a child who has left, was taken back already, or has moved Section since: the accept card's undo leaves them as they are. */
+const CHILD_CHANGED: readonly string[] = [ERROR_COPY.errors.notAdmitted, ERROR_COPY.errors.hasHistory];
 
 export const OFFICE_WORDS = {
   refused: (why: string) => `Rahat couldn't do it: ${why}`,
   noUndo: "This can't be undone from here: the family was emailed. Open the application to take the next step.",
   noSignInUndo: "A sign-in that was given can't be called back: the welcome email went. To take it away, use the child's record.",
   lost: "Rahat can't find what it changed.",
-  noAcceptUndo: "An admission can't be taken back from here: the family's welcome email and the Class teacher's note went at once. Open the child's record.",
+  /** The note the admission keeps when the card's Undo took it back. */
+  undoNote: "Undone in the Rahat bar",
   sameChild: (names: string) => `Another child with the same name and date of birth is on the register (${names}). Ask Rahat again, so it can check with you first.`,
 } as const;
 
@@ -188,8 +199,13 @@ export function acceptRuntime(actions: OfficeActions = REAL): ChangeRuntime {
       };
     },
 
-    async undo() {
-      return { ok: false, words: OFFICE_WORDS.noAcceptUndo };
+    async undo(change, ctx) {
+      const studentId = str(change.undoWith?.studentId);
+      if (!studentId) return { ok: false, words: OFFICE_WORDS.lost };
+      const back = await actions.takeBack(ctx.slug, { studentId, note: OFFICE_WORDS.undoNote });
+      // What became of the Class teacher's correction is said at this tap; null: the child was in no Section.
+      if (back.ok) return { ok: true, outcome: "undone", ...(back.teacher ? { words: ACCEPT_WORDS.corrected[back.teacher] } : {}) };
+      return CHILD_CHANGED.includes(back.error) ? { ok: true, outcome: "changed_since" } : { ok: false, words: back.error };
     },
   };
 }

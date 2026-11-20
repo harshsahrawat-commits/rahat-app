@@ -231,6 +231,30 @@ export type Acceptance = z.infer<typeof Acceptance>;
 
 const sectionOf = (a: Pick<Acceptance, "sectionId" | "sections">) => a.sections.find((s) => s.id === a.sectionId) ?? null;
 
+/**
+ * What the accept card says of its Undo (decision 2 of docs/rahat-bar.md,
+ * #575): Undo ends the admission as entered in error and the Class teacher
+ * of the child's Section is emailed a correction (the owner, 20 November
+ * 2026); the family's email cannot be called back, which the card says
+ * before the tap and after. A child placed in no Section has no Class
+ * teacher to write to, so that card promises no correction. What became of
+ * the correction is known only once Undo has run: `corrected` is said under
+ * the card at that tap, and `undone`, which the card keeps for good, claims
+ * no email either way.
+ */
+export const ACCEPT_WORDS = {
+  undo: "Undo, for 30 minutes afterwards, takes the admission back as entered in error, and Rahat emails the Section's Class teacher a short correction. The family's email will already have gone and can't be called back.",
+  undoNotPlaced:
+    "Undo, for 30 minutes afterwards, takes the admission back as entered in error. The family's email will already have gone and can't be called back.",
+  undone:
+    "Undone. The admission was taken back as entered in error, and the application is back where it stood. The family's email can't be called back, so please tell the family yourself.",
+  corrected: {
+    sent: "The Class teacher was emailed a short correction.",
+    no_class_teacher: "The Section has no Class teacher, so nobody was emailed a correction.",
+    not_sent: "Couldn't email the Class teacher a correction. Tell them another way.",
+  } satisfies Record<TeacherTold, string>,
+} as const;
+
 export const acceptChange: ChangeSpec<Acceptance> = {
   tool: ACCEPT_TOOL,
   title: "Accept and admit",
@@ -248,8 +272,10 @@ export const acceptChange: ChangeSpec<Acceptance> = {
           : `${a.signIn.name} gets a Rahat sign-in for ${a.signIn.email}, with a welcome email at once`
         : "The family chose no email for a sign-in: give one later on the child's record",
       ...(section ? [`${section.label}'s Class teacher is told of the new child.`] : []),
+      section ? ACCEPT_WORDS.undo : ACCEPT_WORDS.undoNotPlaced,
     ];
   },
+  undone: ACCEPT_WORDS.undone,
   fields: (a) => [
     { key: "fullName", label: "The child's name", kind: "text", hint: "As it will be recorded." },
     { key: "admissionNo", label: "Admission number", kind: "text" },

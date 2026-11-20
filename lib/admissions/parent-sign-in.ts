@@ -205,12 +205,14 @@ export async function setParentSignIn(
 
   const [linksRow, childRow, schoolRow] = await Promise.all([
     supabase.from("student_guardians").select("guardian_id").eq("school_id", schoolId).eq("student_id", input.studentId),
-    supabase.from("students").select("full_name").eq("id", input.studentId).eq("school_id", schoolId).maybeSingle(),
+    supabase.from("students").select("full_name, archived_at").eq("id", input.studentId).eq("school_id", schoolId).maybeSingle(),
     supabase.from("schools").select("name").eq("id", schoolId).maybeSingle(),
   ]);
   if (linksRow.error || childRow.error || schoolRow.error) return { ok: false, error: words.tryAgain };
   const parentIds = [...new Set((linksRow.data ?? []).map((l) => l.guardian_id))];
   if (!childRow.data || !parentIds.includes(input.guardianId)) return { ok: false, error: words.notOnRecord };
+  // A hidden record (an admission taken back as entered in error) names a child who never joined (#894).
+  if (childRow.data.archived_at) return { ok: false, error: words.hiddenRecord };
   const parentsRow = await supabase.from("guardians").select("id, full_name, email, user_id").eq("school_id", schoolId).in("id", parentIds);
   if (parentsRow.error || !parentsRow.data) return { ok: false, error: words.tryAgain };
   const target = parentsRow.data.find((g) => g.id === input.guardianId);
@@ -302,12 +304,14 @@ export async function resendParentWelcome(actor: StaffActor, input: { studentId:
       .eq("student_id", input.studentId)
       .eq("guardian_id", input.guardianId)
       .maybeSingle(),
-    supabase.from("students").select("full_name").eq("id", input.studentId).eq("school_id", schoolId).maybeSingle(),
+    supabase.from("students").select("full_name, archived_at").eq("id", input.studentId).eq("school_id", schoolId).maybeSingle(),
     supabase.from("schools").select("name").eq("id", schoolId).maybeSingle(),
     supabase.from("guardians").select("full_name, user_id").eq("id", input.guardianId).eq("school_id", schoolId).maybeSingle(),
   ]);
   if (linkRow.error || childRow.error || schoolRow.error || parentRow.error) return { ok: false, error: words.tryAgain };
   if (!linkRow.data || !childRow.data || !parentRow.data) return { ok: false, error: words.notOnRecord };
+  // No welcome names a child whose admission was taken back (#894).
+  if (childRow.data.archived_at) return { ok: false, error: words.hiddenRecord };
   if (!parentRow.data.user_id) return { ok: false, error: words.noSignIn };
   const to = await signInAddress(parentRow.data.user_id);
   if (!to) return { ok: false, error: words.unavailable };
