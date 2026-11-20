@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-15 at 9f6e02f
+verified: 2026-11-20 at 16256f1
 ---
 
 # How Rahat understands a school
@@ -1178,7 +1178,8 @@ Screens (5b, except where a line says otherwise):
   "Your class: 8-B" (the owner's heading) with today's attendance so far and
   "Take attendance"; for every teacher, "Take attendance for another class";
   no co-class teacher. "What you teach" stays plain text until the
-  teaching-group pages. On 26 October 2026 it became part of "Your
+  teaching-group pages (which left the build plan on 20 November 2026,
+  `docs/build-plan.md`, decision 13). On 26 October 2026 it became part of "Your
   responsibilities" on every staff home page: "Subject teacher, Mathematics"
   with the Sections taught, beside "Class teacher of 8-B" and the person's
   other responsibilities (`app/[school]/my-responsibilities.ts`). On 27
@@ -1415,7 +1416,7 @@ their intended shape.
 | **A CBSE Branch School, or any separately recognised branch or shift school** | A separate school in Rahat |
 | **Board registration and exam roll numbers** | The child's identifiers, for each board and each exam |
 | **Transfer certificates** | Admissions, places, subjects and attendance, which Rahat keeps since step 5a |
-| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school |
+| **Promotion rules and a year-end promotion screen** | Next session's places, made from this session's, with each child's next Section chosen by the school. Not in the build plan since 20 November 2026: the owner never asked for the screen, and it is raised with him when the office's work is planned (`docs/build-plan.md`, decision 13) |
 | **Period-wise attendance** | The same attendance marks, with one mark for each period and the teaching group |
 | **Multigrade teaching** | A teaching group that draws from Sections of different Classes. The owner decided on 1 October 2026 that Rahat refuses one until multigrade teaching is designed; Who teaches what offers the Sections Class by Class and refuses a group of two Classes (#188) |
 | **Grade scales** | A school list. Since step 5a each test records how it is scored (`assessments.grading`); only marks so far, and grade scales widen it. |

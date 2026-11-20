@@ -1,9 +1,9 @@
 ---
-purpose: The agreed plan that puts the five capability plans together, lists everything still to build for them and orders it, with the first build step
-read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow or the NextGen loader
+purpose: The agreed plan that puts the capability plans together, lists everything still to build for them and after them, and orders it, with the first build step
+read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-20 at 847b1fe
+verified: 2026-11-20 at 16256f1
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -26,6 +26,13 @@ what they share, what the everyday school work under them is, what changed on
 a capability's decision, that plan file changed in the same pull request
 (section 9).
 
+On 20 November 2026 the owner added a sixth capability, **Rahat adapts and
+molds itself to your school** ([its plan](adapting-plan.md)), put two pieces
+of groundwork before it, departments and the re-check layer
+([their plan](groundwork-plan.md)), took four flows out of group 2 and set the
+order after that as one type of user at a time. Section 3.1 holds those
+decisions and section 6 the order they give.
+
 **Where the build stands on 9 November 2026** (checked against `main` at `e369486`). Step 0 is done, and so is step 1, group 1's flows, JEV deciding a notice's urgency included (sections 4.1, 4.2 and decision 6a say what is built); step 2, the loader's first half, is done, and its second half is step 6 (section 4.4); step 3, memory, is built (1 November 2026, [its document](memory.md)); in step 4, habits are built ([their document](habits.md)) and documents' core is built (3 November 2026, [its document](documents.md)), and what the core left moved to step 5 and after (section 4.3). In step 5, the typed Rahat bar is built (4 to 8 November 2026) and passed its gate on 7 and 8 November ([the Rahat bar](rahat-bar.md), section 9), with reminders and My calendar beside it (section 4.1). Requests were planned on 9 November 2026, the owner taking every recommendation (the [requests document](communication.md), decisions 17 to 23), and were built from 9 to 11 November 2026 in the order of section 4.3, R0 to R16, with memory's telling the parent beside them.
 
 Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 20 pull requests and about one database change are left for the five and the work under them, counted from each plan and estimated where marked "about":
@@ -39,7 +46,9 @@ Since 26 October 2026, 184 pull requests and 41 migrations have merged. About 20
 | 4. Habits | 11 | None | Nothing: its document as built, [habits.md](habits.md), replaced its plan after this count (9 November 2026) |
 | 5. Documents | 25 | About 13 | Signing, parents' consents, send for review, the transfer certificate and parents' uploads, with requests; Rahat's four document tools and a layout changed in words, with the bar; the sheet, then slides |
 
-Requests were the critical path; they and memory's last four were built by 11 November 2026, and about half of documents' last thirteen, the ones marked "with requests" above, follow them. Rahat's document tools, the sheet, slides and voice do not wait for requests and can run in the other lane. Not counted above, because they come after the five (step 6): group 2, the loader's second half, memory's page per person (about seven) and the later-in-version-1 flows.
+**Where the build stands on 20 November 2026** (checked against `main` at `16256f1`). The five capabilities and group 1 are built, and so is voice. Of group 2, the timetable with cover and salaries are built; what is finishing is the timetable's last tools for the Rahat bar, staff leave, and children's leave after it. Four of group 2's flows left the plan as flows of their own on 20 November (decision 13). What follows, in order (section 6): the groundwork of step 7, capability 6 at step 8, then one type of user at a time at step 9. The count in the table above is the 9 November count and was not taken again.
+
+Requests were the critical path; they and memory's last four were built by 11 November 2026, and about half of documents' last thirteen, the ones marked "with requests" above, follow them. Rahat's document tools, the sheet, slides and voice do not wait for requests and can run in the other lane. Not counted above, because they come after the five (step 6 and after): group 2, the loader's second half, memory's page per person (about seven) and the later-in-version-1 flows; nor the groundwork (13 pull requests, 4 database changes) and capability 6 (15 pull requests, about 6 database changes) agreed on 20 November 2026.
 
 ## 1. The picture
 
@@ -90,6 +99,10 @@ account; attendance across Sections for the principal and the office; screens
 for moving and withdrawing children (the database functions exist); timetable,
 substitution, leave, PTM, clubs and houses (designed in
 `docs/school-architecture.md`, not built), fees, transport, homework, trips.
+(This is the list as it stood on 25 October. Since then the timetable, cover
+and salaries were built, and on 20 November 2026 the owner took attendance
+across Sections, PTM bookings, teaching-group pages and year-end promotion out
+of the plan as flows of their own: decision 13.)
 The side menu is built on both sides (26 October 2026, step 1;
 `docs/product-look.md`, "The side menu"). Marks and tests are built (October
 2026, step 1): Marks and "Your Class" in the side menu, adding tests, the mark
@@ -136,7 +149,7 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
 | # | Decision | The owner's answer | Plan files changed |
 | --- | --- | --- | --- |
 | Scope | What this plan covers | Everything to build, front end, back end and everyday flows, for capabilities 1 to 5, with Rahat built alongside, and when NextGen is loaded. Planning only | This file |
-| 1 | The everyday school work under the five | Three groups, each flow planned with the owner in its own short session first. Group 1: the side menu, a home page for every kind of account, marks and tests with Publish and Share, remarks, notices, the school calendar. Group 2: moving and withdrawing children with promotion, attendance across Sections, teaching-group pages, timetable and substitution, salaries (the owner, 15 November 2026), leave, PTM, and clubs, houses and teams ("an important part of a school"). Later in version 1: fees, transport, homework, trips | This file |
+| 1 | The everyday school work under the five | Three groups, each flow planned with the owner in its own short session first. Group 1: the side menu, a home page for every kind of account, marks and tests with Publish and Share, remarks, notices, the school calendar. Group 2: moving and withdrawing children with promotion, attendance across Sections, teaching-group pages, timetable and substitution, salaries (the owner, 15 November 2026), leave, PTM, and clubs, houses and teams ("an important part of a school"). Later in version 1: fees, transport, homework, trips. Changed on 20 November 2026 (decision 13): year-end promotion screens, PTM slot bookings, attendance across Sections and teaching-group pages are no longer flows of their own; group 2 is the timetable and cover, salaries and leave (staff, then children), and the rest comes with the type of user it serves (decision 12) | This file |
 | 2 | NextGen data | Made-up demo and test data, not a way to onboard a real school. The loader is its own track in two halves: the mini fixture package and the records Rahat can hold today, right after group 1 and before memory's gate; the remaining families flow by flow as their screens arrive. Local-only sign-ins for a handful of NextGen staff, so the gates' walkthroughs and the habits trial can run | `school-onboarding-plan.md` |
 | 3 | The home page | Two sections (the owner, 26 and 27 October 2026, in place of the five blocks first agreed): "Waiting for you", everything that needs the person, routine work included (today's register), Urgent first, then Due soon, then the rest, each by its date; and "For your information", anything new related to the person, kept 30 days or until they clear it, with a "New" tag on what arrived since their previous visit (a visit ends after an hour away). Beside them, "Your responsibilities". "Today for you" and "Since you last looked" are part of these two; Quick links go into the side menu; a school-wide news section goes to the notices flow. Parents keep the child's page with "Waiting for you" on top; the admin's waiting items go at the top of School set-up. Built: "Waiting for you" on the staff home with today's register and, for whoever holds "admit children", the admissions work (new applications, parents' questions due by their window's last day, each entry Class's claims to check before its next list), "Take attendance for another class" as a small action under it; "For your information" with the children new to the person's classes, its "New" tags and Clear, on the home page and in the bell's list under what is waiting, never in its count (`app/[school]/information.ts`, `lib/waiting/information.ts`), in place of "New in your classes"; "Your responsibilities"; and, for the admin, the gaps in the school's set-up, at the top of School set-up, on their home page and in the bell, as a safeguard so the admin misses nothing they should know (the owner, 29 October 2026; `lib/waiting/setup-items.ts`): no current session, or one that has ended (Urgent); the next session not set up (due the current one's last day, in the bell from 30 days before); Sections with no Class teacher and whole-Section subjects nobody teaches (due today); a teacher leaving with nobody after (due their last day). A later gap that could catch the admin out joins them as its own kind of item. For parents (the owner, 29 October 2026; `lib/waiting/child-attendance.ts`): on each child's page and, every child together, on the family page, a child marked absent today is Urgent at the top of "Waiting for you" ("Riya Sharma was marked absent today.", "Marked at 9:10 am in 4-A's register.") with one button, "I know", that clears it, and under it "Tell Ritu Sharma why" with the reasons and "Riya was at school" (capability 3, R7; `app/parent/AbsenceAnswer.tsx`); each absence before today in the last 30 days is under "For your information"; today's mark is one quiet line at the top of the child's page, never a bell item; approved and medical leave are not flagged, and an absence the teacher corrects goes by itself (`/api/parent/waiting`, `/api/parent/cleared`). On a quiet day each section shows a muted tick and "All clear" or "Nothing new" in place of a sentence. Rahat's own work joins these two sections only as its final result, tagged "From Rahat", under one line at the top, "Rahat did N things for you"; no third section (the owner, 4 November 2026). Built: the cards Rahat proposed that still wait for Approve, tagged "From Rahat", in "Waiting for you" and the bell (the Rahat bar, pull request 8b; `lib/waiting/rahat-card-items.ts`), and the line "Rahat did N things for you" under the greeting, opening "What Rahat did for you" (pull request 8c) | `habits.md`, `rahat-bar.md` |
 | 4 | How a person talks to Rahat | The Rahat bar: no movable bubble. A wide "Ask Rahat" box across the top of every page, or one key (Ctrl+K, ⌘K on a Mac, checked in a short trial on Windows and Mac laptops in Chrome), opens a bar at the top centre of the page: a quick press to type, a hold to speak; no side-menu row (the owner, 3 and 4 November 2026). Rahat answers in the bar with a sentence or two and cards; Esc closes it; "Continue" opens a panel on the right with the current chat; "Your chats" in the side menu opens every chat of the last 30 days, laid out like Claude's, with what is waiting as cards. It is called Rahat. Typed first; voice is its own later step. On the phone apps, later: a centred button, tapped or held, perhaps a 3D ball with an R | `rahat-bar.md`, `communication.md`, `documents-plan.md`, `habits.md` |
@@ -149,6 +162,24 @@ the parents' Remarks on each child's page (`app/[school]/remarks/`,
 | 9 | Which Supermemory account | The existing account, now on Supermemory's Scale plan through its startup programme (about $600 of credit a month for three months), holds school memory too, kept apart so it can be split out later. Guard rails in section 4.5 | `memory.md` |
 | 10 | Pieces built once | Seven, in section 4.2 | All five |
 | 11 | Build order and the first step | Section 6 and section 7, agreed on 26 October 2026. Claude Code runs both lanes (section 6.1) | This file |
+
+### 3.1 Decisions agreed on 20 November 2026
+
+The owner took these in the project chat on 20 November 2026, after the
+progress review. His words are quoted as he wrote them. The detail of
+decisions 14 and 15 is in [the groundwork plan](groundwork-plan.md) and of
+decision 16 in [the capability 6 plan](adapting-plan.md); this table says what
+was decided and where it sits in the order.
+
+| # | Decision | The owner's answer | Plan files changed |
+| --- | --- | --- | --- |
+| 12 | One type of user at a time | "We can't be just building random things, such as promotion, along with a child's leave or PTM bookings (I'm not even sure if I ever mentioned PTM bookings)… It's better if we focus on one type of user at a time and build things around them." After the groundwork and capability 6 the order is: the principal (with vice principals and in-charges), then the office and Finance, then parents, then the specialist departments (Medical, Sports, Library, Transport and the rest). "Parents are equally important": third in the order is not third in importance, and nothing built before them may make their side worse. Each type of user's work is planned with the owner in a short session of its own before it is built, and only what he asks for or agrees there is built | This file |
+| 13 | Four flows leave group 2 | Year-end promotion screens, PTM slot bookings, attendance across Sections and teaching-group pages are removed as flows of their own, because the owner never asked for them: "Did I ever even mention promotion or moving a child between sessions?" Each was Claude's addition (promotion from a "designed now, built later" list of 22 September 2026, the other three from the group 2 table of 26 October). What this does not remove: children's leave, which stays in the work now finishing; the parent-teacher meeting as a date on the school calendar with remarks and report cards shared after it, which is built; a Section's own pages in Classes, which are built; and the database functions that already exist (`move_student`, `withdraw_student`, `end_enrollment`). A piece of any of the four comes back only inside a type of user's plan, when the owner asks for it there | This file, `school-architecture.md` |
+| 14 | Departments | Teams of staff the school's admin sets up, such as Finance, HR, Office, Medical, Sports, Exam cell, Transport, Library and IT, with one person able to sit in several; a shared inbox where the first to open an item takes it; an optional head and named jobs inside a department; access that comes with membership unless the school wants otherwise; subject departments filled by Rahat from who teaches what; and a department with work but nobody in it must never happen. "Disturbing the principal regarding one teacher's pay is really not what I want. I would rather have just the finance department handle this." Eight pull requests, three database changes ([the groundwork plan](groundwork-plan.md), section 2) | `groundwork-plan.md` |
+| 15 | The re-check layer | When a day, a Section or a person changes, Rahat looks again at everything arranged on top of it (a cover on a day later made a holiday, #868) and either puts it right or asks the one person who owns it. "I would definitely want us to build the groundwork to handle such similar edge cases before the launch video or the demo video." Five pull requests, one database change ([the groundwork plan](groundwork-plan.md), section 3) | `groundwork-plan.md` |
+| 16 | Capability 6: Rahat adapts and molds itself to your school | Straight after the groundwork and before the next type of user. Week one is questions and answers, by email from Rahat and in person by the owner, to people chosen after his meeting at the school; at the start of week two the school's heads see one final plan, which the owner checks first for the first five schools, and Rahat is customised only after their go-ahead. No approvals asked of the school along the way, no parents in onboarding, no WhatsApp, and the heads never see what an individual member of staff said. Customising changes only the school's set-up, its written procedures and its rulebook; what Rahat cannot do yet goes to the owner, and a yes is built for every school. Fifteen pull requests, about six database changes ([the capability 6 plan](adapting-plan.md)). It changes three earlier decisions, listed in that plan's section 3 | `adapting-plan.md`, `school-onboarding-plan.md`, `rahat-product-architecture.md`, `agents-memory-learning-proactive-plan.md` |
+| 17 | The memory page and the videos | Memory's page per person (section 4.3, capability 1) is built before the videos. The videos are one short launch video across every user and the capabilities, "the problem and the hook", then a stream of short ones, two to three minutes each, seven to ten a month, by user, department or capability. Rahat need not be perfect at launch; it improves with the first five schools | This file |
+| 18 | Two issues placed | #575, "Entered in error" for an admission, is done now: one small migration in one or two pull requests, in the database queue beside the flows finishing. #310, staff reading a parent link the school has denied, is pulled forward to the first database turn of the groundwork, ahead of departments' own, because departments widen who reads what and must stand on a rule that is already right | This file |
 
 ## 4. Everything to build
 
@@ -172,16 +203,26 @@ not its design.
 
 **Group 2**
 
+Since 20 November 2026 group 2 is three flows: the timetable with cover,
+salaries and leave (decision 13). The rows the owner took out are listed under
+the table, with where each piece went.
+
 | Flow | Front end | Back end |
 | --- | --- | --- |
-| Moving and withdrawing children, with year-end promotion | The screens the database already allows; withdrawing is "Record leaving" on the child's record, built with documents' signing (S3) | `move_student`, `withdraw_student`, `end_enrollment` exist; promotion in one pass for a Class |
-| Attendance across Sections | The principal's and the office's view | The tick exists in the catalogue; a read across Sections |
-| Teaching-group pages | A group's own page | Reads over `teaching_groups` and their assignments |
 | Timetable and substitution | The week's periods; a substitute for an absent teacher. The owner agreed all eight recommendations on 15 November 2026 (`docs/timetable.md`, "The owner's decisions"): the school enters the week it has, on a grid or from Excel; an "Arrangement in-charge" for some Classes, the principal for the rest, confirms Rahat's suggestions in one tap; a teacher's own "I can't come today" or the in-charge marks her absent; free that period, then knows the class, then fewest covers, at most two a day, never the principal; the substitute, the absent teacher and the Class teacher are told, never parents; a substitute or supervision; covers counted per teacher per month, pay outside Rahat. Still to come, with no database change: the bar's other tools | Built 15 November 2026 (migration `20261115060000`): `timetable_periods`, `rooms` and dated `lessons` written by the admin under their guards; the preset responsibility `arrangement_in_charge` with `sections_i_arrange()`; `staff_absences` and `substitutions`, written only through `report_absence`, `withdraw_absence`, `confirm_cover` and `cancel_cover`; the settings `cover_max_a_day`, `cover_principal` and `cover_order`; the first period's substitute in `registers_i_cover()`. School set-up › Timetable: each session's bell times, the school's rooms, each Section's week on a grid, each teacher's week, and the week uploaded from Excel with every row Rahat could not match named before anything is saved. "I can't come today" on the home page, "Mark a teacher absent", the Cover page with Rahat's suggestion for each period and Confirm, "Arrange cover" in Waiting for you, and the cover suggestions in School set-up › Timetable; Cover in the side menu for whoever arranges cover (migration `20261116213000`); each teacher's lessons and covers on My calendar; whoever covers told in Waiting for you and the bell on the day and in For your information before it, and the teacher away and the Class teacher in For your information; covers counted only when their lesson is taught that day (#868); the principal's "Covers this month" tile under "Your school at a glance" and each teacher's count for a month (`/cover/month`); "I can't come" from the Rahat bar, by card (`report_absence`) |
 | Salaries | Every employee checks whether each month's salary came, with its payslip; the owner's idea and answers of 15 November 2026 (`docs/pay.md`, "The owner's decisions"): a line per month ("October: paid on 1 November, ₹42,000" or "not paid yet") and a full payslip to download; the accounts office uploads one sheet a month from what it already uses, or ticks staff paid, and Rahat calculates no pay and sends no money; each employee sees only their own, Accounts everyone's, the principal one count with no amounts; "I have not received it" reaches Accounts as a request. Built in full. | Built in November 2026 (migration `20261115220000`): the tick "Look after salaries" (`pay.manage`), held by the Accounts kind; `pay_batches` and write-once, versioned `payslips`, read by the employee and by whoever holds the tick, written only through `record_pay_sheet()` and `mark_pay()`; `adds_up` worked out by the database; `pay_month_counts()` for the principal; `pay_contact()` for "I have not received it". My pay for every member of staff: a card per month, each month's payslip, and its PDF (`GET /api/pay/<id>/pdf`). Salaries for whoever looks after them: each month's numbers, everyone on the staff with their status, Tick paid for several at once, and any person's month with its earlier records; My pay and Salaries in the side menu (migration `20261116190000`). The month's sheet uploaded from Excel or CSV, its columns read by their headings with no model and each row matched to one person on the staff, with every row to fix named before one save (`app/actions/pay-sheet.ts`, `lib/pay/sheet.ts`, `lib/pay/match.ts`). "I have not received it" under a month's payslip, to the person `pay_contact()` names, shown before Send, as something to do in Messages (`app/actions/pay-ask.ts`); "October salary paid on 1 November" in the person's "For your information", never the amount (`lib/waiting/pay-item.ts`); and the principal's tile "58 of 60 staff paid for October 2026" under "Your school at a glance" on the home page (`lib/pay/tile.ts`); and the Rahat bar's answer to "Has my October salary come?" from the person's own pay alone (`my_pay`, `lib/agent/tools/pay.ts`) |
-| Leave | Apply, approve, and what it changes (a substitute, the Class teacher's day duty) | New tables |
-| PTM | Slots, bookings, the day's list | New tables; a notice and a deadline item for families |
-| Clubs, houses and teams | Membership pages; the in-charge's notices | One table of groups with dated memberships (`student_groups`, designed in `docs/school-architecture.md`); the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`); NextGen's four houses load in the loader's second half |
+| Leave | Staff leave first, being built on 20 November 2026: apply, approve, and what it changes (a substitute, the Class teacher's day duty); for a long leave, the Arrangement in-charge presses Apply on the plan Rahat prepares (the owner, 20 November 2026). Children's leave follows it and stays in the work finished first (the owner, 20 November 2026), planned with the owner in its own session | New tables |
+
+**Taken out of group 2 on 20 November 2026** (decision 13), and where each piece went:
+
+| Was in group 2 | What happens to it |
+| --- | --- |
+| Year-end promotion, in one pass for a Class | Removed. The owner never asked for it. A real school's first new session will need its children placed in next year's Sections; that is raised with the owner when the office's work is planned (step 9), not built before |
+| Moving and withdrawing children | Withdrawing is built: "Record leaving" on the child's record (`app/[school]/students/[studentId]/Leaving.tsx`). Moving a child to another Section mid-year has its database function (`move_student`) and no screen; it is a question for the office's plan (step 9) |
+| Attendance across Sections | Removed as a flow. The tick stays in the catalogue. Whether the principal's home page shows today's attendance picture is settled in the principal's plan (step 9) |
+| Teaching-group pages | Removed. A Section's pages in Classes, which the owner did ask for (built 3 November 2026), cover much of the same ground |
+| PTM: slots, bookings, the day's list | Removed. The owner never asked for bookings. The meeting stays what it is in Rahat today: a date on the school calendar, with remarks and report cards shared after it |
+| Clubs, houses and teams | Kept ("an important part of a school"), and moved to the specialist departments' turn (step 9), where Sports and the activity in-charges are the users. The design is unchanged: one table of groups with dated memberships (`student_groups`, designed in `docs/school-architecture.md`), the existing "Club or activity in-charge" responsibility (`club_in_charge`, migration `20261003120000`), NextGen's four houses in the loader's second half |
 
 **Later in version 1:** fees, transport, homework, trips, each planned with the
 owner first.
@@ -243,7 +284,9 @@ builds, with what changed on 25 October.
   a parent on Rahat's word); **a page per person of
   everything known and learned** (about seven pull requests and one or two
   migrations, with who-may-read rules for each kind of viewer) comes at step 6
-  or later, after habits and the Rahat bar.
+  or later, after habits and the Rahat bar. Placed on 20 November 2026
+  (decision 17): before the videos, so it is built by the end of step 9 at
+  the latest, beside the type of user it is first shown to.
 
 **2. The Rahat bar** ([as built](rahat-bar.md); the task bank, the race and the gate in its section 9; planned on 4 November 2026 as about twenty-five pull requests and six migrations, built from 4 to 8 November in 76 merged pull requests, its plan, fixes, reminders and the gate's checks included, and eight migrations)
 
@@ -414,9 +457,10 @@ mapping from the package's ids to Rahat's so a re-run is safe
   (`docs/operations.md`) and the test-bank format and runner
   (`docs/test-bank-format.md`, with a sample bank). A full practice load, up to
   30 October 2026, took 10 minutes in the cloud and left nothing out.
-- **Second half** (step 6): each remaining family as its screens arrive: clubs
-  and houses (NextGen has four houses), timetable, leave, PTM, fees, transport,
-  reports.
+- **Second half** (step 6 and after): each remaining family as its screens
+  arrive: timetable, leave, clubs and houses (NextGen has four houses), fees,
+  transport, reports. PTM bookings left this list with their flow (decision
+  13); a parent-teacher meeting stays a kind of day on the school calendar.
 - **Where the tests run.** The loads and the gates run in the local Docker
   stack on the owner's Mac, in NextGen's own stack beside the everyday one
   (`docs/operations.md`); there is no second hosted database (the owner,
@@ -510,7 +554,10 @@ A dependency order, with no dates.
 | 3. Memory | Built 1 November 2026, with the clock and its gate ([memory](memory.md)) | The helper's one hard dependency |
 | 4. Habits and documents' core | Beside step 3, in the other lane | Both stand alone; documents brings the file store |
 | 5. The Rahat bar, then requests | The typed bar after memory's gate; requests after the bar's interfaces, loop and tools | Requests stand on the bar's waiting list, tools and away switch |
-| 6. Group 2 and after | Group 2 flows with clubs and houses; the loader's second half flow by flow; the voice step; then the later-in-version-1 flows | Each new flow brings its NextGen family and its Rahat bar tools |
+| 6. Group 2 | The timetable with cover, salaries, the voice step (all built); finishing now: the timetable's last Rahat bar tools, staff leave, then children's leave. Beside them, #575, "Entered in error" for an admission (decision 18). The loader's second half, flow by flow | Each new flow brings its NextGen family and its Rahat bar tools |
+| 7. The groundwork | #310 in the first database turn (decision 18); then departments (D1 to D8) in one lane and the re-check layer (C1 to C5) in the other: 13 pull requests and 4 database changes, queued D1, C1, D3, D5 ([the groundwork plan](groundwork-plan.md)) | Every type of user after this needs routine work to reach a team and not the principal, and arrangements that stay true when what they stand on changes; the owner wants both before the videos |
+| 8. Capability 6, Rahat adapts to your school | The school case file with the Rahat-team sign-in, the document reader on the upload-and-read Rahat already has, the nightly run with the owner's notes as its first answers, the rehearsal on NextGen's source collection, emailed questions and reading the replies, the week-two plan and applying it, a real school on the live system, suggestions after go-live: A1 to A15, about 6 database changes ([the capability 6 plan](adapting-plan.md)) | The owner's order: straight after the groundwork, before the next type of user. It writes into departments, so they come first; and the first real school cannot start without it |
+| 9. One type of user at a time | The principal, with vice principals and in-charges; then the office and Finance; then parents; then the specialist departments, with clubs, houses and teams. Each is planned with the owner first (decision 12). Memory's page per person before the videos (decision 17). The later-in-version-1 flows (fees, transport, homework, trips) arrive inside the type of user they serve, when the owner asks for them | Each type of user gets a finished day in Rahat before the next begins, instead of pieces for everyone |
 
 The owner can change the order at any step; the dependencies above are what
 cannot move.
@@ -556,6 +603,10 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
 | Memory, through its gate | The typed Rahat bar |
 | The Rahat bar's interfaces, loop and tools | Requests |
 | The typed Rahat bar and the one-day speech trial | Voice |
+| The flows finishing in step 6 | The groundwork (step 7) |
+| Departments' records (D1) | Capability 6's case file (A1), which reads and proposes departments |
+| Capability 6's rehearsal on NextGen (A8) | Emailed questions to real people (A9) and a real school on the live system (A13) |
+| Capability 6 | The first type of user of step 9 |
 
 **Side by side, one in each lane**
 
@@ -564,6 +615,8 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
 | A group 1 flow, after its planning session with the owner | A second group 1 flow, after its own, when neither needs a piece the other is still building |
 | Memory | Habits, then documents' core |
 | Group 2's flows | Voice, and the loader's second half |
+| Departments, D1 to D8 | The re-check layer, C1 to C5 (C3 after D3) |
+| Capability 6's case file, reader and nightly run (A1 to A8) | What step 6 or step 7 left with no database change, then the owner's planning session for the principal's work |
 
 ## 7. The first build step
 
@@ -597,7 +650,11 @@ new School set-up screen.
 | #308 Parents missing from the per-child check | Memory's retrieval for parents; done with the first feature that needs it |
 | #122 A set-up action can stop half way | The helper's 60 set-up tools and its rewind |
 | #126 Work lost on a reload | The editor and the bar's drafts |
-| #135 Before the first real school | The second copy of files; the email plan for signing codes |
+| #135 Before the first real school | The second copy of files; the email plan for signing codes; and the checklist capability 6 goes through before a real school is created on the live system (A13). #60 (sign-in codes on WhatsApp) and #95 (creating a school) are closed and live on as lines of this checklist |
+| #575 "Entered in error" for an admission | Done now, beside step 6 (decision 18): one small migration |
+| #310 Staff can read a parent link the school denied | The first database turn of step 7 (decision 18) |
+| #868 A cover stays on a day later made a holiday | The counting is fixed (#870); the rest closes with the re-check layer's C1 |
+| #860 A salary question moves to the admissions office when the salary person leaves | Fixed by departments' D6 |
 | #325 Stale lines about the access rule | Fixed for the agents plan in this pull request |
 
 ## 9. What changed in each capability plan
@@ -630,10 +687,23 @@ person table, the door, the build order and decisions 1, 6, 11, 14 and 15 to
 its list of what lives where; `habits-plan.md`'s line on skills (now in
 `habits.md`, section 5).
 
+**20 November 2026, the owner's decisions after the progress review**
+(section 3.1): this file's opening, decision 1, section 4.1's group 2, sections
+4.3, 4.4, 6, 6.1 and 8; two new plans, `groundwork-plan.md` and
+`adapting-plan.md`; `school-onboarding-plan.md` (who asks the questions, and
+the pointer to capability 6 for its unbuilt phases);
+`rahat-product-architecture.md` (section 6, onboarding, and who switches a
+proposal on); `agents-memory-learning-proactive-plan.md` (Rahat writing first
+to school staff during onboarding; parents and children still never);
+`school-architecture.md` (the year-end promotion screen).
+
 ## 10. Sources
 
 - The five capability plans and `docs/school-architecture.md`, read at
   `6340e86`.
+- The decisions of 20 November 2026: the owner's messages in the project chat
+  that day; the two new plans list their own sources (Resend's inbound email
+  and Supermemory's namespaces among them).
 - Supermemory: [pricing](https://supermemory.ai/pricing.md),
   [billing](https://supermemory.ai/docs/overview/billing),
   [authentication](https://supermemory.ai/docs/authentication.md),

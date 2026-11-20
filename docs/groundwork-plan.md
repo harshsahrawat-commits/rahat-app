@@ -1,0 +1,334 @@
+---
+purpose: The agreed plan for the two pieces of groundwork built before the next type of user, departments and the layer that re-checks what depends on a change, with their pull requests in order
+read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
+kind: plan
+delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
+verified: 2026-11-20 at 16256f1
+---
+# Groundwork before the next user: departments, and re-checking what depends on a change
+
+Agreed with the owner on 20 November 2026, in the planning discussion that
+followed the progress review. [The build plan](build-plan.md) places this
+groundwork (its step 7): after the flows now finishing (the timetable's last
+pieces, staff leave and children's leave) and before
+[capability 6](adapting-plan.md) and the next type of user. This file is the
+detail: what the owner decided, how each piece works, what Rahat has today,
+and the pull requests in order.
+
+Both pieces are built once, like the pieces of the build plan's section 4.2,
+so that every later flow plugs in from its first day instead of being patched
+one issue at a time.
+
+## 1. Why these two come first
+
+The owner, 20 November 2026, on the first: "Disturbing the principal regarding
+one teacher's pay is really not what I want. I would rather have just the
+finance department handle this." On the second, about a cover left standing on
+a day the school later closed (#868): "I would definitely want Rahat to deal
+with it smartly. I would definitely want us to build the groundwork to handle
+such similar edge cases before the launch video or the demo video."
+
+From here Rahat is built one type of user at a time (the build plan, decision
+12). The principal, the office and Finance come next, and what they need most
+is exactly these two things: routine work that reaches a team and not the
+principal, and arrangements that stay true when the day, the Section or the
+person under them changes.
+
+## 2. Departments
+
+### 2.1 The picture
+
+In a real school Mrs Sharma does not know who in Accounts handles her salary
+query. She walks to the accounts window and whoever is free helps her. A
+department in Rahat is that window: a named team with one shared inbox, that
+notices can be sent to, and that the principal sees as one line of counts.
+
+Mrs Sharma presses "I have not received it" under her October payslip. It goes
+to Finance. Ms Kapoor holds the job "Payslips" in Finance, so it reaches her
+first; she opens it, and Mr Arun, the other member, sees "Ms Kapoor has this".
+The principal sees only "Finance: 1 open". If Ms Kapoor is away, it sits under
+"Not taken" for the rest of Finance.
+
+### 2.2 What Rahat has today
+
+Checked against `main` at `16256f1`. Rahat groups staff in four ways, each
+built for one job, and none of them is a team the admin sets up.
+
+| Today | Where | What it cannot do |
+| --- | --- | --- |
+| **Kinds of account**: one per person, chosen by the admin (admin, principal, teacher, counsellor, office, accounts, medical, library and lab, transport, support, and the school's own). A kind decides what a person may see and do | `lib/permissions/catalogue.ts`, [staff kinds](staff-kinds.md) | One per person, so it cannot say "Mrs Iyer is a teacher who also sits in Sports" |
+| **Responsibilities**: dated duties the admin gives to anyone, several per person (Class teacher, Arrangement in-charge, Head of department, Examination in-charge, House master or mistress, Club or activity in-charge) | `lib/school/presets.ts` | Each belongs to one person; there is no team |
+| **Groups a staff notice reaches**: all staff, the teachers of some Classes, the teachers of one subject. They fill themselves from who teaches what | `lib/notices/compose.ts`, `audience_staff()` (migration `20261029180000`) | Nobody can add non-teaching staff to one |
+| **The office as a shared inbox**: "the office" is whoever admits children today; the first clerk to open or answer a request takes it, and the others see who has it | `request_office_today()` and the recipient kind `office` (migration `20261110150000`); [requests](communication.md), "The office and the admin" | It is one fixed team, found from a permission, not a team the admin names |
+
+The office's inbox is a department in all but name, and it is the pattern
+departments copy.
+
+Where routing goes wrong today: "I have not received it" goes to one person,
+whoever `pay_contact()` names (`app/actions/pay-ask.ts`; [salaries](pay.md)).
+If that person leaves and nobody takes the post, the clock moves the request,
+its note included, to the admissions office (#860).
+
+### 2.3 The owner's decisions
+
+All of 20 November 2026, answered by number in the project chat. They are not
+reopened.
+
+| # | Decision | The owner's words |
+| --- | --- | --- |
+| D1 | A department is a team the admin sets up. Any member of staff can be in it, and one person can be in several | "1. a". His own description: "another subcategory under which we can place multiple users, and they would have a bunch of common responsibilities, such as ... a finance department, HR, a medical department, or a sports department" |
+| D2 | Every school starts with Finance, HR, Office, Medical, Sports, Exam cell, Transport, Library and IT. Estate is not on the list. The admin creates, renames, switches off and staffs every department, and this is set up when a school is onboarded | "I agree with finance, HR, office, medical, and sports ... I also agree with transport, library, and IT ... this should be something that is configurable through the admin account." The Exam cell (the staff who run exams: the exam timetable, invigilation, question papers and result sheets) stayed on the list after it was explained to him |
+| D3 | Work reaches a department's shared inbox: everyone in it sees it, the first to open it takes it, and the others see who has it. Inside a department the admin can also set a hierarchy: an optional head, and named jobs such as a "Payslips" person in Finance | "Yes, I agree with your recommendation, which is option A, but we should also have the option to set the hierarchy within the departments as well. For example, there could be a finance department head, or there could be a person specifically in finance that handles the payslips for all the teachers" |
+| D4 | A department with nobody in it must never happen. Rahat is designed so that it cannot | "This should never be a case, and I wanted to make sure it never is." |
+| D5 | Being in a department carries the access its work needs, unless a school wants otherwise | "Yes, until a school specifically wants ... certain people to see certain something" |
+| D6 | A department may have a head | "we should have an option to have a department head" |
+| D7 | Subject departments (Hindi, Science) are departments too, filled automatically from who teaches what, as staff notices already are | "7. a" |
+| With these | The principal sees a department as counts only. A salary question goes to Finance and never to the principal | The owner's message that opened the discussion, quoted in section 1 |
+
+What departments do not change: Arrangement in-charge (15 November 2026) and
+Leave approver (agreed 17 November 2026, arriving with staff leave) stay
+responsibilities given to named people. A leave application still goes to the
+person's Leave approver.
+
+### 2.4 How it works
+
+**A department** belongs to one school. It has a name the admin can change, a
+state (on or off), and what it is for. There are two sorts. A **work
+department** (Finance, Medical) has members the admin names. A **subject
+department** (Hindi) has no list to keep: its members are whoever teaches the
+subject today, worked out the way `audience_staff()` works out "teachers of a
+subject", and its head is whoever holds "Head of department" for that subject.
+
+**Members** are dated, like responsibilities, so Rahat can say who was in
+Finance on any day and a leaver stops being a member on their last day. A
+member can be of any kind of account.
+
+**Inside a department** the admin can name one **head** and give any member a
+**named job**. Rahat ships the named jobs that its own routing uses, starting
+with "Payslips" in Finance; the admin can add others in the school's own
+words. Work that matches a named job goes to its holder first and falls to the
+rest of the department when the holder is away, on leave or has left.
+
+**The shared inbox.** A request can be addressed to a department, exactly as
+one can be addressed to "the office" today. Every member sees it under "Not
+taken"; the first to open or answer it takes it; the others see "Ms Kapoor has
+this". The head also sees every open item with how long it has waited, and
+can hand one to another member. When the person who took an item leaves, or
+is away longer than the item can wait, it goes back to "Not taken". The asker
+never has to choose a person, and for the work Rahat routes by itself (a
+salary not received) never has to choose a department either.
+
+**The Office department takes over "the office".** Today's shared inbox
+becomes the Office department's, with the same conversations, so nothing a
+parent or a clerk sees changes on the day it lands.
+
+**Notices.** A staff notice can go to a department, beside today's groups.
+
+**The principal's view.** One tile, "Departments", with one line each: how
+many items are open and how long the oldest has waited. No names and no
+content. Nothing from a department reaches the principal item by item. This
+follows the product rule that principals and admins see the whole school as
+summary tiles.
+
+**Access.** Being in a department gives a member the access its work needs:
+Finance, the salaries (`pay.manage` today); Medical, children's health
+information (`health.manage`). When the admin adds someone, the screen says so
+in plain words before the tap: "Joining Finance lets Ms Kapoor see every
+employee's salary." A school that wants a member to receive the work without
+the records unticks that for the person (D5's "unless"). A kind of account
+keeps granting what it grants today, so nobody loses access on the day this
+lands.
+
+**Never empty (D4).** Three rules, enforced by the database and not only by
+the screens:
+
+1. A department is on only while it has at least one member. The admin cannot
+   switch one on without naming its first member.
+2. The last member cannot be removed, and cannot be given a last day at the
+   school, until the admin names someone else or switches the department off.
+   The screen says why: "Finance would have nobody from 1 December. Who takes
+   over?" This is the rule that already protects a school's last admin.
+3. Work is only ever sent to a department that is on. When the admin switches
+   a department off, they choose which department takes its work (a small
+   school with no HR sends HR's work to Finance), and the Office can never be
+   switched off. So every kind of work always has a team with a person in it.
+
+A subject department is on while anybody teaches the subject, which the
+admin's set-up gaps already watch ("whole-Section subjects nobody teaches").
+
+### 2.5 Readings taken
+
+Where the owner's answers left a detail open, this plan takes the reading
+below. Each can be changed in the planning session that opens the build, with
+no rework of what stands above.
+
+- The admin, and nobody else, sets up departments, in School set-up and
+  through the Rahat bar by card. A head runs the department's inbox but does
+  not add or remove members.
+- A new school starts with the Office switched on, holding its admin and
+  whoever admits children, and the other eight ready to switch on as the admin
+  names their first member. Onboarding ([capability 6](adapting-plan.md)) asks
+  the school who is in each.
+- Named jobs the admin adds in the school's own words are labels a colleague
+  can see ("Ms Kapoor: Fee receipts"). Only the named jobs Rahat ships change
+  where work goes, because routing by a free-typed label would be a guess.
+- Parents write to the Office, as today. Other departments reach a family only
+  when a flow built for that department says so (Medical telling a parent a
+  child is unwell, when that user is built).
+- Every member of staff can see which departments exist and who is in them,
+  as they can see who holds a responsibility today.
+- The principal's tile shows work departments. Subject departments get a line
+  only once work is routed to them.
+
+### 2.6 The pull requests, in order
+
+"Database" marks a pull request that carries a migration. One database change
+is in flight at a time across both lanes (the build plan, section 5). A pull
+request that touches who can see what is sensitive under
+[the review rules](code-review.md) and gets the security review.
+
+| # | Pull request | Database |
+| --- | --- | --- |
+| D1 | The records: departments and their dated members, the head and named jobs, the starting list for every school, the Office holding today's office staff, subject departments worked out from who teaches what, the never-empty rules, who reads and writes each, tenant-isolation tests and the reverse | Change 1 |
+| D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs, the plain-words access line; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department's only member has a last day coming | No |
+| D3 | Work reaches a department: a request addressed to a department with take, "has this", hand on and back to "Not taken"; the upkeep on the clock when a taker leaves; a staff notice sent to a department; the counts the principal's tile reads. The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
+| D4 | Messages for departments: "Not taken" and "Mine" for each department a person is in, the head's list with how long each item has waited and "Hand to", and departments in the picker | No |
+| D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise | Change 3 |
+| D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person move there; `pay_contact()` is no longer called (dropped in a later release). Fixes #860 | No |
+| D7 | The notice form's "A department" and the principal's "Departments" tile | No |
+| D8 | The Rahat bar: the admin sets up departments by card; anyone asks "who handles payslips?"; then the finish: `docs/departments.md` as built, the lines this makes untrue in [requests](communication.md), [salaries](pay.md), [staff kinds](staff-kinds.md) and [the school model](school-architecture.md), and a walkthrough as the admin, a Finance member, a teacher and the principal on the Mac | No |
+
+Eight pull requests and three database changes.
+
+## 3. Re-checking what depends on a change
+
+### 3.1 The picture
+
+On Monday the Arrangement in-charge confirms Ms Rao to cover Mr Mehta's Period
+4 Maths in 4-A on Friday. On Wednesday the admin closes Friday for Classes 1
+to 5. Today nothing happens to the cover: Rahat stopped counting it (#870),
+but it still stands, and the Cover page for Friday lists no lessons, so nobody
+can call it off (#868).
+
+With this layer, the moment the admin saves the change, the in-charge gets one
+card: "Friday 27 November is now closed for Classes 1 to 5. Call off Ms Rao's
+cover of 4-A, Period 4?" One tap calls it off and tells Ms Rao and Mr Mehta.
+Nothing changes without that tap.
+
+### 3.2 The general pattern, and what Rahat does today
+
+Much of what Rahat holds is arranged for a **day**, a **Section** or a
+**person**: a cover, a leave day, a marks deadline, a notice with a date, a
+reminder, a consent form, a test, a meeting, a cover of the register. When the
+day changes (a holiday, a half closure, an exam week moved), the Section
+changes (a child moves, a group closes) or the person changes (a teacher
+leaves, goes on leave, hands over a responsibility), whatever was arranged on
+top can quietly become wrong.
+
+Today Rahat handles these one case at a time:
+
+- A request moves when a Class teacher changes or a person leaves
+  (`requests_upkeep()`, migration `20261110150000`).
+- A leaver's Class teacher post, other responsibilities and teaching end on
+  their last day (#323, requests' R1).
+- A cover of a lesson the school does not teach that day is left out of the
+  counts and the screens (`coversTaught()`, `lib/timetable/cover-count.ts`;
+  [the timetable](timetable.md), "Counting covers").
+- A timetable change must wait until no cover stands on the lesson.
+
+Each was found by a review or a walkthrough after the flow was built. The
+layer makes the question part of building a flow: "what does this stand on,
+and what should happen when that changes?"
+
+### 3.3 How it works
+
+**One registry, in code.** Each flow that arranges something registers two
+things: a **finder**, which answers "what of mine stands on this day for these
+Classes, on this Section, or on this person?", read from the flow's own
+records, so there is no second copy to drift; and a **choice** for each kind
+of change, one of:
+
+- **Ask its owner**, with one card that names the change and the proposed
+  step ("Call off", "Move to Monday", "Hand to Mr Verma"), and "Keep" beside
+  it. This is the default for anything a person arranged.
+- **Keep it and note it**, where nothing needs doing but the owner should
+  know.
+- **Work it out again**, for what Rahat only counts or shows (the bell's two
+  school days, covers this month), which already follows the calendar and
+  needs no card.
+
+**One list of what was raised.** Each card is recorded with the change that
+raised it, who it is for, and what they chose, so it is raised once, shows in
+"Waiting for you" and the bell like any other item, and can be read back
+later. Taking a change back (the holiday is removed) withdraws the cards it
+raised that nobody has answered, and raises the reverse where something was
+called off.
+
+**When it runs.** At the moment of the change, from the action that makes it
+(saving a calendar day, approving a leave, giving a last day, moving a child),
+so the owner hears at once; and once a night on the clock as a safety net.
+
+**Whose tap.** The card goes to whoever owns the arrangement: the Arrangement
+in-charge for a cover, the organiser for a meeting, the sender for a notice's
+deadline, the admin where nobody else does. Rahat never calls off, moves or
+sends anything to a family on its own because of a change.
+
+### 3.4 Readings taken
+
+- #868 was settled on 17 November 2026 as "the cover stays on the record and
+  is not counted", with no database change. The card in 3.1 replaces that
+  settlement when C1 lands, and [the timetable document](timetable.md) changes
+  in the same pull request.
+- A cover the in-charge keeps stays as it is today: on the record, not
+  counted on a day its lesson is not taught, and standing again if the holiday
+  is taken back.
+- The cases are written down as a table of tests (a change, an arrangement,
+  the expected outcome) that runs in CI with no model, so a new flow adds its
+  rows in the pull request that builds it.
+
+### 3.5 The pull requests, in order
+
+| # | Pull request | Database |
+| --- | --- | --- |
+| C1 | The registry and the record of what was raised, with the first case end to end: a calendar day closed for some or all Classes against confirmed covers, the in-charge's card, "Call off" with its own reason on the cover, and the reverse when the holiday is taken back. Closes what is left of #868 | Change 1 |
+| C2 | The same change against everything else dated: a meeting or class on My calendar (the organiser's card), an exam week's "Marks due by" and a test's date, a notice's deadline and its bring-back, a reminder, a leave day | No |
+| C3 | A person changes: a last day, an approved leave or a responsibility handed over, against the covers they were to take, the meetings they organise, the leave applications waiting on them, and the department work they hold (after D3). The admin sees it as they set the last day: "Three things stand on Mr Arun after 30 November", each with who would take it | No |
+| C4 | A Section or a child changes: a child moves Section or leaves, or a teaching group closes, against the meetings and extra-lessons groups they are in and what is addressed to them and not yet done | No |
+| C5 | The finish: the table of cases as tests in CI, the living document, each flow's own document brought level, and a walkthrough on the Mac | No |
+
+Five pull requests and one database change. C2 to C4 may each find a small
+change the database needs (a reason added to a list, as C1 does); such a
+change takes its own turn in the queue.
+
+## 4. Order across both
+
+The two pieces share no files, so they run in the two lanes side by side:
+departments in one, the re-check layer in the other. The database changes
+queue in this order: D1, C1, D3, D5. C3 uses D3 and comes after it. Thirteen
+pull requests and four database changes in all. One issue goes in ahead of
+them, in the first database turn (the build plan, decision 18): #310, where a
+member of staff can still read a parent's link the school has denied. It is a
+small fix to one table rule, and departments widen who reads what, so they
+should stand on a rule that is already right.
+
+D1, D3 and D5 are sensitive (who can see what), and so is anything C1 to C4
+change under `supabase/`: each runs on a careful thread, gets the security
+review, and gets its own browser check on the Mac. The rest share checks as
+small pull requests do (`CLAUDE.md`, "Claude Code projects").
+
+Each piece opens with a short planning session with the owner, as every flow
+does: the plain picture, the readings above, and only the questions that are
+still his.
+
+## 5. Sources
+
+- The owner's messages in the project chat on 20 November 2026 (17:30, 17:45
+  and 17:55 UTC), and the homework prepared for that discussion (the project's
+  files, `progress/next-plan-homework-20-nov.md`, read at `847b1fe`).
+- The code and documents named above, read at `16256f1`; issues #860, #868
+  and #870.
+- How others send work to a team: help desks route a ticket to a group and
+  any agent in it picks it up (Freshdesk and Zendesk groups); Microsoft 365
+  has shared mailboxes a team owns together; school ERPs such as Fedena keep
+  employee departments for records and payroll, not for routing
+  (fedena.com/feature-tour, read 20 November 2026).

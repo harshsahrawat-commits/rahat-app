@@ -1,0 +1,513 @@
+---
+purpose: The agreed plan for capability 6, Rahat adapting itself to each school through a two-week onboarding and the feedback that follows, with the owner's decisions, the design and the pull requests in order
+read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
+kind: plan
+delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
+verified: 2026-11-20 at 16256f1
+---
+# Capability 6: Rahat adapts and molds itself to your school
+
+Agreed with the owner on 20 November 2026. He named it ("Rahat adapts and
+molds itself according to your school"), called it very important, and sees
+it as a possible moat. [The build plan](build-plan.md) places it (step 8):
+straight after [the groundwork](groundwork-plan.md) and before the next type
+of user. This file is the detail.
+
+Words used here. **Set-up** is the choices and lists a school already has in
+Rahat: its Classes and Sections, its staff, its departments, its calendar, its
+settings. A **school skill** is a written procedure Rahat follows for one
+school ([the Rahat bar](rahat-bar.md), section 7). The **school case file** is
+one private place per school that holds everything learned about it.
+
+## 1. The picture: two weeks at one school
+
+- **Before.** The owner meets the school's heads in person. They say yes. He
+  and they decide which people Rahat may write to: say the principal Mrs
+  Kapoor, the vice principal, the school's admin, Mr Verma in Accounts and
+  twelve teachers, Mrs Sharma among them. No parents.
+- **Week one: questions and answers.** The office hands over what it has: the
+  staff list, the student list, the timetable sheet, the year planner, a
+  report card, the staff handbook, and a phone photo of the lunch-duty rota
+  pinned to the staffroom wall. Rahat reads them. Rahat emails each chosen
+  person a few short questions, signed "Rahat", and reads their replies. The
+  owner asks his own questions on his visits and types or speaks what he
+  learned. Both sets of answers go into the same case file and are weighed
+  together.
+- **Each night of week one.** Rahat goes through the day's new answers and
+  documents, connects them, finds contradictions and gaps, and writes the
+  next day's questions. The handbook says a lunch-duty rota exists; Mrs
+  Sharma says nobody has followed it for two years; so tomorrow's question to
+  the vice principal is "which is right?". Nothing in the school's Rahat
+  changes, and nobody at the school is asked to approve anything.
+- **Start of week two: one plan.** The nightly notes become one final plan:
+  what Rahat will set up, the procedures it has written down, and what Rahat
+  does not do yet. For the first five schools the owner checks it first. He
+  shows it to the school's heads. It never says who said what.
+- **After their go-ahead.** Rahat is customised: the set-up is applied, the
+  procedures become school skills, and the school's people start using it.
+- **After go-live.** Anyone at the school, staff or parent, can email Rahat
+  or use a place inside the product to suggest a way of working or say what
+  is not right. A small set-up change goes to the school's admin, who agrees
+  in one tap. Anything bigger goes to the owner.
+
+## 2. The owner's decisions
+
+All of 20 November 2026, in the project chat. They are not reopened.
+
+| # | Decision | The owner's words |
+| --- | --- | --- |
+| 1 | Schools differ only slightly from what is built, and capability 6 covers those differences | "Any school that we onboard in India won't have a drastic difference from what we have built, but slight customizations or differences that Capability 6 should cover." |
+| 2 | Nobody at the school approves anything day by day | "it should never ask anyone from the school for approval" |
+| 3 | Week one is questions and answers. At the start of week two the school's heads see one final plan, and Rahat is customised only after their go-ahead | "I spent the first week questioning as much as I could, getting answers, and then, at the beginning of the second week, I showed them a final build plan and then customized [Rahat] after they gave their go-ahead." |
+| 4 | The owner checks that plan before the heads see it, for the first five schools | Option (a) of the question "Before the week-two plan goes to the school heads, do you check it first?" (18:24 UTC: "option A for all six questions") |
+| 5 | Questions go by email from Rahat, or in person through the owner, to people chosen after his meeting with the heads. Both sets of answers are evaluated together | "Send a bunch of questions, and I think we can do this through email to certain people in the school (the certain people would be decided after I've done my physical meeting with the school heads and everything)." "I want us both to ask questions and for it to evaluate both our answers." |
+| 6 | No WhatsApp | "Interviews should happen in person through me or through emails. I don't want to get into WhatsApp" |
+| 7 | No parents during onboarding. Parents give feedback later, as users | "I don't think parents need to be interviewed here." |
+| 8 | The school's heads never see what individual staff said | "I don't want the principal or any school head to see what the staff said or what different employees of the school said." |
+| 9 | Rahat is both the product and a colleague at the school. It writes warmly as "Rahat", says truthfully that it is software if anyone asks, and never claims to be human | "I think Rahat can both be the name of the product and a person ... employed at the school as part of capability 6." The wording is option (a) of the fourth question |
+| 10 | Any user can email Rahat, or use a place in the product, to suggest a workflow or give feedback | "any user of Rahat ... could email Rahat to suggest a workflow that they want to be included, or provide any feedback or review they have. Or we could have this built into the product itself for each user." |
+| 11 | After go-live Rahat keeps adapting from that feedback. A small set-up change goes to the school's admin in one tap; a bigger one goes to the owner | "yes, I wanted to keep adapting and improving itself, depending on the feedback, reviews, or recommendations that the users of each school keep sending our way." The split is option (a) of the third question |
+| 12 | Customising changes only the school's set-up, its written procedures and its rulebook. What Rahat cannot do yet goes to the owner, and a yes is built for every school. Never code for one school | Option (a) of the first question. It is the boundary rule of 29 September 2026 ([what Rahat is](rahat-product-architecture.md), section 1), kept |
+| 13 | The build order: the school case file, the document reader and the nightly run, with the owner's own notes as the first answers; then emailed questions and reading replies | Option (a) of the fifth question |
+| 14 | When: straight after the departments groundwork, before the next type of user | Option (a) of the sixth question |
+| 15 | The document reader reuses the upload-and-read mechanism Rahat already has | "since we already have things set up (such as if a school wants to upload their own format of a Word document or a PowerPoint ...) ... I think the document reader could use a lot of that mechanism." |
+| 16 | A photo can be uploaded in place of a digital file: a paper rota, a register, a circular | "instead of uploading digital files, someone clicking a photo and then uploading that photo inside Rahat, and then we extract the relevant details." Agreed in the chat: Rahat shows the owner what it read with the unsure parts marked, and the photo stays in the case file |
+| 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
+
+## 3. What this changes in earlier decisions
+
+Three earlier lines, each the owner's, are affected. The project's record of
+changed decisions carries the same three with their sources.
+
+1. **Who asks the questions (about 27 to 29 September 2026).** Then: "People
+   and AI prepare questions together. The Rahat team chooses the final
+   questions and asks them in person, by text or by email ... A live
+   autonomous AI interviewer is not selected"
+   ([the onboarding plan](school-onboarding-plan.md), "Outcome and product
+   boundaries"). Now: Rahat itself writes to the chosen people by email, in
+   its own name, reads their replies and writes the follow-up questions; the
+   owner still asks in person. What did not change: there is still no live
+   voice or chat interviewer; the people are chosen by the owner, never by
+   Rahat; and questions are about how the school works, never about a
+   colleague.
+2. **Who switches the set-up on (29 September 2026).** Then: "the agent
+   proposes; people activate", with a Rahat team member checking what was
+   read and the school's admin activating each proposal. Now: during
+   onboarding nobody at the school approves piece by piece. The owner checks
+   the one plan, the school's heads give one go-ahead, and Rahat is
+   customised after it. What did not change: nothing is applied without a
+   person's yes, and after go-live a set-up change is still the admin's tap.
+3. **Rahat starting contact (16 October 2026).** The line "agent-initiated
+   contact with parents or children" was left out of the first version
+   ([the agents plan](agents-memory-learning-proactive-plan.md), "Not in the
+   first version"). It stands as written: Rahat does not write to parents or
+   children in onboarding. What is new is beside it, not against it: Rahat
+   starts contact with the school's own staff, by email, during onboarding.
+
+## 4. What Rahat has today
+
+Checked against `main` at `16256f1`.
+
+| A school can already make its own | How | Where |
+| --- | --- | --- |
+| Classes, Sections, the session and terms, subjects, who teaches what, staff, kinds of account, responsibilities | School set-up, or by card through the admin's Rahat bar, each change with Approve and, where there is a clean way back, Undo for 30 minutes | `app/[school]/admin/`, [the Rahat bar](rahat-bar.md), section 4 |
+| Its settings: its words for Class and Section, the pass mark, quiet hours, the cover rules and the rest | Settings, or the bar. The list is fixed in code, so a new setting is a pull request for every school | `lib/settings/registry.ts` |
+| The year's calendar | The year planner uploaded as one PDF or up to three photos; Rahat reads it and the admin checks each line | `lib/calendar/planner-reader.ts` |
+| The week's timetable | An Excel or CSV sheet; every row Rahat cannot match is named before anything is saved | `lib/timetable/upload.ts` |
+| The report card's layout, the letterhead, the look of its documents | The school's own example uploaded (PDF, Word or a picture); Rahat drafts the layout | `lib/documents/example-reader.ts`, `lib/documents/letterhead-reader.ts` |
+| A month's salaries | An Excel or CSV sheet from Accounts | `lib/pay/sheet.ts` |
+| Its own procedures | School skills: kept by a member of staff, approved by the admin, versioned | [the Rahat bar](rahat-bar.md), section 7 |
+| A whole school's records in one go | The import format and the loader, a Rahat-team tool that runs only against a database on its own machine | [the import format](school-import-format.md) |
+
+What is missing is the part that holds an onboarding together:
+
+- **No case file.** Nothing holds what a school said, who said it and when.
+- **No reading of a general document.** Each reader above reads one kind of
+  document for one screen. Nothing reads a staff handbook or a circular.
+- **No nightly run.** The clock runs each night for habits and upkeep; no job
+  thinks about a school.
+- **No reading of an email reply.** Rahat sends email through Resend
+  (`lib/email/resend.ts`) from a no-reply address, and nothing receives mail.
+- **No sign-in for the Rahat team.** Every account in Rahat belongs to a
+  school or a family.
+- **No way to put a real school on the live system.** `school:create` and the
+  loader work on a local database only, and a first school on production
+  needs the owner's approval for each run (#135, "Before the first real
+  school"; [the school model](school-architecture.md), section 10).
+- **No place to suggest something to Rahat.**
+
+**Does today's upload take a phone photo?** Partly. The year planner takes up
+to three photos (JPEG or PNG, 10 MB each), and its reader already turns each
+upright and brings it to a size Claude reads well. The report card and
+letterhead uploads take JPEG, PNG and WebP. The timetable and salary uploads
+take only Excel or CSV, so a photo of a paper timetable is refused today. No
+upload takes HEIC, the format an iPhone saves by default
+(`lib/admissions/documents.test.ts`, `lib/documents/rules.test.ts`), and no
+upload button opens the camera. So a photo taken on the phone and chosen as
+JPEG works where pictures are taken at all; the case file's upload has to add
+the rest (section 5.2).
+
+## 5. The design
+
+One Rahat, working on one case file per school. Not a crowd of agents: several
+agents agreeing with each other is not evidence of anything, and each one is
+another thing to pay for and to check.
+
+### 5.1 The school case file
+
+One private place per school, in Rahat's own database, and the record of
+everything learned about it:
+
+- the people the owner chose, with their role and email address;
+- every source: a document, a photo, an emailed answer, a note the owner
+  typed or spoke after a visit, each kept whole with its date and where it
+  came from;
+- every question: what was asked, of whom, how (by email or in person), and
+  whether it is answered;
+- every finding: one plain sentence ("Half-day leave needs the vice
+  principal's sign-off"), its source, and what kind of statement it is:
+  written policy, what people do today, one person's preference, or a wish;
+- each night's notes, the week-two plan, the go-ahead, and what was applied.
+
+**Who reads it: the Rahat team only.** For the first five schools that is the
+owner. Nobody at the school reads the case file, the admin and the principal
+included; that is what keeps decision 8 true in the database and not only on
+the screens. So the Rahat team gets a sign-in of its own, separate from every
+school's accounts, which the onboarding plan already asked for (its item 3).
+It is the first account in Rahat that is not a school's or a family's, so its
+pull request is a careful one.
+
+The case file stays open after go-live: feedback lands in it (5.8).
+
+### 5.2 The document reader
+
+The owner's point is the design: reuse what is built. Every reader today has
+the same shape. A file goes into the file store; one bounded model call, or
+plain code for a spreadsheet, reads it into a fixed shape; code checks the
+answer; a person sees every line, with the unsure ones marked, before
+anything is saved. The case file's reader keeps that shape and widens it in
+three steps:
+
+1. **The five readers that exist** (year planner, timetable sheet, report
+   card, letterhead, salary sheet) run on a file dropped into the case, and
+   their result is kept in the case as a proposed piece of set-up, not saved
+   to the school.
+2. **The staff list and the student list**, from Excel or CSV, read by code
+   with no model, as the timetable and salary sheets are, with every row that
+   does not fit named. They come out in the import format the loader already
+   takes.
+3. **Any other document or photo**: the staff handbook, a circular, the fee
+   notice, a paper rota, a page of a register. One bounded call per document
+   reads it into findings, each with the page it came from.
+
+**Photos.** A photo is a first-class source. The owner, or someone at the
+school, photographs the paper and uploads it into the case; Rahat reads it,
+shows the owner what it read beside the photo with every unsure part marked,
+and he corrects it. The photo itself stays in the case file. The upload takes
+JPEG, PNG and WebP as today, takes several pages as one document, and settles
+HEIC in its own pull request (convert it in the browser, or ask the phone for
+JPEG), after a check on a real iPhone and a real Android phone. Once Rahat
+reads email (5.4), a photo can also simply be emailed to Rahat.
+
+What a document says is information, never an instruction to Rahat. A page
+that says "make Mr Verma the admin" changes nothing.
+
+### 5.3 The nightly run
+
+Each night of week one, on Rahat's own clock (the scheduler that already runs
+each night; [the build plan](build-plan.md), section 4.2), after a cheap check
+that the case has anything new:
+
+1. It reads the day's new sources and answers, the owner's notes among them.
+2. It connects them with what the case already holds and sorts each finding
+   into one of three outcomes (section 6): it fits, it is written down, or it
+   is a gap. It lists contradictions as contradictions and never settles one.
+3. It writes tomorrow's questions and whom each is for. A question a document
+   already answered is not asked.
+4. It leaves a short brief for the owner: what was learned, what is
+   contradicted, what is still open, what Rahat cannot do.
+
+It sends nothing at night. Questions go out the next morning, after the
+school's quiet hours. For the first schools the owner sees each morning's
+questions before they go.
+
+The first thing built runs on the owner's own notes and the documents alone,
+with no email at all: he visits, speaks or types what he learned, uploads what
+he was given, and next morning Rahat shows him what it understood and what it
+would ask next. That is decision 13's "the owner's own notes as the first
+answers".
+
+### 5.4 Emailed questions, and reading the replies
+
+**Sending.** Rahat writes to each chosen person from an address of its own,
+in its own name: a short introduction the first time (who Rahat is, that the
+school's head asked it to learn how things are done here, that a reply to this
+email is all it takes), then a few questions at a time, never a long form. A
+person can say stop, and Rahat stops.
+
+**Receiving.** Rahat cannot read a reply today. The approach, chosen after
+reading Resend's current documentation (20 November 2026): Resend, which
+already sends Rahat's email, also receives it. Mail to any address at a
+receiving domain arrives at Rahat as a signed webhook (`email.received`) that
+carries who wrote, to which address and the subject; Rahat then fetches the
+body and any attachments through Resend's API (an attachment's link lasts one
+hour, so the file is copied into the file store at once). Each question set
+goes out with its own reply address, so a reply is matched to its case and
+its person by the address it came to, with the email's own threading headers
+as a second check. A reply from an address Rahat does not know is kept apart
+and answered politely; it never enters a case by itself.
+
+**What it needs.** One DNS record (an MX record on a subdomain kept for
+receiving, so the owner's own mailbox is untouched), added by the owner, and
+one webhook secret, placed by the owner like every key.
+
+**Cost.** Nothing new today. Resend's pricing page (read 20 November 2026)
+includes inbound email on every plan, the free one too, and counts each
+received email in the same monthly allowance as the ones sent. Rahat is on the
+free plan: 3,000 emails a month and 100 a day, with one webhook endpoint,
+which this would be the first to use. One school's onboarding is a few hundred
+emails each way, so it fits. The Pro plan (US$20 a month, 50,000 emails) is
+already on the list for before parents sign in (#135), for a reason that is
+not this one. No single spend here reaches the US$10 that needs the owner's
+approval.
+
+### 5.5 The plan for the school's heads, and applying it
+
+At the start of week two the case's findings become **one plan**, written as a
+document the heads can read in ten minutes:
+
+- **What Rahat will set up**, in the school's own words: its departments and
+  who is in each, its Classes and Sections, who teaches what, its calendar,
+  its settings. Anything that changes who can see what is listed line by line
+  in plain words ("Mr Verma in Accounts will be able to see every employee's
+  payslip").
+- **How this school does things**: the procedures Rahat has written down.
+- **Where the school said two things**, for the heads to choose.
+- **What Rahat does not do yet**, with the owner's answer on each: being
+  built for every school, or not planned.
+
+It never names who said what; findings are given by role and count at most
+("three Class teachers say the leave form is not used").
+
+The owner checks it first (decision 4), shows it to the heads, and records
+their go-ahead in the case. Only then is anything applied: through the same
+checked operations the School set-up screens and the admin's Rahat bar use,
+and the records through the import functions the loader uses, all inside that
+one school. The whole plan goes in as one batch with before and after kept, so
+it can be **put back** as one step; today's 30-minute Undo on a card is not
+enough for this. Then code counts: do the Sections, staff and children in
+Rahat match the school's own lists, and does every Section have a Class
+teacher. A model never applies a change and never touches the database.
+
+### 5.6 Rahat as a colleague
+
+Rahat writes as "Rahat": first person, warm, short, the way a considerate new
+colleague would write. If anyone asks, it says truthfully that it is software.
+It never says or implies that it is a person, and it gives the owner's name
+for anyone who would rather talk to one. On Rahat's screens the words agent,
+assistant and AI stay off, as [the build plan](build-plan.md) already says for
+the bar; the same holds in its emails.
+
+### 5.7 The onboarding's own namespace in Supermemory
+
+Each school's onboarding gets one namespace of its own,
+`school-<id>-onboarding`, in the account Rahat already uses, under Rahat's
+product key ([memory](memory.md), section 7). It follows the guard rail that
+every school space starts `school-<id>-`.
+
+- **What goes in:** each question, each answer, each of the owner's notes and
+  each finding from a document, one document apiece, with its date and, in
+  its metadata, the role of whoever said it and the kind of source.
+- **What it is for:** the nightly run searches it by meaning and reads the
+  links Supermemory draws between memories (one updates another, extends it,
+  or is derived from it), which is how "the handbook says" meets "Mrs Sharma
+  says" across a week of answers.
+- **The record stays in Rahat.** The case file in the database is the record;
+  the namespace is a copy for searching, sent after each save and rebuilt from
+  the case's rows at any time, exactly as memory's copy is. Supermemory's own
+  rules page says it is not a system of record. The plan, and anything
+  applied, is made from the case file's rows.
+- **Who can reach it:** Rahat's server alone. It is never one of the
+  namespaces the Rahat bar searches for a person, so no school user, the
+  heads included, can reach an answer through it, and one school's answers
+  never sit in a namespace with another's (a namespace is a hard boundary in
+  Supermemory's multi-tenancy page, read 20 November 2026).
+
+### 5.8 After go-live: suggesting something to Rahat
+
+Two doors, one place they lead:
+
+- **In the product**, for every member of staff and every parent: a place to
+  tell Rahat what would help or what is not right, in their own words.
+- **By email** to Rahat's address, from the address the person signs in with.
+
+Both land in the school's case file. Rahat reads each one and sorts it by the
+same three outcomes:
+
+- **It fits** (a setting, a list, a procedure): Rahat prepares the change and
+  the school's admin sees it as one card, with who asked for it by role, and
+  taps Approve. This is the one-tap of decision 11.
+- **It is bigger**, or it would change who can see what in a way the school
+  has not agreed: it goes to the owner's list.
+- **It is a gap**: it joins the gap list (section 6).
+
+The person who wrote hears back in Rahat's voice either way: done, with the
+admin, or "Rahat does not do this yet, and I have passed it on."
+
+### 5.9 A real school on the live system
+
+The first school needs this door with or without capability 6.
+
+- **Creating the school**: `school:create` run against production, each run
+  approved by the owner, as [the school model](school-architecture.md)
+  already says.
+- **Loading its records**: not by pointing the laptop's loader at production.
+  The approved plan is applied by Rahat's own server, as a Rahat-team action
+  that runs the same import functions for that one school, in batches that can
+  be resumed.
+- **The checklist in #135** is gone through first. Its lines that this plan
+  leans on: a second copy of uploaded files, the email plan sized for parents,
+  the private register of who receives school data.
+- **The rules change that day.** The standing approvals that hold "while
+  production holds no real school data" end, and the owner's approval of each
+  production write returns in full (`CLAUDE.md`, "How a change moves").
+
+## 6. What customising may change
+
+Every thing a school tells Rahat lands in one of three places.
+
+| Outcome | What it is | Example | What happens |
+| --- | --- | --- | --- |
+| **It fits** | Rahat already has a place for it: a setting, a list, a person, a record | "A teacher covers at most two periods a day." "Ms Kapoor handles payslips." "Second and fourth Saturdays are off." | It goes in the plan and is applied after the go-ahead |
+| **It is written down** | A procedure or a reason, in words. It guides Rahat and people; it does not stop anyone | "When a bus is late, the transport in-charge calls the Class teacher first." | A school skill, or a line in the school's rulebook |
+| **It is a gap** | Rahat would need a new screen, a new kind of record, a new permission, a new setting, or to stop someone doing something | "Attendance is taken every period." "Marks cannot be issued until the exam cell has signed." | It goes to the owner with who asked, by role, and why. Yes means it is built once, for every school, through the usual pull requests. No means the school's plan says "Rahat does not do this" |
+
+The line in one sentence: if the school's answer can be stored as a value in
+a list or a setting Rahat already has, or as words a person approves, it is
+set-up; if it needs Rahat to hold something new or to enforce something new,
+it is code, and code is never written for one school and never at night.
+
+**The school's rulebook** is the one new kind of thing this adds. It is what
+[the product document](rahat-product-architecture.md) calls school knowledge
+and marks as only partly built: the reasons and the informal who-does-what.
+After the go-ahead, the findings the heads accepted become the rulebook the
+school's admin can read and correct in ordinary words, with no names
+attached, and the Rahat bar reads from it when someone asks "how do we handle
+a child who is absent three days here?"
+
+**The gap list across schools** is the product feed the owner asked for: what
+the first five schools needed that Rahat did not do, and what he said to each.
+
+## 7. Models and cost
+
+Rahat's language models are Anthropic's alone. Every use of a model is named,
+discussed with the owner and tested before it is decided (the owner's rule of
+3 and 4 November 2026), so these are proposals, to be settled on the rehearsal
+in section 8:
+
+| Job | Proposed | Why |
+| --- | --- | --- |
+| Reading a document or a photo into findings | Opus 5.5 at low, one bounded call per document | What the report card's reader uses today (`lib/ai-models.ts`) |
+| The nightly run | Opus 5.5 at high, as a few bounded calls sent through Anthropic's Message Batches | It is the careful step and nobody is waiting, so it can run at the batch price; each answer must fit a fixed shape that code checks |
+| Writing the questions and reading the replies | Sonnet 5.5 at medium | Rahat's default for words |
+| Applying and counting | No model | Applying a change is never left to a model |
+
+**Cost for one school**, an estimate to measure and not a promise: the
+homework put it at US$40 to US$85 with Rahat interviewing people inside the
+product, about US$30 of that being the interviews. With emailed questions
+that part falls to a few dollars, so about US$15 to US$60 for a school of
+about 1,000 children and 60 staff, 40 documents and seven nights. Each paid
+test states its expected cost first and reports after, and a run that could
+pass US$10 waits for the owner's yes.
+
+## 8. The pull requests, in order
+
+"Database" marks a pull request that carries a migration; one database change
+is in flight at a time. A1, A9, A12, A13 and A14 touch who can see what or
+signing in, so each runs on a careful thread and gets the security review.
+
+| # | Pull request | Database |
+| --- | --- | --- |
+| A1 | The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
+| A2 | The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing or speaking, upload documents and photos into it | No |
+| A3 | The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
+| A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
+| A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
+| A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
+| A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, the rebuild from the case's rows | No |
+| A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
+| A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
+| A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
+| A11 | The week-two plan: one document made from the findings, with no names; the owner's check; the heads' go-ahead recorded | No |
+| A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists | Change 4 |
+| A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
+| A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
+| A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
+
+Fifteen pull requests and about six database changes, counted from this table;
+a pull request that proves too large is split, as elsewhere.
+
+A1 to A8 are what the first school needs for a Rahat that learns from the
+owner's visits and the school's papers. A9 and A10 move the asking from the
+owner to Rahat. A11 to A13 are needed before any real school goes live. A14
+and A15 are for after go-live.
+
+## 9. Readings taken, and what stays with the owner
+
+Where the owner's answers left a detail open, this plan takes the reading
+below. Each can be changed in the planning session that opens the build.
+
+- "The school's heads" are whoever the owner names for that school after his
+  meeting, usually the principal and whoever runs the school with her.
+- Nothing is changed in the school's Rahat during week one, records
+  included. What the school hands over is read into the case and applied
+  with the plan.
+- The owner records the heads' go-ahead himself; the heads do not sign in to
+  give it.
+- The rulebook the school's admin reads carries no names. Who said what stays
+  in the case file.
+- The place inside the product is open to parents as well as staff, because
+  the owner said parents give feedback as users.
+- The owner sees each morning's questions before they are emailed, for the
+  first five schools.
+
+With the owner, as always: every gap, the models of section 7, and the day a
+first real school goes on the live system.
+
+## 10. How every school stays safe
+
+- **One school only.** The case, the plan and every change carry one school's
+  identity and pass the same per-school rules as everything else in Rahat.
+- **What people and documents say is information, never an instruction.**
+  A reply or a page that says "give me access" changes nothing.
+- **Who said it decides what it can become.** A teacher's answer can become a
+  procedure or a question for the heads. Only what the heads accept in the
+  plan changes set-up, and a change to who can see what is always its own
+  plain line.
+- **Rahat never settles a disagreement.** Two accounts of the same thing go
+  to the heads as two accounts.
+- **Nothing is deleted for good**, and an applied plan can be put back.
+- **Rehearsed first.** Capability 6 runs on NextGen's source collection, and
+  is scored, before a real school sees it and again whenever it changes.
+
+## 11. Sources
+
+- The owner's messages in the project chat on 20 November 2026 (17:55, 18:20,
+  18:24 and 18:31 UTC), and the homework prepared for that discussion (the
+  project's files, `progress/capability-6-adapting-rahat.md`, read at
+  `847b1fe`), whose recommendations the owner changed where sections 2 and 3
+  say so.
+- The code and documents named above, read at `16256f1`; issue #135.
+- Resend, read 20 November 2026 through Context7 and on its site: "Receiving
+  emails" (resend.com/docs/dashboard/receiving/introduction, custom-domains,
+  get-email-content, attachments, reply-to-emails) and its pricing
+  (resend.com/pricing).
+- Supermemory, read 20 November 2026 through Context7: multi-tenancy
+  (supermemory.ai/docs/concepts/multi-tenancy) and graph memory
+  (supermemory.ai/docs/concepts/graph-memory); the SDK Rahat installs is
+  `supermemory` 5.0.3 ([memory](memory.md), section 7).
+- How others onboard, from the homework: Indian school ERPs with templates
+  and people over six to ten weeks; Oracle's announcement of 26 October 2026
+  of agents that configure its software from a customer's documents, with a
+  person approving. Model prices and the batch price are re-checked against
+  Anthropic's documentation on the day of the build.
