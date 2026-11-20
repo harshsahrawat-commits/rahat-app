@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { MyAbsences } from "@/app/[school]/cover/read";
+import type { MyAbsences, SectionDay } from "@/app/[school]/cover/read";
 import type { DayAbsence } from "@/lib/timetable/cover-day";
 import type { TeachingSlot } from "@/lib/timetable/my-lessons";
+import type { SectionLesson } from "@/lib/timetable/section-day";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { ServerSupabase, StaffToolContext } from "./context";
 import { coverTools, periodNamed, REAL_COVER_TOOL_READS, type CoverToolReads } from "./cover";
@@ -64,12 +65,14 @@ function reads(over: Partial<CoverToolReads> = {}, mine: Partial<MyAbsences> = {
     calendars: vi.fn(async () => []),
     absences: vi.fn(async () => ({ today: "2026-11-17", periods: PERIODS, sessionEndsOn: "2027-03-31", lessonsByDay: {}, absences: [], teaches: true, ...mine })),
     lessons: vi.fn(async () => slots),
+    sectionDay: vi.fn(async () => ({ session: true, otherSession: false, closed: false, periods: PERIODS, lessons: [] })),
     ...over,
   } satisfies CoverToolReads;
 }
 
+const tool = (c: StaffToolContext, r: CoverToolReads, name: string) => coverTools(c, r).find((t) => t.name === name)!;
 const run = (r: CoverToolReads, input: Record<string, unknown>, c: StaffToolContext = ctx) =>
-  coverTools(c, r)[0]!.run({ from: null, to: null, periods: null, reason: null, ...input } as never, undefined);
+  tool(c, r, "report_absence").run({ from: null, to: null, periods: null, reason: null, ...input } as never, undefined);
 
 describe("report_absence", () => {
   it("proposes the whole day with the lessons that will need cover and the cover it calls off, reading the person's own days", async () => {
@@ -202,6 +205,68 @@ describe("report_absence", () => {
   it("says no lesson needs cover when they teach none those days, and still proposes it", async () => {
     const out = await run(reads({}, {}, []), { from: "2026-11-21" });
     expect(out.card?.proposal).toMatchObject({ lessons: [], moreLessons: 0, coversOff: [] });
+  });
+});
+
+// "Who is covering 3-A's Period 2?": 3-A's Tuesday, read by any member of staff.
+const SECTIONS = [
+  { id: "sec-3a", label: "3-A" },
+  { id: "sec-4a", label: "4-A" },
+];
+const withSections: StaffToolContext = { ...ctx, sections: async () => SECTIONS };
+const lessonOf = (over: Partial<SectionLesson>): SectionLesson => ({ period: "Period 1", startsAt: "08:00", endsAt: "08:40", what: "Mathematics, 3-A", teacher: "Ms Rao", room: null, cover: null, ...over });
+const THREE_A = [
+  lessonOf({ room: "Room 12" }),
+  lessonOf({ period: "Period 2", startsAt: "08:40", endsAt: "09:20", what: "English, 3-A", teacher: "Mrs Sharma", cover: { name: "Tarun Mehta", kind: "substitute" } }),
+  lessonOf({ period: "Period 3", startsAt: "09:20", endsAt: "10:00", what: "Hindi, 3-A, 3-B", teacher: "Ms Verma", cover: { name: "Mr Khan", kind: "supervision" } }),
+  lessonOf({ period: "Period 3", startsAt: "09:20", endsAt: "10:00", what: "Sanskrit, 3-A, 3-B", teacher: "Mr Iyer" }),
+];
+const dayOf = (over: Partial<SectionDay> = {}): SectionDay => ({ session: true, otherSession: false, closed: false, periods: PERIODS, lessons: THREE_A, ...over });
+const ask = (r: CoverToolReads, input: Record<string, unknown>) => tool(withSections, r, "section_timetable").run({ section: "3-A", day: null, period: null, ...input } as never, undefined);
+
+describe("section_timetable", () => {
+  it("answers who covers one period, and how, reading that Section's day", async () => {
+    const r = reads({ sectionDay: vi.fn(async () => dayOf()) });
+    const out = await ask(r, { section: "3a", period: "period 2" });
+    expect(r.sectionDay).toHaveBeenCalledWith(withSections, "sec-3a", "2026-11-17", []);
+    expect(out.output).toEqual({
+      section: "3-A",
+      date: "Tuesday, 17 November 2026",
+      lessons: [{ period: "Period 2", times: "8:40 am to 9:20 am", lesson: "English, 3-A", teacher: "Mrs Sharma", coveredBy: "Tarun Mehta", how: "teaches the lesson (substitute)" }],
+    });
+    expect(out.line).toBe("1 lesson, 1 covered");
+  });
+
+  it("lists the whole day, both option groups of one period, rooms where they are set, and supervision as sitting with the class", async () => {
+    const out = await ask(reads({ sectionDay: vi.fn(async () => dayOf()) }), { day: "2026-11-18" });
+    const lessons = (out.output as { lessons: Record<string, string>[] }).lessons;
+    expect(lessons).toHaveLength(4);
+    expect(lessons[0]).toEqual({ period: "Period 1", times: "8 am to 8:40 am", lesson: "Mathematics, 3-A", teacher: "Ms Rao", room: "Room 12" });
+    expect(lessons[2]).toMatchObject({ lesson: "Hindi, 3-A, 3-B", coveredBy: "Mr Khan", how: "sits with the class (supervision)" });
+    expect(lessons[3]).not.toHaveProperty("coveredBy");
+    expect(out.line).toBe("4 lessons, 2 covered");
+  });
+
+  it("says a period has no lesson, or which periods there are when none fits the name", async () => {
+    const r = reads({ sectionDay: vi.fn(async () => dayOf()) });
+    expect((await ask(r, { period: "Period 4" })).output).toEqual({ section: "3-A", date: "Tuesday, 17 November 2026", period: "Period 4", times: "10:20 am to 11 am", noLesson: "3-A has no lesson in Period 4 that day." });
+    expect((await ask(r, { period: "lunch" })).output).toMatchObject({ notFound: 'No period called "lunch" in that day\'s bell times.', periods: ["Period 1", "Period 2", "Period 3", "Period 4"] });
+  });
+
+  it("says when the day has no timetable: no session, another session's day, the Class closed, or no lessons at all", async () => {
+    const said = async (d: Partial<SectionDay>) => (await ask(reads({ sectionDay: vi.fn(async () => dayOf(d)) }), {})).output;
+    expect(await said({ session: false, lessons: [] })).toMatchObject({ noSession: expect.stringContaining("No session") });
+    expect(await said({ otherSession: true, lessons: [] })).toMatchObject({ otherSession: expect.stringContaining("another session") });
+    expect(await said({ closed: true, lessons: [] })).toMatchObject({ schoolClosed: expect.stringContaining("closed that day") });
+    expect(await said({ lessons: [] })).toMatchObject({ lessons: [], nothing: "3-A has no lesson that day in the timetable." });
+  });
+
+  it("reads nothing for a Section the school does not have this session, or a day too far from today", async () => {
+    const r = reads();
+    expect((await ask(r, { section: "9-Z" })).output).toEqual({ notFound: 'No Section called "9-Z" this session.', sections: ["3-A", "4-A"] });
+    expect((await ask(r, { day: "2026-11-09" })).output).toEqual({ notRead: "Ask for a day from Tuesday 10 November to Tuesday 1 December." });
+    expect((await ask(r, { day: "2026-12-02" })).line).toBe("Too far from today");
+    expect(r.sectionDay).not.toHaveBeenCalled();
   });
 });
 

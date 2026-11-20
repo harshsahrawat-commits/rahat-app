@@ -678,6 +678,17 @@ export const TASK_BANK: readonly BankTask[] = [
     card: { tool: "report_absence", holds: { reason: "unwell", periodIds: null } },
     says: [],
   },
+  // Any member of staff reads a Section's day and its covers; whether one
+  // stands today depends on the day the bank runs, so the words are not held.
+  {
+    id: "cover-2",
+    who: "teacher",
+    lang: "en",
+    words: "Who is covering 4-A's Period 1 today?",
+    reads: ["section_timetable"],
+    card: null,
+    says: [],
+  },
 
   // ── Notices (pull request 11) ───────────────────────────────────────────
   // The teacher writes to 4-A's parents (its Class teacher), one child's

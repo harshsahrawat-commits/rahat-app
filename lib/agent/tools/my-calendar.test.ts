@@ -3,10 +3,12 @@ import { schoolDayIn, type CalendarDay, type DatedCalendar } from "@/lib/calenda
 import type { MyCalendarFacts } from "@/lib/my-calendar/build";
 import type { MeetingSeries } from "@/lib/my-calendar/meetings";
 import type { AudienceRow } from "@/lib/notices/compose";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import type { TeachingSlot } from "@/lib/timetable/my-lessons";
 import { CARD_WAITING } from "../cards";
 import { weekdaysFrom, type AddMeeting, type CancelMeeting } from "../changes/meetings";
 import type { ServerSupabase, StaffToolContext } from "./context";
-import { colleaguesNamed, meetingsNamed, myCalendarTools, noticedLines, type MyCalendarReads } from "./my-calendar";
+import { colleaguesNamed, meetingsNamed, myCalendarTools, noticedLines, REAL_MY_CALENDAR_READS, type MyCalendarReads } from "./my-calendar";
 
 const india = (day: string, clock: string) => new Date(`${day}T${clock}:00+05:30`);
 
@@ -71,7 +73,7 @@ const ROWS: AudienceRow[] = [
   { audience: "staff_classes", target_id: CLASS_4, label: "Class 4", sort_order: 4 },
 ];
 
-function reads(o: { meetings?: MeetingSeries[]; reach?: { families: number; noSignIn: number; colleagues: number } | null; now?: Date; facts?: Partial<MyCalendarFacts> } = {}) {
+function reads(o: { meetings?: MeetingSeries[]; reach?: { families: number; noSignIn: number; colleagues: number } | null; now?: Date; facts?: Partial<MyCalendarFacts>; teaching?: TeachingSlot[] } = {}) {
   return {
     now: () => o.now ?? india("2026-11-12", "10:00"),
     facts: vi.fn(async (): Promise<Omit<MyCalendarFacts, "meetings">> => ({
@@ -86,6 +88,7 @@ function reads(o: { meetings?: MeetingSeries[]; reach?: { families: number; noSi
       ...o.facts,
     })),
     meetings: vi.fn(async () => o.meetings ?? []),
+    teaching: vi.fn(async () => o.teaching ?? []),
     calendars: vi.fn(async () => CALENDARS),
     audiences: vi.fn(async () => ROWS),
     colleagues: vi.fn(async () => [
@@ -151,6 +154,65 @@ describe("my_calendar", () => {
     expect((await tool("my_calendar").run({ from: "2026-11-01", to: "2026-11-30" }, undefined)).links?.[0]?.href).toBe("/dev-school/calendar?view=month&on=2026-11-01");
     expect((await tool("my_calendar").run({ from: "2026-11-01", to: "2026-12-15" }, undefined)).line).toBe("Too many days");
     expect((await tool("my_calendar").run({ from: "2026-11-20", to: "2026-11-01" }, undefined)).line).toBe("Dates the wrong way round");
+  });
+});
+
+describe("my_calendar's lessons", () => {
+  const lesson = (over: Partial<TeachingSlot>): TeachingSlot => ({
+    key: `${over.day}:${over.period}`,
+    day: "2026-11-12",
+    lessonId: "l",
+    period: "Period 1",
+    startsAt: "08:00",
+    endsAt: "08:40",
+    what: "Mathematics, 4-A",
+    room: "Room 4A",
+    role: "teach",
+    coverKind: null,
+    teacher: null,
+    away: false,
+    coveredBy: null,
+    ...over,
+  });
+  const WEEK = [
+    lesson({}),
+    lesson({ period: "Period 2", startsAt: "08:40", endsAt: "09:20", what: "Science, 4-A", away: true, coveredBy: { name: "Ms Rao", kind: "substitute" } }),
+    lesson({ period: "Period 4", startsAt: "10:20", endsAt: "11:00", what: "Hindi, 5-A", room: null, role: "cover", coverKind: "supervision", teacher: "Mr Mehta" }),
+  ];
+
+  it("lists a teacher's lessons, one they are away for with who covers it, and a lesson they cover, reading the days asked", async () => {
+    const r = reads({ teaching: WEEK });
+    const out = await tool("my_calendar", r).run({ from: "2026-11-12", to: "2026-11-12" }, undefined);
+    expect(r.teaching).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-sharma" }), "2026-11-12", "2026-11-12");
+    expect(out.output).toMatchObject({
+      days: [
+        {
+          date: "Thursday, 12 November 2026",
+          items: [
+            { lesson: "Mathematics, 4-A", period: "Period 1", times: "8 am to 8:40 am", room: "Room 4A" },
+            { lesson: "Science, 4-A", period: "Period 2", times: "8:40 am to 9:20 am", room: "Room 4A", away: true, coveredBy: "Ms Rao", how: "substitute" },
+            { lesson: "Hindi, 5-A", period: "Period 4", times: "10:20 am to 11 am", coversFor: "Mr Mehta", how: "supervision" },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("leaves out the lessons they simply teach over more than a week, as the month does, and keeps the rest", async () => {
+    const out = await tool("my_calendar", reads({ teaching: WEEK })).run({ from: "2026-11-09", to: "2026-11-20" }, undefined);
+    const items = (out.output as { days: { items?: { lesson?: string }[] }[] }).days.flatMap((d) => d.items ?? []).filter((i) => i.lesson);
+    expect(items.map((i) => i.lesson)).toEqual(["Science, 4-A", "Hindi, 5-A"]);
+    expect(out.links?.[0]?.href).toBe("/dev-school/calendar?view=month&on=2026-11-09");
+  });
+});
+
+describe("my_calendar's lesson read", () => {
+  it("reads nothing for the admin, and the person's own lessons by their own staff row otherwise", async () => {
+    const admin = createMockSupabase({ user: { id: "u" }, responses: {} });
+    expect(await REAL_MY_CALENDAR_READS.teaching({ ...ctx(), db: admin as never, who: { admin: true, codes: [] } }, "2026-11-12", "2026-11-12")).toEqual([]);
+    expect(admin.calls).toHaveLength(0);
+    const none = createMockSupabase({ user: { id: "u" }, responses: { "staff.select": { data: null }, "academic_sessions.select": { data: [] } } });
+    expect(await REAL_MY_CALENDAR_READS.teaching({ ...ctx(), db: none as never }, "2026-11-12", "2026-11-12")).toEqual([]);
   });
 });
 

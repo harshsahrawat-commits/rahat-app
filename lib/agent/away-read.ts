@@ -61,6 +61,8 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
     { section: "8-A", from: DAY, to: DAY, child: null },
   ],
   section_children: [{ section: "4-A" }, { section: "8-A" }],
+  // Today's day, as the run finds it: the tool reads a week back and two weeks ahead.
+  section_timetable: [{ section: "4-A", day: null, period: null }, { section: "4-A", day: null, period: "Period 1" }],
   sent_notices: [{}],
   session_calendar: [{ session: null, from: null, to: null }],
   skill_versions: [{ skill: "Friday absences", whose: null }],

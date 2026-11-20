@@ -36,6 +36,7 @@ import type { CoverRules } from "@/lib/timetable/suggest";
 import { teachingSlots, type TeachingSlot } from "@/lib/timetable/my-lessons";
 import { readMyClasses } from "@/lib/school/new-in-my-classes";
 import { coversByStaff, coversTaught } from "@/lib/timetable/cover-count";
+import { sectionDay, type SectionLesson } from "@/lib/timetable/section-day";
 import { readLessons, readPeriods } from "../admin/timetable/read";
 import type { CalledOffWhy, CoverNewsRow } from "./news";
 
@@ -682,7 +683,7 @@ export async function readMyLessons(actor: Pick<StaffActor, "supabase" | "school
   const [{ groups, labels, classOf }, rooms, people] = await Promise.all([
     readGroupLabels(supabase, schoolId, [...new Set(lessons.map((l) => l.groupId))]),
     roomIds.length > 0 ? (readData(await supabase.from("rooms").select("id, name").eq("school_id", schoolId).in("id", roomIds)) ?? []) : [],
-    readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", peopleIds)) ?? [],
+    readData(await supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId).in("id", peopleIds)) ?? [],
   ]);
   return teachingSlots({
     staffId,
@@ -698,7 +699,56 @@ export async function readMyLessons(actor: Pick<StaffActor, "supabase" | "school
     lessonWords: Object.fromEntries(labels),
     rooms: Object.fromEntries(rooms.map((r) => [r.id, r.name])),
     names: Object.fromEntries(people.map((p) => [p.id, p.full_name ?? p.email ?? ""])),
+    leftOn: Object.fromEntries(people.map((p) => [p.id, p.left_on])),
   });
+}
+
+/**
+ * One Section's day for the Rahat bar: whether a session covers it, whether
+ * the Section belongs to another session than that day's (a day past the end
+ * of this session), whether the calendar closes it, its bell times and its
+ * lessons.
+ */
+export type SectionDay = { session: boolean; otherSession: boolean; closed: boolean; periods: DayPeriod[]; lessons: SectionLesson[] };
+
+/**
+ * One Section's lessons on one day, period by period, with each lesson's
+ * teacher and room and the cover that stands for it (lib/timetable/
+ * section-day.ts), for "Who is covering 3-A's Period 2?" in the Rahat bar.
+ * Lessons, covers, bell times and names are read by all staff; absences are
+ * not read, so nothing here says who is away or why.
+ */
+export async function readSectionDay(supabase: Supabase, schoolId: string, sectionId: string, day: string, calendars: readonly DatedCalendar[]): Promise<SectionDay> {
+  const session = sessionFor(await sessionsBetween(supabase, schoolId, day, day), day);
+  if (!session) return { session: false, otherSession: false, closed: false, periods: [], lessons: [] };
+  const [data, covers] = await Promise.all([readSession(supabase, schoolId, session, day, true), readCovers(supabase, schoolId, day, day)]);
+  // Sections belong to one session: a day in the next session has none of this one's lessons.
+  if (!data.classOf.has(sectionId)) return { session: true, otherSession: true, closed: false, periods: data.periods, lessons: [] };
+  const closed = closedSectionsOn(calendars, day, data.classOf);
+  if (closed.has(sectionId)) return { session: true, otherSession: false, closed: true, periods: data.periods, lessons: [] };
+  const groupIds = new Set(data.groups.filter((g) => g.sectionIds.includes(sectionId)).map((g) => g.id));
+  const lessonIds = new Set(data.lessons.filter((l) => groupIds.has(l.groupId)).map((l) => l.id));
+  const theirCovers = covers.filter((c) => lessonIds.has(c.lessonId));
+  // Past staff included: a lesson's teacher or its cover may have left since.
+  const ids = [...new Set([...data.lessons.filter((l) => lessonIds.has(l.id)).map((l) => l.staffId), ...theirCovers.map((c) => c.staffId)])];
+  const people = (
+    await Promise.all(inPieces(ids).map(async (piece) => readData(await supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId).in("id", piece)) ?? []))
+  ).flat();
+  const lessons = sectionDay({
+    day,
+    sectionId,
+    periods: data.periods,
+    lessons: data.lessons,
+    groups: data.groups,
+    closed,
+    covers: theirCovers,
+    labels: data.labels.lessons,
+    rooms: data.labels.rooms,
+    names: new Map(people.map((p) => [p.id, p.full_name ?? p.email ?? ""] as const)),
+    // A cover by someone whose last day has passed covers nothing, as on the Cover page.
+    leftOn: new Map(people.map((p) => [p.id, p.left_on] as const)),
+  });
+  return { session: true, otherSession: false, closed: false, periods: data.periods, lessons };
 }
 
 /**
