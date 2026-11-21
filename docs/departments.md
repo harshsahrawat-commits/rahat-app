@@ -243,9 +243,12 @@ decide and their hints come back as words (`writeRefusal`).
   Who teaches what and the Staff page, where both are changed.
 
 The page says nothing about what membership lets a person see: since D3 a
-member reads the department's requests, but no screen shows a department's
-inbox until D4 and no other access follows membership until D5, so the page
-promises nothing that is not built.
+member reads the department's requests, but only the Office's show on a
+screen (on Messages, as the office's conversations, families' included)
+until D4 builds every department's inbox, and no other access follows
+membership until D5. So whoever the admin puts in the Office reads the
+families' messages to the office, which the page does not yet say; D4's
+inbox screens are where that is said.
 
 ### The heads-up when one is down to one person
 
@@ -274,8 +277,9 @@ on".
 ## What is built: work reaches a department (D3)
 
 Migration `20261121180000_work_reaches_departments.sql`, in the database
-only: no screen sends to a department or shows its inbox until D4, so
-nothing a person sees changes yet, apart from the words above (#901).
+only: no screen sends to a department or shows its inbox until D4. What a
+person sees change is the words above (#901), and who reads the office's
+conversations on Messages: everyone in the Office department, and the admin.
 
 **A request to a department.** `send_request()` takes a department
 (`p_to_department_id`, staff only) and Rahat's key of a named job
@@ -306,8 +310,12 @@ principal reads none they are not in.
 that nobody presses "Take it": Rahat notes who is handling an item from what
 they do. The first to open it (`claim_request()`), answer it or say "I'll do
 it" is handling it, never its own asker, and the others are told who is ("Ms Kapoor is handling
-this", in D4's words; screens never say "take" or "Not taken"). The head or
-the admin hands it to someone else in the department, never to its asker
+this", in D4's words; screens never say "take" or "Not taken"). Its asker is
+the member of staff who asked it, or, for a family's question to the office,
+a parent of the child it is from: a clerk whose own child is at the school,
+who writes from the parent side and opens it on the staff side, is told who
+is handling it and never handles it. The head or the admin hands it to
+someone else in the department, never to its asker
 (`hand_request()`, hints `request_not_head`, `request_hand_to`). Whoever is
 handling it, the head or the admin lets it go back to the others
 (`release_request()`). To anyone who cannot read the department's work,
@@ -322,8 +330,10 @@ switched off moves to the department taking its work, and its asker is told
 whoever is handling it is no longer in the department today (the admin
 keeps what they opened), or is away for the whole of today and still away
 on the day it is needed by, at once when it names no such day (the owner's
-reading 2, 21 November 2026). A leave followed at once by another counts as
-one absence (`staff_away_until()`). Away for some periods only is at
+reading 2, 21 November 2026). A leave that starts the day after another
+ends counts as one absence with it (`staff_away_until()`); one that starts
+after a gap, a Sunday included, does not, so an item can wait until the
+needed-by day itself before it goes back. Away for some periods only is at
 school.
 
 **The principal's counts** (`department_work_counts(school)`, for the admin

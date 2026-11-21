@@ -166,8 +166,8 @@ either side (decision 14). What the build settled:
   ones, moves a request whose Class teacher or subject teacher changed or
   left, moves a department's request on when the department is switched off,
   and lets a department's request go back to the others when whoever was
-  handling it is out of the department, or away past the day it is needed
-  by.
+  handling it is out of the department, or still away on the day it is
+  needed by.
 
 **Requests to a department** (migration `20261121180000`, the groundwork
 plan's D3; screens in D4). A member of staff can send a request to a
@@ -178,8 +178,11 @@ while on), and with Rahat's named job "payslips" it is already with the
 job's holder when exactly one holder is at work in the department today.
 Everyone in the department today reads it, and so does the admin. Whoever
 opens, answers or says "I'll do it" first is handling it (`claim_request()`,
-with no button of its own, by the owner's decision of 21 November 2026); the
-head or the admin hands it to someone else in it (`hand_request()`), and
+with no button of its own, by the owner's decision of 21 November 2026),
+never its own asker: the member of staff who asked it, or a parent of the
+child a family's question is from, such as a clerk whose own child is at the
+school. The head or the admin hands it to someone else in it, never its asker
+(`hand_request()`), and
 whoever is handling it, the head or the admin lets it go back to the others
 (`release_request()`). The principal and the admin read the counts only:
 per department, how many are open, how many nobody is handling yet, and

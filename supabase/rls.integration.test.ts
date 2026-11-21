@@ -25852,6 +25852,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a clerk whose own child is at the school never handles her family's question to the office, nor is it handed to her", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // The clerk is also a confirmed parent of a child at the school.
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'D3 Clerk Child') returning id", [S4]);
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'D3 Clerk', $2) returning id", [S4, CLK]);
+        await client.query(
+          "insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'mother', now(), $4)",
+          [S4, child, guardian, CLK],
+        );
+        // She asks the office from the parent side, then opens it on the staff side.
+        await as(CLK);
+        const request = one(
+          await client.query<Sent>(
+            "select * from send_request($1, gen_random_uuid(), 'parent', 'office', null, 'question', 'The bus', 'Which bus does my daughter take?', $2, null, null, null, null, false)",
+            [S4, child],
+          ),
+        ).request_id;
+        expect((await recipientOf(request)).department_id).toBe(w.office);
+        expect((await client.query(CLAIM, [request])).rowCount).toBe(0);
+        expect((await recipientOf(request)).claimed_by).toBeNull();
+        // The admin, in the Office, may not hand it to her either, and handles it herself.
+        await as(A1);
+        expect(await hintFrom("select hand_request($1, $2)", [request, w.clk])).toBe("request_hand_to");
+        expect(one(await client.query(CLAIM, [request]))).toEqual({ claimed_by_name: "d3adm", mine: true });
+        // Opening it again, the clerk is told who is handling it.
+        await as(CLK);
+        expect(one(await client.query(CLAIM, [request]))).toEqual({ claimed_by_name: "d3adm", mine: false });
+      });
+    });
+
     it("where it goes: a department that is off sends it on, the Office keeps its kind, nobody on Rahat is nobody to answer, and parents write only to the office", async () => {
       await inTx(async (as) => {
         const w = await school();

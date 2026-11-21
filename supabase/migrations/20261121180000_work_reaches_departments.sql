@@ -52,13 +52,15 @@
 --      (hand_request), and whoever is handling it, the head or the admin
 --      lets it go back to the others (release_request). A first answer or
 --      "I'll do it" makes an item nobody is handling the writer's, as the
---      office's did.
+--      office's did. Its asker never handles it: the member of staff who
+--      asked it, or a parent of the child a family's question is from (a
+--      clerk whose own child is at the school), which the office's claim
+--      allowed until now.
 --   §8 The clock: a request to a department that was switched off moves to
 --      the department taking its work, and its asker is told; an item being
 --      handled by someone who is no longer in the department today, or is
---      away for the whole day and will not be back before the day it is
---      needed by (or at all, when it gave no such day), goes back to the
---      others. Rahat's prepared replies reach whoever is handling a
+--      away for the whole of today and still away on the day it is needed by
+--      (at once, when it gave no such day), goes back to the others. Rahat's prepared replies reach whoever is handling a
 --      department's item, as they reached whoever had the office's.
 --   §9 department_work_counts(): for the principal's tile, per switched-on
 --      department, how many requests are open, how many nobody is handling
@@ -906,7 +908,8 @@ comment on function public.accept_request(uuid) is
 -- claim of 20261110150000 for every department. Someone else in it is told
 -- who has it, and is not locked out. Returns who has it and whether that is
 -- the signed-in person. A closed request is not taken, and neither is one
--- by its own asker.
+-- its own asker opens: the member of staff who asked it, or a parent of the
+-- child it is from (a clerk whose own child is at the school).
 create or replace function public.claim_request(p_request_id uuid)
 returns table (claimed_by_name text, mine boolean)
 language plpgsql security definer set search_path = '' as $$
@@ -928,9 +931,12 @@ begin
     raise exception 'only the department takes its requests' using errcode = 'insufficient_privilege', hint = 'request_not_yours';
   end if;
   -- Its asker, in the department too, reads it but never handles their own
-  -- request: they are told who is, as anyone else in it would be.
+  -- request: they are told who is, as anyone else in it would be. That is
+  -- the member of staff who asked it, or a parent of the child a family's
+  -- request is from, who asked it from the parent side and opens it here.
   if v_req.state = 'open' and v_rr.claimed_by is null
-     and not (v_req.asker_kind = 'staff' and v_req.asker_staff_id is not distinct from v_me) then
+     and not (v_req.asker_kind = 'staff' and v_req.asker_staff_id is not distinct from v_me)
+     and not (v_req.asker_kind = 'family' and public.is_guardian_of(v_req.school_id, v_req.asker_student_id)) then
     update public.request_recipients rr set claimed_by = v_me, claimed_at = now()
      where rr.id = v_rr.id and rr.claimed_by is null;
     get diagnostics v_n = row_count;
@@ -949,7 +955,7 @@ $$;
 revoke execute on function public.claim_request(uuid) from public, anon;
 grant execute on function public.claim_request(uuid) to authenticated;
 comment on function public.claim_request(uuid) is
-  'Someone in the department a request reached (the office''s included) opens it: if it is open and nobody has it, it becomes theirs. Returns who has it and whether that is them (no row when nobody does); someone else in it is warned, never locked out.';
+  'Someone in the department a request reached (the office''s included) opens it: if it is open, nobody has it and they did not ask it (as staff, or as a parent of the child it is from), it becomes theirs. Returns who has it and whether that is them (no row when nobody does); someone else in it is warned, never locked out.';
 
 -- The current recipient row of a department's open request, locked, for the
 -- head's and the holder's changes below; or why not. Called only by them.
@@ -991,23 +997,34 @@ $$;
 revoke execute on function public.department_request_row(uuid) from public, anon, authenticated, service_role;
 
 -- The head, or the school's admin, hands a department's open request to
--- someone in it today, on Rahat, who is not its asker; it becomes theirs,
--- whoever had it.
+-- someone in it today, on Rahat, who is not its asker (the member of staff
+-- who asked it, or a parent of the child a family's request is from); it
+-- becomes theirs, whoever had it.
 create or replace function public.hand_request(p_request_id uuid, p_to_staff_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_rr public.request_recipients%rowtype := public.department_request_row(p_request_id);
   v_me uuid := public.my_staff_id(v_rr.school_id);
-  v_asker uuid;
+  v_req public.requests%rowtype;
 begin
   if v_me is null
      or not (public.heads_department_today(v_rr.school_id, v_rr.department_id, v_me) or public.is_admin(v_rr.school_id)) then
     raise exception 'only the department''s head, or the admin, hands its work on'
       using errcode = 'insufficient_privilege', hint = 'request_not_head';
   end if;
-  select r.asker_staff_id into v_asker from public.requests r where r.id = p_request_id;
+  select r.* into v_req from public.requests r where r.id = p_request_id;
   if p_to_staff_id is null
-     or p_to_staff_id is not distinct from v_asker
+     or (v_req.asker_kind = 'staff' and p_to_staff_id is not distinct from v_req.asker_staff_id)
+     or (v_req.asker_kind = 'family' and exists (
+           -- the same confirmed link is_guardian_of() reads, for the person named
+           select 1
+             from public.staff st
+             join public.guardians g on g.user_id = st.user_id and g.school_id = st.school_id
+             join public.student_guardians sg on sg.guardian_id = g.id and sg.school_id = g.school_id
+            where st.id = p_to_staff_id and st.school_id = v_req.school_id
+              and sg.student_id = v_req.asker_student_id
+              and sg.confirmed_at is not null and sg.confirmed_by = g.user_id
+              and not (sg.denied_at is not null and sg.denied_by = g.user_id)))
      or not (p_to_staff_id in (select public.department_people_today(v_rr.school_id, v_rr.department_id))) then
     raise exception 'it is handed to someone else in the department today'
       using errcode = 'check_violation', hint = 'request_hand_to';
@@ -1022,7 +1039,7 @@ $$;
 revoke execute on function public.hand_request(uuid, uuid) from public, anon;
 grant execute on function public.hand_request(uuid, uuid) to authenticated;
 comment on function public.hand_request(uuid, uuid) is
-  'The head of the department an open request reached (the office''s included), or the school''s admin, hands it to someone else in the department today, on Rahat and not its asker; it becomes theirs.';
+  'The head of the department an open request reached (the office''s included), or the school''s admin, hands it to someone else in the department today, on Rahat and not its asker (nor a parent of the child a family''s request is from); it becomes theirs.';
 
 -- Back to the others: whoever is handling a department's open request,
 -- while they may still read it, its head, or the school's admin, lets it go
@@ -1063,8 +1080,8 @@ comment on function public.release_request(uuid) is
 -- to a department switched off moves to the department taking its work, a
 -- request to a leaver goes to the Office department as "the office", and a
 -- department's item goes back to the others when whoever is handling it is no
--- longer in the department today, or is away for the whole of today and not
--- back before the day it is needed by (at once, when it gave no such day).
+-- longer in the department today, or is away for the whole of today and
+-- still away on the day it is needed by (at once, when it gave no such day).
 create or replace function public.requests_upkeep() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -1272,7 +1289,7 @@ begin
 
   -- A department's open request (the office's included) taken by someone
   -- who is no longer in the department today, or who is away for the whole
-  -- of today and not back before the day it is needed by (at once, when it
+  -- of today and still away on the day it is needed by (at once, when it
   -- gave no such day), is nobody's again: waiting for everyone in it.
   with due as (
     select rr.id, rr.request_id, rr.school_id,
@@ -1301,7 +1318,7 @@ $$;
 revoke execute on function public.requests_upkeep() from public, anon, authenticated;
 grant execute on function public.requests_upkeep() to service_role;
 comment on function public.requests_upkeep() is
-  'For Rahat''s clock only: closes a cover request once its register is taken; expires a request seven days after its last message, or after its needed-by day if later; moves an open request on from a Class teacher who handed over, a group''s teacher who no longer teaches it, a leaver (to the office, when nobody took their post), or a department switched off (to the department taking its work), telling the asker in Rahat''s own line; and puts a department''s request back to the others when whoever was handling it is no longer in the department, or is away for the whole of today and not back before it is needed. Answers counts only.';
+  'For Rahat''s clock only: closes a cover request once its register is taken; expires a request seven days after its last message, or after its needed-by day if later; moves an open request on from a Class teacher who handed over, a group''s teacher who no longer teaches it, a leaver (to the office, when nobody took their post), or a department switched off (to the department taking its work), telling the asker in Rahat''s own line; and puts a department''s request back to the others when whoever was handling it is no longer in the department, or is away for the whole of today and still away on the day it is needed by. Answers counts only.';
 
 -- 20261110200000's finder of replies Rahat may prepare, reaching whoever has
 -- a department's request as it reached whoever had the office's.
