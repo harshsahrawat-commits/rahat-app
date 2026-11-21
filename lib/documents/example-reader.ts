@@ -157,8 +157,8 @@ unplaced: every place to fill that you left empty. label is the document's own w
 If the file is not a school's document at all (a photo of a person or a place, a page from a book, a screenshot of something else), answer is_document false with no blocks and nothing unplaced. A document of another kind than the admin said is still rebuilt.`;
 }
 
-/** A photo, upright and within Claude's long edge, as JPEG. */
-async function preparePhoto(data: Buffer): Promise<string> {
+/** A photo, upright and within Claude's long edge, as JPEG (also the onboarding's document reader's, lib/adapting/document-reader.ts). */
+export async function preparePhoto(data: Buffer): Promise<string> {
   const out = await sharp(data, { limitInputPixels: 80_000_000 })
     .autoOrient()
     .resize(PHOTO_LONG_EDGE, PHOTO_LONG_EDGE, { fit: "inside", withoutEnlargement: true })
