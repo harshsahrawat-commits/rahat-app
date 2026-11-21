@@ -153,4 +153,9 @@ describe("parseArgs", () => {
     expect(() => parseArgs(["--school", "sunrise"])).toThrow(/school's id/);
     expect(() => parseArgs(["--everything"])).toThrow(/unknown option/);
   });
+
+  it("writes an id typed in capitals in small letters, as every space is named", () => {
+    const typed = "0000000A-0000-4000-8000-00000000000B";
+    expect(parseArgs(["--school", typed])).toEqual({ schoolId: typed.toLowerCase(), dryRun: false });
+  });
 });
