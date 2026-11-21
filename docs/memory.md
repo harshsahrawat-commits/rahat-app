@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-11 at ddc4e69
+verified: 2026-11-21 at b73c6c3
 ---
 # Memory: what Rahat remembers for each person
 
@@ -139,7 +139,10 @@ in Supermemory"):
   write or the clock sends it again. A version sent before (a closed entry, a
   promise marked done) replaces its document's words through Supermemory's
   update, because adding again with the same id adds to the old words.
-- `npm run memory:reindex` puts the copy back in step with the rows.
+- `npm run memory:reindex` puts the copy back in step with the rows. It leaves
+  a school's onboarding namespace (`school-<id>-onboarding`) alone: that copy
+  is of the onboarding case file, not of memory's rows
+  ([the adapting plan](adapting-plan.md), section 5.7).
 - Supermemory scores every entry a little alike (0.51 to 0.68 in a probe on 1
   November 2026, its own threshold of 0.5 keeping everything), so a search shows
   by meaning only the entries before the first clear drop in score, then the

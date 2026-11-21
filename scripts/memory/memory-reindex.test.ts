@@ -1,11 +1,12 @@
 // The re-index command (memory-reindex.mjs), with a fake database and the
 // stand-in copy: what it plans to send and remove, that it sends unsent
 // versions in the order they were noted and marks them, removes copies with
-// no version behind them, only counts on a dry run, and skips a school whose
-// copy cannot be listed rather than guessing.
+// no version behind them, only counts on a dry run, leaves the onboarding's
+// namespace alone, and skips a school whose copy cannot be listed rather than
+// guessing.
 
 import { describe, expect, it } from "vitest";
-import { documentFor, namespaceFor } from "../../lib/memory/copy.mjs";
+import { documentFor, namespaceFor, onboardingNamespace, schoolPrefix } from "../../lib/memory/copy.mjs";
 import { createStandInCopy } from "../../lib/memory/stand-in-copy.mjs";
 import { parseArgs, planReindex, runReindex } from "./memory-reindex.mjs";
 
@@ -117,6 +118,25 @@ describe("runReindex", () => {
     expect(total).toMatchObject({ sent: 1, removed: 0 });
     expect(copy.sent).toEqual([]);
     expect(db.updates).toEqual([]);
+  });
+
+  it("leaves the onboarding's namespace alone, though it shares the school's prefix", async () => {
+    const copy = createStandInCopy();
+    const ONBOARDING = onboardingNamespace(SCHOOL);
+    expect(ONBOARDING.startsWith(schoolPrefix(SCHOOL))).toBe(true);
+    // An answer copied from the case file names its own row, which no diary or
+    // note matches, and a document can name none at all.
+    await copy.send(ONBOARDING, { id: "answer-1", content: "Mrs Sharma says", date: "2026-11-21", metadata: { entry_id: id(70) }, context: "" });
+    await copy.send(ONBOARDING, { id: "finding-1", content: "The handbook says", date: "2026-11-21", metadata: {}, context: "" });
+    await copy.send(DIARY, { id: "orphan", content: "x", date: "2026-10-01", metadata: { entry_id: id(50) }, context: "" });
+
+    const counted = await runReindex({ db: fakeDb([], []), copy, schoolId: SCHOOL, dryRun: true, log: () => {} });
+    expect(counted).toMatchObject({ removed: 1 });
+
+    const total = await runReindex({ db: fakeDb([], []), copy, log: () => {} });
+    expect(total).toMatchObject({ removed: 1, failed: 0 });
+    expect((await copy.listDocuments(ONBOARDING))!.map((d) => d.documentId).sort()).toEqual(["answer-1", "finding-1"]);
+    expect(await copy.listDocuments(DIARY)).toEqual([]);
   });
 
   it("marks a failed send failed, and skips a school whose copy cannot be listed", async () => {
