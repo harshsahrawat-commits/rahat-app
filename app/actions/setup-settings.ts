@@ -22,7 +22,7 @@
  * fails the renames already made are put back, so a save never leaves a
  * school half renamed.
  *
- * The cover suggestions (docs/timetable.md, "The Cover page") are three more:
+ * The cover suggestions (docs/timetable.md, "The Substitution page") are three more:
  * the most covers Rahat suggests for one teacher in a day (an empty box is
  * Rahat's 2, and removes the row), whether it suggests the principal, and
  * whom it puts first among the free.

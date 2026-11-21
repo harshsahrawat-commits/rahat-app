@@ -263,7 +263,7 @@ describe("saveTimetableUpload", () => {
           error: {
             code: "23514",
             hint: "lesson_teacher_busy",
-            message: `the teacher already teaches or covers another class then (lesson ${rows[1]!.id})`,
+            message: `the teacher already teaches or substitutes in another class then (lesson ${rows[1]!.id})`,
           },
         };
       },
@@ -275,7 +275,7 @@ describe("saveTimetableUpload", () => {
     );
     expect(result).toEqual({
       ok: false,
-      error: "Row 3: This teacher already teaches or covers another lesson in this period. Nothing was saved.",
+      error: "Row 3: This teacher already teaches or substitutes in another lesson in this period. Nothing was saved.",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });

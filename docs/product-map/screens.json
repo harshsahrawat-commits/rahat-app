@@ -151,9 +151,9 @@
      "at": "components/app/SideMenu.tsx:179"
     },
     {
-     "label": "Cover",
+     "label": "Substitution",
      "to": "/[school]/cover",
-     "when": "Whoever arranges cover for a Section of this school today: the Arrangement in-charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
+     "when": "Whoever arranges substitutions for a Section of this school today: the Arrangement in-charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
      "at": "components/app/SideMenu.tsx:183"
     },
     {
@@ -970,7 +970,7 @@
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
     "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.', with 'See what changed' and 'OK'",
     "For the principal only, above 'Waiting for you': 'Your school at a glance', the whole school as tiles, numbers only. First 'Salaries': '58 of 60' large and 'staff paid for October 2026', with '1 recorded, not paid yet' when any are; numbers only, never a name or an amount. It counts this month once anything is recorded for it, else the month before; with nothing recorded, 'No salaries recorded on Rahat for October 2026 yet.' and 'The accounts office records them on Rahat.' A count that could not be read: 'Couldn't count this month's salaries just now. Reload the page to try again.'",
-    "Then 'Covers this month': the month's covers large ('14'), 'covers in November 2026, by 6 teachers', '3 of them are still to come' while some are on a day after today, and 'See each teacher's covers'. A cover on a day the school closed after it was confirmed is not counted. With none, 'No covers in November 2026 yet.'; a count that could not be read, 'Couldn't count this month's covers just now. Reload the page to try again.', with no link",
+    "Then 'Substitutions this month': the month's substitutions large ('14'), 'substitutions in November 2026, by 6 teachers', '3 of them are still to come' while some are on a day after today, and 'See each teacher's substitutions'. A substitution on a day the school closed after it was confirmed is not counted. With none, 'No substitutions in November 2026 yet.'; a count that could not be read, 'Couldn't count this month's substitutions just now. Reload the page to try again.', with no link",
     "Then 'On leave today': how many members of staff are on approved leave today large ('3'), 'members of staff', and under it '1 of them for half a day' and '2 more in the next 7 days' when there are; with nobody away, 'Nobody is on leave today.'; a read that failed, 'Couldn't read who is on leave. Try again in a moment.' in red. Numbers only, never the kind of leave",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
@@ -981,13 +981,13 @@
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The covers that concern the person, until their day has passed: for whoever covers, before the day, 'You cover Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your cover of Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else covers it now.'); for the teacher who is away, 'Ms Rao covers your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer covers …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao covers Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a cover they confirmed or called off themselves",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place Colleagues on approved leave today or in the next 7 days join it, names and dates only ('Ritu Sharma is on leave today', 'Amit Verma is on leave until 19 November 2026', 'Neha Gupta will be on leave, 20 November to 21 November 2026', 'Staff leave'), never the person's own leave or its kind.",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
     "The side menu down the left: the Rahat name, the bell with its count (see the staff side menu's frame below) and the button that collapses the menu to its icons, then Home, Students, Calendar and the other places the person is allowed (see differences), then their name, My details and 'Sign out'",
     "'One moment…' while loading. If a read fails: 'Couldn't load this.' and 'Something went wrong loading your data. Your work is safe. Try again in a moment.' with a 'Try again' button",
-    "For whoever arranges cover, 'Arrange cover for absent teachers' under Waiting for you; for anyone who teaches, 'I can't come today', folded: 'Say which days, or which periods today. Whoever arranges cover for your classes sees it at once and chooses who covers each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'I can come after all'"
+    "For whoever arranges substitutions, 'Arrange substitutions for absent teachers' under Waiting for you; for anyone who teaches, 'I can't come today', folded: 'Say which days, or which periods today. Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.', From and To, For ('The whole day' or 'Some periods', each period with the lesson the person teaches then: 'Period 2 (English, 3-A)'), Reason and 'Send'; then 'You said you're away' with each absence still to come ('Tomorrow, the whole day') and 'I can come after all'"
    ],
    "actions": [
     {
@@ -1076,7 +1076,7 @@
     },
     {
      "label": "Send (I can't come today)",
-     "does": "Records that the person is away on those days or periods, with the reason if given; whoever arranges cover for their classes sees it on the Cover page and in Waiting for you",
+     "does": "Records that the person is away on those days or periods, with the reason if given; whoever arranges substitutions for their classes sees it on the Substitution page and in Waiting for you",
      "calls": "app/actions/cover.reportAbsence",
      "at": "app/[school]/cover/AbsenceForm.tsx:389"
     },
@@ -1088,25 +1088,25 @@
     },
     {
      "label": "I can come after all",
-     "does": "Takes the absence back while no cover of a period still to come is arranged; once one is: 'Cover is arranged, so ask whoever arranged it to undo it.' An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
+     "does": "Takes the absence back while no substitution of a period still to come is arranged; once one is: 'A substitution is arranged, so ask whoever arranged it to undo it.' An absence the person's approved leave made reads 'On leave' with 'Open Leave' instead",
      "calls": "app/actions/cover.withdrawAbsence",
      "at": "app/[school]/cover/MyAbsences.tsx:84"
     },
     {
-     "label": "Arrange cover (a card in Waiting for you)",
-     "does": "For whoever arranges cover: '2 periods need cover today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Cover page on that day",
+     "label": "Arrange substitutions (a card in Waiting for you)",
+     "does": "For whoever arranges substitutions: '2 periods need a substitute today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Substitution page on that day",
      "calls": null,
      "at": "components/app/WaitingCard.tsx:98"
     },
     {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
-     "does": "For whoever arranges a cover on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the cover off as 'The school is closed that day now.' and tells whoever was to cover and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a cover called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
+     "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
      "calls": "app/actions/recheck.answerRecheck",
      "at": "components/app/RecheckButtons.tsx:64"
     },
     {
-     "label": "See it on your calendar / Take attendance (a cover in Waiting for you)",
-     "does": "For whoever covers a period today: 'Cover Period 2, English, 3-A', 'Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma' (or 'Supervision for …'), due today and in the bell until the period ends; opens My calendar on the day, or the register, 'Take attendance', for the earliest cover in a Section whose register the cover opens to them",
+     "label": "See it on your calendar / Take attendance (a substitution in Waiting for you)",
+     "does": "For whoever takes a period today as a substitute: 'Substitution: Period 2, English, 3-A', 'Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma' (or 'Supervision for …'), due today and in the bell until the period ends; opens My calendar on the day, or the register, 'Take attendance', for the earliest substitution in a Section whose register the substitution opens to them",
      "calls": null,
      "at": "components/app/WaitingCard.tsx:98"
     }
@@ -1378,15 +1378,15 @@
      "at": "components/app/WaitingCard.tsx:98"
     },
     {
-     "label": "Arrange cover for absent teachers (under Waiting for you)",
+     "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
-     "when": "The person arranges cover for some Section",
+     "when": "The person arranges substitutions for some Section",
      "at": "app/[school]/page.tsx:366"
     },
     {
-     "label": "Arrange cover (a card in Waiting for you)",
+     "label": "Arrange substitutions (a card in Waiting for you)",
      "to": "/[school]/cover",
-     "when": "A period in the person's Sections still needs cover",
+     "when": "A period in the person's Sections still needs a substitute",
      "at": "components/app/WaitingCard.tsx:98"
     },
     {
@@ -1420,7 +1420,7 @@
      "at": "app/[school]/cover/MyAbsences.tsx:63"
     },
     {
-     "label": "See each teacher's covers (the 'Covers this month' tile)",
+     "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
      "at": "app/[school]/page.tsx:558"
@@ -1471,7 +1471,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Covers this month' and 'On leave today'; nobody else does",
+     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Substitutions this month' and 'On leave today'; nobody else does",
      "at": "app/[school]/page.tsx:127",
      "text": "const teacher = takesAttendance(actor);"
     },
@@ -1651,50 +1651,50 @@
   },
   {
    "route": "/[school]/cover",
-   "name": "Cover",
+   "name": "Substitution",
    "area": "Staff",
-   "purpose": "Whoever arranges cover sees who is away on a day, today or one of the next 14, and confirms who covers each of their lessons (docs/timetable.md, 'The Cover page'; the owner's decisions of 15 November 2026). The Arrangement in-charge arranges it for their Classes, and the principal for any Class without one. Rahat suggests someone for each period; nothing is a cover until the person confirms it. From Cover in the side menu, which only they see, 'Arrange cover' in Waiting for you and the link under it on the home page.",
+   "purpose": "Whoever arranges substitutions sees who is away on a day, today or one of the next 14, and confirms who takes each of their lessons (docs/timetable.md, 'The Substitution page'; the owner's decisions of 15 November 2026). The Arrangement in-charge arranges it for their Classes, and the principal for any Class without one. Rahat suggests someone for each period; nothing is a substitution until the person confirms it. From Substitution in the side menu, which only they see, 'Arrange substitutions' in Waiting for you and the link under it on the home page.",
    "shows": [
-    "The heading 'Cover' and 'Who is away, and who covers their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest covers this month. Nothing is a cover until you confirm it.'",
+    "The heading 'Substitution' and 'Who is away, and who takes their classes. For each period Rahat suggests someone free then, who already teaches the class or the subject, with the fewest substitutions this month. Nothing is a substitution until you confirm it.'",
     "A strip of days, 'Today', 'Tomorrow', then 'Thu 19' and on to 14 days ahead, each with '2 away' when teachers in the person's Sections are away then; the day shown is filled",
-    "'Mark a teacher absent', folded: Teacher (those who teach in the person's Sections), From and To (today up to 14 days ahead, at most 31 days), For: 'The whole day' or 'Some periods' (one day only) with the periods to tick, Reason ('Not given', Unwell, Personal, Training, School duty, Other: 'Seen only by the teacher, whoever arranges cover, the principal and the admin. Never by whoever covers.') and 'Mark absent'",
-    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need cover",
-    "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the cover: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 covers that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
-    "Under a period that needs cover, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest covers this month (1).', or 'Nobody is free in Period 1 within the school's cover rules. You may still choose someone.'; the choice opens on it",
-    "'Mr Das has left the school, so this needs cover again.' when whoever was to cover it has left",
+    "'Mark a teacher absent', folded: Teacher (those who teach in the person's Sections), From and To (today up to 14 days ahead, at most 31 days), For: 'The whole day' or 'Some periods' (one day only) with the periods to tick, Reason ('Not given', Unwell, Personal, Training, School duty, Other: 'Seen only by the teacher, whoever arranges substitutions, the principal and the admin. Never by the substitute.') and 'Mark absent'",
+    "'Away on Tuesday 17 November', then a card for each teacher away with a lesson that day in the person's Sections, in the order they were reported: the teacher's name, 'Today, the whole day' or 'Today, Period 2 and Period 3', the reason, 'Said so on Rahat' or 'Marked absent by Mrs Gupta', and 'Back after all', or 'Back since 10:05 am' for an absence taken back that day, whose periods that began before then still need a substitute",
+    "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the substitution: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 substitutions that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
+    "Under a period that needs a substitute, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest substitutions this month (1).', or 'Nobody is free in Period 1 within the school's substitution rules. You may still choose someone.'; the choice opens on it",
+    "'Mr Das has left the school, so this needs a substitute again.' when whoever was to cover it has left",
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
-    "'Confirm 2 covers' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 covers confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods still to cover.'), is named before anything is sent",
-    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange cover for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to cover.'",
-    "For anyone who arranges no cover: 'Cover is arranged by others here' and 'The Arrangement in-charge of each Class arranges its cover, and the principal arranges it for any Class without one. Ask the admin if this should be you.'"
+    "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods still to cover.'), is named before anything is sent",
+    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to cover.'",
+    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Arrangement in-charge of each Class arranges its substitutions, and the principal arranges it for any Class without one. Ask the admin if this should be you.'"
    ],
    "actions": [
     {
      "label": "Mark absent",
-     "does": "Records that the chosen teacher is away on those days or periods, with the reason if given; a second press saves nothing new. Refused when the person does not arrange that teacher's cover, the teacher is already away then, or has left by then",
+     "does": "Records that the chosen teacher is away on those days or periods, with the reason if given; a second press saves nothing new. Refused when the person does not arrange that teacher's substitution, the teacher is already away then, or has left by then",
      "calls": "app/actions/cover.reportAbsence",
      "at": "app/[school]/cover/AbsenceForm.tsx:389"
     },
     {
-     "label": "Confirm 2 covers",
-     "does": "Saves every chosen cover of the day in one go, all or none; the database checks again that each person is on the staff, free in that period and not away, and a cover changed with 'Change' replaces the one before",
+     "label": "Confirm 2 substitutions",
+     "does": "Saves every chosen substitution of the day in one go, all or none; the database checks again that each person is on the staff, free in that period and not away, and a substitution changed with 'Change' replaces the one before",
      "calls": "app/actions/cover.confirmCovers",
      "at": "app/[school]/cover/CoverDay.tsx:258"
     },
     {
      "label": "Call off (then Call off again to be sure)",
-     "does": "Calls off one cover whose period has not ended; the class then needs cover again",
+     "does": "Calls off one substitution whose period has not ended; the class then needs a substitute again",
      "calls": "app/actions/cover.cancelCover",
      "at": "app/[school]/cover/CoverDay.tsx:364"
     },
     {
      "label": "Back after all (then Mark back)",
-     "does": "The teacher is back from now: covers of periods still to come are called off, and those already taught stay on record. A teacher on approved leave reads 'On leave'; only whoever approves their leave is offered this, since it ends the leave ('Their leave ends from now', or for a leave not yet begun 'Their leave hasn't started, so all of it is cancelled'), and anyone else reads 'Ended by them or whoever approves their leave.'",
+     "does": "The teacher is back from now: substitutions for periods still to come are called off, and those already taught stay on record. A teacher on approved leave reads 'On leave'; only whoever approves their leave is offered this, since it ends the leave ('Their leave ends from now', or for a leave not yet begun 'Their leave hasn't started, so all of it is cancelled'), and anyone else reads 'Ended by them or whoever approves their leave.'",
      "calls": "app/actions/cover.withdrawAbsence",
      "at": "app/[school]/cover/CoverDay.tsx:410"
     },
     {
      "label": "Change / Keep as it was",
-     "does": "Opens a confirmed cover's choice again, to choose someone else on Confirm, or puts it back",
+     "does": "Opens a confirmed substitution's choice again, to choose someone else on Confirm, or puts it back",
      "calls": null,
      "at": "app/[school]/cover/CoverDay.tsx:240"
     }
@@ -1732,7 +1732,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever arranges cover sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Cover is arranged by others here'.",
+     "note": "Whoever arranges substitutions sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Substitutions are arranged by others here'.",
      "at": "app/[school]/cover/page.tsx:80",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
@@ -1741,7 +1741,7 @@
       "admin"
      ],
      "result": "opens",
-     "note": "The admin arranges no cover, so sees 'Cover is arranged by others here'.",
+     "note": "The admin arranges no substitution, so sees 'Substitutions are arranged by others here'.",
      "at": "app/[school]/cover/page.tsx:82",
      "text": "if (page.kind === \"not_yours\") {"
     },
@@ -1764,20 +1764,20 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "What each person sees depends on whom they arrange cover for, not on their kind of account.",
+   "differences": "What each person sees depends on whom they arrange substitutions for, not on their kind of account.",
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school has a timetable from School set-up › Timetable once its admin enters one; nobody is away until someone says so."
   },
   {
    "route": "/[school]/leave",
    "name": "Leave",
    "area": "Staff",
-   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose cover the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
+   "purpose": "Every member of staff's leave (docs/leave.md, 'The Leave page'; the owner's decisions of 17 November 2026): their days left of each kind of leave, Apply, and their leave of the last year and still to come, with Take back, Cancel and 'I'm back today'. For whoever approves leave, 'To decide' comes first, with Approve and Decline, then 'Approved leave' (the approved leave of the people whose leave they approve, with Cancel leave or 'Back today'), and 'Record leave for someone' for a person who told them instead. 'Plans for long leave' lists the leave longer than two weeks of those people and of the teachers whose substitutions the person arranges, each opening Rahat's plan. From Leave in the side menu, 'Decide' in Waiting for you and the bell, and 'Open Leave' on leave news in For your information.",
    "shows": [
     "The heading 'Leave' and 'Your days left, applying for leave, and your leave this year.'",
     "For whoever approves someone's leave today, 'To decide': 'Leave waiting for your decision. The first to decide settles it, and the others see the answer.', then a card for each application, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · 2 days', 'Days left: 7 of 12 days left', 'Also away then: Mr Mehta' or 'Nobody else is away then.', their note, and Approve and Decline; with none waiting, 'Nothing is waiting for your decision.' An application whose days have all passed carries Decline only, with 'Its days have passed, so it can't be approved now. If they were away, decline it and then record it below. They will see both.'",
-    "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone's plans change: once their cover is arranged, they can no longer end it themselves.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · On leave now' or '· Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
+    "Under it, while any is running or still to come, 'Approved leave': 'Leave you approve that is running or still to come. End one here when someone's plans change: once their substitutions are arranged, they can no longer end it themselves.', then a row for each, the soonest first: 'Mrs Sharma: Casual leave', 'Thu 20 Nov to Fri 21 Nov · On leave now' or '· Still to come', and Cancel leave before it begins or 'Back today' while it runs. A sick day is not listed: it ends on the person's home page",
     "Under it, folded, 'Record leave for someone': 'For someone whose leave you approve who doesn't use Rahat, or who told you instead. It is approved at once, from a month back up to a year ahead.', with Who and the same fields as Apply",
-    "For whoever approves the leave of someone away longer than two weeks, or arranges cover for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange cover for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See the plan'",
+    "For whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved, 'Plans for long leave': 'For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.', then a card for each, the soonest first: 'Asha Sharma', '1 December 2026 to 31 March 2027', 'Waiting for your decision' for an application, and 'See the plan'",
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave · Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
@@ -1799,13 +1799,13 @@
     },
     {
      "label": "Cancel",
-     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need cover. Refused once cover is arranged, unless the person arranges their own cover",
+     "does": "Cancels an approved leave not yet begun; its absence goes, and its lessons no longer need a substitute. Refused once substitution is arranged, unless the person arranges their own substitution",
      "calls": "app/actions/leave.cancelLeave",
      "at": "app/[school]/leave/MyLeave.tsx:65"
     },
     {
      "label": "I'm back today",
-     "does": "Ends a leave that is running: the days from the return no longer count, and covers still to come are called off",
+     "does": "Ends a leave that is running: the days from the return no longer count, and substitutions still to come are called off",
      "calls": "app/actions/leave.leaveBackToday",
      "at": "app/[school]/leave/MyLeave.tsx:74"
     },
@@ -1823,13 +1823,13 @@
     },
     {
      "label": "Cancel leave (Approved leave)",
-     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once cover is arranged, when the person can no longer cancel it themselves. Its absence goes and its lessons no longer need cover; the person reads 'Your leave was cancelled' in For your information",
+     "does": "Whoever approves a person's leave cancels their approved leave before it begins, also once substitution is arranged, when the person can no longer cancel it themselves. Its absence goes and its lessons no longer need a substitute; the person reads 'Your leave was cancelled' in For your information",
      "calls": "app/actions/leave.cancelLeave",
      "at": "app/[school]/leave/ApprovedLeave.tsx:61"
     },
     {
      "label": "Back today (Approved leave)",
-     "does": "Whoever approves a person's leave says they are back today from a leave that is running: the days from the return no longer count, and covers still to come are called off; the person reads 'Your leave now ends early' in For your information",
+     "does": "Whoever approves a person's leave says they are back today from a leave that is running: the days from the return no longer count, and substitutions still to come are called off; the person reads 'Your leave now ends early' in For your information",
      "calls": "app/actions/leave.leaveBackToday",
      "at": "app/[school]/leave/ApprovedLeave.tsx:71"
     }
@@ -1844,7 +1844,7 @@
     {
      "label": "See the plan (Plans for long leave)",
      "to": "/[school]/leave/plan",
-     "when": "Whoever approves the leave of someone away longer than two weeks, or arranges cover for their classes once it is approved",
+     "when": "Whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved",
      "at": "app/[school]/leave/page.tsx:110",
      "toNote": "that leave's plan (?who=<their staff id>&from=<its first day>)"
     }
@@ -1868,7 +1868,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it. 'Plans for long leave' only for those people's long leave and the long leave of the teachers whose cover they arrange (sections_i_arrange()).",
+     "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it. 'Plans for long leave' only for those people's long leave and the long leave of the teachers whose substitution they arrange (sections_i_arrange()).",
      "at": "app/[school]/leave/page.tsx:50",
      "text": "const [page, plans] = await Promise.all([readLeavePage(actor, today), readLongLeavesIPlan(actor, today)]);"
     },
@@ -1900,17 +1900,17 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "Everyone sees their own leave; 'To decide', 'Record leave for someone' and 'Plans for long leave' depend on whose leave the person approves today and whose cover they arrange, not on their kind of account. The admin takes no leave.",
+   "differences": "Everyone sees their own leave; 'To decide', 'Record leave for someone' and 'Plans for long leave' depend on whose leave the person approves today and whose substitution they arrange, not on their kind of account. The admin takes no leave.",
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack every school has the six kinds of leave from the start, and nobody has applied until someone does."
   },
   {
    "route": "/[school]/leave/plan",
    "name": "Plan for a long leave",
    "area": "Staff",
-   "purpose": "Rahat's plan for one leave longer than two weeks, made by the school's rules (docs/leave.md, 'The plan for a long leave'; the owner's decision 5 and follow-up B (c) of 17 November 2026): who takes each of the person's classes, who stands in as Class teacher of their Section, and how many periods a week are left for a temporary teacher. It only suggests and carries no button. For whoever approves that person's leave, from the application on, and whoever arranges cover for their classes once it is approved. From 'See the plan' under 'Plans for long leave' on the Leave page.",
+   "purpose": "Rahat's plan for one leave longer than two weeks, made by the school's rules (docs/leave.md, 'The plan for a long leave'; the owner's decision 5 and follow-up B (c) of 17 November 2026): who takes each of the person's classes, who stands in as Class teacher of their Section, and how many periods a week are left for a temporary teacher. It only suggests and carries no button. For whoever approves that person's leave, from the application on, and whoever arranges substitutions for their classes once it is approved. From 'See the plan' under 'Plans for long leave' on the Leave page.",
    "shows": [
     "'← Back to Leave', the heading 'Plan for Asha Sharma's leave', '1 December 2026 to 31 March 2027', and for an application 'Waiting for a decision. The plan is for if it is approved.'",
-    "'Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and cover for each day is still confirmed on the Cover page, up to 14 days ahead.', then the rules used, in the school's cover order: 'Each class goes to someone free in all its periods who already teaches its subject or its Section: those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and covers this month. At most 2 extra periods a day for anyone, and never the principal.' (or, with fewest covers first, 'whoever has the fewest extra periods from this plan and covers this month first, then those who teach both, then its subject, then its Section')",
+    "'Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.', then the rules used, in the school's substitution order: 'Each class goes to someone free in all its periods who already teaches its subject or its Section: those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and substitutions this month. At most 2 extra periods a day for anyone, and never the principal.' (or, with fewest substitutions first, 'whoever has the fewest extra periods from this plan and substitutions this month first, then those who teach both, then its subject, then its Section')",
     "A leave under way: 'Their leave has begun, so the plan is for the rest of it, from Wednesday 10 February, by the timetable then.'",
     "A leave running past the session's end: 'Their leave runs past the end of 2026-27 on Wednesday 31 March. This plan is made from 2026-27's timetable; the next session's needs its own look once its timetable is in Rahat.'",
     "'Their classes': a table of Class ('English, 3-A'), Periods a week, Rahat suggests ('Amit Verma', or 'Nobody') and Why ('Already teaches English, and teaches in 3-A', 'Already teaches English', 'Already teaches in 3-A', or 'Nobody who teaches its subject or its Section is free in all its periods: work for a temporary teacher.')",
@@ -1919,7 +1919,7 @@
     "Nothing to plan: 'They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.'",
     "Once applied: 'Applied', each line 'English, 3-A: Neha Rao' or '3-A: Neha Rao stands in' with '1 December to 31 March · applied by Amit Verma on Saturday 21 November'; and 'Everything in the plan is applied.' when nothing is left to plan",
     "For whoever arranges substitutions for their classes, once the leave is approved: 'Apply the plan', 'Applying hands these over from Tuesday 1 December to Wednesday 31 March. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. On Thursday 1 April it all goes back to them by itself.' (when their last day at the school falls within the leave, the last sentence is instead 'Their last day at the school is Sunday 28 February, so nothing goes back to them: from Thursday 1 April their classes need a new teacher, and a Class teacher post handed over ends when their own post does. The admin sets both in School set-up.'), 'Substitutions already confirmed for these classes on those days are called off, and whoever was substituting is told.', and when some are in Sections someone else arranges, 'Some of their classes are in Sections you don't arrange substitutions for. Whoever arranges substitutions there applies those.'",
-    "An address that is not one of the person's own long leaves: 'This isn't a plan you see' and 'A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.'"
+    "An address that is not one of the person's own long leaves: 'This isn't a plan you see' and 'A plan for a long leave is for whoever approves that person's leave, and for whoever arranges substitutions for their classes once it is approved. The leave may also have been decided, taken back or ended.'"
    ],
    "actions": [
     {
@@ -1957,7 +1957,7 @@
       "custom"
      ],
      "result": "opens",
-     "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose cover they arrange (sections_i_arrange()). Any other address, the admin's unless they approve or arrange, shows 'This isn't a plan you see' and reads no timetable.",
+     "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose substitution they arrange (sections_i_arrange()). Any other address, the admin's unless they approve or arrange, shows 'This isn't a plan you see' and reads no timetable.",
      "at": "app/[school]/leave/plan/page.tsx:71",
      "text": "if (!leave) {"
     },
@@ -1980,20 +1980,20 @@
      "text": "if (await schoolExists(school)) {"
     }
    ],
-   "differences": "What it shows depends on whose leave the person approves and whose cover they arrange, not on their kind of account; names and dates only, never the kind of leave or the note.",
+   "differences": "What it shows depends on whose leave the person approves and whose substitution they arrange, not on their kind of account; names and dates only, never the kind of leave or the note.",
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack a plan appears once someone applies for leave longer than two weeks."
   },
   {
    "route": "/[school]/cover/month",
-   "name": "Covers this month",
+   "name": "Substitutions this month",
    "area": "Staff",
-   "purpose": "How many covers each teacher took in a month, for the principal alone (docs/timetable.md, 'Covers this month'; the owner's decision 8a of 15 November 2026: Rahat counts covers per teacher each month for the principal, and pay stays outside Rahat). A count per teacher, never the covers one by one. From 'See each teacher's covers' on the home page's 'Covers this month' tile.",
+   "purpose": "How many substitutions each teacher took in a month, for the principal alone (docs/timetable.md, 'Substitutions this month'; the owner's decision 8a of 15 November 2026: Rahat counts substitutions per teacher each month for the principal, and pay stays outside Rahat). A count per teacher, never the substitutions one by one. From 'See each teacher's substitutions' on the home page's 'Substitutions this month' tile.",
    "shows": [
-    "'← Back to your home', the heading 'Covers in November 2026' and 'How many periods each teacher covered for an absent colleague, as confirmed on the Cover page. A cover on a day the school closed after it was confirmed is not counted. Rahat only counts covers: any pay for them is settled outside Rahat.'",
-    "Other months: '← October 2026', and 'December 2026 →' while cover can already be arranged for a day in it (up to 14 days ahead)",
-    "'14 covers by 6 teachers.', with '3 of them are still to come.' while some are on a day after today; then a table of each teacher with a cover that month, the most first, then by name: Teacher, Covers, 'Taught the lesson' (substitute), 'Sat with the class' (supervision), and 'Still to come' while some are. Someone whose name could not be read: 'A former member of staff'",
-    "Under the table, 'Everyone else on the staff has no covers in November 2026 so far.' (for a past month, 'Everyone else on the staff had no covers in October 2026.')",
-    "A month with none: 'No covers in November 2026 yet.', or for a past month 'Nobody covered a period in October 2026.'"
+    "'← Back to your home', the heading 'Substitutions in November 2026' and 'How many periods each teacher substituted for an absent colleague, as confirmed on the Substitution page. A substitution on a day the school closed after it was confirmed is not counted. Rahat only counts substitutions: any pay for them is settled outside Rahat.'",
+    "Other months: '← October 2026', and 'December 2026 →' while substitution can already be arranged for a day in it (up to 14 days ahead)",
+    "'14 substitutions by 6 teachers.', with '3 of them are still to come.' while some are on a day after today; then a table of each teacher with a substitution that month, the most first, then by name: Teacher, Substitutions, 'Taught the lesson' (substitute), 'Sat with the class' (supervision), and 'Still to come' while some are. Someone whose name could not be read: 'A former member of staff'",
+    "Under the table, 'Everyone else on the staff has no substitutions in November 2026 so far.' (for a past month, 'Everyone else on the staff had no substitutions in October 2026.')",
+    "A month with none: 'No substitutions in November 2026 yet.', or for a past month 'No teacher substituted for a colleague in October 2026.'"
    ],
    "actions": [],
    "leadsTo": [
@@ -2013,7 +2013,7 @@
     {
      "label": "December 2026 → (Other months)",
      "to": "/[school]/cover/month",
-     "when": "while cover can already be arranged for a day of the month after",
+     "when": "while substitution can already be arranged for a day of the month after",
      "at": "app/[school]/cover/month/page.tsx:88",
      "toNote": "the month after (?m=2026-12)"
     }
@@ -2046,7 +2046,7 @@
       "custom"
      ],
      "result": "not-found",
-     "note": "Everyone else of the school, the admin and whoever arranges cover included: 'This page doesn't exist.' beside the side menu, so nobody else learns it is there. A principal's account the database does not count as the principal (an in-charge of only some Classes) finds the same.",
+     "note": "Everyone else of the school, the admin and whoever arranges substitutions included: 'This page doesn't exist.' beside the side menu, so nobody else learns it is there. A principal's account the database does not count as the principal (an in-charge of only some Classes) finds the same.",
      "at": "app/[school]/cover/month/page.tsx:62",
      "text": "if (!principal) notFound();"
     },
@@ -2070,7 +2070,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school has covers once someone arranges them on the Cover page."
+   "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school has substitutions once someone arranges them on the Substitution page."
   },
   {
    "route": "/[school]/pay",
@@ -3018,7 +3018,7 @@
     },
     {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, at the top of School set-up)",
-     "does": "For whoever arranges a cover on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the cover off as 'The school is closed that day now.' and tells whoever was to cover and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a cover called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
+     "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
      "calls": "app/actions/recheck.answerRecheck",
      "at": "components/app/RecheckButtons.tsx:64"
     },
@@ -7246,7 +7246,7 @@
     "'Each teacher's week': everyone on the staff who can sign in, but the admin, with '28 periods a week' or 'no lessons yet'",
     "'Upload from Excel', while the week can still change: what a row holds, 'Download the template' (a Week sheet with the headings and a Lists sheet of the school's names), an 'Excel or CSV file' chooser and 'Check the file'",
     "After a check: '12 lessons are ready to save.', '3 rows are already in the week, so they are left as they are.', or '2 rows could not be matched…' with a list of 'Row 7' and the reason ('No period is called \"Period 9\" in this session.')",
-    "'Cover suggestions': 'How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges cover confirms every cover.', 'Most covers Rahat suggests for one teacher in a day' (empty for 2), 'The principal': 'Never suggest the principal' or 'Suggest the principal only when nobody else is free', 'After someone free, put first': 'Someone who already teaches the class or the subject' or 'Whoever has covered least this month', and 'Save'",
+    "'Substitution suggestions': 'How Rahat chooses whom to suggest when a teacher is away. It always suggests someone free in that period, and whoever arranges substitutions confirms every one.', 'Most substitutions Rahat suggests for one teacher in a day' (empty for 2), 'The principal': 'Never suggest the principal' or 'Suggest the principal only when nobody else is free', 'After someone free, put first': 'Someone who already teaches the class or the subject' or 'Whoever has substituted least this month', and 'Save'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
    "actions": [
@@ -7305,8 +7305,8 @@
      "at": "app/[school]/admin/timetable/UploadWeek.tsx:115"
     },
     {
-     "label": "Save (Cover suggestions)",
-     "does": "Saves the three cover settings as the admin; an empty box puts the most a day back to Rahat's 2. A number outside 1 to 8: 'Write a whole number from 1 to 8, or leave it empty for 2.'",
+     "label": "Save (Substitution suggestions)",
+     "does": "Saves the three substitution settings as the admin; an empty box puts the most a day back to Rahat's 2. A number outside 1 to 8: 'Write a whole number from 1 to 8, or leave it empty for 2.'",
      "calls": "app/actions/setup-settings.saveCoverRules",
      "at": "app/[school]/admin/timetable/CoverRules.tsx:88"
     }
@@ -7494,7 +7494,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Each session has its own bell times, so summer and winter timings are a change of times here; rooms belong to the school and every session shares them. Absences and cover come in later pull requests of the same flow (docs/timetable.md). A file saved from Excel goes in whole or not at all: one row the database refuses saves none of them."
+   "asBuilt": "Each session has its own bell times, so summer and winter timings are a change of times here; rooms belong to the school and every session shares them. Absences and substitution come in later pull requests of the same flow (docs/timetable.md). A file saved from Excel goes in whole or not at all: one row the database refuses saves none of them."
   },
   {
    "route": "/[school]/admin/timetable/sections/[sectionId]",
@@ -7508,7 +7508,7 @@
     "Beside the grid, 'Choose a box of the week to set its lesson.', or the chosen box: 'Monday, Period 1', its lessons with Edit and Remove, and 'Add a lesson here' with Subject, Teacher (those who teach it in Who teaches what first) and Room",
     "With nothing taught to the Section: 'Nothing is taught to this Section yet. Set its subjects, then who teaches them.' with a link to Who teaches what",
     "With no bell times: 'Add the bell times first' with a link to Timetable",
-    "Plain-words refusals on the field at fault: a teacher already teaching or covering then, a room taken, children who already have a lesson then, a cover arranged for the lesson",
+    "Plain-words refusals on the field at fault: a teacher already teaching or covering then, a room taken, children who already have a lesson then, a substitution arranged for the lesson",
     "Under the box's lessons, 'Saved.' after an edit or 'English taken off.' after a removal; after an edit the focus returns to the lesson's Edit",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
    ],
@@ -7527,7 +7527,7 @@
     },
     {
      "label": "Remove, then Remove",
-     "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a cover is arranged for it",
+     "does": "After asking, takes a lesson off: removed if not taught yet, else ended yesterday; refused while a substitution is arranged for it",
      "calls": "app/actions/setup-lessons.removeLesson",
      "at": "app/[school]/admin/timetable/sections/[sectionId]/SectionWeek.tsx:340"
     }
@@ -8126,14 +8126,14 @@
    "route": "/[school]/sections/[sectionId]/attendance",
    "name": "Attendance, [class] (tab title: Attendance, [class] — Rahat)",
    "area": "Staff",
-   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note; and whoever said \"I'll do it\" on a cover request for it, today's register only (#718).",
+   "purpose": "Lets whoever takes a class's attendance (every teacher, by default) mark each child of the class Present, Absent, Approved leave or Medical leave for today or one of the six days before, with an optional note; and whoever said \"I'll do it\" on a substitution request for it, today's register only (#718).",
    "shows": [
     "A '← Home' link",
     "The heading 'Attendance, 8-B'",
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
     "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov · Second Saturday', 'Yesterday · Diwali break', 'Sun 8 Nov · Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
-    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they cover a lesson in the Section today, 'You cover a lesson in 4-A today. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
+    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they take a lesson as a substitute in the Section today, 'You take a lesson in 4-A today as a substitute. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
     "Today, while a child is not marked yet: 'Ask a colleague to take it', with 'If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.'",
     "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",
@@ -8217,7 +8217,7 @@
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
      "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:292",
-     "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a cover request"
+     "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
      "label": "A conversation's row (in 'Conversations about this day')",
@@ -8312,7 +8312,7 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Whoever said \"I'll do it\" on a cover request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
+     "note": "Whoever said \"I'll do it\" on a substitution request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
      "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
@@ -8325,7 +8325,7 @@
       "custom"
      ],
      "result": "refused",
-     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a cover request for this register opens it on that day only (#718)",
+     "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
      "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:157",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
@@ -17668,10 +17668,10 @@
     "My calendar: '+ New', 'Today', the previous and next arrows, the week or month in words ('9 to 15 November 2026', 'November 2026') and Week or Month; the view and the day travel in the address (?view=month, ?on=2026-11-12), plain links",
     "'+ New' opens a menu: 'Meeting or class', which opens New meeting or class on the day shown (today, if that has passed), and 'Reminder', a form over the calendar: 'Remind me to' ('Such as: Call Aarav's mother.'), 'Day', 'Time' ('8:00 am unless you change it.') and 'How often' ('Once', 'Every day', 'Every week', 'Every month'), with 'Set reminder' ('Setting…'), which opens the calendar on the reminder's day, and 'Cancel'; errors in words beside their field ('That time has passed. Choose a time still to come.'). The menu closes on Escape or a press elsewhere",
     "The week: seven columns, Monday to Sunday, each headed 'Thu 12', today marked with 'today'; a row 'All day' with what lasts all day, then the hours from 7 am to 6 pm (wider when something falls outside them) with the lessons, meetings, reminders and Rahat's runs at their time. A day the whole school is closed is shaded, and across its top says why ('Diwali break', 'Second Saturday'), unless it is a plain Sunday",
-    "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a teacher's lesson on white, '8:40 am, Period 2' over 'English, 3-A'; one they are away for dashed, '8:40 am, Period 2, you're away', with 'Ms Rao covers' once a cover stands; one they cover with a coloured edge, '10:20 am, Period 4, cover', with 'For Mr Mehta'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
-    "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed', '10:20 am Cover: Maths, 4-A', '8:40 am Away: English, 3-A') and '2 more', which opens that week. The month leaves out the lessons a teacher simply teaches and keeps their covers and the lessons they are away for",
+    "Each item on a tint, its first line in grey: '8 am, reminder' (', done' on a finished one-off), '1 pm, Rahat runs', '4 pm to 5 pm' on a meeting or class (with a coloured edge), '4 pm, cancelled' on a day of one that was cancelled (dashed, its name struck through), 'Promise', 'Due', 'Urgent, due'; a teacher's lesson on white, '8:40 am, Period 2' over 'English, 3-A'; one they are away for dashed, '8:40 am, Period 2, you're away', with 'Ms Rao substitutes' once a substitution stands; one they take as a substitute with a coloured edge, '10:20 am, Period 4, substitution', with 'For Mr Mehta'; a School calendar day on white with its kind ('Exam week', 'PTM', 'Event', 'School closed', 'Holiday or break' for some Classes only)",
+    "The month: whole weeks from the Monday before the 1st to the Sunday after the last day, the days of the months beside it in grey with their month ('26 Oct', '1 Dec'); each day's number opens its week, up to three items in up to two lines each, the whole name on hover ('4 pm Staff meeting', 'Cancelled: Olympiad Maths', '8 am Check Riya's form', 'Promise: Kabir's corrections', 'Due: UT 2 marks', 'Diwali break, closed', '10:20 am Substitution: Maths, 4-A', '8:40 am Away: English, 3-A') and '2 more', which opens that week. The month leaves out the lessons a teacher simply teaches and keeps their substitutions and the lessons they are away for",
     "With nothing of the person's own in the days shown: 'Nothing of yours this week.' (or month) and what shows there. Under the calendar, a line on what the shading, the top row and the hours mean",
-    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody covers it. Whoever arranges cover for this Class can arrange it on their Cover page, for today and the next 14 days.'; for one they cover 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
+    "An item's card, over the calendar: its first line, its words, when ('Thursday, 12 November 2026 at 8 am'), Close, and by kind: a reminder showing now 'Showing now.' with 'In an hour' and Done; one still to come 'Rahat reminds you at this time.'; a finished one 'Done.'; a repeating one 'Every day at 8 am.'; each with 'See your reminders'. A promise: Done, and 'Not a promise' for one Rahat picked up. A task Rahat runs: when it runs and 'See your scheduled tasks'. A deadline: its words and its own button ('Open', 'Enter marks'). A School calendar day: its dates and Classes, an exam week's 'Marks due by', and 'Open the School calendar'. A lesson: 'Period 2, 8:40 am to 9:20 am.', 'In Room 12.', and 'Your lesson, as the timetable has it.'; for one they are away for 'You're away this period.' with 'Ms Rao teaches it for you.' (or 'sits with the class for you.') or 'Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.'; for one they take as a substitute 'You teach this lesson for Mr Mehta, who is away.' or 'You sit with the class for Mr Mehta, who is away.'",
     "A meeting or class's card: when ('4 pm to 5 pm'), how often ('Once, on Thursday, 12 November 2026' or 'Every Saturday until Saturday, 27 March 2027'), 'In Room 12.', 'From Mr Rao.' (for the person's own: 'You set this up.' and 'Invited: Parents of 8-B, Ms Iyer.'), its note, 'School is closed this day (Diwali break). It is still held unless it is cancelled.', 'Cancelled for this day.' or 'Cancelled.', 'This one is over.', and 'Join on Google Meet' (or Zoom, Microsoft Teams, or 'Join' for another link), which opens the pasted link in a new tab. The one who set it up also sees 'Change', 'Cancel this day only' on a weekly one, and 'Cancel all of it' ('Cancel it' for a one-off), each asked again in the card ('Cancel it on Thursday, 12 November 2026 only? Everyone invited is told; the other days stay.', 'Cancel every day still to come? Everyone invited is told. This can't be undone.') with 'Keep it'; 'Couldn't cancel it just now. Try again.' if it fails. The one who set it up sees who can't come that day ('Aarav Sharma can't come this day.' or '2 can't come this day: Aarav Sharma and Ms Iyer.'), and in the week '2 can't come' under its name. Anyone else it invites has 'I can't come' for that day; once pressed, 'You said you can't come this day. Mr Rao can see it.' with 'I can come after all' ('Saving…'), none on a day cancelled or over",
     "The School calendar tab: 'The whole school's year: holidays and breaks, working days, exam weeks, PTMs and events. Registers, reminders and marks deadlines follow it.' and 'Only the school's admin changes it, in School set-up.', and for the admin 'Change it in School set-up', a link to School set-up's Calendar for the same session",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the tab shows the current session unless another is chosen",
@@ -17895,8 +17895,8 @@
      "text": "const actor = await staffForPage(school);"
     }
    ],
-   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them, their deadlines, their meetings and classes, and their lessons and covers (the admin teaches none) (nobody else sees whom a meeting invites, the principal included; only the one who set it up sees Change and Cancel), beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
-   "asBuilt": "My calendar is built from what Rahat already keeps (lib/my-calendar/build.ts, read in app/[school]/calendar/my-calendar-reads.ts): Waiting for you's promises with a date and its notice and Enter-marks items, read once per request with the bell; the person's reminders, each repeating one's later times worked out by rahat_reminder_next()'s rule again (lib/my-calendar/times.ts), never its past times, which the database does not keep; the runs of their scheduled tasks by nextRun(), on the school's open days and outside its quiet hours, from the day the task was made; the person's meetings and classes from staff_meetings() (migration 20261107150000), each day of a weekly one worked out in lib/my-calendar/meetings.ts, cut at the organiser's last day at the school; a teacher's lessons, the covers of them that stand, the lessons of others they cover and their own absences, read for the days shown by readMyLessons() (app/[school]/cover/read.ts) and laid out by teachingSlots() (lib/timetable/my-lessons.ts), not read for the admin; and the school's calendars. Cancelling goes through cancel_meeting() and cancel_meeting_day(), and a reminder from '+ New' through rahat_set_reminder(), which refuses a time more than five minutes past. Today and the hours are India's. The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
+   "differences": "My calendar is each person's own: their reminders, promises, the tasks Rahat runs for them, their deadlines, their meetings and classes, and their lessons and substitutions (the admin teaches none) (nobody else sees whom a meeting invites, the principal included; only the one who set it up sees Change and Cancel), beside the same school days for everyone. The School calendar tab is the same for every staff kind: the whole school's days, every Class. Only the admin sees 'Change it in School set-up'. An exam week's 'Marks due by' shows here for staff; parents do not see it.",
+   "asBuilt": "My calendar is built from what Rahat already keeps (lib/my-calendar/build.ts, read in app/[school]/calendar/my-calendar-reads.ts): Waiting for you's promises with a date and its notice and Enter-marks items, read once per request with the bell; the person's reminders, each repeating one's later times worked out by rahat_reminder_next()'s rule again (lib/my-calendar/times.ts), never its past times, which the database does not keep; the runs of their scheduled tasks by nextRun(), on the school's open days and outside its quiet hours, from the day the task was made; the person's meetings and classes from staff_meetings() (migration 20261107150000), each day of a weekly one worked out in lib/my-calendar/meetings.ts, cut at the organiser's last day at the school; a teacher's lessons, the substitutions of them that stand, the lessons of others they take as a substitute and their own absences, read for the days shown by readMyLessons() (app/[school]/cover/read.ts) and laid out by teachingSlots() (lib/timetable/my-lessons.ts), not read for the admin; and the school's calendars. Cancelling goes through cancel_meeting() and cancel_meeting_day(), and a reminder from '+ New' through rahat_set_reminder(), which refuses a time more than five minutes past. Today and the hours are India's. The page takes the school from the address and reads the session's calendar with the staff member's own sign-in (lib/calendar/read.ts); the counts and months are worked out as School set-up's Calendar page works them out (app/[school]/admin/calendar/build.ts), so the two never disagree. 'Coming up' is counted from the day in India when the page is drawn. A day the admin replaced or removed is not shown; Rahat keeps the record of it."
   },
   {
    "route": "/[school]/calendar/meeting/new",
@@ -19448,7 +19448,7 @@
     "While open: 'Write again' with 'They see it in Messages and in their Waiting for you.' and 'Send'; then 'I'll do it' (the recipient, on something to do), 'Done', 'Decline' (the recipient) and 'Take it back' (the asker). Done and Take it back ask once ('Mark this done? The conversation closes, and nobody can write on it again.'); Decline asks 'Why are you declining?' with 'Not mine to answer', 'Ask the office', 'Later this week', 'Can't do it today' and 'Other', and 'Say why' (needed for Other)",
     "Once closed: 'Ritu Sharma declined it: Not mine to answer.', 'You marked this done.', 'Meera Iyer took this back.', and 'Closed today at 4:10 pm.'",
     "The side menu, where 'Messages' is marked as the current place",
-    "On a cover request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register' when it would open: someone who takes it anyway, or on its day once they said I'll do it (#718). A cover for a later day, taken on by someone who doesn't normally take that register: '4-A's register opens to you on Thursday, 12 November 2026.'",
+    "On a substitution request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register' when it would open: someone who takes it anyway, or on its day once they said I'll do it (#718). A substitution for a later day, taken on by someone who doesn't normally take that register: '4-A's register opens to you on Thursday, 12 November 2026.'",
     "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again', whose answer then takes the question's place: 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…' (#721); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
     "For the admin, on their side of a colleague's open conversation (requests, R9), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
    ],
@@ -19518,14 +19518,14 @@
     {
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
-     "when": "The recipient of an open cover request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
+     "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
      "at": "app/[school]/messages/[requestId]/page.tsx:175",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
-     "label": "I'll do it, on a cover request",
+     "label": "I'll do it, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
-     "when": "The recipient of a cover request: the register opens once it is taken on, when it can open at once (they take it anyway, or the cover is for today; #718)",
+     "when": "The recipient of a substitution request: the register opens once it is taken on, when it can open at once (they take it anyway, or the substitution is for today; #718)",
      "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:76"
     },
     {
@@ -19679,7 +19679,7 @@
      "at": "components/app/NotFoundView.tsx:31"
     },
     {
-     "label": "Attendance, 4-A (back), and Cancel, on a cover request",
+     "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
      "at": "app/[school]/messages/new/page.tsx:88"

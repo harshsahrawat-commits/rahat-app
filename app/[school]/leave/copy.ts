@@ -47,7 +47,7 @@ export const LEAVE_COPY = {
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
      * sent as "I can't come today" is, with its reason and her words.
      */
-    today: "Today is an emergency: you're away at once and whoever arranges cover for your classes sees it now. It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
+    today: "Today is an emergency: you're away at once and whoever arranges substitutions for your classes sees it now. It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
     todayWhole: "Whole days only. For some periods of today, use I can't come today on your home page.",
     todayLongest: "An emergency that starts today lasts at most 31 days. For longer, apply for the rest from tomorrow.",
     todaySubmit: "Send",
@@ -72,11 +72,11 @@ export const LEAVE_COPY = {
     withdrawn: "Taken back.",
     cancel: "Cancel",
     cancelAria: (when: string) => `Cancel your leave for ${when}`,
-    cancelled: "Cancelled. Your lessons no longer need cover.",
+    cancelled: "Cancelled. Your lessons no longer need a substitute.",
     back: "I'm back today",
     backAria: (when: string) => `Say you're back today from your leave for ${when}`,
     backDone: "Welcome back. The days from your return no longer count.",
-    backDoneLastDay: "Welcome back. Covers of periods still to come today are called off.",
+    backDoneLastDay: "Welcome back. Substitutions for periods still to come today are called off.",
     sickDayHint: "A sick day ends when you say you can come after all, on your home page.",
     reason: (reason: string) => `Reason: ${reason}`,
     days: (n: number) => daysInWords(n),
@@ -94,7 +94,7 @@ export const LEAVE_COPY = {
     note: (note: string) => `Note: ${note}`,
     approve: "Approve",
     approveAria: (name: string, when: string) => `Approve ${name}'s leave for ${when}`,
-    approved: (name: string) => `Approved. ${name} will see it, and their lessons come up for cover.`,
+    approved: (name: string) => `Approved. ${name} will see it, and their lessons come up for substitution.`,
     decline: "Decline",
     declineAria: (name: string, when: string) => `Decline ${name}'s leave for ${when}`,
     reason: "Reason (they will see it)",
@@ -109,22 +109,22 @@ export const LEAVE_COPY = {
   approved: {
     heading: "Approved leave",
     intro:
-      "Leave you approve that is running or still to come. End one here when someone's plans change: once their cover is arranged, they can no longer end it themselves.",
+      "Leave you approve that is running or still to come. End one here when someone's plans change: once their substitutions are arranged, they can no longer end it themselves.",
     line: (name: string, type: string) => `${name}: ${type}`,
     running: "On leave now",
     toCome: "Still to come",
     cancel: "Cancel leave",
     cancelAria: (name: string, when: string) => `Cancel ${name}'s leave for ${when}`,
-    cancelled: (name: string) => `Cancelled. ${name} will see it, and their lessons no longer need cover.`,
+    cancelled: (name: string) => `Cancelled. ${name} will see it, and their lessons no longer need a substitute.`,
     back: "Back today",
     backAria: (name: string, when: string) => `Say ${name} is back today from their leave for ${when}`,
-    backDone: (name: string) => `${name} is marked back today. Covers of periods still to come are called off.`,
+    backDone: (name: string) => `${name} is marked back today. Substitutions for periods still to come are called off.`,
   },
 
   plans: {
     heading: "Plans for long leave",
     intro:
-      "For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange cover for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
+      "For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange substitutions for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
     waiting: "Waiting for your decision",
     open: "See the plan",
     openAria: (name: string, when: string) => `See Rahat's plan for ${name}'s leave, ${when}`,
@@ -135,12 +135,12 @@ export const LEAVE_COPY = {
     heading: (name: string) => `Plan for ${name}'s leave`,
     waiting: "Waiting for a decision. The plan is for if it is approved.",
     intro:
-      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and cover for each day is still confirmed on the Cover page, up to 14 days ahead.",
+      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and substitution for each day is still confirmed on the Substitution page, up to 14 days ahead.",
     rules: (maxADay: number, principal: "never" | "last", order: "knows_the_class" | "fewest_covers") =>
       `Each class goes to someone free in all its periods who already teaches its subject or its Section: ${
         order === "knows_the_class"
-          ? "those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and covers this month"
-          : "whoever has the fewest extra periods from this plan and covers this month first, then those who teach both, then its subject, then its Section"
+          ? "those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and substitutions this month"
+          : "whoever has the fewest extra periods from this plan and substitutions this month first, then those who teach both, then its subject, then its Section"
       }. At most ${maxADay} extra ${maxADay === 1 ? "period" : "periods"} a day for anyone, and ${principal === "never" ? "never the principal" : "the principal only when nobody else can"}.`,
     underway: (day: string) => `Their leave has begun, so the plan is for the rest of it, from ${day}, by the timetable then.`,
     pastSession: (session: string, day: string) =>
@@ -174,7 +174,7 @@ export const LEAVE_COPY = {
     nothing: "They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.",
     notYours: {
       heading: "This isn't a plan you see",
-      body: "A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.",
+      body: "A plan for a long leave is for whoever approves that person's leave, and for whoever arranges substitutions for their classes once it is approved. The leave may also have been decided, taken back or ended.",
     },
     back: "Back to Leave",
     /** Apply, for whoever arranges cover for their classes (app/actions/leave-plan.ts; migration 20261121160000). */
@@ -279,7 +279,7 @@ export const LEAVE_COPY = {
     started: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead.",
     notStarted: "It hasn't started yet. Cancel it instead.",
     sickDay: "A sick day ends when you say you can come after all, on your home page.",
-    hasCover: "Cover is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
+    hasCover: "A substitution is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
     stale: "This page is out of date. Reload it and try again.",
     atThatMoment: "Someone else was saving at the same moment. Press again.",
     todayIsEmergency: "Today is an emergency, sent with its reason. Choose today on the Leave page or use I can't come today.",

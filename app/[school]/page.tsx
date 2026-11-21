@@ -35,7 +35,7 @@
  *     whole school as tiles, never a crowded page (the owner's product rule).
  *     Today three tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
- *     2026), and "Covers this month", "14 covers in November 2026, by 6
+ *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
  *     docs/timetable.md; the owner's decision 8a of 15 November 2026), and
  *     "On leave today" (./leave-news.ts; docs/leave.md).
@@ -162,14 +162,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       return null;
     }),
     // "I can't come today" for anyone who teaches, and "Arrange cover" for
-    // whoever arranges it (docs/timetable.md, "The Cover page"). The admin
+    // whoever arranges it (docs/timetable.md, "The Substitution page"). The admin
     // teaches no lesson; whether they arrange cover is the database's answer,
     // as the Cover page and the side menu ask it.
     admin ? null : schoolCalendars(schoolId).then((calendars) => readMyAbsences(actor, today, calendars)),
     arrangesCoverAt(supabase, schoolId),
     // The principal's salaries tile; null for everyone else.
     readPayTile(actor, today),
-    // The principal's "Covers this month" (docs/timetable.md); null for everyone else.
+    // The principal's "Substitutions this month" (docs/timetable.md); null for everyone else.
     readCoversTile(actor, today, () => schoolCalendars(schoolId)),
     // Who is on leave this week, for "What's happening in school", and the
     // principal's "On leave today" tile (./leave-news.ts); null for everyone else.
@@ -538,7 +538,7 @@ function LeaveTileCard({ tile }: { tile: LeaveTile }) {
 }
 
 /**
- * The principal's "Covers this month" tile: the month's covers large, how
+ * The principal's "Substitutions this month" tile: the month's covers large, how
  * many teachers took them under it, how many are still to come, and the
  * way to each teacher's count; numbers only. A failed count says so in place
  * of a number.

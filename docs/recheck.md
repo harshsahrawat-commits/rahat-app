@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the first case is a cover on a day the calendar closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, components/app/RecheckButtons.tsx), or the calendar's triggers; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-21 at 33ec901
+verified: 2026-11-21 at 1cfa6c3
 ---
 
 # The re-check
@@ -53,7 +53,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | The bell's two school days | A calendar day | Recount | `inSchoolDays()` (`lib/waiting/items.ts`) |
 
 `lib/recheck/registry.test.ts` holds every "ask" row to the cards the
-database accepts and to the Cover page's words for its buttons, so a flow
+database accepts and to the Substitution page's words for its buttons, so a flow
 added later adds its row, its steps and its words together.
 
 ## The record of cards
@@ -125,7 +125,7 @@ school does the work and clears the mark. A year's holidays saved for a dozen
 Classes therefore work the covers out once, and a change made after the
 triggers fired (`set constraints all immediate`) marks the school again. Each hour Rahat's
 clock calls `recheck_all()` as the safety net (`lib/recheck/clock.ts`;
-`docs/operations.md`, "Rahat's clock"): a change on the Cover page or an
+`docs/operations.md`, "Rahat's clock"): a change on the Substitution page or an
 absence taken back does not run the triggers, so the hour withdraws what it
 made moot.
 
@@ -146,7 +146,7 @@ card is open and that the answer is the card's own step or `keep`, then:
   taught that day, its teacher is back or no longer teaches it, the period
   has begun, or someone covers the lesson now or had a cover arranged for it
   since, so a
-  cover arranged meanwhile on the Cover page is never replaced, and one
+  cover arranged meanwhile on the Substitution page is never replaced, and one
   arranged and dropped there is not undone.
 - **Keep**: the card is kept; the cover stays as it is, or stays called off.
 

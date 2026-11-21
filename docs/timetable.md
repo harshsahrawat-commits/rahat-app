@@ -1,8 +1,8 @@
 ---
-purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
-read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
+purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
+read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-21 at 4d91b4f
+verified: 2026-11-21 at 1cfa6c3
 ---
 # The timetable and cover
 
@@ -10,20 +10,27 @@ At 7:05 on a Tuesday Mrs Sharma, Class teacher of 3-A, has a fever and four
 periods to teach. In most schools a vice principal then reads a printed
 timetable, phones around and writes the day's "arrangement" on the staffroom
 board. With Rahat she says "I can't come today", Rahat lists her periods with
-a suggested teacher for each, the person who arranges cover for Class 3
-confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
+a suggested teacher for each, the person who arranges substitutions for
+Class 3 confirms once, and each substitute sees "Period 1, 3-A, English, room 12".
+
+**The word on the screens is substitution** (the owner, 21 November 2026):
+the Substitution page, Arrange substitutions, "Your substitution: Period 2,
+English, 3-A", and the colleague is the substitute. The code, the database's
+functions and most lines below still call it cover (`/cover`,
+`app/[school]/cover/`, `arrange_cover`, `lib/timetable/cover-day.ts`); a
+word a person reads says substitution, never cover.
 
 This document describes what is built. Its first part, the database, came in
 migration `20261115060000_timetable_and_cover.sql` (its reverse is
 `supabase/reverse/20261115060000_timetable_and_cover.sql`). The screens are
 School set-up › Timetable with the bell times, the rooms, the week and its
 upload from Excel ([described below](#school-set-up--timetable)), and
-"I can't come today", "Mark a teacher absent", the Cover page and the cover
-suggestions ([The Cover page](#the-cover-page)), and each teacher's lessons and
+"I can't come today", "Mark a teacher absent", the Substitution page and the cover
+suggestions ([The Substitution page](#the-substitution-page)), and each teacher's lessons and
 covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
 telling whoever covers, the teacher away and the Class teacher
 ([Telling people](#telling-people)), the principal's count of each
-teacher's covers ([Covers this month](#covers-this-month)), and "I can't come",
+teacher's covers ([Substitutions this month](#substitutions-this-month)), and "I can't come",
 who covers a Section's lesson, a teacher's own lessons and arranging cover by
 card from the Rahat bar ([From the Rahat bar](#from-the-rahat-bar)). Nothing
 in the agreed order is left ([Still to build](#still-to-build)).
@@ -325,7 +332,7 @@ classes need cover again; the admin cannot give them a lesson in a period they
 cover. When a teaching group closes, however it is closed, the trigger
 `teaching_groups_close_covers` calls off its covers still to come from that
 day (`lesson_ended`, by whoever closed it). A cover by someone whose last day
-has since passed stays on the record, and the Cover page will show that class
+has since passed stays on the record, and the Substitution page will show that class
 as needing cover; My calendar and the Rahat bar count it as no cover too.
 
 ### Counting covers
@@ -342,13 +349,13 @@ not teach that day is no duty, so its cover is not counted. `coversTaught()` (`l
 pure, with its test) keeps the covers whose lesson is taught on the cover's day
 by the calendar (`lessonsOn()`), and `readCountedCovers()` in
 `app/[school]/cover/read.ts` reads each cover's lesson, group and Sections,
-whatever session they belong to. Rahat's "fewest covers this month" counts
+whatever session they belong to. Rahat's "fewest substitutions this month" counts
 these, and so does its most covers a day for one person (`cover_max_a_day`).
 A cover whose lesson could not be read is counted, since only a lesson known
 not to be taught that day leaves the count. Such a cover still makes its
 person busy in its period, since `confirm_cover()` counts every cover that
-stands, and the Cover page and My calendar leave it out. On a
-day closed for only some Classes, the Cover page does not list it, so the
+stands, and the Substitution page and My calendar leave it out. On a
+day closed for only some Classes, the Substitution page does not list it, so the
 card is how the in-charge calls it off; kept, it keeps its person out of
 that period's choices for the Classes still at school.
 
@@ -362,7 +369,7 @@ The database holds only what may never be broken. Rahat's order of suggestion
 | `cover_principal` | `never`, or `last` (only when nobody else is free) | `never` |
 | `cover_order` | `knows_the_class` (teaches that Section or subject first) or `fewest_covers` (fewest covers this month first), after "free that period" | `knows_the_class` |
 
-## The Cover page
+## The Substitution page
 
 The screens of absences and cover, with no database change of their own: the
 functions above hold every rule that may never be broken and check them again
@@ -388,7 +395,7 @@ inside each save, so the screens only propose.
   with "Open Leave" instead, and the heading reads "You're away".
   `app/[school]/cover/AbsenceForm.tsx` and `MyAbsences.tsx`, read by
   `readMyAbsences()` in `app/[school]/cover/read.ts`.
-- **The Cover page**, `/<school>/cover` (`app/[school]/cover/page.tsx`), for
+- **The Substitution page**, `/<school>/cover` (`app/[school]/cover/page.tsx`), for
   whoever arranges cover (`sections_i_arrange()`); anyone else reads "Cover is
   arranged by others here". A strip of days, today and the next 14, says how
   many teachers in the person's Sections are away on each; `?on=` chooses the
@@ -407,19 +414,19 @@ inside each save, so the screens only propose.
   leave". Each lesson shows "Over" once its period has ended
   today, its confirmed cover with "Change" and "Call off", or a choice of
   everyone free then, as a substitute or supervision, opening on Rahat's
-  suggestion, tagged "Rahat" with its one-line reason. "Confirm 2 covers"
+  suggestion, tagged "Rahat" with its one-line reason. "Confirm 2 substitutions"
   saves the day's choices in one `confirm_cover()` call, all or nothing; one
   person chosen twice in one period, or a period that ended while the page was
   open, is named before anything is sent. Only the latest action speaks
-  (#856): "Cover called off." and "Mrs Sharma is marked back." show under the
+  (#856): "Substitution called off." and "Mrs Sharma is marked back." show under the
   day's heading, since their row or card goes, and each new action clears
   what an earlier one said (`app/[school]/cover/voice.tsx`).
-  `app/[school]/cover/CoverDay.tsx`. Reached from "Cover" in the side menu,
+  `app/[school]/cover/CoverDay.tsx`. Reached from "Substitution" in the side menu,
   after Workspace, for whoever arranges cover at the school
   (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
   `20261116213000` keeps it out of habits' suggested Quick links), from
-  "Arrange cover" in Waiting for you, and from "Arrange cover for absent
-  teachers" under it. The page can be pinned in Quick links by whoever
+  "Arrange substitutions" in Waiting for you, and from "Arrange substitutions for
+  absent teachers" under it. The page can be pinned in Quick links by whoever
   arranges cover.
 - **Waiting for you**, for whoever arranges cover: one item a day, today or
   one of the next 14, with a period in their Sections still needing cover ("2
@@ -483,10 +490,10 @@ she covers and her own absences; `teachingSlots()` in
   and the room. A day the school calendar closes the lesson's Classes, a group
   that has closed, and a day outside every session have none.
 - **A lesson she is away for**, dashed: "8:40 am, Period 2, you're away", and
-  "Ms Rao covers" once a cover stands; its card says "Ms Rao teaches it for
+  "Ms Rao substitutes" once a cover stands; its card says "Ms Rao teaches it for
   you" (or "sits with the class"), or that nobody covers it yet. A period that
   began before she said she was back stays away, as `confirm_cover()` reads it.
-- **A lesson she covers**, with a coloured edge: "10:20 am, Period 4, cover",
+- **A lesson she covers**, with a coloured edge: "10:20 am, Period 4, substitution",
   "Maths, 4-A", "For Mr Mehta"; its card says whether she teaches the lesson
   or sits with the class. A cover called off is gone, and so is one on a day
   the calendar closed after it was confirmed: a holiday added later calls off
@@ -498,7 +505,7 @@ them all. The admin teaches no lesson, so nothing is read for them. The Rahat
 bar's calendar read (`my_calendar`) lists them the same way
 ([From the Rahat bar](#from-the-rahat-bar)).
 
-## Covers this month
+## Substitutions this month
 
 The owner's decision 8a: Rahat counts covers per teacher each month for the
 principal, and pay stays outside Rahat. A count per teacher, never the covers
@@ -506,16 +513,16 @@ one by one, since the principal sees the school as numbers. No database
 change: covers, lessons and names are read by all staff, under the
 principal's own sign-in.
 
-- **The tile.** "Covers this month" sits under "Your school at a glance" on
+- **The tile.** "Substitutions this month" sits under "Your school at a glance" on
   the principal's home page, beside Salaries. It shows the month's covers
-  large, then "covers in November 2026, by 6 teachers", then "3 of them are
+  large, then "substitutions in November 2026, by 6 teachers", then "3 of them are
   still to come" when some are on a day after today, and **See each teacher's
-  covers**. With none it says "No covers in November 2026 yet."; a count that
+  covers**. With none it says "No substitutions in November 2026 yet."; a count that
   could not be read says so in place of a number, and the home page still
   opens (`readCoversTile()` in `app/[school]/cover/month-read.ts`, its words
   in `month-copy.ts`).
 - **The page**, `/<school>/cover/month` (`app/[school]/cover/month/page.tsx`):
-  "Covers in November 2026", "14 covers by 6 teachers." and a row per teacher
+  "Substitutions in November 2026", "14 substitutions by 6 teachers." and a row per teacher
   with a cover that month, the most first, then by name: their covers, how
   many they taught (a substitute) and sat with the class (supervision), and,
   while some are on a day after today, how many are still to come. "Everyone else
@@ -528,7 +535,7 @@ principal's own sign-in.
   and sees no tile.
 - **What counts** (`coverMonth()` in `lib/timetable/cover-month.ts`, pure,
   with its test): the covers that stand on any day of the month, the days
-  still to come included, as Rahat's "fewest covers this month" counts them,
+  still to come included, as Rahat's "fewest substitutions this month" counts them,
   and only those whose lesson is taught that day
   ([Counting covers](#counting-covers)). A cover by someone who has since left
   still counts, under their name.
@@ -571,8 +578,8 @@ sign-in, and each change is a card the person approves.
   leaves it and says so, never calling that cover off. A cover of theirs it
   called off stays called off. Some periods are named from today's session's
   bell times, so a day in the next session takes the whole day. Marking a
-  colleague absent stays on the Cover page.
-- **"Who is covering 3-A's Period 2?"** (`section_timetable` in
+  colleague absent stays on the Substitution page.
+- **"Who is substituting in 3-A's Period 2?"** (`section_timetable` in
   `lib/agent/tools/cover.ts`; the read is `readSectionDay()` in
   `app/[school]/cover/read.ts`, its pure half `lib/timetable/section-day.ts`).
   Any member of staff asks about any Section of this session, for one period
@@ -580,12 +587,12 @@ sign-in, and each change is a card the person approves.
   lesson's period and times, its subject or option group, its teacher and
   room, and while a cover stands who covers it and how: teaching the lesson
   (substitute) or sitting with the class (supervision). A cover by someone
-  whose last day has passed is no cover, as on the Cover page. Both groups of a
+  whose last day has passed is no cover, as on the Substitution page. Both groups of a
   period the Section splits for (its Hindi and Sanskrit) are listed. It reads
   what every member of staff reads (bell times, lessons, covers and names),
   never absences, so it never says who is away or why: a lesson with no cover
   is the timetable's, and whether its teacher is away and not yet covered is
-  the Cover page's. It says so when the day has no session, falls in another
+  the Substitution page's. It says so when the day has no session, falls in another
   session (whose Sections are not this one's), or the calendar closes the
   Section's Class, and lists the periods when none fits the name asked.
 - **Lessons in the calendar read.** `my_calendar` lists a teacher's lessons
@@ -594,23 +601,23 @@ sign-in, and each change is a card the person approves.
   who covers it, and a colleague's lesson they cover; over more than a week
   only the covers and the lessons they are away for, as the month shows them.
   The admin teaches none.
-- **"Arrange cover"** (`arrange_cover` in `lib/agent/tools/cover.ts`; the card
+- **"Arrange substitutions"** (`arrange_cover` in `lib/agent/tools/cover.ts`; the card
   in `lib/agent/changes/arrange-cover.ts`, its server half in
   `arrange-cover-run.ts`). Whoever arranges cover asks Rahat to cover a day,
   today or one of the next 14, everyone away or one teacher, and Rahat
   proposes a cover for each period that still needs one in the Classes they
-  arrange for: the Cover page's own suggestion (`readCoverPage()`), with its
+  arrange for: the Substitution page's own suggestion (`readCoverPage()`), with its
   one-line reason ("Free in Period 1, and teaches 3-A."), or the colleague
   they named for a period ("Put Mr Khan on 3-A's Period 3"), taken only from
   those the page offers for it, and marked when they already have as many
   covers that day as Rahat would suggest. A period whose cover has left the
   school needs cover again, and the card says whom it replaces. A period
   nobody is free for within the cover rules is named on the card and left
-  for the Cover page, and so is one whose suggestion the person put on
+  for the Substitution page, and so is one whose suggestion the person put on
   another lesson then. Rahat asks which lesson, period or colleague when the
   words fit several or none, never puts one colleague in two classes at
   once, and proposes nothing for someone who arranges no cover. Approve is
-  the page's "Confirm covers" (`confirmCovers()`, `confirm_cover()`), all or
+  the page's "Confirm substitutions" (`confirmCovers()`, `confirm_cover()`), all or
   nothing. Just before confirming, Rahat checks that nobody has arranged one
   of the card's periods since, since `confirm_cover()` would replace that
   cover; if someone has, nothing is confirmed and the person is told (a
@@ -618,7 +625,7 @@ sign-in, and each change is a card the person approves.
   two people pressing Confirm on the page at once). A card confirms nothing
   once the first of its periods is over on its day. Each teacher sees
   their cover at once, so the card says before the tap that it can't be
-  undone here: a cover is changed or called off on the Cover page, as is
+  undone here: a cover is changed or called off on the Substitution page, as is
   marking a teacher absent.
 
 ## The first period's register
@@ -657,25 +664,25 @@ group closing or by a timetable change (which must wait until no cover
 stands on it), still tells why.
 
 - **Whoever covers, on the day**: in "Waiting for you" and the bell, from the
-  day's start until the period ends, as today's meetings are: "Cover Period 2,
-  English, 3-A", "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs
+  day's start until the period ends, as today's meetings are: "Substitution:
+  Period 2, English, 3-A", "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs
   Sharma" (or "Supervision for…"). It opens My calendar on the day; the
   earliest cover in a Section whose register the cover opens to them
   (`registers_i_cover()`, above) opens the register instead, "Take attendance".
 - **Whoever covers, before the day**: in "For your information", from when it
-  was confirmed, "You cover Period 2, English, 3-A on Thursday 19 November";
-  once called off, "Your cover of … is called off" with why ("Mrs Sharma is
-  back.", "Someone else covers it now.", "You're marked away then.", "The
+  was confirmed, "Your substitution: Period 2, English, 3-A on Thursday 19 November";
+  once called off, "Your substitution for … is called off" with why ("Mrs Sharma is
+  back.", "Someone else takes it now.", "You're marked away then.", "The
   lesson's group has closed."). A cover called off and given to them again,
   as when its kind changes, says nothing: the newer cover speaks for it,
   standing or called off in its turn (#871).
-- **The teacher who is away**: "Ms Rao covers your Period 2, English, 3-A
-  tomorrow", and "Ms Rao no longer covers…" when the one covering is away too
+- **The teacher who is away**: "Ms Rao takes your Period 2, English, 3-A
+  tomorrow", and "Ms Rao no longer takes…" when the one covering is away too
   or whoever arranges cover called it off. A cover changed to someone else is
   the new cover's news, and one called off because she is back is no news to
   her.
 - **The Section's Class teacher**, when the lesson is not hers and she does not
-  cover it: "Ms Rao covers Period 2 in 3-A tomorrow", "Maths, 3-A · Mr Iyer is
+  cover it: "Ms Rao takes Period 2 in 3-A tomorrow", "Maths, 3-A · Mr Iyer is
   away · 8:40 am to 9:20 am", opening Your Class; gone once called off.
 
 Each item of "For your information" stays until its day has passed or the
@@ -688,7 +695,7 @@ Nothing in the order agreed for this flow is left. Telling people
 ([Telling people](#telling-people)), each teacher's own week
 ([A teacher's own week](#a-teachers-own-week)), the Rahat bar's timetable
 tools ([From the Rahat bar](#from-the-rahat-bar)) and the principal's
-"Covers this month" ([Covers this month](#covers-this-month)) are built.
+"Substitutions this month" ([Substitutions this month](#substitutions-this-month)) are built.
 
 Not planned: Rahat making the timetable from rules; merging, cancelling or
 swapping periods; paid covers; telling parents; period-wise attendance;

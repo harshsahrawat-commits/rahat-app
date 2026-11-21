@@ -1,5 +1,5 @@
 /**
- * The Cover page (docs/timetable.md, "The Cover page"), for whoever arranges
+ * The Cover page (docs/timetable.md, "The Substitution page"), for whoever arranges
  * cover: the Arrangement in-charge of some Classes, or the principal for any
  * Class without one (sections_i_arrange(); the owner's decision 3a of 15
  * November 2026). A strip of days, today and the next 14, each with how many

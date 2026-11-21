@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Cover (docs/timetable.md, "The Cover page"): a teacher says she can't come,
+ * Cover (docs/timetable.md, "The Substitution page"): a teacher says she can't come,
  * or whoever arranges her cover marks her absent; she, or they, take it back;
  * whoever arranges cover confirms the day's covers in one press and calls one
  * off.

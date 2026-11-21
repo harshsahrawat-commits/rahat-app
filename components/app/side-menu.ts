@@ -27,7 +27,7 @@ export const MENU_COPY = {
   calendar: "Calendar",
   workspace: "Workspace",
   /** Who is away and who covers their classes, for whoever arranges cover (docs/timetable.md; the owner's 3a, 15 November 2026). */
-  cover: "Cover",
+  cover: "Substitution",
   /** Her days left, Apply and her own leave; for whoever approves leave, what waits for them (docs/leave.md; the owner, 17 November 2026). */
   leave: "Leave",
   admissions: "Admissions",

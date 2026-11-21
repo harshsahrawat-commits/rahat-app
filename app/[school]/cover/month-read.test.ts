@@ -5,7 +5,7 @@ import { readCoverMonth, readCoversTile } from "./month-read";
 import { coverTileWords } from "./month-copy";
 
 /**
- * The principal's "Covers this month" (docs/timetable.md; the owner's 8a):
+ * The principal's "Substitutions this month" (docs/timetable.md; the owner's 8a):
  * for the principal alone, a count per teacher of the covers that stand and
  * whose lesson is taught that day. Who reads covers, lessons and names is the
  * database's rule, proven in the tenant-isolation suite; here, who is asked,
@@ -125,22 +125,22 @@ describe("coverTileWords", () => {
         ahead: 3,
         teachers: Array.from({ length: 6 }, (_, i) => ({ staffId: `s${i}`, name: "", covers: 1, substitute: 0, ahead: 0 })),
       }),
-    ).toEqual({ label: "Covers this month", count: "14", line: "covers in November 2026, by 6 teachers", detail: "3 of them are still to come", failed: false });
+    ).toEqual({ label: "Substitutions this month", count: "14", line: "substitutions in November 2026, by 6 teachers", detail: "3 of them are still to come", failed: false });
     expect(coverTileWords({ month: "2026-11-01", covers: 1, ahead: 0, teachers: [{ staffId: "r", name: "", covers: 1, substitute: 1, ahead: 0 }] })).toMatchObject({
       count: "1",
-      line: "cover in November 2026, by 1 teacher",
+      line: "substitution in November 2026, by 1 teacher",
       detail: null,
     });
   });
 
   it("says no covers yet rather than 0, and a failed count in words", () => {
     expect(coverTileWords({ month: "2026-11-01", covers: 0, ahead: 0, teachers: [] })).toEqual({
-      label: "Covers this month",
+      label: "Substitutions this month",
       count: null,
-      line: "No covers in November 2026 yet.",
+      line: "No substitutions in November 2026 yet.",
       detail: null,
       failed: false,
     });
-    expect(coverTileWords({ failed: true })).toMatchObject({ count: null, failed: true, line: "Couldn't count this month's covers just now. Reload the page to try again." });
+    expect(coverTileWords({ failed: true })).toMatchObject({ count: null, failed: true, line: "Couldn't count this month's substitutions just now. Reload the page to try again." });
   });
 });

@@ -14,8 +14,8 @@ describe("coverWaitingItems", () => {
       DEFAULT_TERMS,
     );
     expect(got.map((i) => [i.key, i.what, i.detail, i.dueOn, i.href, i.action])).toEqual([
-      ["cover:2026-11-17", "1 period needs cover today", "Mrs Sharma is away.", "2026-11-17", "/dev-school/cover", "Arrange cover"],
-      ["cover:2026-11-18", "3 periods need cover tomorrow", "Mrs Sharma and Mr Mehta are away.", "2026-11-18", "/dev-school/cover?on=2026-11-18", "Arrange cover"],
+      ["cover:2026-11-17", "1 period needs a substitute today", "Mrs Sharma is away.", "2026-11-17", "/dev-school/cover", "Arrange substitutions"],
+      ["cover:2026-11-18", "3 periods need a substitute tomorrow", "Mrs Sharma and Mr Mehta are away.", "2026-11-18", "/dev-school/cover?on=2026-11-18", "Arrange substitutions"],
     ]);
     expect(got.every((i) => !i.urgent && i.arrived === null)).toBe(true);
   });
