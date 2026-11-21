@@ -2,7 +2,8 @@
  * The reads behind the admin's set-up gaps (lib/waiting/setup-items.ts): the
  * current session and whether its successor is set up, the Sections with no
  * Class teacher today, the subjects nobody teaches today, the teachers
- * leaving with nobody after them, and the sessions with no calendar. The School set-up overview reads its two
+ * leaving with nobody after them, the sessions with no calendar, and the
+ * switched-on departments with one person in them today. The School set-up overview reads its two
  * teaching counts from here too, so its lines and the admin's waiting items
  * can never disagree. Cached per request; read with the admin's own client,
  * which row-level security lets read the school's set-up.
@@ -21,10 +22,11 @@
 
 import { cache } from "react";
 import { addDays } from "@/lib/attendance/register";
+import { countsOn } from "@/lib/school/departments";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
-import type { Leaving, SetupFacts } from "@/lib/waiting/setup-items";
+import type { AloneInDepartment, Leaving, SetupFacts } from "@/lib/waiting/setup-items";
 import { readSectionsWithLabels } from "./structure-reads";
 import { readAssignments, readGroupSections, readGroups } from "./teaching/read";
 
@@ -67,14 +69,14 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   const [schoolRes, sessionsRes, staffRes, subjectsRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
     supabase.from("academic_sessions").select("id, name, starts_on, ends_on, archived_at").eq("school_id", schoolId),
-    supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId),
+    supabase.from("staff").select("id, full_name, email, joined_on, left_on").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
   const current = sessions.find((s) => s.id === currentId) ?? null;
   const none: SetupGaps = {
-    facts: { current: null, nextSetUp: false, noClassTeacher: [], untaught: [], leaving: [], noCalendar: [] },
+    facts: { current: null, nextSetUp: false, noClassTeacher: [], untaught: [], leaving: [], noCalendar: [], alone: [] },
     sectionsWithClassTeacher: 0,
   };
   if (!current) return none;
@@ -88,7 +90,7 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
   const lastOf = (staffId: string, validTo: string | null) => earlierOf(validTo, staff.get(staffId)?.left_on ?? null);
 
-  const [sections, dutyRes, groups, groupSections, assignments, weeksRes] = await Promise.all([
+  const [sections, dutyRes, groups, groupSections, assignments, weeksRes, departmentsRes, membersRes] = await Promise.all([
     readSectionsWithLabels(supabase, schoolId, current.id),
     // Every Class teacher assignment not yet ended; the Sections are matched below.
     supabase
@@ -108,6 +110,20 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
       .eq("school_id", schoolId)
       .is("class_level_id", null)
       .is("removed_at", null),
+    // The switched-on departments, and every place in one that holds today (docs/departments.md).
+    supabase
+      .from("departments")
+      .select("id, name")
+      .eq("school_id", schoolId)
+      .eq("is_on", true)
+      .order("sort_order")
+      .order("name"),
+    supabase
+      .from("department_members")
+      .select("department_id, staff_id, valid_from, valid_to")
+      .eq("school_id", schoolId)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
   const withCalendar = new Set((readData(weeksRes) ?? []).map((w) => w.session_id));
   const noCalendar = [
@@ -168,8 +184,25 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
   }
 
   leaving.sort((a, b) => a.lastDay.localeCompare(b.lastDay) || a.name.localeCompare(b.name));
+
+  // Who is in each switched-on department today, counted as the database
+  // counts for its never-empty rule (countsOn): from their joining day, up to
+  // their last day at the school.
+  const peopleIn = new Map<string, Set<string>>();
+  for (const m of readData(membersRes) ?? []) {
+    const person = staff.get(m.staff_id);
+    const days = { from: m.valid_from, to: m.valid_to, joinedOn: person?.joined_on ?? null, leftOn: person?.left_on ?? null };
+    if (!countsOn(days, today)) continue;
+    peopleIn.set(m.department_id, (peopleIn.get(m.department_id) ?? new Set()).add(m.staff_id));
+  }
+  const alone: AloneInDepartment[] = [];
+  for (const d of readData(departmentsRes) ?? []) {
+    const people = [...(peopleIn.get(d.id) ?? [])];
+    if (people.length === 1) alone.push({ id: d.id, department: d.name, name: nameOf(people[0]!) });
+  }
+
   return {
-    facts: { current: { name: current.name, endsOn: current.ends_on }, nextSetUp, noClassTeacher, untaught, leaving, noCalendar },
+    facts: { current: { name: current.name, endsOn: current.ends_on }, nextSetUp, noClassTeacher, untaught, leaving, noCalendar, alone },
     sectionsWithClassTeacher,
   };
 });

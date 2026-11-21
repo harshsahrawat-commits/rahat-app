@@ -422,12 +422,12 @@ export function staffCopy(t: Terms) {
        * would leave one with nobody. `from` is that first empty day in words.
        */
       departmentWouldBeEmpty: (department: string | null, from: string | null, isOffice: boolean) =>
+        // The way through is on School set-up › Departments (D2), which this page names.
         isOffice
-          ? // Until School set-up has its Departments page (D2), the Office gets its people as admins join it.
-            `The Office would have nobody in it${from ? ` from ${from}` : ""}. The Office always has someone in it, and every admin is in it: make someone else an admin first.`
+          ? `The Office would have nobody in it${from ? ` from ${from}` : ""}. The Office always has someone in it: put someone else in it first, on the Departments page.`
           : department
-            ? `${department} would have nobody in it${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it: put someone else in ${department} first.`
-            : "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first.",
+            ? `${department} would have nobody in it${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it: put someone else in ${department} first, or switch it off, on the Departments page.`
+            : "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first, or switch it off, on the Departments page.",
       badDate: "Give the date as a full date.",
       designationRequired: "Give the post title.",
       designationTooLong: `A post title is at most ${FIELD_LIMITS.designationName} characters.`,

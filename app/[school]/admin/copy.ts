@@ -55,6 +55,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
     {
+      slug: "departments",
+      title: "Departments",
+      summary: "The teams your school runs by, such as Finance and the Office: who is in each, its head, and its named jobs.",
+      ready: true,
+    },
+    {
       slug: "teaching",
       title: "Who teaches what",
       summary: `Which teacher teaches each subject, to a whole ${t.Section} or to a teaching group.`,
@@ -133,6 +139,7 @@ export const ADMIN_COPY = {
         `${set} of ${total} ${total === 1 ? t.Class : t.Classes} have subjects for ${session}`,
       staffCount: (n: number) => (n === 1 ? "1 staff member" : `${n} staff`),
       withoutSignIn: (n: number) => `${n} without a sign-in`,
+      departmentsOn: (on: number, total: number) => `${on} of ${total} ${total === 1 ? "department" : "departments"} on`,
       sectionsWithClassTeacher: (t: Terms, n: number, total: number) =>
         `${n} of ${total} ${total === 1 ? t.Section : t.Sections} ${total === 1 ? "has" : "have"} a Class teacher`,
       subjectsWithoutTeacher: (n: number) =>

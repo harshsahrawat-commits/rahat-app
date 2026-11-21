@@ -247,16 +247,16 @@ describe("updateStaffMember", () => {
     expect(await updateStaffMember("sunrise", PERSON, leaving)).toEqual({
       ok: false,
       error:
-        "Finance would have nobody in it from 12 December 2026. A department that is switched on always has someone in it: put someone else in Finance first.",
+        "Finance would have nobody in it from 12 December 2026. A department that is switched on always has someone in it: put someone else in Finance first, or switch it off, on the Departments page.",
       field: "leftOn",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
-    // The Office, which fills as admins join it: the way through is another admin.
+    // The Office, never switched off: the way through is someone else in it, on the Departments page.
     setup({ "staff.update": { error: { ...refused, details: '{"key": "office", "from": "2026-12-01", "department": "Office", "department_id": "d0"}' } } });
     expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-11-30" })).toEqual({
       ok: false,
       error:
-        "The Office would have nobody in it from 1 December 2026. The Office always has someone in it, and every admin is in it: make someone else an admin first.",
+        "The Office would have nobody in it from 1 December 2026. The Office always has someone in it: put someone else in it first, on the Departments page.",
       field: "leftOn",
     });
     // With no last day being saved, it was the joining day, moved later, that emptied it.
@@ -266,7 +266,7 @@ describe("updateStaffMember", () => {
     setup({ "staff.update": { error: refused } });
     expect(await updateStaffMember("sunrise", PERSON, leaving)).toEqual({
       ok: false,
-      error: "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first.",
+      error: "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first, or switch it off, on the Departments page.",
       field: "leftOn",
     });
   });
@@ -321,7 +321,7 @@ describe("signOutEverywhere and removeStaffMember", () => {
     expect(await removeStaffMember("sunrise", PERSON)).toEqual({
       ok: false,
       error:
-        "Medical would have nobody in it from 21 November 2026. A department that is switched on always has someone in it: put someone else in Medical first.",
+        "Medical would have nobody in it from 21 November 2026. A department that is switched on always has someone in it: put someone else in Medical first, or switch it off, on the Departments page.",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });

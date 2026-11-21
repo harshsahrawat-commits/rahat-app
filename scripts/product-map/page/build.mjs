@@ -109,6 +109,7 @@ const SHORT = {
   "/[school]/admin/subjects": "Subjects",
   "/[school]/admin/subjects/[classId]": "Subjects in one Class",
   "/[school]/admin/staff": "Staff",
+  "/[school]/admin/departments": "Departments",
   "/[school]/admin/staff/[staffId]": "A person's page",
   "/[school]/me": "My details",
   "/[school]/me/habits": "How Rahat arranges your screens",
