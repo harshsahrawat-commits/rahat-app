@@ -425,8 +425,8 @@ inside each save, so the screens only propose.
   after Workspace, for whoever arranges cover at the school
   (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
   `20261116213000` keeps it out of habits' suggested Quick links), from
-  "Arrange substitutions" in Waiting for you, and from "Arrange cover for absent
-  teachers" under it. The page can be pinned in Quick links by whoever
+  "Arrange substitutions" in Waiting for you, and from "Arrange substitutions for
+  absent teachers" under it. The page can be pinned in Quick links by whoever
   arranges cover.
 - **Waiting for you**, for whoever arranges cover: one item a day, today or
   one of the next 14, with a period in their Sections still needing cover ("2
@@ -664,20 +664,20 @@ group closing or by a timetable change (which must wait until no cover
 stands on it), still tells why.
 
 - **Whoever covers, on the day**: in "Waiting for you" and the bell, from the
-  day's start until the period ends, as today's meetings are: "Cover Period 2,
-  English, 3-A", "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs
+  day's start until the period ends, as today's meetings are: "Substitution:
+  Period 2, English, 3-A", "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs
   Sharma" (or "Supervision for…"). It opens My calendar on the day; the
   earliest cover in a Section whose register the cover opens to them
   (`registers_i_cover()`, above) opens the register instead, "Take attendance".
 - **Whoever covers, before the day**: in "For your information", from when it
   was confirmed, "Your substitution: Period 2, English, 3-A on Thursday 19 November";
   once called off, "Your substitution for … is called off" with why ("Mrs Sharma is
-  back.", "Someone else covers it now.", "You're marked away then.", "The
+  back.", "Someone else takes it now.", "You're marked away then.", "The
   lesson's group has closed."). A cover called off and given to them again,
   as when its kind changes, says nothing: the newer cover speaks for it,
   standing or called off in its turn (#871).
-- **The teacher who is away**: "Ms Rao covers your Period 2, English, 3-A
-  tomorrow", and "Ms Rao no longer covers…" when the one covering is away too
+- **The teacher who is away**: "Ms Rao takes your Period 2, English, 3-A
+  tomorrow", and "Ms Rao no longer takes…" when the one covering is away too
   or whoever arranges cover called it off. A cover changed to someone else is
   the new cover's news, and one called off because she is back is no news to
   her.
