@@ -4,8 +4,9 @@
  * (a child, a register day; R6), one conversation's messages, and the
  * address book for a new one. Every read goes through the
  * caller's own client, so row-level security answers: a request is read by
- * its two sides only (requests_i_see()), the office's by whoever admits
- * children today, a family's by any confirmed parent of the child.
+ * its two sides only (requests_i_see()), a department's (the office's
+ * included) by everyone in it today and by the school's admin (migration
+ * 20261121180000), a family's by any confirmed parent of the child.
  *
  * WHICH SIDE the person is on is worked out here from the rows they can
  * read, as request_side_of_me() does in the database: the asker when they
@@ -37,9 +38,11 @@ export type RequestRecipient = {
   staffId: string | null;
   studentId: string | null;
   name: string;
-  /** "Class teacher of 3-A", "English teacher"; null for the office and a family. */
+  /** "Class teacher of 3-A", "English teacher", a department's named job ("Payslips"); null for the office and a family. */
   label: string | null;
-  /** The clerk who took an office request, by staff id. */
+  /** The department it reached, for the office (the Office department) and any other department; null otherwise. */
+  departmentId: string | null;
+  /** Who is handling a department's request (the office's included), by staff id: nobody yet when null. */
   claimedBy: string | null;
   /** "I'll do it" pressed, on something to do. */
   accepted: boolean;
@@ -95,11 +98,12 @@ export type RequestMessage = {
 
 export type Conversation = { request: RequestSummary; messages: RequestMessage[] };
 
-/** One person the address book offers, in its order. */
+/** One person the address book offers, in its order; a department is offered as one. */
 export type RequestPerson = {
   kind: RequestToKind;
   staffId: string | null;
   studentId: string | null;
+  departmentId: string | null;
   name: string;
   label: string | null;
   via: string;
@@ -108,7 +112,7 @@ export type RequestPerson = {
 
 const REQUEST_COLUMNS =
   "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
-const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, claimed_by, accepted_at, first_reply_at, reached_at";
+const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, accepted_at, first_reply_at, reached_at";
 
 type RequestRow = Pick<
   Database["public"]["Tables"]["requests"]["Row"],
@@ -138,7 +142,17 @@ type RequestRow = Pick<
 >;
 type RecipientRow = Pick<
   Database["public"]["Tables"]["request_recipients"]["Row"],
-  "request_id" | "kind" | "staff_id" | "student_id" | "name" | "label" | "claimed_by" | "accepted_at" | "first_reply_at" | "reached_at"
+  | "request_id"
+  | "kind"
+  | "staff_id"
+  | "student_id"
+  | "name"
+  | "label"
+  | "department_id"
+  | "claimed_by"
+  | "accepted_at"
+  | "first_reply_at"
+  | "reached_at"
 >;
 
 /** The person's side of a request they can read: the asker when they asked, else the recipient. */
@@ -155,6 +169,7 @@ function toRecipient(row: RecipientRow): RequestRecipient {
     studentId: row.student_id,
     name: row.name,
     label: row.label,
+    departmentId: row.department_id,
     claimedBy: row.claimed_by,
     accepted: row.accepted_at !== null,
     firstReplyAt: row.first_reply_at,
@@ -236,8 +251,8 @@ export type RequestsAbout = { studentId: string } | { sectionId: string; on: str
 /**
  * The person's conversations about one record, open ones first, then the
  * newest (R6: the child's page, the register day). Row-level security keeps
- * them to the person's own, as asker or recipient, and the office's for its
- * clerks: a record's page shows nobody else's. A family's request is always
+ * them to the person's own, as asker or recipient, and their departments'
+ * (every department's, for the admin): a record's page shows nobody else's. A family's request is always
  * about its own child (requests_family_about_check), and a request to a
  * family names the child it is about (send_request()), so the child's id
  * finds both. Ids come from the page's own reads, never from the address.
@@ -298,9 +313,102 @@ export async function readRequestPeople(db: Db, schoolId: string, side: "staff" 
     kind: r.kind as RequestToKind,
     staffId: r.staff_id,
     studentId: r.student_id,
+    departmentId: null,
     name: r.name,
     label: r.label,
     via: r.via,
     sortOrder: r.sort_order,
   }));
+}
+
+/**
+ * Where a department sits in the picker's order: beside the office (3),
+ * before the plain colleagues (4 and on), so it shows before a name is typed
+ * (lib/requests/messages.ts, pickerMatches).
+ */
+export const DEPARTMENT_SORT_ORDER = 3;
+
+/**
+ * The departments a member of staff may write to at their school, in the
+ * school's order (request_departments(), migration 20261121180000): switched
+ * on, with someone on Rahat in it besides them, and not the Office, which
+ * the address book already offers as "The office". Each is offered with what
+ * it is for. Parents write only to the office, so they are never asked.
+ */
+export async function readRequestDepartments(db: Db, schoolId: string): Promise<RequestPerson[]> {
+  const rows = readData(await db.rpc("request_departments", { s: schoolId })) ?? [];
+  return rows.map((d) => ({
+    kind: "department" as const,
+    staffId: null,
+    studentId: null,
+    departmentId: d.department_id,
+    name: d.name,
+    label: d.purpose,
+    via: "department",
+    sortOrder: DEPARTMENT_SORT_ORDER,
+  }));
+}
+
+/**
+ * The address book with the departments in it: each department right after
+ * the office, or, with no office offered, before the first plain colleague,
+ * so the picker's order stays the address book's.
+ */
+export function withDepartments(people: readonly RequestPerson[], departments: readonly RequestPerson[]): RequestPerson[] {
+  if (departments.length === 0) return [...people];
+  const office = people.findIndex((p) => p.kind === "office");
+  const at = office >= 0 ? office + 1 : (() => {
+    const colleague = people.findIndex((p) => p.sortOrder > DEPARTMENT_SORT_ORDER);
+    return colleague >= 0 ? colleague : people.length;
+  })();
+  return [...people.slice(0, at), ...departments, ...people.slice(at)];
+}
+
+/** One of the departments a member of staff is in today, as Messages names it, and whether it is switched on. */
+export type MyDepartment = { name: string; on: boolean };
+
+/**
+ * The departments a member of staff is in today, by the database's own rule
+ * (my_departments_today(), migration 20261121180000): a place whose days
+ * cover today (department_members, which every member of staff reads), of a
+ * person who has joined the school and not left it. By id, with each
+ * department's name as a sentence says it ("the office" for the Office), in
+ * the school's order, and whether it is switched on. A department switched
+ * off is kept: its people still read what reached it before, but nothing new
+ * does (send_request() sends its work on, and requests_upkeep() moves its
+ * open items on at its next run), so only the ones switched on are said to
+ * receive messages. A department's item nobody is
+ * handling waits for the person (lib/requests/news.ts); the admin reads every
+ * department's items, but they wait only for its own people. A failed read
+ * throws, as every page read does.
+ */
+export async function readMyDepartments(db: Db, schoolId: string, staffId: string, today: string): Promise<Map<string, MyDepartment>> {
+  const rows =
+    readData(
+      await db
+        .from("department_members")
+        .select("department_id, departments(name, built_in_key, sort_order, is_on), staff(joined_on, left_on)")
+        .eq("school_id", schoolId)
+        .eq("staff_id", staffId)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`),
+    ) ?? [];
+  const current = rows.filter((r) => {
+    const joined = r.staff?.joined_on ?? null;
+    const left = r.staff?.left_on ?? null;
+    return (joined === null || joined <= today) && (left === null || left >= today);
+  });
+  const sorted = [...current].sort((a, b) => (a.departments?.sort_order ?? 0) - (b.departments?.sort_order ?? 0));
+  return new Map(
+    sorted.map(
+      (r) =>
+        [
+          r.department_id,
+          {
+            name: r.departments?.built_in_key === "office" ? "the office" : (r.departments?.name ?? "a department"),
+            on: r.departments?.is_on ?? false,
+          },
+        ] as const,
+    ),
+  );
 }

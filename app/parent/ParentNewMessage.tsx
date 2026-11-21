@@ -100,7 +100,8 @@ export default function ParentNewMessage({
 
   async function send() {
     if (!child) return setError({ words: words.chooseChild, where: "child" });
-    if (!person || person.kind === "family") return setError({ words: REQUEST_WORDS.errors.to, where: "to" });
+    // A parent writes to a teacher or the office; the address book never offers them a family or a department.
+    if (!person || person.kind === "family" || person.kind === "department") return setError({ words: REQUEST_WORDS.errors.to, where: "to" });
     const text = body.trim();
     if (!text) return setError({ words: REQUEST_WORDS.errors.body, where: "body" });
     setPending(true);

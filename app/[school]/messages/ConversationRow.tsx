@@ -1,5 +1,5 @@
 import { sentInWords } from "@/lib/notices/compose";
-import { isYourTurn, MESSAGES_WORDS, officeLine, withWhom } from "@/lib/requests/messages";
+import { handlingLine, isYourTurn, MESSAGES_WORDS, withWhom } from "@/lib/requests/messages";
 import type { RequestSummary } from "@/lib/requests/read";
 import { dayInWords } from "@/lib/school/dates";
 import { childOf, type ConversationNames } from "./names";
@@ -8,7 +8,10 @@ const words = MESSAGES_WORDS;
 
 /**
  * One conversation in a staff list (requests, capability 3): its title, with
- * whom and what about, and whose turn it is or how it ended; it opens the
+ * whom and what about, whose turn it is or how it ended, and, for a
+ * department's message, who is handling it ("Ms Kapoor is handling this",
+ * "Nobody handling yet"; never "taken", by the owner's decision of 21
+ * November 2026); it opens the
  * whole conversation on the Messages page. The Messages page lists every
  * conversation with it (R4), and a record's page those about the record (R6:
  * the child's page, the register day), so a row reads the same everywhere.
@@ -34,8 +37,8 @@ export default function ConversationRow({
 }) {
   const child = showChild ? childOf(r) : null;
   const childName = child ? names.children.get(child) : undefined;
-  const turn = isYourTurn(r, staffId, today);
-  const held = officeLine(r, staffId, names.staff);
+  const turn = isYourTurn(r, staffId, today, names.myDepartments);
+  const held = handlingLine(r, staffId, names.staff);
   const details = [
     withWhom(r),
     childName ? words.about(childName) : null,
