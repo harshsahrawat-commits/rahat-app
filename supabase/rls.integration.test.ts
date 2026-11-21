@@ -24420,6 +24420,184 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // Same-day emergency leave (20261121090000; the owner, 20 November 2026, #897).
+    const REPORT_WORDS = "select report_absence($1, $2, $3::date, $4::date, null, $5, $6, $7) as id";
+    const reportWords = async (staff: string, from: string, to: string, reason: string | null, note: string | null) =>
+      one(await client.query<{ id: string }>(REPORT_WORDS, [S1, staff, from, to, reason, randomUUID(), note])).id;
+    const reportWordsHint = (staff: string, from: string, to: string, reason: string | null, note: string | null) =>
+      hintFrom(REPORT_WORDS, [S1, staff, from, to, reason, randomUUID(), note]);
+    const PAY = "select decide_emergency_pay($1, $2)";
+    const payHint = (absence: string, paid: boolean) => hintFrom(PAY, [absence, paid]);
+    /** On the owner connection: the leave an emergency counts, by kind, while approved. */
+    const counts = async (absence: string) =>
+      (
+        await client.query<{ type: string }>(
+          `select t.built_in_key as type from staff_leaves l join leave_types t on t.id = l.leave_type_id
+            where l.absence_id = $1 and l.state = 'approved' order by l.starts_on`,
+          [absence],
+        )
+      ).rows.map((r) => r.type);
+
+    it("a same-day emergency: her words reach only her approvers, the principal and the admin; whoever approves her leave decides once, paid or without pay, within 14 days; without pay gives the paid days back and stays so; nothing to decide when it is all without pay", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const d1 = await openOnOrAfter(today);
+        const later = await openDay(3);
+
+        // Her words are checked, kept trimmed, and read only by her, her approver, the principal and the admin.
+        await as(TPRI);
+        expect(await reportWordsHint(p.tpri, today, d1, "holiday", "x")).toBe("absence_reason");
+        expect(await reportWordsHint(p.tpri, today, d1, "family_emergency", "x".repeat(301))).toBe("absence_note");
+        const absence = await reportWords(p.tpri, today, d1, "family_emergency", "  My father was taken to hospital.  ");
+        const WORDS = "select reason, note, pay from leave_emergencies where absence_id = $1";
+        for (const uid of [TPRI, VP, P1, ADM]) {
+          await as(uid);
+          expect((await client.query(WORDS, [absence])).rows, uid).toEqual([
+            { reason: "family_emergency", note: "My father was taken to hospital.", pay: null },
+          ]);
+        }
+        for (const uid of [TSEC, OFF, CNS, P2, GPAR]) {
+          await as(uid);
+          expect((await client.query(WORDS, [absence])).rowCount, uid).toBe(0);
+        }
+        // Nobody writes the row but the two functions.
+        await as(TPRI);
+        expect((await attempt("update leave_emergencies set pay = 'paid' where absence_id = $1", [absence]))?.code).toBe("42501");
+        expect((await attempt("delete from leave_emergencies where absence_id = $1", [absence]))?.code).toBe("42501");
+        await as(ADM);
+        expect((await attempt("update leave_emergencies set note = 'x' where absence_id = $1", [absence]))?.code).toBe("42501");
+
+        // Until someone decides it counts as paid leave, as a sick day did.
+        await as(null);
+        const before = await counts(absence);
+        expect(before.length).toBeGreaterThan(0);
+        expect(before.every((t) => t === "casual" || t === "medical")).toBe(true);
+
+        // Only whoever approves her leave today decides: not she, a colleague, or the principal over the approver.
+        for (const uid of [TPRI, TSEC, P1, ADM]) {
+          await as(uid);
+          expect(await payHint(absence, false), uid).toBe("emergency_not_yours");
+        }
+        await as(GPAR);
+        expect(await payHint(absence, false)).toBe("emergency_unknown");
+        await as(VP);
+        expect(await payHint(randomUUID(), false)).toBe("emergency_unknown");
+        await client.query(PAY, [absence, false]);
+        // The same answer again is quiet; another is refused: it is decided once.
+        expect(await payHint(absence, false)).toBe("no error");
+        expect(await payHint(absence, true)).toBe("emergency_decided");
+        await as(null);
+        expect(one(await client.query("select pay, decided_by from leave_emergencies where absence_id = $1", [absence]))).toEqual({
+          pay: "unpaid",
+          decided_by: p.vp,
+        });
+        expect(await counts(absence)).toEqual(before.map(() => "without_pay"));
+        // Her paid days are given back.
+        const casualTaken = async () =>
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date - 1, $4::date + 1) where leave_type_id = $5",
+              [S1, p.tpri, today, d1, p.casual],
+            ),
+          ).n;
+        expect(await casualTaken()).toBe(0);
+
+        // She comes back: the days settled again stay without pay.
+        await as(TPRI);
+        await client.query("select withdraw_absence($1)", [absence]);
+        await as(null);
+        expect((await counts(absence)).every((t) => t === "without_pay")).toBe(true);
+        expect(await casualTaken()).toBe(0);
+
+        // Training, and a day ahead, are not leave: nothing waits for a decision.
+        await as(TPRI);
+        const training = await reportWords(p.tpri, today, today, "training", null);
+        const ahead = await reportWords(p.tpri, later, later, "unwell", "A fever since last night.");
+        await as(null);
+        expect((await client.query("select 1 from leave_emergencies where absence_id = any ($1::uuid[])", [[training, ahead]])).rowCount).toBe(0);
+
+        // Paid: the principal approves for Class VII, which nobody else does; it stays as it counted.
+        await as(TSEC);
+        const unwell = await reportWords(p.tsec, today, d1, "unwell", "Fever since last night.");
+        await as(null);
+        const paidBefore = await counts(unwell);
+        // Past 14 days after its last day, nobody decides it any more, and it stays paid.
+        await client.query("update leave_emergencies set starts_on = $2::date - 15, ends_on = $2::date - 15 where absence_id = $1", [unwell, today]);
+        await as(P1);
+        expect(await payHint(unwell, true)).toBe("emergency_when");
+        await as(null);
+        await client.query("update leave_emergencies set starts_on = $2::date, ends_on = $3::date where absence_id = $1", [unwell, today, d1]);
+        await as(P1);
+        await client.query(PAY, [unwell, true]);
+        expect(await payHint(unwell, false)).toBe("emergency_decided");
+        await as(null);
+        expect(await counts(unwell)).toEqual(paidBefore);
+        expect(one(await client.query("select pay, decided_by from leave_emergencies where absence_id = $1", [unwell]))).toEqual({
+          pay: "paid",
+          decided_by: p.p1,
+        });
+
+        // No paid days left: all of it is without pay already, so there is nothing to decide.
+        const y = (await yearOf(d1)).s;
+        for (const type of [p.casual, p.medical]) {
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 0, $5)",
+            [S1, p.off, type, y, p.adm],
+          );
+        }
+        await as(OFF);
+        const none = await reportWords(p.off, d1, d1, "other", "The house flooded.");
+        await as(null);
+        expect(await counts(none)).toEqual(d1 === today ? ["without_pay"] : []);
+        await as(P1);
+        expect(await payHint(none, false)).toBe(d1 === today ? "emergency_nothing" : "emergency_unknown");
+      });
+    });
+
+    it("a principal nobody approves ends her own leave at any time, also once someone else has arranged her cover; the cover is called off (#895)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const f = await openDay(5);
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 7', '13:00', '13:40') returning id",
+          [S1, s.sess1],
+        );
+        const lesson = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, extract(isodow from $4::date)::int, $5, $6, '2026-04-01') returning id`,
+          [S1, s.sess1, period, f, s.grpPriA, p.p1],
+        );
+        // Mrs Verma arranges Class III's cover, so the principal does not arrange her own.
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'arrangement_in_charge', $3, '2026-04-01')`,
+          [S1, p.vp, [s.lvl3]],
+        );
+        await as(P1);
+        const own = await apply(p.p1, p.casual, f, f);
+        await as(null);
+        expect((await leaveRow(own)).state).toBe("approved");
+        await as(VP);
+        const [sub] = (
+          await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+            S1,
+            JSON.stringify([{ lesson, on_date: f, kind: "substitute", staff: p.tsec }]),
+          ])
+        ).rows.map((r) => r.id);
+        // The in-charge and the admin still cannot end it; she can.
+        for (const uid of [VP, ADM]) {
+          await as(uid);
+          expect(await hintFrom("select cancel_leave($1)", [own]), uid).toBe("leave_not_yours");
+        }
+        await as(P1);
+        expect(await hintFrom("select cancel_leave($1)", [own])).toBe("no error");
+        await as(null);
+        expect(await leaveRow(own)).toMatchObject({ state: "cancelled", ended_by: p.p1 });
+        expect(one(await client.query("select cancelled_why from substitutions where id = $1", [sub])).cancelled_why).toBe("absence_withdrawn");
+      });
+    });
+
     it("school_open_on() answers as lib/calendar/days.ts does for the school as a whole", async () => {
       await inTx(async () => {
         const FROM = "2026-04-01";
@@ -24637,7 +24815,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The timetable and cover (20261115060000): each answers for the caller, or checks inside.
         "sections_i_arrange()",
         "schools_i_arrange()",
-        "report_absence(uuid,uuid,date,date,uuid[],text,uuid)",
+        "report_absence(uuid,uuid,date,date,uuid[],text,uuid,text)",
         "withdraw_absence(uuid)",
         "confirm_cover(uuid,jsonb)",
         "cancel_cover(uuid)",
@@ -24653,6 +24831,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "cancel_leave(uuid)",
         "leave_back_today(uuid)",
         "set_leave_staff_days(uuid,uuid,uuid,date,numeric,numeric)",
+        // Same-day emergency leave (20261121090000): checks inside.
+        "decide_emergency_pay(uuid,boolean)",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [

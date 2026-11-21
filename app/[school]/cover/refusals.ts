@@ -12,6 +12,9 @@
  * whoever approves her leave may, through leave_end_check(), and its leave
  * hints are worded here too, in the Leave page's words (LEAVE_END_HINTS).
  *
+ * Same-day emergency leave (migration 20261121090000) gave report_absence()
+ * the person's own words, at most 300 characters (absence_note).
+ *
  * Pure: no Supabase, no React.
  */
 
@@ -24,6 +27,7 @@ export const COVER_HINTS = [
   "absence_after_leaving",
   "absence_periods",
   "absence_reason",
+  "absence_note",
   "absence_already",
   "absence_unknown",
   "absence_has_cover",
@@ -84,6 +88,8 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
       return E.periods;
     case "absence_already":
       return E.already;
+    case "absence_note":
+      return E.note;
     case "absence_has_cover":
       return E.hasCover;
     case "cover_not_yours":

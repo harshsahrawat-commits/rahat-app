@@ -28,7 +28,7 @@ describe("the I can't come card", () => {
   it("reads the days, the reason, the lessons that will need cover, any cover it calls off, and who sees it", () => {
     expect(reportAbsenceChange.lines(WEDNESDAY)).toEqual([
       "Wednesday, 18 November 2026, the whole day",
-      "Reason: Unwell",
+      "Reason: Unwell or medical",
       "Your 2 lessons then, which will need cover:",
       "Period 1, Mathematics, 4-A",
       "Period 3, English, 3-B",
@@ -50,6 +50,27 @@ describe("the I can't come card", () => {
     expect(absenceWhen("2026-11-18", "2026-11-18", ["Period 2", "Period 3", "Period 5"])).toBe("Wednesday, 18 November 2026, Period 2, Period 3 and Period 5");
     expect(absenceWhen("2026-11-18", "2026-11-20", null)).toBe("Wednesday, 18 November 2026 to Friday, 20 November 2026");
     expect(absenceSummary(WEDNESDAY)).toBe("Told the school you can't come: Wednesday, 18 November 2026, the whole day");
+  });
+
+  it("reads an emergency's reason, her words and who decides whether it is paid, and lets Edit change only those", () => {
+    const today = { ...WEDNESDAY, reason: "other" as const, emergency: true, note: "The school bus broke down on the way." };
+    expect(reportAbsenceChange.lines(today)).toEqual([
+      "Wednesday, 18 November 2026, the whole day",
+      "Reason: Other emergency",
+      'What happened: "The school bus broke down on the way."',
+      "Your 2 lessons then, which will need cover:",
+      "Period 1, Mathematics, 4-A",
+      "Period 3, English, 3-B",
+      "Your cover of Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs cover again.",
+      "Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+      "Whoever approves your leave reads your reason and decides whether it is paid leave or leave without pay; until they do, it counts as paid leave.",
+    ]);
+    expect(draftFrom(reportAbsenceChange, today)).toEqual({ reason: "other", note: "The school bus broke down on the way." });
+    expect(editedVersion(reportAbsenceChange, today, { reason: "family_emergency", note: "My mother fell ill." })).toMatchObject({ reason: "family_emergency", note: "My mother fell ill.", emergency: true });
+    // An emergency keeps one of its three reasons and some words of hers.
+    expect(editedVersion(reportAbsenceChange, today, { reason: "training", note: "x" })).toBeNull();
+    expect(editedVersion(reportAbsenceChange, today, { reason: "unwell", note: "" })).toBeNull();
+    expect(reportAbsenceChange.schema.safeParse({ ...WEDNESDAY, emergency: true, note: null }).success).toBe(false);
   });
 
   it("lets Edit change only the reason, and keeps some periods to one day", () => {
@@ -80,7 +101,7 @@ describe("sending I can't come", () => {
   it("sends exactly the card's days, periods and reason as the person's own absence, keyed by the card", async () => {
     const a = actions();
     const done = await reportAbsenceRuntime(a).carryOut({ ...WEDNESDAY, periodIds: [P2] }, { slug: "dev-school", db, cardId: CARD });
-    expect(a.report).toHaveBeenCalledWith("dev-school", { startsOn: "2026-11-18", endsOn: "2026-11-18", periodIds: [P2], reason: "unwell", key: CARD });
+    expect(a.report).toHaveBeenCalledWith("dev-school", { startsOn: "2026-11-18", endsOn: "2026-11-18", periodIds: [P2], reason: "unwell", note: null, key: CARD });
     expect(done).toEqual({
       ok: true,
       summary: "Told the school you can't come: Wednesday, 18 November 2026, the whole day",

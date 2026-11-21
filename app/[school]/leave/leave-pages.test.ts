@@ -28,6 +28,8 @@ const screens = {
   "Apply and Record": read(here, "ApplyForm.tsx"),
   "Your leave": read(here, "MyLeave.tsx"),
   "To decide": read(here, "ToDecide.tsx"),
+  "Away at short notice": read(here, "EmergencyToDecide.tsx"),
+  "the emergency items": read(here, "emergencies.ts"),
   "Approved leave": read(here, "ApprovedLeave.tsx"),
   "the waiting item": read(here, "waiting-item.ts"),
   "the news items": read(here, "info-items.ts"),
@@ -41,6 +43,7 @@ const screens = {
   "the long-leave plan": read(here, "plan", "page.tsx"),
 };
 const actions = read(root, "app", "actions", "leave.ts");
+const emergencyReads = read(here, "emergency-read.ts");
 
 describe("the Leave page reads only the person's own leave and that of the people they approve", () => {
   it("every read of staff_leaves in read.ts is of this school and of her own row or the people she approves", () => {
@@ -63,6 +66,27 @@ describe("the Leave page reads only the person's own leave and that of the peopl
     expect(reads).toMatch(/supabase\.rpc\("leave_balances", \{ p_school: schoolId, p_staff: staffId, p_day: today \}\)/);
     // Through the person's own client, never the service role.
     expect(reads).not.toMatch(/createAdminClient|service_role/);
+  });
+
+  it("same-day emergencies are read for the people she approves, or for herself, and their leave only through those", () => {
+    const emergencies = emergencyReads.split('.from("leave_emergencies")').slice(1);
+    // To decide, and the decisions on her own.
+    expect(emergencies.length).toBe(2);
+    for (const chain of emergencies) {
+      const query = chain.slice(0, chain.search(/;/) + 1);
+      expect(query).toMatch(/\.eq\("school_id", schoolId\)/);
+      expect(query).toMatch(/\.eq\("staff_id", staffId\)|\.in\(\s*"staff_id",\s*people\.map\(\(p\) => p\.id\)/);
+    }
+    // Their leave rows, by the emergencies just read and this school.
+    const leaves = emergencyReads.split('.from("staff_leaves")').slice(1);
+    expect(leaves.length).toBe(1);
+    expect(leaves[0]!.slice(0, leaves[0]!.search(/\)\s*,\s*supabase\.from/) + 1)).toMatch(
+      /\.eq\("school_id", schoolId\)[\s\S]*\.in\(\s*"absence_id",\s*rows\.map\(\(r\) => r\.absence_id\)/,
+    );
+    // "people" is what readPeopleIApprove() answered for the caller.
+    expect(reads).toMatch(/emergencies: await readEmergenciesToDecide\(actor, today, people\)/);
+    expect(screens["Waiting for you"]).toMatch(/readPeopleIApprove\(actor\.supabase, actor\.schoolId, today\)\.then\(async \(people\) =>/);
+    expect(emergencyReads).not.toMatch(/createAdminClient|service_role/);
   });
 
   for (const [name, src] of Object.entries(screens)) {

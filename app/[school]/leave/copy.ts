@@ -43,6 +43,15 @@ export const LEAVE_COPY = {
     done: "Sent. You'll see the answer here.",
     doneApproved: "Approved and recorded.",
     doneSaved: "Saved. See where it stands under Your leave.",
+    /**
+     * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
+     * sent as "I can't come today" is, with its reason and her words.
+     */
+    today: "Today is an emergency: you're away at once and whoever arranges cover for your classes sees it now. Whoever approves your leave reads your reason and decides whether it is paid leave or leave without pay; until they do, it counts as paid leave.",
+    todayWhole: "Whole days only. For some periods of today, use I can't come today on your home page.",
+    todayLongest: "An emergency that starts today lasts at most 31 days. For longer, apply for the rest from tomorrow.",
+    todaySubmit: "Send",
+    todayPending: "Sending…",
   },
 
   record: {
@@ -170,6 +179,27 @@ export const LEAVE_COPY = {
     back: "Back to Leave",
   },
 
+  emergency: {
+    heading: "Away at short notice",
+    intro:
+      "Someone away today for an emergency was away at once, and their day counts as paid leave. Read their reason and decide once whether it stays paid leave or becomes leave without pay. If nobody decides within 14 days of their last day away, it stays paid leave.",
+    asks: (name: string) => `${name}: away at short notice`,
+    reason: (reason: string) => `Reason: ${reason}`,
+    words: (words: string) => `In their words: "${words}"`,
+    noWords: "They wrote nothing more.",
+    countsNow: (types: string) => `Counts now as ${types}.`,
+    decideBy: (day: string) => `Decide by ${day}.`,
+    paid: "Paid leave",
+    paidAria: (name: string, when: string) => `Keep ${name}'s absence on ${when} as paid leave`,
+    unpaid: "Leave without pay",
+    unpaidAria: (name: string, when: string) => `Make ${name}'s absence on ${when} leave without pay`,
+    confirmUnpaid: "Make it leave without pay",
+    unpaidSays: "They will see it, and it can't be changed afterwards.",
+    keep: "Keep it waiting",
+    donePaid: (name: string) => `Kept as paid leave. ${name} will see it.`,
+    doneUnpaid: (name: string) => `Now leave without pay. ${name} will see it.`,
+  },
+
   errors: {
     signIn: "Sign in again to do that.",
     notStaff: "Leave is for the school's staff. Ask the school's admin if you should be on the staff list.",
@@ -200,6 +230,11 @@ export const LEAVE_COPY = {
     hasCover: "Cover is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
     stale: "This page is out of date. Reload it and try again.",
     atThatMoment: "Someone else was saving at the same moment. Press again.",
+    todayIsEmergency: "Today is an emergency, sent with its reason. Choose today on the Leave page or use I can't come today.",
+    emergencyNotYours: "You don't approve this person's leave today. Reload the page to see what waits for you.",
+    emergencyDecided: "It has already been decided, and a decision isn't changed. Reload the page.",
+    emergencyWhen: "The 14 days to decide have passed, so it stays paid leave.",
+    emergencyNothing: "None of it counts as paid leave now, so there is nothing to decide. Reload the page.",
     tryAgain: "Couldn't save. Try again.",
   },
 
@@ -207,6 +242,9 @@ export const LEAVE_COPY = {
     what: (name: string) => `${name} asks for leave`,
     detail: (type: string, when: string) => `${type}, ${when}`,
     action: "Decide",
+    /** An emergency of today: paid leave or leave without pay. */
+    emergencyWhat: (name: string) => `${name} was away at short notice`,
+    emergencyDetail: (reason: string, when: string) => `${reason}, ${when}: paid or without pay?`,
   },
 
   info: {
@@ -218,8 +256,10 @@ export const LEAVE_COPY = {
     byWhom: (type: string, name: string | null) => (name ? `${type} · ${name}` : type),
     declinedWhy: (type: string, name: string | null, reason: string | null) =>
       [type, name, reason ? `"${reason}"` : null].filter((x): x is string => Boolean(x)).join(" · "),
-    sickDay: (name: string, when: string) => `${name} is away sick: ${when}`,
-    sickDayDetail: (type: string) => `Taken from ${type}, by itself`,
+    sickDay: (name: string, when: string) => `${name} is away at short notice: ${when}`,
+    sickDayDetail: (type: string) => `Counts as ${type}`,
+    emergencyPaid: (when: string) => `Your absence stays paid leave: ${when}`,
+    emergencyUnpaid: (when: string) => `Your absence is now leave without pay: ${when}`,
     cancelled: (name: string, when: string) => `${name} cancelled their leave: ${when}`,
     backEarly: (name: string, day: string) => `${name} is back from leave on ${day}`,
     action: "Open Leave",

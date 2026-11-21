@@ -669,14 +669,15 @@ export const TASK_BANK: readonly BankTask[] = [
   // ── Cover (the timetable flow's bar tools) ──────────────────────────────
   // The teacher teaches 4-A this session, so "I can't come" is theirs; the
   // card names their lessons that day. Nothing is sent before Approve. A
-  // later day is leave (below), since every school starts with kinds of leave.
+  // later day is leave (below), since every school starts with kinds of leave,
+  // and today is an emergency, so the words give its reason and what happened.
   {
     id: "cover-1",
     who: "teacher",
     lang: "en",
-    words: "I'm unwell and can't come to school today",
+    words: "I have had a high fever since last night and can't come to school today",
     reads: [],
-    card: { tool: "report_absence", holds: { reason: "unwell", periodIds: null } },
+    card: { tool: "report_absence", holds: { reason: "unwell", periodIds: null, emergency: true } },
     says: [],
   },
   // Any member of staff reads a Section's day and its covers; whether one

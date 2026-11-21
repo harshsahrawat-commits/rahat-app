@@ -28,6 +28,8 @@ import {
   type LeaveView,
 } from "@/lib/leave/view";
 import type { LeaveNewsRow } from "./info-items";
+import { readEmergenciesToDecide, readMyEmergencyNews } from "./emergency-read";
+import type { EmergencyNewsRow, EmergencyToDecide } from "./emergencies";
 
 type Supabase = StaffActor["supabase"];
 
@@ -59,6 +61,8 @@ export type LeavePageData = {
   types: LeaveTypeChoice[];
   mine: LeaveView[];
   toDecide: LeaveToDecide[];
+  /** Emergencies of today waiting for the person's one decision: paid leave or leave without pay. */
+  emergencies: EmergencyToDecide[];
   toEnd: LeaveToEnd[];
   people: LeavePerson[];
 };
@@ -485,6 +489,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     types: types.filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name })),
     mine,
     toDecide: await readLeaveToDecide(actor, today, { detail: true, people }),
+    emergencies: await readEmergenciesToDecide(actor, today, people),
     toEnd: await readLeaveToEnd(actor, today, people),
     people,
   };
@@ -495,8 +500,9 @@ const NEWS_COLUMNS = `${LEAVE_COLUMNS}, ended_by, ended_at`;
 
 /**
  * Leave news since a moment, for "For your information" (./info-items.ts):
- * her own leave decided or ended since then, and the leave of the people
- * whose leave she approves today applied for or ended since then. Reads by
+ * her own leave decided or ended since then, the decisions on her own
+ * emergencies (./emergencies.ts), and the leave of the people whose leave
+ * she approves today applied for or ended since then. Reads by
  * the person's own staff row and staff_i_approve_leave(), never the row rule
  * alone, which would tell the principal and the admin of everyone's.
  */
@@ -504,13 +510,14 @@ export async function readLeaveNews(
   actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">,
   since: string,
   today: string,
-): Promise<{ mine: LeaveNewsRow[]; theirs: LeaveNewsRow[] }> {
+): Promise<{ mine: LeaveNewsRow[]; theirs: LeaveNewsRow[]; emergencies: EmergencyNewsRow[] }> {
   const { supabase, schoolId, staffId } = actor;
-  const [mineDecided, mineEnded, people] = await Promise.all([
+  const [mineDecided, mineEnded, people, emergencies] = await Promise.all([
     supabase.from("staff_leaves").select(NEWS_COLUMNS).eq("school_id", schoolId).eq("staff_id", staffId).gte("decided_at", since),
     // Her approver cancelling her leave, or saying she is back, is news to her too.
     supabase.from("staff_leaves").select(NEWS_COLUMNS).eq("school_id", schoolId).eq("staff_id", staffId).gte("ended_at", since),
     readPeopleIApprove(supabase, schoolId, today),
+    readMyEmergencyNews(actor, since),
   ]);
   const mineById = new Map<string, NewsRow>();
   for (const r of [...(readData(mineDecided) ?? []), ...(readData(mineEnded) ?? [])]) mineById.set(r.id, r);
@@ -526,7 +533,7 @@ export async function readLeaveNews(
     for (const r of [...(readData(applied) ?? []), ...(readData(ended) ?? [])]) byId.set(r.id, r);
     theirRows = [...byId.values()];
   }
-  if (mineRows.length === 0 && theirRows.length === 0) return { mine: [], theirs: [] };
+  if (mineRows.length === 0 && theirRows.length === 0) return { mine: [], theirs: [], emergencies };
   const [types, deciders] = await Promise.all([
     schoolTypes(supabase, schoolId),
     // Whoever decided her leave, and whoever else ended it.
@@ -565,5 +572,6 @@ export async function readLeaveNews(
   return {
     mine: mineRows.flatMap((r) => news(r, "") ?? []),
     theirs: theirRows.flatMap((r) => news(r, personName.get(r.staff_id) ?? "A member of staff") ?? []),
+    emergencies,
   };
 }

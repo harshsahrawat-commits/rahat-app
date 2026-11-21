@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -59,6 +59,7 @@ describe("reportAbsence", () => {
       p_ends: "2026-11-17",
       p_periods: [P2],
       p_reason: "unwell",
+      p_note: null,
       p_key: KEY,
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
@@ -73,6 +74,59 @@ describe("reportAbsence", () => {
   it("asks the person to sign in again when the session has gone", async () => {
     mockStaffForAction.mockResolvedValue({ ok: false, refusal: "sign_in" });
     expect(await reportAbsence("sunrise", DAY)).toEqual({ ok: false, error: "Sign in again to do this." });
+  });
+});
+
+describe("her own absence today or ahead, once the school offers a kind of leave (docs/leave.md, \"Same-day emergency leave\")", () => {
+  const TODAY = "2026-11-21";
+  const CASUAL = { id: P2, name: "Casual leave", counts: "school_days", sort_order: 1, retired_at: null };
+  const TODAY_DAY = { ...DAY, startsOn: TODAY, endsOn: TODAY };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 10 in the morning in India.
+    vi.setSystemTime(new Date("2026-11-21T04:30:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("asks the reason from three and a line of her words for today, then sends her words with it", async () => {
+    const supabase = setup({ "leave_types.select": { data: [CASUAL] }, "rpc.report_absence": { data: "abs-3" } });
+    expect(await reportAbsence("sunrise", TODAY_DAY)).toEqual({ ok: false, error: "Choose the reason for today." });
+    expect(await reportAbsence("sunrise", { ...TODAY_DAY, reason: "personal", note: "My cousin's wedding" })).toEqual({ ok: false, error: "Choose the reason for today." });
+    expect(await reportAbsence("sunrise", { ...TODAY_DAY, reason: "family_emergency", note: "   " })).toEqual({ ok: false, error: "Write a line about what happened." });
+    expect(supabase.callsFor("rpc.report_absence")).toEqual([]);
+    expect(await reportMyAbsence("sunrise", { ...TODAY_DAY, reason: "family_emergency", note: "  My father is in hospital. " })).toEqual({ ok: true, absenceId: "abs-3" });
+    expect(supabase.callsFor("rpc.report_absence")[0]!.args[0]).toMatchObject({ p_staff: SHARMA, p_reason: "family_emergency", p_note: "My father is in hospital." });
+  });
+
+  it("sends a day ahead to the Leave page, from the form and from the Rahat bar alike (#909)", async () => {
+    const supabase = setup({ "leave_types.select": { data: [CASUAL] } });
+    const ahead = { ...DAY, startsOn: "2026-11-23", endsOn: "2026-11-23", reason: "unwell" };
+    expect(await reportAbsence("sunrise", ahead)).toEqual({ ok: false, error: "A day ahead is leave. Apply for it on the Leave page." });
+    expect(await reportMyAbsence("sunrise", ahead)).toEqual({ ok: false, error: "A day ahead is leave. Apply for it on the Leave page." });
+    expect(supabase.callsFor("rpc.report_absence")).toEqual([]);
+  });
+
+  it("keeps an absence as it was when the school offers no kind of leave", async () => {
+    const supabase = setup({ "leave_types.select": { data: [{ ...CASUAL, retired_at: "2026-11-01T00:00:00Z" }] }, "rpc.report_absence": { data: "abs-4" } });
+    expect(await reportAbsence("sunrise", TODAY_DAY)).toEqual({ ok: true, absenceId: "abs-4" });
+    expect(await reportAbsence("sunrise", { ...DAY, startsOn: "2026-11-23", endsOn: "2026-11-23" })).toEqual({ ok: true, absenceId: "abs-4" });
+    expect(supabase.callsFor("rpc.report_absence")[0]!.args[0]).toMatchObject({ p_reason: null, p_note: null });
+  });
+
+  it("asks nothing more of whoever marks a colleague absent today, and passes on what the colleague said", async () => {
+    const supabase = setup({ "leave_types.select": { data: [CASUAL] }, "rpc.report_absence": { data: "abs-5" } });
+    expect(await reportAbsence("sunrise", { ...TODAY_DAY, staffId: MEHTA })).toEqual({ ok: true, absenceId: "abs-5" });
+    expect(await reportAbsence("sunrise", { ...TODAY_DAY, staffId: MEHTA, reason: "family_emergency", note: "Phoned at 7" })).toEqual({ ok: true, absenceId: "abs-5" });
+    expect(supabase.callsFor("rpc.report_absence")[1]!.args[0]).toMatchObject({ p_staff: MEHTA, p_reason: "family_emergency", p_note: "Phoned at 7" });
+    expect(supabase.callsFor("leave_types")).toEqual([]);
+  });
+
+  it("refuses words over 300 characters before asking anyone, and says when the kinds of leave couldn't be read", async () => {
+    setup({ "leave_types.select": { error: { code: "08006", message: "down" } } });
+    expect(await reportAbsence("sunrise", { ...TODAY_DAY, staffId: MEHTA, note: "x".repeat(301) })).toEqual({ ok: false, error: "What happened is at most 300 characters." });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    expect(await reportAbsence("sunrise", { ...TODAY_DAY, reason: "unwell", note: "Fever" })).toEqual({ ok: false, error: "Rahat couldn't save that just now. Try again." });
   });
 });
 

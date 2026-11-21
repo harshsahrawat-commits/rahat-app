@@ -15,12 +15,20 @@
  * Only ever the person asking: the card carries no staff id, and the server
  * half (./cover-run.ts) sends it as the signed-in person's own absence.
  *
+ * Today is an emergency once the school offers a kind of leave (docs/leave.md,
+ * "Same-day emergency leave"; the owner, 20 November 2026): the card then
+ * carries one of the three emergency reasons and a line of her words, says
+ * that whoever approves her leave decides whether it is paid, and Edit
+ * changes the reason among those three and her words. Her words go only to
+ * report_absence(), never into "What Rahat did for you".
+ *
  * Pure, so the card in the browser draws and checks an edit with the same
  * rule the server checks it with.
  */
 
 import { z } from "zod";
-import { ABSENCE_REASONS, coverCopy, type AbsenceReason } from "@/app/[school]/cover/copy";
+import { ABSENCE_REASONS, EMERGENCY_REASONS, coverCopy, type AbsenceReason } from "@/app/[school]/cover/copy";
+import { FIELD_LIMITS } from "@/lib/text-input";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { dateWords } from "../schedule";
 import type { ChangeField, ChangeSpec } from "./spec";
@@ -39,6 +47,10 @@ export const ReportAbsence = z
     /** Null for the whole day or days; otherwise some periods of one day, by their ids. */
     periodIds: z.array(z.guid()).min(1).max(20).nullable(),
     reason: z.enum(ABSENCE_REASONS).nullable(),
+    /** Today at a school that keeps leave: an emergency, with its reason and her words (absent on a card from before). */
+    emergency: z.boolean().optional(),
+    /** Her words on what happened, for whoever approves her leave. */
+    note: z.string().trim().min(1).max(FIELD_LIMITS.emergencyNote).nullable().optional(),
     /** When, as the card says it: "Wednesday, 18 November 2026, the whole day". */
     when: z.string().trim().min(1).max(300),
     /** The lessons that will need cover, a line each as the card names them, at most LESSONS_NAMED. */
@@ -59,12 +71,17 @@ export const ReportAbsence = z
       .nullable()
       .optional(),
   })
-  .refine((p) => p.startsOn <= p.endsOn && (p.periodIds === null || p.startsOn === p.endsOn), "Some periods are for one day only.");
+  .refine((p) => p.startsOn <= p.endsOn && (p.periodIds === null || p.startsOn === p.endsOn), "Some periods are for one day only.")
+  .refine((p) => !p.emergency || (p.reason !== null && (EMERGENCY_REASONS as readonly string[]).includes(p.reason) && Boolean(p.note)), "An emergency needs its reason and their words.");
 export type ReportAbsence = z.infer<typeof ReportAbsence>;
 
 export const ABSENCE_CARD_WORDS = {
   title: "I can't come",
   reason: (r: AbsenceReason) => `Reason: ${C.reasons[r]}`,
+  /** An emergency's reason, in its own three words ("Other emergency"). */
+  emergencyReason: (r: AbsenceReason) => `Reason: ${r === "unwell" || r === "family_emergency" || r === "other" ? C.cantCome.emergency.reasons[r] : C.reasons[r]}`,
+  words: (w: string) => `What happened: "${w}"`,
+  emergency: "Whoever approves your leave reads your reason and decides whether it is paid leave or leave without pay; until they do, it counts as paid leave.",
   lessonsHead: (n: number) => (n === 1 ? "Your lesson then, which will need cover:" : `Your ${n} lessons then, which will need cover:`),
   more: (n: number) => (n === 1 ? "and 1 more" : `and ${n} more`),
   noLessons: "You teach no lesson then, so no class needs cover.",
@@ -90,6 +107,17 @@ const FIELDS: readonly ChangeField[] = [
   },
 ];
 
+/** An emergency's Edit: the reason among its three, and her words, both required. */
+const EMERGENCY_FIELDS: readonly ChangeField[] = [
+  {
+    key: "reason",
+    label: C.cantCome.emergency.reason,
+    kind: "choice",
+    options: EMERGENCY_REASONS.map((r) => ({ value: r, label: C.cantCome.emergency.reasons[r] })),
+  },
+  { key: "note", label: C.cantCome.emergency.words, kind: "long", hint: C.cantCome.emergency.wordsHint },
+];
+
 export const reportAbsenceChange: ChangeSpec<ReportAbsence> = {
   tool: REPORT_ABSENCE_TOOL,
   title: ABSENCE_CARD_WORDS.title,
@@ -98,13 +126,15 @@ export const reportAbsenceChange: ChangeSpec<ReportAbsence> = {
     const total = p.lessons.length + p.moreLessons;
     return [
       p.when,
-      ...(p.reason ? [ABSENCE_CARD_WORDS.reason(p.reason)] : []),
+      ...(p.reason ? [p.emergency ? ABSENCE_CARD_WORDS.emergencyReason(p.reason) : ABSENCE_CARD_WORDS.reason(p.reason)] : []),
+      ...(p.note ? [ABSENCE_CARD_WORDS.words(p.note)] : []),
       ...(total === 0 ? [ABSENCE_CARD_WORDS.noLessons] : [ABSENCE_CARD_WORDS.lessonsHead(total), ...p.lessons, ...(p.moreLessons > 0 ? [ABSENCE_CARD_WORDS.more(p.moreLessons)] : [])]),
       ...p.coversOff,
       ABSENCE_CARD_WORDS.sees,
+      ...(p.emergency ? [ABSENCE_CARD_WORDS.emergency] : []),
     ];
   },
-  fields: FIELDS,
+  fields: (p) => (p.emergency ? EMERGENCY_FIELDS : FIELDS),
 };
 
 /** The line "What Rahat did for you" keeps for it (`rahat_steps.summary`, at most 300 characters). */

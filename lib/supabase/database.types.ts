@@ -3818,6 +3818,77 @@ export type Database = {
           },
         ]
       }
+      leave_emergencies: {
+        Row: {
+          absence_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          ends_on: string
+          note: string | null
+          pay: string | null
+          reason: string | null
+          school_id: string
+          staff_id: string
+          starts_on: string
+        }
+        Insert: {
+          absence_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          ends_on: string
+          note?: string | null
+          pay?: string | null
+          reason?: string | null
+          school_id: string
+          staff_id: string
+          starts_on: string
+        }
+        Update: {
+          absence_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          ends_on?: string
+          note?: string | null
+          pay?: string | null
+          reason?: string | null
+          school_id?: string
+          staff_id?: string
+          starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_emergencies_absence_id_school_id_fkey"
+            columns: ["absence_id", "school_id"]
+            isOneToOne: true
+            referencedRelation: "staff_absences"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_emergencies_decided_by_school_id_fkey"
+            columns: ["decided_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_emergencies_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leave_emergencies_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       leave_staff_days: {
         Row: {
           days: number | null
@@ -9288,6 +9359,7 @@ export type Database = {
         }
         Returns: string
       }
+      decide_emergency_pay: { Args: { p_absence: string; p_paid: boolean }; Returns: undefined }
       decide_leave: { Args: { p_approve: boolean; p_leave: string; p_reason: string | null }; Returns: undefined }
       decline_request: {
         Args: { p_reason: string; p_request_id: string; p_words?: string }
@@ -10560,6 +10632,7 @@ export type Database = {
         Args: {
           p_ends: string
           p_key: string
+          p_note?: string | null
           p_periods: string[] | null
           p_reason: string | null
           p_school: string

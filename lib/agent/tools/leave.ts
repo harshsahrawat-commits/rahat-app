@@ -36,6 +36,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { CARD_WAITING } from "../cards";
+import { REPORT_ABSENCE_TOOL } from "../changes/cover";
 import { APPLY_LEAVE_TOOL, ApplyForLeave, applyLeaveChange, leaveWhen } from "../changes/leave";
 import type { StaffToolContext } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
@@ -260,7 +261,7 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
   const applyForLeave: RahatTool<ApplyInput> = {
     name: APPLY_LEAVE_TOOL,
     does: "draft",
-    description: `Applies for leave for THIS PERSON, as Apply on their Leave page does: a kind of leave the school offers, from today up to a year ahead, whole days or the first or second half of one day, with a note for whoever approves it only if they gave one. Use it when they ask for leave, and for a later day they can't come ("I can't come tomorrow", "I'll be away from Monday to Wednesday"): a later day away is leave, while today is "I can't come" (report_absence). Training or school duty on a later day is Duty leave when the school offers it. It proposes a card naming the kind, the days, how many days it counts and what they would have left; nothing is sent until they press Approve, and then it goes to whoever approves their leave (the principal's own, when nobody approves it, is approved at once). Never for a colleague: whoever approves a colleague's leave records it on the Leave page.`,
+    description: `Applies for leave for THIS PERSON, as Apply on their Leave page does: a kind of leave the school offers, from tomorrow up to a year ahead, whole days or the first or second half of one day, with a note for whoever approves it only if they gave one. Use it when they ask for leave, and for a later day they can't come ("I can't come tomorrow", "I'll be away from Monday to Wednesday"): a later day away is leave, while today is an emergency, told with its reason through "I can't come" (report_absence). Training or school duty on a later day is Duty leave when the school offers it. It proposes a card naming the kind, the days, how many days it counts and what they would have left; nothing is sent until they press Approve, and then it goes to whoever approves their leave (the principal's own, when nobody approves it, is approved at once). Never for a colleague: whoever approves a colleague's leave records it on the Leave page.`,
     input: z.object({
       kind: z.string().trim().min(1).max(80).nullable().describe('The kind of leave as they named it ("casual", "Medical leave"); null when they named none'),
       from: z.iso.date().describe("The first day of leave, YYYY-MM-DD"),
@@ -277,6 +278,14 @@ export function leaveTools(ctx: StaffToolContext, reads: LeaveToolReads = REAL_L
       if (from < window.from) return no(`${dayInWords(from)} has passed. Leave is applied for from today on; whoever approves their leave records leave already taken, on the Leave page.`, "A day that has passed");
       if (from > window.to || daysBetween(from, to) > LONGEST) return no(LEAVE_COPY.errors.whenApply, "Too far ahead or too long");
       if (input.half !== null && from !== to) return no(LEAVE_COPY.apply.halfOneDay, "Half of several days");
+      // Leave is applied for beforehand: today is an emergency, sent with its reason as an absence (docs/leave.md).
+      if (from === ctx.today) {
+        return no(
+          `Today is an emergency, never an application: propose it with ${REPORT_ABSENCE_TOOL}, with its reason (unwell or medical, a family emergency, or another emergency) and a line in their own words, asking them for whichever they have not said. Leave from tomorrow is applied for here.`,
+          "Today is an emergency",
+          { useInstead: REPORT_ABSENCE_TOOL },
+        );
+      }
 
       const [me, kinds] = await Promise.all([reads.me(ctx), reads.kinds(ctx)]);
       if (!me) return no("This person has no staff record at this school.", "No staff record");

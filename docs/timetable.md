@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-20 at 3f95e7c
+verified: 2026-11-21 at 3f95e7c
 ---
 # The timetable and cover
 
@@ -235,7 +235,8 @@ for some Classes or the whole school, with dates, like any other.
 
 `staff_absences`: a member of staff away from one day to the day it ends (at
 most 31 days), the whole day, or chosen periods of a single day; an optional
-reason from a short list (unwell, personal, training, school duty, other);
+reason from a short list (unwell, family emergency, personal, training, school
+duty, other);
 whether she said so herself (`self`), an in-charge did (`in_charge`) or her
 approved leave made it (`leave`, which may run up to a year; `docs/leave.md`);
 and, when she is back, `withdrawn_at` and `withdrawn_by`. Nothing is deleted.
@@ -244,6 +245,10 @@ Since `20261117060000` an absence she or an in-charge reports for the same
 day, unless it is for training or school duty, becomes leave by itself
 (Casual, then Medical, then without pay), and withdrawing an absence gives
 back the leave's days from her return; `docs/leave.md`, "Leave and absences".
+Since `20261121090000` such an absence is a same-day emergency: it takes her
+words (`p_note`, kept apart from the absence for whoever approves her leave)
+and whoever approves her leave decides once whether it stays paid;
+`docs/leave.md`, "Same-day emergency leave".
 
 Read by the person herself, the admin, and whoever arranges cover anywhere in
 the school (they must know who is away to know who is free); the principal
@@ -254,14 +259,14 @@ Written only through these functions, each granted to signed-in people and
 checking inside, and by the leave functions for an approved leave
 (`docs/leave.md`):
 
-- `report_absence(school, staff, starts, ends, periods, reason, key)`: she
+- `report_absence(school, staff, starts, ends, periods, reason, key, note)`: she
   herself, or whoever arranges cover for her lessons on those days. Today up to
   14 days ahead. A second press with the same key returns the same absence,
   even when both arrive at once. Her own covers still to come in the absence
   are called off (see Cover).
   Hints: `absence_not_staff`, `absence_not_yours`, `absence_when`,
   `absence_after_leaving`, `absence_periods`, `absence_reason`,
-  `absence_already`.
+  `absence_already`, `absence_note`.
 - `withdraw_absence(absence)`: she is back. She may withdraw her own only while
   no cover for it is still to come; whoever arranges her cover may at any time,
   which calls off the covers still to come (`absence_withdrawn`) and keeps
@@ -350,7 +355,11 @@ inside each save, so the screens only propose.
   absence still to come (the admin teaches none): From and To (today up to 14
   days ahead, at most 31 days), the whole day or some periods of one day (each
   period with the lesson she teaches then, "Period 2 (English, 3-A)"), and a
-  reason from the short list or none. Her own day ahead is leave: once From is
+  reason from the short list or none. Once the school offers a kind of leave,
+  her own today is an emergency: the reason is required, one of Unwell or
+  medical, Family emergency or Other emergency, with a line of her words
+  (`docs/leave.md`, "Same-day emergency leave"), and today is worked out again
+  at the press (#909). Her own day ahead is leave: once From is
   a later day, the form asks the kind of leave, the whole day or half of one
   day, and a note instead, and applies for it (`apply_leave()`; `docs/leave.md`,
   "What leave changes elsewhere"). Below it, "You said you're away" lists
@@ -366,7 +375,8 @@ inside each save, so the screens only propose.
   arranged by others here". A strip of days, today and the next 14, says how
   many teachers in the person's Sections are away on each; `?on=` chooses the
   day. "Mark a teacher absent" is the same form with a Teacher choice (those
-  who teach in the person's Sections). Then a card for each teacher away that
+  who teach in the person's Sections), and for today an optional "What they
+  said", for whoever approves their leave. Then a card for each teacher away that
   day with a lesson in the person's Sections, in the order the absences were
   reported, then anyone else away who teaches there, with no rows: their
   absences ("Today, Period 2 and Period 3", the reason, "Said so on Rahat",
@@ -516,7 +526,10 @@ sign-in, and each change is a card the person approves.
   page's "I can't come today" sends: today, the whole day or some periods,
   named as the person names them ("Period 3", "3") against today's bell
   times, or from today for several days up to 31, with a reason only when
-  they gave one. A later day away is leave, as on the home page, so Rahat
+  they gave one. Once the school offers a kind of leave, today is an
+  emergency: the card needs one of its three reasons and a line in their
+  words, Rahat asks for whichever they left out, and Edit then changes only
+  those two. A later day away is leave, as on the home page, so Rahat
   proposes the Leave page's application for it instead (`apply_for_leave`,
   `docs/leave.md`, "From the Rahat bar"); only when the school offers no
   kind of leave is a day in the next 14 an absence here. The card says when, the reason, the lessons that

@@ -1,6 +1,6 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools or the plan for a long leave
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave, the owner's decisions and what is still to build
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools or the plan for a long leave
 kind: living
 verified: 2026-11-21 at f6167a4
 ---
@@ -29,6 +29,8 @@ Planned with the owner on 17 November 2026, six questions and two follow-ups:
 2. Rahat keeps track of the days each person has left of their paid leave.
 3. A same-day sick call is an emergency that comes off paid leave by itself;
    once paid leave is used up it is leave without pay. No application.
+   (Changed on 20 November 2026: whoever approves her leave now decides once
+   whether it stays paid. "Same-day emergency leave" below.)
 4. The whole staff sees who is on leave or not present.
 5. Maternity and paternity leave have their own days apart from paid leave.
    Rahat helps plan how her work is shared out (a temporary teacher, changed
@@ -45,6 +47,22 @@ Follow-ups, "I'll go with your recommendation":
   joins later, only once it is named, discussed with the owner and tested.
   Rahat only suggests the school's schedule changes, to her Leave approver and
   the Arrangement in-charge, and nothing is applied without their tap.
+
+Same-day emergency leave, 20 November 2026 (#897, #895; replacing part of
+decision 3): leave is approved beforehand, never for a day already passed
+(#892). A same-day absence is an emergency with a reason (a pick of Unwell or
+medical, Family emergency or Other emergency, and a line of her words). It
+waits for nobody: she is away at once and cover starts at once. Whoever
+approves her leave reads the reason and decides once, never changed: paid
+leave, or leave without pay. Until then, and if nobody decides, it counts as
+paid. "I can't come today" drops Personal, Training and School duty as
+same-day reasons, and Apply on the Leave page for today is sent the same way.
+Readings he confirmed at 22:56Z: her words are read only by her approvers,
+the principal and the admin; with no paid days left there is nothing to
+decide; the Arrangement in-charge marking her absent (she phoned) brings the
+same decision; and it is decided within 14 days of the absence's last day.
+Someone nobody approves leave for (the principal) may end her own leave at
+any time, also once cover is arranged, and the covers are called off.
 
 Settled before planning: leave is built after salaries; approved leave feeds
 `staff_absences` (the timetable's decision 4a); "What's happening in school"
@@ -141,7 +159,8 @@ Written only through these functions, each granted to signed-in people and
 checking inside:
 
 - `apply_leave(school, staff, type, starts, ends, half, note, key)`: she
-  herself applies for today up to a year ahead; it waits for whoever approves
+  herself applies for today up to a year ahead (the screens and the Rahat
+  bar offer from tomorrow: today is an emergency); it waits for whoever approves
   her leave, or is approved at once when nobody could. Whoever approves her
   leave may record one for her from a month back, approved at once (a driver
   who never signs in). Refuses days she is already on leave or waiting for
@@ -168,6 +187,9 @@ Cover page), since one absence may have made several leaves
 (`leave_sick_day`). Once cover is arranged for days still to come, she cancels
 or ends her leave herself only if she arranges her own cover, as
 `withdraw_absence()` asks; otherwise her approver does (`leave_has_cover`).
+Someone nobody approves leave for (`leave_approvers()` is empty for them
+today, the principal) may end hers at any time (migration 20261121090000,
+#895): her covers still to come are called off, and whoever covered is told.
 The same rule holds when the absence an approved leave made is withdrawn
 ("Back after all" on the Cover page): this migration replaces
 `withdraw_absence()` so that such an absence ends only by her or whoever
@@ -180,7 +202,10 @@ Hints, put into words by the screens: `leave_not_staff`, `leave_not_yours`,
 `leave_key`, `leave_type`, `leave_when`, `leave_half`, `leave_note`,
 `leave_after_leaving`, `leave_overlap`, `leave_already_away`, `leave_unknown`,
 `leave_decided`, `leave_reason`, `leave_started`, `leave_not_started`,
-`leave_sick_day`, `leave_has_cover`, `leave_days`, `leave_year`.
+`leave_sick_day`, `leave_has_cover`, `leave_days`, `leave_year`; for an
+emergency, `emergency_unknown`, `emergency_not_yours`, `emergency_decided`,
+`emergency_when`, `emergency_nothing`, and `report_absence()`'s
+`absence_note`.
 
 ## Leave and absences
 
@@ -196,9 +221,10 @@ write these rows directly, since `report_absence()` takes only today to 14
 days ahead.
 
 An absence reported (`self` or `in_charge`) starting on the day it is
-reported, and not for training or school duty, is a sick day and becomes
-leave by itself (`source` `emergency`, approved by nobody). An absence
-reported for a later day makes no leave. What a school day of sick-day leave
+reported, and not for training or school duty, is a sick day (a same-day
+emergency, below) and becomes leave at once (`source` `emergency`, approved
+by nobody), counted as paid until whoever approves her leave decides. An
+absence reported for a later day makes no leave. What a school day of sick-day leave
 counts is worked out in one place:
 
 - `leave_sick_day_target(school, staff, day)` (internal): from the union of
@@ -222,7 +248,9 @@ counts is worked out in one place:
   school's order that still has the day (or the half day) left in that day's
   leave year, else it is leave without pay; whole days in a row from one type
   make one leave, half a day is a leave of its own (`half` `periods`), and
-  what it makes belongs to that absence.
+  what it makes belongs to that absence. Once the emergency was decided
+  leave without pay, everything it settles is leave without pay, so coming
+  back early keeps the decision.
 
 Two triggers on `staff_absences` call it:
 
@@ -240,6 +268,47 @@ Two triggers on `staff_absences` call it:
 
 The Cover page and the home page say "On leave" for an absence a leave made,
 never its kind ("What leave changes elsewhere").
+
+## Same-day emergency leave
+
+Mrs Sharma's father is taken to hospital at 7 in the morning. She opens
+Rahat, presses "I can't come today", picks Family emergency and writes "My
+father is in hospital". Whoever arranges cover for her classes sees her away
+at once. The vice principal, who approves her leave, finds "Mrs Sharma was
+away at short notice" in Waiting for you, reads her reason and her words, and
+keeps the day as paid leave, or makes it leave without pay, once.
+
+Built by migration 20261121090000 (an expand step: nothing the app deployed
+before it sends is refused):
+
+- `staff_absences` takes the reason `family_emergency` beside `unwell`
+  ("Unwell or medical"), `personal`, `training`, `school_duty` and `other`
+  ("Other emergency" for one's own today).
+- `report_absence()` gains `p_note`, her words (at most 300 characters,
+  `absence_note`). For an absence starting today, not for training or school
+  duty, it writes a `leave_emergencies` row in the same save: the absence,
+  her days, the reason and her words. Her words never sit on the absence,
+  which whoever arranges cover reads.
+- `leave_emergencies` is read by herself, whoever approves her leave today,
+  the principal and the admin (`staff_leaves`' readers), and written only by
+  `report_absence()` and `decide_emergency_pay()`.
+- `decide_emergency_pay(absence, paid)`: whoever approves her leave today
+  decides once (`emergency_not_yours`); the same answer again changes
+  nothing, another is refused (`emergency_decided`); within 14 days of the
+  absence's last day (`emergency_when`); and only while some of it counts as
+  paid leave (`emergency_nothing`; leave without pay already is nothing to
+  decide). Leave without pay moves that absence's paid emergency leave to
+  "Leave without pay"; paid leave keeps it. It locks the absence first, as
+  "I'm back" does, so a day settled again meanwhile is not missed.
+  Nobody approves the principal's leave, so hers stays paid.
+
+The database does not insist on the reason and the words yet, so the app
+deployed before it keeps working. The screens and the actions do
+(`app/actions/cover.ts`): once the school offers a kind of leave, her own
+absence today needs Unwell or medical, Family emergency or Other emergency
+and her words, and her own day ahead is refused as an absence (it is leave,
+#909). Whoever marks a colleague absent today may pass on what they said.
+A later migration makes the database insist too (#914).
 
 ## Counting days
 
@@ -353,9 +422,14 @@ pinning it by hand is still allowed):
   "Your leave was cancelled" or "Your leave now ends early" in For your
   information, except when "Back today" is pressed on the leave's last day
   once the school day has begun, which changes no leave row and so tells
-  them nothing (#896). Someone nobody approves leave for cannot end theirs
-  once cover is arranged; the owner decided on 20 November 2026 that they
-  may, which waits for its migration (#895). Then, folded, **Record leave for someone**, for a person
+  them nothing (#896). Someone nobody approves leave for (the principal)
+  ends theirs at any time, also once cover is arranged (#895). Then
+  **Away at short notice**: each same-day emergency of the people they
+  approve still counting some paid leave, within 14 days of its last day,
+  with the name, the days, the reason, the person's words, what it counts as
+  now and the last day to decide, and two buttons: Paid leave (one press)
+  and Leave without pay (asked once more, since it is never changed). Then,
+  folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead.
 - **Plans for long leave**, for whoever approves the leave of someone away
@@ -366,12 +440,16 @@ pinning it by hand is still allowed):
   12 days left", "182 days each time", "2 days taken this year", or "3 days
   over: those days are without pay", with the days still waiting for a
   decision.
-- **Apply for leave:** the kind, the first and last days (today to a year
-  ahead, at most a year long), the first or second half of one day, and a
-  note at most 300 characters, read only by their approvers, the principal
-  and the admin. The principal's own leave, with nobody to approve it, is
-  approved as they apply. Each press carries its own key, so pressing twice
-  saves one leave.
+- **Apply for leave:** the kind, the first and last days (opening on
+  tomorrow, up to a year ahead, at most a year long), the first or second
+  half of one day, and a note at most 300 characters, read only by their
+  approvers, the principal and the admin. The principal's own leave, with
+  nobody to approve it, is approved as they apply. Each press carries its
+  own key, so pressing twice saves one leave. Today chosen as the first day
+  is an emergency: the form asks the reason and their words instead of a
+  kind, whole days only (at most 31), and sends it as "I can't come today"
+  does. Today is worked out again at the press, so a page left open
+  overnight is not wrong (#909).
 - **Your leave:** their leave of the last year and still to come, what waits
   or is coming first, each with where it stands and the one button it
   carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an
@@ -397,14 +475,21 @@ Elsewhere:
 
 - **Waiting for you and the bell:** "Mrs Sharma asks for leave" for each
   application waiting for the person, with "Decide", due on its first day
-  and always in the bell (`app/[school]/leave/waiting-item.ts`).
+  and always in the bell (`app/[school]/leave/waiting-item.ts`); and "Mrs
+  Sharma was away at short notice", "Family emergency, Saturday 21 November:
+  paid or without pay?" for each emergency to decide, due on its last day
+  to decide (`app/[school]/leave/emergencies.ts`, read by
+  `app/[school]/leave/emergency-read.ts`). Her words stay on the Leave page.
 - **For your information,** for 30 days and until cleared
   (`app/[school]/leave/info-items.ts`): their own leave approved, declined
   (with the reason) or recorded for them, and their leave cancelled or ended
   early by someone else ("Your leave was cancelled", "Your leave now ends
-  early: you are back on Mon 24 Nov", each with who did it); and for whoever
-  approves leave, a sick day of someone whose leave they approve, a leave
-  cancelled, or a return before its end. Each opens the Leave page.
+  early: you are back on Mon 24 Nov", each with who did it), and the
+  decision on their emergency ("Your absence stays paid leave", or "is now
+  leave without pay", with who decided); and for whoever approves leave, a
+  same-day absence of someone whose leave they approve ("away at short
+  notice", "Counts as Casual leave"), a leave cancelled, or a return before
+  its end. Each opens the Leave page.
 
 ## What leave changes elsewhere
 
@@ -492,7 +577,7 @@ takes no leave, so Rahat reads and proposes none for it.
 - **"Apply for leave on 20 and 21 November."** `apply_for_leave` proposes a
   card with the application Apply sends (`lib/agent/changes/leave.ts`): a
   kind the school offers, matched to her words ("casual" or "CL" is Casual
-  leave) or asked when it fits none or several, today up to a year ahead, whole
+  leave) or asked when it fits none or several, tomorrow up to a year ahead, whole
   days or half of one day, and a note only when she gave one. The card
   names the days, the kind, what it counts (`leave_days()`), what she has of
   that kind in the leave year of its first day and what would be left,
@@ -513,7 +598,12 @@ takes no leave, so Rahat reads and proposes none for it.
   school offers a kind of leave, `report_absence` proposes no absence for a
   later day, however far ahead and between two sessions too, and says to
   apply for leave, and Rahat proposes `apply_for_leave` instead (the coordinator's decision of 17 November 2026
-  for this pull request). Today stays an absence.
+  for this pull request). Today stays an absence, and is an emergency:
+  `report_absence` proposes it only with one of the three reasons and a line
+  in her words, as she said them, and asks for whichever she left out; the
+  card says whoever approves her leave decides whether it is paid, and Edit
+  changes only the reason and her words. `apply_for_leave` sends today to
+  `report_absence`.
 
 ## The plan for a long leave
 
@@ -576,18 +666,7 @@ page, up to 14 days ahead. A leave is long when it is longer than two weeks
 
 In order, each its own pull request:
 
-1. Same-day emergency leave, and ending leave nobody approves (the owner,
-   20 November 2026; #897, #895; one small migration). Someone who cannot
-   come the same morning (unwell, a family emergency) gives a reason: a pick
-   and a line of their own words. They are away at once and cover starts at
-   once; nobody waits for an approver. Whoever approves their leave then
-   reads the reason and decides once whether the day is paid leave or leave
-   without pay; until they decide, and if they never do, it counts as paid,
-   from their days as a sick day does today. Personal, training and school
-   duty stop being reasons for the same day. And someone nobody approves
-   leave for may end their own leave at any time, also once cover is
-   arranged: the covers are called off and the people covering are told.
-2. Applying the plan for a long leave. The Arrangement in-charge for her
+1. Applying the plan for a long leave. The Arrangement in-charge for her
    Classes presses Apply; her approver sees the plan and its outcome and
    does not apply it (the owner, 20 November 2026). Apply gives each
    colleague her teaching group, and someone the Class teacher post, for

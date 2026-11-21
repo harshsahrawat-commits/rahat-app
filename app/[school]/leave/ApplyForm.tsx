@@ -12,16 +12,27 @@
  * works or what is asked changes. The database checks everything again:
  * whose leave the person approves, the dates, and that no day is already
  * leave.
+ *
+ * Leave is applied for beforehand (the owner, 20 November 2026), so her own
+ * form opens on tomorrow. Today is an emergency (docs/leave.md, "Same-day
+ * emergency leave"): chosen here, the form asks a reason from three and a
+ * line of her words instead of a kind of leave, and sends it as "I can't come
+ * today" does (reportMyAbsence(), report_absence()), so she is away at once
+ * and cover starts. Today is worked out again when she presses (#909).
  */
 
 import { useRef, useState } from "react";
+import { reportMyAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
+import { todayInIndia } from "@/lib/attendance/register";
 import { applyWindow } from "@/lib/leave/view";
 import { addDays } from "@/lib/calendar/days";
+import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
 import { useSetupAction } from "../admin/ui/useSetupAction";
+import { EMERGENCY_REASONS, coverCopy } from "../cover/copy";
 import { LEAVE_COPY } from "./copy";
 import type { LeavePerson, LeaveTypeChoice } from "./read";
 
@@ -37,27 +48,68 @@ type Length = "whole" | "first" | "second";
 
 /** The longest leave: a year (apply_leave(), staff_leaves_dates_check). */
 const LONGEST = 365;
+/** An absence lasts 31 days at most (report_absence(), absence_when). */
+const LONGEST_ABSENCE = 30;
+
+/** The words of an emergency, the home page's own. */
+const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
 
 export default function ApplyForm(props: Props) {
-  const { slug, today, types, id } = props;
+  const { slug, types, id } = props;
+  const [today, setToday] = useState(props.today);
   const a = LEAVE_COPY.apply;
   const recording = props.mode === "record";
   const window = applyWindow(today, recording);
+  const opensOn = recording ? props.today : addDays(props.today, 1);
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
+  const [from, setFrom] = useState(opensOn);
+  const [to, setTo] = useState(opensOn);
   const [length, setLength] = useState<Length>("whole");
   const [note, setNote] = useState("");
+  const [reason, setReason] = useState("");
+  const [words, setWords] = useState("");
   const key = useRef<string | null>(null);
   const action = useSetupAction();
   const oneDay = from === to;
+  /** Her own leave from today: an emergency, sent as an absence. */
+  const emergency = !recording && from === today;
+  const longest = emergency ? LONGEST_ABSENCE : LONGEST;
+
+  function sendEmergency() {
+    if (!reason) return action.setError(EMERGENCY.pickReason);
+    if (!words.trim()) return action.setError(EMERGENCY.writeWords);
+    key.current ??= crypto.randomUUID();
+    const pressKey = key.current;
+    action.run(
+      async () => {
+        const result = await reportMyAbsence(slug, { startsOn: from, endsOn: to, periodIds: null, reason, note: words.trim(), key: pressKey });
+        return result.ok ? { ok: true as const } : result;
+      },
+      {
+        doneMessage: EMERGENCY.done,
+        onDone: () => {
+          key.current = null;
+          setReason("");
+          setWords("");
+        },
+      },
+    );
+  }
 
   function submit() {
     if (action.pending) return;
+    // Midnight passed with the page open: what is today, and so what is an emergency, has changed.
+    const now = todayInIndia();
+    if (now !== today) {
+      key.current = null;
+      setToday(now);
+      return action.setError(coverCopy(DEFAULT_TERMS).errors.newDay);
+    }
+    if (!from || !to || to < from) return action.setError(LEAVE_COPY.errors.pickDays);
+    if (emergency) return sendEmergency();
     if (recording && !person) return action.setError(LEAVE_COPY.errors.pickPerson);
     if (!type) return action.setError(LEAVE_COPY.errors.pickType);
-    if (!from || !to || to < from) return action.setError(LEAVE_COPY.errors.pickDays);
     key.current ??= crypto.randomUUID();
     const pressKey = key.current;
     const name = props.mode === "record" ? (props.people.find((p) => p.id === person)?.name ?? "") : "";
@@ -120,14 +172,16 @@ export default function ApplyForm(props: Props) {
         </SelectField>
       ) : null}
 
-      <SelectField id={`${id}-type`} label={a.type} value={type} onChange={(e) => changed(setType)(e.target.value)}>
-        <option value="">{a.chooseType}</option>
-        {types.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </SelectField>
+      {emergency ? null : (
+        <SelectField id={`${id}-type`} label={a.type} value={type} onChange={(e) => changed(setType)(e.target.value)}>
+          <option value="">{a.chooseType}</option>
+          {types.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
 
       <div className="flex flex-wrap gap-4">
         <TextField
@@ -141,7 +195,8 @@ export default function ApplyForm(props: Props) {
           onChange={(e) => {
             const v = e.target.value;
             changed(setFrom)(v);
-            if (v && (to < v || to > addDays(v, LONGEST))) setTo(v);
+            const most = !recording && v === today ? LONGEST_ABSENCE : LONGEST;
+            if (v && (to < v || to > addDays(v, most))) setTo(v);
           }}
           required
         />
@@ -152,40 +207,79 @@ export default function ApplyForm(props: Props) {
           after={a.toHint}
           value={to}
           min={from || window.from}
-          max={addDays(from || today, LONGEST)}
+          max={addDays(from || today, longest)}
           width={WIDTH.date}
           onChange={(e) => changed(setTo)(e.target.value)}
           required
         />
       </div>
 
-      <ChoiceGroup
-        name={`${id}-length`}
-        legend={a.length}
-        hint={oneDay ? undefined : a.halfOneDay}
-        value={oneDay ? length : "whole"}
-        onChange={(v) => changed(setLength)(v === "first" || v === "second" ? v : "whole")}
-        readOnly={!oneDay}
-        options={[
-          { value: "whole", label: a.wholeDays },
-          { value: "first", label: a.firstHalf },
-          { value: "second", label: a.secondHalf },
-        ]}
-      />
+      {emergency ? (
+        <>
+          <p className="text-[15px] leading-[1.55] text-text">{a.today}</p>
+          <p className="text-[15px] leading-[1.55] text-muted">
+            {a.todayWhole} {a.todayLongest}
+          </p>
+          <SelectField id={`${id}-reason`} label={EMERGENCY.reason} value={reason} onChange={(e) => changed(setReason)(e.target.value)} required>
+            <option value="">{EMERGENCY.chooseReason}</option>
+            {EMERGENCY_REASONS.map((r) => (
+              <option key={r} value={r}>
+                {EMERGENCY.reasons[r]}
+              </option>
+            ))}
+          </SelectField>
+          <TextAreaField
+            id={`${id}-words`}
+            label={EMERGENCY.words}
+            hint={EMERGENCY.wordsHint}
+            value={words}
+            rows={2}
+            maxLength={FIELD_LIMITS.emergencyNote}
+            onChange={(e) => changed(setWords)(e.target.value)}
+            required
+          />
+        </>
+      ) : (
+        <>
+          <ChoiceGroup
+            name={`${id}-length`}
+            legend={a.length}
+            hint={oneDay ? undefined : a.halfOneDay}
+            value={oneDay ? length : "whole"}
+            onChange={(v) => changed(setLength)(v === "first" || v === "second" ? v : "whole")}
+            readOnly={!oneDay}
+            options={[
+              { value: "whole", label: a.wholeDays },
+              { value: "first", label: a.firstHalf },
+              { value: "second", label: a.secondHalf },
+            ]}
+          />
 
-      <TextAreaField
-        id={`${id}-note`}
-        label={a.note}
-        hint={a.noteHint}
-        value={note}
-        rows={2}
-        maxLength={FIELD_LIMITS.leaveNote}
-        onChange={(e) => changed(setNote)(e.target.value)}
-      />
+          <TextAreaField
+            id={`${id}-note`}
+            label={a.note}
+            hint={a.noteHint}
+            value={note}
+            rows={2}
+            maxLength={FIELD_LIMITS.leaveNote}
+            onChange={(e) => changed(setNote)(e.target.value)}
+          />
+        </>
+      )}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <PrimaryButton type="submit" busy={action.pending}>
-          {action.pending ? (recording ? LEAVE_COPY.record.pending : a.pending) : recording ? LEAVE_COPY.record.submit : a.submit}
+          {emergency
+            ? action.pending
+              ? a.todayPending
+              : a.todaySubmit
+            : action.pending
+              ? recording
+                ? LEAVE_COPY.record.pending
+                : a.pending
+              : recording
+                ? LEAVE_COPY.record.submit
+                : a.submit}
         </PrimaryButton>
         <FormMessage error={action.error} done={action.done} />
       </div>

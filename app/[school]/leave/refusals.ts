@@ -8,6 +8,10 @@
  * one person raise (lib/leave and app/actions/setup-leave.ts word those). A
  * refusal only an out-of-date page could send asks the person to reload.
  *
+ * Same-day emergency leave (migration 20261121090000) added
+ * decide_emergency_pay(), whose emergency_ hints are worded here too
+ * (EMERGENCY_HINTS); refusals.test.ts keeps that list equal to them.
+ *
  * Pure: no Supabase, no React.
  */
 
@@ -91,4 +95,26 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
     case "unknown":
       return E.tryAgain;
   }
+}
+
+/** The hints decide_emergency_pay() raises (migration 20261121090000). */
+export const EMERGENCY_HINTS = ["emergency_unknown", "emergency_not_yours", "emergency_decided", "emergency_when", "emergency_nothing"] as const;
+
+/** The words for a refusal of "Paid leave" or "Leave without pay". */
+export function emergencyRefusalWords(error: DbError, E: LeaveCopy["errors"]): string {
+  if (!error) return E.tryAgain;
+  switch (error.hint) {
+    case "emergency_not_yours":
+      return E.emergencyNotYours;
+    case "emergency_decided":
+      return E.emergencyDecided;
+    case "emergency_when":
+      return E.emergencyWhen;
+    case "emergency_nothing":
+      return E.emergencyNothing;
+    case "emergency_unknown":
+      return E.stale;
+  }
+  if (error.code === "40P01" || error.code === "40001") return E.atThatMoment;
+  return E.tryAgain;
 }

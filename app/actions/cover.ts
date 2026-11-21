@@ -16,18 +16,30 @@
  * app/[school]/cover/refusals.ts. The tables keep their own history (who said
  * so, when it was taken back, who confirmed and who called off), so nothing
  * is written to the events ledger.
+ *
+ * Her own absence follows staff leave (docs/leave.md, "Same-day emergency
+ * leave"): once the school offers a kind of leave, today is an emergency,
+ * sent with a reason from three and a line of her own words (report_absence()
+ * keeps them for whoever approves her leave, migration 20261121090000), and a
+ * day ahead is leave, applied for on the Leave page, never an absence (#909).
+ * The database does not insist on the reason and the words yet, so the app
+ * deployed before it keeps working; these actions do.
  */
 
 import { revalidatePath } from "next/cache";
-import { coverCopy, ABSENCE_REASONS, type AbsenceReason } from "@/app/[school]/cover/copy";
+import { coverCopy, ABSENCE_REASONS, isEmergencyReason, type AbsenceReason } from "@/app/[school]/cover/copy";
 import { refusalWords } from "@/app/[school]/cover/refusals";
+import { readLeaveTypeChoices } from "@/app/[school]/leave/read";
+import { todayInIndia } from "@/lib/attendance/register";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import { isUuid } from "@/lib/school/sessions";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import { FIELD_LIMITS } from "@/lib/text-input";
 import { isIsoDay as isDay } from "@/lib/timetable/cover-day";
 import type { CoverKind } from "@/lib/timetable/suggest";
 
 const E = coverCopy(DEFAULT_TERMS).errors;
+const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
 
 export type CoverResult = { ok: true } | { ok: false; error: string };
 
@@ -50,6 +62,11 @@ export type AbsenceInput = {
   /** Null for the whole day; otherwise some periods of one day. */
   periodIds: readonly string[] | null;
   reason: string | null;
+  /**
+   * Her words on what happened, for whoever approves her leave: required for
+   * her own emergency today, optional when someone else marks her absent today.
+   */
+  note?: string | null;
   /** The form's own id for this press, so a second press saves nothing new. */
   key: string;
 };
@@ -57,7 +74,12 @@ export type AbsenceInput = {
 /** An absence saved, with its id (so the Rahat bar's card can take it back), or why not. */
 export type AbsenceResult = { ok: true; absenceId: string | null } | { ok: false; error: string };
 
-/** What an absence must be before anyone is asked: the days, the periods, the reason and the press's key. */
+/** Her words trimmed, or null when there are none. */
+function wordsOf(input: Pick<AbsenceInput, "note">): string | null {
+  return input.note?.trim() || null;
+}
+
+/** What an absence must be before anyone is asked: the days, the periods, the reason, the words and the press's key. */
 function absenceProblem(input: Omit<AbsenceInput, "staffId">): string | null {
   if (!isDay(input.startsOn) || !isDay(input.endsOn) || input.endsOn < input.startsOn) return E.pickDays;
   if (input.periodIds !== null) {
@@ -65,7 +87,32 @@ function absenceProblem(input: Omit<AbsenceInput, "staffId">): string | null {
     if (input.startsOn !== input.endsOn || !input.periodIds.every(isUuid)) return E.periods;
   }
   if (input.reason !== null && !(ABSENCE_REASONS as readonly string[]).includes(input.reason)) return E.stale;
+  const words = wordsOf(input);
+  if (words !== null && words.length > FIELD_LIMITS.emergencyNote) return E.note;
   if (!isUuid(input.key)) return E.stale;
+  return null;
+}
+
+/**
+ * Her own absence, once the school offers a kind of leave: today is an
+ * emergency, with one of its three reasons and her words, and a day ahead is
+ * leave (#909). A day already past is the database's to refuse. With no kind
+ * of leave offered, Rahat keeps no leave, and an absence is as it was.
+ */
+async function ownAbsenceProblem(actor: StaffActor, input: Omit<AbsenceInput, "staffId">): Promise<string | null> {
+  const today = todayInIndia();
+  if (input.startsOn < today) return null;
+  let offered: boolean;
+  try {
+    offered = (await readLeaveTypeChoices(actor.supabase, actor.schoolId)).length > 0;
+  } catch (error) {
+    console.error("[cover] couldn't read the school's kinds of leave:", error);
+    return E.tryAgain;
+  }
+  if (!offered) return null;
+  if (input.startsOn > today) return E.aheadIsLeave;
+  if (!isEmergencyReason(input.reason)) return EMERGENCY.pickReason;
+  if (wordsOf(input) === null) return EMERGENCY.writeWords;
   return null;
 }
 
@@ -79,6 +126,7 @@ async function saveAbsence(actor: StaffActor, staffId: string, input: Omit<Absen
     p_ends: input.endsOn,
     p_periods: input.periodIds === null ? null : [...input.periodIds],
     p_reason: input.reason as AbsenceReason | null,
+    p_note: wordsOf(input),
     p_key: input.key,
   });
   if (error) {
@@ -96,6 +144,10 @@ export async function reportAbsence(slug: string, input: AbsenceInput): Promise<
   if (problem) return { ok: false, error: problem };
   const g = await gate(slug);
   if (!g.ok) return g;
+  if (input.staffId === g.actor.staffId) {
+    const own = await ownAbsenceProblem(g.actor, input);
+    if (own) return { ok: false, error: own };
+  }
   return saveAbsence(g.actor, input.staffId, input);
 }
 
@@ -109,6 +161,8 @@ export async function reportMyAbsence(slug: string, input: Omit<AbsenceInput, "s
   if (problem) return { ok: false, error: problem };
   const g = await gate(slug);
   if (!g.ok) return g;
+  const own = await ownAbsenceProblem(g.actor, input);
+  if (own) return { ok: false, error: own };
   return saveAbsence(g.actor, g.actor.staffId, input);
 }
 
