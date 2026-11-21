@@ -50,11 +50,12 @@ export function rolesToShow(group: readonly GroupMember[], backers: readonly str
   const holders = new Map<string, { role: string; members: Set<string>; first: number }>();
   const roleOf = new Map<string, string>();
   group.forEach((member, index) => {
-    const key = roleKey(member.role);
-    if (key === "") return;
-    // One role per person: a member listed twice keeps the first role written.
+    // One role per person: a member listed twice keeps the first role written,
+    // and a blank first role leaves them with none.
     if (roleOf.has(member.id)) return;
+    const key = roleKey(member.role);
     roleOf.set(member.id, key);
+    if (key === "") return;
     const entry = holders.get(key);
     if (entry) entry.members.add(member.id);
     else holders.set(key, { role: member.role.replace(/\s+/g, " ").trim(), members: new Set([member.id]), first: index });
@@ -63,7 +64,7 @@ export function rolesToShow(group: readonly GroupMember[], backers: readonly str
   const counts = new Map<string, number>();
   for (const id of new Set(backers)) {
     const key = roleOf.get(id);
-    if (key === undefined) continue;
+    if (key === undefined || key === "") continue;
     if (holders.get(key)!.members.size < MIN_ROLE_HOLDERS) continue;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -84,35 +85,50 @@ export function countWords(n: number): string {
 const IRREGULAR = new Map([
   ["person", "people"],
   ["child", "children"],
-  ["man", "men"],
-  ["woman", "women"],
   ["staff", "staff"],
 ]);
 
-/** One word made plural, keeping its first letter's case: "teacher" to "teachers", "secretary" to "secretaries". */
-function pluralWord(word: string): string {
-  const lower = word.toLowerCase();
-  const irregular = IRREGULAR.get(lower);
-  if (irregular) return word[0] === word[0]!.toUpperCase() ? irregular[0]!.toUpperCase() + irregular.slice(1) : irregular;
-  // "Accounts", "Sports": a word ending in one s is most often already plural, or a department's name.
-  if (/[^s]s$/i.test(word)) return word;
-  if (/(ss|x|z|ch|sh)$/i.test(word)) return `${word}es`;
-  if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;
-  return `${word}s`;
+/** The plural's ending in the word's own case: "TEACHER" to "TEACHERS", "Teacher" to "Teachers". */
+function inCase(word: string, plural: string): string {
+  return word.length > 1 && word === word.toUpperCase() && word !== word.toLowerCase() ? plural.toUpperCase() : plural;
 }
 
 /**
- * A role made plural: its last word, or the word before "of" ("Head of
- * department" to "Heads of department"). A word that already ends in one s
- * ("Accounts"), or a role written in another script, is kept as it is.
+ * One word made plural: "teacher" to "teachers", "secretary" to "secretaries",
+ * "Watchman" to "Watchmen", "Teacher-in-charge" to "Teachers-in-charge".
+ */
+function pluralWord(word: string): string {
+  const joined = /^(.+?)(-(?:in|of)-.+)$/i.exec(word);
+  if (joined) return pluralWord(joined[1]!) + joined[2]!;
+  const lower = word.toLowerCase();
+  const irregular = IRREGULAR.get(lower);
+  if (irregular) return inCase(word, word[0] === word[0]!.toUpperCase() ? irregular[0]!.toUpperCase() + irregular.slice(1) : irregular);
+  if (/man$/i.test(word)) return inCase(word, `${word.slice(0, -3)}${word.slice(-3, -2)}en`);
+  // "Accounts", "Sports": a word ending in one s is most often already plural, or a department's name.
+  if (/[^s]s$/i.test(word)) return word;
+  if (/(ss|x|z|ch|sh)$/i.test(word)) return inCase(word, `${word}es`);
+  if (/[^aeiou]y$/i.test(word)) return inCase(word, `${word.slice(0, -1)}ies`);
+  return inCase(word, `${word}s`);
+}
+
+/**
+ * A role made plural on its noun: the word before "of" ("Head of department"
+ * to "Heads of department"), or else the last plain word, so a Section, a
+ * number or a bracketed part after it stays as written ("Lab assistant
+ * (Physics)" to "Lab assistants (Physics)"). A word that already ends in one
+ * s ("Accounts"), or a role with no plain word in Latin letters, is kept as
+ * it is.
  */
 export function pluralRole(role: string): string {
-  const words = role.split(" ");
+  const bracket = /^(.*?)(\s*\([^()]*\))$/.exec(role);
+  const words = (bracket ? bracket[1]! : role).split(" ");
   const of = words.findIndex((w, i) => i > 0 && w.toLowerCase() === "of");
-  const at = of > 0 ? of - 1 : words.length - 1;
-  if (!/[a-z]$/i.test(words[at]!)) return role;
+  let at = of > 0 ? of - 1 : words.length - 1;
+  // Step back over a trailing Section or number: "Class teacher 4-A".
+  while (of <= 0 && at > 0 && /\d/.test(words[at]!)) at -= 1;
+  if (!/^[a-z]+(?:-[a-z]+)*$/i.test(words[at] ?? "")) return role;
   words[at] = pluralWord(words[at]!);
-  return words.join(" ");
+  return words.join(" ") + (bracket ? bracket[2]! : "");
 }
 
 /**

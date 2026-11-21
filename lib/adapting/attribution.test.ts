@@ -68,6 +68,15 @@ describe("rolesToShow", () => {
     ];
     // "a" keeps the first role written, so Coordinator has two holders and is not shown.
     expect(rolesToShow(twoRoles, ["b"])).toEqual([]);
+    const blankFirst: GroupMember[] = [
+      { id: "a", role: "" },
+      { id: "a", role: "Clerk" },
+      { id: "b", role: "Clerk" },
+      { id: "c", role: "Clerk" },
+    ];
+    // "a" keeps the blank role written first, so has none, and Clerk has two holders.
+    expect(rolesToShow(blankFirst, ["a"])).toEqual([]);
+    expect(rolesToShow(blankFirst, ["b"])).toEqual([]);
   });
 
   it("leaves out a backer who is not in the group, or whose role is blank", () => {
@@ -142,7 +151,14 @@ describe("the words", () => {
     expect(pluralRole("Bus driver")).toBe("Bus drivers");
     expect(pluralRole("Support staff")).toBe("Support staff");
     expect(pluralRole("Accounts")).toBe("Accounts");
-    expect(pluralRole("Lab assistant (Physics)")).toBe("Lab assistant (Physics)");
+    expect(pluralRole("Lab assistant (Physics)")).toBe("Lab assistants (Physics)");
+    expect(pluralRole("Class teacher 4-A")).toBe("Class teachers 4-A");
+    expect(pluralRole("Teacher-in-charge")).toBe("Teachers-in-charge");
+    expect(pluralRole("Watchman")).toBe("Watchmen");
+    expect(pluralRole("Chairwoman")).toBe("Chairwomen");
+    expect(pluralRole("CLASS TEACHER")).toBe("CLASS TEACHERS");
+    expect(pluralRole("WATCHMAN")).toBe("WATCHMEN");
+    expect(pluralRole("अध्यापक")).toBe("अध्यापक");
   });
 
   it("counts in words up to twelve", () => {
