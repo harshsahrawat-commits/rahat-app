@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at 1cfa6c3
+verified: 2026-11-21 at 3528693
 ---
 # Staff leave
 
@@ -310,6 +310,36 @@ and her words, and her own day ahead is refused as an absence (it is leave,
 #909). Whoever marks a colleague absent today may pass on what they said.
 A later migration makes the database insist too (#914).
 
+What the approver and she see of it (`app/[school]/leave/emergency-read.ts`,
+the follow-up of #919):
+
+- **Someone who leaves the school before it is decided** stays on her
+  approver's list until the 14 days pass: `readPeopleIApprove()` reads, for
+  emergencies only, those who have left too, whenever their last day was,
+  since recording a last day does not shorten the emergency and its 14 days
+  run from its own last day; `decide_emergency_pay()` asks the same
+  `leave_approvers()`.
+- **Her news of the decision** names only the paid days when it stays paid
+  leave, never the days that were leave without pay from the start because
+  her paid days ran out, and says nothing once the emergency counts no leave
+  at all (taken back before school began, or back on its first day).
+- **What the screens promise.** An emergency comes off the kinds of leave
+  the school takes sick days from (`emergency_order`), while one of them
+  has the day left, so the words say that, not "your paid leave". The row on
+  her Leave page says "An absence at short notice ends when you say you can
+  come after all", whatever the reason. Someone who teaches nothing sends
+  the whole day only, on the Leave page and in the Rahat bar, and the Leave
+  page's form says "If you teach, I can't come today on your home page also
+  takes some periods of today".
+- **Still to do** (#919, items 2 and 4, each needing a migration): when an
+  approver makes an earlier emergency leave without pay, the paid day it
+  frees is not given to a later emergency that became leave without pay only
+  because no paid days were left; and a second report of some periods of the
+  same day counts no leave of its own (the day stays half a day), so its
+  reason never reaches the approver. Showing it on the first one's card
+  needs the database to say whether it was taken back, since her approver
+  does not read `staff_absences`.
+
 ## Counting days
 
 `school_open_on(school, day)`: whether the school as a whole is open on a day,
@@ -449,7 +479,12 @@ pinning it by hand is still allowed):
   is an emergency: the form asks the reason and their words instead of a
   kind, whole days only (at most 31), and sends it as "I can't come today"
   does. Today is worked out again at the press, so a page left open
-  overnight is not wrong (#909).
+  overnight is not wrong (#909), by the server's clock from the moment the
+  page was drawn, so a device set to the wrong date cannot move it either
+  (`todayByServerClock()` in `lib/attendance/register.ts`; #919). A page
+  brought back by Back or Forward keeps counting from when it first arrived
+  (`firstSeenAt()`), since Next.js brings it back as first drawn. The home
+  page's "I can't come today" does the same.
 - **Your leave:** their leave of the last year and still to come, what waits
   or is coming first, each with where it stands and the one button it
   carries today (`leaveAction()` in `lib/leave/view.ts`): Take back an

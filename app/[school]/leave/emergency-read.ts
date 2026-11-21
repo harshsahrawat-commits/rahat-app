@@ -116,7 +116,10 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
  * The decisions on her own emergencies made since a moment, by her own staff
  * row, each worded with the days its leave still counts (her own leave rows,
  * which she reads), so coming back early shows in the news as on the
- * approver's card.
+ * approver's card. "Stays paid leave" names only the paid days, never those
+ * that were leave without pay from the start because her paid days ran out;
+ * and a decision on an emergency that no longer counts any leave (taken back
+ * before school began, or back on its first day) is not news at all (#919).
  */
 export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<EmergencyNewsRow[]> {
   const { supabase, schoolId, staffId } = actor;
@@ -131,7 +134,7 @@ export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "
     ) ?? [];
   if (rows.length === 0) return [];
   const deciders = [...new Set(rows.flatMap((r) => (r.decided_by ? [r.decided_by] : [])))];
-  const [namesRes, leavesRes] = await Promise.all([
+  const [namesRes, leavesRes, typesRes] = await Promise.all([
     deciders.length === 0 ? null : supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", deciders),
     supabase
       .from("staff_leaves")
@@ -144,24 +147,27 @@ export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "
         "absence_id",
         rows.map((r) => r.absence_id),
       ),
+    supabase.from("leave_types").select("id, paid").eq("school_id", schoolId),
   ]);
   const names = namesRes ? (readData(namesRes) ?? []) : [];
   const leaves = readData(leavesRes) ?? [];
+  const paidKind = new Set((readData(typesRes) ?? []).flatMap((t) => (t.paid ? [t.id] : [])));
   const nameOf = new Map(names.flatMap((n) => (n.full_name ? [[n.id, n.full_name] as const] : [])));
   return rows.flatMap((r): EmergencyNewsRow[] => {
-    const span = countedSpan(countedLeave(leaves, r.absence_id)) ?? { startsOn: r.starts_on, endsOn: r.ends_on };
-    return (r.pay === "paid" || r.pay === "unpaid") && r.decided_at
-      ? [
-          {
-            absenceId: r.absence_id,
-            startsOn: span.startsOn,
-            endsOn: span.endsOn,
-            reason: r.reason,
-            pay: r.pay,
-            deciderName: r.decided_by ? (nameOf.get(r.decided_by) ?? null) : null,
-            decidedAt: r.decided_at,
-          },
-        ]
-      : [];
+    if ((r.pay !== "paid" && r.pay !== "unpaid") || !r.decided_at) return [];
+    const counted = countedLeave(leaves, r.absence_id);
+    const span = countedSpan(r.pay === "paid" ? counted.filter((l) => paidKind.has(l.leave_type_id)) : counted);
+    if (!span) return [];
+    return [
+      {
+        absenceId: r.absence_id,
+        startsOn: span.startsOn,
+        endsOn: span.endsOn,
+        reason: r.reason,
+        pay: r.pay,
+        deciderName: r.decided_by ? (nameOf.get(r.decided_by) ?? null) : null,
+        decidedAt: r.decided_at,
+      },
+    ];
   });
 }

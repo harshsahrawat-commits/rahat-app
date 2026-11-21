@@ -48,6 +48,37 @@ export function todayInIndia(now: Date = new Date()): string {
   return `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
 }
 
+/**
+ * Today in India by the server's clock, worked out on a device whose own
+ * clock may be wrong: `drawnAt` is the server's moment when the page was
+ * drawn, `seenAt` the device's moment when the page first ran there, and
+ * `now` the device's moment now. Only the time that passed on the device
+ * counts, so a page left open past midnight still moves to the next day
+ * (#909), and a laptop set to the wrong date does not move it (#919).
+ */
+export function todayByServerClock(drawnAt: number, seenAt: number, now: number): string {
+  return todayInIndia(new Date(drawnAt + Math.max(0, now - seenAt)));
+}
+
+/** The device's moment each drawing of a page first ran here, by its `drawnAt`, for as long as the tab keeps Rahat loaded. */
+const firstSeen = new Map<number, number>();
+
+/**
+ * The `seenAt` for todayByServerClock(): the device's moment the page drawn
+ * at `drawnAt` first ran here. On Back or Forward, Next.js brings the page
+ * back as it was first drawn, with the same `drawnAt` (its router cache
+ * reuses pages for those, until the page is reloaded), and the form starts
+ * afresh; taking the moment again then would lose the hours since, so a page
+ * from last night would still count as last night (#930's review). Called on
+ * the device only, from an effect.
+ */
+export function firstSeenAt(drawnAt: number, now: number): number {
+  const seen = firstSeen.get(drawnAt);
+  if (seen !== undefined) return seen;
+  firstSeen.set(drawnAt, now);
+  return now;
+}
+
 /** A YYYY-MM-DD date moved by `n` days. Calendar arithmetic in UTC, so no
  * clock or time zone can shift it. */
 export function addDays(iso: string, n: number): string {

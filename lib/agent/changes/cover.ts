@@ -81,7 +81,7 @@ export const ABSENCE_CARD_WORDS = {
   /** An emergency's reason, in its own three words ("Other emergency"). */
   emergencyReason: (r: AbsenceReason) => `Reason: ${r === "unwell" || r === "family_emergency" || r === "other" ? C.cantCome.emergency.reasons[r] : C.reasons[r]}`,
   words: (w: string) => `What happened: "${w}"`,
-  emergency: "It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
+  emergency: "It comes off the kinds of leave your school takes sick days from, while one of them has a day left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
   lessonsHead: (n: number) => (n === 1 ? "Your lesson then, which will need a substitute:" : `Your ${n} lessons then, which will need a substitute:`),
   more: (n: number) => (n === 1 ? "and 1 more" : `and ${n} more`),
   noLessons: "You teach no lesson then, so no class needs a substitute.",

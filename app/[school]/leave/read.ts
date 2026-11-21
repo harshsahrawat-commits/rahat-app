@@ -36,7 +36,12 @@ type Supabase = StaffActor["supabase"];
 /** A kind of leave the school offers, for Apply. */
 export type LeaveTypeChoice = { id: string; name: string };
 /** Someone whose leave the person approves today, for Record. */
-export type LeavePerson = { id: string; name: string };
+export type LeavePerson = {
+  id: string;
+  name: string;
+  /** Their last day at the school, only in a list read with `withLeavers` (readPeopleIApprove()). */
+  leftOn?: string | null;
+};
 
 /** An application waiting for the person's decision. */
 export type LeaveToDecide = LeaveView & {
@@ -245,22 +250,31 @@ async function names(supabase: Supabase, schoolId: string, ids: readonly string[
 /**
  * The people of this school whose leave the person approves today: the
  * database's own answer (staff_i_approve_leave(), every school of theirs),
- * kept to this school's staff who have not left.
+ * kept to this school's staff who have not left. With `withLeavers`, those
+ * who have left too, whenever their last day was, each with `leftOn`: an
+ * emergency of someone who has since left is still decided within 14 days
+ * of the emergency's own last day (decide_emergency_pay() asks the same
+ * leave_approvers()), and recording a last day does not shorten an absence,
+ * so her last day can fall long before then; she must not drop off her
+ * approver's list and stay paid without anyone choosing (#919). The
+ * emergencies read is bounded by its own last day, not by hers.
  */
-export async function readPeopleIApprove(supabase: Supabase, schoolId: string, today: string): Promise<LeavePerson[]> {
+export async function readPeopleIApprove(
+  supabase: Supabase,
+  schoolId: string,
+  today: string,
+  { withLeavers = false }: { withLeavers?: boolean } = {},
+): Promise<LeavePerson[]> {
   const ids = readData(await supabase.rpc("staff_i_approve_leave")) ?? [];
   if (ids.length === 0) return [];
-  const rows =
-    readData(
-      await supabase
-        .from("staff")
-        .select("id, full_name, left_on")
-        .eq("school_id", schoolId)
-        .in("id", ids)
-        .or(`left_on.is.null,left_on.gte.${today}`)
-        .order("full_name"),
-    ) ?? [];
-  return rows.map((r) => ({ id: r.id, name: r.full_name ?? "A member of staff" }));
+  const staff = supabase.from("staff").select("id, full_name, left_on").eq("school_id", schoolId).in("id", ids);
+  const rows = readData(await (withLeavers ? staff : staff.or(`left_on.is.null,left_on.gte.${today}`)).order("full_name")) ?? [];
+  return rows.map((r) => ({ id: r.id, name: r.full_name ?? "A member of staff", ...(withLeavers ? { leftOn: r.left_on } : {}) }));
+}
+
+/** The people still on the staff today, of a list read with `leftSince`. */
+export function stillHere(people: readonly LeavePerson[], today: string): LeavePerson[] {
+  return people.filter((p) => p.leftOn === undefined || p.leftOn === null || p.leftOn >= today);
 }
 
 /**
@@ -452,7 +466,7 @@ async function saidBackToday(
 export async function readLeavePage(actor: StaffActor, today: string): Promise<LeavePageData> {
   const { supabase, schoolId, staffId } = actor;
   const takesLeave = !isAdminRole(actor.role);
-  const [types, balancesRes, mineRes, people] = await Promise.all([
+  const [types, balancesRes, mineRes, everyone] = await Promise.all([
     schoolTypes(supabase, schoolId),
     takesLeave ? supabase.rpc("leave_balances", { p_school: schoolId, p_staff: staffId, p_day: today }) : null,
     takesLeave
@@ -465,8 +479,10 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
           .order("starts_on", { ascending: false })
           .limit(200)
       : null,
-    readPeopleIApprove(supabase, schoolId, today),
+    readPeopleIApprove(supabase, schoolId, today, { withLeavers: true }),
   ]);
+  // Former colleagues only for their emergencies still to decide; everything else is of the staff still here.
+  const people = stillHere(everyone, today);
   const balanceRows = balancesRes ? (readData(balancesRes) ?? []) : [];
   const mineRows = mineRes ? (readData(mineRes) ?? []) : [];
   const typeName = new Map(types.map((t) => [t.id, t.name] as const));
@@ -489,7 +505,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     types: types.filter((t) => t.retired_at === null).map((t) => ({ id: t.id, name: t.name })),
     mine,
     toDecide: await readLeaveToDecide(actor, today, { detail: true, people }),
-    emergencies: await readEmergenciesToDecide(actor, today, people),
+    emergencies: await readEmergenciesToDecide(actor, today, everyone),
     toEnd: await readLeaveToEnd(actor, today, people),
     people,
   };

@@ -47,8 +47,8 @@ export const LEAVE_COPY = {
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
      * sent as "I can't come today" is, with its reason and her words.
      */
-    today: "Today is an emergency: you're away at once and whoever arranges substitutions for your classes sees it now. It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
-    todayWhole: "Whole days only. For some periods of today, use I can't come today on your home page.",
+    today: "Today is an emergency: you're away at once and whoever arranges substitutions for your classes sees it now. It comes off the kinds of leave your school takes sick days from, while one of them has a day left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
+    todayWhole: "Whole days only. If you teach, I can't come today on your home page also takes some periods of today.",
     todayLongest: "An emergency that starts today lasts at most 31 days. For longer, apply for the rest from tomorrow.",
     todaySubmit: "Send",
     todayPending: "Sending…",
@@ -77,7 +77,7 @@ export const LEAVE_COPY = {
     backAria: (when: string) => `Say you're back today from your leave for ${when}`,
     backDone: "Welcome back. The days from your return no longer count.",
     backDoneLastDay: "Welcome back. Substitutions for periods still to come today are called off.",
-    sickDayHint: "A sick day ends when you say you can come after all, on your home page.",
+    sickDayHint: "An absence at short notice ends when you say you can come after all, on your home page.",
     reason: (reason: string) => `Reason: ${reason}`,
     days: (n: number) => daysInWords(n),
   },
@@ -278,7 +278,7 @@ export const LEAVE_COPY = {
     notApproved: "Only approved leave is cancelled. Reload the page.",
     started: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead.",
     notStarted: "It hasn't started yet. Cancel it instead.",
-    sickDay: "A sick day ends when you say you can come after all, on your home page.",
+    sickDay: "An absence at short notice ends when you say you can come after all, on your home page.",
     hasCover: "A substitution is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
     stale: "This page is out of date. Reload it and try again.",
     atThatMoment: "Someone else was saving at the same moment. Press again.",

@@ -18,13 +18,15 @@
  * emergency leave"): chosen here, the form asks a reason from three and a
  * line of her words instead of a kind of leave, and sends it as "I can't come
  * today" does (reportMyAbsence(), report_absence()), so she is away at once
- * and cover starts. Today is worked out again when she presses (#909).
+ * and cover starts. Today is worked out again when she presses (#909), by
+ * the server's clock from the moment the page was drawn, so a device set to
+ * the wrong date cannot move it (#919).
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { reportMyAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
-import { todayInIndia } from "@/lib/attendance/register";
+import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
 import { applyWindow } from "@/lib/leave/view";
 import { addDays } from "@/lib/calendar/days";
 import { DEFAULT_TERMS } from "@/lib/terms";
@@ -39,6 +41,8 @@ import type { LeavePerson, LeaveTypeChoice } from "./read";
 type Props = {
   slug: string;
   today: string;
+  /** The server's moment when the page was drawn (Date.now()), so a device clock that is wrong cannot move today (#919). */
+  drawnAt: number;
   types: readonly LeaveTypeChoice[];
   /** Unique on the page, for the fields' ids. */
   id: string;
@@ -57,6 +61,13 @@ const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
 export default function ApplyForm(props: Props) {
   const { slug, types, id } = props;
   const [today, setToday] = useState(props.today);
+  // The server's moment the page was drawn, and the device's moment it first arrived here: only the time that passes
+  // on the device counts (todayByServerClock()). Taken again each time the page is drawn again, as a save does, but
+  // not when Back or Forward brings the same drawing back (firstSeenAt()).
+  const clock = useRef<{ drawnAt: number; seenAt: number } | null>(null);
+  useEffect(() => {
+    clock.current = { drawnAt: props.drawnAt, seenAt: firstSeenAt(props.drawnAt, Date.now()) };
+  }, [props.drawnAt]);
   const a = LEAVE_COPY.apply;
   const recording = props.mode === "record";
   const window = applyWindow(today, recording);
@@ -99,8 +110,9 @@ export default function ApplyForm(props: Props) {
 
   function submit() {
     if (action.pending) return;
-    // Midnight passed with the page open: what is today, and so what is an emergency, has changed.
-    const now = todayInIndia();
+    // Midnight passed with the page open: what is today, and so what is an emergency, has changed. By the server's
+    // clock, so a device set to the wrong date does not change it (#919).
+    const now = clock.current ? todayByServerClock(clock.current.drawnAt, clock.current.seenAt, Date.now()) : today;
     if (now !== today) {
       key.current = null;
       setToday(now);

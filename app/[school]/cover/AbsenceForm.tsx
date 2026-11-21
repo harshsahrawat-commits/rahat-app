@@ -31,13 +31,15 @@
  * colleague absent today may pass on what the colleague said.
  *
  * Today is worked out again when she presses: a page left open overnight
- * would otherwise send yesterday's today (#909).
+ * would otherwise send yesterday's today (#909). It is worked out by the
+ * server's clock from the moment the page was drawn, so a device set to the
+ * wrong date cannot make today a later day or one that has passed (#919).
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { reportAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
-import { todayInIndia } from "@/lib/attendance/register";
+import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
 import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -55,6 +57,8 @@ type Props = {
   terms: Terms;
   /** Today in India when the page was drawn. */
   today: string;
+  /** The server's moment when the page was drawn (Date.now()), so a device clock that is wrong cannot move today (#919). */
+  drawnAt: number;
   /** The day the form opens on. */
   firstDay: string;
   /** The bell times of that day's session. */
@@ -92,6 +96,13 @@ function newKey(): string {
 export default function AbsenceForm(props: Props) {
   const { slug, terms, firstDay, periods, lessonsByDay, id } = props;
   const [today, setToday] = useState(props.today);
+  // The server's moment the page was drawn, and the device's moment it first arrived here: only the time that passes
+  // on the device counts (todayByServerClock()). Taken again each time the page is drawn again, as a save does, but
+  // not when Back or Forward brings the same drawing back (firstSeenAt()).
+  const clock = useRef<{ drawnAt: number; seenAt: number } | null>(null);
+  useEffect(() => {
+    clock.current = { drawnAt: props.drawnAt, seenAt: firstSeenAt(props.drawnAt, Date.now()) };
+  }, [props.drawnAt]);
   const copy = coverCopy(terms);
   const f = copy.form;
   const [teacher, setTeacher] = useState(props.mode === "self" ? props.staffId : "");
@@ -152,8 +163,9 @@ export default function AbsenceForm(props: Props) {
 
   function submit() {
     if (action.pending) return;
-    // Midnight passed with the page open: what is today, and so what is leave, has changed.
-    const now = todayInIndia();
+    // Midnight passed with the page open: what is today, and so what is leave, has changed. By the server's clock, so a
+    // device set to the wrong date does not change it (#919).
+    const now = clock.current ? todayByServerClock(clock.current.drawnAt, clock.current.seenAt, Date.now()) : today;
     if (now !== today) {
       key.current = null;
       setToday(now);
