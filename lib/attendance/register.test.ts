@@ -6,6 +6,7 @@ import {
   compareRoll,
   countDay,
   dayLabel,
+  firstSeenAt,
   isAttendanceStatus,
   isChangeable,
   longDay,
@@ -56,6 +57,19 @@ describe("today and the six days before it", () => {
     expect(todayByServerClock(drawnAt, seenAt, seenAt + 16 * 3_600_000)).toBe("2026-11-22");
     // A device clock set back while the page is open never moves today before the day it was drawn.
     expect(todayByServerClock(drawnAt, seenAt, seenAt - 86_400_000)).toBe("2026-11-21");
+  });
+
+  it("keeps the moment a drawing of a page first arrived when Back brings the same drawing back the next morning", () => {
+    // Drawn at 7 pm in India on Thursday 19 November; Back pressed at 8 am on Friday shows the same drawing again.
+    const drawnAt = Date.parse("2026-11-19T13:30:00Z");
+    const evening = Date.parse("2026-11-19T13:30:02Z");
+    const morning = Date.parse("2026-11-20T02:30:00Z");
+    expect(firstSeenAt(drawnAt, evening)).toBe(evening);
+    const seenAt = firstSeenAt(drawnAt, morning);
+    expect(seenAt).toBe(evening);
+    expect(todayByServerClock(drawnAt, seenAt, morning)).toBe("2026-11-20");
+    // A new drawing, as a reload or a save gives, starts its own count.
+    expect(firstSeenAt(drawnAt + 1, morning)).toBe(morning);
   });
 
   it("moves across months and years", () => {

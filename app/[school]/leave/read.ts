@@ -29,7 +29,7 @@ import {
 } from "@/lib/leave/view";
 import type { LeaveNewsRow } from "./info-items";
 import { readEmergenciesToDecide, readMyEmergencyNews } from "./emergency-read";
-import { EMERGENCY_DECIDE_DAYS, type EmergencyNewsRow, type EmergencyToDecide } from "./emergencies";
+import type { EmergencyNewsRow, EmergencyToDecide } from "./emergencies";
 
 type Supabase = StaffActor["supabase"];
 
@@ -39,7 +39,7 @@ export type LeaveTypeChoice = { id: string; name: string };
 export type LeavePerson = {
   id: string;
   name: string;
-  /** Their last day at the school, only in a list read with `leftSince` (readPeopleIApprove()). */
+  /** Their last day at the school, only in a list read with `withLeavers` (readPeopleIApprove()). */
   leftOn?: string | null;
 };
 
@@ -250,26 +250,26 @@ async function names(supabase: Supabase, schoolId: string, ids: readonly string[
 /**
  * The people of this school whose leave the person approves today: the
  * database's own answer (staff_i_approve_leave(), every school of theirs),
- * kept to this school's staff who have not left. With `leftSince`, those
- * whose last day was on or after it too, each with `leftOn`: an emergency
- * of someone who has since left is still decided within its 14 days
- * (decide_emergency_pay() asks the same leave_approvers()), so it must not
- * drop off her approver's list and stay paid without anyone choosing (#919).
+ * kept to this school's staff who have not left. With `withLeavers`, those
+ * who have left too, whenever their last day was, each with `leftOn`: an
+ * emergency of someone who has since left is still decided within 14 days
+ * of the emergency's own last day (decide_emergency_pay() asks the same
+ * leave_approvers()), and recording a last day does not shorten an absence,
+ * so her last day can fall long before then; she must not drop off her
+ * approver's list and stay paid without anyone choosing (#919). The
+ * emergencies read is bounded by its own last day, not by hers.
  */
-export async function readPeopleIApprove(supabase: Supabase, schoolId: string, today: string, leftSince?: string): Promise<LeavePerson[]> {
+export async function readPeopleIApprove(
+  supabase: Supabase,
+  schoolId: string,
+  today: string,
+  { withLeavers = false }: { withLeavers?: boolean } = {},
+): Promise<LeavePerson[]> {
   const ids = readData(await supabase.rpc("staff_i_approve_leave")) ?? [];
   if (ids.length === 0) return [];
-  const rows =
-    readData(
-      await supabase
-        .from("staff")
-        .select("id, full_name, left_on")
-        .eq("school_id", schoolId)
-        .in("id", ids)
-        .or(`left_on.is.null,left_on.gte.${leftSince !== undefined && leftSince < today ? leftSince : today}`)
-        .order("full_name"),
-    ) ?? [];
-  return rows.map((r) => ({ id: r.id, name: r.full_name ?? "A member of staff", ...(leftSince !== undefined ? { leftOn: r.left_on } : {}) }));
+  const staff = supabase.from("staff").select("id, full_name, left_on").eq("school_id", schoolId).in("id", ids);
+  const rows = readData(await (withLeavers ? staff : staff.or(`left_on.is.null,left_on.gte.${today}`)).order("full_name")) ?? [];
+  return rows.map((r) => ({ id: r.id, name: r.full_name ?? "A member of staff", ...(withLeavers ? { leftOn: r.left_on } : {}) }));
 }
 
 /** The people still on the staff today, of a list read with `leftSince`. */
@@ -479,7 +479,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
           .order("starts_on", { ascending: false })
           .limit(200)
       : null,
-    readPeopleIApprove(supabase, schoolId, today, addDays(today, -EMERGENCY_DECIDE_DAYS)),
+    readPeopleIApprove(supabase, schoolId, today, { withLeavers: true }),
   ]);
   // Former colleagues only for their emergencies still to decide; everything else is of the staff still here.
   const people = stillHere(everyone, today);

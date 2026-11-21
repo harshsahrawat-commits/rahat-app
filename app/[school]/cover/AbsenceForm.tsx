@@ -39,7 +39,7 @@
 import { useEffect, useRef, useState } from "react";
 import { reportAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
-import { todayByServerClock } from "@/lib/attendance/register";
+import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
 import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -96,11 +96,12 @@ function newKey(): string {
 export default function AbsenceForm(props: Props) {
   const { slug, terms, firstDay, periods, lessonsByDay, id } = props;
   const [today, setToday] = useState(props.today);
-  // The server's moment the page was drawn, and the device's moment it arrived here: only the time that passes on
-  // the device counts (todayByServerClock()). Taken again each time the page is drawn again, as a save does.
+  // The server's moment the page was drawn, and the device's moment it first arrived here: only the time that passes
+  // on the device counts (todayByServerClock()). Taken again each time the page is drawn again, as a save does, but
+  // not when Back or Forward brings the same drawing back (firstSeenAt()).
   const clock = useRef<{ drawnAt: number; seenAt: number } | null>(null);
   useEffect(() => {
-    clock.current = { drawnAt: props.drawnAt, seenAt: Date.now() };
+    clock.current = { drawnAt: props.drawnAt, seenAt: firstSeenAt(props.drawnAt, Date.now()) };
   }, [props.drawnAt]);
   const copy = coverCopy(terms);
   const f = copy.form;

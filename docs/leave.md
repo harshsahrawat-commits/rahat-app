@@ -315,8 +315,10 @@ the follow-up of #919):
 
 - **Someone who leaves the school before it is decided** stays on her
   approver's list until the 14 days pass: `readPeopleIApprove()` reads, for
-  emergencies only, those whose last day was in the last 14 days, and
-  `decide_emergency_pay()` asks the same `leave_approvers()`.
+  emergencies only, those who have left too, whenever their last day was,
+  since recording a last day does not shorten the emergency and its 14 days
+  run from its own last day; `decide_emergency_pay()` asks the same
+  `leave_approvers()`.
 - **Her news of the decision** names only the paid days when it stays paid
   leave, never the days that were leave without pay from the start because
   her paid days ran out, and says nothing once the emergency counts no leave
@@ -479,7 +481,9 @@ pinning it by hand is still allowed):
   does. Today is worked out again at the press, so a page left open
   overnight is not wrong (#909), by the server's clock from the moment the
   page was drawn, so a device set to the wrong date cannot move it either
-  (`todayByServerClock()` in `lib/attendance/register.ts`; #919). The home
+  (`todayByServerClock()` in `lib/attendance/register.ts`; #919). A page
+  brought back by Back or Forward keeps counting from when it first arrived
+  (`firstSeenAt()`), since Next.js brings it back as first drawn. The home
   page's "I can't come today" does the same.
 - **Your leave:** their leave of the last year and still to come, what waits
   or is coming first, each with where it stands and the one button it

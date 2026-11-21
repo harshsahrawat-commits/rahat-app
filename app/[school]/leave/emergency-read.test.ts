@@ -81,26 +81,26 @@ describe("her news of a decision on her emergency", () => {
 });
 
 describe("the people whose emergencies an approver still decides", () => {
-  it("keeps someone who left in the last 14 days, for their emergency, and leaves them out of everything else", async () => {
+  it("keeps someone who has left, however long ago, for their emergency, and leaves them out of everything else", async () => {
     const a = actor({
       "rpc.staff_i_approve_leave": { data: ["sharma", "rao"] },
       "staff.select": {
         data: [
           { id: "rao", full_name: "Mrs Rao", left_on: null },
-          { id: "sharma", full_name: "Mrs Sharma", left_on: "2026-11-15" },
+          { id: "sharma", full_name: "Mrs Sharma", left_on: "2026-10-25" },
         ],
       },
     });
-    const everyone = await readPeopleIApprove(a.supabase, "school", "2026-11-21", "2026-11-07");
+    // Her emergency ran from 20 October to 19 November and her last day was recorded as 25 October: it is still decided
+    // until 3 December, 14 days after the emergency's own last day, so her last day sets no limit here.
+    const everyone = await readPeopleIApprove(a.supabase, "school", "2026-11-21", { withLeavers: true });
     expect(everyone).toEqual([
       { id: "rao", name: "Mrs Rao", leftOn: null },
-      { id: "sharma", name: "Mrs Sharma", leftOn: "2026-11-15" },
+      { id: "sharma", name: "Mrs Sharma", leftOn: "2026-10-25" },
     ]);
-    expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("staff")).toContainEqual(
-      expect.objectContaining({ method: "or", args: ["left_on.is.null,left_on.gte.2026-11-07"] }),
-    );
+    expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("staff")).not.toContainEqual(expect.objectContaining({ method: "or" }));
     expect(stillHere(everyone, "2026-11-21")).toEqual([{ id: "rao", name: "Mrs Rao", leftOn: null }]);
-    // Without the window, only the staff still here are read, as before.
+    // Without them, only the staff still here are read, as before.
     const b = actor({ "rpc.staff_i_approve_leave": { data: ["rao"] }, "staff.select": { data: [{ id: "rao", full_name: "Mrs Rao", left_on: null }] } });
     expect(await readPeopleIApprove(b.supabase, "school", "2026-11-21")).toEqual([{ id: "rao", name: "Mrs Rao" }]);
     expect((b.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("staff")).toContainEqual(

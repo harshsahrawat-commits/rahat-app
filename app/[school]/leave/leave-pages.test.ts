@@ -85,13 +85,14 @@ describe("the Leave page reads only the person's own leave and that of the peopl
       expect(query).toMatch(/\.eq\("school_id", schoolId\)[\s\S]*\.in\(\s*"absence_id",\s*rows\.map\(\(r\) => r\.absence_id\)/);
     }
     expect(queries[1]).toMatch(/\.eq\("staff_id", staffId\)/);
-    // "everyone" is what readPeopleIApprove() answered for the caller, with those who left in the last 14 days, whose
-    // emergencies are still decided (#919); everything else on the page is of the people still on the staff.
-    expect(reads).toMatch(/readPeopleIApprove\(supabase, schoolId, today, addDays\(today, -EMERGENCY_DECIDE_DAYS\)\)/);
+    // "everyone" is what readPeopleIApprove() answered for the caller, with those who have left, whose emergencies are
+    // still decided within 14 days of the emergency's own last day (#919); everything else on the page is of the people
+    // still on the staff.
+    expect(reads).toMatch(/readPeopleIApprove\(supabase, schoolId, today, \{ withLeavers: true \}\)/);
     expect(reads).toMatch(/const people = stillHere\(everyone, today\);/);
     expect(reads).toMatch(/emergencies: await readEmergenciesToDecide\(actor, today, everyone\)/);
     expect(screens["Waiting for you"]).toMatch(
-      /readPeopleIApprove\(actor\.supabase, actor\.schoolId, today, addDays\(today, -EMERGENCY_DECIDE_DAYS\)\)\.then\(async \(everyone\) =>/,
+      /readPeopleIApprove\(actor\.supabase, actor\.schoolId, today, \{ withLeavers: true \}\)\.then\(async \(everyone\) =>/,
     );
     expect(screens["Waiting for you"]).toMatch(/people: stillHere\(everyone, today\)/);
     expect(emergencyReads).not.toMatch(/createAdminClient|service_role/);
