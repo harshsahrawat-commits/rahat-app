@@ -135,7 +135,7 @@ describe("addLesson", () => {
     };
     expect(await refused("lesson_teacher_busy")).toEqual({
       ok: false,
-      error: "This teacher already teaches or covers another lesson in this period.",
+      error: "This teacher already teaches or substitutes in another lesson in this period.",
       field: "staff",
     });
     expect(await refused("lesson_room_busy")).toMatchObject({ ok: false, field: "room" });
@@ -260,7 +260,7 @@ describe("removeLesson", () => {
     expect(await removeLesson("sunrise", LESSON)).toEqual({
       ok: false,
       error:
-        "A cover was arranged for this lesson, so it stays on record. It can be taken off once its first day has passed, after whoever arranges cover calls off any cover still arranged.",
+        "A substitution was arranged for this lesson, so it stays on record. It can be taken off once its first day has passed, after whoever arranges substitutions calls off any substitution still arranged.",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
@@ -284,7 +284,7 @@ describe("removeLesson", () => {
     });
     expect(await removeLesson("sunrise", LESSON)).toEqual({
       ok: false,
-      error: "A cover is arranged for this lesson. Whoever arranges cover calls it off first.",
+      error: "A substitution is arranged for this lesson. Whoever arranges substitutions calls it off first.",
     });
   });
 });

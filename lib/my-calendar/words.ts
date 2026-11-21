@@ -36,10 +36,10 @@ export const MY_CALENDAR_WORDS = {
   more: (n: number) => `${n} more`,
   moreLabel: (n: number, day: string) => `${n} more on ${day}: open that week`,
   legend:
-    "Shaded days: school closed. Across the top: what lasts all day, such as your leave, a deadline, a promise or a day in the School calendar. In the hours: your lessons and the lessons you cover, your meetings and classes, your reminders and what Rahat runs for you. The month shows your covers and the lessons you are away for, not every lesson. Press any of them to open it.",
+    "Shaded days: school closed. Across the top: what lasts all day, such as your leave, a deadline, a promise or a day in the School calendar. In the hours: your lessons and the lessons you take as a substitute, your meetings and classes, your reminders and what Rahat runs for you. The month shows your substitutions and the lessons you are away for, not every lesson. Press any of them to open it.",
   nothing: {
-    week: "Nothing of yours this week. Your lessons and covers, your leave, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
-    month: "Nothing of yours this month. Your covers, your leave, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here; your lessons show in the week.",
+    week: "Nothing of yours this week. Your lessons and substitutions, your leave, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here.",
+    month: "Nothing of yours this month. Your substitutions, your leave, your meetings and classes, your reminders, your promises with a date, the tasks Rahat runs for you and your deadlines show here; your lessons show in the week.",
   },
   /** A plain Sunday, as the reason the school is closed beside a meeting held on it. */
   sunday: "Sunday",
@@ -60,7 +60,7 @@ export const MY_CALENDAR_WORDS = {
     urgent: (what: string) => `Urgent: ${what}`,
     closed: (what: string) => `${what}, closed`,
     cancelled: (what: string) => `Cancelled: ${what}`,
-    cover: (clock: string, what: string) => `${clock} Cover: ${what}`,
+    cover: (clock: string, what: string) => `${clock} Substitution: ${what}`,
     away: (clock: string, what: string) => `${clock} Away: ${what}`,
     leave: (what: string) => `On leave: ${what}`,
   },
@@ -75,7 +75,7 @@ export const MY_CALENDAR_WORDS = {
     meeting: (times: string) => times,
     meetingCancelled: (clock: string) => `${clock}, cancelled`,
     lesson: (clock: string, period: string) => `${clock}, ${period}`,
-    cover: (clock: string, period: string) => `${clock}, ${period}, cover`,
+    cover: (clock: string, period: string) => `${clock}, ${period}, substitution`,
     away: (clock: string, period: string) => `${clock}, ${period}, you're away`,
     leave: (half: "first" | "second" | "periods" | null) =>
       half === "first" ? "On leave, first half" : half === "second" ? "On leave, second half" : half === "periods" ? "On leave, some periods" : "On leave",
@@ -108,7 +108,7 @@ export const MY_CALENDAR_WORDS = {
       away: "You're away this period.",
       coveredBy: (name: string, kind: "substitute" | "supervision") =>
         kind === "substitute" ? `${name} teaches it for you.` : `${name} sits with the class for you.`,
-      notCovered: "Nobody covers it. Whoever arranges cover for this Class can arrange it on their Cover page, for today and the next 14 days.",
+      notCovered: "Nobody takes it. Whoever arranges substitutions for this Class can arrange it on their Substitution page, for today and the next 14 days.",
     },
     /** A meeting or class's card. */
     meeting: {
@@ -150,7 +150,7 @@ export const MY_CALENDAR_WORDS = {
   /** Under the organiser's meeting in the week: "2 can't come". */
   cantCount: (n: number) => `${n} can't come`,
   /** Under a lesson in the week: who covers one of the person's own, and whose one they cover is. */
-  coveredBy: (name: string) => `${name} covers`,
+  coveredBy: (name: string) => `${name} substitutes`,
   coverFor: (teacher: string) => `For ${teacher}`,
 } as const;
 

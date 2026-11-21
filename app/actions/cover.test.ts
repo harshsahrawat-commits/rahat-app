@@ -153,7 +153,7 @@ describe("withdrawAbsence", () => {
     expect(await withdrawAbsence("sunrise", KEY)).toEqual({ ok: true });
     expect(supabase.callsFor("rpc.withdraw_absence")[0]!.args[0]).toEqual({ p_absence: KEY });
     setup({ "rpc.withdraw_absence": { error: { code: "23514", hint: "absence_has_cover" } } });
-    expect(await withdrawAbsence("sunrise", KEY)).toEqual({ ok: false, error: "Cover is arranged, so ask whoever arranged it to undo it." });
+    expect(await withdrawAbsence("sunrise", KEY)).toEqual({ ok: false, error: "A substitution is arranged, so ask whoever arranged it to undo it." });
   });
 });
 
@@ -162,7 +162,7 @@ describe("confirmCovers", () => {
 
   it("needs something chosen, and refuses a malformed item before asking anyone", async () => {
     setup();
-    expect(await confirmCovers("sunrise", [])).toEqual({ ok: false, error: "Choose someone for a period to confirm a cover." });
+    expect(await confirmCovers("sunrise", [])).toEqual({ ok: false, error: "Choose someone for a period to confirm a substitution." });
     expect(await confirmCovers("sunrise", [{ ...ITEM, kind: "teach" as never }])).toMatchObject({ ok: false });
     expect(mockStaffForAction).not.toHaveBeenCalled();
   });
@@ -178,7 +178,7 @@ describe("confirmCovers", () => {
 
   it("says someone is busy, or that two saves met, in plain words", async () => {
     setup({ "rpc.confirm_cover": { error: { code: "23514", hint: "cover_staff_busy" } } });
-    expect(await confirmCovers("sunrise", [ITEM])).toEqual({ ok: false, error: "Someone you chose already teaches or covers another class in that period." });
+    expect(await confirmCovers("sunrise", [ITEM])).toEqual({ ok: false, error: "Someone you chose already teaches or substitutes in another class in that period." });
     setup({ "rpc.confirm_cover": { error: { code: "40P01", message: "deadlock detected" } } });
     expect(await confirmCovers("sunrise", [ITEM])).toEqual({ ok: false, error: "Someone changed the timetable at that moment. Press Confirm again." });
   });

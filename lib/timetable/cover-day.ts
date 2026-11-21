@@ -1,6 +1,6 @@
 /**
  * One day of cover as the Cover page shows it to the person who arranges
- * cover (docs/timetable.md, "The Cover page"): each absent teacher whose
+ * cover (docs/timetable.md, "The Substitution page"): each absent teacher whose
  * lessons that day are taught to a Section the person arranges for, each of
  * those lessons with its cover or Rahat's suggestion, and whom else the
  * person may choose. The same reading counts the periods still needing

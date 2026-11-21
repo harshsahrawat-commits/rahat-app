@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Saying who is away (docs/timetable.md, "The Cover page"): "I can't come
+ * Saying who is away (docs/timetable.md, "The Substitution page"): "I can't come
  * today" on a teacher's home page, and "Mark a teacher absent" on the Cover
  * page for whoever arranges cover, when a teacher tells them instead of
  * Rahat. One form for both: the days (today or one of the next 14, for up to

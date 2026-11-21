@@ -1,6 +1,6 @@
 /**
- * The reads behind the principal's "Covers this month" (docs/timetable.md,
- * "Covers this month"; the owner's decision 8a of 15 November 2026): the
+ * The reads behind the principal's "Substitutions this month" (docs/timetable.md,
+ * "Substitutions this month"; the owner's decision 8a of 15 November 2026): the
  * tile on the home page and its page of each teacher's count. For the
  * principal as the database knows them (schools_i_principal(): the
  * Principal kind, not an in-charge of only some Classes), as the salaries

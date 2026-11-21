@@ -350,14 +350,14 @@ describe("a teacher's lessons and covers on the calendar (docs/timetable.md, \"A
       expect.objectContaining({ kind: "lesson", at: "08:40", label: "8:40 am, Period 2", what: "English, 3-A", times: "8:40 am to 9:20 am", room: "Room 12", when: "Thursday, 12 November 2026, 8:40 am to 9:20 am" }),
     ]);
     const fri = days.find((d) => d.day === "2026-11-13")!;
-    expect(fri.timed.map((e) => e.label)).toEqual(["8:40 am, Period 2, you're away", "10:20 am, Period 4, cover"]);
+    expect(fri.timed.map((e) => e.label)).toEqual(["8:40 am, Period 2, you're away", "10:20 am, Period 4, substitution"]);
     expect(hasOwn(days)).toBe(true);
   });
 
   it("keeps a cover and a lesson the person is away for in the month, and leaves the lessons they simply teach out", () => {
     const days = myCalendarDays(shownRange("month", "2026-11-12"), facts({ teaching }));
     expect(days.find((d) => d.day === "2026-11-12")!.timed).toEqual([]);
-    expect(days.find((d) => d.day === "2026-11-13")!.timed.map(shortWords)).toEqual(["8:40 am Away: English, 3-A", "10:20 am Cover: Maths, 4-A"]);
+    expect(days.find((d) => d.day === "2026-11-13")!.timed.map(shortWords)).toEqual(["8:40 am Away: English, 3-A", "10:20 am Substitution: Maths, 4-A"]);
   });
 
   it("puts a lesson before a meeting at the same time, and leaves days outside the view out", () => {

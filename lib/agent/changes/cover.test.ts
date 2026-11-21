@@ -21,7 +21,7 @@ const WEDNESDAY: ReportAbsence = {
   when: "Wednesday, 18 November 2026, the whole day",
   lessons: ["Period 1, Mathematics, 4-A", "Period 3, English, 3-B"],
   moreLessons: 0,
-  coversOff: ["Your cover of Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs cover again."],
+  coversOff: ["Your substitution for Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs a substitute again."],
 };
 
 describe("the I can't come card", () => {
@@ -29,19 +29,19 @@ describe("the I can't come card", () => {
     expect(reportAbsenceChange.lines(WEDNESDAY)).toEqual([
       "Wednesday, 18 November 2026, the whole day",
       "Reason: Unwell or medical",
-      "Your 2 lessons then, which will need cover:",
+      "Your 2 lessons then, which will need a substitute:",
       "Period 1, Mathematics, 4-A",
       "Period 3, English, 3-B",
-      "Your cover of Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs cover again.",
-      "Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+      "Your substitution for Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs a substitute again.",
+      "Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.",
     ]);
     expect(reportAbsenceChange.lines({ ...WEDNESDAY, reason: null, lessons: [], coversOff: [] })).toEqual([
       "Wednesday, 18 November 2026, the whole day",
-      "You teach no lesson then, so no class needs cover.",
-      "Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+      "You teach no lesson then, so no class needs a substitute.",
+      "Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.",
     ]);
     expect(reportAbsenceChange.lines({ ...WEDNESDAY, lessons: ["Period 1, Mathematics, 4-A"], moreLessons: 4, coversOff: [] })).toContain("and 4 more");
-    expect(reportAbsenceChange.lines({ ...WEDNESDAY, lessons: ["Period 1, Mathematics, 4-A"], coversOff: [] })).toContain("Your lesson then, which will need cover:");
+    expect(reportAbsenceChange.lines({ ...WEDNESDAY, lessons: ["Period 1, Mathematics, 4-A"], coversOff: [] })).toContain("Your lesson then, which will need a substitute:");
   });
 
   it("says when in the card's words: one day, some periods, or several days", () => {
@@ -58,11 +58,11 @@ describe("the I can't come card", () => {
       "Wednesday, 18 November 2026, the whole day",
       "Reason: Other emergency",
       'What happened: "The school bus broke down on the way."',
-      "Your 2 lessons then, which will need cover:",
+      "Your 2 lessons then, which will need a substitute:",
       "Period 1, Mathematics, 4-A",
       "Period 3, English, 3-B",
-      "Your cover of Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs cover again.",
-      "Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+      "Your substitution for Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs a substitute again.",
+      "Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.",
       "It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
     ]);
     expect(draftFrom(reportAbsenceChange, today)).toEqual({ reason: "other", note: "The school bus broke down on the way." });

@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at b57a655
+verified: 2026-11-21 at 1cfa6c3
 ---
 # Staff leave
 
@@ -183,7 +183,7 @@ checking inside:
   ends, calling off covers still to come.
 
 A sick day's leave ends only when she says she is back ("I'm back" on the
-Cover page), since one absence may have made several leaves
+Substitution page), since one absence may have made several leaves
 (`leave_sick_day`). Once cover is arranged for days still to come, she cancels
 or ends her leave herself only if she arranges her own cover, as
 `withdraw_absence()` asks; otherwise her approver does (`leave_has_cover`).
@@ -191,7 +191,7 @@ Someone nobody approves leave for (`leave_approvers()` is empty for them
 today, the principal) may end hers at any time (migration 20261121090000,
 #895): her covers still to come are called off, and whoever covered is told.
 The same rule holds when the absence an approved leave made is withdrawn
-("Back after all" on the Cover page): this migration replaces
+("Back after all" on the Substitution page): this migration replaces
 `withdraw_absence()` so that such an absence ends only by her or whoever
 approves her leave (`leave_not_yours`), never by whoever arranges her cover
 alone, since withdrawing it ends the leave (`staff_absences_end_leave`).
@@ -266,7 +266,7 @@ Two triggers on `staff_absences` call it:
   Periods 1 to 4 and 5 to 8, the second taken back before its periods leaves
   half a day. A leave its own functions already ended is left as it is.
 
-The Cover page and the home page say "On leave" for an absence a leave made,
+The Substitution page and the home page say "On leave" for an absence a leave made,
 never its kind ("What leave changes elsewhere").
 
 ## Same-day emergency leave
@@ -517,7 +517,7 @@ What leave changes on the screens that were there before it:
   approved days still to come, and says so.
   (`app/[school]/salaries/[month]/unpaid-leave.ts`).
 
-- **The Cover page:** a teacher away on approved leave reads "On leave"
+- **The Substitution page:** a teacher away on approved leave reads "On leave"
   where others read "Said so on Rahat" (`DayAbsence.source` `leave`), never
   the kind, which whoever arranges cover may not see. Marking her back ends
   her leave, so "Back after all" is offered only to her and whoever approves
@@ -537,7 +537,7 @@ What leave changes on the screens that were there before it:
   day by itself. Training or school duty ahead is Duty leave. With no kind
   of leave offered, a day ahead stays an absence, and the hint above the
   form leaves out the words about leave. "Mark a teacher absent" on
-  the Cover page stays an absence on any day, and makes no leave for a later
+  the Substitution page stays an absence on any day, and makes no leave for a later
   day. The Rahat bar's "I can't come" sends a later day to Apply for leave
   the same way ([From the Rahat bar](#from-the-rahat-bar)).
 - **"You said you're away"** under it lists an absence her approved leave
@@ -613,12 +613,13 @@ approves her leave, from the moment she applies, and whoever arranges cover
 for one of her Sections, once it is approved, see Rahat's plan for her weeks
 away (decision 5 and follow-up B (c)): who takes each of her classes, who
 stands in as 3-A's Class teacher, and how many periods a week are left for a
-temporary teacher. Whoever arranges cover for her classes applies it once
+temporary teacher. Whoever arranges substitutions for her classes applies it once
 her leave is approved (the owner's answer "1. a" of 20 November 2026): Apply
 hands each class and Class teacher post to its colleague for exactly her
 leave's days, and the day after her last everything is hers again by itself.
 Her approver sees the plan and what was applied, and applies nothing. Until
-it is applied, cover for each day is still confirmed on the Cover page, up to
+it is applied, substitutions for each day are still confirmed on the
+Substitution page, up to
 14 days ahead. A leave is long when it is longer than two weeks
 (`LONG_LEAVE_DAYS`, 15 days or more counting its first and last).
 
@@ -649,7 +650,7 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   through all of it (not her, not the admin's account, not leaving before
   her last day, not on approved leave in the 63 days from that day, which is
   what `staff_on_leave()` answers); each one's covers this month as the
-  Cover page counts them; and the school's cover settings
+  Substitution page counts them; and the school's cover settings
   (`cover_max_a_day`, `cover_principal`, `cover_order`). An in-charge's own
   long leave is not listed for them, as nobody approves their own.
 - **The rules** (`lib/leave/long-leave-plan.ts`, pure and tested alone), the
@@ -737,9 +738,9 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   Class teacher of 3-A"), "Until Wednesday 31 March · applied by Mr Verma",
   opening their calendar or Your Class; and she, once for each press, "Your
   classes are with colleagues while you are on leave", naming each, opening
-  the Leave page. The substitute of a cover it called off reads "A colleague
-  now teaches this class while its teacher is on leave" with the Cover page's
-  other called-off covers (not by name: a lesson that only begins during her
+  the Leave page. The substitute of a substitution it called off reads "A
+  colleague now teaches this class while its teacher is on leave" with the
+  Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
 - **Coming back early** is its own pull request: the design's reading 2,
   the in-charge ending what was applied from her first day back with one

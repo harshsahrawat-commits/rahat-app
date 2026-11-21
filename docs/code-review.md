@@ -2,7 +2,7 @@
 purpose: How every change is reviewed before it merges, wherever Claude Code is working (a project, a Terminal or Desktop session, a single cloud session), with who reviews, what a reviewer may report, the reviewer's steps and the proof a merge needs
 read_when: Before opening a pull request, reviewing one, answering a review or merging; before changing how review works or setting it up in a new repository
 kind: living
-verified: 2026-11-20 at 847b1fe
+verified: 2026-11-21 at 1cfa6c3
 ---
 
 # Code review
@@ -31,7 +31,7 @@ This file is the owner's standard for every repository. Everything above "This p
     git worktree remove --force ../review-<short sha>
     ```
 
-    The command names the reviewer's model and effort, and both stay in it. A session started from a shell otherwise takes whichever model that machine's settings name, or the default model when no setting reaches it, so an unnamed reviewer can run on a weaker model than the owner chose. The owner asks for a reviewer on Fable 5.2 at high effort (20 November 2026, in place of at least `opus` at extra high of 12 November 2026): no session runs above high effort, and a model weaker than Fable 5.2 never takes its place in the command.
+    The command names the reviewer's model and effort, and both stay in it. A session started from a shell otherwise takes whichever model that machine's settings name, or the default model when no setting reaches it, so an unnamed reviewer can run on a weaker model than the owner chose. The owner asks for a reviewer on Fable 5.2 at high effort (20 November 2026, in place of at least `opus` at extra high of 12 November 2026): a model weaker than Fable 5.2 never takes its place in the command.
 
     The builder posts that report word for word as the summary comment, answers each finding, and starts a second reviewer again on the new head until the report says "No findings." If the `claude` command is missing or the run is refused, the builder says so to the owner in one line and uses a fresh subagent as the second reader instead, given the same model and effort; it never asks the owner to open a session.
 

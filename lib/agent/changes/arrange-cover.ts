@@ -70,7 +70,7 @@ export const ArrangeCover = z.object({
 export type ArrangeCover = z.infer<typeof ArrangeCover>;
 
 export const ARRANGE_CARD_WORDS = {
-  title: "Arrange cover",
+  title: "Arrange substitutions",
   /** "Period 2, English, 3-A, Mrs Sharma's: Tarun Mehta teaches it (substitute)." */
   cover: (period: string, lesson: string, teacher: string, name: string, kind: "substitute" | "supervision") =>
     `${period}, ${lesson}, ${teacher}'s: ${name} ${kind === "substitute" ? "teaches it (substitute)" : "sits with the class (supervision)"}.`,
@@ -78,14 +78,14 @@ export const ARRANGE_CARD_WORDS = {
   full: (n: number) => ` Already has ${C.choose.full(n)}.`,
   /** A period nobody is free for within the rules, left for the Cover page. */
   left: (period: string, lesson: string, teacher: string) =>
-    `${period}, ${lesson}, ${teacher}'s: nobody is free within the school's cover rules. Choose someone on the Cover page, or name them to Rahat.`,
+    `${period}, ${lesson}, ${teacher}'s: nobody is free within the school's substitution rules. Choose someone on the Substitution page, or name them to Rahat.`,
   /** A period whose suggestion the person put on another lesson then. */
   moved: (period: string, lesson: string, teacher: string, name: string, other: string) =>
-    `${period}, ${lesson}, ${teacher}'s: Rahat suggested ${name}, whom you chose for ${other}. Choose someone on the Cover page, or name them to Rahat.`,
+    `${period}, ${lesson}, ${teacher}'s: Rahat suggested ${name}, whom you chose for ${other}. Choose someone on the Substitution page, or name them to Rahat.`,
   /** Beside a cover that replaces one by a colleague who has left. */
   replaces: (name: string) => ` ${name} has left the school.`,
-  told: "Each teacher sees their cover on their calendar at once.",
-  cannotUndo: "Each teacher sees their cover at once, so it can't be undone here. You can call a cover off on the Cover page.",
+  told: "Each teacher sees their substitution on their calendar at once.",
+  cannotUndo: "Each teacher sees their substitution at once, so it can't be undone here. You can call a substitution off on the Substitution page.",
 } as const;
 
 export const arrangeCoverChange: ChangeSpec<ArrangeCover> = {
@@ -101,5 +101,5 @@ export const arrangeCoverChange: ChangeSpec<ArrangeCover> = {
 /** The line "What Rahat did for you" keeps for it (`rahat_steps.summary`, at most 300 characters). */
 export function arrangeSummary(p: Pick<ArrangeCover, "when" | "covers">): string {
   const n = p.covers.length;
-  return `Confirmed ${n === 1 ? "1 cover" : `${n} covers`} for ${p.when}`;
+  return `Confirmed ${n === 1 ? "1 substitution" : `${n} substitutions`} for ${p.when}`;
 }

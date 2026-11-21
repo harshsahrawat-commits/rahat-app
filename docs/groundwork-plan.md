@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-21 at 4d91b4f
+verified: 2026-11-21 at 3528693
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -232,7 +232,7 @@ Eight pull requests and five database changes.
 On Monday the Arrangement in-charge confirms Ms Rao to cover Mr Mehta's Period
 4 Maths in 4-A on Friday. On Wednesday the admin closes Friday for Classes 1
 to 5. Today nothing happens to the cover: Rahat stopped counting it (#870),
-but it still stands, and the Cover page for Friday lists no lessons, so nobody
+but it still stands, and the Substitution page for Friday lists no lessons, so nobody
 can call it off (#868).
 
 With this layer, the moment the admin saves the change, the in-charge gets one

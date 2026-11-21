@@ -56,9 +56,9 @@ describe("going to a page with no model", () => {
   });
 
   it("opens Cover only for whoever arranges cover, as the side menu shows it", async () => {
-    expect(await match("open cover", { ...NONE, arrangesCover: true })).toEqual({ screen: "/cover", href: "/dev-school/cover", title: "Cover" });
-    expect(await match("arrange cover", { ...NONE, arrangesCover: true })).toMatchObject({ screen: "/cover" });
-    expect(await match("open cover", NONE)).toBeNull();
+    expect(await match("open substitution", { ...NONE, arrangesCover: true })).toEqual({ screen: "/cover", href: "/dev-school/cover", title: "Substitution" });
+    expect(await match("arrange substitutions", { ...NONE, arrangesCover: true })).toMatchObject({ screen: "/cover" });
+    expect(await match("open substitution", NONE)).toBeNull();
   });
 
   it("opens a Section's own pages for whoever reaches them", async () => {
