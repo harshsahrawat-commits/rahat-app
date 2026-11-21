@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-20 at bcd82f1
+verified: 2026-11-20 at 3f95e7c
 ---
 # The timetable and cover
 
@@ -513,10 +513,13 @@ sign-in, and each change is a card the person approves.
 - **"I can't come"** (`lib/agent/tools/cover.ts`, `report_absence`; the card
   in `lib/agent/changes/cover.ts`, its server half in `cover-run.ts`). A
   teacher tells Rahat they can't come, and the card is the absence their home
-  page's "I can't come today" sends: today or a day in the next 14, the whole
-  day or some periods of one day, named as the person names them ("Period 3",
-  "3") against today's bell times, or several days up to 31, with a reason
-  only when they gave one. The card says when, the reason, the lessons that
+  page's "I can't come today" sends: today, the whole day or some periods,
+  named as the person names them ("Period 3", "3") against today's bell
+  times, or from today for several days up to 31, with a reason only when
+  they gave one. A later day away is leave, as on the home page, so Rahat
+  proposes the Leave page's application for it instead (`apply_for_leave`,
+  `docs/leave.md`, "From the Rahat bar"); only when the school offers no
+  kind of leave is a day in the next 14 an absence here. The card says when, the reason, the lessons that
   will need cover (eight by name, the rest counted), any cover of their own
   that `report_absence()` calls off, and "Whoever arranges cover for your
   classes sees it at once and chooses who covers each one." Edit changes only

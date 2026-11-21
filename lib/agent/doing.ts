@@ -160,6 +160,11 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   arrange_cover: () => "Reading who is away and who is free…",
   section_timetable: (i) => (value(i, "section") ? `Reading ${value(i, "section")}'s timetable…` : "Reading the Section's timetable…"),
 
+  // ── Leave ────────────────────────────────────────────────────────────────
+  my_leave: () => "Reading your leave…",
+  who_is_on_leave: () => "Checking who is on leave…",
+  apply_for_leave: () => "Preparing your leave application…",
+
   // ── My pay ───────────────────────────────────────────────────────────────
   // "2026-10" is October's salary: the year is said only when it is not this one, as a day is.
   my_pay: (i, t) => {

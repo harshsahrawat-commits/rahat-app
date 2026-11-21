@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { schoolDayIn, type CalendarDay, type DatedCalendar } from "@/lib/calendar/days";
-import type { MyCalendarFacts } from "@/lib/my-calendar/build";
+import type { CalendarLeave, MyCalendarFacts } from "@/lib/my-calendar/build";
 import type { MeetingSeries } from "@/lib/my-calendar/meetings";
 import type { AudienceRow } from "@/lib/notices/compose";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
@@ -73,7 +73,7 @@ const ROWS: AudienceRow[] = [
   { audience: "staff_classes", target_id: CLASS_4, label: "Class 4", sort_order: 4 },
 ];
 
-function reads(o: { meetings?: MeetingSeries[]; reach?: { families: number; noSignIn: number; colleagues: number } | null; now?: Date; facts?: Partial<MyCalendarFacts>; teaching?: TeachingSlot[] } = {}) {
+function reads(o: { meetings?: MeetingSeries[]; leave?: CalendarLeave[]; reach?: { families: number; noSignIn: number; colleagues: number } | null; now?: Date; facts?: Partial<MyCalendarFacts>; teaching?: TeachingSlot[] } = {}) {
   return {
     now: () => o.now ?? india("2026-11-12", "10:00"),
     facts: vi.fn(async (): Promise<Omit<MyCalendarFacts, "meetings">> => ({
@@ -89,6 +89,7 @@ function reads(o: { meetings?: MeetingSeries[]; reach?: { families: number; noSi
     })),
     meetings: vi.fn(async () => o.meetings ?? []),
     teaching: vi.fn(async () => o.teaching ?? []),
+    leave: vi.fn(async () => o.leave ?? []),
     calendars: vi.fn(async () => CALENDARS),
     audiences: vi.fn(async () => ROWS),
     colleagues: vi.fn(async () => [
@@ -154,6 +155,21 @@ describe("my_calendar", () => {
     expect((await tool("my_calendar").run({ from: "2026-11-01", to: "2026-11-30" }, undefined)).links?.[0]?.href).toBe("/dev-school/calendar?view=month&on=2026-11-01");
     expect((await tool("my_calendar").run({ from: "2026-11-01", to: "2026-12-15" }, undefined)).line).toBe("Too many days");
     expect((await tool("my_calendar").run({ from: "2026-11-20", to: "2026-11-01" }, undefined)).line).toBe("Dates the wrong way round");
+  });
+
+  it("puts the person's own approved leave on its days, and reads none for the admin", async () => {
+    const r = reads({ leave: [{ id: "lv1", typeName: "Casual leave", startsOn: "2026-11-16", endsOn: "2026-11-17", half: null, backOn: null }] });
+    const out = await tool("my_calendar", r).run({ from: "2026-11-16", to: "2026-11-20" }, undefined);
+    expect(r.leave).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-sharma" }), "2026-11-16", "2026-11-20");
+    expect(out.output).toMatchObject({
+      days: [
+        { date: "Monday, 16 November 2026", items: [{ onLeave: "Casual leave" }] },
+        { date: "Tuesday, 17 November 2026", items: [{ onLeave: "Casual leave" }] },
+      ],
+    });
+    const admin = reads();
+    await tool("my_calendar", admin, { ...ctx(), who: { admin: true, codes: [] } }).run({ from: "2026-11-16", to: "2026-11-20" }, undefined);
+    expect(admin.leave).not.toHaveBeenCalled();
   });
 });
 

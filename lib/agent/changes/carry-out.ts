@@ -69,6 +69,8 @@ import { REPORT_ABSENCE_TOOL } from "./cover";
 import { reportAbsenceRuntime } from "./cover-run";
 import { ARRANGE_COVER_TOOL } from "./arrange-cover";
 import { arrangeCoverRuntime } from "./arrange-cover-run";
+import { APPLY_LEAVE_TOOL } from "./leave";
+import { applyLeaveRuntime } from "./leave-run";
 
 export type ChangeContext = {
   /** The school in the address, for the screen's own action. */
@@ -213,5 +215,6 @@ export function changeRuntime(tool: string): ChangeRuntime | null {
   if (tool === TELL_PARENT_TOOL) return tellParentRuntime();
   if (tool === REPORT_ABSENCE_TOOL) return reportAbsenceRuntime();
   if (tool === ARRANGE_COVER_TOOL) return arrangeCoverRuntime();
+  if (tool === APPLY_LEAVE_TOOL) return applyLeaveRuntime();
   return setupRuntimes()[tool] ?? setupListRuntimes()[tool] ?? setupStaffRuntimes()[tool] ?? setupTeachingRuntimes()[tool] ?? setupDutyRuntimes()[tool] ?? setupKindRuntimes()[tool] ?? setupSettingsRuntimes()[tool] ?? setupCalendarRuntimes()[tool] ?? scheduledRuntimes()[tool] ?? meetingRuntimes()[tool] ?? null;
 }
