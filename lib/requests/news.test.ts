@@ -203,6 +203,47 @@ describe("for your information", () => {
     expect(info({ ...movedOn, side: "recipient" })).toEqual([]);
   });
 
+  it("tells a department's closing lines to its people and whoever was handling it, not to the admin outside it (#950)", () => {
+    const toFinance = (claimedBy: string | null) =>
+      request({
+        state: "withdrawn",
+        closedSide: "asker",
+        closedAt: "2026-11-09T06:00:00Z",
+        recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy },
+      });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    const outside = { ...opts, departments: new Set(["dept-office"]) };
+    expect(info(toFinance(null), inFinance)[0]).toMatchObject({ what: "Meera Iyer took it back: Hindi test chapters" });
+    expect(info(toFinance("staff-other"), inFinance)).toHaveLength(1);
+    // The admin reads every department's conversations; outside Finance, its closings are not theirs to hear about...
+    expect(info(toFinance(null), outside)).toEqual([]);
+    expect(info(toFinance("staff-other"), outside)).toEqual([]);
+    expect(info(toFinance(null), opts)).toEqual([]);
+    // ...unless they were handling it when it ended.
+    expect(info(toFinance(ME), outside)).toHaveLength(1);
+    // The office is a department too.
+    const toOffice = { ...toFinance(null), recipient: { ...toFinance(null).recipient!, kind: "office" as const, name: "The office", departmentId: "dept-office" } };
+    expect(info(toOffice, outside)).toHaveLength(1);
+    expect(info(toOffice, inFinance)).toEqual([]);
+    // Its asker still hears how it ended.
+    expect(info({ ...toFinance(null), side: "asker", state: "done", closedSide: "recipient" }, outside)[0]).toMatchObject({ what: "Finance marked it done: Hindi test chapters" });
+    // A family's reason for an absence reaches the office only when the Class has no Class teacher, and the office's
+    // clerks cannot write the register note: it stays with everyone who reads the office's messages, the admin too.
+    const reasonToOffice = {
+      ...toOffice,
+      state: "done" as const,
+      askerKind: "family" as const,
+      askerName: "Sunita Mehta",
+      askerStaffId: null,
+      askerStudentId: "child-aarav",
+      aboutStudentId: "child-aarav",
+      aboutOn: TODAY,
+      title: "Aarav was unwell on 9 November",
+    };
+    expect(info(reasonToOffice, inFinance)[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 9 November", action: "Add to the register note" });
+    expect(info(reasonToOffice, outside)).toHaveLength(1);
+  });
+
   it("keeps 30 days of news", () => {
     expect(info(closed({ state: "expired", closedSide: "rahat", closedAt: "2026-10-11T06:00:00Z" }))).toHaveLength(1);
     expect(info(closed({ state: "expired", closedSide: "rahat", closedAt: "2026-10-09T06:00:00Z" }))).toEqual([]);

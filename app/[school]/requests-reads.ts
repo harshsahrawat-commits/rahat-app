@@ -6,8 +6,9 @@
  * security answers which conversations: the person's own as asker or
  * recipient, and those of the departments they are in today (every
  * department's, for the admin). A department's request nobody is handling
- * waits only for the department's own people, so their places are read
- * too, when there is such a request.
+ * waits only for the department's own people, and how a department's
+ * request ended is told only to them and whoever was handling it (#950), so
+ * their places are read too, when there is a department's request.
  *
  * A failed read throws, as every page read does: a list that silently came
  * back empty would tell a teacher nobody wrote to them.
