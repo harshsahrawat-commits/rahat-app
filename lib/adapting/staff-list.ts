@@ -160,10 +160,14 @@ const presetName = (key: string) => PRESET_POST_TITLES.find((p) => p.key === key
 
 /**
  * Words a bracket can hold that only qualify a post, never name other work:
- * "(Acting)", "(Officiating)", "(Primary Wing)", "(Sr. Sec.)". A bracket of
- * these is read as no part of the post.
+ * "(Acting)", "(I/C)", "(In-charge)", "(Primary Wing)", "(Sr. Sec.)". A
+ * bracket of these is read as no part of the post, so it can never move a
+ * post to another kind.
  */
-const QUALIFIER_WORDS = new Set(["acting", "officiating", "offg", "pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "wing", "section", "school", "block", "kg", "nursery"]);
+const QUALIFIER_WORDS = new Set([
+  ...["acting", "officiating", "offg", "i", "c", "ic", "in", "charge", "incharge"],
+  ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "wing", "section", "school", "block", "kg", "nursery"],
+]);
 
 /** True when every bracket in a post only qualifies it (or it has none). */
 function qualifiesOnly(post: string): boolean {
@@ -187,10 +191,6 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   { pattern: /^(acting |officiating |offg )?vice principal$/, kind: "principal", title: presetName("vice_principal") },
   { pattern: /^(acting |officiating |offg )?principal( in charge)?$/, kind: "principal" },
   { pattern: /^head ?(mistress|master)$/, kind: "principal" },
-  // A post that is only ever support, whatever its place of work: a "Peon
-  // (Admission Cell)", an "Admission Office Peon" or a "Medical Room Sweeper"
-  // is on record only, and never sees families, health or pay.
-  { pattern: /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bsweeper\b|\bcleaner\b|\bayah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bwatchman\b|\bchowkidar\b|\bplumber\b|\bcarpenter\b|\belectrician\b|\bhousekeeping\b/, kind: "support" },
   { pattern: /\b(pa|ps|personal assistant|personal secretary|secretary)\b/, kind: "office" },
   { pattern: /\bpgt\b|\bpost graduate teacher\b/, kind: "teacher", title: presetName("pgt") },
   { pattern: /\btgt\b|\btrained graduate teacher\b/, kind: "teacher", title: presetName("tgt") },
@@ -208,9 +208,9 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
   { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|helper|marshal)\b|\btransport\b/, kind: "transport" },
   { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
-  // The rest of support before accounts and the office: an "Office
-  // Attendant" is on record only, and never sees families or pay.
-  { pattern: /\bguard\b|\bsecurity\b|\bmaintenance\b|\battendant\b|\bhelper\b/, kind: "support" },
+  // Support before accounts and the office: an "Office Boy" or an "Accounts
+  // Peon" is on record only, and never sees families or pay.
+  { pattern: /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bsecurity\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/, kind: "support" },
   // Whole words: "Accountancy" is a subject, not the accounts office.
   { pattern: /\baccounts?\b|\baccountant\b|\baccounting\b|\bcashier\b|\bbursar\b|\bfinance\b/, kind: "accounts" },
   { pattern: /\bclerk\b|\bldc\b|\budc\b|\breceptionist\b|\boffice\b|\bsuperintendent\b|\bdata entry\b|\bcomputer operator\b|\bsteno|\btypist\b|\badministrative\b/, kind: "office" },
@@ -237,23 +237,54 @@ function placeKey(key: string, post: string): { kind: Placement; title: string }
   return rule ? { kind: rule.kind, title: rule.title ?? tidy(post) } : null;
 }
 
+/** How Rahat reads a post title: where it places it, or null, and the kinds its readings give when they disagree. */
+export type PostRead = { placed: { kind: Placement; title: string } | null; couldBe: Placement[] };
+
 /**
- * How Rahat reads a post title. It reads it twice: with its bracket's words
- * ("In-charge (Transport)") and without them ("In-charge"). It places the
- * post when the two agree, or when only the bracket's words place it
- * ("Assistant (Accounts)"); a bracket that only qualifies the post
- * ("(Acting)", "(Primary Wing)") is no part of it. When the two differ, or
- * only the job without its bracket places it, no order of the rules is right
- * for every title ("Faculty (Accounts)" teaches, "Teacher (Counsellor)" may
- * not), so Rahat leaves the post unplaced and names the kinds each reading
- * gives (couldBe), for the Rahat team to place.
+ * How Rahat reads one post title. It reads it twice: with its bracket's
+ * words ("In-charge (Transport)") and without them ("In-charge"), and places
+ * the post only when the two agree. When they differ, one of them placing it
+ * and the other not included ("Attender (Accounts)", "In-charge
+ * (Examination)"), no order of the rules is right for every title ("Faculty
+ * (Accounts)" teaches, "Peon (Admission Cell)" is a peon), so Rahat leaves
+ * the post unplaced and names the kinds the readings give (couldBe), for the
+ * Rahat team to place. A bracket that only qualifies the post ("(Acting)",
+ * "(Primary Wing)") or follows a teaching grade is no part of it.
  */
-export function readPost(post: string): { placed: { kind: Placement; title: string } | null; couldBe: Placement[] } {
+export function readPost(post: string): PostRead {
   const bare = placeKey(baseKey(post), post);
   const whole = postKey(post) === baseKey(post) || qualifiesOnly(post) ? bare : placeKey(postKey(post), post);
-  if (whole && (!bare || bare.kind === whole.kind)) return { placed: whole, couldBe: [] };
+  if (whole?.kind === bare?.kind) return { placed: whole, couldBe: [] };
   const couldBe = [whole?.kind, bare?.kind].filter((k): k is Placement => k !== undefined);
-  return { placed: null, couldBe: [...new Set(couldBe)] };
+  return { placed: null, couldBe };
+}
+
+/**
+ * Every spelling of one title shares its key, and so the Rahat team's one
+ * choice for it and one line in the list of posts ("Teacher Counsellor" and
+ * "Teacher (Counsellor)"). So Rahat places a title only when every spelling
+ * the list holds is placed the same way; otherwise every spelling is left to
+ * the Rahat team, with all the kinds its readings give.
+ */
+function readTitles(posts: Iterable<string>): (post: string) => PostRead {
+  const spellings = new Map<string, Set<string>>();
+  for (const post of posts) {
+    const key = postKey(post);
+    spellings.set(key, (spellings.get(key) ?? new Set()).add(post));
+  }
+  const unclear = new Map<string, Placement[]>();
+  for (const [key, held] of spellings) {
+    const reads = [...held].map(readPost);
+    const kinds = new Set(reads.map((r) => r.placed?.kind ?? null));
+    if (kinds.size > 1 || reads.some((r) => r.couldBe.length > 0)) {
+      const all = reads.flatMap((r) => [r.placed?.kind, ...r.couldBe]).filter((k): k is Placement => k !== undefined);
+      unclear.set(key, [...new Set(all)]);
+    }
+  }
+  return (post) => {
+    const couldBe = unclear.get(postKey(post));
+    return couldBe ? { placed: null, couldBe } : readPost(post);
+  };
 }
 
 /** The kind a post is placed under, and the title Rahat writes for it; null when Rahat does not place it from its words (readPost says why). */
@@ -431,6 +462,8 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
 
   const body = rows.slice(headings + 1);
   const cutShort = body.slice(STAFF_LIST_MAX_ROWS).some((cells) => cells.some((w) => tidy(w) !== ""));
+  const postCells = index.post === null ? [] : body.slice(0, STAFF_LIST_MAX_ROWS).map((cells) => tidy(cells[index.post!] ?? ""));
+  const readTitle = readTitles(postCells.filter((w) => !isBlank(w)));
   body.slice(0, STAFF_LIST_MAX_ROWS).forEach((cells, i) => {
     const row = headings + 2 + i;
     const cell = (role: ColumnRole) => {
@@ -466,7 +499,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
 
     const post = isBlank(cell("post")) ? null : cell("post");
     const chosen = post !== null ? options.kinds?.get(postKey(post)) : undefined;
-    const reading = post !== null ? readPost(post) : null;
+    const reading = post !== null ? readTitle(post) : null;
     const placed = reading?.placed ?? null;
     // A title Rahat reads two ways is left to the Rahat team, with no guess.
     const unclear = chosen === undefined && (reading?.couldBe.length ?? 0) > 0;
@@ -568,7 +601,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
     if (entry) entry.rows.push(p.row);
     else {
       const chosen = options.kinds?.get(key);
-      const { placed, couldBe } = readPost(p.post);
+      const { placed, couldBe } = readTitle(p.post);
       posts.set(key, {
         post: p.post,
         key,

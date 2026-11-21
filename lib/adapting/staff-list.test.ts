@@ -149,8 +149,7 @@ describe("placing a post", () => {
     for (const post of ["Accounting Clerk", "Accounting Assistant"]) {
       expect(placePost(post)?.kind, post).toBe("accounts");
     }
-    // A peon or a sweeper is support wherever they work.
-    for (const post of ["Peon (Admission Cell)", "Admission Office Peon", "Sweeper (Medical Room)", "Medical Room Sweeper", "Peon (Library)", "Library Peon", "Peon (Accounts)", "Peon to Secretary"]) {
+    for (const post of ["Peon (Accounts)", "Peon (Office)", "Attender", "Chaprasi", "Safai Karamchari", "Aaya", "Cook"]) {
       expect(placePost(post)?.kind, post).toBe("support");
     }
     expect(placePost("Cyber Security Teacher")?.kind).toBe("teacher");
@@ -166,17 +165,22 @@ describe("placing a post", () => {
       ["Principal (Medical Leave)", ["medical", "principal"]],
       ["Vice Principal (Transport)", ["transport", "principal"]],
       ["Clerk (Accounts)", ["accounts", "office"]],
+      ["Peon (Admission Cell)", ["office", "support"]],
+      ["Sweeper (Medical Room)", ["medical", "support"]],
+      ["Peon (Library)", ["library_lab", "support"]],
       // Only the job places these, and the bracket names work Rahat does not know.
       ["In-charge (Examination)", ["principal"]],
       ["In-charge (Hostel)", ["principal"]],
+      // Only the bracket places these, and the job is one Rahat does not know.
+      ["Assistant (Accounts)", ["accounts"]],
+      ["Tailor (Medical Room)", ["medical"]],
     ];
     for (const [post, couldBe] of unclear) {
       expect(readPost(post), post).toEqual({ placed: null, couldBe });
       expect(placePost(post), post).toBeNull();
     }
-    // Where only the bracket's words place it, they do.
-    expect(readPost("Assistant (Accounts)")).toEqual({ placed: { kind: "accounts", title: "Assistant (Accounts)" }, couldBe: [] });
     expect(readPost("Estate Manager")).toEqual({ placed: null, couldBe: [] });
+    expect(readPost("Estate Manager (Senior)")).toEqual({ placed: null, couldBe: [] });
   });
 
   it("reads a bracket after a teaching grade as the subject, and a qualifying bracket as no part of the post", () => {
@@ -190,6 +194,10 @@ describe("placing a post", () => {
     expect(placePost("Headmaster (Sr. Sec.)")).toEqual({ kind: "principal", title: "Headmaster" });
     expect(placePost("Principal (Officiating)")).toEqual({ kind: "principal", title: "Principal" });
     expect(placePost("In-charge (Primary Wing)")?.kind).toBe("principal");
+    expect(placePost("Principal (I/C)")).toEqual({ kind: "principal", title: "Principal" });
+    expect(placePost("Teacher (In-charge)")?.kind).toBe("teacher");
+    expect(placePost("Peon (In-charge)")?.kind).toBe("support");
+    expect(placePost("Principal (Hr. Sec.)")?.kind).toBe("principal");
   });
 
   it("does not place a post its words do not settle", () => {
@@ -424,7 +432,7 @@ describe("readStaffList, other lists", () => {
     const reading = read([
       ["Name", "Designation", "Category", "Department"],
       ["NON-ACADEMIC STAFF", "", "", ""],
-      ["Raju Kumar", "Cook", "", ""],
+      ["Raju Kumar", "Tailor", "", ""],
       ["Sita Devi", "Warden", "Non-Academic", ""],
       ["Mini Roy", "Coach", "", "Health & Physical Education"],
     ]);
@@ -449,6 +457,23 @@ describe("readStaffList, other lists", () => {
       { row: 5, kind: "post", words: "" },
       { row: 6, kind: "post", words: "" },
     ]);
+  });
+
+  it("leaves every spelling of a title to the Rahat team when any spelling of it is read two ways", () => {
+    const reading = read([
+      ["Name", "Designation"],
+      ["Neha Joshi", "Teacher Counsellor"],
+      ["Rohit Mehra", "Teacher (Counsellor)"],
+      ["Asha Rani", "Accounts Clerk"],
+    ]);
+    expect(reading.people.map((p) => p.kind)).toEqual([null, null, "accounts"]);
+    expect(reading.problems).toEqual([
+      { row: 2, kind: "post", words: "Teacher Counsellor", couldBe: ["counselor", "teacher"] },
+      { row: 3, kind: "post", words: "Teacher (Counsellor)", couldBe: ["counselor", "teacher"] },
+    ]);
+    expect(reading.posts.find((p) => p.key === postKey("Teacher (Counsellor)"))).toMatchObject({ kind: null, couldBe: ["counselor", "teacher"], rows: [2, 3] });
+    // Alone, the spelling with no bracket is placed.
+    expect(read([["Name", "Designation"], ["Neha Joshi", "Teacher Counsellor"]]).people[0]?.kind).toBe("counselor");
   });
 
   it("makes no guess for a title it reads two ways, and names both readings until the Rahat team places it", () => {
