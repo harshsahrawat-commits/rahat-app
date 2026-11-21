@@ -283,9 +283,10 @@ export function readPost(post: string): PostRead {
   // Plumber").
   const parts = postsIn(post);
   if (parts.length > 1 && !PRESETS.has(postKey(post)) && !PRESETS.has(baseKey(post))) {
-    const reads = parts.map(readOnePost);
+    const reads = parts.map((part, i) => readOnePost(i < parts.length - 1 ? sharedPost(part, parts.at(-1)!) : part));
     const kinds = new Set(reads.map((r) => r.placed?.kind ?? null));
     const kind = reads[0]!.placed?.kind;
+    // The school's own wording is kept: no one title of Rahat's names both posts ("TGT/PGT").
     if (kinds.size === 1 && reads.every((r) => r.couldBe.length === 0)) return { placed: kind ? { kind, title: tidy(post) } : null, couldBe: [] };
     const all = reads.flatMap((r) => [r.placed?.kind, ...r.couldBe]).filter((k): k is Placement => k !== undefined);
     return { placed: null, couldBe: [...new Set(all)] };
@@ -294,18 +295,49 @@ export function readPost(post: string): PostRead {
 }
 
 /**
- * The posts a title joins with "cum" ("Clerk cum Peon", "Clerk-cum-Peon") or
- * a slash ("Clerk/Peon"), outside its brackets: "Teacher (Hindi cum
- * Sanskrit)" is one post. A slash between single letters is "I/C", not a join.
+ * "I/C", "A/c" or "1/2": a slash between single letters, or between digits,
+ * joins no two posts or places. A letter of a dotted short form is not single:
+ * "P.G.T./T.G.T." is two posts.
  */
-function postsIn(post: string): string[] {
+const NOT_A_JOIN = /(?<![a-z0-9.])[a-z]\.?\s*\/\s*[a-z]\.?(?![a-z0-9]|\.[a-z])|\d\s*\/\s*\d/gi;
+
+/** Words split where a join falls, keeping each bracket and each slash of NOT_A_JOIN whole. */
+function splitJoins(words: string, joins: RegExp): string[] {
   const held: string[] = [];
-  const masked = post.replace(/\([^()]*\)/g, (bracket) => `\u0000${held.push(bracket) - 1}\u0000`);
-  const parts = masked
-    .split(/[\s-]+cum[\s-]+|\s*\/\s*/i)
+  const hold = (whole: string) => `\u0000${held.push(whole) - 1}\u0000`;
+  return words
+    .replace(/\([^()]*\)/g, hold)
+    .replace(NOT_A_JOIN, hold)
+    .split(joins)
     .map((part) => part.replace(/\u0000(\d+)\u0000/g, (_, i: string) => held[Number(i)]!).trim())
     .filter((part) => part !== "");
-  return parts.some((part) => headingKey(part).length <= 1) ? [post] : parts;
+}
+
+/**
+ * The posts a title joins with "cum" ("Clerk cum Peon", "Clerk-cum-Peon") or
+ * a slash ("Clerk/Peon"), outside its brackets: "Teacher (Hindi cum
+ * Sanskrit)" is one post, and so is "Principal I/C".
+ */
+function postsIn(post: string): string[] {
+  return splitJoins(post, /[\s-]+cum[\s-]+|\s*\/\s*/i);
+}
+
+const readsAsPost = (read: PostRead) => read.placed !== null || read.couldBe.length > 0;
+
+/**
+ * "Hindi/Sanskrit Teacher" and "Sr./Jr. Clerk" join words before one post,
+ * not two posts. So a part that reads as no post, beside a last part whose
+ * first words (as many as the part has) read as none either, is read with
+ * the post those words lead to: "Hindi Teacher". An unknown post beside a
+ * known one ("Estate Manager cum Peon") stays unknown, so the title stays
+ * with the Rahat team.
+ */
+function sharedPost(part: string, last: string): string {
+  if (readsAsPost(readOnePost(part))) return part;
+  const width = part.split(/\s+/).length;
+  const words = last.split(/\s+/);
+  if (words.length <= width || readsAsPost(readOnePost(words.slice(0, width).join(" ")))) return part;
+  return `${part} ${words.slice(width).join(" ")}`;
 }
 
 /**
@@ -313,16 +345,14 @@ function postsIn(post: string): string[] {
  * Admission)" is also read as "Clerk (Accounts)" and as "Clerk (Admission)",
  * so a second place in the bracket never settles a post the first leaves
  * open. One bracket is taken apart at a time, so a long title gives a few
- * readings, not every combination of them. "(I/C)" is not two places.
+ * readings, not every combination of them. "(I/C)" and "(A/c)" are not two
+ * places (NOT_A_JOIN).
  */
 function placesApart(post: string): string[] {
   const readings = [post];
   for (const bracket of post.matchAll(/\(([^()]*)\)/g)) {
-    const places = bracket[1]!
-      .split(/[\s-]+cum[\s-]+|\s*[/,&]\s*|\s+and\s+/i)
-      .map((place) => place.trim())
-      .filter((place) => place !== "");
-    if (places.length < 2 || places.some((place) => headingKey(place.replace(/\./g, "")).length <= 1)) continue;
+    const places = splitJoins(bracket[1]!, /[\s-]+cum[\s-]+|\s*[/,&]\s*|\s+and\s+/i);
+    if (places.length < 2) continue;
     const at = bracket.index!;
     for (const place of places) readings.push(`${post.slice(0, at)}(${place})${post.slice(at + bracket[0].length)}`);
   }
@@ -339,9 +369,17 @@ function readOnePost(post: string): PostRead {
   return { placed: null, couldBe: [...new Set(kinds)] };
 }
 
-/** One reading of a title: where its key places it, unless the key names a post on record beside another job (SUPPORT_WORDS). */
+/** "A/c" is accounts in "Clerk (A/c)" but air conditioning in "A/C Mechanic". */
+const ACCOUNTS_OR_NOT = /\ba cs?\b/;
+
+/**
+ * One reading of a title: where its key places it, unless the key names a
+ * post on record beside another job (SUPPORT_WORDS), or holds "A/c" and is
+ * not placed in accounts by other words, which only the Rahat team can tell.
+ */
 function readKey(key: string, post: string): PostRead {
   const found = placeKey(key, post);
+  if (ACCOUNTS_OR_NOT.test(key) && found?.kind !== "accounts") return { placed: null, couldBe: [...(found ? [found.kind] : []), "accounts"] };
   if (!found) return { placed: null, couldBe: [] };
   const placed = { kind: found.kind, title: found.title };
   if (found.pattern === null || found.kind === "support") return { placed, couldBe: [] };

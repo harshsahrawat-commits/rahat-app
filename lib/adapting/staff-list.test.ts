@@ -260,8 +260,43 @@ describe("placing a post", () => {
     expect(placePost("Peon (Accounts cum Office)")?.kind).toBe("support");
     expect(placePost("Teacher (Maths, Science)")?.kind).toBe("teacher");
     expect(placePost("Principal (I/C)")).toEqual({ kind: "principal", title: "Principal" });
-    // The slash in I/C is not two posts.
+    // The slash in I/C or A/c, or between digits, is not two posts, and leaves a join beside it standing.
     expect(placePost("Principal I/C")?.kind).toBe("principal");
+    expect(placePost("Principal I./C.")?.kind).toBe("principal");
+    expect(placePost("Class 1/2 Teacher")?.kind).toBe("teacher");
+    expect(readPost("Principal I/C cum Accountant")).toEqual({ placed: null, couldBe: ["principal", "accounts"] });
+    expect(readPost("Clerk cum Peon I/C")).toEqual({ placed: null, couldBe: ["office", "support"] });
+    expect(readPost("Clerk (Accounts cum Admission I/C)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("Clerk (Admission, Accounts I/C)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    // A dotted short form is not a single letter.
+    expect(placePost("P.G.T./T.G.T.")).toEqual({ kind: "teacher", title: "P.G.T./T.G.T." });
+  });
+
+  it("reads words joined before one post as that post, and an unknown post beside a known one as unsettled", () => {
+    for (const [post, kind] of [
+      ["Hindi/Sanskrit Teacher", "teacher"],
+      ["Hindi-cum-Sanskrit Teacher", "teacher"],
+      ["Hindi/Sanskrit/Urdu Teacher", "teacher"],
+      ["Hindi/Sanskrit Teacher (Senior)", "teacher"],
+      ["Physics/Chemistry Lab Assistant", "library_lab"],
+      ["Sr./Jr. Clerk", "office"],
+      ["Male/Female Guard", "support"],
+      ["Senior/Junior Accountant", "accounts"],
+    ]) {
+      expect(placePost(post!)?.kind, post).toBe(kind);
+    }
+    expect(readPost("Estate Manager cum Peon")).toEqual({ placed: null, couldBe: ["support"] });
+    expect(readPost("Estate Manager / Security Guard")).toEqual({ placed: null, couldBe: ["support"] });
+    expect(readPost("Estate Manager / Senior Accountant")).toEqual({ placed: null, couldBe: ["accounts"] });
+    expect(readPost("TGT (Science) / Lab In-charge")).toEqual({ placed: null, couldBe: ["teacher"] });
+  });
+
+  it("leaves a title with A/c to the Rahat team, since it can be accounts or air conditioning", () => {
+    expect(readPost("Clerk (A/c)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("A/c Clerk")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("Clerk (A/c cum Admission)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("A/C Mechanic")).toEqual({ placed: null, couldBe: ["accounts"] });
+    expect(placePost("Accountant (A/c)")?.kind).toBe("accounts");
   });
 
   it("does not place a post its words do not settle", () => {
