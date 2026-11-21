@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at 3528693
+verified: 2026-11-21 at d7d22aa
 ---
 # Staff leave
 
@@ -36,7 +36,7 @@ Planned with the owner on 17 November 2026, six questions and two follow-ups:
    Rahat helps plan how her work is shared out (a temporary teacher, changed
    schedules) and suggests schedules.
 6. Parents tell the school of a child's leave through Rahat, ahead or on the
-   day, with no approval. Built after staff leave.
+   day, with no approval ([children-leave.md](children-leave.md)).
 
 Follow-ups, "I'll go with your recommendation":
 
@@ -795,5 +795,5 @@ In order, each its own pull request:
    21 November 2026, because counting by rules showed it offers no real
    benefit (the owner: skip the model while that holds; decision B).
 
-Then children's leave, told by parents (decision 6): one migration and two
-pull requests.
+Children's leave, told by parents (decision 6), is its own document:
+[children-leave.md](children-leave.md).

@@ -7075,6 +7075,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "signed_copies",
           "student_admissions",
           "student_guardians",
+          // A leave the school was told of ahead of the day (20261122030000).
+          "student_leaves",
           "subject_enrollments",
         ]);
         // A working document made for the child stays its author's, forgetting the child (20261103120000),
@@ -26414,6 +26416,500 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(ADM);
         expect(await applyPlan(p.absence, group)).toBe(1);
       });
+    });
+  });
+
+  describe("children's leave (20261122030000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const todayIs = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    /** On the owner connection inside inTx: TPRI is 3-A's Class teacher, and the office is in the Office department. */
+    async function people(): Promise<void> {
+      await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [
+        s.secPriA,
+      ]);
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, $2, 'class_teacher', $3, '2026-04-01')`,
+        [S1, await staffOf(TPRI), s.secPriA],
+      );
+      await client.query(
+        `insert into department_members (school_id, department_id, staff_id, valid_from)
+         select $1, d.id, st.id, ${TODAY} from departments d join staff st on st.school_id = d.school_id and st.user_id = $2
+          where d.school_id = $1 and d.built_in_key = 'office'
+            and not exists (select 1 from department_members m where m.department_id = d.id and m.staff_id = st.id)`,
+        [S1, OFF],
+      );
+    }
+
+    const TELL = "select tell_child_leave($1, $2, $3::date, $4::date, $5, $6, $7) as id";
+    type Form = { reason?: string | null; note?: string | null; key?: string | null; school?: string };
+    const tellArgs = (child: string, from: string | null, to: string | null, o: Form) => [
+      o.school ?? S1, child, from, to, o.reason === undefined ? "family" : o.reason, o.note ?? null, o.key === undefined ? randomUUID() : o.key,
+    ];
+    const tell = async (child: string, from: string, to: string, o: Form = {}) =>
+      one(await client.query<{ id: string }>(TELL, tellArgs(child, from, to, o))).id;
+    const tellHint = (child: string, from: string | null, to: string | null, o: Form = {}) =>
+      hintFrom(TELL, tellArgs(child, from, to, o));
+    const BACK = "select withdraw_child_leave($1, $2::date)";
+    const takeBack = (leave: string, backOn: string | null = null) => client.query(BACK, [leave, backOn]);
+    const backHint = (leave: string, backOn: string | null = null) => hintFrom(BACK, [leave, backOn]);
+    type Row = {
+      starts_on: string;
+      ends_on: string;
+      ends_on_was: string | null;
+      reason: string;
+      note: string | null;
+      source: string;
+      told_by_name: string;
+      withdrawn: boolean;
+      shortened: boolean;
+      taken_back_source: string | null;
+      taken_back_by_name: string | null;
+    };
+    /** On the owner connection. */
+    const leaveRow = async (id: string) =>
+      one(
+        await client.query<Row>(
+          `select starts_on::text, ends_on::text, ends_on_was::text, reason, note, source, told_by_name,
+                  withdrawn_at is not null as withdrawn, shortened_at is not null as shortened,
+                  taken_back_source, taken_back_by_name
+             from student_leaves where id = $1`,
+          [id],
+        ),
+      );
+    const seen = async () =>
+      (await client.query<{ id: string }>("select id from student_leaves order by id")).rows.map((r) => r.id);
+    const mine = async (child: string) =>
+      (
+        await client.query<{ id: string; note: string | null; told_by_me: boolean; source: string; told_by_name: string }>(
+          "select id, note, told_by_me, source, told_by_name from parent_child_leaves($1)",
+          [child],
+        )
+      ).rows;
+    const onLeave = async (section: string, day: string) =>
+      (await client.query<{ student_id: string }>("select student_id from section_children_on_leave($1, $2::date)", [section, day])).rows.map(
+        (r) => r.student_id,
+      );
+    const ledger = async (id: string) =>
+      (
+        await client.query<{ action: string; actor_id: string | null; payload: Record<string, unknown> }>(
+          "select action, actor_id, payload from events where entity_type = 'student_leave' and entity_id = $1 order by id",
+          [id],
+        )
+      ).rows;
+    /** On the owner connection: a leave that began `daysAgo` days ago and runs `days` days, as a parent told it then. */
+    const begun = async (as: (uid: string | null) => Promise<void>, daysAgo: number, days: number) => {
+      const today = await todayIs();
+      await as(GPAR);
+      // Told for days well ahead, which no case here uses, then moved back.
+      const id = await tell(s.stuPriA, addDays(today, 45), addDays(today, 45 + days - 1));
+      await as(null);
+      await client.query("update student_leaves set starts_on = starts_on - $2::int, ends_on = ends_on - $2::int where id = $1", [
+        id,
+        daysAgo + 45,
+      ]);
+      return id;
+    };
+
+    it("a parent tells the school of their own child's leave, reads it back, and no other family does", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        await as(GPAR);
+        const id = await tell(s.stuPriA, addDays(today, 3), addDays(today, 5), { note: "  Cousin's wedding in Jaipur " });
+        expect(await mine(s.stuPriA)).toEqual([
+          { id, note: "Cousin's wedding in Jaipur", told_by_me: true, source: "family", told_by_name: "Parent" },
+        ]);
+        // The table itself is the staff's: a parent reads their child's leaves only through the function.
+        expect(await seen()).toEqual([]);
+        // Not another family's child, and not the child of a link still waiting for the parent's yes.
+        expect(await tellHint(s.stuPriB, today, today)).toBe("child_leave_not_yours");
+        expect(await mine(s.stuPriB)).toEqual([]);
+        await as(GPAR3);
+        expect(await tellHint(s.stuSec, today, today)).toBe("child_leave_not_yours");
+        expect(await mine(s.stuSec)).toEqual([]);
+        // Another family, and a parent of the other school, read nothing of it.
+        await as(GPAR2);
+        expect(await mine(s.stuPriA)).toEqual([]);
+        expect(await seen()).toEqual([]);
+        expect(await backHint(id)).toBe("child_leave_unknown");
+        // A second parent of the same child reads it as told by the first.
+        await as(null);
+        const second = "00000000-9696-9696-9696-000000000001";
+        await addParentUser(second, "second-parent");
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Second Parent', $2) returning id", [
+          S1,
+          second,
+        ]);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'mother', now(), $4)`,
+          [S1, s.stuPriA, guardian, second],
+        );
+        await as(second);
+        expect(await mine(s.stuPriA)).toEqual([
+          { id, note: "Cousin's wedding in Jaipur", told_by_me: false, source: "family", told_by_name: "Parent" },
+        ]);
+
+        await as(null);
+        expect(await leaveRow(id)).toEqual({
+          starts_on: addDays(today, 3),
+          ends_on: addDays(today, 5),
+          ends_on_was: null,
+          reason: "family",
+          note: "Cousin's wedding in Jaipur",
+          source: "family",
+          told_by_name: "Parent",
+          withdrawn: false,
+          shortened: false,
+          taken_back_source: null,
+          taken_back_by_name: null,
+        });
+        // The ledger holds the telling, with no member of staff as its actor and none of the family's words.
+        expect(await ledger(id)).toEqual([
+          {
+            action: "student_leave.told",
+            actor_id: null,
+            payload: {
+              source: "family",
+              student_id: s.stuPriA,
+              guardian_id: s.gdnS1,
+              starts_on: addDays(today, 3),
+              ends_on: addDays(today, 5),
+              reason: "family",
+            },
+          },
+        ]);
+      });
+    });
+
+    it("a leave is read by the child's Class teacher, the principal, the office and the admin, and by nobody else", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        await as(GPAR);
+        const a = await tell(s.stuPriA, today, addDays(today, 1));
+        await as(GPAR2);
+        const b = await tell(s.stuPriB, addDays(today, 2), addDays(today, 2), { reason: "unwell" });
+        const other = await tell(s.stuS2, today, today, { school: S2 });
+        const both = [a, b].sort();
+        // 3-A's Class teacher reads her own child's and not 3-B's; another teacher and the counsellor read none.
+        await as(TPRI);
+        expect(await seen()).toEqual([a]);
+        for (const uid of [TSEC, CNS]) {
+          await as(uid);
+          expect(await seen(), uid).toEqual([]);
+        }
+        for (const uid of [P1, OFF, ADM]) {
+          await as(uid);
+          expect(await seen(), uid).toEqual(both);
+        }
+        // The other school's principal reads only their own school's.
+        await as(P2);
+        expect(await seen()).toEqual([other]);
+        // The office's reading goes with the Office department, not with the account.
+        await as(null);
+        await client.query(
+          `delete from department_members m using departments d, staff st
+            where d.id = m.department_id and d.built_in_key = 'office' and st.id = m.staff_id and st.user_id = $1 and m.school_id = $2`,
+          [OFF, S1],
+        );
+        await as(OFF);
+        expect(await seen()).toEqual([]);
+        // A principal in charge of only Class VII reads that Class's children's, not Class III's.
+        await as(null);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'in_charge', $3, '2026-04-01')`,
+          [S1, await staffOf(P1), [s.lvl7]],
+        );
+        await as(ADM);
+        const c = await tell(s.stuSec, today, today, { reason: "travelling" });
+        await as(P1);
+        expect(await seen()).toEqual([c]);
+        // A Class teacher who has left the school reads nothing.
+        await as(null);
+        await client.query(`update staff set left_on = ${TODAY} - 1 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+        await as(TPRI);
+        expect(await seen()).toEqual([]);
+      });
+    });
+
+    it("the Class teacher, the office and the admin record a leave a parent phoned in; nobody else does, and the parent never reads the school's words", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        const record = "select child_leave_i_record($1, $2) as ok";
+        const may = async (child: string) => one(await client.query<{ ok: boolean }>(record, [S1, child])).ok;
+        await as(TPRI);
+        expect([await may(s.stuPriA), await may(s.stuPriB)]).toEqual([true, false]);
+        const byTeacher = await tell(s.stuPriA, today, today, { reason: "unwell", note: "Mother phoned at 7: fever" });
+        expect(await tellHint(s.stuPriB, today, today)).toBe("child_leave_not_yours");
+        for (const uid of [TSEC, CNS, P1]) {
+          await as(uid);
+          expect(await may(s.stuPriA), uid).toBe(false);
+          expect(await tellHint(s.stuPriA, addDays(today, 5), addDays(today, 5)), uid).toBe("child_leave_not_yours");
+        }
+        await as(OFF);
+        expect(await may(s.stuPriB)).toBe(true);
+        const byOffice = await tell(s.stuPriB, addDays(today, 1), addDays(today, 2));
+        await as(ADM);
+        expect(await may(s.stuSec)).toBe(true);
+        const byAdmin = await tell(s.stuSec, today, today, { reason: "other", note: "A cousin's wedding" });
+        // Nobody of the other school, and nobody for a child who is not this school's.
+        await as(P2);
+        expect(await tellHint(s.stuPriA, today, today)).toBe("child_leave_not_yours");
+        await as(ADM);
+        expect(await may(s.stuS2)).toBe(false);
+        expect(await tellHint(s.stuS2, today, today)).toBe("child_leave_not_yours");
+
+        await as(null);
+        const tpriName = one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1", [TPRI])).n;
+        expect(await leaveRow(byTeacher)).toMatchObject({ source: "school", told_by_name: tpriName, note: "Mother phoned at 7: fever" });
+        expect((await ledger(byTeacher))[0]).toMatchObject({ action: "student_leave.told", actor_id: await staffOf(TPRI) });
+        expect((await leaveRow(byOffice)).source).toBe("school");
+        expect((await leaveRow(byAdmin)).source).toBe("school");
+        // The parent reads that the school recorded it and who did, never what the member of staff wrote.
+        await as(GPAR);
+        expect(await mine(s.stuPriA)).toEqual([{ id: byTeacher, note: null, told_by_me: false, source: "school", told_by_name: tpriName }]);
+        // A parent who is also on the staff tells as the family.
+        await as(null);
+        await client.query("update guardians set user_id = $1 where id = $2", [TSEC, s.gdnS1]);
+        await client.query("update student_guardians set confirmed_by = $1 where id = $2", [TSEC, s.sgPriA]);
+        await as(TSEC);
+        const asParent = await tell(s.stuPriA, addDays(today, 9), addDays(today, 9));
+        await as(null);
+        expect((await leaveRow(asParent)).source).toBe("family");
+      });
+    });
+
+    it("the rules of a telling: the days, the reason, the words, one leave at a time, one row for each press", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        await as(GPAR);
+        // From today to 60 days ahead, at most 30 days long.
+        expect(await tellHint(s.stuPriA, addDays(today, -1), today)).toBe("child_leave_when");
+        expect(await tellHint(s.stuPriA, addDays(today, 61), addDays(today, 61))).toBe("child_leave_when");
+        expect(await tellHint(s.stuPriA, addDays(today, 2), addDays(today, 1))).toBe("child_leave_when");
+        expect(await tellHint(s.stuPriA, today, addDays(today, 30))).toBe("child_leave_when");
+        expect(await tellHint(s.stuPriA, null, today)).toBe("child_leave_when");
+        expect(await tellHint(s.stuPriA, today, today, { reason: "holiday" })).toBe("child_leave_reason");
+        expect(await tellHint(s.stuPriA, today, today, { reason: null })).toBe("child_leave_reason");
+        expect(await tellHint(s.stuPriA, today, today, { note: "x".repeat(501) })).toBe("child_leave_note");
+        expect(await tellHint(s.stuPriA, today, today, { reason: "other", note: "   " })).toBe("child_leave_say_why");
+        expect(await tellHint(s.stuPriA, today, today, { key: null })).toBe("child_leave_key");
+        // The longest and the furthest a leave may be.
+        const key = randomUUID();
+        const far = await tell(s.stuPriA, addDays(today, 60), addDays(today, 89), { key, note: "x".repeat(500) });
+        // A second press finds the same leave; the same key never makes another child's.
+        expect(await tell(s.stuPriA, addDays(today, 60), addDays(today, 89), { key })).toBe(far);
+        await as(GPAR2);
+        expect(await tellHint(s.stuPriB, today, today, { key })).toBe("child_leave_key");
+        // Never on top of another leave of the child; beside it is fine, and so is another child on the same days.
+        await as(GPAR);
+        const first = await tell(s.stuPriA, addDays(today, 2), addDays(today, 4));
+        for (const [from, to] of [[4, 6], [0, 2], [3, 3], [1, 8]] as const) {
+          expect(await tellHint(s.stuPriA, addDays(today, from), addDays(today, to)), `${from}-${to}`).toBe("child_leave_overlap");
+        }
+        const beside = await tell(s.stuPriA, addDays(today, 5), addDays(today, 5));
+        await as(GPAR2);
+        await tell(s.stuPriB, addDays(today, 2), addDays(today, 4));
+        // A leave taken back no longer stands in the way.
+        await as(GPAR);
+        await takeBack(first);
+        const again = await tell(s.stuPriA, addDays(today, 2), addDays(today, 4), { reason: "travelling" });
+        expect(new Set([far, first, beside, again]).size).toBe(4);
+
+        // Only for days the child is at the school: not after their last day, and not a child hidden from the school.
+        await as(null);
+        await client.query("update enrollments set valid_to = $2::date, status = 'withdrawn' where student_id = $1 and valid_to is null", [
+          s.stuPriA,
+          addDays(today, 20),
+        ]);
+        await client.query("update student_admissions set left_on = $2::date, leaving_reason = 'Moved city' where student_id = $1", [
+          s.stuPriA,
+          addDays(today, 20),
+        ]);
+        await as(GPAR);
+        expect(await tellHint(s.stuPriA, addDays(today, 20), addDays(today, 21))).toBe("child_leave_not_at_school");
+        expect(await tellHint(s.stuPriA, addDays(today, 20), addDays(today, 20))).toBe("no error");
+        await as(null);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        expect(await tellHint(s.stuPriA, addDays(today, 10), addDays(today, 10))).toBe("child_leave_child");
+        expect(await mine(s.stuPriA)).toEqual([]);
+      });
+    });
+
+    it("taking a leave back: the whole of it before it begins, and only the days still to come once it has", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        // Before its first day: the whole leave, by the other parent or the school as well; a second press changes nothing.
+        await as(GPAR);
+        const ahead = await tell(s.stuPriA, addDays(today, 3), addDays(today, 5));
+        await as(TSEC);
+        expect(await backHint(ahead)).toBe("child_leave_unknown");
+        await as(P2);
+        expect(await backHint(ahead)).toBe("child_leave_unknown");
+        expect(await backHint(randomUUID())).toBe("child_leave_unknown");
+        await as(TPRI);
+        await takeBack(ahead);
+        await as(GPAR);
+        await takeBack(ahead);
+        await as(null);
+        const tpriName = one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1", [TPRI])).n;
+        expect(await leaveRow(ahead)).toMatchObject({
+          ends_on: addDays(today, 5),
+          ends_on_was: null,
+          withdrawn: true,
+          shortened: false,
+          taken_back_source: "school",
+          taken_back_by_name: tpriName,
+        });
+        expect((await ledger(ahead)).map((e) => [e.action, e.actor_id])).toEqual([
+          ["student_leave.told", null],
+          ["student_leave.withdrawn", await staffOf(TPRI)],
+        ]);
+
+        // Told for today and taken back today: the whole leave.
+        await as(GPAR);
+        const sameDay = await tell(s.stuPriA, today, addDays(today, 1));
+        await takeBack(sameDay);
+        await as(null);
+        expect(await leaveRow(sameDay)).toMatchObject({ withdrawn: true, shortened: false, taken_back_source: "family", taken_back_by_name: "Parent" });
+
+        // Begun two days ago, five days long: he is back today, so the two days gone stay and the rest are taken back.
+        const running = await begun(as, 2, 5);
+        await as(GPAR);
+        expect(await backHint(running, addDays(today, -1))).toBe("child_leave_back_on");
+        expect(await backHint(running, addDays(today, 3))).toBe("child_leave_back_on");
+        await takeBack(running, addDays(today, 2));
+        await as(null);
+        expect(await leaveRow(running)).toMatchObject({
+          starts_on: addDays(today, -2),
+          ends_on: addDays(today, 1),
+          ends_on_was: addDays(today, 2),
+          withdrawn: false,
+          shortened: true,
+          taken_back_source: "family",
+        });
+        // Back sooner still, with no day given: from today. The day first told is kept.
+        await as(GPAR);
+        await takeBack(running);
+        await takeBack(running);
+        await as(null);
+        expect(await leaveRow(running)).toMatchObject({
+          ends_on: addDays(today, -1),
+          ends_on_was: addDays(today, 2),
+          withdrawn: false,
+          shortened: true,
+        });
+        expect((await ledger(running)).map((e) => [e.action, e.payload.back_on, e.payload.ends_on_was])).toEqual([
+          ["student_leave.told", undefined, undefined],
+          ["student_leave.shortened", addDays(today, 2), addDays(today, 2)],
+          ["student_leave.shortened", today, addDays(today, 1)],
+        ]);
+        // The days freed can be told again, and a leave that is over is left as it is.
+        await as(GPAR);
+        expect(await tellHint(s.stuPriA, today, addDays(today, 2))).toBe("no error");
+        expect(await backHint(running, addDays(today, 1))).toBe("child_leave_over");
+        const over = await begun(as, 40, 3);
+        await as(GPAR);
+        expect(await backHint(over)).toBe("child_leave_over");
+      });
+    });
+
+    it("whoever opens a Section's register learns who is on leave that day, and nothing else", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        await as(GPAR);
+        const id = await tell(s.stuPriA, today, addDays(today, 2), { note: "A family matter" });
+        await as(GPAR2);
+        await tell(s.stuPriB, addDays(today, 1), addDays(today, 1));
+        // Any teacher takes any Section's register, so any teacher is told; so are the principal, the office and the admin.
+        for (const uid of [TPRI, TSEC, P1, OFF, ADM]) {
+          await as(uid);
+          expect(await onLeave(s.secPriA, today), uid).toEqual([s.stuPriA]);
+          // A day still to come has no register, and another Section does not hold the child.
+          expect(await onLeave(s.secPriA, addDays(today, 1)), uid).toEqual([]);
+          expect(await onLeave(s.secPriB, today), uid).toEqual([]);
+        }
+        // Not a parent, not even the child's own, and nobody of another school.
+        for (const uid of [GPAR, GPAR2, P2]) {
+          await as(uid);
+          expect(await onLeave(s.secPriA, today), uid).toEqual([]);
+        }
+        // A leave taken back is no longer offered.
+        await as(GPAR);
+        await takeBack(id);
+        await as(TSEC);
+        expect(await onLeave(s.secPriA, today)).toEqual([]);
+        // A day of a leave that has begun, in the days the register can still change.
+        const running = await begun(as, 3, 3);
+        await as(TSEC);
+        expect(await onLeave(s.secPriA, addDays(today, -3))).toEqual([s.stuPriA]);
+        expect(await onLeave(s.secPriA, addDays(today, -1))).toEqual([s.stuPriA]);
+        expect(await onLeave(s.secPriA, today)).toEqual([]);
+        expect(running).not.toBe(id);
+      });
+    });
+
+    it("nobody writes a leave except through the two functions, and a leave is never deleted", async () => {
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        await as(GPAR);
+        const id = await tell(s.stuPriA, today, today);
+        for (const uid of [GPAR, TPRI, P1, OFF, ADM]) {
+          await as(uid);
+          for (const sql of [
+            `insert into student_leaves (school_id, student_id, starts_on, ends_on, reason, source, told_by_name, request_key)
+             values ('${S1}', '${s.stuPriA}', ${TODAY} + 7, ${TODAY} + 7, 'family', 'family', 'Someone', gen_random_uuid())`,
+            `update student_leaves set reason = 'unwell' where id = '${id}'`,
+            `delete from student_leaves where id = '${id}'`,
+          ]) {
+            expect((await attempt(sql))?.message, `${uid}: ${sql.slice(0, 6)}`).toMatch(/permission denied/i);
+          }
+        }
+        // A child with a leave on record is not deleted from under it.
+        await as(null);
+        const child = await insStudent(S1, "Leave Kept");
+        await client.query(
+          `insert into student_leaves (school_id, student_id, starts_on, ends_on, reason, source, told_by_name, request_key)
+           values ($1, $2, ${TODAY}, ${TODAY}, 'family', 'school', 'The office', gen_random_uuid())`,
+          [S1, child],
+        );
+        expect((await attempt("delete from students where id = $1", [child]))?.message).toMatch(/violates foreign key constraint/i);
+      });
+    });
+
+    it("the functions: the taps and the reads for signed-in people, the helper for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "tell_child_leave(uuid,uuid,date,date,text,text,uuid)",
+        "withdraw_child_leave(uuid,date)",
+        "parent_child_leaves(uuid)",
+        "section_children_on_leave(uuid,date)",
+        "child_leave_i_record(uuid,uuid)",
+        "schools_i_read_child_leaves()",
+        "children_i_read_leave_of()",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const role of ["authenticated", "service_role", "anon"]) {
+        expect(await can(role, "child_leave_teller(uuid,uuid)"), role).toBe(false);
+      }
+      for (const role of ["anon", "service_role"]) {
+        expect(one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.student_leaves', 'select') as ok", [role])).ok, role).toBe(false);
+      }
     });
   });
 
