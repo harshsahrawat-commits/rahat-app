@@ -19,7 +19,7 @@
 
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { addDays } from "@/lib/calendar/days";
-import { datesInWords } from "@/lib/leave/view";
+import { datesInWords, dayInWords } from "@/lib/leave/view";
 import type { InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
 import { namesInWords } from "@/lib/waiting/setup-items";
@@ -29,6 +29,17 @@ import { LEAVE_COPY } from "./copy";
 /** The days after an emergency's last day in which it is decided (decide_emergency_pay(), emergency_when). */
 export const EMERGENCY_DECIDE_DAYS = 14;
 
+/** What one report was for, when the card reads more than one. */
+export type EmergencyReportPart = {
+  /** The periods it was for, by name in the day's order; null for whole days. */
+  periods: string[] | null;
+  /** Its first day, and the last day it still stands for: the day she came back, when she had missed some of it. */
+  startsOn: string;
+  endsOn: string;
+  /** She came back from it before it was over. */
+  cameBack: boolean;
+};
+
 /** One report of an emergency, as whoever decides it reads it. */
 export type EmergencyReport = {
   /** unwell, family_emergency, personal (sent before the reasons were required), other, or null. */
@@ -36,11 +47,10 @@ export type EmergencyReport = {
   /** Her words, or what she said to whoever marked her absent; null when none. */
   words: string | null;
   /**
-   * The periods it was for, by name in the day's order, when the day has more
-   * than one report; null for the whole day, and for a day's only report,
-   * which the card does not break down.
+   * What it was for, when the days the emergency counts have more than one
+   * report; null for their only report, which the card's own days describe.
    */
-  periods: string[] | null;
+  part: EmergencyReportPart | null;
 };
 
 /** An emergency waiting for the person's decision. */
@@ -53,9 +63,10 @@ export type EmergencyToDecide = {
   endsOn: string;
   /**
    * Every report of it that still stands, in the order sent, never empty.
-   * One, unless she reported some periods of the day more than once: those
-   * reports count one half day (or one day) between them, so whoever decides
-   * it reads each one's reason and words (#919).
+   * One, unless a day it counts was reported more than once (some periods,
+   * then others; or back from it and away again the same day): those reports
+   * count that day between them, so whoever decides it reads each one's
+   * reason and words (#919).
    */
   reports: EmergencyReport[];
   /** The kinds of leave it counts as now, in the school's order: "Casual leave", "Leave without pay". */
@@ -91,6 +102,24 @@ export function emergencyReasonWords(reason: string | null): string {
 /** The reasons of an emergency's reports in words, each once: "Unwell or medical and Family emergency". */
 export function emergencyReasonsWords(reports: readonly Pick<EmergencyReport, "reason">[]): string {
   return namesInWords([...new Set(reports.map((r) => emergencyReasonWords(r.reason)))]);
+}
+
+/** Every name, none left out: "Period 1, Period 2 and Period 5". A card names each period of a report. */
+const allInWords = (names: readonly string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/**
+ * What one report was for, in words: its periods ("Period 1 and Period 2"),
+ * "The whole day", or its days; with the day when the card is of more than
+ * one day, and "until they came back" for whole days she came back from.
+ */
+export function emergencyReportPartWords(part: EmergencyReportPart, oneDay: boolean): string {
+  const M = LEAVE_COPY.emergency;
+  if (part.periods) {
+    const names = part.periods.length > 0 ? allInWords(part.periods) : M.somePeriods;
+    return oneDay ? names : M.periodsOn(names, dayInWords(part.startsOn));
+  }
+  const days = oneDay && part.startsOn === part.endsOn ? M.wholeDay : datesInWords(part.startsOn, part.endsOn, null);
+  return part.cameBack ? M.untilBack(days) : days;
 }
 
 /** The last day an emergency may be decided. */

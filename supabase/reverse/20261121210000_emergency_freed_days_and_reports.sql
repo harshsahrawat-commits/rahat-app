@@ -11,6 +11,11 @@
 -- the kind it has now. A later without-pay answer again leaves a later
 -- emergency that was without pay only for want of days as it is, and the
 -- approver's card again reads one report of a day (#919, items 2 and 4).
+--
+-- WHEN TO RUN IT. Only once the code that calls leave_emergency_reports()
+-- (app/[school]/leave/emergency-read.ts) is gone from the deployed app: with
+-- that code live, the Leave page of anyone with a day reported more than
+-- once would fail to open, since a failed read is shown as an error.
 
 set lock_timeout = '10s';
 

@@ -10123,7 +10123,7 @@ export type Database = {
       }
       leave_emergency_reports: {
         Args: { p_absences: string[] }
-        Returns: { absence_id: string; period_ids: string[] | null; stands: boolean }[]
+        Returns: { absence_id: string; period_ids: string[] | null; stands: boolean; last_on: string | null; came_back: boolean }[]
       }
       leave_end_absence: { Args: { p_absence: string; p_by: string }; Returns: undefined }
       leave_end_check: { Args: { p_id: string; p_me: string }; Returns: undefined }

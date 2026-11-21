@@ -25131,10 +25131,102 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("whoever decides a day reads every report of it: the periods each was for and whether it still stands, read only by her, her approvers, the principal and the admin (#919)", async () => {
+    it("a day one of whose reports was made leave without pay keeps its other report without pay, now and when a day comes free later (#919)", async () => {
       await inTx(async (as) => {
         const p = await people();
-        const [d] = await pastOpenDays(1);
+        const [d1, d2] = await pastOpenDays(2);
+        const year = (await yearOf(d1!)).s;
+        for (const [type, n] of [[p.casual, 0.5], [p.medical, 0]] as const) {
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)",
+            [S1, p.tpri, type, year, n, p.adm],
+          );
+        }
+        // Three periods a day: one of them is half a day, all three the whole day.
+        const period = (name: string, from: string, to: string) =>
+          insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+            [S1, s.sess1, name, from, to],
+          );
+        const P = { a: await period("Period 7", "13:00", "13:40"), b: await period("Period 8", "13:40", "14:20"), c: await period("Period 9", "14:20", "15:00") };
+        // The first report takes her last half day of Casual. The rest of that day, reported later, finds none left;
+        // so does half of the next day.
+        const A = await pastEmergency(p.tpri, d1!, d1!, "unwell", "A fever this morning.", [P.a]);
+        const B = await pastEmergency(p.tpri, d1!, d1!, "family_emergency", "My father is in hospital.", [P.b, P.c]);
+        const C = await pastEmergency(p.tpri, d2!, d2!, "unwell", "Still unwell.", [P.a]);
+        /** Each report's one half day of leave, by its absence. */
+        const kinds = async () => {
+          const rows = await sickLeave(p.tpri);
+          expect(rows.map((l) => l.from).sort()).toEqual([d1, d1, d2]);
+          return Object.fromEntries(rows.map((l) => [l.absence, l.type]));
+        };
+        expect(await kinds()).toEqual({ [A]: "casual", [B]: "without_pay", [C]: "without_pay" });
+        // Her approver, whose card read both reports of that day, makes it leave without pay. The half day that frees
+        // goes to the next day, never to the other report of the day just decided, which would then come back to be
+        // decided a second time.
+        await as(VP);
+        await client.query(PAY, [A, false]);
+        expect(await payHint(B, false)).toBe("emergency_nothing");
+        await as(null);
+        expect(await kinds()).toEqual({ [A]: "without_pay", [B]: "without_pay", [C]: "casual" });
+        // Nor does a day freed later reach that day: the next day made leave without pay leaves it as it is.
+        await as(VP);
+        await client.query(PAY, [C, false]);
+        await as(null);
+        expect(await kinds()).toEqual({ [A]: "without_pay", [B]: "without_pay", [C]: "without_pay" });
+      });
+    });
+
+    it("a freed day of a kind that counts every day never takes a closed day with it: the leave is split at the closed day", async () => {
+      await inTx(async () => {
+        const p = await people();
+        // Two school days of one leave year with a closed day between them.
+        const open = (
+          await client.query<{ d: string; gap: boolean; y: string }>(
+            `select d::text, coalesce(d - lag(d) over (order by d) > 1, false) as gap, leave_year_start($1, d)::text as y
+               from (select g::date as d from generate_series(${TODAY} - 13, ${TODAY} - 1, interval '1 day') g where school_open_on($1, g::date)) x
+              order by d`,
+            [S1],
+          )
+        ).rows;
+        const at = open.findIndex((r, i) => i > 0 && r.gap && r.y === open[i - 1]!.y);
+        expect(at).toBeGreaterThan(0);
+        const [x, y] = [open[at - 1]!.d, open[at]!.d];
+        const days = (type: string, n: number) =>
+          client.query(
+            `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)
+             on conflict (staff_id, leave_type_id, year_starts_on) do update set days = excluded.days`,
+            [S1, p.tpri, type, open[at]!.y, n, p.adm],
+          );
+        await days(p.casual, 0);
+        await days(p.medical, 0);
+        // Away for both with no paid day left: one leave without pay, across the closed day.
+        const Z = await pastEmergency(p.tpri, x, y, "other", "The house flooded.");
+        expect(await sickLeave(p.tpri)).toEqual([{ absence: Z, type: "without_pay", from: x, to: y }]);
+        // The school's Casual leave counts every day, and she has two days of it: one for each school day, none for
+        // the closed day between them, which one leave from the first to the second would have counted as well.
+        await client.query("update leave_types set counts = 'all_days' where id = $1", [p.casual]);
+        await days(p.casual, 2);
+        await client.query("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, x]);
+        expect(await sickLeave(p.tpri)).toEqual([
+          { absence: Z, type: "casual", from: x, to: x },
+          { absence: Z, type: "casual", from: y, to: y },
+        ]);
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date) where leave_type_id = $5",
+              [S1, p.tpri, x, y, p.casual],
+            ),
+          ).n,
+        ).toBe(2);
+      });
+    });
+
+    it("whoever decides a day reads every report of it: the periods each was for and how far it still stands, read only by her, her approvers, the principal and the admin (#919)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [d1, d2, d] = await pastOpenDays(3);
         const period = (name: string, from: string, to: string) =>
           insId(
             "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
@@ -25146,11 +25238,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const B = await pastEmergency(p.tpri, d!, d!, "family_emergency", "My father is in hospital.", [P.b]);
         const whole = await pastEmergency(p.tsec, d!, d!, "other", "The house flooded.");
         expect((await sickLeave(p.tpri)).map((l) => l.absence)).toEqual([A]);
-        const REPORTS = "select absence_id, period_ids, stands from leave_emergency_reports($1::uuid[]) order by (absence_id = $2) desc";
+        const REPORTS = "select absence_id, period_ids, stands, last_on::text, came_back from leave_emergency_reports($1::uuid[]) order by (absence_id = $2) desc";
         const reports = async () => (await client.query(REPORTS, [[A, B, whole], A])).rows;
         const both = [
-          { absence_id: A, period_ids: [P.a], stands: true },
-          { absence_id: B, period_ids: [P.b], stands: true },
+          { absence_id: A, period_ids: [P.a], stands: true, last_on: d, came_back: false },
+          { absence_id: B, period_ids: [P.b], stands: true, last_on: d, came_back: false },
         ];
         // Her approver reads hers, never a colleague's he does not approve; she reads her own; the principal and the admin read all.
         for (const uid of [TPRI, VP]) {
@@ -25162,7 +25254,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await reports()).length, uid).toBe(3);
         }
         await as(TSEC);
-        expect(await reports()).toEqual([{ absence_id: whole, period_ids: null, stands: true }]);
+        expect(await reports()).toEqual([{ absence_id: whole, period_ids: null, stands: true, last_on: d, came_back: false }]);
         for (const uid of [OFF, CNS, P2, GPAR]) {
           await as(uid);
           expect(await reports(), uid).toEqual([]);
@@ -25178,18 +25270,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await sickLeave(p.tpri)).map((l) => l.absence)).toEqual([A]);
         await as(VP);
         expect(await reports()).toEqual([
-          { absence_id: A, period_ids: [P.a], stands: false },
-          { absence_id: B, period_ids: [P.b], stands: true },
+          { absence_id: A, period_ids: [P.a], stands: false, last_on: null, came_back: true },
+          { absence_id: B, period_ids: [P.b], stands: true, last_on: d, came_back: true },
         ]);
+        // A report of two days stands to its last day; back on the second day before its first period it stands
+        // for the first day only, and back after that period began, for both.
+        await as(null);
+        const long = await pastEmergency(p.tsec, d1!, d2!, "unwell", "A fever.");
+        const longStands = async () => {
+          await as(P1);
+          const rows = (await client.query(REPORTS, [[long], long])).rows;
+          await as(null);
+          return rows;
+        };
+        expect(await longStands()).toEqual([{ absence_id: long, period_ids: null, stands: true, last_on: d2, came_back: false }]);
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [long, `${d2} 12:59+05:30`, p.tsec]);
+        expect(await longStands()).toEqual([{ absence_id: long, period_ids: null, stands: true, last_on: d1, came_back: true }]);
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz where id = $1", [long, `${d2} 13:00+05:30`]);
+        expect(await longStands()).toEqual([{ absence_id: long, period_ids: null, stands: true, last_on: d2, came_back: true }]);
         // A whole day taken back before school stands no longer; with no bell times, 08:00 decides.
         await as(null);
         await back(whole, "12:59");
         await as(P1);
-        expect((await client.query(REPORTS, [[whole], whole])).rows).toEqual([{ absence_id: whole, period_ids: null, stands: false }]);
+        expect((await client.query(REPORTS, [[whole], whole])).rows).toEqual([{ absence_id: whole, period_ids: null, stands: false, last_on: null, came_back: true }]);
         await as(null);
         await client.query("delete from timetable_periods where id = any ($1::uuid[])", [[P.a, P.b, P.c]]);
         await as(P1);
-        expect((await client.query(REPORTS, [[whole], whole])).rows).toEqual([{ absence_id: whole, period_ids: null, stands: true }]);
+        expect((await client.query(REPORTS, [[whole], whole])).rows).toEqual([{ absence_id: whole, period_ids: null, stands: true, last_on: d, came_back: true }]);
       });
     });
 

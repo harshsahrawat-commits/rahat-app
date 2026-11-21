@@ -226,10 +226,13 @@ export const LEAVE_COPY = {
     reason: (reason: string) => `Reason: ${reason}`,
     words: (words: string) => `In their words: "${words}"`,
     noWords: "They wrote nothing more.",
-    /** Some periods of one day reported more than once: each report on the card, in the order sent. */
-    severalReports: (n: number) => `They sent ${n} reports that day, which count together.`,
-    reportOf: (periods: string, reason: string) => `${periods}: ${reason}.`,
+    /** A day reported more than once: each report on the card, in the order sent. */
+    severalReports: (n: number, oneDay: boolean) => `They sent ${n} reports ${oneDay ? "that day" : "on those days"}, which count together.`,
+    reportOf: (part: string, reason: string) => `${part}: ${reason}.`,
     wholeDay: "The whole day",
+    somePeriods: "Some periods",
+    periodsOn: (periods: string, day: string) => `${periods} on ${day}`,
+    untilBack: (days: string) => `${days}, until they came back`,
     countsNow: (types: string) => `Counts now as ${types}.`,
     decideBy: (day: string) => `Decide by ${day}.`,
     paid: "Paid leave",

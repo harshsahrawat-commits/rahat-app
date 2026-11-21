@@ -5,9 +5,9 @@
  * approves leave (docs/leave.md, "Same-day emergency leave"; the owner, 20
  * November 2026): each emergency of today of the people whose leave they
  * approve, with the person's name, the days, the reason, her words and what
- * it counts as now. Some periods of one day reported more than once count
- * together, so the card reads every report of that day that still stands,
- * each with its periods (#919; migration 20261121210000). She was away at
+ * it counts as now. A day reported more than once counts once between its
+ * reports, so the card reads every report that still stands for a day it
+ * counts, each with what it was for (#919; migration 20261121210000). She was away at
  * once and the day counts as paid leave; the approver decides once whether
  * it stays paid leave or becomes leave without pay, within 14 days of its
  * last day (decide_emergency_pay(), migration 20261121090000). Paid leave is
@@ -19,12 +19,11 @@
 import { useState } from "react";
 import { decideEmergencyPay } from "@/app/actions/leave";
 import { dayInWords, datesInWords } from "@/lib/leave/view";
-import { namesInWords } from "@/lib/waiting/setup-items";
 import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons";
 import { FormMessage } from "../admin/ui/fields";
 import { useCoverAction } from "../cover/voice";
 import { LEAVE_COPY } from "./copy";
-import { emergencyReasonWords, type EmergencyToDecide as Emergency } from "./emergencies";
+import { emergencyReasonWords, emergencyReportPartWords, type EmergencyToDecide as Emergency } from "./emergencies";
 
 const M = LEAVE_COPY.emergency;
 
@@ -47,6 +46,7 @@ function Item({ slug, item }: { slug: string; item: Emergency }) {
   const action = useCoverAction();
   const [unpaid, setUnpaid] = useState(false);
   const when = datesInWords(item.startsOn, item.endsOn, null);
+  const oneDay = item.startsOn === item.endsOn;
   return (
     <li className="rounded-md border border-border bg-surface px-5 py-4">
       <p className="text-[18px] font-semibold leading-[1.35] text-text">{M.asks(item.name)}</p>
@@ -59,10 +59,10 @@ function Item({ slug, item }: { slug: string; item: Emergency }) {
           </>
         ) : (
           <>
-            <li className="text-text">{M.severalReports(item.reports.length)}</li>
+            <li className="text-text">{M.severalReports(item.reports.length, oneDay)}</li>
             {item.reports.map((r, i) => (
               <li key={i} className="text-text">
-                {M.reportOf(r.periods ? namesInWords(r.periods) : M.wholeDay, emergencyReasonWords(r.reason))} {r.words ? M.words(r.words) : M.noWords}
+                {M.reportOf(r.part ? emergencyReportPartWords(r.part, oneDay) : M.wholeDay, emergencyReasonWords(r.reason))} {r.words ? M.words(r.words) : M.noWords}
               </li>
             ))}
           </>
