@@ -226,7 +226,7 @@ export function askLinks(people: readonly RequestPerson[]): AskLink[] {
 }
 
 /** The person a "to" in the address names, among those the address book offers; null for anyone else. */
-export function chosenPerson<T extends Pick<RequestPerson, "kind" | "staffId" | "studentId">>(people: readonly T[], to: string | null): T | null {
+export function chosenPerson<T extends Pick<RequestPerson, "kind" | "staffId" | "studentId" | "departmentId">>(people: readonly T[], to: string | null): T | null {
   if (!to) return null;
   return people.find((p) => p.kind !== "family" && personValue(p) === to) ?? null;
 }

@@ -3,8 +3,8 @@
 /**
  * Requests between people, by hand, for a member of staff (capability 3,
  * R3; migration 20261110150000): sending one, writing again on it, "I'll do
- * it", declining with a reason, Done, taking one back, and the office's
- * claim. Each is one database step, which holds every rule: who may write
+ * it", declining with a reason, Done, taking one back, and who in a
+ * department is handling one of its requests. Each is one database step, which holds every rule: who may write
  * to whom (the address book, request_people()), that only a side writes on
  * a request and only its recipient declines or takes it on, and that a
  * closed request stays closed. The checks here come first so a refusal
@@ -188,9 +188,10 @@ export async function declineRequest(slug: string, requestId: string, reason: st
 }
 
 /**
- * A clerk of the office opens one of the office's requests: if it is open
- * and nobody has it, it becomes theirs. Answers who has it and whether that
- * is them; a second clerk is told, never locked out.
+ * Someone in a department opens one of its requests (the office's
+ * included): if it is open, nobody is handling it and they did not ask it,
+ * they are handling it now. Answers who is handling it and whether that is
+ * them; anyone else is told, never locked out.
  */
 export async function claimRequest(slug: string, requestId: string): Promise<ClaimResult> {
   if (!isId(requestId)) return { ok: false, error: words.tryAgain };

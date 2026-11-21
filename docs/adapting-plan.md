@@ -346,15 +346,16 @@ every school space starts `school-<id>-`.
   heads included, can reach an answer through it, and one school's answers
   never sit in a namespace with another's (a namespace is a hard boundary in
   Supermemory's multi-tenancy page, read 20 November 2026).
-- **Memory's re-index must learn about it.** Today `npm run memory:reindex`
-  lists every namespace that starts `school-<id>-` and removes each document
-  with no diary or record-note row behind it
-  (`scripts/memory/memory-reindex.mjs`), so it would empty this namespace.
-  The pull request that adds the namespace (A7) teaches that command to leave
-  it alone and gives the case file its own rebuild, with a test that a
-  re-index of the school removes nothing from it. Nothing is lost if it ever
-  were emptied, because the case file is the record, but the nightly run
-  would search an empty copy until the rebuild.
+- **Memory's re-index leaves it alone.** `npm run memory:reindex` lists every
+  namespace that starts `school-<id>-` and removes each document with no
+  diary or record-note row behind it (`scripts/memory/memory-reindex.mjs`),
+  so it would have emptied this namespace. Since N4 (section 8) it skips
+  `school-<id>-onboarding`, named once by `onboardingNamespace()` in
+  `lib/memory/copy.mjs`, with a test that a re-index of the school removes
+  nothing from it. The pull request that adds the namespace (A7) gives the
+  case file its own rebuild. Nothing is lost if it ever were emptied, because
+  the case file is the record, but the nightly run would search an empty copy
+  until the rebuild.
 
 ### 5.8 After go-live: suggesting something to Rahat
 
@@ -462,7 +463,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
-| A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, the rebuild from the case's rows, and memory's re-index command taught to leave this namespace alone | No |
+| A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
@@ -485,7 +486,7 @@ Each pull request that wires them into the case uses them as they are:
 | N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
 | N2 | The staff list reader | A4 | to come |
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
-| N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | to come |
+| N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen | A5 | to come |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 

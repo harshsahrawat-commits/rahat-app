@@ -4,7 +4,10 @@
  * you" and the bell (./waiting.ts) and for "For your information"
  * (./information.ts), which share this one read per request. Row-level
  * security answers which conversations: the person's own as asker or
- * recipient, and the office's for whoever admits children today.
+ * recipient, and those of the departments they are in today (every
+ * department's, for the admin). A department's request nobody is handling
+ * waits only for the department's own people, so their places are read
+ * too, when there is such a request.
  *
  * A failed read throws, as every page read does: a list that silently came
  * back empty would tell a teacher nobody wrote to them.
@@ -13,7 +16,8 @@
 import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
 import { requestNews, staffRequestHref, type RequestInfoItem, type RequestWaitingItem } from "@/lib/requests/news";
-import { readRequests } from "@/lib/requests/read";
+import { isDepartmentRequest } from "@/lib/requests/messages";
+import { readMyDepartments, readRequests } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 
 export type StaffRequestNews = { waiting: RequestWaitingItem[]; information: RequestInfoItem[] };
@@ -23,5 +27,9 @@ export const staffRequestNews = cache(async (slug: string): Promise<StaffRequest
   const actor = await staffForPage(slug);
   if (!actor) return null;
   const requests = await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() });
-  return requestNews(requests, { today: todayInIndia(), staffId: actor.staffId, href: staffRequestHref(slug) });
+  const today = todayInIndia();
+  const departments = requests.some(isDepartmentRequest)
+    ? await readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today)
+    : new Map<string, string>();
+  return requestNews(requests, { today, staffId: actor.staffId, departments, href: staffRequestHref(slug) });
 });

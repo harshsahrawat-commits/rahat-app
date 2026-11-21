@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-21 at 33ec901
+verified: 2026-11-21 at d6adb7d
 ---
 
 # Operations
@@ -652,7 +652,7 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
 SUPERMEMORY_PRODUCT_KEY=... npm run memory:reindex -- [--school <id>] [--dry-run]
 ```
 
-For each school and namespace it sends every version with no copy or never marked sent, in the order noted, and removes every copy with no version behind it (an entry deleted while its copy was on the way, or a delete in Supermemory that failed). `--dry-run` only counts. It prints one line of totals, and exits non-zero when a send failed or a school's copy could not be listed: run it again. A second run sends and removes nothing. On production Rahat's clock sends unsent copies each hour (next section); the command is for a local database, or for putting a whole school back after something went wrong.
+For each school and namespace it sends every version with no copy or never marked sent, in the order noted, and removes every copy with no version behind it (an entry deleted while its copy was on the way, or a delete in Supermemory that failed). It leaves the school's onboarding namespace (`school-<school>-onboarding`) alone, because that copy is of the onboarding case file, not of memory's rows (`docs/adapting-plan.md`, section 5.7). `--dry-run` only counts. It prints one line of totals, and exits non-zero when a send failed or a school's copy could not be listed: run it again. A second run sends and removes nothing. On production Rahat's clock sends unsent copies each hour (next section); the command is for a local database, or for putting a whole school back after something went wrong.
 
 ## Rahat's clock
 

@@ -5,11 +5,16 @@
  * or a browser.
  *
  * THE LIST holds every conversation the person sent or received, open ones
- * first, then the newest (lib/requests/read.ts orders them). A clerk of the
- * office also reads the office's shared requests there, and two more views of
- * them: "Not taken", the open ones nobody has taken yet, and "Mine", the ones
- * they took. The first clerk to open or answer one takes it; a second is
- * told who has it and may still write (warned, never locked).
+ * first, then the newest (lib/requests/read.ts orders them). Someone in a
+ * department (the Office, Finance) also reads the messages sent to it there,
+ * and the admin reads every department's (migration 20261121180000), with two
+ * more views of them: "Nobody handling yet", the open ones nobody is handling,
+ * grouped by department, and "You're handling", their own. There is no button
+ * to press (the owner, 21 November 2026): the first in the department to open
+ * one, answer it or say "I'll do it" is handling it, and the others are told
+ * who is ("Ms Kapoor is handling this") and may still write (warned, never
+ * locked). The admin, reading a department they are not in, handles an item
+ * by answering it, not by opening it.
  *
  * A CONVERSATION shows what each side may press while it is open: either side
  * writes again and marks it done; the asker takes it back; the recipient
@@ -26,13 +31,13 @@ import { DECLINE_WORDS, type RequestKind } from "./compose";
 import { requestNews } from "./news";
 import type { RequestMessage, RequestState, RequestSummary } from "./read";
 
-/** The office's views of its shared requests, as the list's address names them (?view=). */
-export const OFFICE_VIEWS = ["all", "not-taken", "mine"] as const;
-export type OfficeView = (typeof OFFICE_VIEWS)[number];
+/** The views of the departments' messages, as the list's address names them (?view=). */
+export const INBOX_VIEWS = ["all", "waiting", "mine"] as const;
+export type InboxView = (typeof INBOX_VIEWS)[number];
 
-/** The view an address asks for; anything else is the whole list. */
-export function officeView(value: unknown): OfficeView {
-  return typeof value === "string" && (OFFICE_VIEWS as readonly string[]).includes(value) ? (value as OfficeView) : "all";
+/** The view an address asks for; anything else (an old "?view=not-taken" too) is the whole list. */
+export function inboxView(value: unknown): InboxView {
+  return typeof value === "string" && (INBOX_VIEWS as readonly string[]).includes(value) ? (value as InboxView) : "all";
 }
 
 export const MESSAGES_WORDS = {
@@ -40,10 +45,18 @@ export const MESSAGES_WORDS = {
   intro: "Every conversation you sent or received, open ones first. Each one stays here.",
   newMessage: "New message",
   none: "No conversations yet. Press New message to write to a colleague, the office or a child's parents.",
-  views: { all: "All", "not-taken": "Not taken", mine: "Mine" } satisfies Record<OfficeView, string>,
+  views: { all: "All", waiting: "Nobody handling yet", mine: "You're handling" } satisfies Record<InboxView, string>,
   viewsLabel: "Which conversations",
-  noneNotTaken: "Every request to the office has been taken.",
-  noneMine: "You haven't taken any of the office's requests.",
+  noneWaiting: "Every message to your departments has someone handling it.",
+  noneMine: "You aren't handling any of your departments' messages.",
+  /** Under the intro, for someone in a department: what reaches them and how handling works. */
+  departmentsLine: (names: readonly string[]) =>
+    `Messages to ${listInWords(names)} reach everyone in ${names.length === 1 ? "it" : "them"}. Whoever opens one first is handling it, and the others see who is.`,
+  /** The admin's own line: every department's messages, and when the admin handles one. */
+  adminLine:
+    "As the admin, you also read every department's messages. Opening one of a department you aren't in doesn't make you the one handling it; answering it does.",
+  /** A group's heading in "Nobody handling yet": "Finance · 2". */
+  groupHeading: (department: string, n: number) => `${department} · ${n}`,
   kinds: { question: "A question", task: "Something to do" } satisfies Record<RequestKind, string>,
   /** A family's absence note, in place of "A question": it tells, and closes as it is sent (#765). */
   absenceNote: "A note from a parent",
@@ -52,13 +65,18 @@ export const MESSAGES_WORDS = {
   toOffice: "To the office",
   to: (name: string, label: string | null) => (label ? `To ${name}, ${label}` : `To ${name}`),
   from: (name: string) => `From ${name}`,
-  fromToOffice: (name: string) => `From ${name}, to the office`,
+  /** A department's message, read by someone in it: "From Meera Iyer, to the office", "From Meera Iyer, to Finance". */
+  fromTo: (name: string, department: string) => `From ${name}, to ${department}`,
   about: (child: string) => `About ${child}`,
   neededBy: (day: string) => `Needed by ${day}`,
-  notTaken: "Not taken yet",
-  takenByYou: "Taken by you",
-  takenBy: (name: string) => `Taken by ${name}`,
+  nobodyHandling: "Nobody handling yet",
+  youreHandling: "You're handling this",
+  handling: (name: string) => `${name} is handling this`,
+  handledByYou: "Handled by you",
+  handledBy: (name: string) => `Handled by ${name}`,
   aColleague: "a colleague",
+  /** Someone whose name can't be read, at the start of a line. */
+  aColleagueStart: "A colleague",
   conversation: {
     back: "Messages",
     sent: (to: string) => `Sent to ${to}.`,
@@ -90,8 +108,14 @@ export const MESSAGES_WORDS = {
     declineConfirm: "Decline",
     goBack: "Go back",
     working: "One moment…",
-    tookIt: "You've taken this for the office.",
-    takenByOther: (name: string) => `${name} has taken this for the office. You can still write here, so check with them first.`,
+    /** Opening it made it the person's: "You're handling this for Finance." */
+    handlingYou: (department: string) => `You're handling this for ${department}.`,
+    /** Someone else in the department is handling it. */
+    handlingOther: (name: string) => `${name} is handling this. You can still write here, so check with them first.`,
+    /** Its asker's line, once someone in the department is handling it. */
+    handlingForAsker: (name: string) => `${name} is handling this.`,
+    /** The admin, reading a department's request from outside it, while nobody is handling it. */
+    nobodyHandlingOutside: (department: string) => `Nobody in ${department} is handling this yet. If you answer it, you're handling it.`,
     closedDone: (who: string) => (who === "You" ? "You marked this done." : `${who} marked this done.`),
     closedDeclined: (who: string) => (who === "You" ? "You declined it" : `${who} declined it`),
     closedWithdrawn: (who: string) => (who === "You" ? "You took this back." : `${who} took this back.`),
@@ -119,6 +143,11 @@ export const MESSAGES_WORDS = {
     // The office is the Office department's people today (20261121180000),
     // and screens say who is handling an item, never who took it.
     officeHint: "Everyone in the Office. Whoever opens it first is handling it.",
+    /** Under a department in the picker, with what it is for when the school says. */
+    departmentHint: (purpose: string | null) =>
+      purpose && purpose.replace(/[.\s]+$/, "")
+        ? `${purpose.replace(/[.\s]+$/, "")}. Everyone in it can read it; whoever opens it first is handling it.`
+        : "Everyone in it can read it; whoever opens it first is handling it.",
     familyHint: "Every parent of the child on Rahat can read it and answer.",
     kindLegend: "What is it?",
     kindHints: { question: "They answer in words.", task: "They press I'll do it, then Done." } satisfies Record<RequestKind, string>,
@@ -133,44 +162,103 @@ export const MESSAGES_WORDS = {
   },
 } as const;
 
-/** One of the office's shared requests, read by a clerk of the office. */
+/** "the office and Finance", "the office, Finance and Medical". */
+function listInWords(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** Whether a request went to a department, the office (the Office department) included. */
+export function isDepartmentKind(recipient: RequestSummary["recipient"]): boolean {
+  return recipient?.kind === "office" || recipient?.kind === "department";
+}
+
+/** A department's message, read by someone in it or by the admin: the person is on its receiving side. */
+export function isDepartmentRequest(r: RequestSummary): boolean {
+  return r.side === "recipient" && isDepartmentKind(r.recipient);
+}
+
+/** One of the office's shared requests, read on the office's side (for what only the office does, such as a parent's sign-in). */
 export function isOfficeRequest(r: RequestSummary): boolean {
   return r.side === "recipient" && r.recipient?.kind === "office";
 }
 
-/** The conversations an office view shows; the whole list for "all". */
-export function inView(list: readonly RequestSummary[], view: OfficeView, staffId: string): RequestSummary[] {
-  if (view === "not-taken") return list.filter((r) => isOfficeRequest(r) && r.state === "open" && r.recipient!.claimedBy === null);
-  if (view === "mine") return list.filter((r) => isOfficeRequest(r) && r.recipient!.claimedBy === staffId);
+/** The department a request went to, inside a sentence: "the office", "Finance". */
+export function departmentInWords(recipient: RequestSummary["recipient"]): string {
+  return !recipient || recipient.kind === "office" ? "the office" : recipient.name;
+}
+
+/** The same at the start of a heading: "The office", "Finance". */
+export function departmentHeading(recipient: RequestSummary["recipient"]): string {
+  return !recipient || recipient.kind === "office" ? "The office" : recipient.name;
+}
+
+/** An open department's message nobody is handling yet, on its receiving side. */
+function waitsForSomeone(r: RequestSummary): boolean {
+  return isDepartmentRequest(r) && r.state === "open" && r.recipient!.claimedBy === null;
+}
+
+/** The conversations a view shows; the whole list for "all". */
+export function inView(list: readonly RequestSummary[], view: InboxView, staffId: string): RequestSummary[] {
+  if (view === "waiting") return list.filter(waitsForSomeone);
+  if (view === "mine") return list.filter((r) => isDepartmentRequest(r) && r.recipient!.claimedBy === staffId);
   return [...list];
 }
 
-/** How many open office requests nobody has taken, for the "Not taken" view's count. */
-export function notTakenCount(list: readonly RequestSummary[]): number {
-  return list.filter((r) => isOfficeRequest(r) && r.state === "open" && r.recipient!.claimedBy === null).length;
+/** How many open department messages nobody is handling, for the "Nobody handling yet" view's count. */
+export function waitingCount(list: readonly RequestSummary[]): number {
+  return list.filter(waitsForSomeone).length;
 }
 
-/** With whom, as a row says it: "To Ritu Sharma, Class teacher of 8-B", "From Meera Iyer, to the office". */
+/**
+ * A view's conversations in groups by department, each department once in
+ * the order it first appears (the list's own order: open first, newest
+ * first), for "Nobody handling yet". Every conversation in it is a
+ * department's.
+ */
+export function byDepartment(list: readonly RequestSummary[]): { key: string; heading: string; items: RequestSummary[] }[] {
+  const groups = new Map<string, { key: string; heading: string; items: RequestSummary[] }>();
+  for (const r of list) {
+    const key = r.recipient?.departmentId ?? r.recipient?.kind ?? "office";
+    const group = groups.get(key) ?? { key, heading: departmentHeading(r.recipient), items: [] };
+    group.items.push(r);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+/** With whom, as a row says it: "To Ritu Sharma, Class teacher of 8-B", "To Finance", "From Meera Iyer, to the office". */
 export function withWhom(r: RequestSummary): string {
   if (r.side === "asker") {
     if (!r.recipient || r.recipient.kind === "office") return MESSAGES_WORDS.toOffice;
     return MESSAGES_WORDS.to(r.recipient.name, r.recipient.label);
   }
-  return isOfficeRequest(r) ? MESSAGES_WORDS.fromToOffice(r.askerName) : MESSAGES_WORDS.from(r.askerName);
+  return isDepartmentRequest(r) ? MESSAGES_WORDS.fromTo(r.askerName, departmentInWords(r.recipient)) : MESSAGES_WORDS.from(r.askerName);
 }
 
-/** Who has an office request, for a clerk: not taken yet, taken by them, or by whom. Null for anything else. */
-export function officeLine(r: RequestSummary, staffId: string, names: ReadonlyMap<string, string>): string | null {
-  if (!isOfficeRequest(r)) return null;
+/**
+ * Who is handling a department's message, as a row says it. On its
+ * receiving side: nobody yet (while open), the person, or whom. To its asker
+ * (a member of staff): whom, once someone is; nothing while nobody is. Once
+ * closed, who handled it. Null for anything else.
+ */
+export function handlingLine(r: RequestSummary, staffId: string, names: ReadonlyMap<string, string>): string | null {
+  if (!isDepartmentKind(r.recipient)) return null;
   const by = r.recipient!.claimedBy;
-  if (by === null) return r.state === "open" ? MESSAGES_WORDS.notTaken : null;
-  if (by === staffId) return MESSAGES_WORDS.takenByYou;
-  return MESSAGES_WORDS.takenBy(names.get(by) ?? MESSAGES_WORDS.aColleague);
+  const open = r.state === "open";
+  if (by === null) return open && r.side === "recipient" ? MESSAGES_WORDS.nobodyHandling : null;
+  if (by === staffId) return open ? MESSAGES_WORDS.youreHandling : MESSAGES_WORDS.handledByYou;
+  const name = names.get(by);
+  return open ? MESSAGES_WORDS.handling(name ?? MESSAGES_WORDS.aColleagueStart) : MESSAGES_WORDS.handledBy(name ?? MESSAGES_WORDS.aColleague);
 }
 
-/** Whether the conversation waits on the person: the same rule as "Waiting for you" (lib/requests/news.ts). */
-export function isYourTurn(r: RequestSummary, staffId: string, today: string): boolean {
-  return requestNews([r], { today, staffId, href: () => "" }).waiting.length > 0;
+/**
+ * Whether the conversation waits on the person: the same rule as "Waiting
+ * for you" (lib/requests/news.ts). `departments` are those the person is in
+ * today, whose messages nobody is handling wait for them.
+ */
+export function isYourTurn(r: RequestSummary, staffId: string, today: string, departments: { has(departmentId: string): boolean }): boolean {
+  return requestNews([r], { today, staffId, departments, href: () => "" }).waiting.length > 0;
 }
 
 /** What the person may press on a conversation, by their side, while it is open. */
@@ -220,13 +308,22 @@ export function acceptedLine(r: RequestSummary): string | null {
   return MESSAGES_WORDS.conversation.accepted(r.side === "recipient" ? MESSAGES_WORDS.conversation.you : (r.recipient.name ?? MESSAGES_WORDS.aColleague));
 }
 
-/** One person the New message picker offers, as lib/requests/read.ts reads them. */
-export type PickerPerson = { kind: "staff" | "office" | "family"; staffId: string | null; studentId: string | null; name: string; label: string | null; sortOrder: number };
+/** One person the New message picker offers, as lib/requests/read.ts reads them; a department is offered as one. */
+export type PickerPerson = {
+  kind: "staff" | "office" | "family" | "department";
+  staffId: string | null;
+  studentId: string | null;
+  departmentId: string | null;
+  name: string;
+  label: string | null;
+  sortOrder: number;
+};
 
-/** A person's value in the picker: "office", "family:<child>", "staff:<id>". */
-export function personValue(p: Pick<PickerPerson, "kind" | "staffId" | "studentId">): string {
+/** A person's value in the picker: "office", "family:<child>", "staff:<id>", "department:<id>". */
+export function personValue(p: Pick<PickerPerson, "kind" | "staffId" | "studentId" | "departmentId">): string {
   if (p.kind === "staff") return `staff:${p.staffId}`;
   if (p.kind === "family") return `family:${p.studentId}`;
+  if (p.kind === "department") return `department:${p.departmentId}`;
   return "office";
 }
 
