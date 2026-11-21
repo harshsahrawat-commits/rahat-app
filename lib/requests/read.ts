@@ -21,6 +21,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { headshipOn } from "@/lib/school/departments";
 import { readData } from "@/lib/supabase/read-guard";
 import type { DeclineReason, RequestKind, RequestToKind } from "./compose";
 
@@ -364,8 +365,12 @@ export function withDepartments(people: readonly RequestPerson[], departments: r
   return [...people.slice(0, at), ...departments, ...people.slice(at)];
 }
 
-/** One of the departments a member of staff is in today, as Messages names it, and whether it is switched on. */
-export type MyDepartment = { name: string; on: boolean };
+/**
+ * One of the departments a member of staff is in today, as Messages names
+ * it, whether it is switched on, and whether they are its head today (the
+ * headship's own days, as heads_department_today() reads them).
+ */
+export type MyDepartment = { name: string; on: boolean; head: boolean };
 
 /**
  * The departments a member of staff is in today, by the database's own rule
@@ -373,7 +378,8 @@ export type MyDepartment = { name: string; on: boolean };
  * cover today (department_members, which every member of staff reads), of a
  * person who has joined the school and not left it. By id, with each
  * department's name as a sentence says it ("the office" for the Office), in
- * the school's order, and whether it is switched on. A department switched
+ * the school's order, whether it is switched on and whether they head it
+ * today (the head's list and "Hand to", D4 part two). A department switched
  * off is kept: its people still read what reached it before, but nothing new
  * does (send_request() sends its work on, and requests_upkeep() moves its
  * open items on at its next run), so only the ones switched on are said to
@@ -387,7 +393,7 @@ export async function readMyDepartments(db: Db, schoolId: string, staffId: strin
     readData(
       await db
         .from("department_members")
-        .select("department_id, departments(name, built_in_key, sort_order, is_on), staff(joined_on, left_on)")
+        .select("department_id, valid_to, is_head, head_from, head_to, departments(name, built_in_key, sort_order, is_on), staff(joined_on, left_on)")
         .eq("school_id", schoolId)
         .eq("staff_id", staffId)
         .lte("valid_from", today)
@@ -407,8 +413,67 @@ export async function readMyDepartments(db: Db, schoolId: string, staffId: strin
           {
             name: r.departments?.built_in_key === "office" ? "the office" : (r.departments?.name ?? "a department"),
             on: r.departments?.is_on ?? false,
+            head: headshipOn({ to: r.valid_to, isHead: r.is_head, headFrom: r.head_from, headTo: r.head_to }, today) === "now",
           },
         ] as const,
     ),
   );
+}
+
+/** Someone a department's head may hand its work to; `userId` is their sign-in, to leave out a child's own parent. */
+export type DepartmentPerson = { staffId: string; userId: string; name: string };
+
+/**
+ * Who is in a department today and on Rahat, by the database's rule
+ * (department_people_today(), migration 20261121180000): a place whose days
+ * cover today, of someone who signs in, has joined and has not left. These
+ * are the people "Hand to" offers (hand_request() checks them again), by
+ * name. A failed read throws.
+ */
+export async function readDepartmentPeopleToday(db: Db, schoolId: string, departmentId: string, today: string): Promise<DepartmentPerson[]> {
+  const rows =
+    readData(
+      await db
+        .from("department_members")
+        .select("staff_id, staff(full_name, user_id, joined_on, left_on)")
+        .eq("school_id", schoolId)
+        .eq("department_id", departmentId)
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`),
+    ) ?? [];
+  const people = new Map<string, DepartmentPerson>();
+  for (const r of rows) {
+    const s = r.staff;
+    if (!s || s.user_id === null) continue;
+    if (s.joined_on !== null && s.joined_on > today) continue;
+    if (s.left_on !== null && s.left_on < today) continue;
+    people.set(r.staff_id, { staffId: r.staff_id, userId: s.user_id, name: s.full_name?.trim() || "A colleague" });
+  }
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The sign-ins of a child's parents who have said the child is theirs: the
+ * same confirmed link is_guardian_of() and hand_request() read (confirmed by
+ * that sign-in, and not denied by it). A family's message is never handed to
+ * one of them. What row-level security hides is simply left out, and
+ * hand_request() still refuses such a person. A failed read throws.
+ */
+export async function readConfirmedParentUsers(db: Db, schoolId: string, studentId: string): Promise<Set<string>> {
+  const rows =
+    readData(
+      await db
+        .from("student_guardians")
+        .select("confirmed_at, confirmed_by, denied_at, denied_by, guardians(user_id)")
+        .eq("school_id", schoolId)
+        .eq("student_id", studentId),
+    ) ?? [];
+  const users = new Set<string>();
+  for (const r of rows) {
+    const user = r.guardians?.user_id ?? null;
+    if (user === null || r.confirmed_at === null || r.confirmed_by !== user) continue;
+    if (r.denied_at !== null && r.denied_by === user) continue;
+    users.add(user);
+  }
+  return users;
 }
