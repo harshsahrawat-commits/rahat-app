@@ -35,6 +35,7 @@ import { messageChange, replyChange } from "./requests";
 import { tellParentChange } from "./tell-parent";
 import { reportAbsenceChange } from "./cover";
 import { arrangeCoverChange } from "./arrange-cover";
+import { applyLeaveChange } from "./leave";
 import type { AnyChangeSpec } from "./spec";
 
 export * from "./spec";
@@ -81,6 +82,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   tellParentChange,
   reportAbsenceChange,
   arrangeCoverChange,
+  applyLeaveChange,
   parentMessageChange,
   parentReplyChange,
 ];
