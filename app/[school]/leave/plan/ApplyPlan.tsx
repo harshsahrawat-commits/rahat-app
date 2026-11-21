@@ -6,7 +6,10 @@
  * words, then one confirm. The press carries what the person saw, and the
  * server makes the plan again before applying it (app/actions/leave-plan.ts),
  * so a plan that changed since applies nothing and says so. Once applied the
- * page reads again and shows it under "Applied".
+ * page reads again and shows it under "Applied", and this card goes when
+ * nothing is left to apply, so "Applied: 2 handed over." is said on the
+ * page's line (../../cover/voice.tsx), which stays; a refusal still shows
+ * here, beside the button, since the card stays then.
  */
 
 import { useState } from "react";
@@ -53,6 +56,7 @@ export default function ApplyPlan({
               onClick={() =>
                 action.run(() => applyLongLeavePlan(slug, { staffId, startsOn, items }), {
                   doneMessage: (r) => A.done(r.applied),
+                  aloud: true,
                   onDone: () => setAsking(false),
                 })
               }

@@ -1926,7 +1926,7 @@
      "label": "Apply the plan, then Hand these over",
      "does": "Hands each of their classes and their Class teacher post in the Sections the person arranges to the colleague the plan names, for the leave's days; the plan is made again at the press and nothing is applied if it changed",
      "calls": "app/actions/leave-plan.applyLongLeavePlan",
-     "at": "app/[school]/leave/plan/ApplyPlan.tsx:68"
+     "at": "app/[school]/leave/plan/ApplyPlan.tsx:72"
     }
    ],
    "leadsTo": [
@@ -1934,7 +1934,7 @@
      "label": "← Back to Leave",
      "to": "/[school]/leave",
      "when": null,
-     "at": "app/[school]/leave/plan/page.tsx:39"
+     "at": "app/[school]/leave/plan/page.tsx:40"
     }
    ],
    "access": [
@@ -1958,7 +1958,7 @@
      ],
      "result": "opens",
      "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose cover they arrange (sections_i_arrange()). Any other address, the admin's unless they approve or arrange, shows 'This isn't a plan you see' and reads no timetable.",
-     "at": "app/[school]/leave/plan/page.tsx:70",
+     "at": "app/[school]/leave/plan/page.tsx:71",
      "text": "if (!leave) {"
     },
     {

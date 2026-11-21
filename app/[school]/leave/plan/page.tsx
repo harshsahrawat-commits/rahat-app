@@ -28,6 +28,7 @@ import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { isIsoDay } from "@/lib/timetable/cover-day";
 import { schoolCalendars } from "../../calendar-reads";
+import { CoverVoice, VoiceLine } from "../../cover/voice";
 import { sectionsIArrange } from "../../cover/read";
 import { LEAVE_COPY } from "../copy";
 import { readLongLeavePlan, readLongLeavesIPlan } from "../plan-read";
@@ -97,12 +98,15 @@ export default async function LongLeavePlanPage({
       {page.kind === "nothing" ? (
         <p className="mt-8 text-[18px] text-text">{P.nothing}</p>
       ) : (
-        <>
+        <CoverVoice>
           <p className={`mt-3 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.rules(page.rules.maxADay, page.rules.principal, page.rules.order)}</p>
           {leave.startsOn < today ? <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.underway(dayInWords(page.from))}</p> : null}
           {leave.endsOn > page.session.endsOn ? (
             <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.pastSession(page.session.name, dayInWords(page.session.endsOn))}</p>
           ) : null}
+
+          {/* Where Apply speaks: its card goes once nothing is left to apply, and its words with it. */}
+          <VoiceLine className="mt-6" />
 
           {page.applied.length > 0 ? (
             <section aria-labelledby="applied-heading" className="mt-10">
@@ -241,7 +245,7 @@ export default async function LongLeavePlanPage({
           ) : toApply && remaining ? (
             <p className={`mt-10 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{toApply.othersLeft ? P.apply.othersLeft : P.apply.nothing}</p>
           ) : null}
-        </>
+        </CoverVoice>
       )}
     </div>
   );
