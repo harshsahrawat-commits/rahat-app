@@ -280,6 +280,8 @@ describe("checkReading", () => {
       "Sr. No. 1203",
       "SR No 45",
       "Sr. No. 1 Morning assembly",
+      "Adm. No. DPSRK/045",
+      "छात्र क्रमांक 778",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -301,6 +303,8 @@ describe("checkReading", () => {
       "Sessions 2024-2025 2025-2026",
       "Enrolment 2026 opens in April",
       "Admission 2026-27 forms are on sale",
+      "प्रवेश 2026-27 के फॉर्म",
+      "कुल छात्र संख्या 450",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();

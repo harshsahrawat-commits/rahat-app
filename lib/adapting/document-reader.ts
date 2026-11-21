@@ -233,7 +233,7 @@ const PERSONAL = "This may hold a child's or a family's details; check it before
  */
 // Between a label and its number: a dot, a colon, a dash or "#", and a short note in brackets ("Date of Birth (DD/MM/YYYY):").
 const LABEL_END = String.raw`\.?\s*(?:\([^()]{0,30}\)\s*)?[:.\-#]*\s*`;
-const NUMBER = String.raw`(?:[a-z]{1,4}[\-/]?)?\d`;
+const NUMBER = String.raw`(?:[a-z]{1,8}[\-/]?)?\d`;
 const NUMBER_WORD = String.raw`(?:no|number|num|id|code|#)`;
 // A year, which a bare label is often followed by ("Admission 2026-27") and a child's number is not told from.
 const NOT_A_YEAR = String.raw`(?!(?:19|20)\d\d(?!\d))`;
@@ -260,7 +260,11 @@ const LOOKS_PERSONAL = [
   // An Aadhaar number: twelve digits, often in fours, unless the fours are years ("2024-2025 2025-2026").
   new RegExp(String.raw`${ALONE_BEFORE}(?!(?:(?:19|20)\d\d[\s\-]?){3})[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`),
   // The same labels in Hindi, whose words a finding copies as written: "प्रवेश सं. 4512", "अनुक्रमांक 23", "जन्म तिथि 03/04/2016".
-  /(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन|छात्र)\s*(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?)?\s*[:.\-#]*\s*\d/,
+  // As in English, a bare label before a year is not a child's number ("प्रवेश 2026-27"), and "छात्र" (student) counts only
+  // with a number word that is not "संख्या", which also means a count ("कुल छात्र संख्या 450").
+  new RegExp(
+    String.raw`(?:(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन)\s*(?:(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?)\s*[:.\-#]*\s*|[:.\-#]*\s*${NOT_A_YEAR})|छात्र\s*(?:क्रमांक|क्र\.?|नंबर|नं\.?)\s*[:.\-#]*\s*)\d`,
+  ),
   /जन्म\s*(?:तिथि|तारीख|दिनांक)\s*[:.\-#]*\s*\d/,
 ];
 
@@ -370,7 +374,8 @@ export async function readCaseDocument(
     try {
       answer = format.parse(said);
     } catch (e) {
-      console.error("[case-document] answer not in the asked shape:", e instanceof Error ? e.message : e);
+      // The parse error quotes the answer, which may hold what a document says about a child, so only its kind is logged.
+      console.error("[case-document] answer not in the asked shape:", e instanceof Error ? e.name : typeof e);
       return { ok: false, reason: "failed", model, usage };
     }
     return { ok: true, reading: checkReading(answer, pages, text), model, usage };
