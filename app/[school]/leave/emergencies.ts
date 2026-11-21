@@ -19,14 +19,39 @@
 
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { addDays } from "@/lib/calendar/days";
-import { datesInWords } from "@/lib/leave/view";
+import { datesInWords, dayInWords } from "@/lib/leave/view";
 import type { InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
+import { namesInWords } from "@/lib/waiting/setup-items";
 import { coverCopy } from "../cover/copy";
 import { LEAVE_COPY } from "./copy";
 
 /** The days after an emergency's last day in which it is decided (decide_emergency_pay(), emergency_when). */
 export const EMERGENCY_DECIDE_DAYS = 14;
+
+/** What one report was for, when the card reads more than one. */
+export type EmergencyReportPart = {
+  /** The periods it was for, by name in the day's order; null for whole days. */
+  periods: string[] | null;
+  /** Its first day, and the last day it still stands for: the day she came back, when she had missed some of it. */
+  startsOn: string;
+  endsOn: string;
+  /** She came back from it before it was over. */
+  cameBack: boolean;
+};
+
+/** One report of an emergency, as whoever decides it reads it. */
+export type EmergencyReport = {
+  /** unwell, family_emergency, personal (sent before the reasons were required), other, or null. */
+  reason: string | null;
+  /** Her words, or what she said to whoever marked her absent; null when none. */
+  words: string | null;
+  /**
+   * What it was for, when the days the emergency counts have more than one
+   * report; null for their only report, which the card's own days describe.
+   */
+  part: EmergencyReportPart | null;
+};
 
 /** An emergency waiting for the person's decision. */
 export type EmergencyToDecide = {
@@ -36,10 +61,14 @@ export type EmergencyToDecide = {
   /** The days it counts as leave now: its approved leave's first and last days. */
   startsOn: string;
   endsOn: string;
-  /** unwell, family_emergency, personal (sent before the reasons were required), other, or null. */
-  reason: string | null;
-  /** Her words, or what she said to whoever marked her absent; null when none. */
-  words: string | null;
+  /**
+   * Every report of it that still stands, in the order sent, never empty.
+   * One, unless a day it counts was reported more than once (some periods,
+   * then others; or back from it and away again the same day): those reports
+   * count that day between them, so whoever decides it reads each one's
+   * reason and words (#919).
+   */
+  reports: EmergencyReport[];
   /** The kinds of leave it counts as now, in the school's order: "Casual leave", "Leave without pay". */
   countsAs: string[];
   /** The last day it may be decided: 14 days after the absence's last day. */
@@ -70,6 +99,29 @@ export function emergencyReasonWords(reason: string | null): string {
   return "No reason given";
 }
 
+/** The reasons of an emergency's reports in words, each once: "Unwell or medical and Family emergency". */
+export function emergencyReasonsWords(reports: readonly Pick<EmergencyReport, "reason">[]): string {
+  return namesInWords([...new Set(reports.map((r) => emergencyReasonWords(r.reason)))]);
+}
+
+/** Every name, none left out: "Period 1, Period 2 and Period 5". A card names each period of a report. */
+const allInWords = (names: readonly string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/**
+ * What one report was for, in words: its periods ("Period 1 and Period 2"),
+ * "The whole day", or its days; with the day when the card is of more than
+ * one day, and "until they came back" for whole days she came back from.
+ */
+export function emergencyReportPartWords(part: EmergencyReportPart, oneDay: boolean): string {
+  const M = LEAVE_COPY.emergency;
+  if (part.periods) {
+    const names = part.periods.length > 0 ? allInWords(part.periods) : M.somePeriods;
+    return oneDay ? names : M.periodsOn(names, dayInWords(part.startsOn));
+  }
+  const days = oneDay && part.startsOn === part.endsOn ? M.wholeDay : datesInWords(part.startsOn, part.endsOn, null);
+  return part.cameBack ? M.untilBack(days) : days;
+}
+
 /** The last day an emergency may be decided. */
 export function emergencyDecideBy(endsOn: string): string {
   return addDays(endsOn, EMERGENCY_DECIDE_DAYS);
@@ -87,7 +139,7 @@ export function emergencyWaitingItems(slug: string, items: readonly EmergencyToD
   return items.map((e) => ({
     key: `leave-emergency:${e.absenceId}`,
     what: w.emergencyWhat(e.name),
-    detail: w.emergencyDetail(emergencyReasonWords(e.reason), datesInWords(e.startsOn, e.endsOn, null)),
+    detail: w.emergencyDetail(emergencyReasonsWords(e.reports), datesInWords(e.startsOn, e.endsOn, null)),
     dueOn: e.decideBy,
     arrivedOn: indianDay(e.arrivedAt),
     arrived: "Sent",

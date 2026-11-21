@@ -24941,6 +24941,424 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // A freed paid day goes on, and every report of a day (20261121210000; #919, items 2 and 4).
+    /** On the owner connection: the latest `n` school days before today that share one leave year, the earliest first. */
+    const pastOpenDays = async (n: number) => {
+      const rows = (
+        await client.query<{ d: string; y: string }>(
+          `select g::date::text as d, leave_year_start($1, g::date)::text as y
+             from generate_series(${TODAY} - 13, ${TODAY} - 1, interval '1 day') g
+            where school_open_on($1, g::date) order by g`,
+          [S1],
+        )
+      ).rows;
+      const year = [...new Set(rows.map((r) => r.y))].reverse().find((y) => rows.filter((r) => r.y === y).length >= n);
+      const days = rows.filter((r) => r.y === year).map((r) => r.d).slice(-n);
+      expect(days.length).toBe(n);
+      return days;
+    };
+    /** On the owner connection: a same-day emergency of a past day, as report_absence() writes it. */
+    const pastEmergency = async (staff: string, from: string, to: string, reason: string, note: string, periods: string[] | null = null) => {
+      const id = await insId(
+        `insert into staff_absences (school_id, staff_id, starts_on, ends_on, period_ids, reason, source, reported_by, request_key)
+         values ($1, $2, $3, $4, $5::uuid[], $6, 'self', $2, gen_random_uuid()) returning id`,
+        [S1, staff, from, to, periods, reason],
+      );
+      await client.query(
+        "insert into leave_emergencies (absence_id, school_id, staff_id, starts_on, ends_on, reason, note) values ($1, $2, $3, $4, $5, $6, $7)",
+        [id, S1, staff, from, to, reason, note],
+      );
+      return id;
+    };
+    /** On the owner connection: one person's approved emergency leave, in the order of its days. */
+    const sickLeave = async (staff: string) =>
+      (
+        await client.query<{ absence: string; type: string; from: string; to: string }>(
+          `select l.absence_id as absence, t.built_in_key as type, l.starts_on::text as "from", l.ends_on::text as "to"
+             from staff_leaves l join leave_types t on t.id = l.leave_type_id
+            where l.staff_id = $1 and l.source = 'emergency' and l.state = 'approved' order by l.starts_on`,
+          [staff],
+        )
+      ).rows;
+
+    it("a without-pay answer hands the paid day it frees to her emergency leave from that day on that was without pay only for want of days, the soonest day first; never to an earlier day, nor to one decided without pay (#919)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [w, a, b, c, e] = await pastOpenDays(5);
+        const year = (await yearOf(w!)).s;
+        const days = (type: string, n: number) =>
+          client.query(
+            `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)
+             on conflict (staff_id, leave_type_id, year_starts_on) do update set days = excluded.days`,
+            [S1, p.tpri, type, year, n, p.adm],
+          );
+        // W comes first, with no paid day at all: leave without pay. Then the admin gives her one day of each kind.
+        await days(p.casual, 0);
+        await days(p.medical, 0);
+        const W = await pastEmergency(p.tpri, w!, w!, "unwell", "A fever.");
+        await days(p.casual, 1);
+        await days(p.medical, 1);
+        // X takes the Casual day, Y the Medical day, and Z's two days find none left.
+        const X = await pastEmergency(p.tpri, a!, a!, "unwell", "Still unwell.");
+        const Y = await pastEmergency(p.tpri, b!, b!, "family_emergency", "My father is in hospital.");
+        const Z = await pastEmergency(p.tpri, c!, e!, "other", "The house flooded.");
+        expect(await sickLeave(p.tpri)).toEqual([
+          { absence: W, type: "without_pay", from: w, to: w },
+          { absence: X, type: "casual", from: a, to: a },
+          { absence: Y, type: "medical", from: b, to: b },
+          { absence: Z, type: "without_pay", from: c, to: e },
+        ]);
+        // Z's leave arrived two days ago, as far as anyone's news goes.
+        const zRow = one(
+          await client.query<{ id: string; at: string }>(
+            "update staff_leaves set applied_at = now() - interval '2 days' where absence_id = $1 returning id, applied_at::text as at",
+            [Z],
+          ),
+        );
+        const rows = (await seen()).length;
+
+        // Y made leave without pay: its Medical day goes to Z's first day, and Z's
+        // leave is split there. W, an earlier day, stays as it was.
+        await as(VP);
+        await client.query(PAY, [Y, false]);
+        await as(null);
+        expect(await sickLeave(p.tpri)).toEqual([
+          { absence: W, type: "without_pay", from: w, to: w },
+          { absence: X, type: "casual", from: a, to: a },
+          { absence: Y, type: "without_pay", from: b, to: b },
+          { absence: Z, type: "medical", from: c, to: c },
+          { absence: Z, type: "without_pay", from: e, to: e },
+        ]);
+        // The row Z had keeps its last stretch; the new one arrived when it did, so nobody is told of a new absence.
+        expect(
+          (await client.query("select starts_on::text as d, applied_at::text as at, (id = $2) as kept from staff_leaves where absence_id = $1 order by starts_on", [Z, zRow.id])).rows,
+        ).toEqual([
+          { d: c, at: zRow.at, kept: false },
+          { d: e, at: zRow.at, kept: true },
+        ]);
+        expect((await seen()).length).toBe(rows + 1);
+        // Z now counts paid leave, so it is the approver's to decide; W never was.
+        await as(VP);
+        expect(await payHint(W, false)).toBe("emergency_nothing");
+
+        // With no paid day left to give, nothing changes.
+        await as(null);
+        const before = await sickLeave(p.tpri);
+        await client.query("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, a]);
+        expect(await sickLeave(p.tpri)).toEqual(before);
+
+        // Z kept as paid leave still takes a day that comes free later: X made
+        // leave without pay gives its Casual day to Z's last day, and Y, decided
+        // leave without pay, stays so.
+        await as(VP);
+        await client.query(PAY, [Z, true]);
+        await client.query(PAY, [X, false]);
+        await as(null);
+        expect(await sickLeave(p.tpri)).toEqual([
+          { absence: W, type: "without_pay", from: w, to: w },
+          { absence: X, type: "without_pay", from: a, to: a },
+          { absence: Y, type: "without_pay", from: b, to: b },
+          { absence: Z, type: "medical", from: c, to: c },
+          { absence: Z, type: "casual", from: e, to: e },
+        ]);
+        // Nobody calls it but decide_emergency_pay().
+        for (const uid of [VP, P1, ADM]) {
+          await as(uid);
+          expect((await attempt("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, w]))?.code, uid).toBe("42501");
+        }
+      });
+    });
+
+    it("a freed day goes to every day of a run that fits, and a run that came back early keeps its day back; half a day takes half a day", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [a, b, c, e] = await pastOpenDays(4);
+        const year = (await yearOf(a!)).s;
+        for (const [type, n] of [[p.casual, 2.5], [p.medical, 0]] as const) {
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)",
+            [S1, p.tpri, type, year, n, p.adm],
+          );
+        }
+        // Three periods a day, so some of them are half a day.
+        const period = (name: string, from: string, to: string) =>
+          insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+            [S1, s.sess1, name, from, to],
+          );
+        const pa = await period("Period 7", "13:00", "13:40");
+        await period("Period 8", "13:40", "14:20");
+        await period("Period 9", "14:20", "15:00");
+        // X takes two days of Casual; half a day is left, which Z's whole days cannot take, and H's half day does.
+        const X = await pastEmergency(p.tpri, a!, b!, "unwell", "A fever.");
+        const Z = await pastEmergency(p.tpri, c!, e!, "other", "The house flooded.");
+        expect(await sickLeave(p.tpri)).toEqual([
+          { absence: X, type: "casual", from: a, to: b },
+          { absence: Z, type: "without_pay", from: c, to: e },
+        ]);
+        // She came back from Z on its last day, before school: the run counts its first day only.
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [Z, `${e} 06:00+05:30`, p.tpri]);
+        expect((await client.query("select back_on::text from staff_leaves where absence_id = $1 and state = 'approved'", [Z])).rows).toEqual([{ back_on: e }]);
+
+        await as(VP);
+        await client.query(PAY, [X, false]);
+        await as(null);
+        // Both of X's days came back; Z counts one day, which takes one of them, and keeps the day she came back.
+        expect(
+          (
+            await client.query(
+              `select t.built_in_key as type, l.starts_on::text as "from", l.ends_on::text as "to", l.back_on::text as back
+                 from staff_leaves l join leave_types t on t.id = l.leave_type_id where l.absence_id = $1 and l.state = 'approved'`,
+              [Z],
+            )
+          ).rows,
+        ).toEqual([{ type: "casual", from: c, to: e, back: e }]);
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date) where leave_type_id = $5",
+              [S1, p.tpri, a, e, p.casual],
+            ),
+          ).n,
+        ).toBe(1);
+
+        // Half a day: with half a day of Casual left it is paid; with none, without pay until a day comes free.
+        await client.query("update leave_staff_days set days = 1 where staff_id = $1 and leave_type_id = $2", [p.tpri, p.casual]);
+        const H = await pastEmergency(p.tpri, e!, e!, "unwell", "A headache.", [pa]);
+        expect((await sickLeave(p.tpri)).filter((l) => l.absence === H)).toEqual([{ absence: H, type: "without_pay", from: e, to: e }]);
+        await client.query("update leave_staff_days set days = 1.5 where staff_id = $1 and leave_type_id = $2", [p.tpri, p.casual]);
+        await client.query("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, a]);
+        expect((await sickLeave(p.tpri)).filter((l) => l.absence === H)).toEqual([{ absence: H, type: "casual", from: e, to: e }]);
+        expect((await client.query("select half from staff_leaves where absence_id = $1", [H])).rows).toEqual([{ half: "periods" }]);
+      });
+    });
+
+    it("a day one of whose reports was made leave without pay keeps its other report without pay, now and when a day comes free later (#919)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [d1, d2] = await pastOpenDays(2);
+        const year = (await yearOf(d1!)).s;
+        for (const [type, n] of [[p.casual, 0.5], [p.medical, 0]] as const) {
+          await client.query(
+            "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)",
+            [S1, p.tpri, type, year, n, p.adm],
+          );
+        }
+        // Three periods a day: one of them is half a day, all three the whole day.
+        const period = (name: string, from: string, to: string) =>
+          insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+            [S1, s.sess1, name, from, to],
+          );
+        const P = { a: await period("Period 7", "13:00", "13:40"), b: await period("Period 8", "13:40", "14:20"), c: await period("Period 9", "14:20", "15:00") };
+        // The first report takes her last half day of Casual. The rest of that day, reported later, finds none left;
+        // so does half of the next day.
+        const A = await pastEmergency(p.tpri, d1!, d1!, "unwell", "A fever this morning.", [P.a]);
+        const B = await pastEmergency(p.tpri, d1!, d1!, "family_emergency", "My father is in hospital.", [P.b, P.c]);
+        const C = await pastEmergency(p.tpri, d2!, d2!, "unwell", "Still unwell.", [P.a]);
+        /** Each report's one half day of leave, by its absence. */
+        const kinds = async () => {
+          const rows = await sickLeave(p.tpri);
+          expect(rows.map((l) => l.from).sort()).toEqual([d1, d1, d2]);
+          return Object.fromEntries(rows.map((l) => [l.absence, l.type]));
+        };
+        expect(await kinds()).toEqual({ [A]: "casual", [B]: "without_pay", [C]: "without_pay" });
+        // Her approver, whose card read both reports of that day, makes it leave without pay. The half day that frees
+        // goes to the next day, never to the other report of the day just decided, which would then come back to be
+        // decided a second time.
+        await as(VP);
+        await client.query(PAY, [A, false]);
+        expect(await payHint(B, false)).toBe("emergency_nothing");
+        await as(null);
+        expect(await kinds()).toEqual({ [A]: "without_pay", [B]: "without_pay", [C]: "casual" });
+        // Nor does a day freed later reach that day: the next day made leave without pay leaves it as it is.
+        await as(VP);
+        await client.query(PAY, [C, false]);
+        await as(null);
+        expect(await kinds()).toEqual({ [A]: "without_pay", [B]: "without_pay", [C]: "without_pay" });
+      });
+    });
+
+    it("a freed day of a kind that counts every day never takes a closed day with it: the leave is split at the closed day", async () => {
+      await inTx(async () => {
+        const p = await people();
+        // Two school days of one leave year with a closed day between them.
+        const open = (
+          await client.query<{ d: string; gap: boolean; y: string }>(
+            `select d::text, coalesce(d - lag(d) over (order by d) > 1, false) as gap, leave_year_start($1, d)::text as y
+               from (select g::date as d from generate_series(${TODAY} - 13, ${TODAY} - 1, interval '1 day') g where school_open_on($1, g::date)) x
+              order by d`,
+            [S1],
+          )
+        ).rows;
+        const at = open.findIndex((r, i) => i > 0 && r.gap && r.y === open[i - 1]!.y);
+        expect(at).toBeGreaterThan(0);
+        const [x, y] = [open[at - 1]!.d, open[at]!.d];
+        const days = (type: string, n: number) =>
+          client.query(
+            `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)
+             on conflict (staff_id, leave_type_id, year_starts_on) do update set days = excluded.days`,
+            [S1, p.tpri, type, open[at]!.y, n, p.adm],
+          );
+        await days(p.casual, 0);
+        await days(p.medical, 0);
+        // Away for both with no paid day left: one leave without pay, across the closed day.
+        const Z = await pastEmergency(p.tpri, x, y, "other", "The house flooded.");
+        expect(await sickLeave(p.tpri)).toEqual([{ absence: Z, type: "without_pay", from: x, to: y }]);
+        // The school's Casual leave counts every day, and she has two days of it: one for each school day, none for
+        // the closed day between them, which one leave from the first to the second would have counted as well.
+        await client.query("update leave_types set counts = 'all_days' where id = $1", [p.casual]);
+        await days(p.casual, 2);
+        await client.query("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, x]);
+        expect(await sickLeave(p.tpri)).toEqual([
+          { absence: Z, type: "casual", from: x, to: x },
+          { absence: Z, type: "casual", from: y, to: y },
+        ]);
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date) where leave_type_id = $5",
+              [S1, p.tpri, x, y, p.casual],
+            ),
+          ).n,
+        ).toBe(2);
+      });
+    });
+
+    it("a freed day of a kind that counts every day never takes the closed days after her last day away: the leave ends on its last counted day", async () => {
+      await inTx(async () => {
+        const p = await people();
+        // A school day, the closed day or days after it, and the next school day, in one leave year.
+        const open = (
+          await client.query<{ d: string; gap: boolean; y: string }>(
+            `select d::text, coalesce(d - lag(d) over (order by d) > 1, false) as gap, leave_year_start($1, d)::text as y
+               from (select g::date as d from generate_series(${TODAY} - 13, ${TODAY} - 1, interval '1 day') g where school_open_on($1, g::date)) x
+              order by d`,
+            [S1],
+          )
+        ).rows;
+        const at = open.findIndex((r, i) => i > 0 && r.gap && r.y === open[i - 1]!.y);
+        expect(at).toBeGreaterThan(0);
+        const [x, y] = [open[at - 1]!.d, open[at]!.d];
+        const days = (n: number) =>
+          client.query(
+            `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)
+             on conflict (staff_id, leave_type_id, year_starts_on) do update set days = excluded.days`,
+            [S1, p.tpri, p.casual, open[at]!.y, n, p.adm],
+          );
+        const counted = async () =>
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date) where leave_type_id = $5",
+              [S1, p.tpri, x, y, p.casual],
+            ),
+          ).n;
+        const rows = async (absence: string) =>
+          (
+            await client.query(
+              `select t.built_in_key as type, l.starts_on::text as "from", l.ends_on::text as "to", l.back_on::text as back, l.ended_at is null as open
+                 from staff_leaves l join leave_types t on t.id = l.leave_type_id where l.absence_id = $1 and l.state = 'approved'`,
+              [absence],
+            )
+          ).rows;
+        await days(0);
+        await client.query(
+          `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 0, $5)
+           on conflict (staff_id, leave_type_id, year_starts_on) do update set days = 0`,
+          [S1, p.tpri, p.medical, open[at]!.y, p.adm],
+        );
+        // Away from the first school day to the second with no paid day left, and back on the second before school:
+        // leave without pay that counts the first day only.
+        const Z = await pastEmergency(p.tpri, x, y, "other", "The house flooded.");
+        await client.query("update staff_leaves set back_on = $2, ended_at = now(), ended_by = $3 where absence_id = $1", [Z, y, p.tpri]);
+        expect(await rows(Z)).toEqual([{ type: "without_pay", from: x, to: y, back: y, open: false }]);
+        // The school's Casual leave counts every day and she has one day of it. The first day takes it; the closed
+        // day before she came back was never checked, so the leave now ends on the first day and counts one day.
+        await client.query("update leave_types set counts = 'all_days' where id = $1", [p.casual]);
+        await days(1);
+        await client.query("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, x]);
+        expect(await rows(Z)).toEqual([{ type: "casual", from: x, to: x, back: null, open: true }]);
+        expect(await counted()).toBe(1);
+      });
+    });
+
+    it("whoever decides a day reads every report of it: the periods each was for and how far it still stands, read only by her, her approvers, the principal and the admin (#919)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const [d1, d2, d] = await pastOpenDays(3);
+        const period = (name: string, from: string, to: string) =>
+          insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+            [S1, s.sess1, name, from, to],
+          );
+        const P = { a: await period("Period 7", "13:00", "13:40"), b: await period("Period 8", "13:40", "14:20"), c: await period("Period 9", "14:20", "15:00") };
+        // Two reports of some periods make half a day between them, on the first one's leave.
+        const A = await pastEmergency(p.tpri, d!, d!, "unwell", "A fever this morning.", [P.a]);
+        const B = await pastEmergency(p.tpri, d!, d!, "family_emergency", "My father is in hospital.", [P.b]);
+        const whole = await pastEmergency(p.tsec, d!, d!, "other", "The house flooded.");
+        expect((await sickLeave(p.tpri)).map((l) => l.absence)).toEqual([A]);
+        const REPORTS = "select absence_id, period_ids, stands, last_on::text, came_back from leave_emergency_reports($1::uuid[]) order by (absence_id = $2) desc";
+        const reports = async () => (await client.query(REPORTS, [[A, B, whole], A])).rows;
+        const both = [
+          { absence_id: A, period_ids: [P.a], stands: true, last_on: d, came_back: false },
+          { absence_id: B, period_ids: [P.b], stands: true, last_on: d, came_back: false },
+        ];
+        // Her approver reads hers, never a colleague's he does not approve; she reads her own; the principal and the admin read all.
+        for (const uid of [TPRI, VP]) {
+          await as(uid);
+          expect(await reports(), uid).toEqual(both);
+        }
+        for (const uid of [P1, ADM]) {
+          await as(uid);
+          expect((await reports()).length, uid).toBe(3);
+        }
+        await as(TSEC);
+        expect(await reports()).toEqual([{ absence_id: whole, period_ids: null, stands: true, last_on: d, came_back: false }]);
+        for (const uid of [OFF, CNS, P2, GPAR]) {
+          await as(uid);
+          expect(await reports(), uid).toEqual([]);
+        }
+
+        // The first taken back before its period no longer stands, though the half day is still on its leave;
+        // the second taken back after its period began still does.
+        await as(null);
+        const back = (absence: string, time: string) =>
+          client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [absence, `${d} ${time}+05:30`, p.tpri]);
+        await back(A, "12:00");
+        await back(B, "13:45");
+        expect((await sickLeave(p.tpri)).map((l) => l.absence)).toEqual([A]);
+        await as(VP);
+        expect(await reports()).toEqual([
+          { absence_id: A, period_ids: [P.a], stands: false, last_on: null, came_back: true },
+          { absence_id: B, period_ids: [P.b], stands: true, last_on: d, came_back: true },
+        ]);
+        // A report of two days stands to its last day; back on the second day before its first period it stands
+        // for the first day only, and back after that period began, for both.
+        await as(null);
+        const long = await pastEmergency(p.tsec, d1!, d2!, "unwell", "A fever.");
+        const longStands = async () => {
+          await as(P1);
+          const rows = (await client.query(REPORTS, [[long], long])).rows;
+          await as(null);
+          return rows;
+        };
+        expect(await longStands()).toEqual([{ absence_id: long, period_ids: null, stands: true, last_on: d2, came_back: false }]);
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [long, `${d2} 12:59+05:30`, p.tsec]);
+        expect(await longStands()).toEqual([{ absence_id: long, period_ids: null, stands: true, last_on: d1, came_back: true }]);
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz where id = $1", [long, `${d2} 13:00+05:30`]);
+        expect(await longStands()).toEqual([{ absence_id: long, period_ids: null, stands: true, last_on: d2, came_back: true }]);
+        // A whole day taken back before school stands no longer; with no bell times, 08:00 decides.
+        await as(null);
+        await back(whole, "12:59");
+        await as(P1);
+        expect((await client.query(REPORTS, [[whole], whole])).rows).toEqual([{ absence_id: whole, period_ids: null, stands: false, last_on: null, came_back: true }]);
+        await as(null);
+        await client.query("delete from timetable_periods where id = any ($1::uuid[])", [[P.a, P.b, P.c]]);
+        await as(P1);
+        expect((await client.query(REPORTS, [[whole], whole])).rows).toEqual([{ absence_id: whole, period_ids: null, stands: true, last_on: d, came_back: true }]);
+      });
+    });
+
     it("a principal nobody approves ends her own leave at any time, also once someone else has arranged her cover; the cover is called off (#895)", async () => {
       await inTx(async (as) => {
         const p = await people();
@@ -27045,6 +27463,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "subject_department_staff(uuid)",
         // Same-day emergency leave (20261121090000): checks inside.
         "decide_emergency_pay(uuid,boolean)",
+        // Every report of a day, for whoever decides it (20261121210000): answers for the caller.
+        "leave_emergency_reports(uuid[])",
       ];
       // The public admission form (docs/admissions.md, step 3): only Rahat's server.
       const serverOnly = [
@@ -27115,6 +27535,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_settle_sick_days(uuid,date,date)",
         "school_day_begun(uuid,timestamp with time zone)",
         "leave_end_check(uuid,uuid)",
+        // A freed paid day goes to a later emergency (20261121210000).
+        "leave_give_freed_sick_days(uuid,uuid,date,uuid)",
         // Departments (20261120220000): the never-empty rules, the starting list and the Office's people.
         "department_first_empty_day(uuid)",
         "department_must_stay_staffed(uuid)",

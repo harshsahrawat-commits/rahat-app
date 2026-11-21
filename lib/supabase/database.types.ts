@@ -10231,8 +10231,16 @@ export type Database = {
         Args: { p_counts: string; p_from: string; p_half: string | null; p_school: string; p_to: string }
         Returns: number
       }
+      leave_emergency_reports: {
+        Args: { p_absences: string[] }
+        Returns: { absence_id: string; period_ids: string[] | null; stands: boolean; last_on: string | null; came_back: boolean }[]
+      }
       leave_end_absence: { Args: { p_absence: string; p_by: string }; Returns: undefined }
       leave_end_check: { Args: { p_id: string; p_me: string }; Returns: undefined }
+      leave_give_freed_sick_days: {
+        Args: { p_except: string | null; p_from: string; p_school: string; p_staff: string }
+        Returns: undefined
+      }
       leave_make_absence: { Args: { p_by: string; p_leave: string }; Returns: string }
       leave_staff_classes: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
       leave_without_pay_days: {
