@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { countsOn, firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS, subjectDepartments, type MembershipDays } from "./departments";
+import { countsOn, firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, officeInWords, officeStartingSentence, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS, staffsOn, subjectDepartments, type MembershipDays } from "./departments";
 
 const MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261120220000_departments.sql"),
@@ -46,8 +46,8 @@ describe("the preset departments", () => {
   });
 });
 
-describe("who counts in a department on a day (as department_first_empty_day reads it)", () => {
-  const m = (over: Partial<MembershipDays> = {}): MembershipDays => ({ from: "2026-11-01", to: null, joinedOn: null, leftOn: null, ...over });
+describe("who counts in a department on a day, and who keeps it staffed (as department_first_empty_day reads it)", () => {
+  const m = (over: Partial<MembershipDays> = {}): MembershipDays => ({ from: "2026-11-01", to: null, joinedOn: null, leftOn: null, signsIn: true, ...over });
 
   it("counts a member inside their membership, from their joining day, up to their last day", () => {
     expect(countsOn(m(), "2026-11-21")).toBe(true);
@@ -80,6 +80,16 @@ describe("who counts in a department on a day (as department_first_empty_day rea
     const members = [m({ to: "2026-11-28" }), m({ from: "2026-11-25", to: "2026-12-05" }), m({ from: "2026-12-03", leftOn: "2026-12-10" })];
     expect(firstEmptyDay(members, "2026-11-21")).toBe("2026-12-11");
   });
+
+  it("counts only someone who can sign in towards keeping it staffed (#901)", () => {
+    const driver = m({ signsIn: false });
+    expect(countsOn(driver, "2026-11-21")).toBe(true);
+    expect(staffsOn(driver, "2026-11-21")).toBe(false);
+    expect(staffsOn(m(), "2026-11-21")).toBe(true);
+    // A driver alone keeps it staffed on no day; beside Ms Kapoor, who leaves on 30 November, Finance is empty from 1 December.
+    expect(firstEmptyDay([driver], "2026-11-21")).toBe("2026-11-21");
+    expect(firstEmptyDay([driver, m({ leftOn: "2026-11-30" })], "2026-11-21")).toBe("2026-12-01");
+  });
 });
 
 describe("headDays and headshipOn: a head has days of their own, never beyond their place", () => {
@@ -107,7 +117,7 @@ describe("headDays and headshipOn: a head has days of their own, never beyond th
 });
 
 describe("jobHoldersOn: a named job is held only while the place holds", () => {
-  const place = (from: string, to: string | null, leftOn: string | null = null): MembershipDays => ({ from, to, joinedOn: null, leftOn });
+  const place = (from: string, to: string | null, leftOn: string | null = null): Omit<MembershipDays, "signsIn"> => ({ from, to, joinedOn: null, leftOn });
 
   it("leaves out a holder whose place ended, so the job reads nobody holds it (#920 review)", () => {
     // Ms Kapoor held Payslips; her place ended on 20 November.
@@ -138,5 +148,16 @@ describe("subjectDepartments: every head of a subject is shown", () => {
     const bySubject = subjectDepartments(rows);
     expect(bySubject.get("maths")).toEqual({ heads: ["Mr Mehta", "Ms Rao"], members: ["Ms Sen"] });
     expect(bySubject.get("english")).toEqual({ heads: [], members: ["Mr Das"] });
+  });
+});
+
+describe("the Office in words", () => {
+  it("is the Office while it keeps Rahat's name, and the name the school gave it otherwise", () => {
+    expect(officeInWords("Office")).toBe("the Office");
+    expect(officeInWords(null)).toBe("the Office");
+    expect(officeInWords(" ")).toBe("the Office");
+    expect(officeInWords("Front desk")).toBe("Front desk");
+    expect(officeStartingSentence("Office")).toBe("The Office");
+    expect(officeStartingSentence("front desk")).toBe("Front desk");
   });
 });

@@ -247,7 +247,7 @@ describe("updateStaffMember", () => {
     expect(await updateStaffMember("sunrise", PERSON, leaving)).toEqual({
       ok: false,
       error:
-        "Finance would have nobody in it from 12 December 2026. A department that is switched on always has someone in it: put someone else in Finance first, or switch it off, on the Departments page.",
+        "Finance would have nobody in it who can sign in from 12 December 2026. A department that is switched on always has someone in it who can: put someone else in Finance first, or switch it off, on the Departments page.",
       field: "leftOn",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
@@ -256,8 +256,14 @@ describe("updateStaffMember", () => {
     expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-11-30" })).toEqual({
       ok: false,
       error:
-        "The Office would have nobody in it from 1 December 2026. The Office always has someone in it: put someone else in it first, on the Departments page.",
+        "The Office would have nobody in it who can sign in from 1 December 2026. The Office always has someone in it who can: put someone else in it first, on the Departments page.",
       field: "leftOn",
+    });
+    // An Office the school renamed goes by the name it gave it.
+    setup({ "staff.update": { error: { ...refused, details: '{"key": "office", "from": "2026-12-01", "department": "Front desk", "department_id": "d0"}' } } });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-11-30" })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/^Front desk would have nobody in it who can sign in from 1 December 2026\. Front desk always has someone/),
     });
     // With no last day being saved, it was the joining day, moved later, that emptied it.
     setup({ "staff.update": { error: { ...refused, details: '{"department_id": "d1", "department": "Finance", "from": "2026-11-21"}' } } });
@@ -266,9 +272,38 @@ describe("updateStaffMember", () => {
     setup({ "staff.update": { error: refused } });
     expect(await updateStaffMember("sunrise", PERSON, leaving)).toEqual({
       ok: false,
-      error: "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first, or switch it off, on the Departments page.",
+      error: "A department would be left with nobody in it who can sign in. A department that is switched on always has someone in it who can: put someone else in it first, or switch it off, on the Departments page.",
       field: "leftOn",
     });
+  });
+
+  it("puts the words under the kind when a kind with no sign-in would leave a department with nobody who can sign in (#901)", async () => {
+    const refused = { code: "23514", hint: "department_would_be_empty", details: '{"department_id": "d1", "department": "Finance", "from": "2026-11-21"}' };
+    const toSupport = { ...edit, kindId: SUPPORT_KIND };
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: TEACHER_KIND } }, "staff_kinds.select": supportKind });
+    expect(await updateStaffMember("sunrise", PERSON, toSupport)).toEqual({
+      ok: false,
+      error:
+        "That kind of account can't sign in, and a department that is switched on always has someone in it who can. Finance would have nobody who can sign in from 21 November 2026: put someone else in Finance first, or switch it off, on the Departments page.",
+      field: "kind",
+    });
+    // The Office, never switched off.
+    setup({
+      "staff.update": { error: { ...refused, details: '{"key": "office", "from": "2026-11-21", "department": "Office", "department_id": "d0"}' } },
+      "staff.select": { data: { kind_id: TEACHER_KIND } },
+      "staff_kinds.select": supportKind,
+    });
+    expect(await updateStaffMember("sunrise", PERSON, toSupport)).toMatchObject({
+      ok: false,
+      error: "That kind of account can't sign in, and a department that is switched on always has someone in it who can. The Office would have nobody who can sign in from 21 November 2026: put someone else in it first, on the Departments page.",
+      field: "kind",
+    });
+    // The kind was not changed, or the new one signs in: the day fields carry the words, as before.
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": supportKind });
+    expect(await updateStaffMember("sunrise", PERSON, toSupport)).toMatchObject({ ok: false, field: "joinedOn" });
+    setup({ "staff.update": { error: refused }, "staff.select": { data: { kind_id: SUPPORT_KIND } }, "staff_kinds.select": teacherKind });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toMatchObject({ ok: false, field: "joinedOn" });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
   it("reports a row that is gone", async () => {
@@ -321,7 +356,7 @@ describe("signOutEverywhere and removeStaffMember", () => {
     expect(await removeStaffMember("sunrise", PERSON)).toEqual({
       ok: false,
       error:
-        "Medical would have nobody in it from 21 November 2026. A department that is switched on always has someone in it: put someone else in Medical first, or switch it off, on the Departments page.",
+        "Medical would have nobody in it who can sign in from 21 November 2026. A department that is switched on always has someone in it who can: put someone else in Medical first, or switch it off, on the Departments page.",
     });
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });

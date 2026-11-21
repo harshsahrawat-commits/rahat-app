@@ -6,14 +6,15 @@
  * themselves. The actions in app/actions/setup-departments.ts return these
  * too, so a refusal reads the same wherever it is shown.
  *
- * Nothing here promises what is not built yet: work does not reach a
- * department until requests are sent to one (D3), and membership carries no
- * access until D5, so the page says neither.
+ * Nothing here promises what is not built yet: no screen sends work to a
+ * department or shows its inbox until its messages are built (D4), and
+ * membership carries no access beyond reading its requests until D5, so the
+ * page says neither.
  *
  * Plain apostrophes, sentence case, no exclamation marks.
  */
 
-import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX } from "@/lib/school/departments";
+import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, officeInWords, officeStartingSentence } from "@/lib/school/departments";
 import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
 
 export type DepartmentsCopy = ReturnType<typeof departmentsCopy>;
@@ -23,7 +24,7 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
   return {
     title: "Departments",
     intro:
-      "The teams your school runs by: Finance, the Office, Medical, and any of your own. Put people in each, name a head if you like, and give a named job, such as Payslips in Finance, to whoever does it. A department that is switched on always has someone in it.",
+      "The teams your school runs by: Finance, the Office, Medical, and any of your own. Put people in each, name a head if you like, and give a named job, such as Payslips in Finance, to whoever does it. A department that is switched on always has someone in it who can sign in.",
 
     work: {
       heading: "Work departments",
@@ -32,8 +33,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       off: "Off",
       /** Under an off department: who takes its work meanwhile. */
       workGoesTo: (department: string) => `Its work goes to ${department}`,
-      workGoesToOffice: "Its work goes to the Office",
-      officeNote: "The Office is always on.",
+      /** On the Office's own card, in the name the school gave it. */
+      officeNote: (office: string) => `${officeStartingSentence(office)} is always on.`,
       noMembers: "Nobody is in it yet.",
       membersLabel: (department: string) => `Who is in ${department}`,
       earlier: (n: number) => (n === 1 ? "1 earlier member" : `${n} earlier members`),
@@ -81,6 +82,9 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       adding: "Putting in…",
       added: (name: string, department: string) => `${name} is in ${department}.`,
       noStaff: "Add your staff on the Staff page first.",
+      /** Under the picker when the person chosen cannot sign in (#901). */
+      noSignInNote: (name: string, department: string) =>
+        `${name} can't sign in to Rahat, so they won't see ${department}'s work, and ${department} needs someone in it who can sign in as well.`,
     },
 
     switching: {
@@ -90,7 +94,11 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       switchedOn: (department: string) => `${department} is on.`,
       /** Why Switch on is not offered yet. */
       needsSomeone: "Put someone in it to switch it on.",
-      gap: (day: string) => `Nobody is in it from ${day}: cover that day to switch it on.`,
+      /** Only people who can't sign in are in it (#901). */
+      needsSignIn: "Put someone in it who can sign in to switch it on.",
+      gap: (day: string) => `Nobody is in it from ${day}: to switch it on, put someone in it for that day.`,
+      /** The same, when someone in it can't sign in and so does not count for a day (#901). */
+      gapSignIn: (day: string) => `Nobody who can sign in is in it from ${day}: to switch it on, put someone in it for that day who can sign in.`,
       switchOff: "Switch off",
       switchOffAria: (department: string) => `Switch ${department} off`,
       offHeading: (department: string) => `Switch ${department} off`,
@@ -104,7 +112,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       sendConfirm: "Save",
       sent: (department: string, to: string) => `The work of ${department} goes to ${to}.`,
       noneOn: "No other department is on to take its work.",
-      theOffice: "the Office",
+      /** Where its work goes, in a sentence: "the Office", or the name the school gave the Office. */
+      office: (office: string) => officeInWords(office),
     },
 
     rename: {
@@ -138,6 +147,8 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       giveAria: (name: string) => `Give ${name} a named job`,
       giveChoose: "Choose a job",
       given: (name: string, job: string) => `${name} now holds ${job}.`,
+      /** Given to a place that begins later: they hold it from that day (jobHoldersOn). */
+      givenFrom: (name: string, job: string, day: string) => `${name} will hold ${job} from ${day}.`,
       takeBack: "Take back",
       takeBackAria: (name: string, job: string) => `Take ${job} back from ${name}`,
       takenBack: (name: string, job: string) => `${job} taken back from ${name}.`,
@@ -183,16 +194,21 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       badDate: "Give the date as a full date.",
       gone: "That's no longer there. Reload the page.",
       personGone: "That person is no longer on your staff. Reload the page.",
-      /** department_would_be_empty, on this page: the words of the Staff page, with this page's way through. */
+      /**
+       * department_would_be_empty, on this page: the words of the Staff page,
+       * with this page's way through. Only someone who can sign in keeps a
+       * department staffed (#901), so the words say so.
+       */
       wouldBeEmpty: (department: string | null, from: string | null) =>
         department
-          ? `${department} would have nobody in it${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it: put someone else in ${department} first, or switch it off.`
-          : "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first.",
-      officeWouldBeEmpty: (from: string | null) =>
-        `The Office would have nobody in it${from ? ` from ${from}` : ""}. The Office is always on and always has someone in it: put someone else in it first.`,
+          ? `${department} would have nobody in it who can sign in${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it who can: put someone else in ${department} first, or switch it off.`
+          : "A department would be left with nobody in it who can sign in. A department that is switched on always has someone in it who can: put someone else in it first.",
+      /** The same for the Office, in the name the school gave it. */
+      officeWouldBeEmpty: (office: string | null, from: string | null) =>
+        `${officeStartingSentence(office)} would have nobody in it who can sign in${from ? ` from ${from}` : ""}. ${officeStartingSentence(office)} is always on and always has someone in it who can: put someone else in it first.`,
       needsMember: (department: string | null, from: string | null) =>
-        `${department ?? "This department"} would have nobody in it${from ? ` from ${from}` : ""}. Put someone in it for every day ahead, then switch it on.`,
-      officeStaysOn: "The Office is always on.",
+        `${department ?? "This department"} would have nobody in it who can sign in${from ? ` from ${from}` : ""}. Put in someone who can sign in for every day ahead, then switch it on.`,
+      officeStaysOn: (office: string | null) => `${officeStartingSentence(office)} is always on.`,
       workGoesWhere: "Choose a department that is on to take its work.",
       takesWork: "Another department's work comes here while that one is off. Send that work elsewhere first.",
       memberLeft: "Their last day at the school is before that day.",

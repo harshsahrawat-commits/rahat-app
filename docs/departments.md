@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day would empty a department; or building anything that sends work or a notice to a team
+purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, and what is still to build
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-21 at d332867
+verified: 2026-11-21 at 3528693
 ---
 # Departments
 
@@ -16,9 +16,10 @@ is built.
 
 ## What is built: the records (D1)
 
-Migration `20261120220000_departments.sql`. Nothing is sent to a department
-yet and no access follows membership yet: those are D3 to D8 of the plan. The
-admin keeps departments on School set-up's Departments page (D2, below).
+Migration `20261120220000_departments.sql`. Requests reach a department since
+D3 (below), and being in one lets a person read its requests; no other access
+follows membership yet (D5). The admin keeps departments on School set-up's
+Departments page (D2, below).
 
 ### The starting list
 
@@ -46,8 +47,9 @@ account changes, so the trigger watches the row, not the `role` column. A
 clerk who joins the school after its admin is not put in the Office by a
 trigger: the admin puts them in it on the Departments page.
 
-"The office" as a shared inbox still finds its people as before
-(`request_office_today()`); D3 moves it to this department.
+"The office" as a shared inbox is this department since D3: whoever is in
+it today and on Rahat reads the office's requests, and the admin
+(`request_office_today()`, below).
 
 ### Members, the head and named jobs
 
@@ -102,19 +104,35 @@ is." The database decides it, by date, and the screens only explain it:
    would have nobody from 1 December. The refusal's detail names the
    department, Rahat's key for it and that first empty day
    (`department_first_empty_day()`), and the Staff page says them, under the
-   day that caused it: "Finance would have nobody in it from 1 December
-   2026…" (`app/actions/setup-staff.ts`, `emptyDepartmentOf()` in
-   `lib/school/setup-errors.ts`), and name the way through: "…put someone
-   else in Finance first, or switch it off, on the Departments page." For
-   the Office, which is never switched off: "…put someone else in it first,
-   on the Departments page."
+   day that caused it: "Finance would have nobody in it who can sign in
+   from 1 December 2026…" (`app/actions/setup-staff.ts`,
+   `emptyDepartmentOf()` in `lib/school/setup-errors.ts`), and name the way
+   through: "…put someone else in Finance first, or switch it off, on the
+   Departments page." For the Office, which is never switched off: "…put
+   someone else in it first, on the Departments page." An Office the school
+   renamed is called by its new name in these words, as everywhere on the
+   Departments page (`officeInWords()` in `lib/school/departments.ts`).
 3. A department is switched off only by naming a switched-on department of
    the same school that takes its work (`department_work_goes_where`), and
    not while another department's work comes to it
    (`department_takes_work`). Switched on again, it takes its own work.
 
-Two things the count is careful about:
+Three things the count is careful about:
 
+- **Only someone who can sign in counts** (#901, the owner's answer "a" of
+  21 November 2026; migration `20261121180000`). A member on a kind of
+  account with no sign-in (a driver) is in the department but keeps nobody's
+  work moving, so `department_first_empty_day()` leaves them out, as the
+  page's `staffsOn()` does. Someone not invited yet still counts: their kind
+  signs in, and the admin can invite them. Moving someone to a kind with no
+  sign-in, or making a kind one with no sign-in, is refused like a last day
+  when a department would then have nobody who can sign in
+  (`staff_kind_keeps_departments`, `staff_kinds_no_sign_in_keeps_departments`),
+  and the Staff page says it under the kind: "That kind of account can't
+  sign in, and a department that is switched on always has someone in it
+  who can. Finance would have nobody who can sign in from 21 November 2026:
+  put someone else in Finance first, or switch it off, on the Departments
+  page."
 - **Someone added ahead of their joining day is not there yet.** A person
   counts from their joining day (`joined_on`), or from the day their
   membership starts when no joining day is recorded. Mr Arun, added on
@@ -185,8 +203,10 @@ decide and their hints come back as words (`writeRefusal`).
   named jobs they hold; earlier members fold away beneath.
 - **Putting someone in** from a day, today unless the admin says otherwise.
   The picker offers everyone still at the school, and marks a kind of account
-  that does not sign in; whether such a member counts towards "never empty"
-  is a reading still open for D3 (#901).
+  that does not sign in; choosing such a person says beneath the picker that
+  they won't see the department's work and that it needs someone who can
+  sign in as well (#901, D3). Switch on then asks for someone who can sign
+  in: "Put someone in it who can sign in to switch it on."
 - **Ending a place** on its last day, and **removing** only a place put in by
   mistake that begins today or later: one that began before today keeps its
   record.
@@ -200,14 +220,19 @@ decide and their hints come back as words (`writeRefusal`).
   The page reads that day with `firstEmptyDay()` (`lib/school/departments.ts`),
   the same walk as `department_first_empty_day()`, so it can say before a
   press what the database would answer: "Nobody is in it from 12 December
-  2026: cover that day to switch it on."
+  2026: to switch it on, put someone in it for that day." (Rahat never says
+  "cover" on a screen.)
 - **Switch off** asks which switched-on department takes its work, and is
   never offered on the Office; an off department's work can be sent
-  elsewhere.
+  elsewhere. The Office is named as the school calls it: "Its work goes to
+  the Office" while it keeps Rahat's name, and "Its work goes to Front desk"
+  once the admin renames it.
 - **Rename** a department or what it is for; Rahat's own keep their key.
 - **Named jobs**, folded beneath each card: Rahat's own (Payslips) stays in
   use and keeps its place; the school's own are added, renamed and stopped,
-  and stopping one takes it from whoever held it. Each job names who holds
+  and stopping one takes it from whoever held it. Giving a job to a place
+  that begins later says so: "Mr Arun will hold Payslips from 1 December
+  2026." Each job names who holds
   it today: a holder whose place has ended (or not yet begun) is left out,
   so the job reads "nobody holds it" rather than naming someone who can no
   longer do it, while their row stays as the record (`jobHoldersOn()`).
@@ -217,17 +242,22 @@ decide and their hints come back as words (`writeRefusal`).
   one Head of department, and each is named) and who teaches it, and links to
   Who teaches what and the Staff page, where both are changed.
 
-The page says nothing about what membership lets a person see: no access
-follows membership until D5, and the page promises nothing that is not
-built.
+The page says nothing about what membership lets a person see: since D3 a
+member reads the department's requests, but only the Office's show on a
+screen (on Messages, as the office's conversations, families' included)
+until D4 builds every department's inbox, and no other access follows
+membership until D5. So whoever the admin puts in the Office reads the
+families' messages to the office, which the page does not yet say; D4's
+inbox screens are where that is said.
 
 ### The heads-up when one is down to one person
 
-A switched-on department with one person in it today is a set-up gap in the
-admin's "Waiting for you": "Only Ms Kapoor is in Finance. If they are away,
-its work waits. Put a second person in it." It opens that department on the
+A switched-on department with one person in it today who can sign in is a
+set-up gap in the admin's "Waiting for you": "Ms Kapoor is the only one in
+Finance who can sign in. If they are away, its work waits. Put in a second
+person who can sign in." It opens that department on the
 Departments page (`lib/waiting/setup-items.ts`, read in
-`app/[school]/admin/setup-gaps.ts` with the database's count, `countsOn()`).
+`app/[school]/admin/setup-gaps.ts` with the database's count, `staffsOn()`).
 It has no deadline, so it waits in the list and never rings the bell: a
 department left with nobody is refused by the database, never only warned
 about. Like the year's other gaps, it waits while no session is running.
@@ -244,9 +274,81 @@ of its own, so it is not listed.
 The Overview's Departments card says how many are on: "3 of 9 departments
 on".
 
+## What is built: work reaches a department (D3)
+
+Migration `20261121180000_work_reaches_departments.sql`, in the database
+only: no screen sends to a department or shows its inbox until D4. What a
+person sees change is the words above (#901), and who reads the office's
+conversations on Messages: everyone in the Office department, and the admin.
+
+**A request to a department.** `send_request()` takes a department
+(`p_to_department_id`, staff only) and Rahat's key of a named job
+(`p_to_job`, only `payslips` today). It reaches the department that takes
+that department's work: itself while on, else the one named to take its
+work, else the Office (`department_for_work()`), and is refused with
+`request_nobody` when nobody on Rahat besides the asker is in it today: a
+request only its asker could read would wait for nobody. With a named job it is
+already with the job's holder when exactly one holder is in the department
+today, at work (not away for the whole day) and not the asker
+(`staff_away_until()`); otherwise it waits for everyone in it. Each
+`request_recipients` row names its department (`department_id`) and the job
+it was sent for (`job_id`), kept as written. A request to the office keeps
+its kind `office`, now with the Office's `department_id`; one to any other
+department has the kind `department`, the department's name and the job as
+its label. `request_departments(school)` lists what a member of staff may
+write to: switched on, someone on Rahat in it besides them, not the Office (which the
+address book offers as "the office"). Parents write only to the office.
+
+**Who reads it.** Everyone in the department today who is on Rahat
+(`department_people_today()`), its asker, and the school's admin, who reads
+and acts on every department's requests (`department_readers_today()`,
+`my_departments_today()`; the owner, 21 November 2026: "Treat admin as the
+all powerful who can view anything and do anything inside a school"). The
+principal reads none they are not in.
+
+**Handling, with no button for it.** The owner decided on 21 November 2026
+that nobody presses "Take it": Rahat notes who is handling an item from what
+they do. The first to open it (`claim_request()`), answer it or say "I'll do
+it" is handling it, never its own asker, and the others are told who is ("Ms Kapoor is handling
+this", in D4's words; screens never say "take" or "Not taken"). Its asker is
+the member of staff who asked it, or, for a family's question to the office,
+a parent of the child it is from: a clerk whose own child is at the school,
+who writes from the parent side and opens it on the staff side, never
+handles it. Opening it tells her who is handling it once someone is, and
+says nothing while nobody is (`claim-line.ts` beside the conversation page). The head or the admin hands it to
+someone else in the department, never to its asker
+(`hand_request()`, hints `request_not_head`, `request_hand_to`). Whoever is
+handling it, the head or the admin lets it go back to the others
+(`release_request()`). To anyone who cannot read the department's work,
+both answer only that it is not a department's request
+(`request_not_department`): nothing shows whether it is open, and its row
+is not held for them. Each step is in the ledger: `request.claimed`,
+`request.handed`, `request.released` (with who or why).
+
+**The clock** (`requests_upkeep()`). A request to a department that was
+switched off moves to the department taking its work, and its asker is told
+("Rahat moved this to Finance."). An item goes back to the others when
+whoever is handling it is no longer in the department today (the admin
+keeps what they opened), or is away for the whole of today and still away
+on the day it is needed by, at once when it names no such day (the owner's
+reading 2, 21 November 2026). A leave that starts the day after another
+ends counts as one absence with it (`staff_away_until()`); one that starts
+after a gap, a Sunday included, does not, so an item can wait until the
+needed-by day itself before it goes back. Away for some periods only is at
+school.
+
+**The principal's counts** (`department_work_counts(school)`, for the admin
+and the Principal kind): each switched-on department with how many requests
+are open, how many nobody is handling yet, and since when the oldest has
+waited. No name and no words. The tile that reads it is D7.
+
+The tests are in `supabase/rls.integration.test.ts`, "work reaches a
+department (20261121180000)", and the way back is
+`supabase/reverse/20261121180000_work_reaches_departments.sql`.
+
 ## Still to build
 
-In the plan's order: requests to a department with the Office taking over
-"the office" (D3), the shared inbox for a member and a head (D4), access by
-membership (D5), a staff notice to a department (D6), the principal's tile
+In the plan's order: the shared inbox for a member and a head, and
+departments in the picker (D4), access by membership (D5), salary questions
+to Finance (D6), a staff notice to a department and the principal's tile
 (D7) and the Rahat bar (D8).

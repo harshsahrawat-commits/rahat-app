@@ -5284,67 +5284,67 @@
    "actions": [
     {
      "action": "setup-departments.addDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.addDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.addDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.changeDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.endDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.giveDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.removeDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.renameDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.retireDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.setDepartmentHead",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.switchDepartmentOff",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.switchDepartmentOn",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
      "action": "setup-departments.takeBackDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:21",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:22",
      "from": "screen"
     },
     {
@@ -46748,7 +46748,7 @@
    "actions": [
     {
      "action": "requests.claimRequest",
-     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:18",
+     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:20",
      "from": "screen"
     },
     {
@@ -58516,7 +58516,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:244",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:245",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -58921,17 +58921,17 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:158",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:159",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:91",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:92",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:119",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:120",
      "from": "screen"
     },
     {

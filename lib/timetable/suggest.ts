@@ -1,9 +1,9 @@
 /**
- * Rahat's suggestion for each period that needs cover (docs/timetable.md,
- * "The Cover page"), in the order the owner chose on 15 November 2026
+ * Rahat's suggestion for each period that needs a substitute (docs/timetable.md,
+ * "The Substitution page"), in the order the owner chose on 15 November 2026
  * (decision 5a): someone free that period, then someone who already teaches
- * that Section or that subject, then whoever covered least this month; at
- * most two covers a day for one person, and never the principal. The school
+ * that Section or that subject, then whoever substituted least this month;
+ * at most two substitutions a day for one person, and never the principal. The school
  * can change all three (cover_max_a_day, cover_principal, cover_order;
  * lib/settings/registry.ts).
  *

@@ -1663,9 +1663,9 @@
     "Under a period that needs a substitute, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest substitutions this month (1).', or 'Nobody is free in Period 1 within the school's substitution rules. You may still choose someone.'; the choice opens on it",
     "'Mr Das has left the school, so this needs a substitute again.' when whoever was to cover it has left",
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
-    "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods still to cover.'), is named before anything is sent",
-    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to cover.'",
-    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Arrangement in-charge of each Class arranges its substitutions, and the principal arranges it for any Class without one. Ask the admin if this should be you.'"
+    "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods that still need a substitute.'), is named before anything is sent",
+    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to arrange.'",
+    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Arrangement in-charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'"
    ],
    "actions": [
     {
@@ -1934,7 +1934,7 @@
      "label": "← Back to Leave",
      "to": "/[school]/leave",
      "when": null,
-     "at": "app/[school]/leave/plan/page.tsx:40"
+     "at": "app/[school]/leave/plan/page.tsx:47"
     }
    ],
    "access": [
@@ -6088,7 +6088,7 @@
     "On each card, who is in it from today on, the earliest first: their name, 'Head', 'no sign-in' for a kind of account that does not sign in, 'since 1 April 2026' or 'from 1 December 2026' or '1 April 2026 to 30 November 2026', their last day at the school or their joining day when it bounds their place, and the named jobs they hold; 'Nobody is in it yet.' when empty; '2 earlier members' folded below",
     "Beside each person: 'Make head' (while the department has no head) or 'No longer head', 'Ends on' with 'Last day in it' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give a job' or 'Take back' for a named job",
     "'Put someone in Finance': Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
-    "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: cover that day to switch it on.'",
+    "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: to switch it on, put someone in it for that day.'",
     "'Switch off' (never on the Office): 'Say which department takes its work while it is off.', 'Its work goes to' (the departments that are on) and 'Switch off'; on one already off, 'Change where its work goes' and 'Save'; 'No other department is on to take its work.' when none is",
     "'Rename': Name and 'What it is for', then Save",
     "'Named jobs (1)', folded: each job in use with who holds it ('nobody holds it'), 'Rahat's own' on Payslips, which keeps its place, Rename and Stop using for the school's own, and 'A job of your own' with Add",
@@ -8133,7 +8133,7 @@
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
     "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov · Second Saturday', 'Yesterday · Diwali break', 'Sun 8 Nov · Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
-    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they take a lesson as a substitute in the Section today, 'You take a lesson in 4-A today as a substitute. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
+    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they have a substitution in the Section today, as a substitute or on supervision, 'You have a substitution in 4-A today. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
     "Today, while a child is not marked yet: 'Ask a colleague to take it', with 'If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.'",
     "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",
@@ -8203,20 +8203,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:244"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:245"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:271",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:272",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:292",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:293",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -8290,7 +8290,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:103",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -8299,7 +8299,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:101",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:102",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -8313,7 +8313,7 @@
      ],
      "result": "opens",
      "note": "Whoever said \"I'll do it\" on a substitution request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:105",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
@@ -8326,7 +8326,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:157",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:158",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -8339,7 +8339,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:124",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:125",
      "text": "if (!section) return null;"
     }
    ],
@@ -19616,7 +19616,7 @@
    "shows": [
     "'Messages' (back), the heading 'New message', and 'Write to a colleague, the office or a child's parents. They see it in Messages and in their Waiting for you.'",
     "'About a child' (optional): 'Find the child' (two letters of the name or the admission number; children within the person's reach), then 'About Aarav Mehta' with 'Not about a child'",
-    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Whoever admits children. The first of them to open it takes it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
+    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Everyone in the Office. Whoever opens it first is handling it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
     "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",

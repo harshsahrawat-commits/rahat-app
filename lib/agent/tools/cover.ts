@@ -2,7 +2,7 @@
  * Cover, from the Rahat bar (docs/timetable.md, "From the Rahat bar"; the
  * owner's timetable decisions of 15 November 2026).
  *
- * "Who is covering 3-A's Period 2?" (`section_timetable`): one Section's
+ * "Who is substituting in 3-A's Period 2?" (`section_timetable`): one Section's
  * lessons on one day, with each lesson's teacher and room and who covers it
  * while a cover stands, as every member of staff reads them
  * (readSectionDay()). Absences are not read, so it never says who is away
@@ -297,7 +297,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {
-        output: { waiting: CARD_WAITING, lessonsNeedingCover: lessons.length, ...(covers.length > 0 ? { theirCoversCalledOff: covers.length } : {}) },
+        output: { waiting: CARD_WAITING, lessonsNeedingSubstitution: lessons.length, ...(covers.length > 0 ? { theirSubstitutionsCalledOff: covers.length } : {}) },
         line: `Card waiting: can't come, ${checked.data.when}`,
         card: { tool: REPORT_ABSENCE_TOOL, title: reportAbsenceChange.title, proposal: checked.data, cannotUndo: false },
       };
@@ -306,7 +306,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const sectionTimetable: RahatTool<{ section: string; day: string | null; period: string | null }> = {
     name: "section_timetable",
     does: "read",
-    description: `One Section's lessons on one day, period by period, as the timetable has them: each lesson's times, subject or group, teacher and room, and who takes it and how (teaching the lesson as a substitute, or sitting with the class as supervision) while a substitution stands. Use it for "Who is covering 3-A's Period 2?", "Who takes 4-A after lunch today?" or "What does 8-B have on Friday?". Any day from ${SECTION_BACK} days ago to ${AHEAD} days ahead. It never says who is away or why: a lesson with no substitution listed is as the timetable has it, and Rahat can't tell from here whether its teacher is away and has no substitute yet; whoever arranges substitutions sees that on the Substitution page.`,
+    description: `One Section's lessons on one day, period by period, as the timetable has them: each lesson's times, subject or group, teacher and room, and who takes it and how (teaching the lesson as a substitute, or sitting with the class as supervision) while a substitution stands. Use it for "Who is substituting in 3-A's Period 2?", "Who takes 4-A after lunch today?" or "What does 8-B have on Friday?". Any day from ${SECTION_BACK} days ago to ${AHEAD} days ahead. It never says who is away or why: a lesson with no substitution listed is as the timetable has it, and Rahat can't tell from here whether its teacher is away and has no substitute yet; whoever arranges substitutions sees that on the Substitution page.`,
     input: z.object({
       section: z.string().trim().min(1).max(40).describe('The Section as the briefing names it ("3-A")'),
       day: z.iso.date().nullable().describe("The day, YYYY-MM-DD; null for today"),
@@ -342,11 +342,11 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
             lesson: l.what,
             teacher: l.teacher,
             ...(l.room ? { room: l.room } : {}),
-            ...(l.cover ? { coveredBy: l.cover.name, how: l.cover.kind === "substitute" ? "teaches the lesson (substitute)" : "sits with the class (supervision)" } : {}),
+            ...(l.cover ? { takenBy: l.cover.name, how: l.cover.kind === "substitute" ? "teaches the lesson (substitute)" : "sits with the class (supervision)" } : {}),
           })),
           ...(lessons.length === 0 ? { nothing: `${found.label} has no lesson that day in the timetable.` } : {}),
         },
-        line: `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}, ${covered} with a substitute`,
+        line: `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}, ${covered} with a substitution`,
       };
     },
   };
@@ -373,7 +373,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
     }),
     async run({ day, teacher, choices }) {
       const on = day ?? ctx.today;
-      if (on < ctx.today) return no(`${dayNamed(on)} has passed. A substitution is arranged from today on.`, "A day that has passed");
+      if (on < ctx.today) return no(`${dayNamed(on)} has passed. Substitutions can be arranged only from today on.`, "A day that has passed");
       if (on > addDays(ctx.today, AHEAD)) return no(C.errors.coverWhen, "Too far ahead");
       const page = await reads.coverPage(ctx, on, await reads.calendars(ctx));
       if (page.kind === "not_yours") return no(C.notYours.body, "Others arrange substitutions here");
@@ -412,7 +412,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         const inPeriod = needs.filter((n) => n.period.id === p.id && (c.lesson === null || lessonFits(n.lesson, c.lesson)));
         if (inPeriod.length === 0) {
           return no(`No lesson that still needs a substitute in ${p.name}${c.lesson ? ` fits "${c.lesson}"` : ""} that day. A substitution that stands is changed on the Substitution page.`, "Not a period needing a substitute", {
-            needingCover: needs.map((n) => `${n.period.name}, ${n.lesson}`),
+            needingSubstitution: needs.map((n) => `${n.period.name}, ${n.lesson}`),
           });
         }
         if (inPeriod.length > 1) return no(`More than one lesson needs a substitute in ${p.name}. Say which, by its Section or subject.`, "Which lesson?", { lessons: inPeriod.map((n) => n.lesson) });
@@ -482,7 +482,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       const checked = ArrangeCover.safeParse({ day: on, when: dateWords(on), covers, left, overAt });
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {
-        output: { waiting: CARD_WAITING, covers: covers.length, ...(left.length > 0 ? { leftForTheCoverPage: left.length } : {}) },
+        output: { waiting: CARD_WAITING, substitutions: covers.length, ...(left.length > 0 ? { leftForTheSubstitutionPage: left.length } : {}) },
         line: `Card waiting: ${covers.length === 1 ? "1 substitution" : `${covers.length} substitutions`}, ${dayNamed(on)}`,
         card: { tool: ARRANGE_COVER_TOOL, title: arrangeCoverChange.title, proposal: checked.data, cannotUndo: true },
       };

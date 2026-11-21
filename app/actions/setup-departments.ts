@@ -84,7 +84,7 @@ function writeRefusal(
       const { department, key, from } = emptyDepartmentOf(error);
       return {
         ok: false,
-        error: key === OFFICE_KEY ? E.officeWouldBeEmpty(inWords(from)) : E.wouldBeEmpty(department, inWords(from)),
+        error: key === OFFICE_KEY ? E.officeWouldBeEmpty(department, inWords(from)) : E.wouldBeEmpty(department, inWords(from)),
         ...at,
       };
     }
@@ -93,7 +93,8 @@ function writeRefusal(
       return { ok: false, error: E.needsMember(department, inWords(from)) };
     }
     case "office_stays_on":
-      return { ok: false, error: E.officeStaysOn };
+      // The database's refusal does not name it; the page checked first (below).
+      return { ok: false, error: E.officeStaysOn(null) };
     case "department_work_goes_where":
       return { ok: false, error: E.workGoesWhere, field: "value" };
     case "department_takes_work":
@@ -337,7 +338,7 @@ export async function switchDepartmentOff(slug: string, departmentId: string, wo
   const { actor } = gate;
   const found = await readDepartment(actor, departmentId);
   if (!found.ok) return found;
-  if (found.department.builtInKey === OFFICE_KEY) return { ok: false, error: E.officeStaysOn };
+  if (found.department.builtInKey === OFFICE_KEY) return { ok: false, error: E.officeStaysOn(found.department.name) };
   if (!isUuid(workGoesTo ?? "") || workGoesTo === found.department.id) {
     return { ok: false, error: E.workGoesWhere, field: "value" };
   }

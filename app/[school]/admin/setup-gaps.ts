@@ -22,7 +22,7 @@
 
 import { cache } from "react";
 import { addDays } from "@/lib/attendance/register";
-import { countsOn } from "@/lib/school/departments";
+import { staffsOn } from "@/lib/school/departments";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
@@ -66,11 +66,12 @@ export function endingAlone<T extends Held>(held: readonly T[], today: string, s
 /** The school's set-up gaps today; with no current session, only that. */
 export const readSetupGaps = cache(async (schoolId: string, today: string): Promise<SetupGaps> => {
   const supabase = await createClient();
-  const [schoolRes, sessionsRes, staffRes, subjectsRes] = await Promise.all([
+  const [schoolRes, sessionsRes, staffRes, subjectsRes, kindsRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle(),
     supabase.from("academic_sessions").select("id, name, starts_on, ends_on, archived_at").eq("school_id", schoolId),
-    supabase.from("staff").select("id, full_name, email, joined_on, left_on").eq("school_id", schoolId),
+    supabase.from("staff").select("id, full_name, email, kind_id, joined_on, left_on").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
+    supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -185,14 +186,22 @@ export const readSetupGaps = cache(async (schoolId: string, today: string): Prom
 
   leaving.sort((a, b) => a.lastDay.localeCompare(b.lastDay) || a.name.localeCompare(b.name));
 
-  // Who is in each switched-on department today, counted as the database
-  // counts for its never-empty rule (countsOn): from their joining day, up to
-  // their last day at the school.
+  // Who keeps each switched-on department staffed today, counted as the
+  // database counts for its never-empty rule (staffsOn): from their joining
+  // day, up to their last day at the school, on a kind of account that signs
+  // in (#901).
+  const noSignIn = new Set((readData(kindsRes) ?? []).filter((k) => k.no_sign_in).map((k) => k.id));
   const peopleIn = new Map<string, Set<string>>();
   for (const m of readData(membersRes) ?? []) {
     const person = staff.get(m.staff_id);
-    const days = { from: m.valid_from, to: m.valid_to, joinedOn: person?.joined_on ?? null, leftOn: person?.left_on ?? null };
-    if (!countsOn(days, today)) continue;
+    const days = {
+      from: m.valid_from,
+      to: m.valid_to,
+      joinedOn: person?.joined_on ?? null,
+      leftOn: person?.left_on ?? null,
+      signsIn: person !== undefined && person.kind_id !== null && !noSignIn.has(person.kind_id),
+    };
+    if (!staffsOn(days, today)) continue;
     peopleIn.set(m.department_id, (peopleIn.get(m.department_id) ?? new Set()).add(m.staff_id));
   }
   const alone: AloneInDepartment[] = [];

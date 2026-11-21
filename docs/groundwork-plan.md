@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-21 at 1cfa6c3
+verified: 2026-11-21 at 3528693
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -111,13 +111,17 @@ words. Work that matches a named job goes to its holder first and falls to the
 rest of the department when the holder is away, on leave or has left.
 
 **The shared inbox.** A request can be addressed to a department, exactly as
-one can be addressed to "the office" today. Every member sees it under "Not
-taken"; the first to open or answer it takes it; the others see "Ms Kapoor has
-this". The head also sees every open item with how long it has waited, and
-can hand one to another member. When the person who took an item leaves, or
-is away longer than the item can wait, it goes back to "Not taken". The asker
-never has to choose a person, and for the work Rahat routes by itself (a
-salary not received) never has to choose a department either.
+one can be addressed to "the office" today. Every member sees it among the
+items nobody is handling yet; the first to open or answer it is handling it,
+with no button to press (the owner, 21 November 2026: "take it" sounds
+weird, and Rahat should simply be aware who is tackling a task); the others
+see "Ms Kapoor is handling this". Screens never say "take", "Not taken" or
+"has this". The head also sees every open item with how long it has waited,
+and can hand one to another member. When the person handling an item leaves
+the department, or is away past the day it is needed by (at once when it
+names no such day), it goes back to the others. The asker never has to
+choose a person, and for the work Rahat routes by itself (a salary not
+received) never has to choose a department either.
 
 **The Office department takes over "the office".** Today's shared inbox
 becomes the Office department's, with the same conversations, so nothing a
@@ -187,6 +191,19 @@ no rework of what stands above.
   as they can see who holds a responsibility today.
 - The principal's tile shows work departments. Subject departments get a line
   only once work is routed to them.
+- Taken while building D3 (the owner agreed reading 2, and said readings 3 to
+  8 stand unless he says otherwise, 21 November 2026): the admin reads and
+  acts on every department's requests, the office's included, because the
+  admin is "the all powerful who can view anything and do anything inside a
+  school" (his wider rule for the admin, beyond departments, is later work);
+  an item goes back to the others when whoever is handling it is away past
+  the day it is needed by, or at once when it names no such day; a salary
+  question is already with the Payslips holder only when exactly one holder
+  is at work that day; the counts are read by the principal and the admin;
+  a department is offered in the picker only while it is on with someone on
+  Rahat in it; only someone who can sign in keeps a department staffed
+  (#901), including when their kind of account changes; and requests already
+  open with one person about a salary are not moved to Finance.
 
 ### 2.6 The pull requests, in order
 
@@ -199,14 +216,14 @@ request that touches who can see what is sensitive under
 | --- | --- | --- |
 | D1 | The records: departments and their dated members, the head and named jobs, the starting list for every school, the Office holding today's office staff, subject departments worked out from who teaches what, the never-empty rules checked by date in the database (with tests for removing a member while the other has a last day set, ending a membership, and a last day at the school), who reads and writes each, tenant-isolation tests and the reverse | Change 1 |
 | D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department is down to one member, so a second can be named before illness or leave keeps its work waiting (a department with nobody on a coming day is refused by the database in D1, never only warned about) | Change 1b: the head gets days of its own (`20261121120000`), found while building the page |
-| D3 | Work reaches a department: a request addressed to a department with take, "has this", hand on and back to "Not taken"; the upkeep on the clock when a taker leaves; a staff notice sent to a department; the counts the principal's tile reads. The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
-| D4 | Messages for departments: "Not taken" and "Mine" for each department a person is in, the head's list with how long each item has waited and "Hand to", and departments in the picker | No |
+| D3 | Work reaches a department: a request addressed to a department, who is handling it (no button: the first to open or answer), hand on and back to the others; the upkeep on the clock when whoever is handling one leaves the department or is away past its day; the counts the principal's tile reads; the admin reading every department's requests; only someone who can sign in keeping a department staffed (#901). The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
+| D4 | Messages for departments: the items nobody is handling yet and the person's own, for each department a person is in, "Ms Kapoor is handling this", the head's list with how long each item has waited and "Hand to", and departments in the picker | No |
 | D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise, and the Departments page's plain-words access line ("Joining Finance lets Ms Kapoor see every employee's salary."), moved here from D2 so the page never says what membership does before it does it | Change 3 |
-| D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person move there; `pay_contact()` is no longer called (dropped in a later release). Fixes #860 | No |
-| D7 | The notice form's "A department" and the principal's "Departments" tile | No |
+| D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person stay with them; `pay_contact()` is no longer called (dropped in a later release). Fixes #860 | No |
+| D7 | A staff notice sent to a department, with the notice form's "A department", moved here from D3; and the principal's "Departments" tile | Change 4: a notice's audience can be a department |
 | D8 | The Rahat bar: the admin sets up departments by card; anyone asks "who handles payslips?"; then the finish: `docs/departments.md` as built, the lines this makes untrue in [requests](communication.md), [salaries](pay.md), [staff kinds](staff-kinds.md) and [the school model](school-architecture.md), and a walkthrough as the admin, a Finance member, a teacher and the principal on the Mac | No |
 
-Eight pull requests and four database changes.
+Eight pull requests and five database changes.
 
 ## 3. Re-checking what depends on a change
 
@@ -311,8 +328,8 @@ change takes its own turn in the queue.
 
 The two pieces share no files, so they run in the two lanes side by side:
 departments in one, the re-check layer in the other. The database changes
-queue in this order: D1, D2, C1, D3, D5. C3 uses D3 and comes after it. Thirteen
-pull requests and five database changes in all. One issue goes in ahead of
+queue in this order: D1, D2, C1, D3, D5, D7. C3 uses D3 and comes after it.
+Thirteen pull requests and six database changes in all. One issue goes in ahead of
 them, in the first database turn (the build plan, decision 18): #310, where a
 member of staff can still read a parent's link to a child after the parent
 has denied it ("this is not my child"). It is a fix to one table rule, which
