@@ -23125,7 +23125,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(ARR);
           const back = (await cards()).find((c) => c.step === "put_back" && c.state === "open")!;
           expect(back.substitution_id).toBe(sub);
-          // Before anyone answers, the admin ends the lesson today (nothing stands on it now), as a long leave's plan does.
+          // Before anyone answers, the admin ends the lesson today (nothing stands on it now).
           await as(ADM);
           expect(await hintFrom(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lTpri1])).toBe("no error");
           // Put back reads as settled, not as confirm_cover()'s cover_lesson_not_that_day, and nothing is covered again.
@@ -23154,6 +23154,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await reopen(rain);
           await as(ARR);
           expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off done"]);
+        });
+      });
+
+      it("Put back is neither offered nor left open once the lesson has another teacher", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const wk = await week();
+          // A Period 3 lesson of Tpri's for 3-A that begins today, so the admin can still give it to someone else in place.
+          const p3 = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 3', '09:20', '10:00') returning id",
+            [S1, s.sess1],
+          );
+          const fresh = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, $4, $5, $6, ${TODAY}) returning id`,
+            [S1, s.sess1, p3, wk.w, s.grpPriA, wk.tpri],
+          );
+          await as(ADM);
+          await client.query(WEEK, [s.sess1, "all"]);
+          await settle();
+          await as(ARR);
+          await report(wk.tpri, wk.d, wk.d);
+          const [sub] = await confirm([{ lesson: fresh, on_date: wk.d, kind: "substitute", staff: wk.sub }]);
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [(await cards())[0].id, "call_off"])).toBe("no error");
+          await as(ADM);
+          await reopen(rain);
+          await as(ARR);
+          const back = (await cards()).find((c) => c.step === "put_back" && c.state === "open")!;
+          expect(back.substitution_id).toBe(sub);
+          // Before anyone answers, the admin gives the lesson to T3, in place, as changeLesson() does for a lesson not yet taught.
+          await as(ADM);
+          expect(await hintFrom("update lessons set staff_id = $1 where id = $2", [wk.t3, fresh])).toBe("no error");
+          // Put back reads as settled, not as confirm_cover()'s cover_teacher_present, and nothing is covered again.
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [back.id, "put_back"])).toBe("recheck_closed");
+          expect(await cover(sub)).toEqual({ cancelled_why: "school_closed" });
+          // The clock withdraws the card, and never offers the cover back again.
+          await as(null);
+          expect(one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r).toMatchObject({ withdrawn: 1, offered_back: 0 });
+          expect(one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r).toMatchObject({ withdrawn: 0, offered_back: 0 });
+          // Nor does a holiday closed and taken back after the change.
+          await as(ADM);
+          await reopen(await close(wk.d, [s.lvl3], null, "Second rain"));
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off done", "put_back withdrawn"]);
         });
       });
 

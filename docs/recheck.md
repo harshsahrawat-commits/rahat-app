@@ -90,16 +90,20 @@ as they stand, so running it twice changes nothing:
   open again, its lesson still taught that day, its period still to come,
   its teacher still away, and no cover arranged for that lesson and day
   since, once. The lesson is taught that day as `confirm_cover()` asks it
-  (its weekday, within its dates, its group not closed by then), so a lesson
-  the admin ended meanwhile, or a class a long leave's plan handed to a
-  colleague, is never offered back for a Put back that would be refused. A cover arranged since,
+  (its weekday, within its dates, its group not closed by then), and its
+  teacher is still away as `confirm_cover()` asks it (the absence the cover
+  was arranged for stands, and belongs to the teacher the lesson names now,
+  since the admin can give a lesson not yet taught to another teacher in
+  place). So a lesson the admin ended or gave to someone else meanwhile is
+  never offered back for a Put back that would be refused. A cover arranged since,
   standing or called off, speaks for the lesson instead: a cover the
   in-charge replaced is never offered back, and one lesson never gets two
   cards. One cover stands per lesson and day, so one arranged since was
   confirmed at or after this one was called off, as the cover news reads it.
 - **Withdraw Put back** when the day closed again, the lesson is no longer
-  taught that day, its period began, its teacher is back, or someone covers
-  the lesson or had a cover arranged for it since.
+  taught that day, its period began, its teacher is back or no longer
+  teaches the lesson, or someone covers the lesson or had a cover arranged
+  for it since.
 
 The calendar decides a lesson closed through `calendar_closes_lesson(lesson,
 day)`: its group draws from Sections and none of their Classes is open
@@ -139,8 +143,9 @@ card is open and that the answer is the card's own step or `keep`, then:
   through `confirm_cover()`, which checks everything a new cover is checked
   for (the teacher still away, the person present and free). It is refused
   (`recheck_closed`) when the day closed again, the lesson is no longer
-  taught that day, the period has begun, or someone covers the lesson now
-  or had a cover arranged for it since, so a
+  taught that day, its teacher is back or no longer teaches it, the period
+  has begun, or someone covers the lesson now or had a cover arranged for it
+  since, so a
   cover arranged meanwhile on the Cover page is never replaced, and one
   arranged and dropped there is not undone.
 - **Keep**: the card is kept; the cover stays as it is, or stays called off.

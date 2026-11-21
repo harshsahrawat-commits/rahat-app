@@ -5,9 +5,10 @@
  * The cards are raised the moment the calendar changes, by the calendar's
  * own triggers. The hour's call, recheck_all(), is the safety net and the
  * tidying: it closes the cards whose period passed unanswered or whose cover
- * ended another way, withdraws a Put back once someone covers the lesson or
- * its teacher is back, and raises any card a change made with the triggers
- * off would have raised. Counts only.
+ * ended another way, withdraws a Put back once someone covers the lesson,
+ * its teacher is back or no longer teaches it, or it is no longer taught that
+ * day, and raises any card a change made with the triggers off would have
+ * raised. Counts only.
  *
  * Nothing here throws: a failed call is logged, and the next hour tries again.
  */
