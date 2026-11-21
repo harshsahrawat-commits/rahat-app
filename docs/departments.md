@@ -313,8 +313,9 @@ it" is handling it, never its own asker, and the others are told who is ("Ms Kap
 this", in D4's words; screens never say "take" or "Not taken"). Its asker is
 the member of staff who asked it, or, for a family's question to the office,
 a parent of the child it is from: a clerk whose own child is at the school,
-who writes from the parent side and opens it on the staff side, is told who
-is handling it and never handles it. The head or the admin hands it to
+who writes from the parent side and opens it on the staff side, never
+handles it. Opening it tells her who is handling it once someone is, and
+says nothing while nobody is (`claim-line.ts` beside the conversation page). The head or the admin hands it to
 someone else in the department, never to its asker
 (`hand_request()`, hints `request_not_head`, `request_hand_to`). Whoever is
 handling it, the head or the admin lets it go back to the others

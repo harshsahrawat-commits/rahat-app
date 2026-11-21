@@ -89,7 +89,10 @@
 -- calls it by name, so its calls reach the new function unchanged. The
 -- deployed app never sends to a department, so no request it reads has the
 -- new kind; a request to the office keeps its kind, and claim_request()
--- still answers it as before. request_people() keeps its body and offers
+-- answers it as before, except that its asker (a clerk whose own child's
+-- question it is) no longer takes it: the deployed page then says that a
+-- colleague has it, a line this pull request's page drops, and production
+-- holds no school. request_people() keeps its body and offers
 -- the same people, with "the office" offered while someone on Rahat is in
 -- the Office department rather than while someone admits children: D1 put
 -- every admin and whoever admits children in the Office as it switched on,

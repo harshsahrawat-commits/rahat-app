@@ -181,7 +181,8 @@ opens, answers or says "I'll do it" first is handling it (`claim_request()`,
 with no button of its own, by the owner's decision of 21 November 2026),
 never its own asker: the member of staff who asked it, or a parent of the
 child a family's question is from, such as a clerk whose own child is at the
-school. The head or the admin hands it to someone else in it, never its asker
+school. Opening it tells the asker who is handling it once someone is, and
+says nothing while nobody is. The head or the admin hands it to someone else in it, never its asker
 (`hand_request()`), and
 whoever is handling it, the head or the admin lets it go back to the others
 (`release_request()`). The principal and the admin read the counts only:

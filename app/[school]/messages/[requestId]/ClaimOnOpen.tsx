@@ -8,7 +8,9 @@
  * changes anything, so the claim is the browser's step, a server action
  * (claimRequest), and the database settles a race between two clerks. Then
  * the line says who has it: "You've taken this for the office.", or the
- * colleague who opened it a moment sooner, with the warning.
+ * colleague who opened it a moment sooner, with the warning, or nothing
+ * when nobody has it and it did not become theirs (they asked it themselves,
+ * or it closed a moment before; claim-line.ts).
  *
  * A claim that fails says so, and nothing else changes: the clerk can still
  * write, and their first answer takes it (reply_to_request()).
@@ -17,9 +19,7 @@
 import { useEffect, useState } from "react";
 import { claimRequest } from "@/app/actions/requests";
 import { REQUEST_WORDS } from "@/lib/requests/compose";
-import { MESSAGES_WORDS } from "@/lib/requests/messages";
-
-const talk = MESSAGES_WORDS.conversation;
+import { claimLine } from "./claim-line";
 
 export default function ClaimOnOpen({ school, requestId }: { school: string; requestId: string }) {
   const [said, setSaid] = useState<{ words: string; warn: boolean } | null>(null);
@@ -29,9 +29,7 @@ export default function ClaimOnOpen({ school, requestId }: { school: string; req
     claimRequest(school, requestId)
       .then((result) => {
         if (!live) return;
-        if (!result.ok) setSaid({ words: result.error, warn: true });
-        else if (result.mine) setSaid({ words: talk.tookIt, warn: false });
-        else setSaid({ words: talk.takenByOther(result.claimedBy ?? MESSAGES_WORDS.aColleague), warn: true });
+        setSaid(claimLine(result));
       })
       .catch(() => {
         if (live) setSaid({ words: REQUEST_WORDS.errors.tryAgain, warn: true });

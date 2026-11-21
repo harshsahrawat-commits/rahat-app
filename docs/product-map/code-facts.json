@@ -46748,7 +46748,7 @@
    "actions": [
     {
      "action": "requests.claimRequest",
-     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:18",
+     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:20",
      "from": "screen"
     },
     {
