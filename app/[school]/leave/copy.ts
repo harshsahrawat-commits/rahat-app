@@ -182,11 +182,14 @@ export const LEAVE_COPY = {
       heading: "Apply the plan",
       intro: (from: string, to: string, back: string) =>
         `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. On ${back} it all goes back to them by itself.`,
+      /** Her last day at the school falls within her leave (apply_long_leave_plan(), staff.left_on): nothing goes back to her. */
+      introLeaving: (from: string, to: string, last: string) =>
+        `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. Their last day at the school is ${last}, so nothing goes back to them, and a Class teacher post handed over ends on that day for the admin to give to someone in School set-up.`,
       group: (label: string, name: string) => `${label}: ${name}`,
       post: (section: string, name: string) => `Class teacher of ${section}: ${name}`,
-      covers: "Covers already confirmed for these classes on those days are called off, and whoever was covering is told.",
-      othersLeft: "Some of their classes are in Sections you don't arrange cover for. Whoever arranges cover there applies those.",
-      nothing: "Nothing here is yours to apply: Rahat found nobody for the classes left, or they are in Sections you don't arrange cover for.",
+      covers: "Substitutions already confirmed for these classes on those days are called off, and whoever was substituting is told.",
+      othersLeft: "Some of their classes are in Sections you don't arrange substitutions for. Whoever arranges substitutions there applies those.",
+      nothing: "Nothing here is yours to apply: Rahat found nobody for the classes left, or they are in Sections you don't arrange substitutions for.",
       button: "Apply the plan",
       confirm: "Hand these over",
       cancel: "Not now",
@@ -237,7 +240,7 @@ export const LEAVE_COPY = {
   },
 
   errors: {
-    planNotYours: "You don't arrange cover for this person's classes, so you can't apply their plan. Reload the page.",
+    planNotYours: "You don't arrange substitutions for this person's classes, so you can't apply their plan. Reload the page.",
     planChanged: "The plan changed since you opened it. Reload the page to see it as it is now, then apply it.",
     planNothing: "There is nothing here for you to apply.",
     planNotLong: "This leave is two weeks or shorter, so it has no plan.",
@@ -246,9 +249,9 @@ export const LEAVE_COPY = {
     planTimetable: "Their timetable or Class teacher post changed since the plan was made. Reload the page for a new plan.",
     planPostStarts: "Their Class teacher post begins on the plan's first day, so the admin hands it over in School set-up.",
     planColleague: "One of the colleagues is no longer on the staff through the whole leave. Reload the page for a new plan.",
-    planBusy: "One of the colleagues already teaches or covers another class in one of those periods on some day. Call that cover off on the Cover page, or reload the page for a new plan.",
+    planBusy: "One of the colleagues already teaches or substitutes in another class in one of those periods on some day. Call that substitution off on the Substitution page, or reload the page for a new plan.",
     planRoom: "A room or a Section is taken in one of those periods on some day. Reload the page, and ask the admin if the timetable needs a change.",
-    planCoverAfter: "A cover is arranged for one of their lessons after their leave. Call it off on the Cover page first, then apply the plan.",
+    planCoverAfter: "A substitution is arranged for one of their lessons after their leave. Call it off on the Substitution page first, then apply the plan.",
     planClassTeacher: "Someone else is already Class teacher of that Section on some of those days. Reload the page for a new plan.",
     signIn: "Sign in again to do that.",
     notStaff: "Leave is for the school's staff. Ask the school's admin if you should be on the staff list.",

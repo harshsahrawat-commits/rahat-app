@@ -229,11 +229,27 @@ describe("the plan for one long leave", () => {
       rules: { maxADay: 2, principal: "never", order: "knows_the_class" },
       applied: [],
       applyFrom: "2026-12-01",
+      leavesOn: null,
     });
     // Who else is away is asked for the leave's first 63 days, the most staff_on_leave() answers.
     expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.staff_on_leave")).toEqual([
       expect.objectContaining({ args: [{ p_school: SCHOOL, p_from: "2026-12-01", p_to: "2027-02-01" }] }),
     ]);
+  });
+
+  it("names her last day at the school only when it falls within her leave, since nothing goes back to her after it", async () => {
+    const leaving = (leftOn: string) =>
+      actor({
+        ...TIMETABLE,
+        "staff.select": once([
+          { id: "sharma", full_name: "Asha Sharma", email: null, role: "teacher", left_on: leftOn },
+          { id: "verma", full_name: "Amit Verma", email: null, role: "teacher", left_on: null },
+          { id: "rao", full_name: "Neha Rao", email: null, role: "teacher", left_on: null },
+        ]),
+      });
+    expect(await readLongLeavePlan(leaving("2027-02-28"), SHARMA, TODAY, [])).toMatchObject({ kind: "plan", leavesOn: "2027-02-28" });
+    expect(await readLongLeavePlan(leaving("2027-03-31"), SHARMA, TODAY, [])).toMatchObject({ kind: "plan", leavesOn: "2027-03-31" });
+    expect(await readLongLeavePlan(leaving("2027-04-30"), SHARMA, TODAY, [])).toMatchObject({ kind: "plan", leavesOn: null });
   });
 
   it("shows what Apply handed over, by whom and when, and plans only the rest", async () => {

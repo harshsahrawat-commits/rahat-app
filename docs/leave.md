@@ -695,8 +695,12 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   a Class teacher post, hers ends the day before, the stand-in's runs those
   days, and hers starts again the day after, as School set-up's hand-over
   does. Nothing is given back to her after a last day at the school that
-  falls during her leave (`staff.left_on`): the lesson or post then simply
-  ends with her leave. Every
+  falls during her leave (`staff.left_on`). A class's lessons then stay with
+  the colleague to the end of her leave, but a Class teacher post handed
+  over ends on her last day, because setting that day already ended her post
+  there (`staff_left_ends_assignments()`, migration 20261110120000); the
+  Section's next Class teacher is the admin's to name in School set-up, and
+  the Apply card says both. Every
   check the timetable's guards make for the admin is made (a clash for the
   colleague with another lesson or a cover, a room or a Section taken): the
   guards on lessons, teaching assignments and responsibilities now check a

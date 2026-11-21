@@ -217,7 +217,9 @@ export default async function LongLeavePlanPage({
                 {P.apply.heading}
               </h2>
               <p className={`mt-3 text-[17px] leading-[1.55] text-text ${PROSE}`}>
-                {P.apply.intro(dayInWords(page.applyFrom), dayInWords(leave.endsOn), dayInWords(addDays(leave.endsOn, 1)))}
+                {page.leavesOn
+                  ? P.apply.introLeaving(dayInWords(page.applyFrom), dayInWords(leave.endsOn), dayInWords(page.leavesOn))
+                  : P.apply.intro(dayInWords(page.applyFrom), dayInWords(leave.endsOn), dayInWords(addDays(leave.endsOn, 1)))}
               </p>
               <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.apply.covers}</p>
               {toApply.othersLeft ? <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.apply.othersLeft}</p> : null}

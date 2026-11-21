@@ -451,8 +451,10 @@ begin
       using errcode = 'check_violation', hint = 'plan_unknown';
   end if;
   -- Her last day at the school, when one is set: nothing is given back to
-  -- her after it, since the guards refuse a lesson or a post for someone
-  -- who has left by then.
+  -- her after it. lessons_guard() refuses a lesson for someone who has left
+  -- by then, and setting the day already ended her posts and teaching on it
+  -- (staff_left_ends_assignments(), 20261110120000), so a post handed over
+  -- here ends on that day too.
   select st.left_on into v_her_left from public.staff st where st.id = v_a.staff_id and st.school_id = v_a.school_id;
   v_me := public.my_staff_id(v_a.school_id);
   if v_me is null then

@@ -193,6 +193,11 @@ export type LongLeavePlanPage =
       applied: AppliedChange[];
       /** The first day Apply would hand anything over: her first day, or tomorrow once her leave has begun. */
       applyFrom: string;
+      /**
+       * Her last day at the school when it falls within her leave, else null: Apply gives nothing back to her after
+       * it, and a Class teacher post it hands over ends that day (apply_long_leave_plan()).
+       */
+      leavesOn: string | null;
     };
 
 /**
@@ -254,6 +259,7 @@ export async function readLongLeavePlan(
   ]);
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
+  const herLastDay = staff.find((s) => s.id === leave.staffId)?.leftOn ?? null;
   const inputs = planInputs({
     staffId: leave.staffId,
     startsOn: firstDay,
@@ -306,6 +312,7 @@ export async function readLongLeavePlan(
     rules,
     applied,
     applyFrom: leave.startsOn > today ? leave.startsOn : addDays(today, 1),
+    leavesOn: herLastDay !== null && herLastDay <= leave.endsOn ? herLastDay : null,
   };
 }
 
