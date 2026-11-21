@@ -320,7 +320,7 @@ describe("the salary sheet", () => {
   it("gives a merged heading's words to its first column only, as the salary upload does", async () => {
     const book = new ExcelJS.Workbook();
     const ws = book.addWorksheet("Nov");
-    ws.addRow(["Employee Name", "Earnings", "", "Net Pay"]);
+    ws.addRow(["Employee Name", "Allowances", "", "Net Pay"]);
     ws.mergeCells("B1:C1");
     ws.addRow(["Sunita Sharma", 42000, 8400, 50400]);
     const bytes = Buffer.from(await book.xlsx.writeBuffer());
@@ -328,14 +328,25 @@ describe("the salary sheet", () => {
     if (!result.ok || result.proposal.kind !== "salary_sheet") throw new Error("expected a salary proposal");
     expect(result.proposal.columns.map((c) => [c.index, c.heading])).toEqual([
       [0, "Employee Name"],
-      [1, "Earnings"],
+      [1, "Allowances"],
       [3, "Net Pay"],
     ]);
-    expect(result.proposal.layout.sheet).toBe("Nov");
+    expect(result.proposal.unknown).toEqual([]);
+  });
+
+  it("keeps no sheet's own name, which may be a person's", async () => {
+    const book = new ExcelJS.Workbook();
+    const ws = book.addWorksheet("Sunita Sharma");
+    ws.addRow(["Employee Name", "Basic Pay", "Net Pay"]);
+    ws.addRow(["Sunita Sharma", 42000, 42000]);
+    const bytes = Buffer.from(await book.xlsx.writeBuffer());
+    const result = await proposeSetUp({ reader: "salary_sheet", file: { name: "payslips.xlsx", type: "", bytes } });
+    expect(result).toMatchObject({ ok: true, proposal: { layout: { sheet: "Excel", header_row: 1 } } });
+    expect(JSON.stringify(result)).not.toContain("Sunita");
   });
 
   it("takes the Rahat team's choice of what each column holds, and says when there are no headings", async () => {
-    const chosen = await proposeSetUp({ reader: "salary_sheet", file: csv("november.csv", MONTH), roles: ["skip", "name", "earning", "skip", "deduction", "net"] });
+    const chosen = await proposeSetUp({ reader: "salary_sheet", file: csv("november.csv", MONTH), roles: ["name", "earning", "skip", "deduction", "net"] });
     expect(chosen).toMatchObject({ ok: true, proposal: { earnings: ["Basic Pay"], deductions: ["PF"] } });
     expect(await proposeSetUp({ reader: "salary_sheet", file: csv("november.csv", "Month,November\n") })).toEqual({ ok: false, reason: "no_headings" });
   });

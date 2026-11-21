@@ -487,7 +487,7 @@ Each pull request that wires them into the case uses them as they are:
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | to come |
 | N5 | The general document reader's core, with no screen | A5 | to come |
-| N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout and pay lines' names with no one's amounts | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
+| N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the

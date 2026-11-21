@@ -27,8 +27,8 @@ export const SHEET_MAX_ROWS = 2000;
 export const SHEET_MAX_COLUMNS = 60;
 /** A payslip holds at most this many lines, as pay_lines_are_valid() takes. */
 export const MAX_LINES = 40;
-/** The headings row is looked for in the first rows only, under any title the register has. */
-const HEADING_ROWS = 15;
+/** The headings row is looked for in the first rows only, under any title the register has (also the onboarding's reading, lib/adapting/proposals.ts). */
+export const HEADING_ROWS = 15;
 /** A line's label is at most this long, as pay_lines_are_valid() takes (also the onboarding's pay line names, lib/adapting/proposals.ts). */
 export const LABEL_CHARS = 60;
 

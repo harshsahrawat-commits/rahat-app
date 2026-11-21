@@ -19,9 +19,11 @@
  *
  * Never throws: a file of the wrong kind, a reading that failed or a file
  * that is not what the Rahat team said it is comes back as a reason. The
- * tokens a model call used come back whenever the model answered, for the
- * case file's cost line; the year planner's reader does not report its
- * tokens, so its cost is unknown here.
+ * tokens a model call used come back with every reading the model gave,
+ * kept or not, for the case file's cost line; a refusal or a call that
+ * failed comes back without them, as the readers report none then, and the
+ * year planner's reader never reports its tokens, so those costs are unknown
+ * here.
  *
  * For the server only (the readers read ANTHROPIC_API_KEY and run sharp).
  */
@@ -128,7 +130,7 @@ const SALARY_SHEET: SheetWay = { bytes: SHEET_MAX_BYTES, filled: SHEET_MAX_ROWS,
  * past `filled` filled rows, so a sheet too long for its reader is still
  * known as one.
  */
-async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; rows: string[][]; sheet: string } | Failed> {
+async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; rows: string[][]; from: "csv" | "excel" } | Failed> {
   const name = String(file?.name ?? "").toLowerCase();
   const csv = name.endsWith(".csv");
   if (!csv && !name.endsWith(".xlsx")) return { ok: false, reason: "type" };
@@ -155,7 +157,7 @@ async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; 
     const read = eachCsvRow(file.bytes, (row) => {
       keep(row);
     });
-    return read ? { ok: true, rows, sheet: "CSV" } : { ok: false, reason: "unreadable" };
+    return read ? { ok: true, rows, from: "csv" } : { ok: false, reason: "unreadable" };
   }
   const workbook = await openWorkbook(file.bytes);
   const sheet = workbook?.worksheets.find((ws) => ws.state === "visible");
@@ -172,7 +174,8 @@ async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; 
     }
     if (!keep(cells)) break;
   }
-  return { ok: true, rows, sheet: sheet.name };
+  // The sheet's own name is not kept: a workbook of payslips may name each sheet after its person.
+  return { ok: true, rows, from: "excel" };
 }
 
 /** A file checked as an example (a report card or another document): its kind, size and first bytes. */
@@ -304,7 +307,7 @@ async function proposeTimetable(request: Extract<ProposeRequest, { reader: "time
 async function proposeSalaryLayout(request: Extract<ProposeRequest, { reader: "salary_sheet" }>): Promise<ProposeResult> {
   const sheet = await sheetRows(request.file, SALARY_SHEET);
   if (!sheet.ok) return sheet;
-  const read = salaryLayoutProposal(sheet.rows, sheet.sheet, request.roles ?? null);
+  const read = salaryLayoutProposal(sheet.rows, sheet.from, request.roles ?? null);
   if (!read.ok) return { ok: false, reason: "no_headings" };
   return { ok: true, proposal: read.proposal, pictures: [], model: null, usage: null };
 }

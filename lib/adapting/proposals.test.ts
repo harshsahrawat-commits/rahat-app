@@ -160,6 +160,29 @@ describe("a timetable read by names alone", () => {
     expect(read.ok && read.proposal.sections).toEqual(["4 A", "4-B", "Class 10 A"]);
   });
 
+  it("never takes a named Section that only begins with its Class's letters as naming its Class", () => {
+    const read = readTimetableNames(
+      sheet(
+        ["Day", "Period", "Class", "Section", "Subject", "Teacher"],
+        ["Monday", "1", "V", "Violet", "Mathematics", "Sara Khan"],
+        ["Monday", "1", "VI", "Violet", "Science", "Ravi Verma"],
+        ["Monday", "2", "I", "Iris", "English", "Meena Joshi"],
+        ["Monday", "2", "II", "Iris", "Hindi", "Anil Rao"],
+        ["Monday", "3", "4", "4A", "Art", "Anil Rao"],
+        ["Monday", "4", "VI", "VI-Violet", "Art", "Anil Rao"],
+      ),
+    );
+    expect(read.ok && read.proposal.sections).toEqual(["V Violet", "VI Violet", "I Iris", "II Iris", "4A"]);
+    expect(read.ok && read.proposal.problems).toEqual([]);
+  });
+
+  it("takes a teacher's name from a later cell when an earlier one gave only the email, whatever its letters' case", () => {
+    const read = readTimetableNames(
+      sheet(HEAD, ["Monday", "1", "4-A", "Mathematics", "Sara.Khan@School.test", ""], ["Monday", "2", "4-A", "Mathematics", "Sara Khan (sara.khan@school.test)", ""]),
+    );
+    expect(read.ok && read.proposal.teachers.map((t) => [t.name, t.email, t.lessons])).toEqual([["Sara Khan", "sara.khan@school.test", 2]]);
+  });
+
   it("takes the template's 'Mathematics (4-A)' as Mathematics, and keeps any other bracket in the name", () => {
     const read = readTimetableNames(
       sheet(HEAD, ["Monday", "1", "4-A", "Mathematics (4-A)", "Sara Khan", ""], ["Monday", "2", "4-A", "Mathematics", "Sara Khan", ""], ["Monday", "3", "4-A", "Hindi (Second language)", "Ravi Verma", ""]),
@@ -271,24 +294,24 @@ describe("a salary sheet's layout", () => {
     ["2", "Ravi Verma", "GV-020", "38,500", "7,700", "987654321098", "4,620", "0", "41,580"],
   ];
 
-  it("is the headings row, what each column holds, the layout for next month and the pay lines' names", () => {
-    const read = salaryLayoutProposal(SALARY, "Nov 2026");
+  it("is the headings Rahat knows, what each column holds, the layout for next month and the pay lines' names", () => {
+    const read = salaryLayoutProposal(SALARY, "excel");
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     const p = read.proposal;
     expect(p.kind).toBe("salary_sheet");
-    expect(p.columns.map((c) => [c.heading, c.role])).toEqual([
-      ["S.No.", "skip"],
-      ["Employee Name", "name"],
-      ["Emp Code", "code"],
-      ["Basic Pay (₹)", "earning"],
-      ["HRA", "earning"],
-      ["Bank A/c No", "skip"],
-      ["PF", "deduction"],
-      ["TDS", "deduction"],
-      ["Net Pay", "net"],
+    expect(p.columns.map((c) => [c.index, c.heading, c.role])).toEqual([
+      [1, "Employee Name", "name"],
+      [2, "Emp Code", "code"],
+      [3, "Basic Pay (₹)", "earning"],
+      [4, "HRA", "earning"],
+      [6, "PF", "deduction"],
+      [7, "TDS", "deduction"],
+      [8, "Net Pay", "net"],
     ]);
-    expect(p.layout).toMatchObject({ sheet: "Nov 2026", header_row: 3 });
+    // "S.No." and "Bank A/c No" are headings Rahat does not know: their columns are named, their words left out.
+    expect(p.unknown).toEqual([0, 5]);
+    expect(p.layout).toMatchObject({ sheet: "Excel", header_row: 3 });
     expect(p.layout.columns).toContainEqual({ heading: "basic pay", role: "earning" });
     expect(p.earnings).toEqual(["Basic Pay (₹)", "HRA"]);
     expect(p.deductions).toEqual(["PF", "TDS"]);
@@ -296,19 +319,41 @@ describe("a salary sheet's layout", () => {
   });
 
   it("holds no person's name, code, account or amount", () => {
-    const read = salaryLayoutProposal(SALARY, "Nov 2026");
+    const read = salaryLayoutProposal(SALARY, "csv");
     const json = JSON.stringify(read);
     for (const words of ["Sunita", "Ravi", "GV-014", "42,000", "42000", "8,400", "123456789012", "43,360", "5,040"]) expect(json).not.toContain(words);
+    expect(read.ok && read.proposal.layout.sheet).toBe("CSV");
   });
 
-  it("takes the Rahat team's own choice of what each column holds", () => {
-    const read = salaryLayoutProposal(SALARY, "CSV", ["skip", "name", "code", "earning", "earning", "skip", "deduction", "skip", "net"]);
+  it("copies nothing from a payslip that writes a person's name and code beside their labels", () => {
+    const read = salaryLayoutProposal([["Payslip for November 2026"], ["Employee Name", "Sunita Sharma", "Employee Code", "GV-014"]], "excel");
+    expect(read.ok && read.proposal.columns.map((c) => c.heading)).toEqual(["Employee Name", "Employee Code"]);
+    expect(read.ok && read.proposal.unknown).toEqual([1, 3]);
+    const json = JSON.stringify(read);
+    for (const words of ["Sunita", "sunita", "GV-014", "gv 014"]) expect(json).not.toContain(words);
+  });
+
+  it("never takes a row that holds an amount, a day or an email as the headings", () => {
+    // A payslip's label and value side by side.
+    expect(salaryLayoutProposal([["Name:", "Ramesh Kumar", "Net Pay", "38,200"]], "csv")).toEqual({ ok: false, problem: "noHeader" });
+    // A register whose own headings Rahat does not know: the person's row under them reads like headings ("Employee", "IT").
+    const unknownHeadings = [
+      ["S.No", "Name of Staff", "Category", "Dept", "Salary"],
+      ["4", "Ramesh Kumar", "Employee", "IT", "42000"],
+    ];
+    expect(salaryLayoutProposal(unknownHeadings, "csv")).toEqual({ ok: false, problem: "noHeader" });
+    expect(salaryLayoutProposal([["Employee Name", "Net Pay", "01/11/2026"]], "csv")).toEqual({ ok: false, problem: "noHeader" });
+    expect(salaryLayoutProposal([["Employee Name", "Net Pay", "ramesh@school.test"]], "csv")).toEqual({ ok: false, problem: "noHeader" });
+  });
+
+  it("takes the Rahat team's own choice of what each column it proposes holds", () => {
+    const read = salaryLayoutProposal(SALARY, "csv", ["name", "code", "earning", "earning", "deduction", "skip", "net"]);
     expect(read.ok && read.proposal.deductions).toEqual(["PF"]);
-    const noOne = salaryLayoutProposal(SALARY, "CSV", ["skip", "skip", "skip", "earning", "earning", "skip", "deduction", "deduction", "net"]);
+    const noOne = salaryLayoutProposal(SALARY, "csv", ["skip", "skip", "earning", "earning", "deduction", "deduction", "net"]);
     expect(noOne.ok && noOne.proposal.problems).toEqual([{ kind: "noOne" }]);
   });
 
   it("says when the sheet has no headings row it knows", () => {
-    expect(salaryLayoutProposal([["Month", "November"], ["Total", "4,00,000"]], "CSV")).toEqual({ ok: false, problem: "noHeader" });
+    expect(salaryLayoutProposal([["Month", "November"], ["Total", "4,00,000"]], "csv")).toEqual({ ok: false, problem: "noHeader" });
   });
 });

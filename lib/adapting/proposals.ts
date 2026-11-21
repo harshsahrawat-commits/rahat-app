@@ -25,9 +25,13 @@
  *   periods, Sections, subjects, rooms and teachers it names, who teaches
  *   what, and the week as written, each teacher matched by email or name to
  *   the staff list's reading when one is given.
- * The salary sheet gives only its layout and the names of its pay lines,
- * never a person's row or an amount: in onboarding Rahat learns how the
- * accounts office writes its sheet, not what anyone is paid.
+ * The salary sheet gives only its layout, from the headings Rahat knows, and
+ * the names of its pay lines: no row below the headings is read, and any
+ * other cell of the headings row is left out and only its column named, so
+ * a person's name or amount is not copied even from a payslip that writes
+ * them beside their labels. In onboarding Rahat learns how the accounts
+ * office writes its sheet, not what anyone is paid; the Rahat team checks
+ * the proposal against the file before anything is kept.
  *
  * Pure: no Supabase, no React, no model.
  */
@@ -40,13 +44,19 @@ import { unknownFields } from "@/lib/documents/fields";
 import type { DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadPreset } from "@/lib/documents/look";
 import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
+import { EMAIL_REGEX } from "@/lib/contact";
 import {
   columnProblems,
   cut,
   findHeadings as findPayHeadings,
+  guessRole,
+  HEADING_ROWS,
   LABEL_CHARS,
   layoutOf,
+  readAmount,
   readColumns,
+  readDay,
+  SHEET_MAX_COLUMNS,
   type Column,
   type ColumnProblem,
   type Layout,
@@ -182,10 +192,12 @@ export type TimetableProposal = {
 
 export type SalaryProposal = {
   kind: "salary_sheet";
-  /** How the sheet is read, as the salary flow remembers it for the next month (pay_batches' layout). */
+  /** How the sheet is read, as the salary flow remembers it for the next month (pay_batches' layout), with "CSV" or "Excel" for the sheet's name. */
   layout: Layout;
-  /** Each column of the headings row, as written, with what it holds. */
+  /** Each column of the headings row whose heading Rahat knows, as written, with what it holds. */
   columns: Column[];
+  /** The columns (counted from 0) whose heading Rahat does not know: left out, words and all, for the Rahat team to look at in the file. */
+  unknown: number[];
   /** The pay lines a payslip would show, by name, as the sheet's headings write them. */
   earnings: string[];
   deductions: string[];
@@ -249,6 +261,22 @@ function tidy(words: string): string {
 function periodKey(words: string): string {
   const numbered = nameKey(words).match(/^(?:p|pd|period)?(\d+)$/);
   return numbered ? `#${Number(numbered[1])}` : nameKey(words);
+}
+
+/**
+ * A Section cell names its own Class when it starts with the Class's words
+ * and the Class's words end there: at a space or a mark ("4-A", "Class 10
+ * B"), or where its digits meet a letter ("4A"). "Violet" beside Class "V" or
+ * "VI", or "Iris" beside "I", does not: the letters only happen to match, and
+ * each is that Class's own Section ("V Violet", "VI Violet").
+ */
+function namesItsClass(section: string, klass: string): boolean {
+  const bare = (words: string) => words.replace(/^\s*(class|grade|std\.?|standard)\s+/i, "").trim();
+  const k = bare(klass);
+  const s = bare(section);
+  if (!k || s.length <= k.length || s.slice(0, k.length).toLowerCase() !== k.toLowerCase()) return false;
+  const next = s.charAt(k.length);
+  return /[\s.\-\u2013\u2014_/]/.test(next) || (/\d$/.test(k) && /\p{L}/u.test(next));
 }
 
 /** Names by key, each kept as the sheet first writes it, in the order first met. */
@@ -316,12 +344,11 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
     const words = Object.fromEntries(NEEDED.map((c) => [c, cellAt(row, headings.columns[c])])) as Record<UploadColumn, string>;
     const room = cellAt(row, headings.columns.room);
     // A Class column beside the Section column: "4" and "A" are "4 A"; a
-    // Section cell that already starts with its Class ("4" and "4-A") is
-    // taken as it is.
+    // Section cell that already names its Class ("4" and "4-A") is taken as
+    // it is (namesItsClass).
     const klass = cellAt(row, headings.classColumn);
     if (klass && words.section) {
-      const own = sectionKey(words.section);
-      if (!(own.startsWith(sectionKey(klass)) && own.length > sectionKey(klass).length)) words.section = `${klass} ${words.section}`;
+      if (!namesItsClass(words.section, klass)) words.section = `${klass} ${words.section}`;
     } else if (klass) {
       words.section = klass;
     }
@@ -374,7 +401,7 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
     };
     const teacher = teachers.get(teacherKey) ?? { words: words.teacher, name: teacherName, email, lessons: 0 };
     // Known first by an email alone, then by a name: the name is theirs.
-    if (withEmail && teacher.name === teacher.email) teacher.name = teacherName;
+    if (withEmail && teacher.email !== null && teacher.name.toLowerCase() === teacher.email) teacher.name = teacherName;
     teacher.lessons += 1;
     teachers.set(teacherKey, teacher);
     lesson.teacher = teacher.words;
@@ -395,7 +422,7 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
   const byName = index(staff, (s) => nameKey(tidy(s.name)) || null);
   const proposed: ProposedTeacher[] = [...teachers.values()].map((t) => {
     // By email first; by name when the email is not on the staff list or there is none, and there is a name.
-    const found = (t.email ? byEmail.get(t.email) : undefined) ?? (t.name !== t.email ? byName.get(nameKey(t.name)) : undefined);
+    const found = (t.email ? byEmail.get(t.email) : undefined) ?? (t.name.toLowerCase() !== t.email ? byName.get(nameKey(t.name)) : undefined);
     return {
       words: t.words,
       name: t.name,
@@ -425,27 +452,63 @@ export function readTimetableNames(rows: readonly (readonly string[])[], staff: 
 
 export type SalaryReading = { ok: true; proposal: SalaryProposal } | { ok: false; problem: "noHeader" };
 
+/** A cell that holds a value, not a heading: an amount, a day or an email ("38,200", "01/11/2026"). */
+function holdsAValue(words: string): boolean {
+  const day = readDay(words);
+  return typeof readAmount(words) === "number" || (day !== null && day !== "bad") || EMAIL_REGEX.test(words.trim());
+}
+
+/**
+ * The salary sheet's headings row (counted from 0), as the salary flow finds
+ * it (lib/pay/sheet.ts, findHeadings), but never a row with a cell that holds
+ * a value: a payslip's "Name: | Ramesh Kumar | Net Pay | 38,200", or a
+ * person's row under headings Rahat does not know ("4 | Ramesh Kumar |
+ * Employee | IT | 42000"), is not taken as the headings.
+ */
+function salaryHeadings(rows: readonly (readonly string[])[]): number | null {
+  for (let r = 0; r < Math.min(rows.length, HEADING_ROWS); r++) {
+    const row = rows[r]!;
+    if (findPayHeadings([row as string[]]) === 0 && !row.some(holdsAValue)) return r;
+  }
+  return null;
+}
+
 /**
  * A salary sheet's layout, as the salary flow reads it (lib/pay/sheet.ts):
  * the headings row under any title, what each column holds (Rahat's guess,
- * or the Rahat team's own choice, one role per column in order), the layout
- * the salary flow would remember for next month, and the pay lines' names.
- * No row below the headings is read, so no person's name and no amount can
- * reach the proposal.
+ * or the Rahat team's own choice, one role per column of the proposal in
+ * order), the layout the salary flow would remember for next month, and the
+ * pay lines' names. `from` is the file's kind, which the layout names in
+ * place of the sheet's own name (a workbook of payslips may name each sheet
+ * after its person).
+ *
+ * No row below the headings is read, and of the headings row only the
+ * headings Rahat knows are copied: any other cell (a heading Rahat does not
+ * know, or a person's name or code written beside its label, as on a
+ * payslip) is left out and only its column is named, for the Rahat team to
+ * look at in the file before anything is kept. A row with a cell that holds
+ * an amount, a day or an email is never taken as the headings.
  */
-export function salaryLayoutProposal(rows: readonly (readonly string[])[], sheet: string, chosen: readonly Role[] | null = null): SalaryReading {
-  // findHeadings() and readColumns() only read: the rows are not changed.
-  const at = findPayHeadings(rows as string[][]);
+export function salaryLayoutProposal(rows: readonly (readonly string[])[], from: "csv" | "excel", chosen: readonly Role[] | null = null): SalaryReading {
+  const at = salaryHeadings(rows);
   if (at === null) return { ok: false, problem: "noHeader" };
-  const columns = readColumns([...rows[at]!], null, chosen ? [...chosen] : null);
+  const unknown: number[] = [];
+  const known = rows[at]!.slice(0, SHEET_MAX_COLUMNS).map((words, index) => {
+    if (guessRole(words) !== "skip") return words;
+    if (words.trim() !== "") unknown.push(index);
+    return "";
+  });
+  // readColumns() leaves out an empty heading, so the columns are the known ones, each at its own place.
+  const columns = readColumns(known, null, chosen ? [...chosen] : null);
   // A pay line is named by its column's heading, as readRows() labels it.
   const lineName = (c: Column) => cut(c.heading, LABEL_CHARS).trim();
   return {
     ok: true,
     proposal: {
       kind: "salary_sheet",
-      layout: layoutOf(sheet, at + 1, columns),
+      layout: layoutOf(from === "csv" ? "CSV" : "Excel", at + 1, columns),
       columns,
+      unknown,
       earnings: columns.filter((c) => c.role === "earning").map(lineName),
       deductions: columns.filter((c) => c.role === "deduction").map(lineName),
       problems: columnProblems(columns),
