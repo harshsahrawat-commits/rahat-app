@@ -128,6 +128,31 @@ describe("placing a post", () => {
     expect(placePost("Yoga Instructor")).toEqual({ kind: "teacher", title: "Yoga Instructor" });
   });
 
+  it("never places an everyday post under a kind that sees more than the job", () => {
+    for (const post of ["Admission Counsellor", "Admissions Counsellor", "Receptionist cum Admission Counsellor"]) {
+      expect(placePost(post)?.kind, post).toBe("office");
+    }
+    for (const post of ["Office Boy", "Office Peon", "Office Attendant", "Accounts Peon"]) {
+      expect(placePost(post)?.kind, post).toBe("support");
+    }
+    expect(placePost("Accountancy Faculty")?.kind).toBe("teacher");
+    expect(placePost("Faculty - Accountancy")?.kind).toBe("teacher");
+    expect(placePost("Accountancy")).toBeNull();
+    expect(placePost("Accountant")?.kind).toBe("accounts");
+    expect(placePost("Accounts Clerk")?.kind).toBe("accounts");
+    expect(placePost("In-charge (Transport)")).toEqual({ kind: "transport", title: "In-charge (Transport)" });
+    expect(placePost("Coordinator (Transport)")?.kind).toBe("transport");
+    expect(placePost("School Counsellor")?.kind).toBe("counselor");
+  });
+
+  it("reads a bracket after a teaching grade as the subject, and a qualifying bracket as no part of the post", () => {
+    expect(postKey("P.G.T. (Physics)")).toBe("pgt");
+    expect(postKey("In-charge (Transport)")).toBe("in charge transport");
+    expect(placePost("PGT (Computer Science)")).toEqual({ kind: "teacher", title: "PGT" });
+    expect(placePost("Vice Principal (Acting)")?.kind).toBe("principal");
+    expect(placePost("Multi-Tasking Staff")?.title).toBe("Multi-Tasking Staff (Peon)");
+  });
+
   it("does not place a post its words do not settle", () => {
     expect(placePost("Art & Craft")).toBeNull();
     expect(placePost("Estate Manager")).toBeNull();
@@ -324,15 +349,62 @@ describe("readStaffList, other lists", () => {
     ]);
     expect(reading.problems).toEqual([
       { row: 3, kind: "noName" },
+      { row: 3, kind: "post", words: "" },
       { row: 4, kind: "noName" },
+      { row: 4, kind: "post", words: "" },
       { row: 5, kind: "noName" },
+      { row: 6, kind: "post", words: "" },
       { row: 8, kind: "post", words: "Art & Craft" },
     ]);
-    // A person with no post under TEACHING STAFF is placed as a teacher, and the guess is noted.
-    expect(reading.people.find((p) => p.row === 6)).toMatchObject({ name: "Ravi Kumar", kind: "teacher", placedBy: "group", title: null });
-    expect(reading.notes).toContainEqual({ kind: "guessed", row: 6, placedBy: "group" });
+    // A row with no post is never placed by its group's heading alone: it may be a footer or a heading Rahat did not know.
+    expect(reading.people.find((p) => p.row === 6)).toMatchObject({ name: "Ravi Kumar", kind: null, placedBy: null });
+    expect(reading.notes).not.toContainEqual({ kind: "guessed", row: 6, placedBy: "group" });
     // "Primary wing" says nothing of teaching, so the next row's post is not placed.
     expect(reading.people.find((p) => p.row === 8)).toMatchObject({ kind: null });
+  });
+
+  it("never makes a person of a footer or of a department's heading under a teaching group", () => {
+    const reading = read([
+      ["Name", "Designation"],
+      ["TEACHING STAFF", ""],
+      ["Asha Rani", "PRT"],
+      ["ACCOUNTS", ""],
+      ["Gopal Das", "Assistant"],
+      ["Prepared by: Head Clerk", ""],
+    ]);
+    expect(reading.notes.filter((n) => n.kind === "group").map((n) => n.row)).toEqual([2, 4]);
+    expect(reading.records.map((r) => [r.full_name, r.kind])).toEqual([
+      ["Asha Rani", "teacher"],
+      ["Gopal Das", "accounts"],
+    ]);
+    expect(reading.notes).toContainEqual({ kind: "guessed", row: 5, placedBy: "group" });
+    expect(reading.problems).toEqual([{ row: 6, kind: "post", words: "" }]);
+  });
+
+  it("reads non-academic staff as not teaching, and a health and physical education department as sports", () => {
+    const reading = read([
+      ["Name", "Designation", "Category", "Department"],
+      ["NON-ACADEMIC STAFF", "", "", ""],
+      ["Raju Kumar", "Cook", "", ""],
+      ["Sita Devi", "Warden", "Non-Academic", ""],
+      ["Mini Roy", "Coach", "", "Health & Physical Education"],
+    ]);
+    expect(reading.people.map((p) => p.kind)).toEqual([null, null, null]);
+    expect(reading.problems.map((p) => p.kind)).toEqual(["post", "post", "post"]);
+  });
+
+  it("reads '-' or 'NA' in the code or the post column as none", () => {
+    const reading = read([
+      ["Emp Code", "Name", "Designation"],
+      ["GV1", "Asha Rani", "PRT"],
+      ["-", "Ravi Kumar", "TGT"],
+      ["-", "Meena Joshi", "Clerk"],
+      ["NA", "Sunil Rao", "-"],
+    ]);
+    expect(reading.people.map((p) => p.code)).toEqual(["GV1", null, null, null]);
+    expect(reading.records.map((r) => r.id)).toEqual(["GV1", "row-3", "row-4"]);
+    expect(reading.people[3]).toMatchObject({ post: null, title: null, kind: null });
+    expect(reading.problems).toEqual([{ row: 5, kind: "post", words: "" }]);
   });
 
   it("reads no more than STAFF_LIST_MAX_ROWS rows, and says the list was cut short", () => {
