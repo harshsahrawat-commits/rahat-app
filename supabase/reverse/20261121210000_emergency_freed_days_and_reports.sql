@@ -8,7 +8,9 @@
 -- reset nor db push runs it, and it has no checksum entry.
 --
 -- WHAT IT LOSES. No rows. Emergency leave that took a freed paid day keeps
--- the kind it has now. A later without-pay answer again leaves a later
+-- the kind it has now, and one of a kind that counts every day also keeps
+-- the last day it was shortened to, no longer naming the day she came back
+-- (its count is the same). A later without-pay answer again leaves a later
 -- emergency that was without pay only for want of days as it is, and the
 -- approver's card again reads one report of a day (#919, items 2 and 4).
 --
