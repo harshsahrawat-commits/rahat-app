@@ -157,3 +157,48 @@ export function headshipOn(m: HeadshipRecord, day: string): "now" | "later" | "e
   if (days.to !== null && days.to < day) return "ended";
   return "now";
 }
+
+// ─── who holds what on a day (School set-up › Departments) ─────────────────
+
+/** A named job held by a place (department_member_jobs), with the place's days and the holder's name. */
+export type HeldJob = { jobId: string; name: string; place: MembershipDays };
+
+/**
+ * Who holds each named job on a day, by name, in order: only those whose
+ * place counts that day (countsOn). A place that ends keeps its rows in
+ * department_member_jobs, as the record of who held what, so a holder whose
+ * place has ended, or has not begun, is left out here: the job reads
+ * "nobody holds it" rather than naming someone who can no longer do it.
+ */
+export function jobHoldersOn(held: readonly HeldJob[], day: string): Map<string, string[]> {
+  const holders = new Map<string, string[]>();
+  for (const h of held) {
+    if (!countsOn(h.place, day)) continue;
+    holders.set(h.jobId, [...(holders.get(h.jobId) ?? []), h.name]);
+  }
+  for (const names of holders.values()) names.sort((a, b) => a.localeCompare(b));
+  return holders;
+}
+
+/** One row of subject_department_staff(): a person in a subject's department, and whether they are its head. */
+export type SubjectDepartmentRow = { subjectId: string; name: string; isHead: boolean };
+
+/**
+ * Each subject department's heads and the others who teach it, by name, in
+ * order. A subject may have more than one Head of department (the Staff
+ * page gives the responsibility to each), and every one is shown; a head
+ * who also teaches it is named once, as head.
+ */
+export function subjectDepartments(rows: readonly SubjectDepartmentRow[]): Map<string, { heads: string[]; members: string[] }> {
+  const bySubject = new Map<string, { heads: string[]; members: string[] }>();
+  for (const r of rows) {
+    const entry = bySubject.get(r.subjectId) ?? { heads: [], members: [] };
+    (r.isHead ? entry.heads : entry.members).push(r.name);
+    bySubject.set(r.subjectId, entry);
+  }
+  for (const e of bySubject.values()) {
+    e.heads.sort((a, b) => a.localeCompare(b));
+    e.members.sort((a, b) => a.localeCompare(b));
+  }
+  return bySubject;
+}

@@ -8,7 +8,7 @@
  * never a department that looks empty.
  */
 
-import { firstEmptyDay, headDays, headshipOn } from "@/lib/school/departments";
+import { firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, subjectDepartments, type HeldJob } from "@/lib/school/departments";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -39,7 +39,7 @@ export type DepartmentJobView = {
   name: string;
   /** One Rahat ships ("Payslips"): kept in use, because Rahat sends its work to whoever holds it. */
   rahat: boolean;
-  /** Who holds it now, by name. */
+  /** Who holds it today, by name: a holder whose place has ended, or not yet begun, is left out (jobHoldersOn). */
   holders: string[];
 };
 
@@ -49,8 +49,8 @@ export type DepartmentView = {
   purpose: string | null;
   builtInKey: string | null;
   isOn: boolean;
-  /** While off: the department that takes its work; null means the Office. */
-  workGoesTo: { id: string; name: string } | null;
+  /** While off: the department that takes its work (office: it is the Office); null means the Office. */
+  workGoesTo: { id: string; name: string; office: boolean } | null;
   /** Places that hold today or later, the earliest first. */
   members: DepartmentMemberView[];
   /** Places that ended before today, the latest first. */
@@ -64,8 +64,8 @@ export type DepartmentView = {
 /** A member of staff who can be put in a department: still at the school today. */
 export type StaffChoice = { id: string; name: string; signsIn: boolean };
 
-/** A subject department: whoever teaches the subject today, and its head (who may teach none of it). */
-export type SubjectDepartmentView = { subjectId: string; subject: string; members: string[]; head: string | null };
+/** A subject department: whoever teaches the subject today, and its heads (who may teach none of it); a subject may have more than one. */
+export type SubjectDepartmentView = { subjectId: string; subject: string; members: string[]; heads: string[] };
 
 export type DepartmentsPage = {
   departments: DepartmentView[];
@@ -112,15 +112,22 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
   const jobs = (readData(jobsRes) ?? []).filter((j) => j.retired_at === null);
   const jobName = new Map(jobs.map((j) => [j.id, j.name] as const));
   const jobsOfMember = new Map<string, { id: string; name: string }[]>();
-  const holdersOfJob = new Map<string, string[]>();
   const memberRows = readData(membersRes) ?? [];
-  const memberName = new Map(memberRows.map((m) => [m.id, people.get(m.staff_id)?.name ?? ""] as const));
+  const placeOf = new Map(memberRows.map((m) => [m.id, m] as const));
+  const held: HeldJob[] = [];
   for (const h of readData(heldRes) ?? []) {
     const name = jobName.get(h.job_id);
-    if (name === undefined) continue;
+    const place = placeOf.get(h.member_id);
+    if (name === undefined || place === undefined) continue;
     jobsOfMember.set(h.member_id, [...(jobsOfMember.get(h.member_id) ?? []), { id: h.job_id, name }]);
-    holdersOfJob.set(h.job_id, [...(holdersOfJob.get(h.job_id) ?? []), memberName.get(h.member_id) ?? ""]);
+    const person = people.get(place.staff_id);
+    held.push({
+      jobId: h.job_id,
+      name: person?.name ?? "",
+      place: { from: place.valid_from, to: place.valid_to, joinedOn: person?.joinedOn ?? null, leftOn: person?.leftOn ?? null },
+    });
   }
+  const holdersOfJob = jobHoldersOn(held, today);
 
   const membersOf = new Map<string, DepartmentMemberView[]>();
   for (const m of memberRows) {
@@ -144,6 +151,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
 
   const rows = readData(departmentsRes) ?? [];
   const nameOf = new Map(rows.map((d) => [d.id, d.name] as const));
+  const officeId = rows.find((d) => d.built_in_key === OFFICE_KEY)?.id ?? null;
   const departments = rows.map((d): DepartmentView => {
     const all = membersOf.get(d.id) ?? [];
     const members = all
@@ -158,12 +166,12 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       purpose: d.purpose,
       builtInKey: d.built_in_key,
       isOn: d.is_on,
-      workGoesTo: d.work_goes_to ? { id: d.work_goes_to, name: nameOf.get(d.work_goes_to) ?? "" } : null,
+      workGoesTo: d.work_goes_to ? { id: d.work_goes_to, name: nameOf.get(d.work_goes_to) ?? "", office: d.work_goes_to === officeId } : null,
       members,
       earlier,
       jobs: jobs
         .filter((j) => j.department_id === d.id)
-        .map((j) => ({ id: j.id, name: j.name, rahat: j.built_in_key !== null, holders: (holdersOfJob.get(j.id) ?? []).sort() }))
+        .map((j) => ({ id: j.id, name: j.name, rahat: j.built_in_key !== null, holders: holdersOfJob.get(j.id) ?? [] }))
         .sort((a, b) => Number(b.rahat) - Number(a.rahat) || a.name.localeCompare(b.name)),
       firstEmptyDay: firstEmptyDay(all, today),
     };
@@ -175,16 +183,11 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     .sort(byName);
 
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));
-  const bySubject = new Map<string, { members: string[]; head: string | null }>();
-  for (const r of readData(subjectStaffRes) ?? []) {
-    const entry = bySubject.get(r.subject_id) ?? { members: [], head: null };
-    const name = people.get(r.staff_id)?.name ?? "";
-    if (r.is_head) entry.head = name;
-    else entry.members.push(name);
-    bySubject.set(r.subject_id, entry);
-  }
+  const bySubject = subjectDepartments(
+    (readData(subjectStaffRes) ?? []).map((r) => ({ subjectId: r.subject_id, name: people.get(r.staff_id)?.name ?? "", isHead: r.is_head })),
+  );
   const subjects = [...bySubject.entries()]
-    .map(([subjectId, e]) => ({ subjectId, subject: subjectName.get(subjectId) ?? "", members: e.members.sort(), head: e.head }))
+    .map(([subjectId, e]) => ({ subjectId, subject: subjectName.get(subjectId) ?? "", members: e.members, heads: e.heads }))
     .sort((a, b) => a.subject.localeCompare(b.subject));
 
   return { departments, staff, subjects };

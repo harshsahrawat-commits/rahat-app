@@ -104,6 +104,7 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       sendConfirm: "Save",
       sent: (department: string, to: string) => `The work of ${department} goes to ${to}.`,
       noneOn: "No other department is on to take its work.",
+      theOffice: "the Office",
     },
 
     rename: {
@@ -160,7 +161,7 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       intro: `A subject department fills itself: whoever teaches the subject this session, in any ${t.Section}, is in it, and whoever holds "Head of department" for the subject is its head. Change who teaches what, or give Head of department on the Staff page.`,
       none: "No subject is taught yet this session.",
       listLabel: "Subject departments",
-      head: (name: string) => `Head: ${name}`,
+      head: (names: readonly string[]) => (names.length === 1 ? `Head: ${names[0]}` : `Heads: ${names.join(", ")}`),
       noHead: "No Head of department",
       members: (names: string) => `Teaching it: ${names}`,
       nobodyElse: "Nobody else teaches it this session.",

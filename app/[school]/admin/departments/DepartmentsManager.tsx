@@ -67,7 +67,7 @@ export default function DepartmentsManager({
   today: string;
 }) {
   const copy = departmentsCopy(terms);
-  const switchedOn = departments.filter((d) => d.isOn).map((d) => ({ id: d.id, name: d.name }));
+  const switchedOn = departments.filter((d) => d.isOn).map((d) => ({ id: d.id, name: d.name, office: d.builtInKey === OFFICE_KEY }));
 
   return (
     <>
@@ -110,7 +110,7 @@ function DepartmentCard({
   department: DepartmentView;
   staff: readonly StaffChoice[];
   /** The other departments that are on: where this one's work can go. */
-  switchedOn: readonly { id: string; name: string }[];
+  switchedOn: readonly { id: string; name: string; office: boolean }[];
   today: string;
 }) {
   const [announce, setAnnounce] = useState<string | null>(null);
@@ -142,7 +142,7 @@ function DepartmentCard({
         </span>
       </header>
       {!d.isOn ? (
-        <p className="text-[15px] text-text">{d.workGoesTo ? copy.work.workGoesTo(d.workGoesTo.name) : copy.work.workGoesToOffice}</p>
+        <p className="text-[15px] text-text">{d.workGoesTo && !d.workGoesTo.office ? copy.work.workGoesTo(d.workGoesTo.name) : copy.work.workGoesToOffice}</p>
       ) : isOffice ? (
         <p className="text-[15px] text-muted">{copy.work.officeNote}</p>
       ) : null}
@@ -490,7 +490,7 @@ function WorkGoesForm({
   school: string;
   copy: DepartmentsCopy;
   department: DepartmentView;
-  switchedOn: readonly { id: string; name: string }[];
+  switchedOn: readonly { id: string; name: string; office: boolean }[];
   mode: "off" | "move";
   onDone: (message: string) => void;
 }) {
@@ -516,7 +516,9 @@ function WorkGoesForm({
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (action.pending) return;
-    const name = switchedOn.find((o) => o.id === chosen)?.name ?? "";
+    const target = switchedOn.find((o) => o.id === chosen);
+    // "Its work goes to the Office", as the card says it, never "to Office".
+    const name = target === undefined ? "" : target.office ? words.theOffice : target.name;
     action.run(() => switchDepartmentOff(school, d.id, chosen), {
       onDone: () => {
         setOpen(false);

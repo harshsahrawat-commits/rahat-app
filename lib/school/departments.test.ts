@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { countsOn, firstEmptyDay, headDays, headshipOn, OFFICE_KEY, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS, type MembershipDays } from "./departments";
+import { countsOn, firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS, subjectDepartments, type MembershipDays } from "./departments";
 
 const MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261120220000_departments.sql"),
@@ -103,5 +103,40 @@ describe("headDays and headshipOn: a head has days of their own, never beyond th
     expect(headshipOn(head("2026-11-01", "2026-11-20"), "2026-11-21")).toBe("ended");
     expect(headshipOn(head("2026-11-01", null, "2026-11-20"), "2026-11-21")).toBe("ended");
     expect(headshipOn(head(null, null), "2026-11-21")).toBeNull();
+  });
+});
+
+describe("jobHoldersOn: a named job is held only while the place holds", () => {
+  const place = (from: string, to: string | null, leftOn: string | null = null): MembershipDays => ({ from, to, joinedOn: null, leftOn });
+
+  it("leaves out a holder whose place ended, so the job reads nobody holds it (#920 review)", () => {
+    // Ms Kapoor held Payslips; her place ended on 20 November.
+    const held = [{ jobId: "payslips", name: "Ms Kapoor", place: place("2026-11-01", "2026-11-20") }];
+    expect(jobHoldersOn(held, "2026-11-20").get("payslips")).toEqual(["Ms Kapoor"]);
+    expect(jobHoldersOn(held, "2026-11-21").get("payslips")).toBeUndefined();
+  });
+
+  it("leaves out a place still to begin and one whose holder has left the school, and names the rest in order", () => {
+    const held = [
+      { jobId: "payslips", name: "Mr Verma", place: place("2026-11-01", null) },
+      { jobId: "payslips", name: "Ms Arun", place: place("2026-11-01", null) },
+      { jobId: "payslips", name: "Mr Das", place: place("2026-12-01", null) },
+      { jobId: "payslips", name: "Ms Iyer", place: place("2026-11-01", null, "2026-11-15") },
+    ];
+    expect(jobHoldersOn(held, "2026-11-21").get("payslips")).toEqual(["Mr Verma", "Ms Arun"]);
+  });
+});
+
+describe("subjectDepartments: every head of a subject is shown", () => {
+  it("keeps both heads when a subject has two (#920 review), and names a head who also teaches once", () => {
+    const rows = [
+      { subjectId: "maths", name: "Ms Rao", isHead: true },
+      { subjectId: "maths", name: "Mr Mehta", isHead: true },
+      { subjectId: "maths", name: "Ms Sen", isHead: false },
+      { subjectId: "english", name: "Mr Das", isHead: false },
+    ];
+    const bySubject = subjectDepartments(rows);
+    expect(bySubject.get("maths")).toEqual({ heads: ["Mr Mehta", "Ms Rao"], members: ["Ms Sen"] });
+    expect(bySubject.get("english")).toEqual({ heads: [], members: ["Mr Das"] });
   });
 });

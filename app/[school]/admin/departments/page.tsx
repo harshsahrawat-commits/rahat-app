@@ -61,7 +61,7 @@ export default async function DepartmentsSetupPage({ params }: { params: Promise
             {subjects.map((s) => (
               <li key={s.subjectId} className="min-w-0 px-4 py-3 text-[15px] leading-[1.55]">
                 <p className="font-medium text-text">{s.subject}</p>
-                <p className="text-muted">{s.head ? copy.subjects.head(s.head) : copy.subjects.noHead}</p>
+                <p className="text-muted">{s.heads.length > 0 ? copy.subjects.head(s.heads) : copy.subjects.noHead}</p>
                 <p className="text-muted">
                   {s.members.length > 0 ? copy.subjects.members(s.members.join(", ")) : copy.subjects.nobodyElse}
                 </p>
