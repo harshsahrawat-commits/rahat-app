@@ -295,11 +295,16 @@ export function readPost(post: string): PostRead {
 }
 
 /**
- * "I/C", "A/c" or "1/2": a slash between single letters, or between digits,
- * joins no two posts or places. A letter of a dotted short form is not single:
- * "P.G.T./T.G.T." is two posts.
+ * "I/C", "A/c", "1/2" or "V/VI": a slash between single letters, between
+ * digits or between the Roman numerals of Classes joins no two posts or
+ * places. A letter of a dotted short form is not single: "P.G.T./T.G.T." is
+ * two posts.
  */
-const NOT_A_JOIN = /(?<![a-z0-9.])[a-z]\.?\s*\/\s*[a-z]\.?(?![a-z0-9]|\.[a-z])|\d\s*\/\s*\d/gi;
+const ROMAN = "(?:xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)";
+const NOT_A_JOIN = new RegExp(
+  `(?<![a-z0-9.])(?:[a-z]|${ROMAN})\\.?\\s*\\/\\s*(?:[a-z]|${ROMAN})\\.?(?![a-z0-9]|\\.[a-z])|\\d\\s*\\/\\s*\\d`,
+  "gi",
+);
 
 /** Words split where a join falls, keeping each bracket and each slash of NOT_A_JOIN whole. */
 function splitJoins(words: string, joins: RegExp): string[] {
@@ -325,18 +330,35 @@ function postsIn(post: string): string[] {
 const readsAsPost = (read: PostRead) => read.placed !== null || read.couldBe.length > 0;
 
 /**
+ * Words that only say which post of a kind, written before it: a subject
+ * ("Hindi/Sanskrit Teacher"), a level or seniority ("Sr./Jr. Clerk") or
+ * whom it serves ("Male/Female Guard"). Never a post or a place of work.
+ */
+const SHARED_WORDS = new Set([
+  ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "kg", "nursery"],
+  ...["male", "female", "gents", "ladies", "lady", "boys", "girls"],
+  ...["hindi", "english", "sanskrit", "urdu", "punjabi", "bengali", "bangla", "marathi", "tamil", "telugu", "kannada", "malayalam"],
+  ...["gujarati", "odia", "assamese", "french", "german", "spanish", "maths", "math", "mathematics", "science", "physics"],
+  ...["chemistry", "biology", "botany", "zoology", "history", "geography", "civics", "economics", "commerce", "business"],
+  ...["computer", "computers", "music", "art", "arts", "craft", "dance", "drama", "social", "studies", "sst", "evs"],
+  ...["environmental", "psychology", "sociology", "political", "home", "yoga"],
+]);
+
+const onlyShared = (words: string) => headingKey(words.replace(/\./g, "")).split(" ").every((w) => SHARED_WORDS.has(w));
+
+/**
  * "Hindi/Sanskrit Teacher" and "Sr./Jr. Clerk" join words before one post,
- * not two posts. So a part that reads as no post, beside a last part whose
- * first words (as many as the part has) read as none either, is read with
- * the post those words lead to: "Hindi Teacher". An unknown post beside a
- * known one ("Estate Manager cum Peon") stays unknown, so the title stays
- * with the Rahat team.
+ * not two posts. So a part that reads as no post and holds only SHARED_WORDS,
+ * beside a last part whose first words (as many as the part has) hold only
+ * them too, is read with the post those words lead to: "Hindi Teacher". Any
+ * other part stays as it is, so an unknown post beside a known one
+ * ("Warden/Senior Accountant") stays with the Rahat team.
  */
 function sharedPost(part: string, last: string): string {
-  if (readsAsPost(readOnePost(part))) return part;
+  if (readsAsPost(readOnePost(part)) || !onlyShared(part)) return part;
   const width = part.split(/\s+/).length;
   const words = last.split(/\s+/);
-  if (words.length <= width || readsAsPost(readOnePost(words.slice(0, width).join(" ")))) return part;
+  if (words.length <= width || !onlyShared(words.slice(0, width).join(" "))) return part;
   return `${part} ${words.slice(width).join(" ")}`;
 }
 
@@ -369,8 +391,8 @@ function readOnePost(post: string): PostRead {
   return { placed: null, couldBe: [...new Set(kinds)] };
 }
 
-/** "A/c" is accounts in "Clerk (A/c)" but air conditioning in "A/C Mechanic". */
-const ACCOUNTS_OR_NOT = /\ba cs?\b/;
+/** "A/c" is accounts in "Clerk (A/c)" but air conditioning in "A/C Mechanic". It is looked for in the title as written, slash and all. */
+const ACCOUNTS_OR_NOT = /(?<![a-z0-9])a\.?\s*\/\s*cs?\.?(?![a-z0-9])/i;
 
 /**
  * One reading of a title: where its key places it, unless the key names a
@@ -379,7 +401,7 @@ const ACCOUNTS_OR_NOT = /\ba cs?\b/;
  */
 function readKey(key: string, post: string): PostRead {
   const found = placeKey(key, post);
-  if (ACCOUNTS_OR_NOT.test(key) && found?.kind !== "accounts") return { placed: null, couldBe: [...(found ? [found.kind] : []), "accounts"] };
+  if (ACCOUNTS_OR_NOT.test(post) && found?.kind !== "accounts") return { placed: null, couldBe: [...(found ? [found.kind] : []), "accounts"] };
   if (!found) return { placed: null, couldBe: [] };
   const placed = { kind: found.kind, title: found.title };
   if (found.pattern === null || found.kind === "support") return { placed, couldBe: [] };

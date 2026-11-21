@@ -264,6 +264,9 @@ describe("placing a post", () => {
     expect(placePost("Principal I/C")?.kind).toBe("principal");
     expect(placePost("Principal I./C.")?.kind).toBe("principal");
     expect(placePost("Class 1/2 Teacher")?.kind).toBe("teacher");
+    expect(placePost("Class I/II Teacher")?.kind).toBe("teacher");
+    expect(placePost("Std. I / II Teacher")?.kind).toBe("teacher");
+    expect(placePost("Class X/XII Teacher")?.kind).toBe("teacher");
     expect(readPost("Principal I/C cum Accountant")).toEqual({ placed: null, couldBe: ["principal", "accounts"] });
     expect(readPost("Clerk cum Peon I/C")).toEqual({ placed: null, couldBe: ["office", "support"] });
     expect(readPost("Clerk (Accounts cum Admission I/C)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
@@ -289,6 +292,18 @@ describe("placing a post", () => {
     expect(readPost("Estate Manager / Security Guard")).toEqual({ placed: null, couldBe: ["support"] });
     expect(readPost("Estate Manager / Senior Accountant")).toEqual({ placed: null, couldBe: ["accounts"] });
     expect(readPost("TGT (Science) / Lab In-charge")).toEqual({ placed: null, couldBe: ["teacher"] });
+    // Only a subject, a level or whom the post serves is shared, never a post Rahat does not know.
+    for (const [post, kind] of [
+      ["Warden/Senior Accountant", "accounts"],
+      ["Warden cum Chief Accountant", "accounts"],
+      ["Estate Manager / Senior Head Accountant", "accounts"],
+      ["Warden / Head Clerk", "office"],
+      ["Store Keeper/Junior Assistant Clerk", "office"],
+      ["Warden/Head Driver", "transport"],
+      ["Warden/Staff Nurse", "medical"],
+    ]) {
+      expect(readPost(post!), post).toEqual({ placed: null, couldBe: [kind] });
+    }
   });
 
   it("leaves a title with A/c to the Rahat team, since it can be accounts or air conditioning", () => {
@@ -296,6 +311,9 @@ describe("placing a post", () => {
     expect(readPost("A/c Clerk")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
     expect(readPost("Clerk (A/c cum Admission)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
     expect(readPost("A/C Mechanic")).toEqual({ placed: null, couldBe: ["accounts"] });
+    expect(readPost("Clerk A/c")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    // Sections A and C are not A/c.
+    expect(placePost("Teacher (Section A & C)")?.kind).toBe("teacher");
     expect(placePost("Accountant (A/c)")?.kind).toBe("accounts");
   });
 
