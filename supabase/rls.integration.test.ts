@@ -24290,7 +24290,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TPRI);
         expect(await hintFrom("select cancel_leave($1)", [run])).toBe("leave_started");
         await client.query("select leave_back_today($1)", [run]);
-        expect(await hintFrom("select leave_back_today($1)", [run])).toBe("leave_decided");
+        // A second press: before school begins she is back today, so the leave
+        // is over and the press is refused. Once it has begun she is back
+        // tomorrow, a day still to come like one named ahead (20261122020000),
+        // so the press is accepted and changes nothing.
+        expect(await hintFrom("select leave_back_today($1)", [run])).toBe(begun ? "no error" : "leave_decided");
         await as(null);
         const back = await leaveRow(run);
         expect(back).toMatchObject({ state: "approved", back_on: backOn, ended_by: p.tpri });
@@ -27173,6 +27177,156 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    // "Change my last day": she reports back ahead of time (20261122020000).
+    const LAST = "select change_leave_last_day($1, $2::date)";
+    const leaveRow = async (absence: string) =>
+      one(
+        await client.query<{ state: string; ends_on: string; back_on: string | null; ended_by: string | null }>(
+          "select state, ends_on::text, back_on::text, ended_by from staff_leaves where absence_id = $1",
+          [absence],
+        ),
+      );
+    const absenceRow = async (absence: string) =>
+      one(
+        await client.query<{ ends_on: string; was: string | null; by: string | null; back: boolean }>(
+          "select ends_on::text, ends_on_was::text as was, shortened_by as by, withdrawn_at is not null as back from staff_absences where id = $1",
+          [absence],
+        ),
+      );
+
+    it("she, or whoever approves her leave, brings its last day forward: the leave and its absence end that day and later substitutions are called off, whoever arranged them", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        const leave = await leaveOf(p.absence);
+        // A second substitution, a week after the first.
+        const later = addDays(p.d, 7);
+        await as(ARR);
+        const cover2 = one(
+          await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+            S1,
+            JSON.stringify([{ lesson: p.lTpri1, on_date: later, kind: "substitute", staff: p.sub }]),
+          ]),
+        ).id;
+        // Whoever only arranges her substitutions does not change her leave; nor does a colleague or another school.
+        for (const uid of [ARR, TSEC, P2]) {
+          await as(uid);
+          expect((await attempt(LAST, [leave, p.d]))?.code, uid).toMatch(/^(42501|23514)$/);
+        }
+        await as(ARR);
+        expect(await hintFrom(LAST, [leave, p.d])).toBe("leave_not_yours");
+        await as(TPRI);
+        // Not a later day, nor the same one, nor none; not a day before today or before its first day.
+        for (const day of [p.to, addDays(p.to, 3), null]) {
+          expect(await hintFrom(LAST, [leave, day]), String(day)).toBe("leave_last_day");
+        }
+        expect(await hintFrom(LAST, [leave, addDays(p.from, -1)])).toBe("leave_last_day_past");
+        // Said ahead it is never refused for the substitutions arranged: she does it herself.
+        await client.query(LAST, [leave, p.d]);
+        await client.query(LAST, [leave, p.d]);
+        await as(null);
+        expect(await leaveRow(p.absence)).toEqual({ state: "approved", ends_on: p.to, back_on: addDays(p.d, 1), ended_by: p.tpri });
+        expect(await absenceRow(p.absence)).toEqual({ ends_on: p.d, was: p.to, by: p.tpri, back: false });
+        expect(
+          (await client.query("select id, cancelled_why, cancelled_by from substitutions where id = any($1::uuid[]) order by on_date", [[p.cover, cover2]])).rows,
+        ).toEqual([
+          { id: p.cover, cancelled_why: null, cancelled_by: null },
+          { id: cover2, cancelled_why: "absence_withdrawn", cancelled_by: p.tpri },
+        ]);
+        // The days after it no longer count, and she may apply for them again.
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              "select count(*)::int as n from leave_counted_days($1, $2, $3::date, $4::date) where day > $5::date",
+              [S1, p.tpri, p.from, p.to, p.d],
+            ),
+          ).n,
+        ).toBe(0);
+        // Her approver brings it forward again, to its first day; a later day is a new application.
+        await as(VP);
+        expect(await hintFrom(LAST, [leave, addDays(p.d, 1)])).toBe("leave_last_day");
+        if (p.d > p.from) {
+          await client.query(LAST, [leave, p.from]);
+          await as(null);
+          expect(await leaveRow(p.absence)).toEqual({ state: "approved", ends_on: p.to, back_on: addDays(p.from, 1), ended_by: p.vp });
+          expect(await absenceRow(p.absence)).toEqual({ ends_on: p.from, was: p.to, by: p.vp, back: false });
+        }
+        // A leave still waiting for a decision is taken back instead.
+        await as(TSEC);
+        const waiting = one(
+          await client.query<{ id: string }>(APPLY_LEAVE, [S1, await staffOf(TSEC), await leaveType("casual"), addDays(p.from, 1), addDays(p.from, 4)]),
+        ).id;
+        const state = one(await client.query<{ state: string }>("select state from staff_leaves where id = $1", [waiting])).state;
+        if (state === "applied") expect(await hintFrom(LAST, [waiting, addDays(p.from, 2)])).toBe("leave_decided");
+      });
+    });
+
+    it("a new last day gives back what Apply handed over from the day after; she may still be back sooner, or cancel the leave before it starts", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        const leave = await leaveOf(p.absence);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        const last = addDays(p.to, -10);
+        const sooner = addDays(last, -7);
+        await as(TPRI);
+        await client.query(LAST, [leave, last]);
+        await as(null);
+        expect((await record()).map((r) => [r.ended_on, r.ended_by])).toEqual([
+          [addDays(last, 1), p.tpri],
+          [addDays(last, 1), p.tpri],
+        ]);
+        const hers = async () =>
+          (await lessonsOf(s.grpPriA)).filter((r) => r.period_id === p.p1 && r.valid_from >= p.from).map((r) => [r.staff_id, r.valid_from, r.valid_to]);
+        expect(await hers()).toEqual([
+          [p.rel, p.from, last],
+          [p.tpri, addDays(last, 1), p.to],
+          [p.tpri, addDays(p.to, 1), null],
+        ]);
+        await as(VP);
+        await client.query(LAST, [leave, sooner]);
+        await as(null);
+        expect(await absenceRow(p.absence)).toEqual({ ends_on: sooner, was: p.to, by: p.vp, back: false });
+        expect((await record()).map((r) => r.ended_on)).toEqual([addDays(sooner, 1), addDays(sooner, 1)]);
+        expect((await hers())[0]).toEqual([p.rel, p.from, sooner]);
+        // It has not started: she cancels it after all, and nothing of it is left with the colleagues.
+        await as(TPRI);
+        await client.query("select cancel_leave($1)", [leave]);
+        await as(null);
+        expect(await leaveRow(p.absence)).toEqual({ state: "cancelled", ends_on: p.to, back_on: null, ended_by: p.tpri });
+        expect((await absenceRow(p.absence)).back).toBe(true);
+        expect((await lessonsOf(s.grpPriA)).every((r) => r.staff_id === p.tpri)).toBe(true);
+        expect((await classTeachers()).every((r) => r.staff_id === p.tpri)).toBe(true);
+        expect((await record()).map((r) => r.ended_on)).toEqual([p.from, p.from]);
+      });
+    });
+
+    it("a leave whose day back is still to come still ends when she is back today, by her own button or by her absence taken back", async () => {
+      for (const how of ["leave_back_today", "withdraw_absence"] as const) {
+        await inTx(async (as) => {
+          const p = await plan(as);
+          const leave = await leaveOf(p.absence);
+          const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+          // Her leave began ten days ago (moved with the triggers off: the guards refuse days already taught).
+          await as(null);
+          await client.query("update substitutions set cancelled_at = now(), cancelled_by = $2, cancelled_why = 'cancelled' where id = $1", [p.cover, p.arr]);
+          await client.query("set local session_replication_role = replica");
+          await client.query("update staff_leaves set starts_on = $2 where id = $1", [leave, addDays(today, -10)]);
+          await client.query("update staff_absences set starts_on = $2 where id = $1", [p.absence, addDays(today, -10)]);
+          await client.query("set local session_replication_role = origin");
+          await as(TPRI);
+          await client.query(LAST, [leave, addDays(today, 5)]);
+          expect((await leaveRow(p.absence)).back_on).toBe(addDays(today, 6));
+          if (how === "leave_back_today") await client.query("select leave_back_today($1)", [leave]);
+          else await client.query("select withdraw_absence($1)", [p.absence]);
+          await as(null);
+          const row = await leaveRow(p.absence);
+          expect(row.state, how).toBe("approved");
+          expect([today, addDays(today, 1)], how).toContain(row.back_on);
+          expect((await absenceRow(p.absence)).back, how).toBe(true);
+        });
+      }
+    });
+
     it("nothing comes back to someone whose last day at the school falls before the handed-over days end: her classes stay with the colleagues, and her leave still ends", async () => {
       await inTx(async (as) => {
         const p = await plan(as);
@@ -27327,6 +27481,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "decide_leave(uuid,boolean,text)",
         "cancel_leave(uuid)",
         "leave_back_today(uuid)",
+        "change_leave_last_day(uuid,date)",
         "set_leave_staff_days(uuid,uuid,uuid,date,numeric,numeric)",
         // A subject department's people today (20261120220000).
         "subject_department_staff(uuid)",

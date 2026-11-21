@@ -78,6 +78,18 @@ export const LEAVE_COPY = {
     backDone: "Welcome back. The days from your return no longer count.",
     backDoneLastDay: "Welcome back. Substitutions for periods still to come today are called off.",
     sickDayHint: "An absence at short notice ends when you say you can come after all, on your home page.",
+    /** "Change last day": she reports back ahead of time (./LastDayForm.tsx). */
+    lastDay: {
+      open: "Change last day",
+      openAria: (when: string) => `Change the last day of your leave for ${when}`,
+      label: "New last day of leave",
+      hint: (from: string, to: string) =>
+        from === to ? `Only ${from} can be chosen. Your leave ends on that day.` : `From ${from} to ${to}. Your leave ends on the day you choose.`,
+      save: "Save new last day",
+      keep: "Keep it as it is",
+      done: (day: string) =>
+        `Saved. Your last day of leave is ${day}. Whoever approves your leave, whoever arranges substitutions and the colleagues holding your classes are told.`,
+    },
     reason: (reason: string) => `Reason: ${reason}`,
     days: (n: number) => daysInWords(n),
   },
@@ -113,12 +125,25 @@ export const LEAVE_COPY = {
     line: (name: string, type: string) => `${name}: ${type}`,
     running: "On leave now",
     toCome: "Still to come",
+    lastDayNow: (day: string) => `last day now ${day}`,
     cancel: "Cancel leave",
     cancelAria: (name: string, when: string) => `Cancel ${name}'s leave for ${when}`,
     cancelled: (name: string) => `Cancelled. ${name} will see it, and their lessons no longer need a substitute.`,
     back: "Back today",
     backAria: (name: string, when: string) => `Say ${name} is back today from their leave for ${when}`,
     backDone: (name: string) => `${name} is marked back today. Substitutions for periods still to come are called off.`,
+    /** "Change last day" for someone whose leave the person approves (./LastDayForm.tsx). */
+    lastDay: {
+      open: "Change last day",
+      openAria: (name: string, when: string) => `Change the last day of ${name}'s leave for ${when}`,
+      label: "New last day of leave",
+      hint: (from: string, to: string) =>
+        from === to ? `Only ${from} can be chosen. Their leave ends on that day.` : `From ${from} to ${to}. Their leave ends on the day you choose.`,
+      save: "Save new last day",
+      keep: "Keep it as it is",
+      done: (name: string, day: string) =>
+        `Saved. ${name}'s last day of leave is ${day}. They, whoever arranges substitutions and the colleagues holding their classes are told.`,
+    },
   },
 
   plans: {
@@ -300,6 +325,10 @@ export const LEAVE_COPY = {
     notStarted: "It hasn't started yet. Cancel it instead.",
     sickDay: "An absence at short notice ends when you say you can come after all, on your home page.",
     hasCover: "A substitution is already arranged for it. Ask whoever approves your leave to end it, on their Leave page.",
+    lastDay: "Choose a day before the leave's last day. For a longer leave, apply again for the extra days.",
+    lastDayPast: "Choose today or a later day, on or after the leave's first day. If they are back already, use the back-today button.",
+    lastDayNotApproved: "Only approved leave has its last day changed. Reload the page.",
+    lastDayWhich: "Choose the new last day.",
     stale: "This page is out of date. Reload it and try again.",
     atThatMoment: "Someone else was saving at the same moment. Press again.",
     todayIsEmergency: "Today is an emergency, sent with its reason. Choose today on the Leave page or use I can't come today.",
@@ -325,6 +354,8 @@ export const LEAVE_COPY = {
     recorded: (when: string) => `Leave recorded for you: ${when}`,
     cancelledForYou: (when: string) => `Your leave was cancelled: ${when}`,
     backForYou: (day: string) => `Your leave now ends early: you are back on ${day}`,
+    /** Its last day was named ahead of time: the day after may be one the school is closed, so it says the last day. */
+    lastDayForYou: (day: string) => `Your leave now ends early: its last day is ${day}`,
     byWhom: (type: string, name: string | null) => (name ? `${type} · ${name}` : type),
     declinedWhy: (type: string, name: string | null, reason: string | null) =>
       [type, name, reason ? `"${reason}"` : null].filter((x): x is string => Boolean(x)).join(" · "),
@@ -334,6 +365,12 @@ export const LEAVE_COPY = {
     emergencyUnpaid: (when: string) => `Your absence is now leave without pay: ${when}`,
     cancelled: (name: string, when: string) => `${name} cancelled their leave: ${when}`,
     backEarly: (name: string, day: string) => `${name} is back from leave on ${day}`,
+    lastDayEarly: (name: string, day: string) => `${name}'s leave now ends early, on ${day}`,
+    /** For whoever arranges her substitutions: her leave's last day was brought forward (./shortened-news.ts). */
+    shortened: (name: string, day: string) => `${name}'s leave now ends early, on ${day}`,
+    shortenedDetail: (was: string, by: string | null) =>
+      [`It was to run until ${was}`, "substitutions after its new last day are called off", by ? `changed by ${by}` : null].filter((x): x is string => Boolean(x)).join(" · "),
+    openSubstitution: "Open Substitution",
     action: "Open Leave",
   },
 } as const;

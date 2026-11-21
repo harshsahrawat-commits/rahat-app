@@ -11,17 +11,19 @@ import { EMERGENCY_HINTS, LEAVE_HINTS, emergencyRefusalWords, leaveRefusal, leav
 const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261117060000_staff_leave.sql"), "utf8");
 // Same-day emergency leave: decide_emergency_pay()'s hints (migration 20261121090000).
 const EMERGENCY_MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261121090000_emergency_leave.sql"), "utf8");
+// "Change last day": change_leave_last_day()'s own hints (migration 20261122020000).
+const LAST_DAY_MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261122020000_change_leave_last_day.sql"), "utf8");
 const SET_UP_ONLY = ["leave_days", "leave_year"];
 const E = LEAVE_COPY.errors;
 
 describe("leave refusals", () => {
   it("knows exactly the leave hints the migration raises, but School set-up's own", () => {
-    const raised = [...MIGRATION.matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
+    const raised = [...(MIGRATION + LAST_DAY_MIGRATION).matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]).filter((h) => !SET_UP_ONLY.includes(h!));
     expect(new Set(raised)).toEqual(new Set(LEAVE_HINTS));
   });
 
   it("puts every hint into words of its own at every step, never the plain try again", () => {
-    for (const step of ["apply", "record", "withdraw", "decide", "cancel", "back"] as const) {
+    for (const step of ["apply", "record", "withdraw", "decide", "cancel", "back", "lastDay"] as const) {
       for (const hint of LEAVE_HINTS) expect(leaveRefusalWords({ hint }, E, step), `${hint} ${step}`).not.toBe(E.tryAgain);
     }
   });
@@ -36,6 +38,10 @@ describe("leave refusals", () => {
     expect(leaveRefusalWords({ hint: "leave_not_yours" }, E, "cancel")).toBe(E.notYoursEnd);
     expect(leaveRefusalWords({ hint: "leave_decided" }, E, "cancel")).toBe(E.notApproved);
     expect(leaveRefusalWords({ hint: "leave_decided" }, E, "decide")).toBe(E.decided);
+    // "Change last day": the day chosen, and a leave no longer approved.
+    expect(leaveRefusalWords({ hint: "leave_last_day" }, E, "lastDay")).toBe(E.lastDay);
+    expect(leaveRefusalWords({ hint: "leave_last_day_past" }, E, "lastDay")).toBe(E.lastDayPast);
+    expect(leaveRefusalWords({ hint: "leave_decided" }, E, "lastDay")).toBe(E.lastDayNotApproved);
     // "I'm back today" pressed on a page left open past the leave's last day.
     expect(leaveRefusalWords({ hint: "leave_when" }, E, "back")).toBe(E.over);
     // The principal's own leave, approved as she applies, meets an absence of hers.
