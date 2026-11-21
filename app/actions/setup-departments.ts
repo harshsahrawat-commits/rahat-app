@@ -468,14 +468,9 @@ export async function removeDepartmentMember(slug: string, memberId: string): Pr
   if (row.error) return writeRefusal(row.error, "department member delete");
   if (!row.data) return { ok: false, error: E.gone };
 
-  await recordEvent(actor.supabase, {
-    schoolId: actor.schoolId,
-    actorId: actor.staffId,
-    entityType: "department_member",
-    entityId: m.id,
-    action: "department.member_removed",
-    payload: { departmentId: m.departmentId, staffId: m.staffId, from: m.from, to: m.to },
-  });
+  // The database writes the removal's "department.member_removed" line in the events ledger itself, in the same
+  // transaction (department_member_removed_line(), migration 20261122040000): the rule that keeps someone taken out
+  // of the Office out of it reads that line, so it must not rest on recordEvent, which is best-effort.
   return done();
 }
 
