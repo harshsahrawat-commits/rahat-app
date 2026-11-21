@@ -2,9 +2,10 @@
  * The reads behind the plan for a long leave (docs/leave.md, "The plan for a
  * long leave"; lib/leave/long-leave-plan.ts): which long leaves the person
  * sees a plan for, and the timetable the plan is made from. Rahat only
- * suggests: nothing here writes, and the page carries no button that changes
- * anything (Apply, pressed by the Arrangement in-charge, comes with its own
- * migration: docs/leave.md, "Still to build").
+ * suggests: nothing here writes. Apply, pressed by whoever arranges cover for
+ * her classes, is app/actions/leave-plan.ts; what it handed over is read back
+ * here from leave_plan_changes (migration 20261121160000), for the plan page
+ * and for "For your information".
  *
  * A plan is for whoever approves her leave, from her application on
  * (./read.ts, readLongLeavesIApprove), and for whoever arranges cover for one
@@ -21,12 +22,14 @@
  */
 
 import { readData } from "@/lib/supabase/read-guard";
+import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { coversByStaff } from "@/lib/timetable/cover-count";
 import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
-import { allPages, inPieces, monthOf, readCountedCovers, readSession, readStaff, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
+import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
+import type { PlanNewsRow } from "./plan-news";
 import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read";
 
 /**
@@ -57,8 +60,8 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
   if (absences.length === 0) return [];
 
   const staffIds = [...new Set(absences.map((r) => r.staff_id))];
-  const lessons = (
-    await Promise.all(
+  const [lessons, handedOver] = await Promise.all([
+    Promise.all(
       inPieces(staffIds).map((ids) =>
         allPages((a, b) =>
           supabase
@@ -71,9 +74,25 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
             .range(a, b),
         ),
       ),
-    )
-  ).flat();
-  const groupIds = [...new Set(lessons.map((l) => l.teaching_group_id))];
+    ).then((p) => p.flat()),
+    // What Apply handed over for these leaves: once her lessons of a group are a colleague's for her leave's days, none of
+    // hers runs during it, yet the leave stays the in-charge's to see, with what was applied (the school's arrangers read
+    // leave_plan_changes).
+    Promise.all(
+      inPieces(absences.map((r) => r.id)).map((ids) =>
+        allPages((a, b) =>
+          supabase
+            .from("leave_plan_changes")
+            .select("id, absence_id, teaching_group_id, section_id")
+            .eq("school_id", schoolId)
+            .in("absence_id", ids)
+            .order("id")
+            .range(a, b),
+        ),
+      ),
+    ).then((p) => p.flat()),
+  ]);
+  const groupIds = [...new Set([...lessons.map((l) => l.teaching_group_id), ...handedOver.flatMap((c) => (c.teaching_group_id ? [c.teaching_group_id] : []))])];
   const links = (
     await Promise.all(
       inPieces(groupIds).map((ids) =>
@@ -94,6 +113,9 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
   const mineDuring = (r: (typeof absences)[number]) =>
     lessons.some(
       (l) => l.staff_id === r.staff_id && inMine.has(l.teaching_group_id) && l.valid_from <= r.ends_on && (l.valid_to === null || l.valid_to >= r.starts_on),
+    ) ||
+    handedOver.some(
+      (c) => c.absence_id === r.id && ((c.teaching_group_id !== null && inMine.has(c.teaching_group_id)) || (c.section_id !== null && mine.has(c.section_id))),
     );
   const theirs = absences.filter(mineDuring);
   if (theirs.length === 0) return [];
@@ -118,16 +140,35 @@ export async function readLongLeavesIPlan(
   actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">,
   today: string,
   people?: LeavePerson[],
-): Promise<LongLeave[]> {
+): Promise<PlannedLeave[]> {
   const [approve, arrange] = await Promise.all([readLongLeavesIApprove(actor, today, people), readLongLeavesIArrange(actor, today)]);
-  const out = new Map<string, LongLeave>();
+  const key = (l: LongLeave) => `${l.staffId}:${l.startsOn}`;
+  const arranged = new Set(arrange.map(key));
+  const out = new Map<string, PlannedLeave>();
   // An approver's line goes first: it knows whether the leave still waits for a decision.
   for (const l of [...approve, ...arrange]) {
-    const key = `${l.staffId}:${l.startsOn}`;
-    if (!out.has(key)) out.set(key, l);
+    if (!out.has(key(l))) out.set(key(l), { ...l, arranges: arranged.has(key(l)) });
   }
   return [...out.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.name.localeCompare(b.name, "en"));
 }
+
+/** A long leave the person sees a plan for, and whether they arrange cover for her classes (so may apply it). */
+export type PlannedLeave = LongLeave & { arranges: boolean };
+
+/** One teaching group or Class teacher post Apply handed over for her leave. */
+export type AppliedChange = {
+  id: string;
+  kind: "group" | "class_teacher";
+  /** "English, 3-B", or the Section "3-A" for a Class teacher post. */
+  label: string;
+  /** The colleague who takes it. */
+  name: string;
+  fromOn: string;
+  toOn: string;
+  /** Who pressed Apply, and when. */
+  byName: string;
+  at: string;
+};
 
 /** The words a group's line needs: its subject's name and its Sections. */
 export type GroupWords = { subject: string; sections: string };
@@ -142,9 +183,21 @@ export type LongLeavePlanPage =
       session: { name: string; endsOn: string };
       /** The first day the plan is for: her first day, or today once her leave is under way. */
       from: string;
+      /** Rahat's plan for what is not handed over yet. */
       plan: LongLeavePlan;
       groupWords: Record<string, GroupWords>;
+      /** Each planned group's Sections, so the page and Apply keep to the Sections the person arranges. */
+      groupSections: Record<string, string[]>;
       rules: PlanRules;
+      /** What Apply has handed over already, groups first. */
+      applied: AppliedChange[];
+      /** The first day Apply would hand anything over: her first day, or tomorrow once her leave has begun. */
+      applyFrom: string;
+      /**
+       * Her last day at the school when it falls within her leave, else null: Apply gives nothing back to her after
+       * it, and a Class teacher post it hands over ends that day (apply_long_leave_plan()).
+       */
+      leavesOn: string | null;
     };
 
 /**
@@ -170,7 +223,7 @@ export async function readLongLeavePlan(
   const month = monthOf(today);
   const firstDay = from > session.startsOn ? from : session.startsOn;
   const lastAsked = leave.endsOn < addDays(firstDay, 62) ? leave.endsOn : addDays(firstDay, 62);
-  const [data, staff, classTeachers, onLeave, monthCovers, settings] = await Promise.all([
+  const [data, staff, classTeachers, onLeave, monthCovers, settings, appliedRows] = await Promise.all([
     readSession(supabase, schoolId, session, firstDay, true),
     readStaff(supabase, schoolId, today),
     allPages((a, b) =>
@@ -188,9 +241,25 @@ export async function readLongLeavePlan(
     // "Fewest covers this month", counted as the Cover page counts them (#868).
     readCountedCovers(supabase, schoolId, month.from, month.to, calendars),
     readSchoolSettings(supabase, schoolId),
+    // What Apply has handed over for this leave: every row of hers within its days.
+    allPages((a, b) =>
+      supabase
+        .from("leave_plan_changes")
+        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, to_on, applied_by, applied_at")
+        .eq("school_id", schoolId)
+        .eq("leave_staff_id", leave.staffId)
+        // This leave's rows, by the day each began: her leaves never overlap, and one that ends early keeps what was
+        // handed over until its own last day.
+        .gte("from_on", leave.startsOn)
+        .lte("from_on", leave.endsOn)
+        .order("applied_at")
+        .order("id")
+        .range(a, b),
+    ),
   ]);
 
   const rules: PlanRules = { maxADay: settings.coverMaxADay, principal: settings.coverPrincipal, order: settings.coverOrder };
+  const herLastDay = staff.find((s) => s.id === leave.staffId)?.leftOn ?? null;
   const inputs = planInputs({
     staffId: leave.staffId,
     startsOn: firstDay,
@@ -204,7 +273,26 @@ export async function readLongLeavePlan(
     away: new Set(onLeave.map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
   });
-  if (inputs.groups.length === 0 && inputs.sections.length === 0) return { kind: "nothing", leave };
+  // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
+  const handedGroups = new Set(appliedRows.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])));
+  const handedPosts = new Set(appliedRows.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])));
+  inputs.groups = inputs.groups.filter((g) => !handedGroups.has(g.groupId));
+  inputs.sections = inputs.sections.filter((sec) => !handedPosts.has(sec.sectionId));
+  if (inputs.groups.length === 0 && inputs.sections.length === 0 && appliedRows.length === 0) return { kind: "nothing", leave };
+
+  const nameOf = new Map(staff.map((p) => [p.id, p.name] as const));
+  const applied: AppliedChange[] = appliedRows
+    .map((r) => ({
+      id: r.id,
+      kind: r.kind === "class_teacher" ? ("class_teacher" as const) : ("group" as const),
+      label: (r.kind === "class_teacher" ? data.labels.sections[r.section_id ?? ""] : data.labels.lessons[r.teaching_group_id ?? ""]) ?? "",
+      name: nameOf.get(r.staff_id) ?? "",
+      fromOn: r.from_on,
+      toOn: r.to_on,
+      byName: nameOf.get(r.applied_by) ?? "",
+      at: r.applied_at,
+    }))
+    .sort((a, b) => (a.kind === b.kind ? a.label.localeCompare(b.label, "en", { numeric: true }) : a.kind === "group" ? -1 : 1));
 
   const groupWords: Record<string, GroupWords> = {};
   for (const g of inputs.groups) {
@@ -220,6 +308,80 @@ export async function readLongLeavePlan(
     from: firstDay,
     plan: planLongLeave(inputs.groups, inputs.sections, inputs.colleagues, rules),
     groupWords,
+    groupSections: Object.fromEntries(inputs.groups.map((g) => [g.groupId, [...g.sectionIds]])),
     rules,
+    applied,
+    applyFrom: leave.startsOn > today ? leave.startsOn : addDays(today, 1),
+    leavesOn: herLastDay !== null && herLastDay <= leave.endsOn ? herLastDay : null,
   };
+}
+
+/** A few Sections in words ("3-A"), for Apply's news. */
+async function readSectionWords(supabase: StaffActor["supabase"], schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const [sections, classes] = await Promise.all([
+    supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", [...ids]).then((r) => readData(r) ?? []),
+    supabase.from("class_levels").select("id, name, short_name").eq("school_id", schoolId).then((r) => readData(r) ?? []),
+  ]);
+  const classOf = new Map(classes.map((c) => [c.id, c] as const));
+  return new Map(
+    sections.flatMap((sec) => {
+      const klass = classOf.get(sec.class_level_id);
+      return klass ? [[sec.id, sectionLabel({ name: klass.name, shortName: klass.short_name }, sec.name)] as const] : [];
+    }),
+  );
+}
+
+/**
+ * Apply's news for the person since a moment (./plan-news.ts): the groups and
+ * Class teacher posts handed to them for a colleague's leave, and, when the
+ * leave is theirs, every one handed over. By the person's own staff row,
+ * whatever else of the school's they may read; the words from the groups',
+ * Sections' and staff's own rows, which every member of staff reads.
+ */
+export async function readPlanNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<PlanNewsRow[]> {
+  const { supabase, schoolId, staffId } = actor;
+  const rows =
+    readData(
+      await supabase
+        .from("leave_plan_changes")
+        .select("id, kind, teaching_group_id, section_id, leave_staff_id, staff_id, from_on, to_on, applied_by, applied_at")
+        .eq("school_id", schoolId)
+        .or(`staff_id.eq.${staffId},leave_staff_id.eq.${staffId}`)
+        .gte("applied_at", since)
+        // Newest first, so a long list loses its oldest rows, never the latest press.
+        .order("applied_at", { ascending: false })
+        .order("id")
+        .limit(200),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const groupIds = [...new Set(rows.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])))];
+  const sectionIds = [...new Set(rows.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])))];
+  const peopleIds = [...new Set(rows.flatMap((r) => [r.leave_staff_id, r.staff_id, r.applied_by]))];
+  const [groups, sections, people] = await Promise.all([
+    groupIds.length > 0 ? readGroupLabels(supabase, schoolId, groupIds).then((g) => g.labels) : new Map<string, string>(),
+    readSectionWords(supabase, schoolId, sectionIds),
+    supabase
+      .from("staff")
+      .select("id, full_name, email")
+      .eq("school_id", schoolId)
+      .in("id", peopleIds)
+      .then((r) => readData(r) ?? []),
+  ]);
+  const nameOf = new Map(people.map((p) => [p.id, p.full_name ?? p.email ?? "A member of staff"] as const));
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind === "class_teacher" ? ("class_teacher" as const) : ("group" as const),
+    label: (r.kind === "class_teacher" ? sections.get(r.section_id ?? "") : groups.get(r.teaching_group_id ?? "")) ?? "",
+    sectionId: r.section_id,
+    leaveStaffId: r.leave_staff_id,
+    leaveName: nameOf.get(r.leave_staff_id) ?? "A member of staff",
+    staffId: r.staff_id,
+    staffName: nameOf.get(r.staff_id) ?? "A member of staff",
+    fromOn: r.from_on,
+    toOn: r.to_on,
+    appliedBy: r.applied_by,
+    appliedByName: nameOf.get(r.applied_by) ?? "A member of staff",
+    appliedAt: r.applied_at,
+  }));
 }

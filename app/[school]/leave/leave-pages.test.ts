@@ -107,6 +107,13 @@ describe("the Leave page reads only the person's own leave and that of the peopl
     expect(screens["the long-leave plan"]).toMatch(/if \(!leave\) \{/);
   });
 
+  it("Apply's words outlast its card: they are said on the plan page's line, which stays once nothing is left to apply", () => {
+    const apply = read(here, "plan", "ApplyPlan.tsx");
+    expect(apply).toMatch(/applyLongLeavePlan\([^)]*\), \{\s*doneMessage: \(r\) => A\.done\(r\.applied\),\s*aloud: true,/);
+    const page = screens["the long-leave plan"];
+    expect(page).toMatch(/<CoverVoice>[\s\S]*<VoiceLine className="mt-6" \/>[\s\S]*<ApplyPlan[\s\S]*<\/CoverVoice>/);
+  });
+
   it("she applies by her own staff row; only a named person is someone else's, and the database checks she approves them", () => {
     expect(actions).toMatch(/const \{ supabase, schoolId, staffId \} = g\.actor;/);
     expect(actions).toMatch(/p_staff: input\.staffId \?\? staffId,/);

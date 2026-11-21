@@ -297,6 +297,9 @@ export function coverCopy(t: Terms) {
         lesson_ended: () => "The lesson's group has closed.",
         cancelled: () => "Whoever arranges cover called it off.",
         school_closed: () => "The school is closed that day now.",
+        // Apply on the plan for a long leave gave the class a teacher of its own for those weeks (migration 20261121160000).
+        // Not by name: a lesson not yet begun is handed over whole, so the lesson's teacher is the colleague by now.
+        plan_applied: () => "A colleague now teaches this class while its teacher is on leave.",
       },
       /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
       offReopened: "It was called off when the school closed that day. That day is a school day again.",

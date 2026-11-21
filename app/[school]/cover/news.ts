@@ -36,7 +36,7 @@ import type { CoverKind } from "@/lib/timetable/suggest";
 import { coverCopy, whenSaid } from "./copy";
 
 /** Why a cover was called off (substitutions_cancelled_why_check). */
-export type CalledOffWhy = "changed" | "absence_withdrawn" | "substitute_away" | "lesson_ended" | "cancelled" | "school_closed";
+export type CalledOffWhy = "changed" | "absence_withdrawn" | "substitute_away" | "lesson_ended" | "cancelled" | "school_closed" | "plan_applied";
 
 /** One cover of today or the next 14 days, with its lesson in words. */
 export type CoverNewsRow = {
