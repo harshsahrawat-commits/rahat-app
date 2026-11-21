@@ -325,6 +325,9 @@ describe("placing a post", () => {
     expect(placePost("Teacher (Section A & C)")?.kind).toBe("teacher");
     expect(placePost("Steno (P.A./C.O.)")?.kind).toBe("office");
     expect(readPost("A/cs Clerk")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    // A dot that ends the word before, or a word after, leaves A/c standing.
+    expect(readPost("Clerk (Sr.A/c)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("Clerk (A/c.Sec)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
     expect(placePost("Accountant (A/c)")?.kind).toBe("accounts");
   });
 

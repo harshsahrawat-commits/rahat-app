@@ -295,6 +295,14 @@ export function readPost(post: string): PostRead {
 }
 
 /**
+ * Where a short form beside a slash starts and ends as a word of its own: not
+ * inside a word, and not one letter of a dotted short form ("P.A./C.O.",
+ * "P.G.T./T.G.T."), though a dot may end the word before ("Sr.A/c").
+ */
+const OWN_START = "(?<![a-z0-9])(?<!(?<![a-z0-9])[a-z]\\.)";
+const OWN_END = "(?![a-z0-9])(?!\\.[a-z](?![a-z0-9]))";
+
+/**
  * "I/C", "A/c", "A/cs", "1/2" or "V/VI": a slash between single letters, between
  * digits or between the Roman numerals of Classes joins no two posts or
  * places. A letter of a dotted short form is not single: "P.G.T./T.G.T." is
@@ -302,7 +310,11 @@ export function readPost(post: string): PostRead {
  */
 const ROMAN = "(?:xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)";
 const NOT_A_JOIN = new RegExp(
-  `(?<![a-z0-9.])(?:[a-z]|${ROMAN})\\.?\\s*\\/\\s*(?:cs|[a-z]|${ROMAN})\\.?(?![a-z0-9]|\\.[a-z])|\\d\\s*\\/\\s*\\d`,
+  [
+    `${OWN_START}(?:[a-z]|${ROMAN})\\.?\\s*\\/\\s*(?:[a-z]|${ROMAN})\\.?${OWN_END}`,
+    `${OWN_START}a\\.?\\s*\\/\\s*cs\\.?${OWN_END}`,
+    "\\d\\s*\\/\\s*\\d",
+  ].join("|"),
   "gi",
 );
 
@@ -395,7 +407,7 @@ function readOnePost(post: string): PostRead {
 }
 
 /** "A/c" is accounts in "Clerk (A/c)" but air conditioning in "A/C Mechanic". It is looked for in the title as written, slash and all. */
-const ACCOUNTS_OR_NOT = /(?<![a-z0-9.])a\.?\s*\/\s*cs?\.?(?![a-z0-9]|\.[a-z])/i;
+const ACCOUNTS_OR_NOT = new RegExp(`${OWN_START}a\\.?\\s*\\/\\s*cs?\\.?${OWN_END}`, "i");
 
 /**
  * One reading of a title: where its key places it, unless the key names a
