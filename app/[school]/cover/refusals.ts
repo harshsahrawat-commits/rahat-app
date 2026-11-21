@@ -55,6 +55,14 @@ export const LEAVE_END_HINTS = ["leave_not_yours", "leave_sick_day", "leave_has_
 
 export type CoverHint = (typeof COVER_HINTS)[number] | (typeof LEAVE_END_HINTS)[number];
 
+/**
+ * The hints of its own answer_recheck() raises (migration 20261121150000),
+ * beside the cover hints it shares (cover_not_yours, cover_past) and those
+ * confirm_cover() raises when a cover is put back; refusals.test.ts keeps
+ * this list equal to them.
+ */
+export const RECHECK_HINTS = ["recheck_unknown", "recheck_choice", "recheck_closed"] as const;
+
 type DbError = { code?: string; hint?: string; message?: string } | null;
 
 /** Which refusal it was: a hint of the migration's, two saves meeting at one moment, or anything else. */
@@ -127,4 +135,16 @@ export function refusalWords(error: DbError, E: CoverCopy["errors"], step: Cover
     case "unknown":
       return E.tryAgain;
   }
+}
+
+/**
+ * The words for a refusal of an answer to a card Rahat raised
+ * (app/actions/recheck.ts): its own hints, then the cover hints answered as
+ * calling a cover off answers them ("That period is already over.").
+ */
+export function recheckRefusalWords(error: DbError, E: CoverCopy["errors"], closed: string): string {
+  const hint = error?.hint ?? "";
+  if (hint === "recheck_closed") return closed;
+  if ((RECHECK_HINTS as readonly string[]).includes(hint)) return E.stale;
+  return refusalWords(error, E, "cancel");
 }

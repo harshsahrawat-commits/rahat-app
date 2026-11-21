@@ -22,7 +22,7 @@
 
 import Link from "next/link";
 import { Clock } from "lucide-react";
-import { BELL_COPY, standing, whenWords, type WaitingItem } from "@/lib/waiting/items";
+import { answersInPlace, BELL_COPY, standing, whenWords, type WaitingItem } from "@/lib/waiting/items";
 
 /** The card's button: filled, as the one thing the card asks. */
 export const ACTION =
@@ -92,7 +92,7 @@ export default function WaitingCard({
         {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
         <When item={item} today={today} />
       </div>
-      {item.clears || item.promise || item.reminder ? (
+      {answersInPlace(item) ? (
         clear
       ) : (
         <Link href={item.href} aria-label={`${item.action}: ${item.what}`} className={ACTION}>
@@ -132,7 +132,7 @@ export function WaitingRow({
         {item.detail ? <span className="block text-muted text-[14px] leading-[1.5]">{item.detail}</span> : null}
         <When item={item} today={today} />
       </Link>
-      {item.clears || item.promise || item.reminder ? clear : null}
+      {answersInPlace(item) ? clear : null}
     </li>
   );
 }

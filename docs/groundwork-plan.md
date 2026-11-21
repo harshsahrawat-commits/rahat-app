@@ -284,9 +284,8 @@ sends anything to a family on its own because of a change.
 ### 3.4 Readings taken
 
 - #868 was settled on 17 November 2026 as "the cover stays on the record and
-  is not counted", with no database change. The card in 3.1 replaces that
-  settlement when C1 lands, and [the timetable document](timetable.md) changes
-  in the same pull request.
+  is not counted", with no database change. The card in 3.1 replaced that
+  settlement with C1, and [the timetable document](timetable.md) says so.
 - A cover the in-charge keeps stays as it is today: on the record, not
   counted on a day its lesson is not taught, and standing again if the holiday
   is taken back.
@@ -298,7 +297,7 @@ sends anything to a family on its own because of a change.
 
 | # | Pull request | Database |
 | --- | --- | --- |
-| C1 | The registry and the record of what was raised, with the first case end to end: a calendar day closed for some or all Classes against confirmed covers, the in-charge's card, "Call off" with its own reason on the cover, and the reverse when the holiday is taken back. Closes what is left of #868 | Change 1 |
+| C1 | The registry and the record of what was raised, with the first case end to end: a calendar day closed for some or all Classes against confirmed covers, the in-charge's card, "Call off" with its own reason on the cover, and the reverse when the holiday is taken back. Closes what is left of #868. Built as [the re-check](recheck.md): the registry is `lib/recheck/registry.ts`, the record `recheck_cards`, and the safety net runs hourly on Rahat's clock rather than nightly | Change 1 |
 | C2 | The same change against everything else dated: a meeting or class on My calendar (the organiser's card), an exam week's "Marks due by" and a test's date, a notice's deadline and its bring-back, a reminder, a leave day | No |
 | C3 | A person changes: a last day, an approved leave or a responsibility handed over, against the covers they were to take, the meetings they organise, the leave applications waiting on them, and the department work they hold (after D3). The admin sees it as they set the last day: "Three things stand on Mr Arun after 30 November", each with who would take it | No |
 | C4 | A Section or a child changes: a child moves Section or leaves, or a teaching group closes, against the meetings and extra-lessons groups they are in and what is addressed to them and not yet done | No |

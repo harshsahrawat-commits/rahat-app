@@ -37,6 +37,7 @@ import { InformationRow } from "./InformationCard";
 import ClearButton from "./ClearButton";
 import PromiseDoneButton from "./PromiseDoneButton";
 import ReminderButtons from "./ReminderButtons";
+import RecheckButtons from "./RecheckButtons";
 import QuietLine from "./QuietLine";
 
 export type BellList = { today: string; items: WaitingItem[] };
@@ -94,6 +95,8 @@ export default function Bell({
       <PromiseDoneButton school={school} entryId={item.promise} what={item.what} byRahat={item.promiseByRahat} look="quiet" />
     ) : school && "reminder" in item && item.reminder ? (
       <ReminderButtons school={school} reminderId={item.reminder} what={item.what} look="quiet" />
+    ) : school && "recheck" in item && item.recheck ? (
+      <RecheckButtons school={school} card={item.recheck.card} step={item.recheck.step} what={item.what} look="quiet" />
     ) : school ? (
       <ClearButton school={school} itemKey={item.key} what={item.what} />
     ) : null;

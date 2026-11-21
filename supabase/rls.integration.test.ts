@@ -22885,6 +22885,263 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await covers()).toEqual([]);
       });
     });
+
+    // 20261121150000: a cover on a day the calendar later closes asks whoever arranges it.
+    describe("re-checking a cover when its day closes (20261121150000)", () => {
+      const WEEK = "select save_calendar_week($1, null, $2)";
+      const DAYS = "select save_calendar_days($1, $2::jsonb, null) as ids";
+      const ANSWER = "select answer_recheck($1, $2) as id";
+      /** Fires the calendar's deferred triggers now, as a commit would, and defers the rest again. */
+      const settle = async () => {
+        await client.query("set constraints all immediate");
+        await client.query("set constraints all deferred");
+      };
+      /** Signed in as the admin: a holiday on one day, for the whole school or some Classes. */
+      const close = async (d: string, classes: string[] = [], replaces: string | null = null, name = "Heavy rain") => {
+        const ids = one(
+          await client.query<{ ids: string[] }>(DAYS, [
+            s.sess1,
+            JSON.stringify([{ kind: "closed", name, starts_on: d, ends_on: d, whole_school: classes.length === 0, class_level_ids: classes, replaces }]),
+          ]),
+        ).ids;
+        await settle();
+        return ids[0];
+      };
+      const reopen = async (day: string) => {
+        await client.query("select remove_calendar_day($1)", [day]);
+        await settle();
+      };
+      type Card = { id: string; substitution_id: string; step: string; state: string };
+      // One transaction has one now(), so cards raised in it are listed by step and state.
+      const cards = async () =>
+        (await client.query<Card>("select id, substitution_id, step, state from recheck_cards order by raised_at, step, state")).rows;
+      const cover = async (subId: string) =>
+        one(await client.query<{ cancelled_why: string | null }>("select cancelled_why from substitutions where id = $1", [subId]));
+      /** The week, the school's Saturdays all open, Tpri away on the day, and Sub covering 3-A's Period 1. */
+      async function covered() {
+        const wk = await week();
+        await as_(ADM);
+        await client.query(WEEK, [s.sess1, "all"]);
+        await settle();
+        await as_(ARR);
+        const away = await report(wk.tpri, wk.d, wk.d);
+        const [sub] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "substitute", staff: wk.sub }]);
+        return { wk, away, sub };
+      }
+      let as_: (uid: string | null) => Promise<void>;
+
+      it("a holiday that closes the lesson's Class asks whoever arranges the cover, once; Call off gives the cover its own reason; taken back, it is offered back", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, sub } = await covered();
+          // A holiday for Class VII closes nothing of 3-A's.
+          await as(ADM);
+          await close(wk.d, [s.lvl7]);
+          await as(ARR);
+          expect(await cards()).toEqual([]);
+          // One for Class III does: one card, for the in-charge of Class III alone.
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          const [card] = await cards();
+          expect(await cards()).toEqual([{ id: card.id, substitution_id: sub, step: "call_off", state: "open" }]);
+          for (const uid of [SUB, TPRI, T3, P1, ADM, P2, GPAR]) {
+            await as(uid);
+            expect(await cards(), uid).toEqual([]);
+          }
+          // Raised once: another change to the calendar raises no second card.
+          await as(ADM);
+          await close(wk.d, [s.lvl7], null, "Inspection");
+          await as(null);
+          expect((await cards()).length).toBe(1);
+          // Nobody writes a card directly.
+          await as(ARR);
+          expect((await attempt("insert into recheck_cards (school_id, change_kind, flow, substitution_id, on_date, step) values ($1, 'day', 'cover', $2, $3, 'call_off')", [S1, sub, wk.d]))?.code).toBe("42501");
+          expect((await attempt("update recheck_cards set state = 'kept' where id = $1", [card.id]))?.code).toBe("42501");
+          expect((await attempt("delete from recheck_cards where id = $1", [card.id]))?.code).toBe("42501");
+          // Only whoever arranges the cover answers, and only with the card's own step or Keep.
+          await as(SUB);
+          expect(await hintFrom(ANSWER, [card.id, "call_off"])).toBe("cover_not_yours");
+          await as(GPAR);
+          expect(await hintFrom(ANSWER, [card.id, "call_off"])).toBe("recheck_unknown");
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [card.id, "put_back"])).toBe("recheck_choice");
+          expect(await hintFrom(ANSWER, [card.id, "call_off"])).toBe("no error");
+          expect(await cover(sub)).toEqual({ cancelled_why: "school_closed" });
+          expect((await cards()).map((c) => c.state)).toEqual(["done"]);
+          expect(await hintFrom(ANSWER, [card.id, "keep"])).toBe("recheck_closed");
+          await as(null);
+          expect(
+            (await client.query<{ action: string }>("select action from events where entity_id = $1 and action like 'recheck.%'", [sub])).rows,
+          ).toEqual([{ action: "recheck.call_off" }]);
+
+          // The admin takes the holiday back: the cover is offered back, and put back as it was.
+          await as(ADM);
+          await reopen(rain);
+          await as(ARR);
+          const back = (await cards()).find((c) => c.step === "put_back");
+          expect(back).toMatchObject({ substitution_id: sub, state: "open" });
+          const again = one(await client.query<{ id: string }>(ANSWER, [back!.id, "put_back"])).id;
+          expect(again).not.toBe(sub);
+          expect(
+            one(await client.query("select lesson_id, on_date::text, staff_id, cancelled_at from substitutions where id = $1", [again])),
+          ).toEqual({ lesson_id: wk.lTpri1, on_date: wk.d, staff_id: wk.sub, cancelled_at: null });
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off done", "put_back done"]);
+        });
+      });
+
+      it("Keep leaves the cover; editing the holiday asks nothing new; taking it back lapses the choice, and closing the day again asks again", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, sub } = await covered();
+          await as(ADM);
+          const rain = await close(wk.d);
+          await as(ARR);
+          const [card] = await cards();
+          expect(await hintFrom(ANSWER, [card.id, "keep"])).toBe("no error");
+          expect(await cover(sub)).toEqual({ cancelled_why: null });
+          // The admin renames the holiday: a new row in place of the old, read once it is whole.
+          await as(ADM);
+          const renamed = await close(wk.d, [], rain, "Heavy rain (all Classes)");
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off kept"]);
+          // Taken back: the choice lapses, and nothing is offered back (nothing was called off).
+          await as(ADM);
+          await reopen(renamed);
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off lapsed"]);
+          // Closed again: asked again.
+          await as(ADM);
+          await close(wk.d);
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off lapsed", "call_off open"]);
+        });
+      });
+
+      it("a card nobody answered is withdrawn when the day opens again or the cover ends another way, on the clock too", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, away } = await covered();
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await reopen(rain);
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off withdrawn"]);
+          // Closed again, then Tpri is back before anyone answers: the clock withdraws the card.
+          await as(ADM);
+          await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off open", "call_off withdrawn"]);
+          await client.query("select withdraw_absence($1)", [away]);
+          await as(null);
+          const counts = one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r;
+          expect(counts).toMatchObject({ withdrawn: 1, raised: 0 });
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off withdrawn", "call_off withdrawn"]);
+          // The clock is Rahat's own: nobody signed in runs it.
+          expect((await attempt("select recheck_all()"))?.code).toBe("42501");
+        });
+      });
+
+      it("Put back never replaces a cover arranged meanwhile on the Cover page; the clock withdraws its card", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, sub } = await covered();
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          const [card] = await cards();
+          expect(await hintFrom(ANSWER, [card.id, "call_off"])).toBe("no error");
+          await as(ADM);
+          await reopen(rain);
+          await as(ARR);
+          const back = (await cards()).find((c) => c.step === "put_back")!;
+          // Before anyone answers, the in-charge covers the lesson again on the Cover page.
+          const [now] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "supervision", staff: wk.sub }]);
+          expect(await hintFrom(ANSWER, [back.id, "put_back"])).toBe("recheck_closed");
+          expect(one(await client.query("select cancelled_at from substitutions where id = $1", [now]))).toEqual({ cancelled_at: null });
+          expect(await cover(sub)).toEqual({ cancelled_why: "school_closed" });
+          await as(null);
+          expect(one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r).toMatchObject({ withdrawn: 1 });
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off done", "put_back withdrawn"]);
+        });
+      });
+
+      it("Put back offers only the cover arranged last for the lesson, never one the in-charge replaced or dropped", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, sub: first } = await covered();
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [(await cards())[0].id, "call_off"])).toBe("no error");
+          // One transaction has one now(): set the first cover an hour back, as if arranged and called off earlier.
+          await as(null);
+          await client.query("update substitutions set confirmed_at = confirmed_at - interval '2 hours', cancelled_at = cancelled_at - interval '1 hour' where id = $1", [first]);
+          await as(ADM);
+          await reopen(rain);
+          // The in-charge covers the lesson again on the Cover page, so the offer goes.
+          await as(ARR);
+          const [second] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "supervision", staff: wk.sub }]);
+          await as(null);
+          await client.query("select recheck_all()");
+          // The day closes again and the second cover is called off through its card: taken back, only it is offered.
+          await as(ADM);
+          const again = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          const ask = (await cards()).find((c) => c.substitution_id === second && c.state === "open")!;
+          expect(await hintFrom(ANSWER, [ask.id, "call_off"])).toBe("no error");
+          await as(ADM);
+          await reopen(again);
+          await as(ARR);
+          const offered = (await cards()).filter((c) => c.step === "put_back" && c.state === "open");
+          expect(offered.map((c) => c.substitution_id)).toEqual([second]);
+          // The first cover's card, if it were still open, could not put it back either.
+          const old = (await cards()).find((c) => c.substitution_id === first && c.step === "put_back")!;
+          expect(old.state).toBe("withdrawn");
+          // A third cover arranged and then dropped on the Cover page: neither earlier cover is offered back.
+          const [third] = await confirm([{ lesson: wk.lTpri1, on_date: wk.d, kind: "supervision", staff: wk.sub }]);
+          expect(await hintFrom("select cancel_cover($1)", [third])).toBe("no error");
+          expect(await hintFrom(ANSWER, [offered[0].id, "put_back"])).toBe("recheck_closed");
+          await as(null);
+          expect(one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r).toMatchObject({ raised: 0, offered_back: 0, withdrawn: 1 });
+          await as(ARR);
+          expect((await cards()).filter((c) => c.state === "open")).toEqual([]);
+        });
+      });
+
+      it("a calendar save of many rows works the school's covers out once when it commits, and a change after that again", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, sub } = await covered();
+          await as(null);
+          await client.query("set track_functions = 'pl'");
+          const runs = async () =>
+            Number(
+              one(await client.query<{ n: string }>("select coalesce(sum(calls), 0)::text as n from pg_stat_xact_user_functions where funcname = 'recheck_covers'")).n,
+            );
+          const before = await runs();
+          // One day for two Classes: three rows, each firing the triggers.
+          await as(ADM);
+          await client.query(DAYS, [
+            s.sess1,
+            JSON.stringify([{ kind: "closed", name: "Heavy rain", starts_on: wk.d, ends_on: wk.d, whole_school: false, class_level_ids: [s.lvl3, s.lvl7], replaces: null }]),
+          ]);
+          await as(null);
+          expect(await runs()).toBe(before);
+          await settle();
+          expect(await runs()).toBe(before + 1);
+          await as(ARR);
+          expect((await cards()).map((c) => [c.substitution_id, c.step, c.state])).toEqual([[sub, "call_off", "open"]]);
+          // Changed again after the triggers fired: worked out again at the next firing.
+          await as(ADM);
+          await close(wk.d, [s.lvl7], null, "Inspection");
+          await as(null);
+          expect(await runs()).toBe(before + 2);
+        });
+      });
+    });
   });
 
   describe("salaries: each employee's own payslips, Accounts' month, the principal's count (20261115220000)", () => {
@@ -24598,7 +24855,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("school_open_on() answers as lib/calendar/days.ts does for the school as a whole", async () => {
+    it("school_open_on() and class_open_on() answer as lib/calendar/days.ts does, for the school as a whole and for each Class", async () => {
       await inTx(async () => {
         const FROM = "2026-04-01";
         const TO = "2027-04-30";
@@ -24659,6 +24916,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             )
           ).rows;
           expect(answers.filter((r) => schoolDayIn(calendars, r.d, null).open !== r.open).map((r) => r.d), label).toEqual([]);
+          // 20261121150000: the same rule for each Class, its own days and Saturdays included.
+          const byClass = (
+            await client.query<{ c: string; d: string; open: boolean }>(
+              `select c.id::text as c, g::date::text as d, class_open_on($1, c.id, g::date) as open
+                 from class_levels c cross join generate_series($2::date, $3::date, interval '1 day') g
+                where c.school_id = $1`,
+              [S1, FROM, TO],
+            )
+          ).rows;
+          expect(byClass.length).toBeGreaterThan(answers.length);
+          expect(byClass.filter((r) => schoolDayIn(calendars, r.d, r.c).open !== r.open).map((r) => `${r.c} ${r.d}`), `${label}, by Class`).toEqual([]);
           return answers;
         }
 
