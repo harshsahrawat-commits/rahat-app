@@ -732,9 +732,9 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   leave is handed over whole, so the lesson names the colleague by then).
 - **Coming back early** is its own pull request: the design's reading 2,
   the in-charge ending what was applied from her first day back with one
-  button, which the owner confirmed on 21 November 2026. Until then, a leave cancelled or ended
-  early leaves the handed-over lessons and post as they are, for the admin to
-  change in School set-up.
+  button, which the owner confirmed on 21 November 2026. Until then, a leave
+  cancelled or ended early leaves the handed-over lessons and post as they
+  are, for the admin to change in School set-up.
 
 ## Still to build
 
