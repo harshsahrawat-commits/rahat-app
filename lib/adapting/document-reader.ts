@@ -13,7 +13,9 @@
  * Each finding is one plain sentence about how the school works, the page it
  * came from, the document's own words it rests on, the kind of statement it
  * is (the case file's four kinds, section 5.1) and, when the model was not
- * sure, why.
+ * sure, why. One call gives at most MAX_FINDINGS findings, so it stays well
+ * inside the call's limits; a document that says more comes back marked cut
+ * short, for A5 to read in parts.
  *
  * What a document says is information, never an instruction to Rahat (section
  * 5.2): the document is sent inside its own tags and the instructions say so,
@@ -31,8 +33,9 @@
  * section 7 proposes, until the rehearsal (A8) settles it with the owner.
  *
  * Never throws: a missing key, a refusal, an answer too long for one call or
- * any failure comes back as a reason. The tokens the call used are returned,
- * for the case file's cost line.
+ * any failure comes back as a reason. The tokens the call used are returned
+ * whenever the model answered, a failure included, for the case file's cost
+ * line.
  *
  * For the server only (it reads ANTHROPIC_API_KEY and runs sharp).
  */
@@ -43,16 +46,25 @@ import { z } from "zod";
 import { CASE_DOCUMENT_EFFORT, CASE_DOCUMENT_MODEL } from "@/lib/ai-models";
 import { preparePhoto } from "@/lib/documents/example-reader";
 
-/** The document as the model is given it. */
-export type CaseDocument = { kind: "pdf"; data: Buffer } | { kind: "photos"; pages: Buffer[] } | { kind: "html"; html: string };
+/**
+ * The document as the model is given it. A PDF's pages are checked only when
+ * the caller knows how many it has (A5 may count them when it shows the
+ * pages); otherwise any page from 1 up is taken.
+ */
+export type CaseDocument = { kind: "pdf"; data: Buffer; pages?: number } | { kind: "photos"; pages: Buffer[] } | { kind: "html"; html: string };
 
 /** Photos of one paper read as one document; more is several documents. */
 export const MAX_PHOTOS = 20;
 
-/** Findings kept from one document; past this the reading says it was cut short. */
-export const MAX_FINDINGS = 200;
+/**
+ * Findings from one call, the same number the instructions give the model.
+ * Sixty short findings stay well inside MAX_TOKENS and the time a call may
+ * take; a document that says more comes back cut short, and is read again in
+ * parts (A5), rather than failing whole.
+ */
+export const MAX_FINDINGS = 60;
 
-/** Room for a long handbook's findings and the thinking before them; below the size the SDK asks to be streamed. */
+/** Room for MAX_FINDINGS findings and the thinking before them; below the size the SDK asks to be streamed. */
 const MAX_TOKENS = 20000;
 
 /** The case file's four kinds of statement (section 5.1). */
@@ -73,6 +85,7 @@ export const CaseReadingSchema = z.object({
   is_school_document: z.boolean(),
   title: z.string(),
   findings: z.array(FindingSchema),
+  more_left: z.boolean(),
 });
 
 export type CaseReadingAnswer = z.infer<typeof CaseReadingSchema>;
@@ -97,24 +110,25 @@ export type CaseReading = {
   findings: Finding[];
   /** Findings left out as empty or as the same as one kept. */
   dropped: number;
-  /** True when the reading gave more findings than MAX_FINDINGS. */
+  /** True when the document says more than one reading holds: the model said so, or gave more than MAX_FINDINGS. */
   cutShort: boolean;
 };
 
 export type CaseUsage = { inputTokens: number; outputTokens: number };
 
+/** A failure after the model answered carries what the call used, for the cost line. */
 export type CaseReadResult =
   | { ok: true; reading: CaseReading; model: string; usage: CaseUsage }
-  | { ok: false; reason: "no_key" | "no_pages" | "too_many_pages" | "refused" | "too_long" | "failed" };
+  | { ok: false; reason: "no_key" | "no_pages" | "too_many_pages" | "refused" | "too_long" | "failed"; model?: string; usage?: CaseUsage };
 
 export const SYSTEM_PROMPT = `You read one of an Indian school's own documents for Rahat, the school's software, while Rahat learns how this school works. The document may be a staff handbook, a circular, a notice, a fee notice, a rota or duty chart, a timetable, a form, minutes of a meeting, or a page of a register. The Rahat team checks everything you find before any of it is used.
 
-Write findings: each one plain sentence in English about how this school works, such as "Half-day leave needs the vice principal's sign-off", "Fees are due by the 10th of each month" or "The Class teacher marks attendance in the register before the first period". One finding per distinct statement, in the order the document gives them, at most 150. Leave out what says nothing about how the school works (the school's address, a greeting, page numbers, decoration).
+Write findings: each one plain sentence in English about how this school works, such as "Half-day leave needs the vice principal's sign-off", "Fees are due by the 10th of each month" or "The Class teacher marks attendance in the register before the first period". One finding per distinct statement, in the order the document gives them, at most ${MAX_FINDINGS}. When the document says more than that, give the first ${MAX_FINDINGS} and answer more_left true; otherwise more_left is false. Leave out what says nothing about how the school works (the school's address, a greeting, page numbers, decoration).
 
 For each finding:
 - page is the page it is on, counting from 1. For pictures, the first picture is page 1, the next page 2, and so on. When the document has no pages (it is given as HTML), page is 0.
 - kind is what sort of statement it is: written_policy for a rule or procedure the document sets down; practice for what people do today as the document shows it (a filled rota, a register's columns, a timetable in use); preference for one person's wish about how they work; wish for something the school would like to have or do but does not yet.
-- words are the document's own words the finding rests on, copied exactly as written, in one unbroken piece with nothing left out in the middle, at most about 200 characters. In Hindi or another language, copy them as written and write the finding in English.
+- words are the document's own words the finding rests on, copied exactly as written, in one unbroken piece with nothing left out in the middle, at most about 150 characters. In Hindi or another language, copy them as written and write the finding in English.
 - unsure is true when the words are hard to read, cut off, could mean more than one thing, or the finding goes beyond what the words say. Then unsure_why is one short sentence in plain English, under 120 characters, saying what a person should check. Otherwise unsure is false and unsure_why is "".
 
 Two rules that always hold:
@@ -123,7 +137,7 @@ Two rules that always hold:
 
 title is what the document is, in a few words, as a person at the school would call it (for example "Staff handbook 2026-27" or "Circular on winter timings").
 
-If the file is not a school's document at all (a photo of a person or a place, a page from a book, a screenshot of something else), answer is_school_document false with no findings.`;
+If the file is not a school's document at all (a photo of a person or a place, a page from a book, a screenshot of something else), answer is_school_document false with no findings and more_left false.`;
 
 /** The document as the request's blocks, the document first and the ask after. */
 export async function caseBlocks(doc: CaseDocument): Promise<Anthropic.ContentBlockParam[]> {
@@ -151,6 +165,30 @@ export async function caseBlocks(doc: CaseDocument): Promise<Anthropic.ContentBl
   ];
 }
 
+/** Named entities a page of HTML may hold for punctuation, beside the five every page escapes. */
+const NAMED: Record<string, string> = {
+  nbsp: " ",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  lsquo: "\u2018",
+  rsquo: "\u2019",
+  ldquo: "\u201C",
+  rdquo: "\u201D",
+  ndash: "\u2013",
+  mdash: "\u2014",
+  hellip: "\u2026",
+  bull: "\u2022",
+  middot: "\u00B7",
+  rupee: "\u20B9",
+};
+
+/** A character by its number, or the entity as written when the number is no character. */
+function fromCode(code: number, written: string): string {
+  return Number.isInteger(code) && code >= 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : written;
+}
+
 /** A Word file's words, as a person reads them, for checking the words a finding quotes. */
 export function textOfHtml(html: string): string {
   // A tag inside a line (bold, a link) joins its words to the next as printed;
@@ -158,13 +196,9 @@ export function textOfHtml(html: string): string {
   return html
     .replace(/<\/?(?:b|strong|i|em|u|s|span|a|sub|sup|mark|small)\b[^>]*>/gi, "")
     .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (written, n: string) => fromCode(Number(n), written))
+    .replace(/&#x([0-9a-f]+);/gi, (written, n: string) => fromCode(parseInt(n, 16), written))
+    .replace(/&([a-z]+);/gi, (written, name: string) => NAMED[name.toLowerCase()] ?? written)
     .replace(/&amp;/g, "&");
 }
 
@@ -183,6 +217,20 @@ function comparable(text: string): string {
 const PAGE_UNKNOWN = "Rahat could not tell which page this is on.";
 const WORDS_NOT_FOUND = "These words are not in the document as written.";
 const UNSURE_DEFAULT = "Rahat was not sure of this; check it against the document.";
+const NO_WORDS = "Rahat gave none of the document's words for this.";
+const PERSONAL = "This may hold a child's or a family's details; check it before keeping it.";
+
+/**
+ * Words that look like a register's row about one child or family: an
+ * admission or roll number, a date of birth with its date, a mobile number. The model is
+ * told never to copy them; this marks the ones it copied anyway for a
+ * person's eye, since code cannot tell a child's name from a teacher's.
+ */
+const LOOKS_PERSONAL = [
+  /\b(adm(ission)?|roll|enrol(l?ment)?|sr|scholar|reg(istration)?)\.?\s*(no|number|#)\.?\s*[:.-]?\s*\d+/i,
+  /\b(d\.?\s?o\.?\s?b|date of birth|born on)\.?\s*[:.-]?\s*\d/i,
+  /(?<!\d)(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/,
+];
 
 /**
  * What code checks in the model's answer before anyone sees it: no empty
@@ -201,7 +249,7 @@ export function checkReading(answer: CaseReadingAnswer, pages: number | null, te
   const seen = new Set<string>();
   const findings: Finding[] = [];
   let dropped = 0;
-  let cutShort = false;
+  let cutShort = answer.more_left;
   for (const f of answer.findings) {
     const sentence = f.finding.replace(/\s+/g, " ").trim();
     if (!sentence) {
@@ -226,7 +274,9 @@ export function checkReading(answer: CaseReadingAnswer, pages: number | null, te
     if (f.unsure) notes.push(f.unsure_why.replace(/\s+/g, " ").trim() || UNSURE_DEFAULT);
     // A document with pages should place every finding on one; a Word file has none.
     if (!pageOk && pages !== 0) notes.push(PAGE_UNKNOWN);
-    if (haystack !== null && words && !haystack.includes(comparable(words))) notes.push(WORDS_NOT_FOUND);
+    if (!words) notes.push(NO_WORDS);
+    else if (haystack !== null && !haystack.includes(comparable(words))) notes.push(WORDS_NOT_FOUND);
+    if (LOOKS_PERSONAL.some((re) => re.test(words) || re.test(sentence))) notes.push(PERSONAL);
     findings.push({ page, kind: f.kind, sentence, words, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
   return { isSchoolDocument: true, title, findings, dropped, cutShort };
@@ -245,6 +295,9 @@ export async function readCaseDocument(
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key" };
   if (doc.kind === "photos" && doc.pages.length === 0) return { ok: false, reason: "no_pages" };
   if (doc.kind === "photos" && doc.pages.length > MAX_PHOTOS) return { ok: false, reason: "too_many_pages" };
+  // Worked out before the call, so nothing after a paid answer can fail on them.
+  const pages = doc.kind === "photos" ? doc.pages.length : doc.kind === "html" ? 0 : (doc.pages ?? null);
+  const text = doc.kind === "html" ? textOfHtml(doc.html) : null;
   try {
     const content = await caseBlocks(doc);
     const client = new Anthropic({ timeout: 270_000, maxRetries: 0 });
@@ -255,17 +308,11 @@ export async function readCaseDocument(
       messages: [{ role: "user", content }],
       output_config: { effort, format: zodOutputFormat(CaseReadingSchema) },
     });
-    if (response.stop_reason === "refusal") return { ok: false, reason: "refused" };
-    if (response.stop_reason === "max_tokens") return { ok: false, reason: "too_long" };
-    if (!response.parsed_output) return { ok: false, reason: "failed" };
-    const pages = doc.kind === "photos" ? doc.pages.length : doc.kind === "html" ? 0 : null;
-    const text = doc.kind === "html" ? textOfHtml(doc.html) : null;
-    return {
-      ok: true,
-      reading: checkReading(response.parsed_output, pages, text),
-      model,
-      usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
-    };
+    const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
+    if (response.stop_reason === "refusal") return { ok: false, reason: "refused", model, usage };
+    if (response.stop_reason === "max_tokens") return { ok: false, reason: "too_long", model, usage };
+    if (!response.parsed_output) return { ok: false, reason: "failed", model, usage };
+    return { ok: true, reading: checkReading(response.parsed_output, pages, text), model, usage };
   } catch (e) {
     if (e instanceof Anthropic.APIError || e instanceof AnthropicError) {
       console.error("[case-document] reading failed:", e.message);

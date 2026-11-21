@@ -53,6 +53,7 @@ const answer = (findings: CaseReadingAnswer["findings"], over: Partial<CaseReadi
   is_school_document: true,
   title: "Staff handbook 2026-27",
   findings,
+  more_left: false,
   ...over,
 });
 
@@ -196,12 +197,44 @@ describe("checkReading", () => {
     expect(read.findings[0].unsure).toBe("Hard to read. Rahat could not tell which page this is on.");
   });
 
-  it("says when a reading was cut short", () => {
+  it("says when a reading was cut short: the model says the document holds more, or gives more than one reading keeps", () => {
     const many = Array.from({ length: MAX_FINDINGS + 3 }, (_, i) => finding({ finding: `Rule ${i + 1}.` }));
     const read = checkReading(answer(many), null);
     expect(read.findings).toHaveLength(MAX_FINDINGS);
     expect(read.cutShort).toBe(true);
-    expect(checkReading(answer(many.slice(0, MAX_FINDINGS)), null).cutShort).toBe(false);
+    const full = many.slice(0, MAX_FINDINGS);
+    expect(checkReading(answer(full), null).cutShort).toBe(false);
+    expect(checkReading(answer(full, { more_left: true }), null).cutShort).toBe(true);
+    expect(SYSTEM_PROMPT).toContain(`at most ${MAX_FINDINGS}.`);
+  });
+
+  it("marks a finding that rests on none of the document's words", () => {
+    const read = checkReading(answer([finding({ words: "  " })]), null);
+    expect(read.findings[0]).toMatchObject({ words: "", unsure: "Rahat gave none of the document's words for this." });
+  });
+
+  it("marks words that look like one child's or one family's details", () => {
+    const personal = [
+      "Aarav, Adm. No. 4512",
+      "Roll No: 23",
+      "D.O.B. 03/04/2016",
+      "Father's mobile 98100 00001",
+      "+91 9810000001",
+    ];
+    for (const words of personal) {
+      const read = checkReading(answer([finding({ words })]), null);
+      expect(read.findings[0].unsure, words).toBe("This may hold a child's or a family's details; check it before keeping it.");
+    }
+    const policy = ["Fees are due by 10/04/2026.", "The register has columns for admission number and date of birth.", "Call the office on 011-2345678."];
+    for (const words of policy) {
+      expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
+    }
+  });
+
+  it("checks a PDF's pages when the caller knows how many it has", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding({ page: 3 }), finding({ page: 4, finding: "x" })]), usage: USAGE });
+    const result = await readCaseDocument({ ...PDF, pages: 3 });
+    expect(result.ok && result.reading.findings.map((f) => f.page)).toEqual([3, null]);
   });
 });
 
@@ -238,13 +271,14 @@ describe("readCaseDocument", () => {
     expect(mockParse).not.toHaveBeenCalled();
   });
 
-  it("brings every failure back as a reason", async () => {
+  it("brings every failure back as a reason, with what the call used whenever the model answered", async () => {
+    const used = { model: CASE_DOCUMENT_MODEL, usage: { inputTokens: 41000, outputTokens: 6200 } };
     mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
-    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "refused" });
+    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "refused", ...used });
     mockParse.mockResolvedValueOnce({ stop_reason: "max_tokens", parsed_output: null, usage: USAGE });
-    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "too_long" });
+    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "too_long", ...used });
     mockParse.mockResolvedValueOnce({ stop_reason: "end_turn", parsed_output: null, usage: USAGE });
-    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed" });
+    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
     mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed" });
     mockParse.mockRejectedValueOnce(new TypeError("boom"));
@@ -258,5 +292,16 @@ describe("textOfHtml", () => {
       "A & B <C> \"D\" 'E' ’ –",
     );
     expect(textOfHtml("&amp;lt;")).toBe("&lt;");
+  });
+
+  it("reads the named punctuation a page may hold, and leaves a number that is no character as written", () => {
+    expect(textOfHtml("Teachers&rsquo; leave &ndash; see &ldquo;Rules&rdquo;&hellip; &unknown;")).toBe("Teachers\u2019 leave \u2013 see \u201CRules\u201D\u2026 &unknown;");
+    expect(textOfHtml("&#99999999; &#x110000; &#xD800;")).toBe("&#99999999; &#x110000; &#xD800;");
+  });
+
+  it("is worked out before the call, so a strange page cannot waste a paid answer", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding({ page: 0, words: "Leave rules" })]), usage: USAGE });
+    const result = await readCaseDocument({ kind: "html", html: "<p>Leave rules &#99999999;</p>" });
+    expect(result.ok && result.reading.findings[0].unsure).toBeNull();
   });
 });
