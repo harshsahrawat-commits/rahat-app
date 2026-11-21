@@ -187,13 +187,31 @@ describe("placing a post", () => {
       ["Transport Helper", ["transport", "support"]],
       ["Accountant cum Peon", ["accounts", "support"]],
       ["Clerk cum Peon", ["office", "support"]],
+      ["Accounts Clerk cum Peon", ["accounts", "support"]],
+      ["Accounts Assistant cum Peon", ["accounts", "support"]],
+      ["Office Assistant cum Peon", ["office", "support"]],
+      // One half of a "cum" title Rahat cannot place: still not a guess.
+      ["Sports Coach cum Guard", ["support"]],
     ];
     for (const [post, couldBe] of unclear) {
       expect(readPost(post), post).toEqual({ placed: null, couldBe });
       expect(placePost(post), post).toBeNull();
     }
     // A rule that names the whole post, or a place of work beside a post on record, is one job.
-    for (const [post, kind] of [["Lab Attendant", "library_lab"], ["Bus Helper", "transport"], ["Office Attendant", "support"], ["Accounts Peon", "support"], ["Security Guard", "support"], ["Principal's Peon", "support"]]) {
+    for (const [post, kind] of [
+      ["Laboratory Attendant", "library_lab"],
+      ["Computer Lab Attendant", "library_lab"],
+      ["Library Attendant", "library_lab"],
+      ["Library Helper", "library_lab"],
+      ["Bus Helper", "transport"],
+      ["Office Attendant", "support"],
+      ["Accounts Peon", "support"],
+      ["Security Guard", "support"],
+      ["Security Coordinator", "support"],
+      ["Principal's Peon", "support"],
+      ["Electrician cum Plumber", "support"],
+      ["Receptionist cum Admission Counsellor", "office"],
+    ]) {
       expect(placePost(post!)?.kind, post).toBe(kind);
     }
     expect(readPost("Estate Manager")).toEqual({ placed: null, couldBe: [] });

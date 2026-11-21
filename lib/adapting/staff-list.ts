@@ -216,7 +216,8 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   // "Faculty" with the teachers, before the accounts and office below: an
   // "Accounts Faculty" teaches commerce.
   { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b|\bfaculty\b/, kind: "teacher" },
-  { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|attender|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
+  // "Library attendant" as a whole first, so the whole post is this rule's (readKey).
+  { pattern: /\blibrary (assistant|asst|attendant|attender|helper|clerk)\b|\blibrar|\blab(oratory)? (assistant|asst|attendant|attender|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
   { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|attender|helper|marshal)\b|\btransport\b/, kind: "transport" },
   { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
   // Support before accounts and the office: an "Office Boy" or an "Accounts
@@ -239,18 +240,6 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
  * Teacher" teaches.
  */
 const SUPPORT_WORDS = /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
-
-/**
- * Jobs of the kinds whose rules come after support's, so a title holding one
- * beside a post on record is two jobs ("Accountant cum Peon", "Clerk cum
- * Peon"). A place of work is not a job: an "Accounts Peon" or an "Office
- * Attendant" is support.
- */
-const JOBS_AFTER_SUPPORT: { pattern: RegExp; kind: Placement }[] = [
-  { pattern: /\baccountant\b|\bcashier\b|\bbursar\b/, kind: "accounts" },
-  { pattern: /\bclerk\b|\bldc\b|\budc\b|\breceptionist\b|\bsuperintendent\b|\bdata entry\b|\bcomputer operator\b|\bsteno|\btypist\b/, kind: "office" },
-  { pattern: /\bcoordinator\b|\beducator\b|\binstructor\b/, kind: "teacher" },
-];
 
 /** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
 const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
@@ -275,7 +264,8 @@ function placeKey(key: string, post: string): { kind: Placement; title: string; 
 export type PostRead = { placed: { kind: Placement; title: string } | null; couldBe: Placement[] };
 
 /**
- * How Rahat reads one post title. It reads it twice: with its bracket's
+ * How Rahat reads one post title. A title of two posts joined by "cum" is
+ * placed only when both are placed the same way. One post's title is read twice: with its bracket's
  * words ("In-charge (Transport)") and without them ("In-charge"), and places
  * the post only when the two agree and neither names a second job (see
  * SUPPORT_WORDS). When they differ, one of them placing it
@@ -287,6 +277,22 @@ export type PostRead = { placed: { kind: Placement; title: string } | null; coul
  * "(Primary Wing)") or follows a teaching grade is no part of it.
  */
 export function readPost(post: string): PostRead {
+  // "Driver cum Electrician" is two posts in one title: each is read, and
+  // the title is placed only when they agree ("Electrician cum Plumber").
+  const parts = post.split(/\s+cum\s+/i).filter((p) => p.trim() !== "");
+  if (parts.length > 1 && !PRESETS.has(postKey(post)) && !PRESETS.has(baseKey(post))) {
+    const reads = parts.map(readOnePost);
+    const kinds = new Set(reads.map((r) => r.placed?.kind ?? null));
+    const kind = reads[0]!.placed?.kind;
+    if (kinds.size === 1 && reads.every((r) => r.couldBe.length === 0)) return { placed: kind ? { kind, title: tidy(post) } : null, couldBe: [] };
+    const all = reads.flatMap((r) => [r.placed?.kind, ...r.couldBe]).filter((k): k is Placement => k !== undefined);
+    return { placed: null, couldBe: [...new Set(all)] };
+  }
+  return readOnePost(post);
+}
+
+/** How Rahat reads a title that names one post (readPost). */
+function readOnePost(post: string): PostRead {
   const bare = readKey(bareKey(post), post);
   const whole = postKey(post) === baseKey(post) || qualifiesOnly(post) ? bare : readKey(postKey(post), post);
   if (whole.couldBe.length === 0 && bare.couldBe.length === 0 && whole.placed?.kind === bare.placed?.kind) return whole;
@@ -299,11 +305,7 @@ function readKey(key: string, post: string): PostRead {
   const found = placeKey(key, post);
   if (!found) return { placed: null, couldBe: [] };
   const placed = { kind: found.kind, title: found.title };
-  if (found.pattern === null) return { placed, couldBe: [] };
-  if (found.kind === "support") {
-    const job = JOBS_AFTER_SUPPORT.find((j) => j.pattern.test(key));
-    return job ? { placed: null, couldBe: [job.kind, "support"] } : { placed, couldBe: [] };
-  }
+  if (found.pattern === null || found.kind === "support") return { placed, couldBe: [] };
   // The words the placing rule leaves: "Medical Room Sweeper" leaves "room sweeper".
   const rest = key.replace(new RegExp(found.pattern.source, "g"), " ");
   return SUPPORT_WORDS.test(rest) ? { placed: null, couldBe: [found.kind, "support"] } : { placed, couldBe: [] };
