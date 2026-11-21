@@ -906,7 +906,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
   return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today).map((r) => r.section_id)) };
 }
 
-const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled", "plan_applied"]);
+const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled", "school_closed", "plan_applied"]);
 
 /**
  * Whether the person covers a lesson in this Section today, by a cover that

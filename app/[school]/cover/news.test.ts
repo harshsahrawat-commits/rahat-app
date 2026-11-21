@@ -191,6 +191,23 @@ describe("a lesson the school does not teach that day", () => {
     expect(news([changed, again], { me: "sharma" })).toEqual({ waiting: [], information: [] });
   });
 
+  it("tells both when whoever arranges cover called it off because the calendar now closes the day (docs/recheck.md)", () => {
+    const closed = row({ onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "school_closed" });
+    expect(news([closed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-off:c1", "Your cover of Period 2, English, 3-A on Thursday 19 November is called off", "The school is closed that day now."],
+    ]);
+    expect(news([closed], { me: "sharma" }).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-for-you-off:c1", "Ms Rao no longer covers your Period 2, English, 3-A on Thursday 19 November", "The school is closed that day now."],
+    ]);
+    // Whoever called it off is not told what they did.
+    expect(news([closed], { me: "mehta" }).information).toEqual([]);
+    // The closure taken back and the cover left off: neither is told the school is closed.
+    const reopened = { ...closed, dayClosed: false, taught: false };
+    const said = "It was called off when the school closed that day. That day is a school day again.";
+    expect(news([reopened]).information.map((i) => [i.key, i.detail])).toEqual([["cover-off:c1", said]]);
+    expect(news([reopened], { me: "sharma" }).information.map((i) => [i.key, i.detail])).toEqual([["cover-for-you-off:c1", said]]);
+  });
+
   it("still tells both that a cover is off when it was called off before a timetable change ended its lesson", () => {
     // The lesson must stand uncovered before it can end, so the cover is called off first; its day is still a school day.
     const moved = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });

@@ -6255,6 +6255,73 @@ export type Database = {
           },
         ]
       }
+      recheck_cards: {
+        Row: {
+          answered_at: string | null
+          answered_by: string | null
+          change_kind: string
+          closed_at: string | null
+          flow: string
+          id: string
+          on_date: string
+          raised_at: string
+          school_id: string
+          state: string
+          step: string
+          substitution_id: string | null
+        }
+        Insert: {
+          answered_at?: string | null
+          answered_by?: string | null
+          change_kind: string
+          closed_at?: string | null
+          flow: string
+          id?: string
+          on_date: string
+          raised_at?: string
+          school_id: string
+          state?: string
+          step: string
+          substitution_id?: string | null
+        }
+        Update: {
+          answered_at?: string | null
+          answered_by?: string | null
+          change_kind?: string
+          closed_at?: string | null
+          flow?: string
+          id?: string
+          on_date?: string
+          raised_at?: string
+          school_id?: string
+          state?: string
+          step?: string
+          substitution_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recheck_cards_answered_by_school_id_fkey"
+            columns: ["answered_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "recheck_cards_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recheck_cards_substitution_id_school_id_fkey"
+            columns: ["substitution_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "substitutions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       record_notes: {
         Row: {
           about_on: string
@@ -9393,6 +9460,7 @@ export type Database = {
         Args: { p_cant_come?: boolean; p_meeting_id: string; p_on: string; p_student?: string }
         Returns: undefined
       }
+      answer_recheck: { Args: { p_card: string; p_choice: string }; Returns: string }
       application_notes: {
         Args: { p_application: string; s: string }
         Returns: {
@@ -9425,6 +9493,7 @@ export type Database = {
         }
         Returns: string
       }
+      arranges_for_cover: { Args: { p_substitution: string }; Returns: boolean }
       arranges_for_lesson: { Args: { p_lesson: string }; Returns: boolean }
       // Called only inside the absence and cover functions (no grant to anyone).
       apply_long_leave_plan: {
@@ -9454,6 +9523,7 @@ export type Database = {
         Returns: string
       }
       // Called only inside the calendar's functions (no grant to anyone).
+      calendar_closes_lesson: { Args: { p_day: string; p_lesson: string }; Returns: boolean }
       calendar_session_for_admin: {
         Args: { p_session: string }
         Returns: { ends_on: string; school_id: string; starts_on: string }[]
@@ -9580,6 +9650,10 @@ export type Database = {
         }[]
       }
       // Called only by the pg_cron job rahat-clock (no grant to anyone).
+      class_open_on: {
+        Args: { p_class_level: string; p_day: string; p_school: string }
+        Returns: boolean
+      }
       clock_call: { Args: Record<PropertyKey, never>; Returns: number | null }
       // Kept by hand: either time is null before the clock has run.
       clock_last_run: {
@@ -10761,6 +10835,8 @@ export type Database = {
       rahat_stop_skill: { Args: { p_skill: string }; Returns: undefined }
       rahat_stop_task: { Args: { p_task: string }; Returns: undefined }
       rahat_take_back_reminder: { Args: { p_id: string }; Returns: boolean }
+      recheck_all: { Args: Record<PropertyKey, never>; Returns: Json }
+      recheck_covers: { Args: { p_school: string }; Returns: Json }
       record_application_documents: {
         Args: { p_reference: string; p_slug: string }
         Returns: Json

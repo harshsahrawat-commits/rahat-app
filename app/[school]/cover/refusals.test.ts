@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { coverCopy } from "./copy";
 import { LEAVE_COPY } from "../leave/copy";
-import { COVER_HINTS, LEAVE_END_HINTS, coverRefusal, refusalWords } from "./refusals";
+import { COVER_HINTS, LEAVE_END_HINTS, RECHECK_HINTS, coverRefusal, recheckRefusalWords, refusalWords } from "./refusals";
 
 // The absence and cover functions' hints (migration 20261115060000, and
 // report_absence() again in 20261121090000, which gave it the person's own
@@ -25,6 +25,11 @@ function body(name: string): string {
   const open = LEAVE_MIGRATION.indexOf("$$", at);
   return LEAVE_MIGRATION.slice(at, LEAVE_MIGRATION.indexOf("$$", open + 2));
 }
+
+// answer_recheck() (migration 20261121150000): its own hints, and the cover
+// hints it raises itself, each put into words.
+const RECHECK_MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261121150000_recheck_covers_on_closed_days.sql"), "utf8");
+const CLOSED = coverCopy(DEFAULT_TERMS).recheck.closed;
 
 describe("cover refusals", () => {
   it("knows exactly the absence and cover hints the migration raises", () => {
@@ -68,5 +73,20 @@ describe("cover refusals", () => {
   it("tells whoever confirms that a chosen period ended to reload, and whoever calls one off only that it is over", () => {
     expect(refusalWords({ hint: "cover_past" }, E, "confirm")).toBe(E.pastChosen);
     expect(refusalWords({ hint: "cover_past" }, E, "cancel")).toBe(E.past);
+  });
+});
+
+describe("refusals of an answer to a card Rahat raised", () => {
+  it("knows exactly the hints of its own answer_recheck() raises, and the cover hints it raises are known to the Cover page", () => {
+    const raised = [...RECHECK_MIGRATION.matchAll(/hint = '([a-z_]+)'/g)].map((m) => m[1]!);
+    expect(new Set(raised.filter((h) => h.startsWith("recheck_")))).toEqual(new Set(RECHECK_HINTS));
+    for (const hint of raised.filter((h) => !h.startsWith("recheck_"))) expect(COVER_HINTS).toContain(hint);
+  });
+
+  it("puts each into words, never the plain try again", () => {
+    for (const hint of [...RECHECK_HINTS, ...COVER_HINTS]) expect(recheckRefusalWords({ hint }, E, CLOSED)).not.toBe(E.tryAgain);
+    expect(recheckRefusalWords({ hint: "recheck_closed" }, E, CLOSED)).toBe(CLOSED);
+    expect(recheckRefusalWords({ hint: "cover_past" }, E, CLOSED)).toBe(E.past);
+    expect(recheckRefusalWords({ code: "08006" }, E, CLOSED)).toBe(E.tryAgain);
   });
 });

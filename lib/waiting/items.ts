@@ -100,11 +100,23 @@ export type WaitingItem = {
    */
   reminder?: string;
   /**
+   * A card Rahat raised because the calendar changed under a cover (its id
+   * and the step it proposes; docs/recheck.md): the buttons, Call off or Put
+   * back with Keep beside it, answer it instead of opening `href`. The side
+   * drawing it hands those buttons in, as it does a reminder's.
+   */
+  recheck?: { card: string; step: "call_off" | "put_back" };
+  /**
    * Rahat's own work, such as a card it proposed, waiting for Approve: the
    * card carries the "From Rahat" tag (docs/rahat-bar.md, decision 17).
    */
   fromRahat?: boolean;
 };
+
+/** Whether the item carries buttons of its own (I know, Done, a card's answers) in place of the link to `href`. */
+export function answersInPlace(item: Pick<WaitingItem, "clears" | "promise" | "reminder" | "recheck">): boolean {
+  return Boolean(item.clears || item.promise || item.reminder || item.recheck);
+}
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
 export function startBy(item: Pick<WaitingItem, "dueOn" | "startsBefore" | "startsOn">): string | null {

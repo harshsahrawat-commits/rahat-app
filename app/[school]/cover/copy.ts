@@ -296,10 +296,13 @@ export function coverCopy(t: Terms) {
         substitute_away: () => "You're marked away then.",
         lesson_ended: () => "The lesson's group has closed.",
         cancelled: () => "Whoever arranges cover called it off.",
+        school_closed: () => "The school is closed that day now.",
         // Apply on the plan for a long leave gave the class a teacher of its own for those weeks (migration 20261121160000).
         // Not by name: a lesson not yet begun is handed over whole, so the lesson's teacher is the colleague by now.
         plan_applied: () => "A colleague now teaches this class while its teacher is on leave.",
       },
+      /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
+      offReopened: "It was called off when the school closed that day. That day is a school day again.",
       seeCalendar: "See your calendar",
       /** The teacher who is away. */
       forYou: (name: string, period: string, lesson: string, when: string) => `${name} covers your ${period}, ${lesson} ${when}`,
@@ -308,11 +311,34 @@ export function coverCopy(t: Terms) {
       forYouOffWhy: {
         substitute_away: (name: string) => `${name} is away then too. Whoever arranges cover for this ${t.Class} can choose someone else.`,
         cancelled: () => `Whoever arranges cover for this ${t.Class} called it off.`,
+        school_closed: () => "The school is closed that day now.",
       },
       /** The Section's Class teacher. */
       inClass: (name: string, period: string, section: string, when: string) => `${name} covers ${period} in ${section} ${when}`,
       inClassDetail: (lesson: string, teacher: string, times: string) => `${lesson} · ${teacher} is away · ${times}`,
       openClass: "Open Your Class",
+    },
+    /**
+     * A card Rahat raises when the calendar changes under a cover
+     * (docs/recheck.md), for whoever arranges it, in "Waiting for you" and
+     * the bell: Call off or Keep while the day is closed, and Put back or
+     * Leave it off once the closure is taken back. Nothing changes until one
+     * is pressed.
+     */
+    recheck: {
+      callOff: (who: string, period: string, lesson: string, when: string) => `Call off ${who}'s substitution for ${period}, ${lesson} ${when}?`,
+      callOffDetail: (sections: string) => `The calendar now closes that day for ${sections}. The substitution stands until you call it off.`,
+      putBack: (who: string, period: string, lesson: string, when: string) => `Put ${who}'s substitution for ${period}, ${lesson} back ${when}?`,
+      /** A lesson of one Section names it; one drawn from several is open again once any of them is, so names none. */
+      putBackDetail: (sections: string | null, teacher: string) =>
+        sections === null ? `That day is a school day again, and ${teacher} is still away.` : `That day is a school day again for ${sections}, and ${teacher} is still away.`,
+      /** When the lesson's group draws from no Section a name can be given to. */
+      theClass: `this ${t.Class}`,
+      action: { call_off: "Call off", put_back: "Put back" } satisfies Record<"call_off" | "put_back", string>,
+      keep: { call_off: "Keep the substitution", put_back: "Leave it off" } satisfies Record<"call_off" | "put_back", string>,
+      label: (button: string, what: string) => `${button}: ${what}`,
+      saving: "Saving…",
+      closed: "This was settled already, or the calendar changed again. Reload the page to see where things stand.",
     },
     errors: {
       pickTeacher: "Choose the teacher who is away.",

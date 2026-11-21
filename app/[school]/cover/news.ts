@@ -36,7 +36,7 @@ import type { CoverKind } from "@/lib/timetable/suggest";
 import { coverCopy, whenSaid } from "./copy";
 
 /** Why a cover was called off (substitutions_cancelled_why_check). */
-export type CalledOffWhy = "changed" | "absence_withdrawn" | "substitute_away" | "lesson_ended" | "cancelled" | "plan_applied";
+export type CalledOffWhy = "changed" | "absence_withdrawn" | "substitute_away" | "lesson_ended" | "cancelled" | "school_closed" | "plan_applied";
 
 /** One cover of today or the next 14 days, with its lesson in words. */
 export type CoverNewsRow = {
@@ -164,29 +164,32 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
 
   for (const r of rows) {
     if (r.cancelledAt === null || r.cancelledWhy === null || r.onDate < f.today || r.cancelledBy === f.me) continue;
-    // On a day the calendar closes for the lesson's Sections there was nothing to cover, so a cover called off then is no news.
-    if (r.dayClosed) continue;
+    // On a day the calendar closes for the lesson's Sections there was nothing to cover, so a cover called off then is no
+    // news, unless whoever arranges it called it off because of the closure (docs/recheck.md): then it is the news.
+    if (r.dayClosed && r.cancelledWhy !== "school_closed") continue;
     // Called off and then given to the same person again: the latest cover speaks for them, standing or called off in its
     // turn, so "Someone else covers it now" is never said of a cover they kept. One cover stands per lesson and day
     // (substitutions_live_uq), so a newer one for them was confirmed at or after this one was called off, taught or not.
     const offAt = Date.parse(r.cancelledAt);
     if (rows.some((l) => l !== r && l.lessonId === r.lessonId && l.onDate === r.onDate && l.staffId === r.staffId && Date.parse(l.confirmedAt) >= offAt)) continue;
     const when = whenSaid(r.onDate, f.today);
+    // Called off because the school closed, and the closure taken back since: the cover stays off on a school day.
+    const reopened = r.cancelledWhy === "school_closed" && !r.dayClosed;
     if (r.staffId === f.me) {
       const why = w.offWhy[r.cancelledWhy];
       information.push({
         key: `cover-off:${r.id}`,
         what: w.off(r.period, r.lesson, when),
-        detail: why(r.teacher),
+        detail: reopened ? w.offReopened : why(r.teacher),
         arrivedAt: r.cancelledAt,
         href: calendarDay(slug, r.onDate),
         action: w.seeCalendar,
       });
-    } else if (r.teacherId === f.me && (r.cancelledWhy === "substitute_away" || r.cancelledWhy === "cancelled")) {
+    } else if (r.teacherId === f.me && (r.cancelledWhy === "substitute_away" || r.cancelledWhy === "cancelled" || r.cancelledWhy === "school_closed")) {
       information.push({
         key: `cover-for-you-off:${r.id}`,
         what: w.forYouOff(r.substitute, r.period, r.lesson, when),
-        detail: w.forYouOffWhy[r.cancelledWhy](r.substitute),
+        detail: reopened ? w.offReopened : w.forYouOffWhy[r.cancelledWhy](r.substitute),
         arrivedAt: r.cancelledAt,
         href: calendarDay(slug, r.onDate),
         action: w.seeCalendar,

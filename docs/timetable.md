@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-21 at b57a655
+verified: 2026-11-21 at 4d91b4f
 ---
 # The timetable and cover
 
@@ -290,10 +290,12 @@ checking inside, and by the leave functions for an approved leave
 `substitutions`: one lesson on one date, the absence it covers, a substitute or
 supervision, the member of staff covering, who confirmed it and when, and, if
 it was called off, when, by whom and why (`changed`, `absence_withdrawn`,
-`substitute_away`, `lesson_ended`, `cancelled`, or `plan_applied` when Apply on
-the plan for a long leave gave the class to a colleague for her leave: its
-substitute reads "A colleague now teaches this class while its teacher is on
-leave"). One live cover per lesson and
+`substitute_away`, `lesson_ended`, `cancelled`, since migration
+`20261121150000` `school_closed`, called off through Rahat's card because the
+calendar now closes the day (`docs/recheck.md`), and since migration
+`20261121160000` `plan_applied`, when Apply on the plan for a long leave gave
+the class to a colleague for her leave: its substitute reads "A colleague now
+teaches this class while its teacher is on leave"). One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
@@ -329,10 +331,14 @@ as needing cover; My calendar and the Rahat bar count it as no cover too.
 ### Counting covers
 
 A holiday the school adds to its calendar after a cover was confirmed calls
-off nothing: the cover stays on the record, and should the holiday be taken
-back it stands as it was (#868, settled this way on 17 November 2026, with no
-database change). But a lesson the school does not teach that day is no duty,
-so its cover is not counted. `coversTaught()` (`lib/timetable/cover-count.ts`,
+off nothing by itself. Whoever arranges the cover gets one card asking
+"Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?",
+with Call off and "Keep the substitution"; should the holiday be taken back, a
+cover called off that way is offered back ("Put … back?"), and one kept
+stands as it was (`docs/recheck.md`; migration `20261121150000`, which
+replaced the settlement of #868 of 17 November 2026). Called off, the cover
+keeps its own reason, `school_closed`. Until then, a lesson the school does
+not teach that day is no duty, so its cover is not counted. `coversTaught()` (`lib/timetable/cover-count.ts`,
 pure, with its test) keeps the covers whose lesson is taught on the cover's day
 by the calendar (`lessonsOn()`), and `readCountedCovers()` in
 `app/[school]/cover/read.ts` reads each cover's lesson, group and Sections,
@@ -342,9 +348,9 @@ A cover whose lesson could not be read is counted, since only a lesson known
 not to be taught that day leaves the count. Such a cover still makes its
 person busy in its period, since `confirm_cover()` counts every cover that
 stands, and the Cover page and My calendar leave it out. On a
-day closed for only some Classes, the in-charge cannot see it to call it off:
-it keeps its person out of that period's choices for the Classes still at
-school.
+day closed for only some Classes, the Cover page does not list it, so the
+card is how the in-charge calls it off; kept, it keeps its person out of
+that period's choices for the Classes still at school.
 
 The database holds only what may never be broken. Rahat's order of suggestion
 (decision 5) lives in the app, read from three school settings
@@ -642,9 +648,11 @@ concern the person; `coverNews()` in `app/[school]/cover/news.ts` makes the
 items, read once per request for both lists (`news-reads.ts`). Parents are not
 told, and nobody is told of a cover they confirmed or called off themselves.
 A cover still standing on a day the school calendar closed after it was
-confirmed makes no item, as on My calendar; the cover itself stays in the
-database (#868). Called off on such a day, it makes none either, since there
-was nothing to cover. A cover called off for a lesson that then ended, by its
+confirmed makes no item, as on My calendar, until whoever arranges it
+answers its card (`docs/recheck.md`). Called off through the card
+(`school_closed`), it tells whoever was to cover and the teacher who is away
+that the school is closed that day now. Called off any other way on such a
+day, it makes none, since there was nothing to cover. A cover called off for a lesson that then ended, by its
 group closing or by a timetable change (which must wait until no cover
 stands on it), still tells why.
 
