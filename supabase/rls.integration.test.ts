@@ -6320,10 +6320,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       // ── the school's own view ───────────────────────────────────────────────
-      it("staff read the four new columns through their existing surface — a denial is visible to the school", async () => {
-        // How the school sees a refusal before the 2c screen ships: no new
-        // policy, no new grant, just the columns arriving on a read they
-        // already hold.
+      it("the admin and the office read the four new columns through their existing surface — a denial is visible to them, and to no other staff (#310)", async () => {
+        // How the school sees a refusal: no new grant, just the columns
+        // arriving on a read the admin and whoever admits children already
+        // hold. Since 20261120210000 the family rule's staff (the principal,
+        // a teacher) no longer read a link once it is denied.
         await client.query("begin");
         try {
           await client.query("set local role authenticated");
@@ -6331,6 +6332,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await denyNow(S1)).toBe(true);
 
           for (const uid of [P1, TSEC] as const) {
+            await claimsAs(uid);
+            expect((await client.query("select 1 from student_guardians where id = $1", [s.sgSecPending])).rowCount, `user ${uid} must not read a denied link`).toBe(0);
+          }
+          for (const uid of [ADM, OFF] as const) {
             await claimsAs(uid);
             const row = one(
               await client.query<{
@@ -10986,6 +10991,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             { admitted_on: "2026-04-01", left_on: "2026-04-01", entered_in_error_note: null, entered_in_error_admission_no: null },
             { admitted_on: days.tomorrow, left_on: days.tomorrow, entered_in_error_note: null, entered_in_error_admission_no: null },
           ]);
+        });
+      });
+
+      // #310 (20261120210000): the table's own rule now agrees with guardians_in_scope().
+      it("a link the parent denied (#310): the admin and whoever admits children still read it; staff the family rule reaches stop, and read it again once the denial is cleared", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const link = await insId("select id from student_guardians where student_id = $1 and guardian_id in (select id from guardians where user_id = $2)", [s.stuPriA, GPAR]);
+          const readers = async () => {
+            const who: string[] = [];
+            for (const [name, uid] of [["admin", ADM], ["office", OFF], ["principal", P1], ["class teacher", TPRI], ["another Class's teacher", TSEC], ["counselor", CNS]] as const) {
+              await as(uid);
+              if ((await client.query("select 1 from student_guardians where id = $1", [link])).rowCount === 1) who.push(name);
+            }
+            return who;
+          };
+          // Before the no: the admin, the office, and everyone the family rule reaches for the child.
+          const before = await readers();
+          expect(before).toEqual(expect.arrayContaining(["admin", "office", "principal"]));
+          // The parent says "This isn't my child".
+          await as(null);
+          await client.query("update student_guardians set denied_at = now(), denied_by = $1 where id = $2", [GPAR, link]);
+          expect(await readers()).toEqual(["admin", "office"]);
+          // The office puts the sign-in right, which clears the no: the link is read as before.
+          await as(null);
+          await client.query("update student_guardians set denied_at = null, denied_by = null where id = $1", [link]);
+          expect(await readers()).toEqual(before);
         });
       });
 

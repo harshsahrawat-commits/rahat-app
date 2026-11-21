@@ -652,7 +652,7 @@ new School set-up screen.
 | #126 Work lost on a reload | The editor and the bar's drafts |
 | #135 Before the first real school | The second copy of files; the email plan for signing codes; and the checklist capability 6 goes through before a real school is created on the live system (A13). #60 (sign-in codes on WhatsApp) and #95 (creating a school) are closed and live on as lines of this checklist |
 | #575 "Entered in error" for an admission | Built 20 November 2026, beside step 6 (decision 18): one small migration, on the child's record and from the Rahat bar's accept card (`docs/admissions.md`, "An admission entered in error") |
-| #310 Staff can read a parent link the parent denied | The first database turn of step 7 (decision 18) |
+| #310 Staff can read a parent link the parent denied | Built 20 November 2026, the first database turn of step 7 (decision 18): `20261120210000_staff_do_not_read_denied_links.sql`. The admin and the office still read a denied link; the family rule's staff stop (`docs/staff-kinds.md`) |
 | #868 A cover stays on a day later made a holiday | The counting is fixed (#870); the rest closes with the re-check layer's C1 |
 | #860 A salary question moves to the admissions office when the salary person leaves | Fixed by departments' pull request D6 |
 | #325 Stale lines about the access rule | Fixed for the agents plan in this pull request |
