@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-17 at 9aae0f0
+verified: 2026-11-20 at 15f7f72
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -316,6 +316,16 @@ codes; and the parked paperwork tables' rules dropped with `has_original_kind`,
 (`lib/school/setup-errors.ts`). The tenant-isolation suite proves it ("the tidy-up: placing and
 moving children, subject choices, admissions and post titles follow the rule", and "a school's
 own responsibility coded co_class_teacher reaches nothing a Class teacher reaches").
+
+**A link the parent denied (`20261120210000_staff_do_not_read_denied_links.sql`, #310).** The
+table rule on `student_guardians` now agrees with `guardians_in_scope()`: staff the family
+rule reaches (`pupils.family`) read a child's links to their parents except one the parent
+has denied ("This isn't my child", `denied_at` set). The admin and whoever holds
+`pupils.admit` still read every link of their school, denied or not (the owner, 20 November
+2026), because the office's "This isn't my child" item and "Parent's sign-in" on the child's
+record are built on that read; once the office puts the sign-in right the denial is cleared
+and the link is read as before. The tenant-isolation suite proves it ("a link the parent
+denied (#310)").
 
 Two more facts the migration settled: the role word `custom` is admitted by
 `is_school_staff()` (so every member of staff reads the school's set-up) and by the

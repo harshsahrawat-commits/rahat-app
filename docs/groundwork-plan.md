@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-20 at e62e4f4
+verified: 2026-11-20 at 15f7f72
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -319,7 +319,9 @@ member of staff can still read a parent's link to a child after the parent
 has denied it ("this is not my child"). It is a fix to one table rule, which
 must keep the admin's and the office's read of denied links, because the
 office's "This isn't my child" item is built on it. Departments widen who
-reads what, so they should stand on a rule that is already right.
+reads what, so they should stand on a rule that is already right. (Built on
+20 November 2026, with the owner's answer that the admin and the office keep
+that read: migration `20261120210000_staff_do_not_read_denied_links.sql`.)
 
 D1, D3 and D5 are sensitive (who can see what), and so is anything C1 to C4
 change under `supabase/`: each runs on a careful thread, gets the security
