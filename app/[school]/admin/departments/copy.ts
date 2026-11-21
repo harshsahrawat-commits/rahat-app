@@ -96,9 +96,9 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       needsSomeone: "Put someone in it to switch it on.",
       /** Only people who can't sign in are in it (#901). */
       needsSignIn: "Put someone in it who can sign in to switch it on.",
-      gap: (day: string) => `Nobody is in it from ${day}: cover that day to switch it on.`,
-      /** The same, when someone in it can't sign in and so does not cover a day (#901). */
-      gapSignIn: (day: string) => `Nobody who can sign in is in it from ${day}: cover that day to switch it on.`,
+      gap: (day: string) => `Nobody is in it from ${day}: to switch it on, put someone in it for that day.`,
+      /** The same, when someone in it can't sign in and so does not count for a day (#901). */
+      gapSignIn: (day: string) => `Nobody who can sign in is in it from ${day}: to switch it on, put someone in it for that day who can sign in.`,
       switchOff: "Switch off",
       switchOffAria: (department: string) => `Switch ${department} off`,
       offHeading: (department: string) => `Switch ${department} off`,

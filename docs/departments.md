@@ -2,7 +2,7 @@
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, and what is still to build
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-21 at 4d91b4f
+verified: 2026-11-21 at 3528693
 ---
 # Departments
 
@@ -220,7 +220,8 @@ decide and their hints come back as words (`writeRefusal`).
   The page reads that day with `firstEmptyDay()` (`lib/school/departments.ts`),
   the same walk as `department_first_empty_day()`, so it can say before a
   press what the database would answer: "Nobody is in it from 12 December
-  2026: cover that day to switch it on."
+  2026: to switch it on, put someone in it for that day." (Rahat never says
+  "cover" on a screen.)
 - **Switch off** asks which switched-on department takes its work, and is
   never offered on the Office; an off department's work can be sent
   elsewhere. The Office is named as the school calls it: "Its work goes to
