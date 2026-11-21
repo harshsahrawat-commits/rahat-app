@@ -8203,20 +8203,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:244"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:245"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:271",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:272",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:292",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:293",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -8290,7 +8290,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:103",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -8299,7 +8299,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:101",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:102",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -8313,7 +8313,7 @@
      ],
      "result": "opens",
      "note": "Whoever said \"I'll do it\" on a substitution request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:105",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
@@ -8326,7 +8326,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:157",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:158",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -8339,7 +8339,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:124",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:125",
      "text": "if (!section) return null;"
     }
    ],
