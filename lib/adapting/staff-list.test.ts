@@ -240,6 +240,30 @@ describe("placing a post", () => {
     expect(placePost("Bus Attender")?.kind).toBe("transport");
   });
 
+  it("reads a title joined by a hyphenated cum or a slash as two posts, and a cum inside a bracket or I/C as one", () => {
+    expect(readPost("Clerk-cum-Peon")).toEqual({ placed: null, couldBe: ["office", "support"] });
+    expect(readPost("Receptionist-cum-Peon")).toEqual({ placed: null, couldBe: ["office", "support"] });
+    expect(readPost("Clerk/Peon")).toEqual({ placed: null, couldBe: ["office", "support"] });
+    expect(readPost("Computer Operator / Peon")).toEqual({ placed: null, couldBe: ["office", "support"] });
+    expect(readPost("Lab Asst./Peon")).toEqual({ placed: null, couldBe: ["library_lab", "support"] });
+    // Two posts of one kind are still that kind.
+    expect(placePost("TGT/PGT")?.kind).toBe("teacher");
+    expect(placePost("Electrician-cum-Plumber")?.kind).toBe("support");
+    // A cum inside a bracket joins subjects or ways of holding a post, not two posts.
+    expect(placePost("Teacher (Hindi cum Sanskrit)")?.kind).toBe("teacher");
+    expect(placePost("Vice Principal (Acting cum Officiating)")?.kind).toBe("principal");
+    // But each place a bracket names is read on its own, so a second place never settles what the first leaves open.
+    expect(readPost("Clerk (Accounts cum Admission)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("Clerk (Admission & Accounts)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
+    expect(readPost("In-charge (Transport cum Admission)")).toEqual({ placed: null, couldBe: ["office", "transport", "principal"] });
+    expect(placePost("Teacher (Maths cum Accounts)")?.kind).toBe("teacher");
+    expect(placePost("Peon (Accounts cum Office)")?.kind).toBe("support");
+    expect(placePost("Teacher (Maths, Science)")?.kind).toBe("teacher");
+    expect(placePost("Principal (I/C)")).toEqual({ kind: "principal", title: "Principal" });
+    // The slash in I/C is not two posts.
+    expect(placePost("Principal I/C")?.kind).toBe("principal");
+  });
+
   it("does not place a post its words do not settle", () => {
     expect(placePost("Art & Craft")).toBeNull();
     expect(placePost("Estate Manager")).toBeNull();

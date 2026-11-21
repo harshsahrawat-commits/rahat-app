@@ -165,7 +165,7 @@ const presetName = (key: string) => PRESET_POST_TITLES.find((p) => p.key === key
  * post to another kind.
  */
 const QUALIFIER_WORDS = new Set([
-  ...["acting", "officiating", "offg", "i", "c", "ic", "in", "charge", "incharge"],
+  ...["acting", "officiating", "offg", "i", "c", "ic", "in", "charge", "incharge", "cum", "and"],
   ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "wing", "section", "school", "block", "kg", "nursery"],
 ]);
 
@@ -264,11 +264,12 @@ function placeKey(key: string, post: string): { kind: Placement; title: string; 
 export type PostRead = { placed: { kind: Placement; title: string } | null; couldBe: Placement[] };
 
 /**
- * How Rahat reads one post title. A title of two posts joined by "cum" is
- * placed only when both are placed the same way. One post's title is read twice: with its bracket's
- * words ("In-charge (Transport)") and without them ("In-charge"), and places
- * the post only when the two agree and neither names a second job (see
- * SUPPORT_WORDS). When they differ, one of them placing it
+ * How Rahat reads one post title. A title of two posts joined by "cum" or a
+ * slash is placed only when both are placed the same way (postsIn). One
+ * post's title is read with its bracket's words ("In-charge (Transport)"),
+ * once more for each place a bracket names when it names several
+ * (placesApart), and without them ("In-charge"), and places the post only
+ * when every reading agrees and none names a second job (see SUPPORT_WORDS). When they differ, one of them placing it
  * and the other not included ("Attender (Accounts)", "In-charge
  * (Examination)"), no order of the rules is right for every title ("Faculty
  * (Accounts)" teaches, "Peon (Admission Cell)" is a peon), so Rahat leaves
@@ -277,9 +278,10 @@ export type PostRead = { placed: { kind: Placement; title: string } | null; coul
  * "(Primary Wing)") or follows a teaching grade is no part of it.
  */
 export function readPost(post: string): PostRead {
-  // "Driver cum Electrician" is two posts in one title: each is read, and
-  // the title is placed only when they agree ("Electrician cum Plumber").
-  const parts = post.split(/\s+cum\s+/i).filter((p) => p.trim() !== "");
+  // "Driver cum Electrician" or "Clerk/Peon" is two posts in one title: each
+  // is read, and the title is placed only when they agree ("Electrician cum
+  // Plumber").
+  const parts = postsIn(post);
   if (parts.length > 1 && !PRESETS.has(postKey(post)) && !PRESETS.has(baseKey(post))) {
     const reads = parts.map(readOnePost);
     const kinds = new Set(reads.map((r) => r.placed?.kind ?? null));
@@ -291,12 +293,49 @@ export function readPost(post: string): PostRead {
   return readOnePost(post);
 }
 
+/**
+ * The posts a title joins with "cum" ("Clerk cum Peon", "Clerk-cum-Peon") or
+ * a slash ("Clerk/Peon"), outside its brackets: "Teacher (Hindi cum
+ * Sanskrit)" is one post. A slash between single letters is "I/C", not a join.
+ */
+function postsIn(post: string): string[] {
+  const held: string[] = [];
+  const masked = post.replace(/\([^()]*\)/g, (bracket) => `\u0000${held.push(bracket) - 1}\u0000`);
+  const parts = masked
+    .split(/[\s-]+cum[\s-]+|\s*\/\s*/i)
+    .map((part) => part.replace(/\u0000(\d+)\u0000/g, (_, i: string) => held[Number(i)]!).trim())
+    .filter((part) => part !== "");
+  return parts.some((part) => headingKey(part).length <= 1) ? [post] : parts;
+}
+
+/**
+ * A title once for each place a bracket of it names: "Clerk (Accounts cum
+ * Admission)" is also read as "Clerk (Accounts)" and as "Clerk (Admission)",
+ * so a second place in the bracket never settles a post the first leaves
+ * open. One bracket is taken apart at a time, so a long title gives a few
+ * readings, not every combination of them. "(I/C)" is not two places.
+ */
+function placesApart(post: string): string[] {
+  const readings = [post];
+  for (const bracket of post.matchAll(/\(([^()]*)\)/g)) {
+    const places = bracket[1]!
+      .split(/[\s-]+cum[\s-]+|\s*[/,&]\s*|\s+and\s+/i)
+      .map((place) => place.trim())
+      .filter((place) => place !== "");
+    if (places.length < 2 || places.some((place) => headingKey(place.replace(/\./g, "")).length <= 1)) continue;
+    const at = bracket.index!;
+    for (const place of places) readings.push(`${post.slice(0, at)}(${place})${post.slice(at + bracket[0].length)}`);
+  }
+  return readings;
+}
+
 /** How Rahat reads a title that names one post (readPost). */
 function readOnePost(post: string): PostRead {
   const bare = readKey(bareKey(post), post);
-  const whole = postKey(post) === baseKey(post) || qualifiesOnly(post) ? bare : readKey(postKey(post), post);
-  if (whole.couldBe.length === 0 && bare.couldBe.length === 0 && whole.placed?.kind === bare.placed?.kind) return whole;
-  const kinds = [whole.placed?.kind, ...whole.couldBe, bare.placed?.kind, ...bare.couldBe].filter((k): k is Placement => k !== undefined);
+  const wholes = placesApart(post).map((one) => (postKey(one) === baseKey(one) || qualifiesOnly(one) ? bare : readKey(postKey(one), post)));
+  const reads = [...wholes, bare];
+  if (reads.every((r) => r.couldBe.length === 0 && r.placed?.kind === bare.placed?.kind)) return wholes[0]!;
+  const kinds = reads.flatMap((r) => [r.placed?.kind, ...r.couldBe]).filter((k): k is Placement => k !== undefined);
   return { placed: null, couldBe: [...new Set(kinds)] };
 }
 
