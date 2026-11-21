@@ -98,6 +98,10 @@ export const TRIGGER_HINTS = [
   "lesson_teacher_busy",
   "lesson_room_busy",
   "lesson_section_busy",
+  // 20261120220000: a switched-on department always has somebody in it, so a
+  // last day or a removal on the Staff page that would empty one is refused.
+  // The migration's other hints are for the Departments page (D2).
+  "department_would_be_empty",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];
@@ -113,6 +117,34 @@ export type SetupErrorKind =
   | "unknown";
 
 type DbError = { code?: string | null; message?: string | null; hint?: string | null } | null | undefined;
+
+/**
+ * Which department a "department_would_be_empty" refusal is about, Rahat's
+ * own key for it (null for a department the school made) and the first day
+ * it would have nobody: the trigger puts them in the error's detail as JSON
+ * (PostgREST passes it on as error.details). Nulls when the detail is missing
+ * or is not that JSON, so the words can still be said without them.
+ */
+export function emptyDepartmentOf(error: { details?: string | null } | null | undefined): {
+  department: string | null;
+  key: string | null;
+  from: string | null;
+} {
+  try {
+    const detail: unknown = JSON.parse(error?.details ?? "");
+    if (detail && typeof detail === "object") {
+      const { department, key, from } = detail as { department?: unknown; key?: unknown; from?: unknown };
+      return {
+        department: typeof department === "string" && department.trim() ? department : null,
+        key: typeof key === "string" && key ? key : null,
+        from: typeof from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : null,
+      };
+    }
+  } catch {
+    // Not JSON: fall through.
+  }
+  return { department: null, key: null, from: null };
+}
 
 export function setupErrorKind(error: DbError): SetupErrorKind {
   if (!error) return "unknown";

@@ -89,7 +89,7 @@ export const SETUP_STAFF_WORDS = {
   welcomeSent: "Their welcome email has gone, so this can't be undone from here: remove them in School set-up if it was a mistake.",
   signedOut: "Signing out can't be undone: they sign in again with a new six-digit code.",
   leavingEnded:
-    "Their last day ended their teaching and responsibilities, so this can't be undone from here. Change the day on their page in School set-up, and give back what continues.",
+    "Their last day ended their teaching, their responsibilities and their places in departments, so this can't be undone from here. Change the day on their page in School set-up, and give back what continues.",
 } as const;
 
 /** A person's details as the page saves them, for comparing with how they are now. */

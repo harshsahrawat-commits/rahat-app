@@ -24703,6 +24703,465 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("departments (20261120220000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const S3 = "51c00000-0000-0000-0000-0000000000d1"; // a school of this section's own, made inside each case
+    const A1 = "00000000-d1d1-d1d1-d1d1-000000000001"; // its admin
+    const A2 = "00000000-d1d1-d1d1-d1d1-000000000002"; // a second admin, when a case adds one
+    const CLK = "00000000-d1d1-d1d1-d1d1-000000000003"; // its office clerk (admits children)
+    const ACC = "00000000-d1d1-d1d1-d1d1-000000000004"; // a teacher the admin puts in Finance
+    const ACC2 = "00000000-d1d1-d1d1-d1d1-000000000005"; // another
+    const KEYS = ["office", "finance", "hr", "medical", "sports", "exam_cell", "transport", "library", "it"];
+
+    const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+    const staffOf = (uid: string, school = S3) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+    const dept = (key: string, school = S3) =>
+      insId("select id from departments where school_id = $1 and built_in_key = $2", [school, key]);
+    const membersOf = async (department: string) =>
+      (await client.query<{ staff_id: string }>("select staff_id from department_members where department_id = $1 order by staff_id", [department])).rows.map(
+        (r) => r.staff_id,
+      );
+    const isOn = async (department: string) => one(await client.query<{ is_on: boolean }>("select is_on from departments where id = $1", [department])).is_on;
+    /** A refusal's hint and what its detail names: the department and the first day it would have nobody. */
+    const refusal = async (sql: string, params: unknown[] = []) => {
+      const err = (await attempt(sql, params)) as (PgError & { detail?: string }) | null;
+      if (!err) return { hint: "no error" };
+      const detail = err.detail?.startsWith("{") ? (JSON.parse(err.detail) as { department?: string; from?: string }) : {};
+      return { hint: err.hint ?? "no hint", ...(detail.department ? { department: detail.department, from: detail.from } : {}) };
+    };
+
+    type World = { adm: string; clk: string; acc: string; acc2: string; office: string; finance: string; hr: string };
+    /** On the owner connection inside inTx: the school, its admin, a clerk and two teachers. */
+    async function school(): Promise<World> {
+      await client.query("insert into schools (id, slug, name) values ($1, 'departments', 'Department School')", [S3]);
+      await addStaff(A1, S3, "admin", "d1adm");
+      await addStaff(CLK, S3, "office", "d1clk");
+      await addStaff(ACC, S3, "teacher", "d1acc");
+      await addStaff(ACC2, S3, "teacher", "d1acc2");
+      return {
+        adm: await staffOf(A1),
+        clk: await staffOf(CLK),
+        acc: await staffOf(ACC),
+        acc2: await staffOf(ACC2),
+        office: await dept("office"),
+        finance: await dept("finance"),
+        hr: await dept("hr"),
+      };
+    }
+    const ADD = "insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3) returning id";
+    const add = (department: string, staff: string) => insId(ADD, [S3, department, staff]);
+    const addFrom = (department: string, staff: string, from: string, to: string | null = null) =>
+      insId("insert into department_members (school_id, department_id, staff_id, valid_from, valid_to) values ($1, $2, $3, $4, $5) returning id", [
+        S3,
+        department,
+        staff,
+        from,
+        to,
+      ]);
+    const switchOn = (department: string) => client.query("update departments set is_on = true where id = $1", [department]);
+
+    it("every school starts with Rahat's nine, all off but the Office once it has an admin, who is in it; a later admin joins it too", async () => {
+      await inTx(async () => {
+        // The two schools made before any staff existed: the list is there for both.
+        for (const sch of [S1, S2]) {
+          const rows = (await client.query<{ built_in_key: string }>("select built_in_key from departments where school_id = $1 order by sort_order", [sch])).rows;
+          expect(rows.map((r) => r.built_in_key), sch).toEqual(KEYS);
+        }
+        // School 1's admin was added after its office clerk: both are in the Office, and it is on.
+        const office1 = await dept("office", S1);
+        expect(await isOn(office1)).toBe(true);
+        expect(await membersOf(office1)).toEqual(expect.arrayContaining([await staffOf(ADM, S1), await staffOf(OFF, S1)]));
+        // School 2 has no admin and nobody who admits children yet: its Office waits, switched off, never empty and on.
+        const office2 = await dept("office", S2);
+        expect([await isOn(office2), await membersOf(office2)]).toEqual([false, []]);
+
+        const w = await school();
+        const all = (
+          await client.query<{ built_in_key: string; name: string; is_on: boolean; work_goes_to: string | null }>(
+            "select built_in_key, name, is_on, work_goes_to from departments where school_id = $1 order by sort_order",
+            [S3],
+          )
+        ).rows;
+        expect(all.map((d) => d.built_in_key)).toEqual(KEYS);
+        expect(all.map((d) => d.name)).toEqual(["Office", "Finance", "HR", "Medical", "Sports", "Exam cell", "Transport", "Library", "IT"]);
+        expect(all.filter((d) => d.is_on).map((d) => d.built_in_key)).toEqual(["office"]);
+        expect(all.every((d) => d.work_goes_to === null)).toBe(true);
+        // The admin is in the Office from the day they became one. The clerk, added after, is not put there by a
+        // trigger: the admin adds them. Finance ships its "Payslips" job, held by nobody yet.
+        expect(await membersOf(w.office)).toEqual([w.adm]);
+        expect(
+          (await client.query("select built_in_key, name, retired_at from department_jobs where department_id = $1", [w.finance])).rows,
+        ).toEqual([{ built_in_key: "payslips", name: "Payslips", retired_at: null }]);
+        expect((await client.query("select 1 from department_member_jobs where school_id = $1", [S3])).rowCount).toBe(0);
+        // A second admin joins the Office. Nobody else is added with them: once the Office is on, who is in it
+        // is the admin's to decide.
+        await addStaff(A2, S3, "admin", "d1adm2");
+        const adm2 = await staffOf(A2);
+        expect(await membersOf(w.office)).toEqual([w.adm, adm2].sort());
+        // The admin puts the clerk in the Office and later takes them out again...
+        const clerk = await add(w.office, w.clk);
+        expect(await membersOf(w.office)).toEqual([w.adm, w.clk, adm2].sort());
+        await client.query("delete from department_members where id = $1", [clerk]);
+        // ...and a teacher made an admin later joins without bringing the clerk back. Their kind is what
+        // changes: the role follows it.
+        await client.query("update staff set kind_id = (select id from staff_kinds where school_id = $2 and built_in_key = 'admin') where id = $1", [w.acc, S3]);
+        expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [w.acc])).role).toBe("admin");
+        expect(await membersOf(w.office)).toEqual([w.adm, adm2, w.acc].sort());
+        // An admin already in the Office is not added twice when their row is written again.
+        await client.query("update staff set full_name = 'Renamed' where id = $1", [w.acc]);
+        expect((await membersOf(w.office)).filter((id) => id === w.acc)).toHaveLength(1);
+      });
+    });
+
+    it("staff read their own school's departments, members and jobs; only the admin writes them; nobody deletes a department; parents and other schools see nothing", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const tables = ["departments", "department_members", "department_jobs", "department_member_jobs"];
+        await as(A1);
+        const mine = await add(w.finance, w.acc);
+        const job = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S3, mine, job]);
+        const count = async (table: string) =>
+          one(await client.query<{ n: number }>(`select count(*)::int as n from ${table} where school_id = $1`, [S3])).n;
+        const expected = { departments: 9, department_members: 2, department_jobs: 1, department_member_jobs: 1 } as Record<string, number>;
+        // Every member of the school's staff reads them, as they read who holds a responsibility.
+        for (const uid of [A1, CLK, ACC]) {
+          await as(uid);
+          for (const table of tables) expect(await count(table), `${uid} ${table}`).toBe(expected[table]);
+        }
+        // Another school's staff, a parent, and someone with no place at any school read nothing of this school's.
+        for (const uid of [P1, ADM, P2, GPAR, PAR]) {
+          await as(uid);
+          for (const table of tables) expect(await count(table), `${uid} ${table}`).toBe(0);
+        }
+        // Each sees only their own school's list.
+        await as(P2);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from departments")).n).toBe(9);
+
+        // Only the admin writes: a clerk, a teacher and another school's admin change nothing.
+        const writes: [string, unknown[]][] = [
+          ["insert into departments (school_id, name) values ($1, 'Hostel')", [S3]],
+          [ADD, [S3, w.hr, w.acc2]],
+          ["insert into department_jobs (school_id, department_id, name) values ($1, $2, 'Fee desk')", [S3, w.finance]],
+          ["insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S3, mine, job]],
+        ];
+        for (const uid of [CLK, ACC, ADM]) {
+          await as(uid);
+          for (const [sql, params] of writes) expect((await attempt(sql, params))?.code, `${uid} ${sql}`).toBe("42501");
+          expect((await client.query("update departments set name = 'Accounts' where id = $1", [w.finance])).rowCount, uid).toBe(0);
+          expect((await client.query("update department_members set is_head = true where id = $1", [mine])).rowCount, uid).toBe(0);
+          expect((await client.query("delete from department_members where id = $1", [mine])).rowCount, uid).toBe(0);
+          expect((await client.query("update department_jobs set name = 'Pay' where id = $1", [job])).rowCount, uid).toBe(0);
+          expect((await client.query("delete from department_member_jobs where member_id = $1", [mine])).rowCount, uid).toBe(0);
+        }
+
+        // The admin adds a department of the school's own (off, with no key of Rahat's), renames one of Rahat's,
+        // names a head and a job of the school's own; Rahat's key, the school and "on" at birth are not theirs to set.
+        await as(A1);
+        const hostel = await insId("insert into departments (school_id, name, purpose, sort_order) values ($1, 'Hostel', 'Boarders and the mess', 95) returning id", [S3]);
+        await as(null);
+        expect(await rowOfDept(hostel)).toEqual({ built_in_key: null, name: "Hostel", is_on: false });
+        await as(A1);
+        expect((await client.query("update departments set name = 'Accounts' where id = $1", [w.finance])).rowCount).toBe(1);
+        expect((await client.query("update department_members set is_head = true where id = $1", [mine])).rowCount).toBe(1);
+        await client.query("insert into department_jobs (school_id, department_id, name) values ($1, $2, 'Fee desk')", [S3, w.finance]);
+        for (const sql of [
+          "insert into departments (school_id, name, is_on) values ($1, 'Canteen', true)",
+          "insert into departments (school_id, name, built_in_key) values ($1, 'Second office', 'office')",
+        ]) {
+          expect((await attempt(sql, [S3]))?.code, sql).toBe("42501");
+        }
+        expect((await attempt("update departments set built_in_key = null where id = $1", [w.finance]))?.code).toBe("42501");
+        expect((await attempt("update departments set school_id = $2 where id = $1", [w.finance, S1]))?.code).toBe("42501");
+        expect((await attempt("insert into departments (school_id, name) values ($1, 'accounts')", [S3]))?.code).toBe("23505");
+        // Nobody deletes a department, the admin included: it is switched off.
+        expect((await attempt("delete from departments where id = $1", [hostel]))?.code).toBe("42501");
+        // Rahat's key cannot be moved even on the owner connection.
+        await as(null);
+        expect(await hintFrom("update departments set built_in_key = 'it' where id = $1", [hostel])).toBe("record_moves");
+      });
+    });
+    const rowOfDept = async (id: string) =>
+      one(await client.query<{ built_in_key: string | null; name: string; is_on: boolean }>("select built_in_key, name, is_on from departments where id = $1", [id]));
+
+    it("never empty: on only once someone is in it for good; no member is removed, ended or given a last day at the school if that leaves a day with nobody", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const [d0, d5, d6, d8, d10, d11] = await Promise.all([0, 5, 6, 8, 10, 11].map(day));
+        await as(A1);
+        // Rule 1: switched on only with somebody in it from today, with no day uncovered.
+        expect(await refusal("update departments set is_on = true where id = $1", [w.finance])).toEqual({ hint: "department_needs_member", department: "Finance", from: d0 });
+        const future = await addFrom(w.finance, w.acc, d8);
+        expect(await refusal("update departments set is_on = true where id = $1", [w.finance])).toEqual({ hint: "department_needs_member", department: "Finance", from: d0 });
+        const now = await addFrom(w.finance, w.acc2, d0, d5);
+        // Covered today to d5 and from d8 on: d6 has nobody.
+        expect(await refusal("update departments set is_on = true where id = $1", [w.finance])).toEqual({ hint: "department_needs_member", department: "Finance", from: d6 });
+        await client.query("update department_members set valid_from = $2 where id = $1", [future, d6]);
+        await switchOn(w.finance);
+        await as(null);
+        expect(await isOn(w.finance)).toBe(true);
+
+        // Rule 2, ending a membership: the second member's day cannot move earlier, nor the first's later, past a gap.
+        await as(A1);
+        expect(await refusal("update department_members set valid_to = $2 where id = $1", [now, await day(3)])).toEqual({
+          hint: "department_would_be_empty",
+          department: "Finance",
+          from: await day(4),
+        });
+        expect(await refusal("update department_members set valid_from = $2 where id = $1", [future, d8])).toEqual({
+          hint: "department_would_be_empty",
+          department: "Finance",
+          from: d6,
+        });
+        expect(await refusal("update department_members set valid_to = $2 where id = $1", [future, d10])).toEqual({
+          hint: "department_would_be_empty",
+          department: "Finance",
+          from: d11,
+        });
+        // Rule 2, removing a member: either of the two leaves a day with nobody.
+        expect(await refusal("delete from department_members where id = $1", [now])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d0 });
+        expect(await refusal("delete from department_members where id = $1", [future])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d6 });
+        // What does not leave a gap is free: the first member stays on for good, and then the other may go.
+        await client.query("update department_members set valid_to = null where id = $1", [now]);
+        expect((await client.query("delete from department_members where id = $1", [future])).rowCount).toBe(1);
+
+        // Rule 2, a last day at the school: the only member cannot be given one...
+        expect(await refusal("update staff set left_on = $2 where id = $1", [w.acc2, d10])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d11 });
+        // ...until someone else is in the department beyond it.
+        const other = await add(w.finance, w.acc);
+        await client.query("update staff set left_on = $2 where id = $1", [w.acc2, d10]);
+        await as(null);
+        // The last day ended that person's membership on it, as it ends a responsibility.
+        expect(one(await client.query<{ d: string | null }>("select valid_to::text as d from department_members where id = $1", [now])).d).toBe(d10);
+        // Removing a member while the other has a last day set: refused, from the day after that last day.
+        await as(A1);
+        expect(await refusal("delete from department_members where id = $1", [other])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d11 });
+        expect(await refusal("update department_members set valid_to = $2 where id = $1", [other, d5])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d11 });
+        // A last day already past leaves a membership on its own first day, and takes nothing with it that was covered.
+        await as(null);
+        await client.query("update staff set left_on = $2 where id = $1", [w.acc2, await day(-1)]);
+        expect(one(await client.query<{ d: string }>("select valid_to::text as d from department_members where id = $1", [now])).d).toBe(d0);
+        expect(await isOn(w.finance)).toBe(true);
+        // A member of staff taken off the list altogether is refused the same way.
+        await as(A1);
+        expect(await refusal("delete from staff where id = $1", [w.acc])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d0 });
+        await as(null);
+        // A department that is off holds no one to any of this.
+        const hrMember = await add(w.hr, w.acc);
+        expect((await client.query("delete from department_members where id = $1", [hrMember])).rowCount).toBe(1);
+      });
+    });
+
+    it("never empty: someone added to the staff ahead of their joining day is not there yet", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const [d0, d5, d6, d10] = await Promise.all([0, 5, 6, 10].map(day));
+        // Mr Arun (acc2) joins the school in ten days and is put in Finance today.
+        await client.query("update staff set joined_on = $2 where id = $1", [w.acc2, d10]);
+        await as(A1);
+        const arun = await add(w.finance, w.acc2);
+        // He alone does not switch Finance on: it would have nobody until he joins.
+        expect(await refusal("update departments set is_on = true where id = $1", [w.finance])).toEqual({ hint: "department_needs_member", department: "Finance", from: d0 });
+        const kapoor = await add(w.finance, w.acc);
+        await switchOn(w.finance);
+        // Ms Kapoor (acc), the only one there today, can't be removed, ended before he joins, or given a last day before it.
+        expect(await refusal("delete from department_members where id = $1", [kapoor])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d0 });
+        expect(await refusal("update department_members set valid_to = $2 where id = $1", [kapoor, d5])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d6 });
+        expect(await refusal("update staff set left_on = $2 where id = $1", [w.acc, d5])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d6 });
+        // From the day before he joins she may go: no day is left with nobody.
+        await client.query("update department_members set valid_to = $2 where id = $1", [kapoor, await day(9)]);
+        // His joining day moved later would open a gap, and is refused; moved earlier it is free.
+        expect(await refusal("update staff set joined_on = $2 where id = $1", [w.acc2, await day(12)])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d10 });
+        await client.query("update staff set joined_on = $2 where id = $1", [w.acc2, d6]);
+        await as(null);
+        expect(await isOn(w.finance)).toBe(true);
+        expect(one(await client.query<{ d: string }>("select valid_from::text as d from department_members where id = $1", [arun])).d).toBe(d0);
+      });
+    });
+
+    it("the Rahat team, working directly on the database, can still remove a new school's only admin, the Office's only member; Rahat's own server cannot", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const d0 = await day(0);
+        expect([await isOn(w.office), await membersOf(w.office)]).toEqual([true, [w.adm]]);
+        // Rahat's own server, writing with its secret key, has no signed-in caller either, and is held to the rule.
+        // It is given the staff table here only to show that; the grant is rolled back with the case.
+        await client.query("grant select, delete on public.staff to service_role");
+        await client.query("set local role service_role");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "service_role" })]);
+        expect(await refusal("delete from staff where id = $1", [w.adm])).toEqual({ hint: "department_would_be_empty", department: "Office", from: d0 });
+        // The Rahat team, on the database itself, deletes the admin's account, which takes the staff row with it
+        // (docs/school-architecture.md, "Protecting the admin account"). The Office waits for the next admin.
+        await as(null);
+        expect((await client.query("delete from auth.users where id = $1", [A1])).rowCount).toBe(1);
+        expect((await client.query("select 1 from staff where id = $1", [w.adm])).rowCount).toBe(0);
+        expect(await membersOf(w.office)).toEqual([]);
+      });
+    });
+
+    it("the Office: its only member cannot be given a last day or removed, and it is never switched off; a school that is deleted takes its departments with it", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const d10 = await day(10);
+        await as(A1);
+        // The deployed staff page meets this one: the school's only admin is the Office's only member.
+        expect(await refusal("update staff set left_on = $2 where id = $1", [w.adm, d10])).toEqual({ hint: "department_would_be_empty", department: "Office", from: await day(11) });
+        expect(await refusal("delete from department_members where department_id = $1 and staff_id = $2", [w.office, w.adm])).toEqual({
+          hint: "department_would_be_empty",
+          department: "Office",
+          from: await day(0),
+        });
+        // With the clerk in it too, the admin can leave the Office or be given a last day.
+        await add(w.office, w.clk);
+        await client.query("update staff set left_on = $2 where id = $1", [w.adm, d10]);
+        // Never off, wherever its work is said to go.
+        await add(w.hr, w.acc);
+        await switchOn(w.hr);
+        expect(await hintFrom("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.office, w.hr])).toBe("office_stays_on");
+        expect(await hintFrom("update departments set is_on = false where id = $1", [w.office])).toBe("office_stays_on");
+        await as(null);
+        expect(await hintFrom("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.office, w.hr])).toBe("office_stays_on");
+        // The whole school goes, switched-on departments and all.
+        expect((await client.query("delete from schools where id = $1", [S3])).rowCount).toBe(1);
+        expect((await client.query("select 1 from departments where school_id = $1", [S3])).rowCount).toBe(0);
+        expect((await client.query("select 1 from department_members where school_id = $1", [S3])).rowCount).toBe(0);
+      });
+    });
+
+    it("switching off: only by naming a switched-on department of the same school that takes the work, and not while another's work comes here; on again, it takes its own", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const office1 = await dept("office", S1);
+        await as(A1);
+        const member = await add(w.finance, w.acc);
+        await switchOn(w.finance);
+        const off = "update departments set is_on = false, work_goes_to = $2 where id = $1";
+        // It says where the work goes: nowhere, itself, a department that is off, and another school's are refused.
+        expect(await hintFrom("update departments set is_on = false where id = $1", [w.finance])).toBe("department_work_goes_where");
+        expect((await attempt(off, [w.finance, w.finance]))?.code).toBe("23514");
+        expect(await hintFrom(off, [w.finance, w.hr])).toBe("department_work_goes_where");
+        expect(await hintFrom(off, [w.finance, office1])).toBe("department_work_goes_where");
+        // A switched-on department cannot be told to send its work away.
+        expect((await attempt("update departments set work_goes_to = $2 where id = $1", [w.finance, w.office]))?.code).toBe("23514");
+        // To the Office: off, and its member may now go.
+        await client.query(off, [w.finance, w.office]);
+        expect((await client.query("delete from department_members where id = $1", [member])).rowCount).toBe(1);
+        await as(null);
+        expect(await rowOf("select is_on, work_goes_to from departments where id = $1", [w.finance])).toEqual({ is_on: false, work_goes_to: w.office });
+
+        // HR takes Finance's work, so HR cannot be switched off until that work is sent elsewhere.
+        await as(A1);
+        await add(w.hr, w.acc2);
+        await switchOn(w.hr);
+        await client.query("update departments set work_goes_to = $2 where id = $1", [w.finance, w.hr]);
+        expect(await hintFrom(off, [w.hr, w.office])).toBe("department_takes_work");
+        // Switched on again with someone in it, Finance takes its own work, and HR is free to go.
+        await add(w.finance, w.acc);
+        await switchOn(w.finance);
+        await as(null);
+        expect(await rowOf("select is_on, work_goes_to from departments where id = $1", [w.finance])).toEqual({ is_on: true, work_goes_to: null });
+        await as(A1);
+        await client.query(off, [w.hr, w.finance]);
+      });
+    });
+    const rowOf = async (sql: string, params: unknown[] = []) => one(await client.query(sql, params));
+
+    it("a membership is of a person of the school, once at a time, with one head at a time; a named job is held inside its own department", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const [d0, d5, d6] = await Promise.all([0, 5, 6].map(day));
+        const otherSchools = await staffOf(OFF, S1);
+        await as(A1);
+        const first = await addFrom(w.finance, w.acc, d0, d5);
+        // The same person twice on the same days is refused; again from the day after is not.
+        expect(await hintFrom(ADD, [S3, w.finance, w.acc])).toBe("department_member_twice");
+        const again = await addFrom(w.finance, w.acc, d6);
+        expect(await hintFrom("update department_members set valid_from = $2 where id = $1", [again, d5])).toBe("department_member_twice");
+        // One person can be in several departments.
+        await add(w.hr, w.acc);
+        // One head at a time.
+        await client.query("update department_members set is_head = true where id = $1", [first]);
+        const second = await add(w.finance, w.acc2);
+        expect(await hintFrom("update department_members set is_head = true where id = $1", [second])).toBe("department_head_taken");
+        await client.query("update department_members set is_head = true where id = $1", [again]);
+        // A membership keeps its person and department; dates stay in order.
+        expect((await attempt("update department_members set staff_id = $2 where id = $1", [second, w.clk]))?.code).toBe("42501");
+        expect((await attempt("update department_members set valid_to = $2 where id = $1", [again, d0]))?.code).toBe("23514");
+        // Never someone of another school, nor someone whose last day came before it begins.
+        expect((await attempt(ADD, [S3, w.finance, otherSchools]))?.code).toBe("23503");
+        await as(null);
+        await client.query("update staff set left_on = $2 where id = $1", [w.clk, await day(-2)]);
+        expect(await hintFrom("update department_members set staff_id = $2 where id = $1", [second, w.clk])).toBe("record_moves");
+        await as(A1);
+        expect(await hintFrom(ADD, [S3, w.hr, w.clk])).toBe("department_member_left");
+
+        // Finance's "Payslips" is held by a member of Finance, never of HR; a retired job is given to nobody.
+        const payslips = await insId("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [w.finance]);
+        const hrMember = await insId("select id from department_members where department_id = $1 and staff_id = $2", [w.hr, w.acc]);
+        const give = "insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)";
+        await client.query(give, [S3, second, payslips]);
+        expect(await hintFrom(give, [S3, hrMember, payslips])).toBe("department_job_elsewhere");
+        const desk = await insId("insert into department_jobs (school_id, department_id, name) values ($1, $2, 'Fee desk') returning id", [S3, w.finance]);
+        await client.query("update department_jobs set retired_at = now() where id = $1", [desk]);
+        expect(await hintFrom(give, [S3, second, desk])).toBe("department_job_elsewhere");
+        // Rahat's own job key is not the admin's to give a job of the school's.
+        expect((await attempt("insert into department_jobs (school_id, department_id, name, built_in_key) values ($1, $2, 'Slips', 'payslips')", [S3, w.hr]))?.code).toBe(
+          "42501",
+        );
+        // The job goes with the membership.
+        await client.query("delete from department_members where id = $1", [second]);
+        await as(null);
+        expect((await client.query("select 1 from department_member_jobs where job_id = $1", [payslips])).rowCount).toBe(0);
+      });
+    });
+
+    it("subject_department_staff: a subject's department is whoever teaches it today, with its head; for the school's own staff only", async () => {
+      await inTx(async (as) => {
+        const tpri = await staffOf(TPRI, S1);
+        const tsec = await staffOf(TSEC, S1);
+        const cns = await staffOf(CNS, S1);
+        // The counsellor is made Head of department for English and teaches none of it.
+        await client.query("delete from responsibility_assignments where school_id = $1 and code = 'head_of_department' and subject_id = $2", [S1, s.subjS1]);
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, subject_id, valid_from) values ($1, $2, 'head_of_department', $3, '2026-04-01')",
+          [S1, cns, s.subjS1],
+        );
+        const read = async () =>
+          (
+            await client.query<{ staff_id: string; is_head: boolean }>(
+              "select staff_id, is_head from public.subject_department_staff($1) where subject_id = $2 order by staff_id",
+              [S1, s.subjS1],
+            )
+          ).rows;
+        const by = (rows: { staff_id: string; is_head: boolean }[], id: string) => rows.find((r) => r.staff_id === id)?.is_head;
+        for (const uid of [TPRI, OFF, ADM]) {
+          await as(uid);
+          const rows = await read();
+          expect([by(rows, tpri), by(rows, tsec), by(rows, cns)], uid).toEqual([false, false, true]);
+          expect(rows.filter((r) => r.is_head), uid).toEqual([{ staff_id: cns, is_head: true }]);
+        }
+        // Another school's staff and a parent get nothing; nor does anyone asking about a school that is not theirs.
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(await read(), uid).toEqual([]);
+        }
+        // A teacher who teaches it and heads it is listed once, as its head; one whose last day has passed is not listed.
+        await as(null);
+        await client.query("delete from responsibility_assignments where school_id = $1 and code = 'head_of_department' and subject_id = $2", [S1, s.subjS1]);
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, subject_id, valid_from) values ($1, $2, 'head_of_department', $3, '2026-04-01')",
+          [S1, tpri, s.subjS1],
+        );
+        await client.query(`update staff set left_on = ${TODAY} - 1 where id = $1`, [tsec]);
+        await as(OFF);
+        const after = await read();
+        expect(after.filter((r) => r.staff_id === tpri)).toEqual([{ staff_id: tpri, is_head: true }]);
+        expect(by(after, tsec)).toBeUndefined();
+        expect(by(after, cns)).toBeUndefined();
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
@@ -24831,6 +25290,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "cancel_leave(uuid)",
         "leave_back_today(uuid)",
         "set_leave_staff_days(uuid,uuid,uuid,date,numeric,numeric)",
+        // A subject department's people today (20261120220000).
+        "subject_department_staff(uuid)",
         // Same-day emergency leave (20261121090000): checks inside.
         "decide_emergency_pay(uuid,boolean)",
       ];
@@ -24903,6 +25364,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_settle_sick_days(uuid,date,date)",
         "school_day_begun(uuid,timestamp with time zone)",
         "leave_end_check(uuid,uuid)",
+        // Departments (20261120220000): the never-empty rules, the starting list and the Office's people.
+        "department_first_empty_day(uuid)",
+        "department_must_stay_staffed(uuid)",
+        "department_members_guard()",
+        "department_members_never_empty()",
+        "department_member_jobs_guard()",
+        "departments_guard()",
+        "staff_left_ends_departments()",
+        "seed_default_departments(uuid)",
+        "office_takes_its_people(uuid,uuid)",
+        "staff_admin_joins_office()",
       ];
       const can = async (role: string, fn: string) =>
         one(
