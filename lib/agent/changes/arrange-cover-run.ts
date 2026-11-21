@@ -54,11 +54,11 @@ export const REAL_ARRANGE_ACTIONS: ArrangeActions = {
 };
 
 export const ARRANGE_RUN_WORDS = {
-  notValid: "The covers on the card were not right.",
+  notValid: "The substitutions on the card were not right.",
   since: (n: number) =>
-    `${n === 1 ? "Someone arranged cover for one of these periods" : `Someone arranged cover for ${n} of these periods`} since Rahat proposed this, so nothing was confirmed. Ask Rahat again for the periods still needing cover.`,
-  noUndo: "Each teacher already sees their cover, so it can't be taken back here. You can call a cover off on the Cover page.",
-  over: "A period on this card is over now, so nothing was confirmed. Ask Rahat again for the periods still to cover.",
+    `${n === 1 ? "Someone arranged a substitute for one of these periods" : `Someone arranged substitutes for ${n} of these periods`} since Rahat proposed this, so nothing was confirmed. Ask Rahat again for the periods still needing a substitute.`,
+  noUndo: "Each teacher already sees their substitution, so it can't be taken back here. You can call a substitution off on the Substitution page.",
+  over: "A period on this card is over now, so nothing was confirmed. Ask Rahat again for the periods that still need a substitute.",
 } as const;
 
 export function arrangeCoverRuntime(actions: ArrangeActions = REAL_ARRANGE_ACTIONS): ChangeRuntime {

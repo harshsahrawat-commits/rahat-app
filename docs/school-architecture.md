@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-21 at d332867
+verified: 2026-11-21 at 1cfa6c3
 ---
 
 # How Rahat understands a school
@@ -192,6 +192,7 @@ Rahat keeps its own word for those.
 | **Combination** (PCM, PCB, C1, C2 …) | A named package of subjects that a school offers. | Written in that same label. |
 | **Designation** (PRT, TGT, PGT, Laboratory Assistant, Bus Conductor …) | A member of staff's post. | **Designation**, from the school's own list. It grants nothing in Rahat. |
 | **Admission number, roll number, PEN, APAAR ID, board numbers** | The numbers that identify a child, each issued by someone different. | Each kept where it belongs: see "Numbers that identify a child" in [part 4](#4-five-facts-about-a-student). |
+| **Substitution** (also arrangement, proxy) | A colleague taking an absent teacher's lesson for one period on one day, as a substitute who teaches it or as supervision. | **Substitution**, and the colleague is the **substitute** (the owner, 21 November 2026). Rahat never says "cover" on a screen or in the Rahat bar; the code and some older documents still use cover for the same thing (`/cover`, `arrange_cover`, `docs/timetable.md`). |
 | **Period** | One slot of teaching time in the school day. | Designed, not built yet ([part 13](#13-built-now-and-later)). |
 | **House, club** | Groups that run across Classes and Sections for sport, activities and pastoral care. | Designed, not built yet. |
 

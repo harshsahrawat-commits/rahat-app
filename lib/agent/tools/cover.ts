@@ -160,7 +160,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const reportAbsence: RahatTool<Input> = {
     name: REPORT_ABSENCE_TOOL,
     does: "draft",
-    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today, and, at a school that offers a kind of leave, when anyone else on the staff says so for today (an emergency), though they teach no lesson. At a school that offers a kind of leave, today is an emergency: it needs one of three reasons (unwell, family_emergency or other) and a line in their own words on what happened, both as they said them; when either is missing, ask them, never guess. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
+    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today, and, at a school that offers a kind of leave, when anyone else on the staff says so for today (an emergency), though they teach no lesson. At a school that offers a kind of leave, today is an emergency: it needs one of three reasons (unwell, family_emergency or other) and a line in their own words on what happened, both as they said them; when either is missing, ask them, never guess. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need a substitute and any substitution of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges substitutions for their classes sees it at once and chooses who takes each one. Never for a colleague: whoever arranges that colleague's substitution marks them absent on the Substitution page.`,
     input: z.object({
       from: z.iso.date().nullable().describe("The first day they can't come, YYYY-MM-DD; null for today"),
       to: z.iso.date().nullable().describe("The last day they can't come, YYYY-MM-DD; null when it is one day"),
@@ -225,7 +225,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       // Someone who teaches nothing has no class to cover; at a school that keeps leave their day away today is still an
       // emergency, which the Leave page sends the same way (ApplyForm.tsx), so only then does it go ahead without lessons.
       if (!mine.teaches && !emergency) {
-        return no(`This person teaches no lesson this session, so no class of theirs needs cover and "${C.cantCome.heading}" is not on their home page.`, "Teaches no lesson");
+        return no(`This person teaches no lesson this session, so no class of theirs needs a substitute and "${C.cantCome.heading}" is not on their home page.`, "Teaches no lesson");
       }
 
       const nowAt = clockInIndia(reads.now());
@@ -283,8 +283,8 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         lessons: lessons.slice(0, LESSONS_NAMED).map(lessonLine),
         moreLessons: Math.max(0, lessons.length - LESSONS_NAMED),
         coversOff: [
-          ...covers.slice(0, COVERS_NAMED).map((s) => clip(`Your cover of ${s.period}, ${s.what}${s.teacher ? ` for ${s.teacher}` : ""} on ${dayNamed(s.day)} is called off, and that class needs cover again.`, 300)),
-          ...(covers.length > COVERS_NAMED ? [`${covers.length - COVERS_NAMED} more of your covers then are called off too.`] : []),
+          ...covers.slice(0, COVERS_NAMED).map((s) => clip(`Your substitution for ${s.period}, ${s.what}${s.teacher ? ` for ${s.teacher}` : ""} on ${dayNamed(s.day)} is called off, and that class needs a substitute again.`, 300)),
+          ...(covers.length > COVERS_NAMED ? [`${covers.length - COVERS_NAMED} more of your substitutions then are called off too.`] : []),
         ],
         overAt: periods !== null ? periods.reduce((first, p) => (p.endsAt < first ? p.endsAt : first), periods[0]!.endsAt) : null,
       });
@@ -299,7 +299,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const sectionTimetable: RahatTool<{ section: string; day: string | null; period: string | null }> = {
     name: "section_timetable",
     does: "read",
-    description: `One Section's lessons on one day, period by period, as the timetable has them: each lesson's times, subject or group, teacher and room, and who covers it and how (teaching the lesson as a substitute, or sitting with the class as supervision) while a cover stands. Use it for "Who is covering 3-A's Period 2?", "Who takes 4-A after lunch today?" or "What does 8-B have on Friday?". Any day from ${SECTION_BACK} days ago to ${AHEAD} days ahead. It never says who is away or why: a lesson with no cover listed is as the timetable has it, and Rahat can't tell from here whether its teacher is away and not yet covered; whoever arranges cover sees that on the Cover page.`,
+    description: `One Section's lessons on one day, period by period, as the timetable has them: each lesson's times, subject or group, teacher and room, and who takes it and how (teaching the lesson as a substitute, or sitting with the class as supervision) while a substitution stands. Use it for "Who is covering 3-A's Period 2?", "Who takes 4-A after lunch today?" or "What does 8-B have on Friday?". Any day from ${SECTION_BACK} days ago to ${AHEAD} days ahead. It never says who is away or why: a lesson with no substitution listed is as the timetable has it, and Rahat can't tell from here whether its teacher is away and has no substitute yet; whoever arranges substitutions sees that on the Substitution page.`,
     input: z.object({
       section: z.string().trim().min(1).max(40).describe('The Section as the briefing names it ("3-A")'),
       day: z.iso.date().nullable().describe("The day, YYYY-MM-DD; null for today"),
@@ -339,7 +339,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
           })),
           ...(lessons.length === 0 ? { nothing: `${found.label} has no lesson that day in the timetable.` } : {}),
         },
-        line: `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}, ${covered} covered`,
+        line: `${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}, ${covered} with a substitute`,
       };
     },
   };
@@ -347,7 +347,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const arrangeCover: RahatTool<ArrangeInput> = {
     name: ARRANGE_COVER_TOOL,
     does: "draft",
-    description: `For whoever arranges cover: proposes a cover for each period that still needs one on one day, today or one of the next ${AHEAD}, in the Classes they arrange cover for, as the Cover page suggests it (someone free then who teaches the class or the subject, with the fewest covers this month, within the school's cover rules), or the colleague they named for a period. Use it for "Arrange cover for today", "Who should cover Mrs Sharma's periods tomorrow?" or "Put Mr Khan on 3-A's Period 3". It proposes a card; nothing is a cover until they press Approve, which confirms them all as the Cover page's Confirm does, and each teacher then sees their cover at once. A period nobody is free for is left for the Cover page, or for them to name someone free then. Changing or calling off a cover that stands, and marking a teacher absent, are on the Cover page.`,
+    description: `For whoever arranges substitutions: proposes a substitution for each period that still needs one on one day, today or one of the next ${AHEAD}, in the Classes they arrange substitutions for, as the Substitution page suggests it (someone free then who teaches the class or the subject, with the fewest substitutions this month, within the school's substitution rules), or the colleague they named for a period. Use it for "Arrange substitutions for today", "Who should substitution Mrs Sharma's periods tomorrow?" or "Put Mr Khan on 3-A's Period 3". It proposes a card; nothing is a substitution until they press Approve, which confirms them all as the Substitution page's Confirm does, and each teacher then sees their substitution at once. A period nobody is free for is left for the Substitution page, or for them to name someone free then. Changing or calling off a substitution that stands, and marking a teacher absent, are on the Substitution page.`,
     input: z.object({
       day: z.iso.date().nullable().describe("The day, YYYY-MM-DD; null for today"),
       teacher: z.string().trim().min(1).max(80).nullable().describe("Only one absent teacher's periods, as the person named them; null for everyone away that day"),
@@ -355,8 +355,8 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         .array(
           z.object({
             period: z.string().trim().min(1).max(40).describe('The period, as they named it ("Period 3", "3")'),
-            lesson: z.string().trim().min(1).max(80).nullable().describe('The Section or subject, only when two lessons in that period need cover ("3-A", "Hindi"); else null'),
-            person: z.string().trim().min(1).max(80).describe("The colleague they want to cover it, as they named them"),
+            lesson: z.string().trim().min(1).max(80).nullable().describe('The Section or subject, only when two lessons in that period need a substitute ("3-A", "Hindi"); else null'),
+            person: z.string().trim().min(1).max(80).describe("The colleague they want to take it, as they named them"),
           }),
         )
         .min(1)
@@ -366,10 +366,10 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
     }),
     async run({ day, teacher, choices }) {
       const on = day ?? ctx.today;
-      if (on < ctx.today) return no(`${dayNamed(on)} has passed. Cover is arranged from today on.`, "A day that has passed");
+      if (on < ctx.today) return no(`${dayNamed(on)} has passed. A substitution is arranged from today on.`, "A day that has passed");
       if (on > addDays(ctx.today, AHEAD)) return no(C.errors.coverWhen, "Too far ahead");
       const page = await reads.coverPage(ctx, on, await reads.calendars(ctx));
-      if (page.kind === "not_yours") return no(C.notYours.body, "Others arrange cover here");
+      if (page.kind === "not_yours") return no(C.notYours.body, "Others arrange substitutions here");
       if (page.kind === "no_session") return no(C.noSession, "No session that day");
       const periodOf = new Map(page.periods.map((p) => [p.id, p] as const));
       const name = (id: string) => page.names[id] || "A former member of staff";
@@ -382,20 +382,20 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         );
         if (Array.isArray(found)) {
           if (found.length > 1) return no(`More than one teacher away that day fits "${teacher}".`, "Which teacher?", { fits: found.map((f) => f.name) });
-          return no(`Nobody called "${teacher}" is away on ${dayNamed(on)} in the Classes you arrange cover for.`, "Not away that day", { away: away.map((t) => name(t.staffId)) });
+          return no(`Nobody called "${teacher}" is away on ${dayNamed(on)} in the Classes you arrange substitutions for.`, "Not away that day", { away: away.map((t) => name(t.staffId)) });
         }
         away = away.filter((t) => t.staffId === found.id);
       }
       if (away.length === 0) return no(C.nobody(dayNamed(on)), "Nobody away");
       if (away.every((t) => t.rows.length === 0)) {
-        return no(`${listInWords(away.map((t) => name(t.staffId)))} ${away.length === 1 ? "teaches" : "teach"} no lesson in the Classes you arrange cover for that day.`, "No lessons of theirs here");
+        return no(`${listInWords(away.map((t) => name(t.staffId)))} ${away.length === 1 ? "teaches" : "teach"} no lesson in the Classes you arrange substitutions for that day.`, "No lessons of theirs here");
       }
 
       const needs: Need[] = away
         .flatMap((t) => t.rows.filter((r) => r.status === "needs" && periodOf.has(r.periodId)).map((r) => ({ row: r, teacherId: t.staffId, period: periodOf.get(r.periodId)!, lesson: page.labels.lessons[r.groupId] ?? "" })))
         .sort((a, b) => a.period.startsAt.localeCompare(b.period.startsAt) || a.lesson.localeCompare(b.lesson, "en", { numeric: true }));
-      if (needs.length === 0) return no("No period still needs cover that day: each is covered or over. A cover that stands is changed or called off on the Cover page.", "Nothing needs cover");
-      if (needs.length > COVERS_ON_A_CARD) return no(`More than ${COVERS_ON_A_CARD} periods need cover that day. Ask for one teacher at a time.`, "Too many periods");
+      if (needs.length === 0) return no("No period still needs a substitute that day: each has a substitute or is over. A substitution that stands is changed or called off on the Substitution page.", "Nothing needs a substitute");
+      if (needs.length > COVERS_ON_A_CARD) return no(`More than ${COVERS_ON_A_CARD} periods need a substitute that day. Ask for one teacher at a time.`, "Too many periods");
 
       // The colleagues the person named, each from those the Cover page offers for that period.
       const chosen = new Map<string, { staffId: string; name: string; kind: "substitute" | "supervision"; full: boolean; coversThatDay: number }>();
@@ -404,16 +404,16 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         if (!p) return no(`No period called "${c.period}" in that day's bell times.`, "Which period?", { periods: page.periods.map((x) => x.name) });
         const inPeriod = needs.filter((n) => n.period.id === p.id && (c.lesson === null || lessonFits(n.lesson, c.lesson)));
         if (inPeriod.length === 0) {
-          return no(`No lesson that still needs cover in ${p.name}${c.lesson ? ` fits "${c.lesson}"` : ""} that day. A cover that stands is changed on the Cover page.`, "Not a period needing cover", {
+          return no(`No lesson that still needs a substitute in ${p.name}${c.lesson ? ` fits "${c.lesson}"` : ""} that day. A substitution that stands is changed on the Substitution page.`, "Not a period needing a substitute", {
             needingCover: needs.map((n) => `${n.period.name}, ${n.lesson}`),
           });
         }
-        if (inPeriod.length > 1) return no(`More than one lesson needs cover in ${p.name}. Say which, by its Section or subject.`, "Which lesson?", { lessons: inPeriod.map((n) => n.lesson) });
+        if (inPeriod.length > 1) return no(`More than one lesson needs a substitute in ${p.name}. Say which, by its Section or subject.`, "Which lesson?", { lessons: inPeriod.map((n) => n.lesson) });
         const need = inPeriod[0]!;
         const who = personNamed(need.row.choices, c.person);
         if (Array.isArray(who)) {
           if (who.length > 1) return no(`More than one colleague free in ${p.name} fits "${c.person}".`, "Which colleague?", { fits: who.map((x) => x.name) });
-          return no(`Nobody free in ${p.name} that day is called "${c.person}": they teach or cover another class then, are away, or are not on the staff.`, "Not free then", {
+          return no(`Nobody free in ${p.name} that day is called "${c.person}": they teach or substitute in another class then, are away, or are not on the staff.`, "Not free then", {
             freeThen: need.row.choices.slice(0, FREE_NAMED).map((x) => x.name),
           });
         }
@@ -465,7 +465,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         covers.push({ lessonId: n.row.lessonId, kind: pick.kind, staffId: pick.staffId, line: clip(line, 400), was });
       }
       if (covers.length === 0) {
-        return no("Nobody is free within the school's cover rules for the periods that still need cover that day. The person may name someone free then, or choose on the Cover page.", "Nobody free", {
+        return no("Nobody is free within the school's substitution rules for the periods that still need a substitute that day. The person may name someone free then, or choose on the Substitution page.", "Nobody free", {
           periods: needs.map((n) => ({ period: n.period.name, lesson: n.lesson, teacher: name(n.teacherId), freeThen: n.row.choices.slice(0, FREE_NAMED).map((x) => x.name) })),
         });
       }
@@ -476,7 +476,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       if (!checked.success) return no("This could not be put on a card.", "Nothing to propose");
       return {
         output: { waiting: CARD_WAITING, covers: covers.length, ...(left.length > 0 ? { leftForTheCoverPage: left.length } : {}) },
-        line: `Card waiting: ${covers.length === 1 ? "1 cover" : `${covers.length} covers`}, ${dayNamed(on)}`,
+        line: `Card waiting: ${covers.length === 1 ? "1 substitution" : `${covers.length} substitutions`}, ${dayNamed(on)}`,
         card: { tool: ARRANGE_COVER_TOOL, title: arrangeCoverChange.title, proposal: checked.data, cannotUndo: true },
       };
     },

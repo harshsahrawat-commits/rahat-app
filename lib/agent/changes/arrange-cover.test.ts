@@ -22,16 +22,16 @@ const TUESDAY: ArrangeCover = {
     { lessonId: L1, kind: "substitute", staffId: TARUN, line: "Period 1, English, 3-A, Mrs Sharma's: Tarun Mehta teaches it (substitute). Free in Period 1, and teaches 3-A." },
     { lessonId: L4, kind: "supervision", staffId: KHAN, line: "Period 3, English, 5-A, Ms Rao's: Imran Khan sits with the class (supervision)." },
   ],
-  left: ["Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: nobody is free within the school's cover rules. Choose someone on the Cover page, or name them to Rahat."],
+  left: ["Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: nobody is free within the school's substitution rules. Choose someone on the Substitution page, or name them to Rahat."],
 };
 
 describe("the Arrange cover card", () => {
   it("reads the day, each cover, the periods left for the Cover page and that each teacher sees theirs at once, with the page's own Confirm", () => {
-    expect(arrangeCoverChange.lines(TUESDAY)).toEqual(["Tuesday, 17 November 2026", TUESDAY.covers[0]!.line, TUESDAY.covers[1]!.line, TUESDAY.left[0], "Each teacher sees their cover on their calendar at once."]);
-    expect(arrangeCoverChange.approve?.label(TUESDAY)).toBe("Confirm 2 covers");
-    expect(arrangeCoverChange.approve?.label({ ...TUESDAY, covers: [TUESDAY.covers[0]!] })).toBe("Confirm 1 cover");
-    expect(arrangeCoverChange.approve?.cannotUndo).toContain("call a cover off on the Cover page");
-    expect(arrangeSummary(TUESDAY)).toBe("Confirmed 2 covers for Tuesday, 17 November 2026");
+    expect(arrangeCoverChange.lines(TUESDAY)).toEqual(["Tuesday, 17 November 2026", TUESDAY.covers[0]!.line, TUESDAY.covers[1]!.line, TUESDAY.left[0], "Each teacher sees their substitution on their calendar at once."]);
+    expect(arrangeCoverChange.approve?.label(TUESDAY)).toBe("Confirm 2 substitutions");
+    expect(arrangeCoverChange.approve?.label({ ...TUESDAY, covers: [TUESDAY.covers[0]!] })).toBe("Confirm 1 substitution");
+    expect(arrangeCoverChange.approve?.cannotUndo).toContain("call a substitution off on the Substitution page");
+    expect(arrangeSummary(TUESDAY)).toBe("Confirmed 2 substitutions for Tuesday, 17 November 2026");
   });
 
   it("opens nothing to edit, and holds each lesson once", () => {
@@ -64,7 +64,7 @@ describe("confirming Arrange cover", () => {
     ]);
     expect(done).toEqual({
       ok: true,
-      summary: "Confirmed 2 covers for Tuesday, 17 November 2026",
+      summary: "Confirmed 2 substitutions for Tuesday, 17 November 2026",
       before: null,
       after: { day: "2026-11-17", covers: [{ lessonId: L1, staffId: TARUN, kind: "substitute" }, { lessonId: L4, staffId: KHAN, kind: "supervision" }] },
       undoWith: {},
@@ -76,7 +76,7 @@ describe("confirming Arrange cover", () => {
     expect(await arrangeCoverRuntime(since).carryOut(TUESDAY, { slug: "dev-school", db, cardId: CARD })).toEqual({
       ok: false,
       reason: "changed_since",
-      words: "Someone arranged cover for one of these periods since Rahat proposed this, so nothing was confirmed. Ask Rahat again for the periods still needing cover.",
+      words: "Someone arranged a substitute for one of these periods since Rahat proposed this, so nothing was confirmed. Ask Rahat again for the periods still needing a substitute.",
     });
     expect(since.confirm).not.toHaveBeenCalled();
     // A second Approve finds its own covers standing, and confirm_cover() keeps them.
@@ -98,7 +98,7 @@ describe("confirming Arrange cover", () => {
     expect(await arrangeCoverRuntime(late).carryOut(today, { slug: "dev-school", db, cardId: CARD })).toEqual({
       ok: false,
       reason: "over",
-      words: "A period on this card is over now, so nothing was confirmed. Ask Rahat again for the periods still to cover.",
+      words: "A period on this card is over now, so nothing was confirmed. Ask Rahat again for the periods that still need a substitute.",
     });
     expect(late.confirm).not.toHaveBeenCalled();
     const early = actions(new Map(), { now: () => new Date("2026-11-17T03:45:00Z") });
@@ -109,8 +109,8 @@ describe("confirming Arrange cover", () => {
   });
 
   it("says the database's refusal in the page's words, and sends nothing for a card that is not right", async () => {
-    const refused = actions(new Map(), { confirm: vi.fn(async () => ({ ok: false as const, error: "Someone you chose teaches or covers another class then." })) });
-    expect(await arrangeCoverRuntime(refused).carryOut(TUESDAY, { slug: "dev-school", db, cardId: CARD })).toEqual({ ok: false, reason: "refused", words: "Someone you chose teaches or covers another class then." });
+    const refused = actions(new Map(), { confirm: vi.fn(async () => ({ ok: false as const, error: "Someone you chose teaches or substitutes in another class then." })) });
+    expect(await arrangeCoverRuntime(refused).carryOut(TUESDAY, { slug: "dev-school", db, cardId: CARD })).toEqual({ ok: false, reason: "refused", words: "Someone you chose teaches or substitutes in another class then." });
     const a = actions();
     expect(await arrangeCoverRuntime(a).carryOut({ ...TUESDAY, covers: [{ ...TUESDAY.covers[0], staffId: "someone" }] }, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: false, reason: "not_valid" });
     expect(a.confirm).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe("confirming Arrange cover", () => {
   it("has no Undo: a cover is called off on the Cover page", async () => {
     expect(await arrangeCoverRuntime(actions()).undo({ after: {}, undoWith: {} }, { slug: "dev-school", db, cardId: CARD })).toEqual({
       ok: false,
-      words: "Each teacher already sees their cover, so it can't be taken back here. You can call a cover off on the Cover page.",
+      words: "Each teacher already sees their substitution, so it can't be taken back here. You can call a substitution off on the Substitution page.",
     });
   });
 });

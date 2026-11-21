@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { coverMonth, nextMonth } from "./cover-month";
 
-// The principal's "Covers this month" (the owner's decision 8a): a count per
+// The principal's "Substitutions this month" (the owner's decision 8a): a count per
 // teacher, the most first. Today is Tuesday 17 November 2026.
 
 const TODAY = "2026-11-17";

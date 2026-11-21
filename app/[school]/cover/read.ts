@@ -1,5 +1,5 @@
 /**
- * The reads behind cover (docs/timetable.md, "The Cover page"): one day as
+ * The reads behind cover (docs/timetable.md, "The Substitution page"): one day as
  * the person who arranges cover sees it, the days around it, the item in
  * "Waiting for you", and a teacher's own "I can't come today". Server-only:
  * each read goes through the person's own Supabase client, so row security

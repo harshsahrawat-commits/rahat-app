@@ -95,7 +95,7 @@ describe("report_absence", () => {
         when: "Wednesday, 18 November 2026, the whole day",
         lessons: ["Period 1, Mathematics, 4-A", "Period 3, English, 3-B"],
         moreLessons: 0,
-        coversOff: ["Your cover of Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs cover again."],
+        coversOff: ["Your substitution for Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs a substitute again."],
         overAt: null,
       },
     });
@@ -265,7 +265,7 @@ describe("report_absence", () => {
     const out = await run(reads({}, {}, covers), { from: "2026-11-18", to: "2026-11-25" });
     const off = (out.card?.proposal as { coversOff: string[] }).coversOff;
     expect(off).toHaveLength(6);
-    expect(off[5]).toBe("2 more of your covers then are called off too.");
+    expect(off[5]).toBe("2 more of your substitutions then are called off too.");
   });
 
   it("says no lesson needs cover when they teach none those days, and still proposes it", async () => {
@@ -300,7 +300,7 @@ describe("section_timetable", () => {
       date: "Tuesday, 17 November 2026",
       lessons: [{ period: "Period 2", times: "8:40 am to 9:20 am", lesson: "English, 3-A", teacher: "Mrs Sharma", coveredBy: "Tarun Mehta", how: "teaches the lesson (substitute)" }],
     });
-    expect(out.line).toBe("1 lesson, 1 covered");
+    expect(out.line).toBe("1 lesson, 1 with a substitute");
   });
 
   it("lists the whole day, both option groups of one period, rooms where they are set, and supervision as sitting with the class", async () => {
@@ -310,7 +310,7 @@ describe("section_timetable", () => {
     expect(lessons[0]).toEqual({ period: "Period 1", times: "8 am to 8:40 am", lesson: "Mathematics, 3-A", teacher: "Ms Rao", room: "Room 12" });
     expect(lessons[2]).toMatchObject({ lesson: "Hindi, 3-A, 3-B", coveredBy: "Mr Khan", how: "sits with the class (supervision)" });
     expect(lessons[3]).not.toHaveProperty("coveredBy");
-    expect(out.line).toBe("4 lessons, 2 covered");
+    expect(out.line).toBe("4 lessons, 2 with a substitute");
   });
 
   it("says a period has no lesson, or which periods there are when none fits the name", async () => {
@@ -374,7 +374,7 @@ const PAGE: CoverPage = {
 };
 const arrange = (r: CoverToolReads, input: Record<string, unknown>) => tool(ctx, r, "arrange_cover").run({ day: null, teacher: null, choices: null, ...input } as never, undefined);
 const withPage = (page: CoverPage = PAGE) => reads({ coverPage: vi.fn(async () => page) });
-const LEFT_HINDI = "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: nobody is free within the school's cover rules. Choose someone on the Cover page, or name them to Rahat.";
+const LEFT_HINDI = "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: nobody is free within the school's substitution rules. Choose someone on the Substitution page, or name them to Rahat.";
 
 describe("arrange_cover", () => {
   it("proposes Rahat's suggestion for each period that needs cover, with its reason, and leaves the one nobody is free for", async () => {
@@ -383,14 +383,14 @@ describe("arrange_cover", () => {
     expect(r.coverPage).toHaveBeenCalledWith(ctx, "2026-11-17", []);
     expect(out.card).toEqual({
       tool: "arrange_cover",
-      title: "Arrange cover",
+      title: "Arrange substitutions",
       cannotUndo: true,
       proposal: {
         day: "2026-11-17",
         when: "Tuesday, 17 November 2026",
         covers: [
           { lessonId: lid(1), kind: "substitute", staffId: TARUN, line: "Period 1, English, 3-A, Mrs Sharma's: Tarun Mehta teaches it (substitute). Free in Period 1, and teaches 3-A.", was: null },
-          { lessonId: lid(4), kind: "supervision", staffId: KHAN, line: "Period 3, English, 5-A, Ms Rao's: Imran Khan sits with the class (supervision). Free in Period 3, with the fewest covers this month (2).", was: null },
+          { lessonId: lid(4), kind: "supervision", staffId: KHAN, line: "Period 3, English, 5-A, Ms Rao's: Imran Khan sits with the class (supervision). Free in Period 3, with the fewest substitutions this month (2).", was: null },
         ],
         left: [LEFT_HINDI],
         overAt: "08:40",
@@ -398,8 +398,8 @@ describe("arrange_cover", () => {
     });
     expect(out.output).toEqual({ waiting: expect.any(String), covers: 2, leftForTheCoverPage: 1 });
     const proposal = out.card!.proposal as Parameters<typeof arrangeCoverChange.lines>[0];
-    expect(arrangeCoverChange.lines(proposal).at(-1)).toBe("Each teacher sees their cover on their calendar at once.");
-    expect(arrangeCoverChange.approve?.label(proposal)).toBe("Confirm 2 covers");
+    expect(arrangeCoverChange.lines(proposal).at(-1)).toBe("Each teacher sees their substitution on their calendar at once.");
+    expect(arrangeCoverChange.approve?.label(proposal)).toBe("Confirm 2 substitutions");
   });
 
   it("takes only the teacher named, and says who is away when nobody of that name is", async () => {
@@ -416,7 +416,7 @@ describe("arrange_cover", () => {
       lessonId: lid(3),
       kind: "substitute",
       staffId: VERMA,
-      line: "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: Sunita Verma teaches it (substitute). Already has 2 covers that day.",
+      line: "Period 3, Hindi, 3-A, 3-B, Mrs Sharma's: Sunita Verma teaches it (substitute). Already has 2 substitutions that day.",
       was: null,
     });
     expect((out.card?.proposal as { left: string[] }).left).toEqual([]);
@@ -441,7 +441,7 @@ describe("arrange_cover", () => {
       [lid(1), TARUN],
       [lid(3), KHAN],
     ]);
-    expect(p.left).toEqual(["Period 3, English, 5-A, Ms Rao's: Rahat suggested Imran Khan, whom you chose for Hindi, 3-A, 3-B. Choose someone on the Cover page, or name them to Rahat."]);
+    expect(p.left).toEqual(["Period 3, English, 5-A, Ms Rao's: Rahat suggested Imran Khan, whom you chose for Hindi, 3-A, 3-B. Choose someone on the Substitution page, or name them to Rahat."]);
   });
 
   it("replaces a cover by a colleague who has left, saying so, and dates a card by the first of its periods to end, for a later day too", async () => {
@@ -457,7 +457,7 @@ describe("arrange_cover", () => {
 
   it("says a teacher away that day teaches no lesson in the Classes the person arranges for", async () => {
     const elsewhere = [awayAll(RAO, [])];
-    expect((await arrange(withPage({ ...PAGE, teachers: elsewhere }), {})).output).toMatchObject({ notProposed: "Ms Rao teaches no lesson in the Classes you arrange cover for that day." });
+    expect((await arrange(withPage({ ...PAGE, teachers: elsewhere }), {})).output).toMatchObject({ notProposed: "Ms Rao teaches no lesson in the Classes you arrange substitutions for that day." });
   });
 
   it("proposes nothing for someone who arranges no cover, a day with no session, a day passed or too far, nobody away, or nothing left to cover", async () => {
@@ -465,10 +465,10 @@ describe("arrange_cover", () => {
     expect((await said({ kind: "not_yours" })).notProposed).toContain("Arrangement in-charge");
     expect((await said({ kind: "no_session", today: "2026-11-17", day: "2026-11-17", days: [] })).notProposed).toBe("No session covers this day, so it has no timetable.");
     expect((await said(PAGE, { day: "2026-11-16" })).notProposed).toContain("has passed");
-    expect((await said(PAGE, { day: "2026-12-02" })).notProposed).toBe("Cover is arranged for today and the next 14 days.");
-    expect((await said({ ...PAGE, teachers: [] })).notProposed).toBe("Nobody is away on Tuesday 17 November in the Classes you arrange cover for.");
+    expect((await said(PAGE, { day: "2026-12-02" })).notProposed).toBe("Substitutions are arranged for today and the next 14 days.");
+    expect((await said({ ...PAGE, teachers: [] })).notProposed).toBe("Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.");
     const covered = TEACHERS.map((t) => ({ ...t, rows: t.rows.map((x) => ({ ...x, status: "covered" as const })) }));
-    expect((await said({ ...PAGE, teachers: covered })).notProposed).toContain("No period still needs cover");
+    expect((await said({ ...PAGE, teachers: covered })).notProposed).toContain("No period still needs a substitute");
   });
 
   it("names who is free for each period when nobody is free within the rules for any of them", async () => {

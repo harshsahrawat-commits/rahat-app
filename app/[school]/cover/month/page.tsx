@@ -1,5 +1,5 @@
 /**
- * The principal's "Covers this month" page (docs/timetable.md, "Covers this
+ * The principal's "Substitutions this month" page (docs/timetable.md, "Substitutions this
  * month"; the owner's decision 8a of 15 November 2026: Rahat counts covers
  * per teacher each month for the principal, and pay stays outside Rahat).
  * From "See each teacher's covers" on the home page's tile: how many covers

@@ -82,10 +82,10 @@ export const ABSENCE_CARD_WORDS = {
   emergencyReason: (r: AbsenceReason) => `Reason: ${r === "unwell" || r === "family_emergency" || r === "other" ? C.cantCome.emergency.reasons[r] : C.reasons[r]}`,
   words: (w: string) => `What happened: "${w}"`,
   emergency: "It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
-  lessonsHead: (n: number) => (n === 1 ? "Your lesson then, which will need cover:" : `Your ${n} lessons then, which will need cover:`),
+  lessonsHead: (n: number) => (n === 1 ? "Your lesson then, which will need a substitute:" : `Your ${n} lessons then, which will need a substitute:`),
   more: (n: number) => (n === 1 ? "and 1 more" : `and ${n} more`),
-  noLessons: "You teach no lesson then, so no class needs cover.",
-  sees: "Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
+  noLessons: "You teach no lesson then, so no class needs a substitute.",
+  sees: "Whoever arranges substitutions for your classes sees it at once and chooses who takes each one.",
 } as const;
 
 /** When an absence is, in a card's line: "Wednesday, 18 November 2026, the whole day", "…, Period 2 and Period 3", "… to Friday, 20 November 2026". */

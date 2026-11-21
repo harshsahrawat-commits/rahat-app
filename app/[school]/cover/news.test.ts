@@ -48,7 +48,7 @@ describe("whoever covers", () => {
     expect(waiting).toEqual([
       expect.objectContaining({
         key: "cover-today:c1",
-        what: "Cover Period 2, English, 3-A",
+        what: "Substitution: Period 2, English, 3-A",
         detail: "Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma",
         dueOn: TODAY,
         href: "/dev-school/calendar?on=2026-11-17",
@@ -81,7 +81,7 @@ describe("whoever covers", () => {
     expect(information).toEqual([
       {
         key: "cover-yours:c1",
-        what: "You cover Period 2, English, 3-A on Thursday 19 November",
+        what: "Your substitution: Period 2, English, 3-A on Thursday 19 November",
         detail: "8:40 am to 9:20 am · Supervision for Mrs Sharma",
         arrivedAt: "2026-11-17T01:45:00Z",
         href: "/dev-school/calendar?on=2026-11-19",
@@ -94,7 +94,7 @@ describe("whoever covers", () => {
   it("is told when it is called off, with why, unless they called it off, and not once the day has passed", () => {
     const off = row({ onDate: "2026-11-18", cancelledAt: "2026-11-17T03:00:00Z", cancelledBy: "mehta", cancelledWhy: "absence_withdrawn" });
     expect(news([off]).information).toEqual([
-      expect.objectContaining({ key: "cover-off:c1", what: "Your cover of Period 2, English, 3-A tomorrow is called off", detail: "Mrs Sharma is back.", arrivedAt: "2026-11-17T03:00:00Z" }),
+      expect.objectContaining({ key: "cover-off:c1", what: "Your substitution for Period 2, English, 3-A tomorrow is called off", detail: "Mrs Sharma is back.", arrivedAt: "2026-11-17T03:00:00Z" }),
     ]);
     expect(news([{ ...off, cancelledBy: "rao", cancelledWhy: "substitute_away" }]).information).toEqual([]);
     expect(news([off], { today: "2026-11-19" }).information).toEqual([]);
@@ -110,7 +110,7 @@ describe("whoever covers", () => {
   it("is told only of the latest when a cover changed for them is then called off (#871)", () => {
     const changed = row({ id: "c1", onDate: "2026-11-18", cancelledAt: "2026-11-17T03:00:00Z", cancelledBy: "mehta", cancelledWhy: "changed" });
     const then = row({ id: "c2", onDate: "2026-11-18", kind: "supervision", confirmedAt: "2026-11-17T03:00:00Z", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });
-    expect(news([changed, then]).information.map((i) => [i.key, i.detail])).toEqual([["cover-off:c2", "Whoever arranges cover called it off."]]);
+    expect(news([changed, then]).information.map((i) => [i.key, i.detail])).toEqual([["cover-off:c2", "Whoever arranges substitutions called it off."]]);
     expect(news([changed, then], { me: "sharma" }).information.map((i) => i.key)).toEqual(["cover-for-you-off:c2"]);
     // Its group closed from today after the period began: the newer cover stands, untaught, and nothing says it was called off.
     const kept = row({ id: "c2", kind: "supervision", confirmedAt: "2026-11-17T02:00:00Z", taught: false });
@@ -126,7 +126,7 @@ describe("the teacher who is away", () => {
     expect(information).toEqual([
       expect.objectContaining({
         key: "cover-for-you:c1",
-        what: "Ms Rao covers your Period 2, English, 3-A today",
+        what: "Ms Rao takes your Period 2, English, 3-A today",
         detail: "Substitute · 8:40 am to 9:20 am, in Room 12",
         href: "/dev-school/calendar?on=2026-11-17",
       }),
@@ -137,9 +137,9 @@ describe("the teacher who is away", () => {
   it("is told it no longer stands when the one covering is away too or it was called off, but not when it changed hands or she came back", () => {
     const off = (why: CoverNewsRow["cancelledWhy"]) => row({ cancelledAt: "2026-11-17T02:30:00Z", cancelledBy: "mehta", cancelledWhy: why });
     expect(news([off("substitute_away")], { me: "sharma" }).information.map((i) => [i.key, i.what, i.detail])).toEqual([
-      ["cover-for-you-off:c1", "Ms Rao no longer covers your Period 2, English, 3-A today", "Ms Rao is away then too. Whoever arranges cover for this Class can choose someone else."],
+      ["cover-for-you-off:c1", "Ms Rao no longer takes your Period 2, English, 3-A today", "Ms Rao is away then too. Whoever arranges substitutions for this Class can choose someone else."],
     ]);
-    expect(news([off("cancelled")], { me: "sharma" }).information.map((i) => i.detail)).toEqual(["Whoever arranges cover for this Class called it off."]);
+    expect(news([off("cancelled")], { me: "sharma" }).information.map((i) => i.detail)).toEqual(["Whoever arranges substitutions for this Class called it off."]);
     expect(news([off("changed"), off("absence_withdrawn"), off("lesson_ended")], { me: "sharma" }).information).toEqual([]);
   });
 });
@@ -150,7 +150,7 @@ describe("the Class teacher", () => {
     expect(news([maths], { me: "sharma", classSections: new Set(["3a"]) }).information).toEqual([
       expect.objectContaining({
         key: "cover-class:c1",
-        what: "Ms Rao covers Period 2 in 3-A today",
+        what: "Ms Rao takes Period 2 in 3-A today",
         detail: "Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am, in Room 12",
         href: "/dev-school/your-class?section=3a",
         action: "Open Your Class",
@@ -178,7 +178,7 @@ describe("a lesson the school does not teach that day", () => {
   it("still tells whoever covered it that a cover called off because its group closed is off, and why", () => {
     const ended = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "admin", cancelledWhy: "lesson_ended" });
     expect(news([ended]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
-      ["cover-off:c1", "Your cover of Period 2, English, 3-A on Thursday 19 November is called off", "The lesson's group has closed."],
+      ["cover-off:c1", "Your substitution for Period 2, English, 3-A on Thursday 19 November is called off", "The lesson's group has closed."],
     ]);
   });
 
@@ -212,6 +212,6 @@ describe("a lesson the school does not teach that day", () => {
     // The lesson must stand uncovered before it can end, so the cover is called off first; its day is still a school day.
     const moved = row({ onDate: "2026-11-19", taught: false, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" });
     expect(news([moved]).information.map((i) => i.key)).toEqual(["cover-off:c1"]);
-    expect(news([moved], { me: "sharma" }).information.map((i) => [i.key, i.detail])).toEqual([["cover-for-you-off:c1", "Whoever arranges cover for this Class called it off."]]);
+    expect(news([moved], { me: "sharma" }).information.map((i) => [i.key, i.detail])).toEqual([["cover-for-you-off:c1", "Whoever arranges substitutions for this Class called it off."]]);
   });
 });
