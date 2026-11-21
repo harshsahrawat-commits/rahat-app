@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-21 at 2cee477
+verified: 2026-11-21 at d6adb7d
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -487,7 +487,7 @@ Each pull request that wires them into the case uses them as they are:
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | to come |
 | N5 | The general document reader's core, with no screen | A5 | to come |
-| N6 | The five readers that exist, returning proposed set-up and saving nothing | A3 | to come |
+| N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout and pay lines' names with no one's amounts | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the

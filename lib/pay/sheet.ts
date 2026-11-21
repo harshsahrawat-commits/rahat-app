@@ -29,8 +29,8 @@ export const SHEET_MAX_COLUMNS = 60;
 export const MAX_LINES = 40;
 /** The headings row is looked for in the first rows only, under any title the register has. */
 const HEADING_ROWS = 15;
-/** A line's label is at most this long, as pay_lines_are_valid() takes. */
-const LABEL_CHARS = 60;
+/** A line's label is at most this long, as pay_lines_are_valid() takes (also the onboarding's pay line names, lib/adapting/proposals.ts). */
+export const LABEL_CHARS = 60;
 
 /** What a column holds. "skip" is a column Rahat leaves out (a serial number, a bank account, a remark). */
 export const ROLES = ["skip", "name", "code", "email", "paidOn", "earning", "deduction", "gross", "deductions", "net"] as const;
