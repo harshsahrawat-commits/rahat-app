@@ -35,6 +35,15 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       workGoesTo: (department: string) => `Its work goes to ${department}`,
       /** On the Office's own card, in the name the school gave it. */
       officeNote: (office: string) => `${officeStartingSentence(office)} is always on.`,
+      /**
+       * What being in a switched-on department lets a person read (#932):
+       * the messages sent to it on Messages, families' too for the Office,
+       * which the admin reads in every department.
+       */
+      reads: (department: string, office: boolean) =>
+        office
+          ? `Everyone in ${officeInWords(department)} reads the messages sent to the office, families' messages included. The admin reads them too.`
+          : `Everyone in ${department} reads the messages sent to ${department}. The admin reads them too.`,
       noMembers: "Nobody is in it yet.",
       membersLabel: (department: string) => `Who is in ${department}`,
       earlier: (n: number) => (n === 1 ? "1 earlier member" : `${n} earlier members`),

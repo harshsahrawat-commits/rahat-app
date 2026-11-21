@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); or building anything that sends work or a notice to a team
+purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages, and what is still to build
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-21 at 3528693
+verified: 2026-11-21 at d6adb7d
 ---
 # Departments
 
@@ -242,13 +242,11 @@ decide and their hints come back as words (`writeRefusal`).
   one Head of department, and each is named) and who teaches it, and links to
   Who teaches what and the Staff page, where both are changed.
 
-The page says nothing about what membership lets a person see: since D3 a
-member reads the department's requests, but only the Office's show on a
-screen (on Messages, as the office's conversations, families' included)
-until D4 builds every department's inbox, and no other access follows
-membership until D5. So whoever the admin puts in the Office reads the
-families' messages to the office, which the page does not yet say; D4's
-inbox screens are where that is said.
+Each switched-on department's card says what being in it lets a person read
+(#932, since D4): "Everyone in Finance reads the messages sent to Finance.
+The admin reads them too.", and on the Office's card "Everyone in the Office
+reads the messages sent to the office, families' messages included." No
+other access follows membership until D5, which adds its own line.
 
 ### The heads-up when one is down to one person
 
@@ -276,10 +274,8 @@ on".
 
 ## What is built: work reaches a department (D3)
 
-Migration `20261121180000_work_reaches_departments.sql`, in the database
-only: no screen sends to a department or shows its inbox until D4. What a
-person sees change is the words above (#901), and who reads the office's
-conversations on Messages: everyone in the Office department, and the admin.
+Migration `20261121180000_work_reaches_departments.sql`, in the database,
+with the words above (#901); D4 below builds the screens.
 
 **A request to a department.** `send_request()` takes a department
 (`p_to_department_id`, staff only) and Rahat's key of a named job
@@ -346,9 +342,57 @@ The tests are in `supabase/rls.integration.test.ts`, "work reaches a
 department (20261121180000)", and the way back is
 `supabase/reverse/20261121180000_work_reaches_departments.sql`.
 
+## What is built: Messages for departments (D4, part one)
+
+No database change. Messages (`app/[school]/messages`, words and rules in
+`lib/requests/messages.ts`) shows a department's messages to everyone in it
+and to the admin:
+
+- **The list.** A line under the intro names the departments whose messages
+  reach the person ("Messages to the office and Finance reach everyone in
+  them. Whoever opens one first is handling it, and the others see who
+  is."), from their places today (`readMyDepartments()` in
+  `lib/requests/read.ts`, by the database's rule in `my_departments_today()`:
+  a place whose days cover today, of someone who has joined and not left).
+  Only departments switched on are named there: one switched off keeps its
+  people, who still read what reached it before, but its new work goes
+  elsewhere, and the clock moves its open items to the department taking
+  its work at its next run, so only the closed ones stay with it. The admin's own line says they read every
+  department's, and that opening one of a department they are not in does
+  not make them the one handling it, answering it does. Three tabs: "All",
+  "Nobody handling yet" (with how many, grouped by department under "Finance
+  · 2") and "You're handling". An old "?view=not-taken" address opens All.
+- **Each row** says where it went ("From Meera Iyer, to Finance", "To
+  Finance, Payslips") and who is handling it: "Nobody handling yet", "You're
+  handling this", "Ms Kapoor is handling this", and once closed "Handled by
+  Ms Kapoor". A member of staff who asked a department sees who is handling
+  it once someone is. Screens never say "take" or "taken".
+- **Opening one** (`ClaimOnOpen`, `claim-line.ts`): for someone in the
+  department, nobody handling it, it becomes theirs ("You're handling this
+  for Finance."); anyone else in it is told who is, and may still write. The
+  admin, opening one of a department they are not in, is told "Nobody in
+  Finance is handling this yet. If you answer it, you're handling it.":
+  opening it to look takes nothing from the department. Anyone else outside
+  it who reads it (a teacher reading her own family's question to the
+  office) is told nothing about handling it, since she never does.
+- **Waiting for you and the bell** (`lib/requests/news.ts`): one nobody is
+  handling waits for everyone in the department today, and only for them,
+  so the admin's bell rings for a department's message only in a department
+  the admin is in; once someone is handling it, it waits for them alone. The
+  bar's message tools mark "your turn" the same way. Rahat prepares a reply
+  to a department's question only for whoever is handling it.
+- **New message** offers the school's other departments right after the
+  office (`request_departments()`, `withDepartments()`), each with what it is
+  for, and sends with `p_to_department_id`. Parents still write only to the
+  office, and the Rahat bar writes to a department from D8.
+- On a conversation the admin reads as a department's, the "Making the
+  change" panel no longer shows: it is for a colleague's message to the
+  admin themselves (#935).
+
 ## Still to build
 
-In the plan's order: the shared inbox for a member and a head, and
-departments in the picker (D4), access by membership (D5), salary questions
+In the plan's order: the head's list with how long each item has waited,
+"Hand to" and "Back to the others" (D4, part two), access by membership
+(D5), salary questions
 to Finance (D6), a staff notice to a department and the principal's tile
 (D7) and the Rahat bar (D8).

@@ -19,7 +19,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Meera Iyer",
   askerStaffId: "staff-meera",
   askerStudentId: null,
-  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
+  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
   aboutStudentId: null,
   aboutSectionId: null,
   aboutOn: null,
@@ -76,12 +76,22 @@ describe("waiting, by whose turn it is", () => {
     expect(waiting({ ...accepted, neededBy: "2026-11-12" })[0]?.dueOn).toBe("2026-11-12");
   });
 
-  it("waits for every clerk until one takes an office request, then for that clerk alone", () => {
-    const office = request({ recipient: { ...request().recipient!, kind: "office", staffId: null, name: "The office", label: null } });
-    expect(waiting(office)[0]?.detail).toBe("For the office · Not taken yet");
+  it("waits for everyone in the Office until one of them is handling an office request, then for that person alone", () => {
+    const office = request({ recipient: { ...request().recipient!, kind: "office", staffId: null, name: "The office", label: null, departmentId: "dept-office" } });
+    const inOffice = { ...opts, departments: new Set(["dept-office"]) };
+    expect(waiting(office, inOffice)[0]?.detail).toBe("For the office · Nobody handling yet");
     const mine = { ...office, recipient: { ...office.recipient!, claimedBy: ME } };
-    expect(waiting(mine)[0]?.detail).toBe("For the office · Taken by you");
-    expect(waiting({ ...office, recipient: { ...office.recipient!, claimedBy: "another-clerk" } })).toEqual([]);
+    expect(waiting(mine, inOffice)[0]?.detail).toBe("For the office · You're handling it");
+    expect(waiting({ ...office, recipient: { ...office.recipient!, claimedBy: "another-clerk" } }, inOffice)).toEqual([]);
+  });
+
+  it("lets a department's request nobody is handling wait only for the department's own people, not for the admin reading it from outside", () => {
+    const finance = request({ recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: "Payslips", departmentId: "dept-finance" } });
+    expect(waiting(finance, { ...opts, departments: new Set(["dept-finance"]) })[0]?.detail).toBe("For Finance · Nobody handling yet");
+    expect(waiting(finance, { ...opts, departments: new Set(["dept-office"]) })).toEqual([]);
+    expect(waiting(finance)).toEqual([]);
+    // Whoever is handling it, the admin included, has it waiting for them.
+    expect(waiting({ ...finance, recipient: { ...finance.recipient!, claimedBy: ME } })[0]?.detail).toBe("For Finance · You're handling it");
   });
 
   it("leaves out a closed conversation, and names the child for a family's lists", () => {

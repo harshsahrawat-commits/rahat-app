@@ -6,7 +6,7 @@ import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
 import { NOTICE_REPLY_WORDS, offersReply } from "@/lib/requests/notice-reply";
-import { readRequestPeople } from "@/lib/requests/read";
+import { readRequestDepartments, readRequestPeople, withDepartments } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { readSectionLabel } from "../names";
@@ -26,7 +26,10 @@ const words = MESSAGES_WORDS.compose;
  * parents when the child is within the person's reach for notices and a
  * parent is on Rahat, and the child's Class teacher and subject teachers
  * first. Nobody is offered a leaver, a child or themselves, and sending
- * checks the choice again.
+ * checks the choice again. The school's other departments come right after
+ * the office (request_departments(), migration 20261121180000): those
+ * switched on with someone on Rahat in them besides the person, each with
+ * what it is for.
  *
  * The child is found on the form (GET /api/notices/children, the children
  * within the person's reach for notices), or arrives in the address from a
@@ -197,7 +200,11 @@ export default async function NewMessagePage({
           .maybeSingle(),
       )
     : null;
-  const people = await readRequestPeople(actor.supabase, actor.schoolId, "staff", about?.id ?? null);
+  const [book, departments] = await Promise.all([
+    readRequestPeople(actor.supabase, actor.schoolId, "staff", about?.id ?? null),
+    readRequestDepartments(actor.supabase, actor.schoolId),
+  ]);
+  const people = withDepartments(book, departments);
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>

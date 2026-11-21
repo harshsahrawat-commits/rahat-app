@@ -1,19 +1,20 @@
 "use client";
 
 /**
- * The office's shared request, opened by a clerk nobody had beaten to it
- * (R4; docs/communication.md, decision 20: "the first clerk to open a
- * request claims it; a second clerk is warned, not locked"). Opening the page
- * takes it, once, after the page has drawn: a page's own reading never
+ * A department's request (the office's included), opened by someone in the
+ * department nobody had beaten to it (R4; docs/departments.md: whoever opens
+ * it first is handling it, with no button to press, by the owner's decision
+ * of 21 November 2026; anyone else is warned, not locked). Opening the page
+ * makes it theirs, once, after the page has drawn: a page's own reading never
  * changes anything, so the claim is the browser's step, a server action
- * (claimRequest), and the database settles a race between two clerks. Then
- * the line says who has it: "You've taken this for the office.", or the
- * colleague who opened it a moment sooner, with the warning, or nothing
- * when nobody has it and it did not become theirs (they asked it themselves,
- * or it closed a moment before; claim-line.ts).
+ * (claimRequest), and the database settles a race between two people. Then
+ * the line says who is handling it: "You're handling this for Finance.", or
+ * the colleague who opened it a moment sooner, with the warning, or nothing
+ * when nobody is and it did not become theirs (they asked it themselves, or
+ * it closed a moment before; claim-line.ts).
  *
- * A claim that fails says so, and nothing else changes: the clerk can still
- * write, and their first answer takes it (reply_to_request()).
+ * A claim that fails says so, and nothing else changes: they can still
+ * write, and their first answer makes it theirs (reply_to_request()).
  */
 
 import { useEffect, useState } from "react";
@@ -21,7 +22,7 @@ import { claimRequest } from "@/app/actions/requests";
 import { REQUEST_WORDS } from "@/lib/requests/compose";
 import { claimLine } from "./claim-line";
 
-export default function ClaimOnOpen({ school, requestId }: { school: string; requestId: string }) {
+export default function ClaimOnOpen({ school, requestId, department }: { school: string; requestId: string; department: string }) {
   const [said, setSaid] = useState<{ words: string; warn: boolean } | null>(null);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function ClaimOnOpen({ school, requestId }: { school: string; req
     claimRequest(school, requestId)
       .then((result) => {
         if (!live) return;
-        setSaid(claimLine(result));
+        setSaid(claimLine(result, department));
       })
       .catch(() => {
         if (live) setSaid({ words: REQUEST_WORDS.errors.tryAgain, warn: true });
@@ -37,7 +38,7 @@ export default function ClaimOnOpen({ school, requestId }: { school: string; req
     return () => {
       live = false;
     };
-  }, [school, requestId]);
+  }, [school, requestId, department]);
 
   return (
     <div aria-live="polite" className="mt-3 min-h-[24px] max-w-[860px]">

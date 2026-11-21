@@ -9,9 +9,9 @@
  * WHICH. An open question whose turn it is for the person as its recipient:
  * the asker wrote last. Something to do is answered by its buttons ("I'll do
  * it", Decline), not by words, so it gets none; a family's absence note is
- * closed as it is sent. An office question is prepared for the clerk who
- * took it, so three clerks arriving in the morning never prepare the same
- * one. The newest first, a few a visit (lib/agent/prepare.ts).
+ * closed as it is sent. A department's question (the office's included) is
+ * prepared for whoever is handling it, so three clerks arriving in the
+ * morning never prepare the same one. The newest first, a few a visit (lib/agent/prepare.ts).
  *
  * ONCE. The key is made from the conversation, the person and the moment of
  * its last message (lib/agent/prepare.ts, preparedReplyKey), so a second
@@ -32,7 +32,7 @@
  */
 
 import type { WaitingRahatCard } from "@/lib/waiting/rahat-card-items";
-import { isYourTurn } from "./messages";
+import { isDepartmentKind, isYourTurn } from "./messages";
 import type { RequestWaitingItem } from "./news";
 import type { RequestSummary } from "./read";
 
@@ -64,8 +64,9 @@ export function conversationsToPrepare(requests: readonly RequestSummary[], staf
         r.side === "recipient" &&
         r.kind === "question" &&
         r.lastMessageSide === "asker" &&
-        (r.recipient?.kind !== "office" || r.recipient.claimedBy === staffId) &&
-        isYourTurn(r, staffId, today),
+        // A department's question only once the person is handling it, so their departments don't matter here.
+        (!isDepartmentKind(r.recipient) || r.recipient!.claimedBy === staffId) &&
+        isYourTurn(r, staffId, today, new Set<string>()),
     )
     .sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt))
     .map((r) => ({ id: r.id, title: r.title, askerName: r.askerName, lastMessageAt: r.lastMessageAt }));

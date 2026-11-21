@@ -44,7 +44,7 @@ describe("GET /api/parent/requests/people", () => {
     });
     const res = await GET(get(CHILD));
     expect(res.status).toBe(200);
-    expect((await res.json()).people).toEqual([{ kind: "staff", staffId: "t1", studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", via: "class_teacher", sortOrder: 1 }]);
+    expect((await res.json()).people).toEqual([{ kind: "staff", staffId: "t1", studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", via: "class_teacher", sortOrder: 1, departmentId: null }]);
     expect(supabase.callsFor("rpc.request_people")[0]?.args[0]).toEqual({ s: SCHOOL, p_side: "parent", p_student: CHILD });
   });
 

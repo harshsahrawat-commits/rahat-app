@@ -23,8 +23,12 @@ export const REQUEST_LIMITS = { title: 120, body: 2000, declineWords: 500 } as c
 export const REQUEST_KINDS = ["question", "task"] as const;
 export type RequestKind = (typeof REQUEST_KINDS)[number];
 
-/** Who a request goes to: a member of staff, the office, or a child's family. */
-export const REQUEST_TO_KINDS = ["staff", "office", "family"] as const;
+/**
+ * Who a request goes to: a member of staff, the office, a child's family, or
+ * another department (Finance, Medical; migration 20261121180000), which
+ * only a member of staff writes to.
+ */
+export const REQUEST_TO_KINDS = ["staff", "office", "family", "department"] as const;
 export type RequestToKind = (typeof REQUEST_TO_KINDS)[number];
 
 /** The short reasons a decline offers, and "Other" with the person's own words. */
@@ -108,6 +112,9 @@ export const REQUEST_REFUSALS: Record<string, string> = {
   request_accepted: "Someone has already said they'll do it.",
   request_decline_reason: REQUEST_WORDS.errors.declineWords,
   request_not_office: "That conversation isn't the office's.",
+  request_not_department: "That conversation isn't one of your departments'.",
+  request_not_head: "Only the department's head, or the admin, can hand it to someone.",
+  request_hand_to: "Choose someone else who is in the department today. It can't go to whoever asked it.",
 };
 
 /** The form's fields, for a refusal to sit beside. */
@@ -138,6 +145,8 @@ export type RequestInput = {
   kind: unknown;
   toKind: unknown;
   toStaffId: unknown;
+  /** The department it goes to, for toKind "department". */
+  toDepartmentId?: unknown;
   title: unknown;
   body: unknown;
   aboutStudentId?: unknown;
@@ -153,6 +162,7 @@ export type CheckedRequest = {
   kind: RequestKind;
   toKind: RequestToKind;
   toStaffId: string | null;
+  toDepartmentId: string | null;
   title: string;
   body: string;
   aboutStudentId: string | null;
@@ -189,7 +199,14 @@ export function checkRequest(
   if (!kind || (kind === "task" && side === "parent")) return { ok: false, error: REQUEST_WORDS.errors.kind, field: "kind" };
   const toKind = isRequestToKind(input.toKind) ? input.toKind : null;
   const toStaffId = optionalId(input.toStaffId);
-  if (!toKind || (toKind === "staff") !== (toStaffId !== null) || (toKind === "family" && side === "parent")) {
+  // A department is named by its id, and only a member of staff writes to one (parents write to the office).
+  const toDepartmentId = optionalId(input.toDepartmentId);
+  if (
+    !toKind ||
+    (toKind === "staff") !== (toStaffId !== null) ||
+    (toKind === "department") !== (toDepartmentId !== null) ||
+    ((toKind === "family" || toKind === "department") && side === "parent")
+  ) {
     return { ok: false, error: REQUEST_WORDS.errors.to, field: "to" };
   }
   const title = text(input.title).replace(/\s+/g, " ");
@@ -217,6 +234,7 @@ export function checkRequest(
       kind,
       toKind,
       toStaffId,
+      toDepartmentId,
       title,
       body: body.body,
       aboutStudentId,
@@ -244,6 +262,7 @@ export function sendArgs(schoolId: string, requestKey: string, side: "staff" | "
     ...(r.aboutOn ? { p_about_on: r.aboutOn } : {}),
     ...(r.neededBy ? { p_needed_by: r.neededBy } : {}),
     ...(r.closesBy ? { p_closes_by: r.closesBy } : {}),
+    ...(r.toDepartmentId ? { p_to_department_id: r.toDepartmentId } : {}),
   };
 }
 
