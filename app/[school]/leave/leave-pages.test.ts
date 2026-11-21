@@ -37,6 +37,8 @@ const screens = {
   "the home page's absences": read(root, "app", "[school]", "cover", "read.ts"),
   "the Rahat bar's leave tools": read(root, "lib", "agent", "tools", "leave.ts"),
   "the Rahat bar's calendar": read(root, "lib", "agent", "tools", "my-calendar.ts"),
+  "the long-leave plan's reads": read(here, "plan-read.ts"),
+  "the long-leave plan": read(here, "plan", "page.tsx"),
 };
 const actions = read(root, "app", "actions", "leave.ts");
 
@@ -44,8 +46,9 @@ describe("the Leave page reads only the person's own leave and that of the peopl
   it("every read of staff_leaves in read.ts is of this school and of her own row or the people she approves", () => {
     const chains = reads.split('.from("staff_leaves")').slice(1);
     // To decide, the approved leave theirs to end, her own leave, her own approved leave for My calendar, the news
-    // (hers decided and ended, and theirs applied for and ended), and her leave still to come for the Rahat bar.
-    expect(chains.length).toBe(9);
+    // (hers decided and ended, and theirs applied for and ended), her leave still to come for the Rahat bar, and the
+    // long leaves of the people she approves.
+    expect(chains.length).toBe(10);
     for (const chain of chains) {
       // The chain of the read, up to the statement's end.
       const query = chain.slice(0, chain.search(/[;\]]|\)\s*\?\?|\),\s*$/m) + 1 || undefined);
@@ -71,7 +74,11 @@ describe("the Leave page reads only the person's own leave and that of the peopl
 
   it("the page names the person by their own session before reading anything", () => {
     expect(screens["the Leave page"]).toMatch(/const actor = await staffForPage\(school\);\s*if \(!actor\) notFound\(\);/);
-    expect(screens["the Leave page"]).toMatch(/await readLeavePage\(actor, today\)/);
+    expect(screens["the Leave page"]).toMatch(/await Promise\.all\(\[readLeavePage\(actor, today\), readLongLeavesIPlan\(actor, today\)\]\)/);
+    // The plan finds the leave among the person's own long leaves before reading any timetable.
+    expect(screens["the long-leave plan"]).toMatch(/const actor = await staffForPage\(school\);\s*if \(!actor\) notFound\(\);/);
+    expect(screens["the long-leave plan"]).toMatch(/await readLongLeavesIPlan\(actor, today\)/);
+    expect(screens["the long-leave plan"]).toMatch(/if \(!leave\) \{/);
   });
 
   it("she applies by her own staff row; only a named person is someone else's, and the database checks she approves them", () => {

@@ -8,16 +8,21 @@
  * admin's account takes no leave of its own, so the admin sees only what
  * waits for them and the way to School set-up › Leave.
  *
+ * "Plans for long leave" lists the leave longer than two weeks of the people
+ * whose leave they approve and of the teachers whose cover they arrange,
+ * each opening Rahat's plan for it (./plan/page.tsx).
+ *
  * Reached from "Leave" in the side menu, from "Decide" in "Waiting for you"
  * and the bell, and from leave news in "For your information". Every read
  * names the person's own staff row or the people whose leave they approve
- * today (./read.ts).
+ * today (./read.ts); the long leaves of the teachers they arrange cover for
+ * come from those teachers' absences (./plan-read.ts).
  */
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
-import { balanceInWords, dayInWords, inPageOrder, waitingInWords } from "@/lib/leave/view";
+import { balanceInWords, datesInWords, dayInWords, inPageOrder, waitingInWords } from "@/lib/leave/view";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { CoverVoice, VoiceLine } from "../cover/voice";
@@ -26,6 +31,7 @@ import ApprovedLeave from "./ApprovedLeave";
 import MyLeave from "./MyLeave";
 import ToDecide from "./ToDecide";
 import { LEAVE_COPY } from "./copy";
+import { readLongLeavesIPlan } from "./plan-read";
 import { readLeavePage } from "./read";
 
 export const metadata: Metadata = { title: `${LEAVE_COPY.title} — Rahat` };
@@ -40,7 +46,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
-  const page = await readLeavePage(actor, today);
+  const [page, plans] = await Promise.all([readLeavePage(actor, today), readLongLeavesIPlan(actor, today)]);
   const approves = page.people.length > 0;
 
   return (
@@ -82,6 +88,30 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
                 </div>
               </details>
             ) : null}
+          </section>
+        ) : null}
+
+        {plans.length > 0 ? (
+          <section id="plans" aria-labelledby="plans-heading" className="mt-10 scroll-mt-6">
+            <h2 id="plans-heading" className={H2}>
+              {LEAVE_COPY.plans.heading}
+            </h2>
+            <p className={`mt-2 text-[16px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.plans.intro}</p>
+            <ul className="mt-4 grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+              {plans.map((l) => {
+                const when = datesInWords(l.startsOn, l.endsOn);
+                return (
+                  <li key={`${l.staffId}:${l.startsOn}`} className="rounded-md border border-border bg-surface px-4 py-3">
+                    <p className="text-[17px] font-semibold leading-[1.35] text-text">{l.name}</p>
+                    <p className="mt-1 text-[15px] leading-[1.45] text-text">{when}</p>
+                    {l.waiting ? <p className="text-[14px] leading-[1.45] text-muted">{LEAVE_COPY.plans.waiting}</p> : null}
+                    <a href={`/${school}/leave/plan?who=${l.staffId}&from=${l.startsOn}`} aria-label={LEAVE_COPY.plans.openAria(l.name, when)} className={LINK}>
+                      {LEAVE_COPY.plans.open}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
         ) : null}
 

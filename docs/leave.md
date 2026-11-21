@@ -1,8 +1,8 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen or the Rahat bar's leave tools
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave, the owner's decisions and what is still to build
+read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools or the plan for a long leave
 kind: living
-verified: 2026-11-20 at 3f95e7c
+verified: 2026-11-21 at f6167a4
 ---
 # Staff leave
 
@@ -358,6 +358,10 @@ pinning it by hand is still allowed):
   may, which waits for its migration (#895). Then, folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
   month back to a year ahead.
+- **Plans for long leave**, for whoever approves the leave of someone away
+  longer than two weeks, or arranges cover for their classes once it is
+  approved: each with their name and dates, opening Rahat's plan ("The plan
+  for a long leave" below).
 - **Your days:** the leave year, and a card for each kind not retired: "7 of
   12 days left", "182 days each time", "2 days taken this year", or "3 days
   over: those days are without pay", with the days still waiting for a
@@ -511,13 +515,90 @@ takes no leave, so Rahat reads and proposes none for it.
   apply for leave, and Rahat proposes `apply_for_leave` instead (the coordinator's decision of 17 November 2026
   for this pull request). Today stays an absence.
 
+## The plan for a long leave
+
+Mrs Sharma's maternity leave runs from 1 December to 31 March. Whoever
+approves her leave, from the moment she applies, and whoever arranges cover
+for one of her Sections, once it is approved, see Rahat's plan for her weeks
+away (decision 5 and follow-up B (c)): who takes each of her classes, who
+stands in as 3-A's Class teacher, and how many periods a week are left for a
+temporary teacher. Rahat only suggests: the plan carries no button and
+changes nothing, and cover for each day is still confirmed on the Cover
+page, up to 14 days ahead. A leave is long when it is longer than two weeks
+(`LONG_LEAVE_DAYS`, 15 days or more counting its first and last).
+
+- **Where:** "Plans for long leave" on the Leave page lists each one the
+  person sees, with her name and dates and "Waiting for your decision" for
+  an application; "See the plan" opens `/leave/plan?who=<her staff
+  id>&from=<her first day>` (`app/[school]/leave/plan/page.tsx`). The page
+  looks the leave up among the person's own, so an address for anyone else's
+  says only that it isn't a plan they see.
+- **Which leave** (`app/[school]/leave/plan-read.ts`): the long leave,
+  waiting or approved, of the people whose leave the person approves today
+  (`readLongLeavesIApprove()` in `read.ts`, by `staff_i_approve_leave()`
+  like every other read there), until it ends or she comes back; and the
+  approved long leave of the teachers with a lesson during it in a Section
+  whose cover the person arranges, read from the absence the leave made
+  (`staff_absences` with `source = 'leave'`, which the school's arrangers
+  read), as `arranges_for_staff()` reads it. Names and dates only, never the
+  kind or her note (follow-up A): the plan reads no `staff_leaves` row.
+- **Made from**, for the rest of her leave (from her first day, or from
+  today once it is under way, which the page says), the timetable of the
+  session that day falls in, or the first to begin after it; a leave that
+  runs past that session's end says so, and the next session's timetable
+  needs its own look. Her lessons that run on some day of it, in groups not
+  closed by then; the Class teachers on that day; her colleagues at work
+  through all of it (not her, not the admin's account, not leaving before
+  her last day, not on approved leave in the 63 days from that day, which is
+  what `staff_on_leave()` answers); each one's covers this month as the
+  Cover page counts them; and the school's cover settings
+  (`cover_max_a_day`, `cover_principal`, `cover_order`). An in-charge's own
+  long leave is not listed for them, as nobody approves their own.
+- **The rules** (`lib/leave/long-leave-plan.ts`, pure and tested alone), the
+  cover suggestion's (`lib/timetable/suggest.ts`) for a whole group at a
+  time, so a class keeps one teacher: the groups with the most periods
+  first; each to someone free in every period of its week, after what the
+  plan has already given them, who already teaches its subject or one of its
+  Sections; in the school's cover order, those who know the class best first
+  (its subject and a Section, then its subject, then a Section) and then the
+  fewest periods from this plan and covers this month together, or the
+  fewest first and then who knows it best; then by name. Unlike one period's
+  cover, which puts the Section first, the subject comes before the Section
+  here: for weeks on end the class needs its subject taught. At most the
+  school's covers a day of extra periods on any day; never the principal
+  unless the school lets Rahat suggest the principal when nobody else can. A group nobody can take counts its periods towards the
+  temporary teacher. Her Class teacher stand-in is whoever teaches that
+  Section the most periods a week and is Class teacher of no other Section,
+  never the principal, and one person stands in for one Section only (Rahat
+  has no co-class teacher: `docs/school-architecture.md`).
+
 ## Still to build
 
 In order, each its own pull request:
 
-1. The plan for a long leave by rules, for her Leave approver and the
-   Arrangement in-charge. A model joins only after it is named, discussed
-   with the owner and tested (decision B).
+1. Same-day emergency leave, and ending leave nobody approves (the owner,
+   20 November 2026; #897, #895; one small migration). Someone who cannot
+   come the same morning (unwell, a family emergency) gives a reason: a pick
+   and a line of their own words. They are away at once and cover starts at
+   once; nobody waits for an approver. Whoever approves their leave then
+   reads the reason and decides once whether the day is paid leave or leave
+   without pay; until they decide, and if they never do, it counts as paid,
+   from their days as a sick day does today. Personal, training and school
+   duty stop being reasons for the same day. And someone nobody approves
+   leave for may end their own leave at any time, also once cover is
+   arranged: the covers are called off and the people covering are told.
+2. Applying the plan for a long leave. The Arrangement in-charge for her
+   Classes presses Apply; her approver sees the plan and its outcome and
+   does not apply it (the owner, 20 November 2026). Apply gives each
+   colleague her teaching group, and someone the Class teacher post, for
+   exactly her leave dates, and each is told. Today only the admin writes
+   Class teachers, who teaches each group and timetable lessons, each with
+   from and to dates (School set-up's hand-over takes a future date), and
+   cover is confirmed at most 14 days ahead, so this needs a small migration
+   that gives the in-charge that right. A model for moving lessons to free a
+   period joins only after it is named, discussed with the owner and tested
+   (decision B): the owner agreed on 20 November 2026 to a first test of
+   one, costing US$3 to 6, once this plan is merged.
 
 Then children's leave, told by parents (decision 6): one migration and two
 pull requests.

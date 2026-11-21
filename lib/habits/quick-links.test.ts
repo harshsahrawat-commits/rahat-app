@@ -176,7 +176,9 @@ describe("the pages Quick links can name", () => {
     // A month's payslip is named by the month in its address; My pay holds every month. So is a month on
     // Salaries, and one person's month there names two things; Salaries holds every month. Covers this month is
     // the principal's alone (schools_i_principal()), reached from their home page's tile: no place in the menu is
-    // theirs alone to hold it, and under Cover it would show to whoever arranges cover, whom it turns away.
+    // theirs alone to hold it, and under Cover it would show to whoever arranges cover, whom it turns away. A plan
+    // for a long leave is one person's leave, named by the address's ?who= and ?from=, which a Quick link does not
+    // keep; the Leave page lists them.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -187,6 +189,7 @@ describe("the pages Quick links can name", () => {
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/cover/month",
+      "/leave/plan",
       "/messages/[requestId]",
       "/pay/[month]",
       "/salaries/[month]",

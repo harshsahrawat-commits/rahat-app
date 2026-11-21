@@ -112,6 +112,64 @@ export const LEAVE_COPY = {
     backDone: (name: string) => `${name} is marked back today. Covers of periods still to come are called off.`,
   },
 
+  plans: {
+    heading: "Plans for long leave",
+    intro:
+      "For leave longer than two weeks, of someone whose leave you approve or whose classes you arrange cover for, Rahat suggests who takes each of their classes and who stands in as Class teacher. It only suggests: nothing changes until someone acts on it.",
+    waiting: "Waiting for your decision",
+    open: "See the plan",
+    openAria: (name: string, when: string) => `See Rahat's plan for ${name}'s leave, ${when}`,
+  },
+
+  plan: {
+    title: "Plan for a long leave",
+    heading: (name: string) => `Plan for ${name}'s leave`,
+    waiting: "Waiting for a decision. The plan is for if it is approved.",
+    intro:
+      "Rahat's suggestion by the school's rules, for the weeks they are away: who takes each of their classes, who stands in as Class teacher, and what is left for a temporary teacher. It only suggests. Nothing changes until someone acts on it, and cover for each day is still confirmed on the Cover page, up to 14 days ahead.",
+    rules: (maxADay: number, principal: "never" | "last", order: "knows_the_class" | "fewest_covers") =>
+      `Each class goes to someone free in all its periods who already teaches its subject or its Section: ${
+        order === "knows_the_class"
+          ? "those who teach both first, then its subject, then its Section, and among them whoever has the fewest extra periods from this plan and covers this month"
+          : "whoever has the fewest extra periods from this plan and covers this month first, then those who teach both, then its subject, then its Section"
+      }. At most ${maxADay} extra ${maxADay === 1 ? "period" : "periods"} a day for anyone, and ${principal === "never" ? "never the principal" : "the principal only when nobody else can"}.`,
+    underway: (day: string) => `Their leave has begun, so the plan is for the rest of it, from ${day}, by the timetable then.`,
+    pastSession: (session: string, day: string) =>
+      `Their leave runs past the end of ${session} on ${day}. This plan is made from ${session}'s timetable; the next session's needs its own look once its timetable is in Rahat.`,
+    classes: {
+      heading: "Their classes",
+      none: "They teach no lessons during their leave.",
+      class: "Class",
+      periods: "Periods a week",
+      who: "Rahat suggests",
+      why: "Why",
+      knows: {
+        subject_and_section: (subject: string, sections: string) => `Already teaches ${subject}, and teaches in ${sections}`,
+        subject: (subject: string) => `Already teaches ${subject}`,
+        section: (sections: string) => `Already teaches in ${sections}`,
+      },
+      nobody: "Nobody",
+      nobodyWhy: "Nobody who teaches its subject or its Section is free in all its periods: work for a temporary teacher.",
+    },
+    classTeacher: {
+      heading: "Class teacher",
+      standIn: (section: string, name: string) => `${section}: ${name} stands in`,
+      why: (n: number) => `Teaches it ${n} ${n === 1 ? "period" : "periods"} a week, and is Class teacher of no other Section.`,
+      nobody: (section: string) => `${section}: nobody who teaches it is free of a Section of their own.`,
+    },
+    left: {
+      heading: "Left for a temporary teacher",
+      periods: (n: number) => `${n} ${n === 1 ? "period" : "periods"} a week`,
+      none: "Nothing: every class has someone.",
+    },
+    nothing: "They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.",
+    notYours: {
+      heading: "This isn't a plan you see",
+      body: "A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.",
+    },
+    back: "Back to Leave",
+  },
+
   errors: {
     signIn: "Sign in again to do that.",
     notStaff: "Leave is for the school's staff. Ask the school's admin if you should be on the staff list.",
