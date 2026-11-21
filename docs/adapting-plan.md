@@ -484,7 +484,7 @@ Each pull request that wires them into the case uses them as they are:
 | Part | What | Of | Where |
 | --- | --- | --- | --- |
 | N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
-| N2 | The staff list reader | A4 | to come |
+| N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named | A4 | `lib/adapting/staff-list.ts` |
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
