@@ -183,8 +183,8 @@ export const LEAVE_COPY = {
       intro: (from: string, to: string, back: string) =>
         `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. On ${back} it all goes back to them by itself.`,
       /** Her last day at the school falls within her leave (apply_long_leave_plan(), staff.left_on): nothing goes back to her. */
-      introLeaving: (from: string, to: string, last: string) =>
-        `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. Their last day at the school is ${last}, so nothing goes back to them, and a Class teacher post handed over ends on that day for the admin to give to someone in School set-up.`,
+      introLeaving: (from: string, to: string, last: string, after: string) =>
+        `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. Their last day at the school is ${last}, so nothing goes back to them: from ${after} their classes need a new teacher, and a Class teacher post handed over ends when their own post does. The admin sets both in School set-up.`,
       group: (label: string, name: string) => `${label}: ${name}`,
       post: (section: string, name: string) => `Class teacher of ${section}: ${name}`,
       covers: "Substitutions already confirmed for these classes on those days are called off, and whoever was substituting is told.",
