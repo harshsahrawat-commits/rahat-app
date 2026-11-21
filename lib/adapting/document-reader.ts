@@ -237,9 +237,11 @@ const NUMBER = String.raw`(?:[a-z]{1,4}[\-/]?)?\d`;
 const NUMBER_WORD = String.raw`(?:no|number|num|id|code|#)`;
 // A year, which a bare label is often followed by ("Admission 2026-27") and a child's number is not told from.
 const NOT_A_YEAR = String.raw`(?!(?:19|20)\d\d(?!\d))`;
-// A run of digits standing alone, not one piece of a longer run of digits and separators.
-const ALONE_BEFORE = String.raw`(?<!\d[\s.\-]?)`;
-const ALONE_AFTER = String.raw`(?![\s.\-]?\d)`;
+// A number not touching another digit. A space, dot or dash beside it is allowed: a register's row puts a mobile one space from a
+// date of birth or the other parent's mobile. The fixed groups below keep a rota's bell times out; a row of fee amounts
+// ("75000 80000") is marked, the price of never missing a row.
+const ALONE_BEFORE = String.raw`(?<!\d)`;
+const ALONE_AFTER = String.raw`(?!\d)`;
 const SEP = String.raw`[\s.\-]`;
 const LOOKS_PERSONAL = [
   // The labels a register gives a child's own number, with "No." or with a number that is not a year: "Adm. No. 4512", "Roll: 23", "Enroll No - A-4512".
@@ -248,8 +250,8 @@ const LOOKS_PERSONAL = [
     "i",
   ),
   // Labels that are a child's number only with "No." or "ID" after them: "S.R. No. 45", "Regn No: NG/2021/045", "Student ID 778".
-  // "S.R." takes its dot, so the "Sr. No." of a numbered table is not read as one.
-  new RegExp(String.raw`\b(?:s\.\s?r|g\.?\s?r|reg(?:n|d|istration)?|student|pupil|apaar|pen|udise|ledger|folio)\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}`, "i"),
+  // "Sr. No." is marked too, though a numbered table writes it, since code cannot tell the table's row from the scholar register's.
+  new RegExp(String.raw`\b(?:s\.?\s?r|g\.?\s?r|reg(?:n|d|istration)?|student|pupil|apaar|pen|udise|ledger|folio)\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}`, "i"),
   // A date of birth with its date: "D.O.B. - 03/04/2016", "Date of Birth: 3 April 2016", "born on March 3".
   new RegExp(String.raw`\b(?:d\.?\s?o\.?\s?b|date\s+of\s+birth|birth\s?date|born(?:\s+on)?)${LABEL_END}(?:\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d)`, "i"),
   // An Indian mobile, with +91, 91 or 0 before it, written whole or in the usual groups: "9810000001", "98100 00001", "981 000 0001", "9810 000 001".

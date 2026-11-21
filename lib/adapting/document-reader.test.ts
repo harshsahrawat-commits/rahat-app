@@ -266,6 +266,20 @@ describe("checkReading", () => {
       "Enroll No 55",
       "S.R. No. 1203",
       "Contact 09810000001",
+      // A register's row: a mobile one space or a tab from a date of birth, a number or the other parent's mobile.
+      "Aarav Sharma 03/04/2016 9810000001",
+      "Aarav Sharma\t03/04/2016\t9810000001",
+      "Aarav Sharma 4512 9810000001",
+      "Class 6 9810000001",
+      "9810000001 9810000002",
+      "Aarav 98100 00001 98100 00002",
+      "1234 5678 9012 9810000001",
+      "Aarav Sharma 14/08/2015 2345 6789 0123",
+      // The scholar register's number without its dots, and so a numbered table's "Sr. No." as well.
+      "SR No. 1203",
+      "Sr. No. 1203",
+      "SR No 45",
+      "Sr. No. 1 Morning assembly",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -281,13 +295,12 @@ describe("checkReading", () => {
       "Every student no later than 7:45 at the gate.",
       "Registration fee 500 is paid at the office.",
       "छुट्टी के लिए प्रधानाचार्य की अनुमति आवश्यक है।",
-      // A rota's bell times, session years, a label before a year, and a numbered table's "Sr. No.".
+      // A rota's bell times, session years and a label before a year.
       "Period 1 8.00-8.40 8.40-9.20",
       "Assembly 7.45-8.00 8.00-8.40",
       "Sessions 2024-2025 2025-2026",
       "Enrolment 2026 opens in April",
       "Admission 2026-27 forms are on sale",
-      "Sr. No. 1 Morning assembly",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
