@@ -8,8 +8,11 @@
  * conversation waits for whoever has to answer: for its recipient while the
  * last message is the asker's, and for its asker once the recipient has
  * replied. Something to do that the recipient took on ("I'll do it") waits
- * for them until it is done, by its day. An office request waits for every
- * clerk until one takes it, then for that clerk alone. A closed conversation
+ * for them until it is done, by its day. A department's request (the
+ * office's included) waits for everyone in the department today until one of
+ * them is handling it, then for that person alone; the admin reads every
+ * department's, but one nobody is handling waits only for the department's
+ * own people (docs/departments.md). A closed conversation
  * waits for nobody. None of these is cleared by hand: answering, Done or the
  * clock's seven quiet days take them away.
  *
@@ -41,8 +44,8 @@ export const REQUEST_NEWS_WORDS = {
   askedToDo: (who: string, title: string) => `${who} asked you to: ${title}`,
   saidYouWould: (title: string) => `You said you'd do it: ${title}`,
   replied: (who: string, title: string) => `${who} replied: ${title}`,
-  forTheOffice: "For the office · Not taken yet",
-  takenByYou: "For the office · Taken by you",
+  /** A department's request, on its receiving side: "For Finance · Nobody handling yet", "For the office · You're handling it". */
+  forDepartment: (department: string, mine: boolean) => `For ${department} · ${mine ? "You're handling it" : "Nobody handling yet"}`,
   declined: (who: string, title: string) => `${who} declined: ${title}`,
   expired: (title: string) => `Nobody wrote for seven days: ${title}`,
   expiredDetail: "Rahat closed it",
@@ -67,8 +70,14 @@ export type RequestInfoItem = InfoItem & { requestId: string; schoolId: string; 
 export type RequestNewsOptions = {
   /** Today in India. */
   today: string;
-  /** The person's staff id at the school, for an office request one clerk took; null for a family. */
+  /** The person's staff id at the school, for a department's request someone is handling; null for a family. */
   staffId: string | null;
+  /**
+   * The departments the person is in today (lib/requests/read.ts,
+   * readMyDepartments): a department's request nobody is handling waits only
+   * for them. None for a family, who is never a department's side.
+   */
+  departments?: { has(departmentId: string): boolean };
   /** Where a conversation opens. */
   href: (requestId: string) => string;
 };
@@ -93,10 +102,13 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
     if (r.lastMessageSide !== "recipient") return null;
     return { ...base, what: words.replied(recipientName(r), r.title), detail: null, dueOn: dueOf(r), arrivedOn, arrived: "Sent", action: words.open };
   }
-  const office = r.recipient?.kind === "office";
+  const shared = r.recipient?.kind === "office" || r.recipient?.kind === "department";
   const claimedBy = r.recipient?.claimedBy ?? null;
-  if (office && claimedBy !== null && claimedBy !== opts.staffId) return null;
-  const detail = office ? (claimedBy === null ? words.forTheOffice : words.takenByYou) : null;
+  if (shared && claimedBy !== null && claimedBy !== opts.staffId) return null;
+  // Nobody is handling it: it waits for the department's own people, not for the admin reading it from outside.
+  if (shared && claimedBy === null && !(r.recipient!.departmentId !== null && opts.departments?.has(r.recipient!.departmentId))) return null;
+  const department = r.recipient?.kind === "office" ? "the office" : (r.recipient?.name ?? "the office");
+  const detail = shared ? words.forDepartment(department, claimedBy !== null) : null;
   if (r.kind === "task" && r.recipient?.accepted) {
     return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open };
   }

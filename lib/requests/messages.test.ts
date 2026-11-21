@@ -3,21 +3,23 @@ import {
   acceptedLine,
   actionsFor,
   authorOf,
+  byDepartment,
   closingLine,
+  handlingLine,
+  inboxView,
   inView,
   isYourTurn,
-  notTakenCount,
-  officeLine,
-  officeView,
+  MESSAGES_WORDS,
   personValue,
   pickerMatches,
   PICKER_FIRST,
+  waitingCount,
   withWhom,
   type PickerPerson,
 } from "./messages";
 import type { RequestMessage, RequestRecipient, RequestSummary } from "./read";
 
-/** The staff Messages pages: the office's views, each row's words, what each side may press, and the picker. */
+/** The staff Messages pages: the departments' views, each row's words, what each side may press, and the picker. */
 
 const TODAY = "2026-11-10";
 const ME = "staff-me";
@@ -28,6 +30,7 @@ const recipient = (over: Partial<RequestRecipient> = {}): RequestRecipient => ({
   studentId: null,
   name: "Ritu Sharma",
   label: "Class teacher of 3-A",
+  departmentId: null,
   claimedBy: null,
   accepted: false,
   firstReplyAt: null,
@@ -64,46 +67,99 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   ...over,
 });
 
-const office = (claimedBy: string | null, over: Partial<RequestSummary> = {}) =>
-  request({ askerKind: "family", askerName: "Anita Mehta", askerStaffId: null, askerStudentId: "child-1", recipient: recipient({ kind: "office", staffId: null, name: "The office", label: null, claimedBy }), ...over });
+const OFFICE = "dept-office";
+const FINANCE = "dept-finance";
 
-describe("the office's views", () => {
-  it("reads the view from the address, and anything else is the whole list", () => {
-    expect(officeView("not-taken")).toBe("not-taken");
-    expect(officeView("mine")).toBe("mine");
-    expect(officeView("all")).toBe("all");
-    expect(officeView(["mine"])).toBe("all");
-    expect(officeView("everything")).toBe("all");
-    expect(officeView(undefined)).toBe("all");
+const office = (claimedBy: string | null, over: Partial<RequestSummary> = {}) =>
+  request({
+    askerKind: "family",
+    askerName: "Anita Mehta",
+    askerStaffId: null,
+    askerStudentId: "child-1",
+    recipient: recipient({ kind: "office", staffId: null, name: "The office", label: null, departmentId: OFFICE, claimedBy }),
+    ...over,
   });
 
-  it("shows the open office requests nobody took under Not taken, and the ones the clerk took under Mine", () => {
+const finance = (claimedBy: string | null, over: Partial<RequestSummary> = {}) =>
+  request({ recipient: recipient({ kind: "department", staffId: null, name: "Finance", label: "Payslips", departmentId: FINANCE, claimedBy }), ...over });
+
+const IN_OFFICE = new Map([[OFFICE, "the office"]]);
+const IN_BOTH = new Map([
+  [OFFICE, "the office"],
+  [FINANCE, "Finance"],
+]);
+const IN_NONE = new Map<string, string>();
+
+describe("the departments' views", () => {
+  it("reads the view from the address, and anything else, an old Not taken address too, is the whole list", () => {
+    expect(inboxView("waiting")).toBe("waiting");
+    expect(inboxView("mine")).toBe("mine");
+    expect(inboxView("all")).toBe("all");
+    expect(inboxView("not-taken")).toBe("all");
+    expect(inboxView(["mine"])).toBe("all");
+    expect(inboxView("everything")).toBe("all");
+    expect(inboxView(undefined)).toBe("all");
+  });
+
+  it("shows the open department messages nobody is handling under Nobody handling yet, and the person's own under You're handling, for every department", () => {
     const free = office(null, { id: "free" });
     const closedFree = office(null, { id: "closed", state: "expired" });
     const mine = office(ME, { id: "mine" });
     const theirs = office("staff-other", { id: "theirs" });
+    const freeFinance = finance(null, { id: "free-finance" });
+    const mineFinance = finance(ME, { id: "mine-finance" });
     const own = request({ id: "own" });
-    const list = [free, closedFree, mine, theirs, own];
-    expect(inView(list, "all", ME).map((r) => r.id)).toEqual(["free", "closed", "mine", "theirs", "own"]);
-    expect(inView(list, "not-taken", ME).map((r) => r.id)).toEqual(["free"]);
-    expect(inView(list, "mine", ME).map((r) => r.id)).toEqual(["mine"]);
-    expect(notTakenCount(list)).toBe(1);
+    const list = [free, closedFree, mine, theirs, freeFinance, mineFinance, own];
+    expect(inView(list, "all", ME).map((r) => r.id)).toEqual(["free", "closed", "mine", "theirs", "free-finance", "mine-finance", "own"]);
+    expect(inView(list, "waiting", ME).map((r) => r.id)).toEqual(["free", "free-finance"]);
+    expect(inView(list, "mine", ME).map((r) => r.id)).toEqual(["mine", "mine-finance"]);
+    expect(waitingCount(list)).toBe(2);
   });
 
-  it("never counts the clerk's own request to the office as the office's", () => {
+  it("groups Nobody handling yet by department, each once, in the list's order", () => {
+    const list = [finance(null, { id: "f1" }), office(null, { id: "o1" }), finance(null, { id: "f2" })];
+    expect(byDepartment(list).map((g) => [g.heading, g.items.map((r) => r.id)])).toEqual([
+      ["Finance", ["f1", "f2"]],
+      ["The office", ["o1"]],
+    ]);
+  });
+
+  it("never counts the person's own request to a department as one waiting for them", () => {
     const asked = office(null, { side: "asker", askerKind: "staff", askerStaffId: ME, askerStudentId: null });
-    expect(inView([asked], "not-taken", ME)).toEqual([]);
-    expect(officeLine(asked, ME, new Map())).toBeNull();
+    const askedFinance = finance(null, { side: "asker", askerStaffId: ME });
+    expect(inView([asked, askedFinance], "waiting", ME)).toEqual([]);
+    expect(handlingLine(asked, ME, new Map())).toBeNull();
+    expect(handlingLine(askedFinance, ME, new Map())).toBeNull();
   });
 
-  it("says who has an office request: nobody yet, you, or a colleague by name", () => {
+  it("says who is handling a department's message: nobody yet, you, or a colleague by name, never taken", () => {
     const names = new Map([["staff-other", "Sunita Rao"]]);
-    expect(officeLine(office(null), ME, names)).toBe("Not taken yet");
-    expect(officeLine(office(ME), ME, names)).toBe("Taken by you");
-    expect(officeLine(office("staff-other"), ME, names)).toBe("Taken by Sunita Rao");
-    expect(officeLine(office("staff-gone"), ME, names)).toBe("Taken by a colleague");
-    expect(officeLine(office(null, { state: "expired" }), ME, names)).toBeNull();
-    expect(officeLine(request(), ME, names)).toBeNull();
+    expect(handlingLine(office(null), ME, names)).toBe("Nobody handling yet");
+    expect(handlingLine(office(ME), ME, names)).toBe("You're handling this");
+    expect(handlingLine(office("staff-other"), ME, names)).toBe("Sunita Rao is handling this");
+    expect(handlingLine(office("staff-gone"), ME, names)).toBe("A colleague is handling this");
+    expect(handlingLine(finance("staff-other"), ME, names)).toBe("Sunita Rao is handling this");
+    expect(handlingLine(office(null, { state: "expired" }), ME, names)).toBeNull();
+    expect(handlingLine(office("staff-other", { state: "done" }), ME, names)).toBe("Handled by Sunita Rao");
+    expect(handlingLine(finance(ME, { state: "done" }), ME, names)).toBe("Handled by you");
+    expect(handlingLine(office("staff-gone", { state: "done" }), ME, names)).toBe("Handled by a colleague");
+    expect(handlingLine(request(), ME, names)).toBeNull();
+    for (const r of [office(null), office(ME), office("staff-other"), finance(ME, { state: "done" })]) {
+      expect(handlingLine(r, ME, names)).not.toMatch(/taken|take/i);
+    }
+  });
+
+  it("tells a member of staff who asked a department who is handling it, once someone is", () => {
+    const names = new Map([["staff-kapoor", "Neha Kapoor"]]);
+    expect(handlingLine(finance("staff-kapoor", { side: "asker", askerStaffId: ME }), ME, names)).toBe("Neha Kapoor is handling this");
+    expect(handlingLine(finance(null, { side: "asker", askerStaffId: ME }), ME, names)).toBeNull();
+  });
+
+  it("names the departments that reach the person in one line", () => {
+    expect(MESSAGES_WORDS.departmentsLine(["the office"])).toBe(
+      "Messages to the office reach everyone in it. Whoever opens one first is handling it, and the others see who is.",
+    );
+    expect(MESSAGES_WORDS.departmentsLine(["the office", "Finance", "Medical"])).toMatch(/^Messages to the office, Finance and Medical reach everyone in them\./);
   });
 });
 
@@ -117,15 +173,26 @@ describe("each row's words", () => {
       "To Aarav Mehta's parents",
     );
     expect(withWhom(office(null))).toBe("From Anita Mehta, to the office");
+    expect(withWhom(finance(null))).toBe("From Meera Iyer, to Finance");
+    expect(withWhom(finance(null, { side: "asker" }))).toBe("To Finance, Payslips");
   });
 
   it("marks a conversation that waits on the person, by the rule of Waiting for you", () => {
-    expect(isYourTurn(request(), ME, TODAY)).toBe(true);
-    expect(isYourTurn(request({ lastMessageSide: "recipient" }), ME, TODAY)).toBe(false);
-    expect(isYourTurn(request({ side: "asker", lastMessageSide: "recipient" }), ME, TODAY)).toBe(true);
-    expect(isYourTurn(request({ state: "done" }), ME, TODAY)).toBe(false);
-    expect(isYourTurn(office("staff-other"), ME, TODAY)).toBe(false);
-    expect(isYourTurn(office(null), ME, TODAY)).toBe(true);
+    expect(isYourTurn(request(), ME, TODAY, IN_NONE)).toBe(true);
+    expect(isYourTurn(request({ lastMessageSide: "recipient" }), ME, TODAY, IN_NONE)).toBe(false);
+    expect(isYourTurn(request({ side: "asker", lastMessageSide: "recipient" }), ME, TODAY, IN_NONE)).toBe(true);
+    expect(isYourTurn(request({ state: "done" }), ME, TODAY, IN_NONE)).toBe(false);
+    expect(isYourTurn(office("staff-other"), ME, TODAY, IN_OFFICE)).toBe(false);
+    expect(isYourTurn(office(null), ME, TODAY, IN_OFFICE)).toBe(true);
+  });
+
+  it("lets a department's message nobody is handling wait only for the department's own people, not the admin reading it from outside", () => {
+    expect(isYourTurn(finance(null), ME, TODAY, IN_OFFICE)).toBe(false);
+    expect(isYourTurn(finance(null), ME, TODAY, IN_BOTH)).toBe(true);
+    expect(isYourTurn(office(null), ME, TODAY, IN_NONE)).toBe(false);
+    // Once the person is handling it, it waits for them wherever they sit.
+    expect(isYourTurn(finance(ME), ME, TODAY, IN_NONE)).toBe(true);
+    expect(isYourTurn(finance("staff-other"), ME, TODAY, IN_BOTH)).toBe(false);
   });
 });
 
@@ -207,7 +274,7 @@ describe("a conversation's lines", () => {
 });
 
 describe("the New message picker", () => {
-  const person = (over: Partial<PickerPerson>): PickerPerson => ({ kind: "staff", staffId: "s", studentId: null, name: "x", label: null, sortOrder: 4, ...over });
+  const person = (over: Partial<PickerPerson>): PickerPerson => ({ kind: "staff", staffId: "s", studentId: null, departmentId: null, name: "x", label: null, sortOrder: 4, ...over });
   const family = person({ kind: "family", staffId: null, studentId: "c1", name: "Aarav Mehta's parents", sortOrder: 0 });
   const teacher = person({ staffId: "t1", name: "Ritu Sharma", label: "Class teacher of 3-A", sortOrder: 1 });
   const theOffice = person({ kind: "office", staffId: null, name: "The office", sortOrder: 3 });

@@ -11,9 +11,10 @@
  * teachers first. "Not about a child" goes back to the plain address book.
  *
  * TO is the address book the database answered for the person (the page's
- * request_people()), as radio buttons: with nothing typed, the child's
- * parents and teachers and the office, then a few colleagues; typing a name
- * finds anyone in it. Nothing outside it can be chosen, and sending checks
+ * request_people(), with the school's other departments after the office),
+ * as radio buttons: with nothing typed, the child's parents and teachers,
+ * the office and the departments, then a few colleagues; typing a name finds
+ * anyone in it. Nothing outside it can be chosen, and sending checks
  * the choice again.
  *
  * THEN THE WORDS: a question or something to do, a title for their list,
@@ -180,6 +181,7 @@ export default function NewMessageForm({
               kind,
               toKind: chosen.kind,
               toStaffId: chosen.staffId,
+              toDepartmentId: chosen.departmentId,
               title,
               body,
               aboutStudentId: about?.id ?? null,
@@ -257,7 +259,14 @@ export default function NewMessageForm({
               <ul className="max-w-[36rem] divide-y divide-border rounded-md border border-border bg-surface">
                 {listed.map((p) => {
                   const value = personValue(p);
-                  const hint = p.kind === "office" ? words.officeHint : p.kind === "family" ? words.familyHint : p.label;
+                  const hint =
+                    p.kind === "office"
+                      ? words.officeHint
+                      : p.kind === "family"
+                        ? words.familyHint
+                        : p.kind === "department"
+                          ? words.departmentHint(p.label)
+                          : p.label;
                   return (
                     <li key={value}>
                       <label className="flex min-h-[44px] cursor-pointer items-start gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-text/[0.06] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary has-[:focus-visible]:-outline-offset-2">
