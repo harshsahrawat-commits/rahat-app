@@ -25223,6 +25223,63 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a freed day of a kind that counts every day never takes the closed days after her last day away: the leave ends on its last counted day", async () => {
+      await inTx(async () => {
+        const p = await people();
+        // A school day, the closed day or days after it, and the next school day, in one leave year.
+        const open = (
+          await client.query<{ d: string; gap: boolean; y: string }>(
+            `select d::text, coalesce(d - lag(d) over (order by d) > 1, false) as gap, leave_year_start($1, d)::text as y
+               from (select g::date as d from generate_series(${TODAY} - 13, ${TODAY} - 1, interval '1 day') g where school_open_on($1, g::date)) x
+              order by d`,
+            [S1],
+          )
+        ).rows;
+        const at = open.findIndex((r, i) => i > 0 && r.gap && r.y === open[i - 1]!.y);
+        expect(at).toBeGreaterThan(0);
+        const [x, y] = [open[at - 1]!.d, open[at]!.d];
+        const days = (n: number) =>
+          client.query(
+            `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, $5, $6)
+             on conflict (staff_id, leave_type_id, year_starts_on) do update set days = excluded.days`,
+            [S1, p.tpri, p.casual, open[at]!.y, n, p.adm],
+          );
+        const counted = async () =>
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date) where leave_type_id = $5",
+              [S1, p.tpri, x, y, p.casual],
+            ),
+          ).n;
+        const rows = async (absence: string) =>
+          (
+            await client.query(
+              `select t.built_in_key as type, l.starts_on::text as "from", l.ends_on::text as "to", l.back_on::text as back, l.ended_at is null as open
+                 from staff_leaves l join leave_types t on t.id = l.leave_type_id where l.absence_id = $1 and l.state = 'approved'`,
+              [absence],
+            )
+          ).rows;
+        await days(0);
+        await client.query(
+          `insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, updated_by) values ($1, $2, $3, $4, 0, $5)
+           on conflict (staff_id, leave_type_id, year_starts_on) do update set days = 0`,
+          [S1, p.tpri, p.medical, open[at]!.y, p.adm],
+        );
+        // Away from the first school day to the second with no paid day left, and back on the second before school:
+        // leave without pay that counts the first day only.
+        const Z = await pastEmergency(p.tpri, x, y, "other", "The house flooded.");
+        await client.query("update staff_leaves set back_on = $2, ended_at = now(), ended_by = $3 where absence_id = $1", [Z, y, p.tpri]);
+        expect(await rows(Z)).toEqual([{ type: "without_pay", from: x, to: y, back: y, open: false }]);
+        // The school's Casual leave counts every day and she has one day of it. The first day takes it; the closed
+        // day before she came back was never checked, so the leave now ends on the first day and counts one day.
+        await client.query("update leave_types set counts = 'all_days' where id = $1", [p.casual]);
+        await days(1);
+        await client.query("select leave_give_freed_sick_days($1, $2, $3::date, null)", [S1, p.tpri, x]);
+        expect(await rows(Z)).toEqual([{ type: "casual", from: x, to: x, back: null, open: true }]);
+        expect(await counted()).toBe(1);
+      });
+    });
+
     it("whoever decides a day reads every report of it: the periods each was for and how far it still stands, read only by her, her approvers, the principal and the admin (#919)", async () => {
       await inTx(async (as) => {
         const p = await people();

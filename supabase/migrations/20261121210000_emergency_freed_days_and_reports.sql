@@ -57,8 +57,11 @@
 -- changes its kind; otherwise it is split where the kind changes, the row
 -- itself keeping its last stretch (and the day she came back), each earlier
 -- stretch becoming a row of its own. A stretch of a kind that counts every
--- day also ends at a closed day, so that kind never counts a day nobody
--- checked it had left (#938 is the same gap in leave_settle_sick_days()).
+-- day also ends at a closed day, and runs only from its first counted day
+-- to its last, so that kind never counts a day nobody checked it had left:
+-- the row itself then ends on its last counted day and no longer names the
+-- day she came back, which her absence keeps (#938 is the same gap in
+-- leave_settle_sick_days()).
 -- Called only by decide_emergency_pay(), which holds the person's lock.
 create or replace function public.leave_give_freed_sick_days(p_school uuid, p_staff uuid, p_from date, p_except uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -77,6 +80,7 @@ declare
   v_types uuid[];
   v_every_day uuid[];
   v_decided boolean;
+  v_every boolean;
   v_n int;
   v_hi int;
   v_lo int;
@@ -164,16 +168,29 @@ begin
     -- The stretches of days of one kind, from the last backwards; one of a
     -- kind that counts every day also ends where the days stop following one
     -- another. The row keeps the last one; a stretch begins on its first
-    -- counted day, but the first of all keeps the row's own first day.
+    -- counted day, but the first of all keeps the row's own first day. A
+    -- stretch of a kind that counts every day runs from its first counted
+    -- day to its last and no further, at either end of the leave too, so a
+    -- closed day before the first, or between the last and the leave's own
+    -- last day or the day she came back, is never counted: the row then
+    -- ends on its last counted day, as the earlier stretches do, and "back
+    -- on" goes with it (the table allows that day only inside the leave's
+    -- days; her absence keeps when she came back and who said so).
     v_hi := v_n;
     v_lo := v_hi;
     while v_lo > 1 and v_types[v_lo - 1] is not distinct from v_types[v_hi]
           and (v_types[v_hi] is null or v_types[v_hi] <> all (v_every_day) or v_days[v_lo - 1] = v_days[v_lo] - 1) loop
       v_lo := v_lo - 1;
     end loop;
+    v_every := v_types[v_hi] is not null and v_types[v_hi] = any (v_every_day);
+    if v_every and least(v_l.ends_on, coalesce(v_l.back_on - 1, v_l.ends_on)) > v_days[v_hi] then
+      update public.staff_leaves
+         set ends_on = v_days[v_hi], back_on = null, ended_at = null, ended_by = null
+       where id = v_l.id;
+    end if;
     update public.staff_leaves
        set leave_type_id = coalesce(v_types[v_hi], v_unpaid),
-           starts_on = case when v_lo = 1 then starts_on else v_days[v_lo] end
+           starts_on = case when v_lo = 1 and not v_every then starts_on else v_days[v_lo] end
      where id = v_l.id;
     v_hi := v_lo - 1;
     while v_hi >= 1 loop
@@ -182,12 +199,13 @@ begin
             and (v_types[v_hi] is null or v_types[v_hi] <> all (v_every_day) or v_days[v_lo - 1] = v_days[v_lo] - 1) loop
         v_lo := v_lo - 1;
       end loop;
+      v_every := v_types[v_hi] is not null and v_types[v_hi] = any (v_every_day);
       insert into public.staff_leaves
         (school_id, staff_id, leave_type_id, starts_on, ends_on, source, state,
          applied_by, applied_at, decided_at, absence_id, request_key)
       values
         (v_l.school_id, v_l.staff_id, coalesce(v_types[v_hi], v_unpaid),
-         case when v_lo = 1 then v_l.starts_on else v_days[v_lo] end, v_days[v_hi],
+         case when v_lo = 1 and not v_every then v_l.starts_on else v_days[v_lo] end, v_days[v_hi],
          'emergency', 'approved',
          v_l.applied_by, v_l.applied_at, v_l.decided_at, v_l.absence_id, gen_random_uuid());
       v_hi := v_lo - 1;

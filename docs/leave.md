@@ -322,8 +322,11 @@ before it sends is refused):
   new absence; a run of days only part of which fits is split where the
   kind changes, the row keeping its last stretch and the day she came back.
   Only school days take a day, and a stretch of a kind that counts every
-  day ends at a closed day, so that kind counts no day nobody checked it
-  had left (`leave_settle_sick_days()` does not do that yet, #938).
+  day ends at a closed day and runs only from its first counted day to its
+  last, so that kind counts no day nobody checked it had left: the row
+  itself then ends on its last counted day and no longer names the day she
+  came back, which her absence keeps (`leave_settle_sick_days()` does not
+  do that yet, #938).
   An emergency that takes a paid day this way then counts paid leave, so it
   comes to her approver to decide while its own 14 days last. A paid day
   that comes back another way (a planned leave cancelled, coming back
