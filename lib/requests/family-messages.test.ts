@@ -30,7 +30,7 @@ const recipient = (over: Partial<RequestRecipient> = {}): RequestRecipient => ({
   label: "Class teacher of 3-A",
   departmentId: null,
   claimedBy: null,
-  claimedAt: null,
+  handedAt: null,
   accepted: false,
   firstReplyAt: null,
   reachedAt: "2026-11-09T04:00:00Z",

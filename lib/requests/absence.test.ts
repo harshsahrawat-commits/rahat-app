@@ -43,7 +43,7 @@ const note = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Sunita Mehta",
   askerStaffId: null,
   askerStudentId: "aarav",
-  recipient: { kind: "staff", staffId: "t1", studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T06:00:00Z" },
+  recipient: { kind: "staff", staffId: "t1", studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T06:00:00Z" },
   aboutStudentId: "aarav",
   aboutSectionId: null,
   aboutOn: TODAY,

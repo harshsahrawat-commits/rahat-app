@@ -213,7 +213,11 @@ recipient while the last message is the asker's, its asker once the recipient
 has replied, a task the recipient took on until it is done (by its day), and
 a department's request (the office's included) for everyone in the
 department today until one of them is handling it, then for that person
-alone. The admin reads every department's requests, but one nobody is
+alone. One its head or the admin handed to someone waits for that person,
+"Handed to you", until they write on it, whoever had the last word
+(`request_recipients.handed_at`, migration 20261121211000;
+`docs/departments.md`, Hand to); one they opened themselves waits only on
+their turn. The admin reads every department's requests, but one nobody is
 handling waits only for the department's own people, so it rings the
 admin's bell only in a department the admin is in. Nothing is cleared by
 hand. "For your information" tells the asker of a

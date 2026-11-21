@@ -1,6 +1,6 @@
 ---
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
 verified: 2026-11-21 at d7d22aa
 ---
@@ -383,11 +383,9 @@ and to the admin:
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department
   the admin is in; once someone is handling it, it waits for them alone,
-  on its turn as any message does, and also when they took it on after its
-  last word (handed to them, or opened once it went back to the others),
-  until they write, so a hand-over reaches them even after a colleague's
-  reply (`claimed_at` against the last message). The
-  bar's message tools mark "your turn" the same way. Rahat prepares a reply
+  on its turn as any message does. One handed to them waits for them
+  whatever its turn (next section). The bar's message tools mark "your
+  turn" the same way. Rahat prepares a reply
   to a department's question only for whoever is handling it.
 - **New message** offers the school's other departments right after the
   office (`request_departments()`, `withDepartments()`), each with what it is
@@ -399,8 +397,9 @@ and to the admin:
 
 ## What is built: the head's list, Hand to and Back to the others (D4, part two)
 
-No database change: it presses `hand_request()` and `release_request()`
-from 20261121180000.
+It presses `hand_request()` and `release_request()` from 20261121180000.
+Migration 20261121211000 records a hand-over, so it can wait for the
+person it went to (Hand to, below).
 
 - **Everything open.** A department's head today (the headship's own days,
   `headshipOn()`, as `heads_department_today()` reads them; `head` in
@@ -420,10 +419,23 @@ from 20261121180000.
   whoever already has it or, on a family's message, a member of staff who
   is the child's own parent (`readConfirmedParentUsers()`, the link
   `hand_request()` reads), and press "Hand over". The page loads afresh and says who is
-  handling it now; it shows in their Waiting for you and their bell, even
-  when the department had the last word, until they write. A head opening a
-  message nobody is handling becomes the one handling it first, as anyone in
-  the department does, and then hands it on.
+  handling it now. It shows in their Waiting for you and their bell,
+  "Handed to you" and dated by the hand-over, even when the department had
+  the last word, until they write on it: `hand_request()` stamps
+  `request_recipients.handed_at` with the claim, the person's own line
+  empties it (`request_messages_hand_answered`), and so does any other
+  change of who is handling it, such as letting it go or the clock freeing
+  it (`request_recipients_hand_stands`). A line from the head or a
+  colleague after the hand-over ("Ms B will take this from here") leaves it
+  waiting for them. Taking a message on by opening it records no
+  hand-over, so a clerk who reopens her own answered message after leave is
+  not asked to answer it again, and one who opens an answered message that
+  went back to the others sees it wait only once the asker writes. Handing
+  on is not writing: it does not move the seven quiet days, so a message
+  handed on its last quiet day still closes when they run out unless
+  someone writes. A head opening a message nobody is handling becomes the one
+  handling it first, as anyone in the department does, and then hands it
+  on.
 - **Back to the others** (`releaseRequest()`): whoever is handling it, its
   head and the admin put it back under "Nobody handling yet". Someone who
   has just opened one nobody was handling sees it at once, since opening it

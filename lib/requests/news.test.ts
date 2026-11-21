@@ -19,7 +19,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Meera Iyer",
   askerStaffId: "staff-meera",
   askerStudentId: null,
-  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
+  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
   aboutStudentId: null,
   aboutSectionId: null,
   aboutOn: null,
@@ -94,22 +94,45 @@ describe("waiting, by whose turn it is", () => {
     expect(waiting({ ...finance, recipient: { ...finance.recipient!, claimedBy: ME } })[0]?.detail).toBe("For Finance · You're handling it");
   });
 
-  it("waits for whoever was handed a department's message after its last word, even when the department had it, until they write", () => {
-    const answered = request({
+  it("waits for whoever the head handed a department's message, whoever wrote last, until they write on it (#952)", () => {
+    // Finance answered the parent on the 8th; on the 9th the head handed it to this person.
+    const handed = request({
       lastMessageSide: "recipient",
       lastMessageAt: "2026-11-08T06:00:00Z",
-      recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy: ME, claimedAt: "2026-11-09T05:00:00Z" },
+      recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy: ME, handedAt: "2026-11-09T05:00:00Z" },
     });
     const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
-    // The head handed it on after a colleague's reply: it is the new person's, in Waiting for you and the bell.
-    expect(waiting(answered, inFinance)[0]).toMatchObject({ what: "Meera Iyer asked: Hindi test chapters", detail: "For Finance · You're handling it", action: "Reply" });
-    // Once they write, it waits for the asker, as any reply does.
-    expect(waiting({ ...answered, lastMessageAt: "2026-11-09T06:00:00Z" }, inFinance)).toEqual([]);
-    // Someone who took it on before the department's last word is not asked again; nor is anyone else in Finance.
-    expect(waiting({ ...answered, recipient: { ...answered.recipient!, claimedAt: "2026-11-08T05:00:00Z" } }, inFinance)).toEqual([]);
-    expect(waiting({ ...answered, recipient: { ...answered.recipient!, claimedBy: "staff-other" } }, inFinance)).toEqual([]);
-    // A colleague's own message, not a department's, waits only on its turn.
-    expect(waiting({ ...answered, recipient: { ...request().recipient!, claimedAt: "2026-11-09T05:00:00Z" } })).toEqual([]);
+    // In their Waiting for you and bell, dated by the hand-over; it is the parent's turn, so it opens rather than replies.
+    expect(waiting(handed, inFinance)[0]).toMatchObject({
+      what: "Meera Iyer asked: Hindi test chapters",
+      detail: "For Finance · You're handling it",
+      arrived: "Handed to you",
+      arrivedOn: "2026-11-09",
+      action: "Open",
+    });
+    // The head writes just after ("Ms B will take this from here"), or the colleague who had it sends what they were
+    // typing: the database keeps the hand-over, so it still waits for them.
+    expect(waiting({ ...handed, lastMessageAt: "2026-11-09T05:01:00Z" }, inFinance)).toHaveLength(1);
+    // Their own line empties the hand-over: it waits for the parent, as any reply does.
+    expect(waiting({ ...handed, lastMessageAt: "2026-11-09T06:00:00Z", recipient: { ...handed.recipient!, handedAt: null } }, inFinance)).toEqual([]);
+    // Handed while the parent's line waited: still "Handed to you", and they reply.
+    expect(waiting({ ...handed, lastMessageSide: "asker" }, inFinance)[0]).toMatchObject({ arrived: "Handed to you", action: "Reply" });
+    // Nobody else in Finance is asked.
+    expect(waiting({ ...handed, recipient: { ...handed.recipient!, claimedBy: "staff-other" } }, inFinance)).toEqual([]);
+  });
+
+  it("asks nobody to answer what the department already answered when they took the message on by opening it (#952)", () => {
+    // A clerk answered on Monday, the clock freed it while she was on leave, and she reopened it on Wednesday: it is
+    // hers again with no hand-over, and it is the parent's turn.
+    const reopened = request({
+      lastMessageSide: "recipient",
+      lastMessageAt: "2026-11-09T06:00:00Z",
+      recipient: { ...request().recipient!, kind: "office", staffId: null, name: "The office", label: null, departmentId: "dept-office", claimedBy: ME, handedAt: null },
+    });
+    const inOffice = { ...opts, departments: new Set(["dept-office"]) };
+    expect(waiting(reopened, inOffice)).toEqual([]);
+    // The same for one a colleague answered that went back to the others; it waits for her once the parent writes.
+    expect(waiting({ ...reopened, lastMessageSide: "asker" }, inOffice)[0]).toMatchObject({ arrived: "Asked", action: "Reply" });
   });
 
   it("leaves out a closed conversation, and names the child for a family's lists", () => {

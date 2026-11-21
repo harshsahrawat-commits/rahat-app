@@ -39,7 +39,7 @@ const summary = (over: Partial<RequestSummary> = {}): RequestSummary =>
     askerName: "Neha Mehta",
     askerStaffId: null,
     askerStudentId: AARAV.id,
-    recipient: { kind: "staff", staffId: MEERA, studentId: null, name: "Meera Iyer", label: "Hindi teacher of 4-A", departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: "2026-11-10T05:00:00Z", reachedAt: "2026-11-10T03:00:00Z" },
+    recipient: { kind: "staff", staffId: MEERA, studentId: null, name: "Meera Iyer", label: "Hindi teacher of 4-A", departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: "2026-11-10T05:00:00Z", reachedAt: "2026-11-10T03:00:00Z" },
     aboutStudentId: AARAV.id,
     aboutSectionId: null,
     aboutOn: null,
@@ -99,7 +99,7 @@ describe("family_messages", () => {
     const r = reads({
       list: vi.fn(async () => [
         summary(),
-        summary({ id: uid(21), title: "Sports day form", side: "recipient", askerKind: "staff", askerName: "Ritu Sharma", askerStaffId: RITU, askerStudentId: null, recipient: { kind: "family", staffId: null, studentId: AARAV.id, name: "Aarav Mehta's parents", label: null, departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-09T03:00:00Z" }, lastMessageSide: "asker" }),
+        summary({ id: uid(21), title: "Sports day form", side: "recipient", askerKind: "staff", askerName: "Ritu Sharma", askerStaffId: RITU, askerStudentId: null, recipient: { kind: "family", staffId: null, studentId: AARAV.id, name: "Aarav Mehta's parents", label: null, departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-09T03:00:00Z" }, lastMessageSide: "asker" }),
         summary({ id: uid(22), title: "Bus timing", state: "done", closedAt: "2026-11-08T03:00:00Z", closedSide: "asker" }),
       ]),
     });

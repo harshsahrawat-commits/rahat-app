@@ -12,9 +12,12 @@
  * office's included) waits for everyone in the department today until one of
  * them is handling it, then for that person alone; the admin reads every
  * department's, but one nobody is handling waits only for the department's
- * own people (docs/departments.md). A closed conversation
- * waits for nobody. None of these is cleared by hand: answering, Done or the
- * clock's seven quiet days take them away.
+ * own people (docs/departments.md). One the department's head or the admin
+ * handed to someone waits for that person until they write on it, even when
+ * the department had the last word, "Handed to you" and dated by the
+ * hand-over; one they opened themselves waits only on their turn. A closed
+ * conversation waits for nobody. None of these is cleared by hand:
+ * answering, Done or the clock's seven quiet days take them away.
  *
  * FOR YOUR INFORMATION, what happened to a conversation without the person:
  * for its asker, a decline with its reason, Rahat closing it after seven
@@ -112,13 +115,16 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   if (r.kind === "task" && r.recipient?.accepted) {
     return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open };
   }
-  // A department's message someone took on after its last word (handed to them by the head, or opened once it went
-  // back to the others) waits for them until they write, even when the department had that last word: otherwise a
-  // hand-over would reach nobody's Waiting for you or bell.
-  const tookOnSince = shared && claimedBy === opts.staffId && r.recipient!.claimedAt !== null && Date.parse(r.recipient!.claimedAt) > Date.parse(r.lastMessageAt);
-  if (r.lastMessageSide !== "asker" && !tookOnSince) return null;
+  // A department's message the head or the admin handed to this person waits for them until they write on it, even
+  // when the department had the last word, so a hand-over reaches their Waiting for you and bell. The database keeps
+  // handedAt only while that stands: it empties once they write, or whoever is handling it changes. One they opened
+  // themselves carries none, so it waits only on their turn, as anyone's does.
+  const handedAt = shared && claimedBy === opts.staffId ? r.recipient!.handedAt : null;
+  if (r.lastMessageSide !== "asker" && handedAt === null) return null;
   const what = r.kind === "task" ? words.askedToDo(r.askerName, r.title) : words.asked(r.askerName, r.title);
-  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: r.kind === "task" ? words.open : words.reply };
+  const action = r.kind === "task" || r.lastMessageSide !== "asker" ? words.open : words.reply;
+  if (handedAt !== null) return { ...base, what, detail, dueOn: dueOf(r), arrivedOn: istDayOf(handedAt), arrived: "Handed to you", action };
+  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action };
 }
 
 function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem[] {

@@ -39,7 +39,7 @@ const summary = (over: Partial<RequestSummary> = {}): RequestSummary =>
     askerName: "Ritu Sharma",
     askerStaffId: RITU,
     askerStudentId: null,
-    recipient: { kind: "staff", staffId: ME, studentId: null, name: "Tarun Rao", label: null, departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" },
+    recipient: { kind: "staff", staffId: ME, studentId: null, name: "Tarun Rao", label: null, departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" },
     aboutStudentId: null,
     aboutSectionId: null,
     aboutOn: null,
@@ -195,7 +195,7 @@ describe("draft_reply", () => {
 
   it("replies to the office on a request the person sent it, and to nobody on a closed one", async () => {
     const toOffice = reads({
-      conversation: vi.fn(async () => conversation({ side: "asker", askerStaffId: ME, askerName: "Tarun Rao", recipient: { kind: "office", staffId: null, studentId: null, name: "The office", label: null, departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" } })),
+      conversation: vi.fn(async () => conversation({ side: "asker", askerStaffId: ME, askerName: "Tarun Rao", recipient: { kind: "office", staffId: null, studentId: null, name: "The office", label: null, departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-10T02:20:00Z" } })),
     });
     expect((await tool("draft_reply", toOffice).run({ id: REQ, body: "Thanks." }, undefined)).card?.title).toBe("Reply to the office");
     const closed = reads({ conversation: vi.fn(async () => conversation({ state: "done" })) });

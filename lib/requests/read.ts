@@ -45,8 +45,11 @@ export type RequestRecipient = {
   departmentId: string | null;
   /** Who is handling a department's request (the office's included), by staff id: nobody yet when null. */
   claimedBy: string | null;
-  /** Since when they have been handling it (opened, answered, said "I'll do it" or were handed it); null with nobody. */
-  claimedAt: string | null;
+  /**
+   * When the department's head or the school's admin handed it to whoever is handling it, while that hand-over
+   * stands: until they write on it (migration 20261121211000). Null when they took it on themselves, or nobody has it.
+   */
+  handedAt: string | null;
   /** "I'll do it" pressed, on something to do. */
   accepted: boolean;
   firstReplyAt: string | null;
@@ -115,7 +118,7 @@ export type RequestPerson = {
 
 const REQUEST_COLUMNS =
   "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
-const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, claimed_at, accepted_at, first_reply_at, reached_at";
+const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, first_reply_at, reached_at";
 
 type RequestRow = Pick<
   Database["public"]["Tables"]["requests"]["Row"],
@@ -153,7 +156,7 @@ type RecipientRow = Pick<
   | "label"
   | "department_id"
   | "claimed_by"
-  | "claimed_at"
+  | "handed_at"
   | "accepted_at"
   | "first_reply_at"
   | "reached_at"
@@ -175,7 +178,7 @@ function toRecipient(row: RecipientRow): RequestRecipient {
     label: row.label,
     departmentId: row.department_id,
     claimedBy: row.claimed_by,
-    claimedAt: row.claimed_at,
+    handedAt: row.handed_at,
     accepted: row.accepted_at !== null,
     firstReplyAt: row.first_reply_at,
     reachedAt: row.reached_at,
