@@ -74,7 +74,7 @@ export function reportAbsenceRuntime(actions: AbsenceActions = REAL_ABSENCE_ACTI
       const a = parsed.data;
       const now = actions.now();
       if (a.overAt && a.startsOn === todayInIndia(now) && clockInIndia(now) >= a.overAt) return { ok: false, reason: "over", words: ABSENCE_REFUSED.over };
-      const sent = await actions.report(ctx.slug, { startsOn: a.startsOn, endsOn: a.endsOn, periodIds: a.periodIds, reason: a.reason, key: ctx.cardId });
+      const sent = await actions.report(ctx.slug, { startsOn: a.startsOn, endsOn: a.endsOn, periodIds: a.periodIds, reason: a.reason, note: a.note ?? null, key: ctx.cardId });
       if (!sent.ok) return { ok: false, reason: "refused", words: sent.error };
       return {
         ok: true,

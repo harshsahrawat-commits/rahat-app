@@ -73,8 +73,20 @@ export function absenceSaid(
   return names.length > 0 ? `${daySaid(a.startsOn, today)}, ${listSaid(names)}` : daySaid(a.startsOn, today);
 }
 
-export const ABSENCE_REASONS = ["unwell", "personal", "training", "school_duty", "other"] as const;
+export const ABSENCE_REASONS = ["unwell", "family_emergency", "personal", "training", "school_duty", "other"] as const;
 export type AbsenceReason = (typeof ABSENCE_REASONS)[number];
+
+/**
+ * The reasons for her own same-day absence, which is an emergency (docs/leave.md,
+ * "Same-day emergency leave"; the owner, 20 November 2026): a planned day is
+ * applied for beforehand, so Personal, Training and School duty are not among them.
+ */
+export const EMERGENCY_REASONS = ["unwell", "family_emergency", "other"] as const satisfies readonly AbsenceReason[];
+export type EmergencyReason = (typeof EMERGENCY_REASONS)[number];
+
+export function isEmergencyReason(r: string | null): r is EmergencyReason {
+  return r !== null && (EMERGENCY_REASONS as readonly string[]).includes(r);
+}
 
 export function coverCopy(t: Terms) {
   return {
@@ -98,7 +110,8 @@ export function coverCopy(t: Terms) {
     wholeDay: "The whole day",
     periodsAway: (names: readonly string[]) => names.join(", "),
     reasons: {
-      unwell: "Unwell",
+      unwell: "Unwell or medical",
+      family_emergency: "Family emergency",
       personal: "Personal",
       training: "Training",
       school_duty: "School duty",
@@ -191,15 +204,37 @@ export function coverCopy(t: Terms) {
       reason: "Reason",
       reasonNone: "Not given",
       reasonHint: "Seen only by the teacher, whoever arranges cover, the principal and the admin. Never by whoever covers.",
+      /** "Mark a teacher absent" today: what they said, for whoever approves their leave (optional). */
+      theirWords: "What they said (optional)",
+      theirWordsHint: "Seen only by them, whoever approves their leave, the principal and the admin.",
     },
     cantCome: {
       heading: "I can't come today",
-      hint: "Say which periods today, or which days. Whoever arranges cover for your classes sees today at once and chooses who covers each one. A day ahead is leave, so it goes to whoever approves your leave.",
+      hint: "Today is for an emergency, with its reason: whoever arranges cover for your classes sees it at once and chooses who covers each one. A day ahead is leave, so it goes to whoever approves your leave.",
       /** With no kind of leave offered, a day ahead stays an absence (AbsenceForm). */
       hintNoLeave: "Say which days, or which periods today. Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
       submit: "Send",
       pending: "Sending…",
       done: "Sent. Whoever arranges cover for your classes can see it now.",
+      /**
+       * Her own absence today is an emergency (docs/leave.md, "Same-day emergency
+       * leave"): a reason from three and a line of her words, both required.
+       */
+      emergency: {
+        says: "Today is an emergency. Whoever arranges cover for your classes sees it at once. It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
+        reason: "Reason",
+        chooseReason: "Choose a reason",
+        reasons: {
+          unwell: "Unwell or medical",
+          family_emergency: "Family emergency",
+          other: "Other emergency",
+        } satisfies Record<EmergencyReason, string>,
+        words: "What happened",
+        wordsHint: "A line in your own words, at most 300 characters. Seen only by whoever approves your leave, the principal and the admin.",
+        done: "Sent. Whoever arranges cover for your classes can see it now. It comes off your paid leave while you have days left, unless whoever approves your leave decides it's leave without pay.",
+        pickReason: "Choose the reason for today.",
+        writeWords: "Write a line about what happened.",
+      },
       yours: "You said you're away",
       /** The heading once an approved leave is among them. */
       yoursAway: "You're away",
@@ -223,7 +258,8 @@ export function coverCopy(t: Terms) {
         pending: LEAVE_COPY.apply.pending,
         done: "Sent to whoever approves your leave. You'll see their answer in For your information.",
         doneApproved: LEAVE_COPY.apply.doneApproved,
-        doneSaved: LEAVE_COPY.apply.doneSaved,
+        /** The home page has no "Your leave" heading (#909). */
+        doneSaved: "Saved. See where it stands on the Leave page.",
         pickType: LEAVE_COPY.errors.pickType,
       },
       takeBack: "I can come after all",
@@ -292,6 +328,9 @@ export function coverCopy(t: Terms) {
       pastChosen: "A period you chose is already over. Reload the page to see the periods still to cover.",
       teacherPresent: "The teacher is no longer away then. Reload the page.",
       absenceOver: "That absence is already over.",
+      note: "What happened is at most 300 characters.",
+      newDay: "The day has changed since this page opened. Check the form and press again.",
+      aheadIsLeave: "A day ahead is leave. Apply for it on the Leave page.",
       leaveNotYours: LEAVE_COPY.errors.notYoursEnd,
       leaveSickDay: LEAVE_COPY.errors.sickDay,
       leaveHasCover: LEAVE_COPY.errors.hasCover,

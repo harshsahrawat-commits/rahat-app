@@ -16,7 +16,7 @@ const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
-import { applyLeave, cancelLeave, decideLeave, leaveBackToday, withdrawLeave } from "./leave";
+import { applyLeave, cancelLeave, decideEmergencyPay, decideLeave, leaveBackToday, withdrawLeave } from "./leave";
 
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
 const SHARMA = "22222222-2222-4222-8222-222222222222";
@@ -164,6 +164,46 @@ describe("take back, cancel and I'm back today", () => {
       error: "A sick day ends when you say you can come after all, on your home page.",
     });
     expect(await withdrawLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "Someone else was saving at the same moment. Press again." });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("her own leave from today", () => {
+  it("is an emergency, sent with its reason, never an application", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T04:30:00Z"));
+    try {
+      const supabase = setup();
+      expect(await applyLeave("sunrise", MINE)).toEqual({
+        ok: false,
+        error: "Today is an emergency, sent with its reason. Choose today on the Leave page or use I can't come today.",
+      });
+      expect(supabase.callsFor("rpc.apply_leave")).toEqual([]);
+      // Whoever approves leave records it for someone from today as before.
+      setup({ "rpc.apply_leave": { data: LEAVE } });
+      expect(await applyLeave("sunrise", { ...MINE, staffId: MEHTA })).toMatchObject({ ok: true, approved: true });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("decideEmergencyPay", () => {
+  it("sends the one decision to decide_emergency_pay(), then redraws", async () => {
+    const supabase = setup();
+    expect(await decideEmergencyPay("sunrise", LEAVE, false)).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.decide_emergency_pay")[0]!.args[0]).toEqual({ p_absence: LEAVE, p_paid: false });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("refuses a malformed press before asking anyone, and words the database's refusals", async () => {
+    setup();
+    expect(await decideEmergencyPay("sunrise", "x", true)).toEqual({ ok: false, error: "This page is out of date. Reload it and try again." });
+    expect(mockStaffForAction).not.toHaveBeenCalled();
+    setup({ "rpc.decide_emergency_pay": { error: { code: "23514", hint: "emergency_decided" } } });
+    expect(await decideEmergencyPay("sunrise", LEAVE, true)).toEqual({ ok: false, error: "It has already been decided, and a decision isn't changed. Reload the page." });
+    setup({ "rpc.decide_emergency_pay": { error: { code: "23514", hint: "emergency_when" } } });
+    expect(await decideEmergencyPay("sunrise", LEAVE, false)).toEqual({ ok: false, error: "The 14 days to decide have passed, so it stays paid leave." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 });

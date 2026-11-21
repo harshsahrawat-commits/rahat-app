@@ -19,13 +19,25 @@
  * (apply_leave(), migration 20261117060000). It goes to whoever approves her
  * leave, and her lessons come up for cover once it is approved. Training and
  * school duty ahead are a kind of leave too ("Duty leave" in Rahat's list),
- * which counts against nothing. Today stays an absence, which makes a sick
- * day by itself. "Mark a teacher absent" stays an absence on any day.
+ * which counts against nothing. "Mark a teacher absent" stays an absence on
+ * any day.
+ *
+ * Her own today is an emergency once the school offers a kind of leave
+ * (docs/leave.md, "Same-day emergency leave"; the owner, 20 November 2026):
+ * it stays an absence, so cover starts at once, but asks a reason from three
+ * (Unwell or medical, Family emergency, Other emergency) and a line of her
+ * words, which only whoever approves her leave, the principal and the admin
+ * read (report_absence(), migration 20261121090000). Whoever marks a
+ * colleague absent today may pass on what the colleague said.
+ *
+ * Today is worked out again when she presses: a page left open overnight
+ * would otherwise send yesterday's today (#909).
  */
 
 import { useRef, useState } from "react";
 import { reportAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
+import { todayInIndia } from "@/lib/attendance/register";
 import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -33,7 +45,7 @@ import { clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
 import type { LeaveTypeChoice } from "../leave/read";
-import { ABSENCE_REASONS, coverCopy } from "./copy";
+import { ABSENCE_REASONS, EMERGENCY_REASONS, coverCopy } from "./copy";
 import { useCoverAction } from "./voice";
 
 export type FormPeriod = { id: string; name: string; startsAt: string; endsAt: string };
@@ -41,7 +53,7 @@ export type FormPeriod = { id: string; name: string; startsAt: string; endsAt: s
 type Props = {
   slug: string;
   terms: Terms;
-  /** Today in India. */
+  /** Today in India when the page was drawn. */
   today: string;
   /** The day the form opens on. */
   firstDay: string;
@@ -78,7 +90,8 @@ function newKey(): string {
 }
 
 export default function AbsenceForm(props: Props) {
-  const { slug, terms, today, firstDay, periods, lessonsByDay, id } = props;
+  const { slug, terms, firstDay, periods, lessonsByDay, id } = props;
+  const [today, setToday] = useState(props.today);
   const copy = coverCopy(terms);
   const f = copy.form;
   const [teacher, setTeacher] = useState(props.mode === "self" ? props.staffId : "");
@@ -90,14 +103,20 @@ export default function AbsenceForm(props: Props) {
   const [leaveType, setLeaveType] = useState("");
   const [half, setHalf] = useState<Half>("whole");
   const [note, setNote] = useState("");
+  const [words, setWords] = useState("");
   const key = useRef<string | null>(null);
   const action = useCoverAction();
   const ahead = copy.cantCome.ahead;
+  const emergencyCopy = copy.cantCome.emergency;
 
   const leaveTypes = props.mode === "self" ? props.leaveTypes : [];
   /** Her own day ahead, which is leave. */
   const leaveFrom = (day: string) => props.mode === "self" && leaveTypes.length > 0 && day > today;
   const asLeave = leaveFrom(from);
+  /** Her own today, once the school keeps leave: an emergency, with its reason and her words. */
+  const emergency = props.mode === "self" && leaveTypes.length > 0 && from === today;
+  /** A colleague marked absent today: what they said may go to whoever approves their leave. */
+  const theirWords = props.mode === "mark" && from === today && reason !== "training" && reason !== "school_duty";
   const longest = (day: string) => (leaveFrom(day) ? LONGEST_LEAVE : LONGEST);
   const oneDay = from === to;
   const some = !asLeave && oneDay && length === "some";
@@ -133,10 +152,19 @@ export default function AbsenceForm(props: Props) {
 
   function submit() {
     if (action.pending) return;
+    // Midnight passed with the page open: what is today, and so what is leave, has changed.
+    const now = todayInIndia();
+    if (now !== today) {
+      key.current = null;
+      setToday(now);
+      return action.setError(copy.errors.newDay);
+    }
     if (!teacher) return action.setError(copy.errors.pickTeacher);
     if (!from || !to || to < from) return action.setError(copy.errors.pickDays);
     if (asLeave) return apply();
     if (some && picked.length === 0) return action.setError(copy.errors.pickPeriods);
+    if (emergency && !reason) return action.setError(emergencyCopy.pickReason);
+    if (emergency && !words.trim()) return action.setError(emergencyCopy.writeWords);
     key.current ??= newKey();
     const pressKey = key.current;
     const name = props.mode === "mark" ? (props.teachers.find((t) => t.id === teacher)?.name ?? "") : "";
@@ -148,15 +176,17 @@ export default function AbsenceForm(props: Props) {
           endsOn: to,
           periodIds: some ? periods.filter((p) => picked.includes(p.id)).map((p) => p.id) : null,
           reason: reason || null,
+          note: emergency || theirWords ? words.trim() || null : null,
           key: pressKey,
         }),
       {
-        doneMessage: props.mode === "mark" ? copy.mark.done(name) : copy.cantCome.done,
+        doneMessage: props.mode === "mark" ? copy.mark.done(name) : emergency ? emergencyCopy.done : copy.cantCome.done,
         onDone: () => {
           key.current = null;
           setPicked([]);
           setLength("whole");
           setReason("");
+          setWords("");
           if (props.mode === "mark") setTeacher("");
         },
       },
@@ -304,7 +334,35 @@ export default function AbsenceForm(props: Props) {
         </fieldset>
       ) : null}
 
-      {asLeave ? null : (
+      {emergency ? (
+        <>
+          <p className="text-[15px] leading-[1.55] text-text">{emergencyCopy.says}</p>
+          <SelectField
+            id={`${id}-reason`}
+            label={emergencyCopy.reason}
+            value={reason}
+            onChange={(e) => changed(setReason)(e.target.value)}
+            required
+          >
+            <option value="">{emergencyCopy.chooseReason}</option>
+            {EMERGENCY_REASONS.map((r) => (
+              <option key={r} value={r}>
+                {emergencyCopy.reasons[r]}
+              </option>
+            ))}
+          </SelectField>
+          <TextAreaField
+            id={`${id}-words`}
+            label={emergencyCopy.words}
+            hint={emergencyCopy.wordsHint}
+            value={words}
+            rows={2}
+            maxLength={FIELD_LIMITS.emergencyNote}
+            onChange={(e) => changed(setWords)(e.target.value)}
+            required
+          />
+        </>
+      ) : asLeave ? null : (
         <SelectField id={`${id}-reason`} label={f.reason} hint={f.reasonHint} value={reason} onChange={(e) => changed(setReason)(e.target.value)}>
           <option value="">{f.reasonNone}</option>
           {ABSENCE_REASONS.map((r) => (
@@ -314,6 +372,18 @@ export default function AbsenceForm(props: Props) {
           ))}
         </SelectField>
       )}
+
+      {theirWords ? (
+        <TextAreaField
+          id={`${id}-words`}
+          label={f.theirWords}
+          hint={f.theirWordsHint}
+          value={words}
+          rows={2}
+          maxLength={FIELD_LIMITS.emergencyNote}
+          onChange={(e) => changed(setWords)(e.target.value)}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <PrimaryButton type="submit" busy={action.pending}>

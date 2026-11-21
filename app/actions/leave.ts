@@ -17,11 +17,18 @@
  * app/[school]/leave/refusals.ts. The leave rows keep their own history (who
  * applied, decided and ended it, and when), so nothing is written to the
  * events ledger.
+ *
+ * Same-day emergency leave (docs/leave.md; migration 20261121090000): her
+ * own leave from today is never applied for, but sent with its reason as an
+ * absence (app/actions/cover.ts), and whoever approves her leave decides
+ * once whether it stays paid leave or becomes leave without pay
+ * (decide_emergency_pay(), which keeps who decided and when).
  */
 
 import { revalidatePath } from "next/cache";
 import { LEAVE_COPY } from "@/app/[school]/leave/copy";
-import { leaveRefusalWords, type LeaveStep } from "@/app/[school]/leave/refusals";
+import { emergencyRefusalWords, leaveRefusalWords, type LeaveStep } from "@/app/[school]/leave/refusals";
+import { todayInIndia } from "@/lib/attendance/register";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
 import { isUuid } from "@/lib/school/sessions";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -78,6 +85,10 @@ export async function applyLeave(slug: string, input: LeaveInput): Promise<Leave
   const note = input.note?.trim() || null;
   if (note !== null && note.length > FIELD_LIMITS.leaveNote) return { ok: false, error: E.note };
   if (!isUuid(input.key)) return { ok: false, error: E.stale };
+
+  // Her own leave from today is an emergency, sent with its reason as an absence
+  // (docs/leave.md, "Same-day emergency leave"): never an application.
+  if (step === "apply" && input.startsOn === todayInIndia()) return { ok: false, error: E.todayIsEmergency };
 
   const g = await gate(slug);
   if (!g.ok) return g;
@@ -151,6 +162,21 @@ export async function leaveBackToday(slug: string, leaveId: string): Promise<Lea
   if (!g.ok) return g;
   const { error } = await g.actor.supabase.rpc("leave_back_today", { p_leave: leaveId });
   if (error) return refused(error, "back", "leave_back_today");
+  refresh();
+  return { ok: true };
+}
+
+/** "Paid leave" or "Leave without pay" for an emergency of today, by whoever approves her leave, once. */
+export async function decideEmergencyPay(slug: string, absenceId: string, paid: boolean): Promise<LeaveResult> {
+  if (!isUuid(absenceId) || typeof paid !== "boolean") return { ok: false, error: E.stale };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("decide_emergency_pay", { p_absence: absenceId, p_paid: paid });
+  if (error) {
+    const words = emergencyRefusalWords(error, E);
+    if (words === E.tryAgain) console.error("[leave] decide_emergency_pay failed:", error);
+    return { ok: false, error: words };
+  }
   refresh();
   return { ok: true };
 }

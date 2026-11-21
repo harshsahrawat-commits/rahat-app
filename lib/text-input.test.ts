@@ -43,6 +43,7 @@ describe("FIELD_LIMITS", () => {
       leaveTypeName: 40,
       leaveNote: 300,
       leaveDeclineReason: 300,
+      emergencyNote: 300,
     });
   });
 

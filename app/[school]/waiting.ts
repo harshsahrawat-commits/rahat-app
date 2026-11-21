@@ -137,7 +137,9 @@ import { slotItem } from "@/lib/my-calendar/soon";
 import { readCoverNeeds } from "./cover/read";
 import { coverWaitingItems } from "./cover/waiting-item";
 import { staffCoverNews } from "./cover/news-reads";
-import { readLeaveToDecide } from "./leave/read";
+import { emergencyWaitingItems } from "./leave/emergencies";
+import { readEmergenciesToDecide } from "./leave/emergency-read";
+import { readLeaveToDecide, readPeopleIApprove } from "./leave/read";
 import { leaveWaitingItems } from "./leave/waiting-item";
 
 export type StaffWaiting = {
@@ -178,7 +180,14 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     signingsWaitingForMe(slug),
     coverItems(actor, slug, today, calendars),
     staffCoverNews(slug),
-    readLeaveToDecide(actor, today, { detail: false }).then((waiting) => leaveWaitingItems(slug, waiting)),
+    // Applications to decide, and emergencies to decide paid or without pay, of the people whose leave they approve.
+    readPeopleIApprove(actor.supabase, actor.schoolId, today).then(async (people) => {
+      const [waiting, emergencies] = await Promise.all([
+        readLeaveToDecide(actor, today, { detail: false, people }),
+        readEmergenciesToDecide(actor, today, people),
+      ]);
+      return [...leaveWaitingItems(slug, waiting), ...emergencyWaitingItems(slug, emergencies)];
+    }),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
