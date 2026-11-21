@@ -212,6 +212,16 @@ describe("report_absence", () => {
     expect(none.output).toMatchObject({ notProposed: expect.stringContaining("teaches no lesson") });
   });
 
+  it("proposes today's emergency for someone who teaches no lesson, at a school that offers leave, as the Leave page sends it", async () => {
+    const offered = { leaveKinds: vi.fn(async () => [{ id: pid(7), name: "Casual leave" }]) };
+    const out = await run(reads(offered, { teaches: false }, []), { reason: "unwell", words: "Fever since last night" });
+    expect(out.card?.tool).toBe("report_absence");
+    expect(out.card?.proposal).toMatchObject({ reason: "unwell", emergency: true, note: "Fever since last night" });
+    expect(out.output).toMatchObject({ lessonsNeedingCover: 0 });
+    // The reason and their words are still asked for first.
+    expect((await run(reads(offered, { teaches: false }, []), {})).output).toMatchObject({ notProposed: expect.stringContaining("Ask them for the reason") });
+  });
+
   it("sends a later day to apply_for_leave when the school offers a kind of leave, and keeps today an absence", async () => {
     const offered = () => ({ leaveKinds: vi.fn(async () => [{ id: pid(7), name: "Casual leave" }, { id: pid(8), name: "Medical leave" }]) });
     const later = reads(offered());
@@ -221,10 +231,9 @@ describe("report_absence", () => {
     expect(later.me).not.toHaveBeenCalled();
     // Between two sessions too, when there is no session today to read absences from.
     expect((await run(reads(offered(), { teaches: false, leaveTypes: [] }), { from: "2026-11-18" })).output).toMatchObject({ useInstead: "apply_for_leave" });
-    // From today, even for several days, it stays an absence, as on the home page's form.
+    // From today, even for several days, it stays an absence, as on the home page's form: an emergency, with its reason and their words.
     const today = reads(offered());
-    expect((await run(today, { to: "2026-11-19" })).card?.tool).toBe("report_absence");
-    expect(today.leaveKinds).not.toHaveBeenCalled();
+    expect((await run(today, { to: "2026-11-19", reason: "family_emergency", words: "My father is in hospital." })).card?.tool).toBe("report_absence");
     // With no kind of leave offered, a later day stays an absence.
     expect((await run(reads(), { from: "2026-11-18" })).card?.tool).toBe("report_absence");
     // However far ahead or long, and for some periods of a later day: leave, with half a day.
@@ -232,7 +241,21 @@ describe("report_absence", () => {
       expect((await run(reads(offered()), input)).output, JSON.stringify(input)).toMatchObject({ useInstead: "apply_for_leave" });
     }
     // From today, the absence's own limit holds.
-    expect((await run(reads(offered()), { to: "2026-12-31" })).output).toMatchObject({ notProposed: expect.not.stringContaining("leave") });
+    expect((await run(reads(offered()), { to: "2026-12-31", reason: "unwell", words: "Fever" })).output).toMatchObject({ notProposed: expect.not.stringContaining("leave") });
+  });
+
+  it("asks the reason and their words for today when the school offers leave, never guessing, and puts them on the card (docs/leave.md)", async () => {
+    const offered = () => reads({ leaveKinds: vi.fn(async () => [{ id: pid(7), name: "Casual leave" }]) });
+    const asks = async (input: Record<string, unknown>) => (await run(offered(), input)).output as { notProposed?: string; reasons?: string[] };
+    expect(await asks({})).toMatchObject({ notProposed: expect.stringContaining("Ask them for the reason and a line on what happened"), reasons: ["unwell", "family_emergency", "other"] });
+    expect(await asks({ reason: "personal", words: "A wedding" })).toMatchObject({ notProposed: expect.stringContaining("Ask them for the reason,") });
+    expect(await asks({ reason: "unwell", words: null })).toMatchObject({ notProposed: expect.stringContaining("Ask them for a line on what happened") });
+    const out = await run(offered(), { reason: "unwell", words: "  Fever since last night " });
+    expect(out.card?.proposal).toMatchObject({ reason: "unwell", emergency: true, note: "Fever since last night" });
+    // Her words stay on the card, never in the line the conversation keeps.
+    expect(out.line).not.toContain("Fever");
+    // With no kind of leave offered, today is as it was.
+    expect((await run(reads(), {})).card?.proposal).not.toHaveProperty("emergency");
   });
 
   it("names five of their covers it calls off, and counts the rest on one line", async () => {

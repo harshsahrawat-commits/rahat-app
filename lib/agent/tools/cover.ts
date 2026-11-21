@@ -17,7 +17,10 @@
  * offers a kind of leave: Rahat proposes the Leave page's application for it
  * instead (apply_for_leave, ./leave.ts; the coordinator's decision of 17
  * November 2026 for the leave flow's pull request 5). Until then a later day
- * was a plain absence here.
+ * was a plain absence here. Today, at such a school, is an emergency
+ * (docs/leave.md, "Same-day emergency leave"): the card needs one of its three
+ * reasons and a line in the person's own words, and Rahat asks for whichever
+ * they did not give rather than guessing it.
  *
  * "Arrange cover" (`arrange_cover`): whoever arranges cover asks Rahat to
  * cover a day, and Rahat proposes a cover for each period still needing one
@@ -42,7 +45,7 @@
 
 import { z } from "zod";
 import { listInWords } from "@/app/[school]/admin/calendar/helpers";
-import { ABSENCE_REASONS, coverCopy, dayNamed } from "@/app/[school]/cover/copy";
+import { ABSENCE_REASONS, EMERGENCY_REASONS, coverCopy, dayNamed, isEmergencyReason } from "@/app/[school]/cover/copy";
 import { readCoverPage, readMyAbsences, readMyLessons, readSectionDay, type CoverPage, type MyAbsences, type SectionDay } from "@/app/[school]/cover/read";
 import { readLeaveTypeChoices, type LeaveTypeChoice } from "@/app/[school]/leave/read";
 import { addDays, daysBetween, type DatedCalendar } from "@/lib/calendar/days";
@@ -132,7 +135,7 @@ function overlaps(a: { startsOn: string; endsOn: string; periodIds: readonly str
   return a.periodIds.some((id) => periodIds.includes(id));
 }
 
-type Input = { from: string | null; to: string | null; periods: string[] | null; reason: (typeof ABSENCE_REASONS)[number] | null };
+type Input = { from: string | null; to: string | null; periods: string[] | null; reason: (typeof ABSENCE_REASONS)[number] | null; words?: string | null };
 
 /** A card's line cut to its longest, so one long group's name never stops the card. */
 const clip = (line: string, most: number) => (line.length <= most ? line : `${line.slice(0, most - 1).trimEnd()}…`);
@@ -157,7 +160,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const reportAbsence: RahatTool<Input> = {
     name: REPORT_ABSENCE_TOOL,
     does: "draft",
-    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
+    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today, and, at a school that offers a kind of leave, when anyone else on the staff says so for today (an emergency), though they teach no lesson. At a school that offers a kind of leave, today is an emergency: it needs one of three reasons (unwell, family_emergency or other) and a line in their own words on what happened, both as they said them; when either is missing, ask them, never guess. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
     input: z.object({
       from: z.iso.date().nullable().describe("The first day they can't come, YYYY-MM-DD; null for today"),
       to: z.iso.date().nullable().describe("The last day they can't come, YYYY-MM-DD; null when it is one day"),
@@ -167,7 +170,20 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         .max(12)
         .nullable()
         .describe('Only when they named some periods of one day, as they named them ("Period 3", "3"); null for the whole day or days'),
-      reason: z.enum(ABSENCE_REASONS).nullable().describe("unwell, personal, training (a course or workshop), school_duty (away on the school's work) or other; null when they gave no reason"),
+      reason: z
+        .enum(ABSENCE_REASONS)
+        .nullable()
+        .describe(
+          "unwell (unwell or medical), family_emergency, personal, training (a course or workshop), school_duty (away on the school's work) or other; null when they gave no reason. For today at a school that offers leave, only unwell, family_emergency or other",
+        ),
+      words: z
+        .string()
+        .trim()
+        .min(1)
+        .max(300)
+        .nullable()
+        .optional()
+        .describe("What happened, in their own words, as they said it (\"My father is in hospital\"); null when they said nothing more. Needed for today at a school that offers leave"),
     }),
     async run(input) {
       if (ctx.who.admin) return no("The admin teaches no lesson, so there is no absence to tell the school about.", "The admin teaches no lesson");
@@ -178,8 +194,8 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       // A later day away is leave, as on the home page's form (AbsenceForm.tsx), when the school offers a kind of
       // leave: however far ahead, and for half a day rather than some periods. Asked of the school's kinds
       // themselves, so it holds between two sessions too, when the home page shows no form.
+      const kinds = await reads.leaveKinds(ctx);
       if (from > ctx.today) {
-        const kinds = await reads.leaveKinds(ctx);
         if (kinds.length > 0) {
           return no(
             `${dayNamed(from)} is a later day, and a later day away is leave at this school: propose it with ${APPLY_LEAVE_TOOL} (the kind of leave, the days, half a day if so), which goes to whoever approves their leave. "${C.cantCome.heading}" is for today.`,
@@ -188,13 +204,27 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
           );
         }
       }
+      // Today, at a school that keeps leave, is an emergency: its reason and their words, as they said them.
+      const emergency = kinds.length > 0 && from === ctx.today;
+      const words = input.words?.trim() || null;
+      if (emergency && (!isEmergencyReason(input.reason) || words === null)) {
+        return no(
+          `Today is an emergency at this school: it is sent with its reason (unwell or medical, a family emergency, or another emergency) and a line in their own words on what happened, which only whoever approves their leave, the principal and the admin read. Ask them for ${
+            isEmergencyReason(input.reason) ? "a line on what happened" : words === null ? "the reason and a line on what happened" : "the reason"
+          }, then propose it again. Never guess either.`,
+          "Ask the reason and their words",
+          { reasons: [...EMERGENCY_REASONS] },
+        );
+      }
 
       const [staffId, calendars] = await Promise.all([reads.me(ctx), reads.calendars(ctx)]);
       if (!staffId) return no("This person has no staff record at this school.", "No staff record");
       const mine = await reads.absences(ctx, staffId, calendars);
       if (from > addDays(ctx.today, AHEAD) || daysBetween(from, to) > LONGEST) return no(C.errors.when, "Too far ahead or too long");
       if (input.periods !== null && from !== to) return no(C.form.somePeriodsOneDay, "Periods for several days");
-      if (!mine.teaches) {
+      // Someone who teaches nothing has no class to cover; at a school that keeps leave their day away today is still an
+      // emergency, which the Leave page sends the same way (ApplyForm.tsx), so only then does it go ahead without lessons.
+      if (!mine.teaches && !emergency) {
         return no(`This person teaches no lesson this session, so no class of theirs needs cover and "${C.cantCome.heading}" is not on their home page.`, "Teaches no lesson");
       }
 
@@ -248,6 +278,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
         endsOn: to,
         periodIds,
         reason: input.reason,
+        ...(emergency ? { emergency: true, note: words } : {}),
         when: clip(absenceWhen(from, to, periods?.map((p) => p.name) ?? null), 300),
         lessons: lessons.slice(0, LESSONS_NAMED).map(lessonLine),
         moreLessons: Math.max(0, lessons.length - LESSONS_NAMED),

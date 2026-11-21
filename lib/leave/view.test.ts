@@ -85,9 +85,9 @@ describe("where a leave stands", () => {
   });
 
   it("calls a sick day's leave counted by itself", () => {
-    expect(leaveStatus(leave({ state: "approved", source: "emergency" }), TODAY)).toBe("Sick day, counted by itself");
+    expect(leaveStatus(leave({ state: "approved", source: "emergency" }), TODAY)).toBe("Away at short notice, counted by itself");
     expect(leaveStatus(leave({ state: "approved", source: "emergency", backOn: "2026-11-21" }), TODAY)).toBe(
-      "Sick day, counted by itself. Back on Saturday 21 November",
+      "Away at short notice, counted by itself. Back on Saturday 21 November",
     );
   });
 });

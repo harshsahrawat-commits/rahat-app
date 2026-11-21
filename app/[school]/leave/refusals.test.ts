@@ -2,13 +2,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEAVE_COPY } from "./copy";
-import { LEAVE_HINTS, leaveRefusal, leaveRefusalWords } from "./refusals";
+import { EMERGENCY_HINTS, LEAVE_HINTS, emergencyRefusalWords, leaveRefusal, leaveRefusalWords } from "./refusals";
 
 // The leave functions' hints (migration 20261117060000), each put into words:
 // a new hint there is added here, or a refusal would read "try again". The
 // two that only School set-up's days of one person raise are worded there
 // (app/actions/setup-leave.ts).
 const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261117060000_staff_leave.sql"), "utf8");
+// Same-day emergency leave: decide_emergency_pay()'s hints (migration 20261121090000).
+const EMERGENCY_MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261121090000_emergency_leave.sql"), "utf8");
 const SET_UP_ONLY = ["leave_days", "leave_year"];
 const E = LEAVE_COPY.errors;
 
@@ -46,5 +48,20 @@ describe("leave refusals", () => {
     expect(leaveRefusal({ code: "08006" })).toBe("unknown");
     expect(leaveRefusal(null)).toBe("unknown");
     expect(leaveRefusalWords({ code: "08006" }, E, "apply")).toBe(E.tryAgain);
+  });
+
+  it("knows exactly the hints decide_emergency_pay() raises, each in words of its own", () => {
+    const raised = [...EMERGENCY_MIGRATION.matchAll(/hint = '(emergency_[a-z_]+)'/g)].map((m) => m[1]);
+    expect(new Set(raised)).toEqual(new Set(EMERGENCY_HINTS));
+    for (const hint of EMERGENCY_HINTS) expect(emergencyRefusalWords({ hint }, E), hint).not.toBe(E.tryAgain);
+    expect(emergencyRefusalWords({ hint: "emergency_when" }, E)).toBe(E.emergencyWhen);
+    expect(emergencyRefusalWords({ code: "40P01" }, E)).toBe(E.atThatMoment);
+    expect(emergencyRefusalWords({ code: "08006" }, E)).toBe(E.tryAgain);
+    expect(emergencyRefusalWords(null, E)).toBe(E.tryAgain);
+  });
+
+  it("the leave migration's own hints leave the emergency ones out, and the other way round", () => {
+    const leaveRaised = [...EMERGENCY_MIGRATION.matchAll(/hint = '(leave_[a-z_]+)'/g)].map((m) => m[1]!);
+    for (const hint of leaveRaised) expect(LEAVE_HINTS as readonly string[]).toContain(hint);
   });
 });

@@ -100,6 +100,9 @@ export const FIELD_LIMITS = {
   // staff leave (apply_leave(), decide_leave(): 300 characters each)
   leaveNote: 300,
   leaveDeclineReason: 300,
+  // Same-day emergency leave (report_absence(), migration 20261121090000):
+  // her words on what happened, 300 characters.
+  emergencyNote: 300,
 } as const;
 
 /**

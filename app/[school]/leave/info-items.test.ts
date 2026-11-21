@@ -88,13 +88,13 @@ describe("her own leave news", () => {
 });
 
 describe("her approvers' leave news", () => {
-  it("tells them of each sick day's leave, taken by itself", () => {
+  it("tells them of each same-day absence's leave, counted at once", () => {
     const sick = row({ source: "emergency", startsOn: "2026-11-17", endsOn: "2026-11-17", decidedBy: null, deciderName: null, appliedAt: "2026-11-17T02:00:00Z" });
     expect(approverLeaveNews("dev-school", [sick], SINCE)).toEqual([
       {
         key: "leave-sick:l1",
-        what: "Mrs Sharma is away sick: Tuesday 17 November",
-        detail: "Taken from Casual leave, by itself",
+        what: "Mrs Sharma is away at short notice: Tuesday 17 November",
+        detail: "Counts as Casual leave",
         arrivedAt: "2026-11-17T02:00:00Z",
         href: "/dev-school/leave",
         action: "Open Leave",

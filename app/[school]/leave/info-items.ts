@@ -5,10 +5,11 @@
  *     21 November", or declined with the reason), leave an approver
  *     recorded for her, and her leave cancelled or ended early by her
  *     approver;
- *   - for whoever approves her leave: each sick day's leave, which counts by
- *     itself with nobody asked ("Mrs Sharma is away sick: Tuesday 17
- *     November", "Taken from Casual leave, by itself"; the owner's decision 3),
- *     her cancelling an approved leave, and her coming back early.
+ *   - for whoever approves her leave: each same-day absence's leave, which
+ *     counts at once ("Mrs Sharma is away at short notice: Tuesday 17
+ *     November", "Counts as Casual leave"; whether it stays paid is theirs to
+ *     decide in "Waiting for you", ./emergencies.ts), her cancelling an
+ *     approved leave, and her coming back early.
  * Only the approvers of today are told, never the principal or the admin as
  * such, who may read everyone's leave (read in ./read.ts by
  * the person's own staff row and staff_i_approve_leave()). Each item opens
@@ -94,7 +95,7 @@ export function myLeaveNews(slug: string, rows: readonly LeaveNewsRow[], since: 
   });
 }
 
-/** News for whoever approves these people's leave: sick days, a leave cancelled by her, and her coming back early. */
+/** News for whoever approves these people's leave: same-day absences, a leave cancelled by her, and her coming back early. */
 export function approverLeaveNews(slug: string, rows: readonly LeaveNewsRow[], since: string): InfoItem[] {
   const href = `/${slug}/leave`;
   return rows.flatMap((l): InfoItem[] => {

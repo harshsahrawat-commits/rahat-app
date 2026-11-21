@@ -408,7 +408,11 @@ export type CoverPage =
       /** Every member of staff's name, past staff included. */
       names: Record<string, string>;
       labels: CoverLabels;
-      /** The teachers the person may mark absent: those who teach in their Sections. */
+      /**
+       * The teachers the person may mark absent: those who teach in their
+       * Sections, never themselves. Their own absence is "I can't come today",
+       * an emergency today and leave on a later day (docs/leave.md).
+       */
       markable: { id: string; name: string }[];
       /**
        * Of those away on leave, whose leave the person may end: their own, or
@@ -494,7 +498,7 @@ export async function readCoverPage(
     rules: rulesOf(settings),
   });
   const markable = staff
-    .filter((s) => here.has(s.id) && !s.isAdmin && (s.leftOn === null || s.leftOn >= today))
+    .filter((s) => here.has(s.id) && !s.isAdmin && s.id !== actor.staffId && (s.leftOn === null || s.leftOn >= today))
     .map((s) => ({ id: s.id, name: s.name }))
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
   return {

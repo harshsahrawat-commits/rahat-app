@@ -6,9 +6,13 @@ import { coverCopy } from "./copy";
 import { LEAVE_COPY } from "../leave/copy";
 import { COVER_HINTS, LEAVE_END_HINTS, coverRefusal, refusalWords } from "./refusals";
 
-// The absence and cover functions' hints (migration 20261115060000), each put
-// into words: a new hint there is added here, or a refusal would read "try again".
-const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261115060000_timetable_and_cover.sql"), "utf8");
+// The absence and cover functions' hints (migration 20261115060000, and
+// report_absence() again in 20261121090000, which gave it the person's own
+// words), each put into words: a new hint there is added here, or a refusal
+// would read "try again".
+const MIGRATION = ["20261115060000_timetable_and_cover.sql", "20261121090000_emergency_leave.sql"]
+  .map((file) => readFileSync(path.join(__dirname, "../../../supabase/migrations", file), "utf8"))
+  .join("\n");
 const E = coverCopy(DEFAULT_TERMS).errors;
 
 // Staff leave replaced withdraw_absence(): an absence an approved leave made

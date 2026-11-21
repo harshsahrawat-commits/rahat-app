@@ -77,6 +77,7 @@ import { rahatToldItem } from "@/lib/waiting/rahat-told-item";
 import { readRahatToldMine } from "@/lib/memory/tellings";
 import { payPaidItems } from "@/lib/waiting/pay-item";
 import { readMyPaidNews } from "@/lib/pay/reads";
+import { myEmergencyNews } from "./leave/emergencies";
 import { approverLeaveNews, myLeaveNews } from "./leave/info-items";
 import { readLeaveNews } from "./leave/read";
 import { schoolCalendars } from "./calendar-reads";
@@ -151,6 +152,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...payPaidItems(slug, paid, today),
     ...(covers?.information ?? []),
     ...myLeaveNews(slug, leave.mine, since),
+    ...myEmergencyNews(slug, leave.emergencies, since),
     ...approverLeaveNews(slug, leave.theirs, since),
   ];
 

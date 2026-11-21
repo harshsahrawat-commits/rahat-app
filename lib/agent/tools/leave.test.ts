@@ -174,9 +174,17 @@ describe("apply_for_leave", () => {
       expect((await apply(r, input)).card, JSON.stringify(input)).toBeUndefined();
     }
     expect(r.me).not.toHaveBeenCalled();
-    // Today and a year ahead are still leave to apply for.
-    expect((await apply(reads(), { from: "2026-11-17", to: null })).card).toBeDefined();
+    // Tomorrow and a year ahead are leave to apply for.
+    expect((await apply(reads(), { from: "2026-11-18", to: null })).card).toBeDefined();
     expect((await apply(reads(), { from: "2027-11-18", to: null })).card).toBeDefined();
+  });
+
+  it("sends today to report_absence: an emergency, told with its reason, never an application (docs/leave.md)", async () => {
+    const r = reads();
+    const out = await apply(r, { from: "2026-11-17", to: "2026-11-18" });
+    expect(out.card).toBeUndefined();
+    expect(out.output).toMatchObject({ useInstead: "report_absence", notProposed: expect.stringContaining("Today is an emergency") });
+    expect(r.me).not.toHaveBeenCalled();
   });
 
   it("says they already have leave then, rather than proposing one the database would refuse", async () => {

@@ -28,6 +28,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { CoverVoice, VoiceLine } from "../cover/voice";
 import ApplyForm from "./ApplyForm";
 import ApprovedLeave from "./ApprovedLeave";
+import EmergencyToDecide from "./EmergencyToDecide";
 import MyLeave from "./MyLeave";
 import ToDecide from "./ToDecide";
 import { LEAVE_COPY } from "./copy";
@@ -63,13 +64,14 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
         {/* Where Take back, Cancel, "I'm back today", Approve, Decline and an approver's Cancel and "Back today" speak, since the row or card they were in goes. */}
         <VoiceLine className="mt-4" />
 
-        {approves || page.toDecide.length > 0 ? (
+        {approves || page.toDecide.length > 0 || page.emergencies.length > 0 ? (
           <section id="decide" aria-labelledby="decide-heading" className="mt-10 scroll-mt-6">
             <h2 id="decide-heading" className={H2}>
               {LEAVE_COPY.decide.heading}
             </h2>
             <p className={`mt-2 text-[16px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.decide.intro}</p>
-            <ToDecide slug={school} today={today} items={page.toDecide} />
+            {page.toDecide.length > 0 || page.emergencies.length === 0 ? <ToDecide slug={school} today={today} items={page.toDecide} /> : null}
+            <EmergencyToDecide slug={school} items={page.emergencies} />
             {page.toEnd.length > 0 ? (
               <div className="mt-8">
                 <h3 className="text-[20px] font-semibold leading-[1.3] text-text">{LEAVE_COPY.approved.heading}</h3>
