@@ -258,6 +258,14 @@ describe("checkReading", () => {
       "Father's mobile: 98100\u201300001",
       "9810 000 001",
       "Date of Birth (DD/MM/YYYY): 03/04/2016",
+      // The review's own cases.
+      "Roll No \u2013 23",
+      "D.O.B \u2013 03/04/2016",
+      "Adm. No. A-4512",
+      "Admission No: NG/2021/045",
+      "Enroll No 55",
+      "S.R. No. 1203",
+      "Contact 09810000001",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
