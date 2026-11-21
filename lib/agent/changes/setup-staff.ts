@@ -106,10 +106,10 @@ export const StaffEdit = z
 export type StaffEdit = z.infer<typeof StaffEdit>;
 
 /** What a last day set, or moved earlier, does besides (#323); the bar's Undo cannot bring it back. */
-export const LEAVING_ENDS_LINE = "Their teaching and responsibilities, Class teacher included, end on that day.";
+export const LEAVING_ENDS_LINE = "Their teaching, their responsibilities, Class teacher included, and their places in departments end on that day.";
 
 /** A last day moved later or cleared gives nothing back (#323). */
-export const LEAVING_KEPT_LINE = "Teaching and responsibilities their last day already ended stay ended: give back what continues in School set-up.";
+export const LEAVING_KEPT_LINE = "Teaching, responsibilities and places in departments their last day already ended stay ended: give back what continues in School set-up.";
 
 const dayWords = (d: string | null) => (d ? formatDate(d) : "none");
 

@@ -72,7 +72,7 @@ export function staffCopy(t: Terms) {
       joinedOn: "Joined on",
       leftOn: "Left on",
       /** Under "Left on" when saving it ends what they hold: a day set, or moved earlier (#323). */
-      leftEnds: "Their teaching and responsibilities, Class teacher included, end on this day.",
+      leftEnds: "Their teaching, their responsibilities, Class teacher included, and their places in departments end on this day.",
       optional: "Optional",
     },
 
@@ -416,6 +416,18 @@ export function staffCopy(t: Terms) {
       alreadyStaff: "That email address is already on your school's staff.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      /**
+       * A department that is switched on always has someone in it (the owner,
+       * 20 November 2026), so the database refuses a last day or a removal that
+       * would leave one with nobody. `from` is that first empty day in words.
+       */
+      departmentWouldBeEmpty: (department: string | null, from: string | null, isOffice: boolean) =>
+        isOffice
+          ? // Until School set-up has its Departments page (D2), the Office gets its people as admins join it.
+            `The Office would have nobody in it${from ? ` from ${from}` : ""}. The Office always has someone in it, and every admin is in it: make someone else an admin first.`
+          : department
+            ? `${department} would have nobody in it${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it: put someone else in ${department} first.`
+            : "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first.",
       badDate: "Give the date as a full date.",
       designationRequired: "Give the post title.",
       designationTooLong: `A post title is at most ${FIELD_LIMITS.designationName} characters.`,

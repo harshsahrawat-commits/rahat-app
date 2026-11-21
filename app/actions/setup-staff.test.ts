@@ -240,6 +240,37 @@ describe("updateStaffMember", () => {
     });
   });
 
+  it("says which department a last day would leave with nobody, and from when (the database's rule, 20261120220000)", async () => {
+    const refused = { code: "23514", hint: "department_would_be_empty", message: "Finance would have nobody from 2026-12-12" };
+    const leaving = { ...edit, leftOn: "2026-12-11" };
+    setup({ "staff.update": { error: { ...refused, details: '{"department_id": "d1", "department": "Finance", "from": "2026-12-12"}' } } });
+    expect(await updateStaffMember("sunrise", PERSON, leaving)).toEqual({
+      ok: false,
+      error:
+        "Finance would have nobody in it from 12 December 2026. A department that is switched on always has someone in it: put someone else in Finance first.",
+      field: "leftOn",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    // The Office, which fills as admins join it: the way through is another admin.
+    setup({ "staff.update": { error: { ...refused, details: '{"key": "office", "from": "2026-12-01", "department": "Office", "department_id": "d0"}' } } });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2026-11-30" })).toEqual({
+      ok: false,
+      error:
+        "The Office would have nobody in it from 1 December 2026. The Office always has someone in it, and every admin is in it: make someone else an admin first.",
+      field: "leftOn",
+    });
+    // With no last day being saved, it was the joining day, moved later, that emptied it.
+    setup({ "staff.update": { error: { ...refused, details: '{"department_id": "d1", "department": "Finance", "from": "2026-11-21"}' } } });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toMatchObject({ ok: false, field: "joinedOn" });
+    // Without the detail the words still say what is wrong, never "left before they joined".
+    setup({ "staff.update": { error: refused } });
+    expect(await updateStaffMember("sunrise", PERSON, leaving)).toEqual({
+      ok: false,
+      error: "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first.",
+      field: "leftOn",
+    });
+  });
+
   it("reports a row that is gone", async () => {
     setup({ "staff.update": { data: [] } });
     expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: false, error: "That is no longer there. Reload the page." });
@@ -274,6 +305,25 @@ describe("signOutEverywhere and removeStaffMember", () => {
     mockAdmin.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
     expect(await removeStaffMember("sunrise", PERSON)).toEqual({ ok: false, error: "Couldn't save. Try again in a moment." });
     expect(callsOf(kept, "staff", "delete")).toHaveLength(0);
+  });
+
+  it("says which department removing a person would leave with nobody, and removes nobody", async () => {
+    setup({
+      "staff.select": { data: { id: PERSON, user_id: null } },
+      "staff.delete": {
+        error: {
+          code: "23514",
+          hint: "department_would_be_empty",
+          details: '{"department_id": "d1", "department": "Medical", "from": "2026-11-21"}',
+        },
+      },
+    });
+    expect(await removeStaffMember("sunrise", PERSON)).toEqual({
+      ok: false,
+      error:
+        "Medical would have nobody in it from 21 November 2026. A department that is switched on always has someone in it: put someone else in Medical first.",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });
 
