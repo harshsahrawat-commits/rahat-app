@@ -1,0 +1,130 @@
+/**
+ * Who said it, without naming anyone (capability 6; docs/adapting-plan.md,
+ * section 5.5, and the owner's decision 8 of 20 November 2026: "I don't want
+ * the principal or any school head to see what the staff said or what
+ * different employees of the school said").
+ *
+ * The week-two plan the school's heads read (pull request A11), and the card
+ * the admin sees for a suggestion after go-live (A14), may say who backs a
+ * finding only by role, and only by a role that cannot point at one person. A
+ * role counts only when at least three people in the group hold it: of the
+ * people the owner chose, for the plan; of the school's people, for a
+ * suggestion. Then the finding carries the role with a count ("three Class
+ * teachers say the leave form is not used"). Where fewer hold it (one person
+ * in Accounts, one vice principal, one admin), the role is the person, so that
+ * backer is left out, and a finding with no countable backer is given with no
+ * source at all ("payslips are prepared outside Rahat").
+ *
+ * The rule is code, applied when the plan or the card is made, and never left
+ * to the wording of a model. Who said what stays in the case file, which only
+ * the Rahat team reads.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+/** A role must be held by at least this many people in the group before it may be shown. */
+export const MIN_ROLE_HOLDERS = 3;
+
+/** One person in the group, by the case's own id for them, with their role as the Rahat team wrote it. */
+export type GroupMember = { id: string; role: string };
+
+/** One role a finding may show: the role as written for the group, and how many of its backers hold it. */
+export type RoleCount = { role: string; count: number };
+
+/** A role's words without case or extra spaces, so "Class teacher" and "class  Teacher" are one role. */
+export function roleKey(role: string): string {
+  return role.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The roles a finding may show, given the group and who backs the finding
+ * (ids of people in the group). Each backer counts once, whatever their id's
+ * repeats. A backer whose role fewer than MIN_ROLE_HOLDERS hold, whose role
+ * is blank, or who is not in the group at all, is left out, so they can never
+ * be told apart. An empty list means the finding is given with no source.
+ *
+ * Roles come most backers first, then in the order of the group, and each is
+ * written as the group's first member with that role wrote it.
+ */
+export function rolesToShow(group: readonly GroupMember[], backers: readonly string[]): RoleCount[] {
+  const holders = new Map<string, { role: string; members: Set<string>; first: number }>();
+  const roleOf = new Map<string, string>();
+  group.forEach((member, index) => {
+    const key = roleKey(member.role);
+    if (key === "") return;
+    // One role per person: a member listed twice keeps the first role written.
+    if (roleOf.has(member.id)) return;
+    roleOf.set(member.id, key);
+    const entry = holders.get(key);
+    if (entry) entry.members.add(member.id);
+    else holders.set(key, { role: member.role.replace(/\s+/g, " ").trim(), members: new Set([member.id]), first: index });
+  });
+
+  const counts = new Map<string, number>();
+  for (const id of new Set(backers)) {
+    const key = roleOf.get(id);
+    if (key === undefined) continue;
+    if (holders.get(key)!.members.size < MIN_ROLE_HOLDERS) continue;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return [...counts.entries()]
+    .map(([key, count]) => ({ key, count, ...holders.get(key)! }))
+    .sort((a, b) => b.count - a.count || a.first - b.first)
+    .map(({ role, count }) => ({ role, count }));
+}
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/** A count as a schoolteacher writes it in a sentence: words up to twelve, figures after. */
+export function countWords(n: number): string {
+  return Number.isInteger(n) && n >= 0 && n < NUMBER_WORDS.length ? NUMBER_WORDS[n]! : String(n);
+}
+
+const IRREGULAR = new Map([
+  ["person", "people"],
+  ["child", "children"],
+  ["man", "men"],
+  ["woman", "women"],
+  ["staff", "staff"],
+]);
+
+/** One word made plural, keeping its first letter's case: "teacher" to "teachers", "secretary" to "secretaries". */
+function pluralWord(word: string): string {
+  const lower = word.toLowerCase();
+  const irregular = IRREGULAR.get(lower);
+  if (irregular) return word[0] === word[0]!.toUpperCase() ? irregular[0]!.toUpperCase() + irregular.slice(1) : irregular;
+  // "Accounts", "Sports": a word ending in one s is most often already plural, or a department's name.
+  if (/[^s]s$/i.test(word)) return word;
+  if (/(ss|x|z|ch|sh)$/i.test(word)) return `${word}es`;
+  if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;
+  return `${word}s`;
+}
+
+/**
+ * A role made plural: its last word, or the word before "of" ("Head of
+ * department" to "Heads of department"). A word that already ends in one s
+ * ("Accounts"), or a role written in another script, is kept as it is.
+ */
+export function pluralRole(role: string): string {
+  const words = role.split(" ");
+  const of = words.findIndex((w, i) => i > 0 && w.toLowerCase() === "of");
+  const at = of > 0 ? of - 1 : words.length - 1;
+  if (!/[a-z]$/i.test(words[at]!)) return role;
+  words[at] = pluralWord(words[at]!);
+  return words.join(" ");
+}
+
+/**
+ * The words that open a finding's sentence, or null when it has no source:
+ * "Three Class teachers say", "One parent says", "Four Class teachers and
+ * three parents say". The first letter is a capital, as a sentence starts.
+ */
+export function whoSays(roles: readonly RoleCount[]): string | null {
+  const parts = roles.filter((r) => r.count > 0).map((r) => `${countWords(r.count)} ${r.count === 1 ? r.role : pluralRole(r.role)}`);
+  if (parts.length === 0) return null;
+  const total = roles.reduce((sum, r) => sum + Math.max(r.count, 0), 0);
+  const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  const words = `${list} ${total === 1 ? "says" : "say"}`;
+  return words[0]!.toUpperCase() + words.slice(1);
+}
