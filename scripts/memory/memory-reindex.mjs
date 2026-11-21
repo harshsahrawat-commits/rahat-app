@@ -5,7 +5,10 @@
 // school, each namespace: a version with no copy, or one never marked sent,
 // is sent (in the order it was noted); a copy with no version behind it (the
 // entry was deleted while its copy was on the way, or a delete in Supermemory
-// failed) is removed. With --dry-run it only counts.
+// failed) is removed. With --dry-run it only counts. The school's onboarding
+// namespace (school-<id>-onboarding) shares the prefix but copies the
+// onboarding case file, not memory's rows, so it is left alone
+// (docs/adapting-plan.md, section 5.7).
 //
 //   npm run memory:reindex -- [--school <id>] [--dry-run]
 //
@@ -18,7 +21,7 @@
 
 import { pathToFileURL } from "node:url";
 import { connectLocal, describeUrl, LoadRefusal } from "../school-import/db.mjs";
-import { createSupermemoryCopy, documentFor, namespaceFor, productKey, schoolPrefix } from "../../lib/memory/copy.mjs";
+import { createSupermemoryCopy, documentFor, namespaceFor, onboardingNamespace, productKey, schoolPrefix } from "../../lib/memory/copy.mjs";
 
 /**
  * @typedef {import("../../lib/memory/copy.mjs").MemoryCopy} MemoryCopy
@@ -91,12 +94,17 @@ export async function runReindex({ db, copy, schoolId = null, dryRun = false, lo
 
   for (const school of schools) {
     const versions = await versionsOf(db, school);
-    const names = await copy.listNamespaces(schoolPrefix(school));
-    if (names === null) {
+    const listedNames = await copy.listNamespaces(schoolPrefix(school));
+    if (listedNames === null) {
       log(`school ${school}: Supermemory's namespaces could not be listed; skipped`);
       total.unreadable += 1;
       continue;
     }
+    // The onboarding's namespace shares the school's prefix but copies the
+    // case file, which has no diary or note row: re-indexed as memory's, every
+    // document in it would be removed.
+    const onboarding = onboardingNamespace(school);
+    const names = listedNames.filter((ns) => ns !== onboarding);
     /** @type {Map<string, CopyListed[]>} */
     const listed = new Map();
     const wanted = new Set([...names, ...versions.map((v) => namespaceFor(v.table, v.row))]);
