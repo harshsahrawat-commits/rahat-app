@@ -48,14 +48,25 @@ const TIMETABLE_HINTS = [
   "lesson_room_busy",
   "lesson_section_busy",
 ];
-// The departments migration raises the hints of the Departments page too
-// (D2 puts those into words); the Staff page reads the one a last day or a
-// removal can meet.
+// The departments migration's hints: the Staff page reads the one a last
+// day or a removal can meet, and School set-up's Departments page (D2) the
+// rest of those it can meet. "record_moves" is left out: no screen moves a
+// membership or a department to another school.
 const DEPARTMENTS_MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations", "20261120220000_departments.sql"),
   "utf8",
 );
-const DEPARTMENT_HINTS = ["department_would_be_empty"];
+const DEPARTMENT_HINTS = [
+  "department_would_be_empty",
+  "department_needs_member",
+  "office_stays_on",
+  "department_work_goes_where",
+  "department_takes_work",
+  "department_member_left",
+  "department_member_twice",
+  "department_head_taken",
+  "department_job_elsewhere",
+];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");

@@ -100,8 +100,16 @@ export const TRIGGER_HINTS = [
   "lesson_section_busy",
   // 20261120220000: a switched-on department always has somebody in it, so a
   // last day or a removal on the Staff page that would empty one is refused.
-  // The migration's other hints are for the Departments page (D2).
   "department_would_be_empty",
+  // The same migration's rules, met on School set-up's Departments page (D2).
+  "department_needs_member",
+  "office_stays_on",
+  "department_work_goes_where",
+  "department_takes_work",
+  "department_member_left",
+  "department_member_twice",
+  "department_head_taken",
+  "department_job_elsewhere",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

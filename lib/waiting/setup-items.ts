@@ -18,12 +18,17 @@
  *   - The current session has no calendar (School set-up, Calendar): due
  *     today. The next session has none: due on its first day, and in the bell
  *     from 30 days before, like its set-up.
+ *   - A switched-on department with one person in it today, a card each, so a
+ *     second can be named before illness or leave keeps its work waiting
+ *     (docs/groundwork-plan.md, D2). No deadline, so it waits in the list
+ *     without ringing the bell: the database already refuses any change that
+ *     would leave a switched-on department with nobody (docs/departments.md).
  *
  * What only completes the set-up (Classes without subjects, the welcome
  * guide, book lists, settings) stays as a line on the overview's cards, so the
  * bell carries only gaps that cause trouble. Each card opens the area where
  * the gap is closed: Session and terms, Calendar, the Staff page's Class
- * teachers, or Who teaches what. Pure: no Supabase, no React; the facts are read in
+ * teachers, Who teaches what, or the department on Departments. Pure: no Supabase, no React; the facts are read in
  * app/[school]/admin/setup-gaps.ts and the list made in app/[school]/waiting.ts.
  */
 
@@ -48,6 +53,16 @@ export type Leaving = {
   lastDay: string;
 };
 
+/** A switched-on department with one person in it today. */
+export type AloneInDepartment = {
+  /** The department's id: stable for the same gap, and where its card opens. */
+  id: string;
+  /** The school's name for it: "Finance". */
+  department: string;
+  /** The one person in it today. */
+  name: string;
+};
+
 /** What the reads found, for one school today. */
 export type SetupFacts = {
   /** The session the school calls current, or null when it has none. */
@@ -62,6 +77,8 @@ export type SetupFacts = {
   leaving: readonly Leaving[];
   /** The current session and the next one, when its calendar isn't started. */
   noCalendar: readonly { name: string; startsOn: string; current: boolean }[];
+  /** The switched-on departments with one person in it today, in the school's order. */
+  alone: readonly AloneInDepartment[];
 };
 
 /** How many names a card lists before "and 3 more". */
@@ -112,10 +129,16 @@ export function setupCopy(terms: Terms) {
       detail: "Which Saturdays you open, your holidays and breaks, and your exam weeks.",
       detailNext: (on: string) => `It starts on ${formatDate(on)}.`,
     },
+    alone: {
+      /** "the Office" reads as the school says it; a department of the school's own keeps its name. */
+      what: (a: AloneInDepartment) => `Only ${a.name} is in ${a.department === "Office" ? "the Office" : a.department}`,
+      detail: "If they are away, its work waits. Put a second person in it.",
+    },
     openSession: "Open Session and terms",
     openCalendar: "Open Calendar",
     openTeaching: "Open Who teaches what",
     openStaff: "Open Staff",
+    openDepartments: "Open Departments",
   };
 }
 
@@ -225,6 +248,18 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
       ...(l.kind === "class_teacher"
         ? { href: classTeachers, action: copy.openStaff }
         : { href: teaching, action: copy.openTeaching }),
+    });
+  }
+
+  for (const a of facts.alone) {
+    items.push({
+      ...base,
+      key: `setup:alone:${a.id}`,
+      what: copy.alone.what(a),
+      detail: copy.alone.detail,
+      dueOn: null,
+      href: `/${slug}/admin/departments#department-${a.id}`,
+      action: copy.openDepartments,
     });
   }
 

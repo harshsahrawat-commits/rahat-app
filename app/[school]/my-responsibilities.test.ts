@@ -180,6 +180,28 @@ describe("the person's role in the school comes first (#447)", () => {
   });
 });
 
+describe("departments (docs/departments.md)", () => {
+  it("come last, in the school's order of departments, as member or head, with the named jobs held beneath", () => {
+    const work: StaffWork = { teaching: [teaching("Mathematics", [["8-B", 30]])], duties: [] };
+    const lines = responsibilityLines(work, words, new Map(), TODAY, "TGT", [
+      { id: "m-finance", department: "Finance", isHead: false, jobs: ["Payslips", "Fee desk"], order: 20 },
+      { id: "m-office", department: "Office", isHead: true, jobs: [], order: 10 },
+      { id: "m-sports", department: "Sports", isHead: true, jobs: [], order: 50 },
+    ]);
+    expect(lines.map((l) => [l.what, l.where])).toEqual([
+      ["TGT", null],
+      ["Subject teacher, Mathematics", "8-B"],
+      ["Head of the Office", null],
+      ["Finance department", "Fee desk and Payslips"],
+      ["Head of the Sports department", null],
+    ]);
+    expect(new Set(lines.map((l) => l.key)).size).toBe(lines.length);
+    expect(responsibilityLines({ teaching: [], duties: [] }, words, new Map(), TODAY, null, [
+      { id: "m-office", department: "Office", isHead: false, jobs: [], order: 10 },
+    ])).toEqual([{ key: "department:m-office", what: "In the Office", where: null }]);
+  });
+});
+
 describe("the home page", () => {
   const page = readFileSync(path.join(here, "page.tsx"), "utf8");
 
@@ -190,7 +212,12 @@ describe("the home page", () => {
 
   it("reads the role from the person's own staff record", () => {
     expect(page).toMatch(/\.select\("staff_designations\(name\), staff_kinds\(name\)"\)\s*\.eq\("id", actor\.staffId\)/);
-    expect(page).toMatch(/today, role\);/);
+    expect(page).toMatch(/today, role, places\);/);
+  });
+
+  it("reads the person's own places in departments that hold today, for the switched-on departments only", () => {
+    expect(page).toMatch(/\.from\("department_members"\)[\s\S]{0,200}\.eq\("staff_id", actor\.staffId\)\s*\.lte\("valid_from", today\)/);
+    expect(page).toMatch(/m\.departments\?\.is_on/);
   });
 
   it("always tells the person how to put right what is missing: asking the admin opens a message to them (requests, R9)", () => {

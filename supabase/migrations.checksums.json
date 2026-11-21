@@ -133,6 +133,7 @@
     "20261117090000_leave_in_the_menu.sql": "sha256:4e46138d8b869fe8fd6f88a80b5e4c8ae758103ed036a16051298de704226200",
     "20261120200000_admission_entered_in_error.sql": "sha256:2ca04a59c491a51c98eb145c106f3ad8f39981ae7dc637e25519e80ced35d09b",
     "20261120210000_staff_do_not_read_denied_links.sql": "sha256:cd555a231247312b696f750551d9ca37de4592b6006d3dd2d44ab5df0f3ced61",
-    "20261120220000_departments.sql": "sha256:2c8ccec1af6b8a7cfed3501ffb3fbf8bc6f0197cca527619e143d69046afd4ac"
+    "20261120220000_departments.sql": "sha256:2c8ccec1af6b8a7cfed3501ffb3fbf8bc6f0197cca527619e143d69046afd4ac",
+    "20261121120000_department_heads_dated.sql": "sha256:7182b6896f4739ecf94d5f9275e26aca225a1d62d2310f405dcdd08ce2230a00"
   }
 }

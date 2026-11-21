@@ -887,7 +887,7 @@ async function visibleIds(userId: string, table: string): Promise<string[]> {
   return res.rows.map((r) => r.id);
 }
 
-type PgError = { message: string; code?: string; hint?: string };
+type PgError = { message: string; code?: string; hint?: string; constraint?: string };
 
 // One transaction that always rolls back, starting on the owner connection.
 // `as(uid)` signs a person in inside it and `as(null)` returns to the owner,
@@ -24671,7 +24671,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(uid);
           for (const [sql, params] of writes) expect((await attempt(sql, params))?.code, `${uid} ${sql}`).toBe("42501");
           expect((await client.query("update departments set name = 'Accounts' where id = $1", [w.finance])).rowCount, uid).toBe(0);
-          expect((await client.query("update department_members set is_head = true where id = $1", [mine])).rowCount, uid).toBe(0);
+          expect((await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [mine])).rowCount, uid).toBe(0);
           expect((await client.query("delete from department_members where id = $1", [mine])).rowCount, uid).toBe(0);
           expect((await client.query("update department_jobs set name = 'Pay' where id = $1", [job])).rowCount, uid).toBe(0);
           expect((await client.query("delete from department_member_jobs where member_id = $1", [mine])).rowCount, uid).toBe(0);
@@ -24685,7 +24685,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await rowOfDept(hostel)).toEqual({ built_in_key: null, name: "Hostel", is_on: false });
         await as(A1);
         expect((await client.query("update departments set name = 'Accounts' where id = $1", [w.finance])).rowCount).toBe(1);
-        expect((await client.query("update department_members set is_head = true where id = $1", [mine])).rowCount).toBe(1);
+        expect((await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [mine])).rowCount).toBe(1);
         await client.query("insert into department_jobs (school_id, department_id, name) values ($1, $2, 'Fee desk')", [S3, w.finance]);
         for (const sql of [
           "insert into departments (school_id, name, is_on) values ($1, 'Canteen', true)",
@@ -24902,10 +24902,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // One person can be in several departments.
         await add(w.hr, w.acc);
         // One head at a time.
-        await client.query("update department_members set is_head = true where id = $1", [first]);
+        await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [first]);
         const second = await add(w.finance, w.acc2);
-        expect(await hintFrom("update department_members set is_head = true where id = $1", [second])).toBe("department_head_taken");
-        await client.query("update department_members set is_head = true where id = $1", [again]);
+        expect(await hintFrom("update department_members set is_head = true, head_from = valid_from where id = $1", [second])).toBe("department_head_taken");
+        await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [again]);
         // A membership keeps its person and department; dates stay in order.
         expect((await attempt("update department_members set staff_id = $2 where id = $1", [second, w.clk]))?.code).toBe("42501");
         expect((await attempt("update department_members set valid_to = $2 where id = $1", [again, d0]))?.code).toBe("23514");
@@ -24980,6 +24980,87 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(after.filter((r) => r.staff_id === tpri)).toEqual([{ staff_id: tpri, is_head: true }]);
         expect(by(after, tsec)).toBeUndefined();
         expect(by(after, cns)).toBeUndefined();
+      });
+    });
+
+    // 20261121120000: a headship has days of its own, inside the member's place.
+    it("a head has days of their own: a long-standing member becomes head once the last head's place or headship ends, and an ended headship is kept", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const [dm30, dm1, d0, d1, d5, d6] = await Promise.all([-30, -1, 0, 1, 5, 6].map(day));
+        await as(A1);
+        // Ms Kapoor (acc) and Mr Arun (acc2) have both been in Finance for a month; she is head.
+        const kapoor = await addFrom(w.finance, w.acc, dm30, d5);
+        const arun = await addFrom(w.finance, w.acc2, dm30);
+        await switchOn(w.finance);
+        const HEAD = "update department_members set is_head = true, head_from = $2, head_to = $3 where id = $1";
+        // A head is written with the day it begins, inside the place, and ends no earlier than it begins:
+        // refused by the table's own check while Finance has no head, so nothing else can be the reason.
+        const headCheck = async (sql: string, params: unknown[]) => {
+          const err = await attempt(sql, params);
+          return err && { code: err.code, constraint: err.constraint };
+        };
+        const refused = { code: "23514", constraint: "department_members_head_check" };
+        expect(await headCheck("update department_members set is_head = true where id = $1", [arun])).toEqual(refused);
+        expect(await headCheck(HEAD, [arun, await day(-31), null])).toEqual(refused);
+        expect(await headCheck(HEAD, [arun, d6, d5])).toEqual(refused);
+        expect(await headCheck("update department_members set head_from = $2 where id = $1", [arun, dm30])).toEqual(refused);
+        await client.query(HEAD, [kapoor, dm30, null]);
+        // While her place runs to d5 she is head on those days: he cannot be head from today, but can from d6,
+        // though his place began a month ago.
+        expect(await hintFrom(HEAD, [arun, d0, null])).toBe("department_head_taken");
+        await client.query(HEAD, [arun, d6, null]);
+        // Her place cannot then run on as head past d5.
+        expect(await hintFrom("update department_members set valid_to = null where id = $1", [kapoor])).toBe("department_head_taken");
+        // Moving the change of head to tomorrow: she stops being head today, he begins tomorrow; both records stay.
+        await client.query("update department_members set head_to = $2 where id = $1", [kapoor, d0]);
+        await client.query("update department_members set head_from = $2 where id = $1", [arun, d1]);
+        await as(null);
+        expect(
+          (
+            await client.query<{ staff_id: string; is_head: boolean; head_from: string | null; head_to: string | null }>(
+              "select staff_id, is_head, head_from::text, head_to::text from department_members where department_id = $1 order by head_from",
+              [w.finance],
+            )
+          ).rows,
+        ).toEqual([
+          { staff_id: w.acc, is_head: true, head_from: dm30, head_to: d0 },
+          { staff_id: w.acc2, is_head: true, head_from: d1, head_to: null },
+        ]);
+        await as(A1);
+        // A headship that ended may run on again only while it meets nobody's: hers cannot reach tomorrow.
+        expect(await hintFrom("update department_members set head_to = $2 where id = $1", [kapoor, d1])).toBe("department_head_taken");
+        // A headship set to begin after its place has ended holds no day, and is in nobody's way.
+        const hrKapoor = await addFrom(w.hr, w.acc, d0);
+        await client.query(HEAD, [hrKapoor, d5, null]);
+        await client.query("update department_members set valid_to = $2 where id = $1", [hrKapoor, d1]);
+        const hrArun = await addFrom(w.hr, w.acc2, d0);
+        await client.query(HEAD, [hrArun, d0, null]);
+        // A place whose first day moves later keeps its headship inside it.
+        await as(null);
+        await client.query("update department_members set valid_from = $2 where id = $1", [kapoor, dm1]);
+        expect(await rowOf("select head_from::text, head_to::text from department_members where id = $1", [kapoor])).toEqual({ head_from: dm1, head_to: d0 });
+      });
+    });
+
+    it("never empty is asked only of a change that could leave fewer people: naming a head is not refused in a department a direct change left short", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const [d0, d3] = await Promise.all([0, 3].map(day));
+        await as(A1);
+        const only = await addFrom(w.finance, w.acc, d0);
+        await switchOn(w.finance);
+        // The Rahat team, working directly on the database, ends the only place on d3: Finance is left with nobody from d4.
+        await as(null);
+        await client.query("update department_members set valid_to = $2 where id = $1", [only, d3]);
+        await as(A1);
+        // Naming the head, or widening the place again, is not refused; shortening it further is.
+        await client.query("update department_members set is_head = true, head_from = valid_from where id = $1", [only]);
+        await client.query("update department_members set head_to = $2 where id = $1", [only, d3]);
+        expect(await hintFrom("update department_members set valid_to = $2 where id = $1", [only, await day(2)])).toBe("department_would_be_empty");
+        await client.query("update department_members set valid_to = null where id = $1", [only]);
+        await as(null);
+        expect(await rowOf("select valid_to, is_head from department_members where id = $1", [only])).toEqual({ valid_to: null, is_head: true });
       });
     });
   });

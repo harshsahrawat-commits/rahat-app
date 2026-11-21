@@ -64,7 +64,7 @@ export default async function AdminOverview({
 
   // Plain queries, no embeds: schools and academic_sessions point at each
   // other both ways, so an embed between them would be ambiguous.
-  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes] = await Promise.all([
+  const [schoolRes, sessionsRes, classCountRes, subjectCountRes, staffCountRes, noSignInRes, guideRes, bookListsRes, lookRes, roomCountRes, leaveKindsRes, leaveApproversRes, departmentsRes] = await Promise.all([
     supabase.from("schools").select("current_session_id").eq("id", found.id).maybeSingle(),
     supabase.from("academic_sessions").select("id, name").eq("school_id", found.id),
     supabase.from("class_levels").select("id", { count: "exact", head: true }).eq("school_id", found.id),
@@ -100,6 +100,8 @@ export default async function AdminOverview({
       .eq("code", "leave_approver")
       .lte("valid_from", waiting.today)
       .or(`valid_to.is.null,valid_to.gte.${waiting.today}`),
+    // Departments (docs/departments.md): how many there are, and how many are switched on.
+    supabase.from("departments").select("is_on").eq("school_id", found.id),
   ]);
   const currentId = readData(schoolRes)?.current_session_id ?? null;
   const sessions = readData(sessionsRes) ?? [];
@@ -110,6 +112,8 @@ export default async function AdminOverview({
   const roomCount = readCount(roomCountRes);
   const leaveKinds = readCount(leaveKindsRes);
   const leaveApprovers = readCount(leaveApproversRes);
+  const departments = readData(departmentsRes) ?? [];
+  const departmentsOn = departments.filter((d) => d.is_on).length;
   const guide = readData(guideRes);
   const partsWritten = guide ? GUIDE_PARTS.filter((p) => isWritten(guide[p])).length : 0;
   const classesWithLists = new Set((readData(bookListsRes) ?? []).map((r) => r.class_level_id)).size;
@@ -211,6 +215,7 @@ export default async function AdminOverview({
     staff: {
       parts: [status.staffCount(staffCount), ...(withoutSignIn > 0 ? [status.withoutSignIn(withoutSignIn)] : [])],
     },
+    departments: { parts: [status.departmentsOn(departmentsOn, departments.length)] },
     teaching: !current
       ? { parts: [status.noCurrentSession] }
       : sectionCount === 0

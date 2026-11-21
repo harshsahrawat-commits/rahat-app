@@ -13,6 +13,7 @@ function facts(over: Partial<SetupFacts> = {}): SetupFacts {
     untaught: [],
     leaving: [],
     noCalendar: [],
+    alone: [],
     ...over,
   };
 }
@@ -137,6 +138,35 @@ describe("the calendar's set-up (the school calendar flow)", () => {
 
   it("asks for nothing about calendars while no session is running", () => {
     expect(items({ current: null, noCalendar: [{ name: "2026-27", startsOn: "2026-04-01", current: true }] })).toHaveLength(1);
+  });
+});
+
+describe("a department down to one person (the groundwork plan, D2)", () => {
+  it("gives each switched-on department with one person in it today a card, with no deadline, opening that department", () => {
+    const list = items({
+      alone: [
+        { id: "d-office", department: "Office", name: "Mrs Rao" },
+        { id: "d-finance", department: "Finance", name: "Ms Kapoor" },
+      ],
+    });
+    expect(list).toEqual([
+      expect.objectContaining({
+        key: "setup:alone:d-office",
+        what: "Only Mrs Rao is in the Office",
+        detail: "If they are away, its work waits. Put a second person in it.",
+        dueOn: null,
+        href: "/dev-school/admin/departments#department-d-office",
+        action: "Open Departments",
+      }),
+      expect.objectContaining({ key: "setup:alone:d-finance", what: "Only Ms Kapoor is in Finance" }),
+    ]);
+    // A heads-up, not trouble: it waits in the list without ringing the bell.
+    expect(inBell(list[0]!, TODAY)).toBe(false);
+    expect(standing(list[0]!, TODAY)).toBe("later");
+  });
+
+  it("waits, like the year's other gaps, while no session is running", () => {
+    expect(items({ current: null, alone: [{ id: "d-finance", department: "Finance", name: "Ms Kapoor" }] })).toHaveLength(1);
   });
 });
 
