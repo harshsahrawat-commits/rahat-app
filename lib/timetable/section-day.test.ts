@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DayGroup, DayLesson } from "./cover-day";
 import { sectionDay, type SectionDayInput } from "./section-day";
 
-// "Who is covering 3-A's Period 2?" from the Rahat bar (docs/timetable.md,
+// "Who is substituting in 3-A's Period 2?" from the Rahat bar (docs/timetable.md,
 // "From the Rahat bar"): 3-A's Wednesday, 18 November 2026.
 
 const PERIODS = [

@@ -206,8 +206,8 @@ describe("my_calendar's lessons", () => {
           date: "Thursday, 12 November 2026",
           items: [
             { lesson: "Mathematics, 4-A", period: "Period 1", times: "8 am to 8:40 am", room: "Room 4A" },
-            { lesson: "Science, 4-A", period: "Period 2", times: "8:40 am to 9:20 am", room: "Room 4A", away: true, coveredBy: "Ms Rao", how: "substitute" },
-            { lesson: "Hindi, 5-A", period: "Period 4", times: "10:20 am to 11 am", coversFor: "Mr Mehta", how: "supervision" },
+            { lesson: "Science, 4-A", period: "Period 2", times: "8:40 am to 9:20 am", room: "Room 4A", away: true, takenBy: "Ms Rao", how: "substitute" },
+            { lesson: "Hindi, 5-A", period: "Period 4", times: "10:20 am to 11 am", inPlaceOf: "Mr Mehta", how: "supervision" },
           ],
         },
       ],

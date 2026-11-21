@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-21 at 1cfa6c3
+verified: 2026-11-21 at 2cee477
 ---
 # The timetable and cover
 
@@ -30,7 +30,7 @@ suggestions ([The Substitution page](#the-substitution-page)), and each teacher'
 covers on My calendar ([A teacher's own week](#a-teachers-own-week)), and
 telling whoever covers, the teacher away and the Class teacher
 ([Telling people](#telling-people)), the principal's count of each
-teacher's covers ([Substitutions this month](#substitutions-this-month)), and "I can't come",
+teacher's substitutions ([Substitutions this month](#substitutions-this-month)), and "I can't come",
 who covers a Section's lesson, a teacher's own lessons and arranging cover by
 card from the Rahat bar ([From the Rahat bar](#from-the-rahat-bar)). Nothing
 in the agreed order is left ([Still to build](#still-to-build)).
@@ -54,7 +54,7 @@ all the recommendations for the eight questions"):
    periods. Approved leave feeds the same absences (migration
    `20261117060000`; `docs/leave.md`).
 5. Rahat suggests in this order: free that period, then already teaches that
-   Section or that subject, then fewest covers this month. At most two covers a
+   Section or that subject, then fewest substitutions this month. At most two substitutions a
    day, and never the principal. The school can change these.
 6. The substitute, the absent teacher and the Section's Class teacher are told.
    Parents are not.
@@ -199,7 +199,7 @@ has changed on disk. Every new lesson goes in one insert from the
 day a change starts (today while the session runs), so the week takes all of
 them or none: the guard checks each against the week and the file's earlier
 rows, and its refusal, which names the lesson, is turned back into the row
-("Row 14: This teacher already teaches or covers another lesson in this
+("Row 14: This teacher already teaches or substitutes in another lesson in this
 period. Nothing was saved."); the check's "ready to save" and its Save button
 then go, and the file stays chosen to be checked again. A saved file is
 recorded in the events ledger as `timetable.uploaded` on the session, with the lessons it added.
@@ -560,8 +560,8 @@ sign-in, and each change is a card the person approves.
   `docs/leave.md`, "From the Rahat bar"); only when the school offers no
   kind of leave is a day in the next 14 an absence here. The card says when, the reason, the lessons that
   will need cover (eight by name, the rest counted), any cover of their own
-  that `report_absence()` calls off, and "Whoever arranges cover for your
-  classes sees it at once and chooses who covers each one." Edit changes only
+  that `report_absence()` calls off, and "Whoever arranges substitutions for your
+  classes sees it at once and chooses who takes each one." Edit changes only
   the reason, so the lessons on the card always match its days. Rahat
   proposes nothing for the admin, for someone who teaches no lesson this
   session (the home page shows them no form either) unless it is today's
@@ -639,7 +639,7 @@ Section and day (closed by the register, open or done) already exists. The
 attendance rules then open that register to them for that day, as for anyone
 covering it. No row can raise this until a cover is confirmed. Someone who
 normally takes that register sees nothing new on it; for anyone else the
-register says "You cover a lesson in 3-A today. Its register is open to you until
+register says "You have a substitution in 3-A today. Its register is open to you until
 the end of the day." when a cover of theirs in the Section stands today
 (`coversALessonIn()`; the words name no cause, since a cover request she took
 on may have opened it), and "You said you'd take…" of a cover request
