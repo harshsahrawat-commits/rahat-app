@@ -155,6 +155,7 @@ function DepartmentCard({
       ) : isOffice ? (
         <p className="text-[15px] text-muted">{copy.work.officeNote(d.name)}</p>
       ) : null}
+      {d.isOn ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.reads(d.name, isOffice)}</p> : null}
 
       {renaming ? (
         <RenameForm

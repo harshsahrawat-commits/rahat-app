@@ -46,6 +46,7 @@ describe("checking a request", () => {
         kind: "question",
         toKind: "staff",
         toStaffId: STAFF,
+        toDepartmentId: null,
         title: "Hindi test",
         body: "Which chapters?",
         aboutStudentId: CHILD,
@@ -70,6 +71,19 @@ describe("checking a request", () => {
     expect(checkRequest({ ...base, toKind: "office" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
     expect(checkRequest({ ...base, toKind: "office", toStaffId: null }, "staff", TODAY).ok).toBe(true);
     expect(checkRequest({ ...base, toKind: "teacher" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+  });
+
+  it("writes to a department only by its id, and only from the staff side", () => {
+    const DEPT = "33333333-3333-4333-8333-333333333333";
+    const toFinance = { ...base, toKind: "department", toStaffId: null, toDepartmentId: DEPT };
+    const checked = checkRequest(toFinance, "staff", TODAY);
+    expect(checked).toMatchObject({ ok: true, request: { toKind: "department", toStaffId: null, toDepartmentId: DEPT } });
+    expect(checked.ok && sendArgs("school", "key", "staff", checked.request)).toMatchObject({ p_to_kind: "department", p_to_staff_id: null, p_to_department_id: DEPT });
+    expect(checkRequest({ ...toFinance, toDepartmentId: null }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...toFinance, toDepartmentId: "finance" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...toFinance, toStaffId: STAFF }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...base, toKind: "office", toStaffId: null, toDepartmentId: DEPT }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...toFinance, aboutStudentId: CHILD }, "parent", TODAY)).toMatchObject({ ok: false, field: "to" });
   });
 
   it("writes to a family only about its child", () => {

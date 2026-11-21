@@ -28,8 +28,25 @@
 import { z } from "zod";
 import { searchChildren, type Reader } from "@/app/[school]/students/read";
 import { REQUEST_KINDS, REQUEST_LIMITS, type RequestKind } from "@/lib/requests/compose";
-import { actionsFor, authorOf, closingLine, isYourTurn, MESSAGES_WORDS, withWhom, type ConversationActions } from "@/lib/requests/messages";
-import { readConversation, readRequestPeople, readRequests, type Conversation, type RequestPerson, type RequestSummary } from "@/lib/requests/read";
+import {
+  actionsFor,
+  authorOf,
+  closingLine,
+  isDepartmentRequest,
+  isYourTurn,
+  MESSAGES_WORDS,
+  withWhom,
+  type ConversationActions,
+} from "@/lib/requests/messages";
+import {
+  readConversation,
+  readMyDepartments,
+  readRequestPeople,
+  readRequests,
+  type Conversation,
+  type RequestPerson,
+  type RequestSummary,
+} from "@/lib/requests/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { CARD_WAITING } from "../cards";
 import { MESSAGE_TOOL, MessageDraft, messageTitle, REPLY_NEEDS_MAX, REPLY_TOOL, ReplyDraft, replyTitle } from "../changes/requests";
@@ -63,6 +80,11 @@ export type RequestReads = {
   children(ctx: StaffToolContext, search: string): Promise<FoundChild[]>;
   /** The children's names, by id, for the conversations that name one. */
   names(ctx: StaffToolContext, ids: readonly string[]): Promise<Map<string, string>>;
+  /**
+   * The departments the person is in today, whose messages nobody is
+   * handling wait for them ("your turn"); none when left out.
+   */
+  departments?(ctx: StaffToolContext, staffId: string): Promise<ReadonlyMap<string, unknown>>;
 };
 
 export const REAL_REQUEST_READS: RequestReads = {
@@ -82,7 +104,18 @@ export const REAL_REQUEST_READS: RequestReads = {
     const rows = readData(await ctx.db.from("students").select("id, full_name").eq("school_id", ctx.schoolId).in("id", [...ids])) ?? [];
     return new Map(rows.map((s) => [s.id, s.full_name]));
   },
+  departments: (ctx, staffId) => readMyDepartments(ctx.db, ctx.schoolId, staffId, ctx.today),
 };
+
+/** The person's departments, read only when a department's message is among the conversations. */
+async function departmentsFor(
+  reads: RequestReads,
+  ctx: StaffToolContext,
+  staffId: string,
+  requests: readonly RequestSummary[],
+): Promise<ReadonlyMap<string, unknown>> {
+  return reads.departments && requests.some(isDepartmentRequest) ? reads.departments(ctx, staffId) : new Map();
+}
 
 /** The child a conversation is about, or whose family wrote or was written to. */
 function childOf(r: RequestSummary): string | null {
@@ -169,6 +202,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       if (rows.length === 0) return { output: { none: open ? "No open conversations." : MESSAGES_WORDS.none }, line: "No conversations" };
       const shown = rows.slice(0, MESSAGES_SHOWN);
       const names = await reads.names(ctx, [...new Set(shown.map(childOf).filter((id): id is string => id !== null))]);
+      const departments = await departmentsFor(reads, ctx, staffId, shown);
       const links: PageLink[] = shown.slice(0, LINKS_SHOWN).map((r) => ({ href: href(r.id), title: `Open the conversation: ${r.title}` }));
       return {
         output: {
@@ -181,7 +215,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
               withWhom: withWhom(r),
               ...(child && names.has(child) ? { about: names.get(child) } : {}),
               state: STATE_WORDS[r.state],
-              ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today) } : {}),
+              ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments) } : {}),
               ...(r.neededBy ? { neededBy: r.neededBy } : {}),
               lastMessageAt: r.lastMessageAt,
             };
@@ -208,6 +242,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       const { request: r, messages } = found;
       const child = childOf(r);
       const names = child ? await reads.names(ctx, [child]) : new Map<string, string>();
+      const departments = await departmentsFor(reads, ctx, staffId, [r]);
       const can = actionsFor(r);
       const closed = closingLine(r);
       return {
@@ -217,7 +252,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
           withWhom: withWhom(r),
           ...(child && names.has(child) ? { about: names.get(child) } : {}),
           state: STATE_WORDS[r.state],
-          ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today) } : {}),
+          ...(r.state === "open" ? { yourTurn: isYourTurn(r, staffId, ctx.today, departments) } : {}),
           ...(r.neededBy ? { neededBy: r.neededBy } : {}),
           messages: messages.map((m) => ({
             from: authorOf(m, ctx.userId, r),
