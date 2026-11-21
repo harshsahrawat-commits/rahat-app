@@ -70,8 +70,8 @@ describe("the Leave page reads only the person's own leave and that of the peopl
 
   it("same-day emergencies are read for the people she approves, or for herself, and their leave only through those", () => {
     const emergencies = emergencyReads.split('.from("leave_emergencies")').slice(1);
-    // To decide, and the decisions on her own.
-    expect(emergencies.length).toBe(2);
+    // Every report of a day reported more than once, to decide, and the decisions on her own.
+    expect(emergencies.length).toBe(3);
     for (const chain of emergencies) {
       const query = chain.slice(0, chain.search(/;/) + 1);
       expect(query).toMatch(/\.eq\("school_id", schoolId\)/);
@@ -95,6 +95,8 @@ describe("the Leave page reads only the person's own leave and that of the peopl
       /readPeopleIApprove\(actor\.supabase, actor\.schoolId, today, \{ withLeavers: true \}\)\.then\(async \(everyone\) =>/,
     );
     expect(screens["Waiting for you"]).toMatch(/people: stillHere\(everyone, today\)/);
+    // Which reports of a day still stand comes from the database, for the reports just read.
+    expect(emergencyReads).toMatch(/supabase\.rpc\("leave_emergency_reports", \{ p_absences: \[\.\.\.new Set\(several\.flatMap\(\(s\) => s\.reports\.map\(\(r\) => r\.absence_id\)\)\)\] \}\)/);
     expect(emergencyReads).not.toMatch(/createAdminClient|service_role/);
   });
 

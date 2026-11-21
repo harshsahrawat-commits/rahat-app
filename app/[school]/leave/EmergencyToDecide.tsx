@@ -5,12 +5,15 @@
  * approves leave (docs/leave.md, "Same-day emergency leave"; the owner, 20
  * November 2026): each emergency of today of the people whose leave they
  * approve, with the person's name, the days, the reason, her words and what
- * it counts as now. She was away at once and the day counts as paid leave;
- * the approver decides once whether it stays paid leave or becomes leave
- * without pay, within 14 days of its last day (decide_emergency_pay(),
- * migration 20261121090000). Paid leave is one press, since it keeps the day
- * as it is; leave without pay asks once more, since it cannot be changed
- * afterwards. A later press by someone else is refused in words.
+ * it counts as now. A day reported more than once counts once between its
+ * reports, so the card reads every report that still stands for a day it
+ * counts, each with what it was for (#919; migration 20261121210000). She was away at
+ * once and the day counts as paid leave; the approver decides once whether
+ * it stays paid leave or becomes leave without pay, within 14 days of its
+ * last day (decide_emergency_pay(), migration 20261121090000). Paid leave is
+ * one press, since it keeps the day as it is; leave without pay asks once
+ * more, since it cannot be changed afterwards. A later press by someone else
+ * is refused in words.
  */
 
 import { useState } from "react";
@@ -20,7 +23,7 @@ import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons"
 import { FormMessage } from "../admin/ui/fields";
 import { useCoverAction } from "../cover/voice";
 import { LEAVE_COPY } from "./copy";
-import { emergencyReasonWords, type EmergencyToDecide as Emergency } from "./emergencies";
+import { emergencyReasonWords, emergencyReportPartWords, type EmergencyToDecide as Emergency } from "./emergencies";
 
 const M = LEAVE_COPY.emergency;
 
@@ -43,13 +46,27 @@ function Item({ slug, item }: { slug: string; item: Emergency }) {
   const action = useCoverAction();
   const [unpaid, setUnpaid] = useState(false);
   const when = datesInWords(item.startsOn, item.endsOn, null);
+  const oneDay = item.startsOn === item.endsOn;
   return (
     <li className="rounded-md border border-border bg-surface px-5 py-4">
       <p className="text-[18px] font-semibold leading-[1.35] text-text">{M.asks(item.name)}</p>
       <p className="mt-1 text-[16px] leading-[1.45] text-text">{when}</p>
       <ul className="mt-2 space-y-0.5 text-[15px] leading-[1.45] text-muted">
-        <li className="text-text">{M.reason(emergencyReasonWords(item.reason))}</li>
-        <li className={item.words ? "text-text" : undefined}>{item.words ? M.words(item.words) : M.noWords}</li>
+        {item.reports.length === 1 ? (
+          <>
+            <li className="text-text">{M.reason(emergencyReasonWords(item.reports[0]!.reason))}</li>
+            <li className={item.reports[0]!.words ? "text-text" : undefined}>{item.reports[0]!.words ? M.words(item.reports[0]!.words) : M.noWords}</li>
+          </>
+        ) : (
+          <>
+            <li className="text-text">{M.severalReports(item.reports.length, oneDay)}</li>
+            {item.reports.map((r, i) => (
+              <li key={i} className="text-text">
+                {M.reportOf(r.part ? emergencyReportPartWords(r.part, oneDay) : M.wholeDay, emergencyReasonWords(r.reason))} {r.words ? M.words(r.words) : M.noWords}
+              </li>
+            ))}
+          </>
+        )}
         <li>{M.countsNow(item.countsAs.join(" and "))}</li>
         <li>{M.decideBy(dayInWords(item.decideBy))}</li>
       </ul>
