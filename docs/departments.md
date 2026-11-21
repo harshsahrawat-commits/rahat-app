@@ -2,7 +2,7 @@
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages, and what is still to build
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-21 at ddd6b66
+verified: 2026-11-21 at d6adb7d
 ---
 # Departments
 
@@ -355,8 +355,9 @@ and to the admin:
   `lib/requests/read.ts`, by the database's rule in `my_departments_today()`:
   a place whose days cover today, of someone who has joined and not left).
   Only departments switched on are named there: one switched off keeps its
-  people, who still read and handle what reached it before, but its new work
-  goes elsewhere. The admin's own line says they read every
+  people, who still read what reached it before, but its new work goes
+  elsewhere, and the clock moves its open items to the department taking
+  its work at its next run, so only the closed ones stay with it. The admin's own line says they read every
   department's, and that opening one of a department they are not in does
   not make them the one handling it, answering it does. Three tabs: "All",
   "Nobody handling yet" (with how many, grouped by department under "Finance
@@ -371,7 +372,9 @@ and to the admin:
   for Finance."); anyone else in it is told who is, and may still write. The
   admin, opening one of a department they are not in, is told "Nobody in
   Finance is handling this yet. If you answer it, you're handling it.":
-  opening it to look takes nothing from the department.
+  opening it to look takes nothing from the department. Anyone else outside
+  it who reads it (a teacher reading her own family's question to the
+  office) is told nothing about handling it, since she never does.
 - **Waiting for you and the bell** (`lib/requests/news.ts`): one nobody is
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department

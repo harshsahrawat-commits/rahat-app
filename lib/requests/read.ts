@@ -374,9 +374,10 @@ export type MyDepartment = { name: string; on: boolean };
  * person who has joined the school and not left it. By id, with each
  * department's name as a sentence says it ("the office" for the Office), in
  * the school's order, and whether it is switched on. A department switched
- * off is kept: its people still read and handle what reached it before, but
- * nothing new does (send_request() sends its work on), so only the ones
- * switched on are said to receive messages. A department's item nobody is
+ * off is kept: its people still read what reached it before, but nothing new
+ * does (send_request() sends its work on, and requests_upkeep() moves its
+ * open items on at its next run), so only the ones switched on are said to
+ * receive messages. A department's item nobody is
  * handling waits for the person (lib/requests/news.ts); the admin reads every
  * department's items, but they wait only for its own people. A failed read
  * throws, as every page read does.

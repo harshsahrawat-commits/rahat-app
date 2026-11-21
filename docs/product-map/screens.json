@@ -19541,13 +19541,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:220"
+     "at": "app/[school]/messages/[requestId]/page.tsx:222"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:223"
+     "at": "app/[school]/messages/[requestId]/page.tsx:225"
     }
    ],
    "access": [

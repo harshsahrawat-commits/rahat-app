@@ -46130,7 +46130,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/messages/[requestId]/page.tsx:220",
+     "at": "app/[school]/messages/[requestId]/page.tsx:222",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -46140,7 +46140,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/messages/[requestId]/page.tsx:223",
+     "at": "app/[school]/messages/[requestId]/page.tsx:225",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -46561,12 +46561,17 @@
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/messages/[requestId]/page.tsx:314",
+     "at": "app/[school]/messages/[requestId]/page.tsx:316",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
      "at": "app/[school]/messages/[requestId]/page.tsx:153",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/messages/[requestId]/page.tsx:200",
      "from": "screen"
     },
     {

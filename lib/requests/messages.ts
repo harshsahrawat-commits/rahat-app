@@ -248,8 +248,8 @@ export function handlingLine(r: RequestSummary, staffId: string, names: Readonly
   const open = r.state === "open";
   if (by === null) return open && r.side === "recipient" ? MESSAGES_WORDS.nobodyHandling : null;
   if (by === staffId) return open ? MESSAGES_WORDS.youreHandling : MESSAGES_WORDS.handledByYou;
-  const name = names.get(by) ?? MESSAGES_WORDS.aColleagueStart;
-  return open ? MESSAGES_WORDS.handling(name) : MESSAGES_WORDS.handledBy(name);
+  const name = names.get(by);
+  return open ? MESSAGES_WORDS.handling(name ?? MESSAGES_WORDS.aColleagueStart) : MESSAGES_WORDS.handledBy(name ?? MESSAGES_WORDS.aColleague);
 }
 
 /**

@@ -142,6 +142,7 @@ describe("the departments' views", () => {
     expect(handlingLine(office(null, { state: "expired" }), ME, names)).toBeNull();
     expect(handlingLine(office("staff-other", { state: "done" }), ME, names)).toBe("Handled by Sunita Rao");
     expect(handlingLine(finance(ME, { state: "done" }), ME, names)).toBe("Handled by you");
+    expect(handlingLine(office("staff-gone", { state: "done" }), ME, names)).toBe("Handled by a colleague");
     expect(handlingLine(request(), ME, names)).toBeNull();
     for (const r of [office(null), office(ME), office("staff-other"), finance(ME, { state: "done" })]) {
       expect(handlingLine(r, ME, names)).not.toMatch(/taken|take/i);

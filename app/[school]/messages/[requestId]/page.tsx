@@ -197,9 +197,11 @@ export default async function ConversationPage({
         shared.claimedBy === null ? (
           inDepartment ? (
             <ClaimOnOpen school={school} requestId={r.id} department={departmentInWords(shared)} />
-          ) : (
+          ) : isAdminRole(actor.role) ? (
+            // Only the admin, outside the department, handles it by answering. Anyone else who reads it here
+            // (a teacher reading her own family's question to the office, #934) never does.
             <p className="mt-3 max-w-[860px] text-[15px] text-text">{talk.nobodyHandlingOutside(departmentInWords(shared))}</p>
-          )
+          ) : null
         ) : shared.claimedBy === actor.staffId ? (
           <p className="mt-3 text-[15px] text-text">{talk.handlingYou(departmentInWords(shared))}</p>
         ) : (
