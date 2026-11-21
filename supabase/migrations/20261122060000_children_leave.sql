@@ -66,7 +66,7 @@
 -- eight new functions it never calls. Nothing existing is changed or taken
 -- away.
 --
--- REVERSE: supabase/reverse/20261122030000_children_leave.sql.
+-- REVERSE: supabase/reverse/20261122060000_children_leave.sql.
 
 set lock_timeout = '10s';
 

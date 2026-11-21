@@ -1,4 +1,4 @@
--- Reverse of migration 20261122030000_children_leave.sql: Rahat no longer
+-- Reverse of migration 20261122060000_children_leave.sql: Rahat no longer
 -- holds children's leave.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes

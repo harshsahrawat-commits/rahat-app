@@ -7075,7 +7075,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "signed_copies",
           "student_admissions",
           "student_guardians",
-          // A leave the school was told of ahead of the day (20261122030000).
+          // A leave the school was told of ahead of the day (20261122060000).
           "student_leaves",
           "subject_enrollments",
         ]);
@@ -26419,7 +26419,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("children's leave (20261122030000)", () => {
+  describe("children's leave (20261122060000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const todayIs = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
     const staffOf = (uid: string, school = S1) =>

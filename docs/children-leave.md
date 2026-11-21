@@ -52,8 +52,8 @@ None of these was asked of the owner; each can be changed by him.
 
 ## The records
 
-Migration `20261122030000_children_leave.sql`; its reverse is
-`supabase/reverse/20261122030000_children_leave.sql`.
+Migration `20261122060000_children_leave.sql`; its reverse is
+`supabase/reverse/20261122060000_children_leave.sql`.
 
 `student_leaves`: one leave of one child. The first and last day; the reason
 and the teller's words; `source` (`family` when a parent told it, `school`
