@@ -206,7 +206,7 @@ export function coverCopy(t: Terms) {
       reasonHint: "Seen only by the teacher, whoever arranges cover, the principal and the admin. Never by whoever covers.",
       /** "Mark a teacher absent" today: what they said, for whoever approves their leave (optional). */
       theirWords: "What they said (optional)",
-      theirWordsHint: "Seen only by whoever approves their leave, the principal and the admin.",
+      theirWordsHint: "Seen only by them, whoever approves their leave, the principal and the admin.",
     },
     cantCome: {
       heading: "I can't come today",
@@ -221,7 +221,7 @@ export function coverCopy(t: Terms) {
        * leave"): a reason from three and a line of her words, both required.
        */
       emergency: {
-        says: "Today is an emergency. Whoever arranges cover for your classes sees it at once. Whoever approves your leave reads your reason and decides whether it is paid leave or leave without pay; until they do, it counts as paid leave.",
+        says: "Today is an emergency. Whoever arranges cover for your classes sees it at once. It counts as paid leave; whoever approves your leave, if anyone does, reads your reason and decides once whether it stays paid or becomes leave without pay.",
         reason: "Reason",
         chooseReason: "Choose a reason",
         reasons: {
@@ -231,7 +231,7 @@ export function coverCopy(t: Terms) {
         } satisfies Record<EmergencyReason, string>,
         words: "What happened",
         wordsHint: "A line in your own words, at most 300 characters. Seen only by whoever approves your leave, the principal and the admin.",
-        done: "Sent. Whoever arranges cover for your classes can see it now, and whoever approves your leave will decide whether it is paid.",
+        done: "Sent. Whoever arranges cover for your classes can see it now. It counts as paid leave unless whoever approves your leave decides otherwise.",
         pickReason: "Choose the reason for today.",
         writeWords: "Write a line about what happened.",
       },

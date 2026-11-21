@@ -63,7 +63,7 @@ describe("the I can't come card", () => {
       "Period 3, English, 3-B",
       "Your cover of Period 4, Hindi, 5-A for Ms Rao on Wednesday 18 November is called off, and that class needs cover again.",
       "Whoever arranges cover for your classes sees it at once and chooses who covers each one.",
-      "Whoever approves your leave reads your reason and decides whether it is paid leave or leave without pay; until they do, it counts as paid leave.",
+      "It counts as paid leave; whoever approves your leave, if anyone does, reads your reason and decides once whether it stays paid or becomes leave without pay.",
     ]);
     expect(draftFrom(reportAbsenceChange, today)).toEqual({ reason: "other", note: "The school bus broke down on the way." });
     expect(editedVersion(reportAbsenceChange, today, { reason: "family_emergency", note: "My mother fell ill." })).toMatchObject({ reason: "family_emergency", note: "My mother fell ill.", emergency: true });

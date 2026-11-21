@@ -47,7 +47,7 @@ export const LEAVE_COPY = {
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
      * sent as "I can't come today" is, with its reason and her words.
      */
-    today: "Today is an emergency: you're away at once and whoever arranges cover for your classes sees it now. Whoever approves your leave reads your reason and decides whether it is paid leave or leave without pay; until they do, it counts as paid leave.",
+    today: "Today is an emergency: you're away at once and whoever arranges cover for your classes sees it now. It counts as paid leave; whoever approves your leave, if anyone does, reads your reason and decides once whether it stays paid or becomes leave without pay.",
     todayWhole: "Whole days only. For some periods of today, use I can't come today on your home page.",
     todayLongest: "An emergency that starts today lasts at most 31 days. For longer, apply for the rest from tomorrow.",
     todaySubmit: "Send",

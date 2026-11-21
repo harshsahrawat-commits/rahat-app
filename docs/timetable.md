@@ -375,7 +375,8 @@ inside each save, so the screens only propose.
   arranged by others here". A strip of days, today and the next 14, says how
   many teachers in the person's Sections are away on each; `?on=` chooses the
   day. "Mark a teacher absent" is the same form with a Teacher choice (those
-  who teach in the person's Sections), and for today an optional "What they
+  who teach in the person's Sections, never the person themselves, whose own
+  absence is "I can't come today"), and for today an optional "What they
   said", for whoever approves their leave. Then a card for each teacher away that
   day with a lesson in the person's Sections, in the order the absences were
   reported, then anyone else away who teaches there, with no rows: their
