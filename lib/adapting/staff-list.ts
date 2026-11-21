@@ -169,6 +169,17 @@ const QUALIFIER_WORDS = new Set([
   ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "wing", "section", "school", "block", "kg", "nursery"],
 ]);
 
+/** Words that, at the end of a title, only say how the post is held: "Principal I/C", "Vice Principal Acting". */
+const STATUS_WORDS = new Set(["acting", "officiating", "offg", "i", "c", "ic"]);
+
+/** A post's key without its bracketed part, and without status words at its end ("principal i c" is "principal"), unless nothing is left. */
+function bareKey(post: string): string {
+  const words = baseKey(post).split(" ");
+  let end = words.length;
+  while (end > 1 && STATUS_WORDS.has(words[end - 1]!)) end -= 1;
+  return words.slice(0, end).join(" ");
+}
+
 /** True when every bracket in a post only qualifies it (or it has none). */
 function qualifiesOnly(post: string): boolean {
   return [...post.replace(/\./g, "").matchAll(/\(([^()]*)\)/g)].every((m) =>
@@ -205,8 +216,8 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   // "Faculty" with the teachers, before the accounts and office below: an
   // "Accounts Faculty" teaches commerce.
   { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b|\bfaculty\b/, kind: "teacher" },
-  { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
-  { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|helper|marshal)\b|\btransport\b/, kind: "transport" },
+  { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|attender|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
+  { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|attender|helper|marshal)\b|\btransport\b/, kind: "transport" },
   { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
   // Support before accounts and the office: an "Office Boy" or an "Accounts
   // Peon" is on record only, and never sees families or pay.
@@ -217,6 +228,15 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   // Last, so "Transport Coordinator" and "Admission Coordinator" are placed by their work first.
   { pattern: /\bcoordinator\b|\beducator\b|\binstructor\b/, kind: "teacher" },
 ];
+
+/**
+ * Words that name a post only ever on record ("Peon", "Sweeper", "Cook"),
+ * whatever else the title says. A title that holds one but is placed under
+ * another kind ("Medical Room Sweeper", "Admission Office Peon", "Driver cum
+ * Electrician") names two jobs, and is left to the Rahat team. "Attendant"
+ * and "helper" are not among them: a lab or a bus attendant is not support.
+ */
+const SUPPORT_ONLY = /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bwatchman\b|\bchowkidar\b|\bplumber\b|\bcarpenter\b|\belectrician\b|\bhousekeeping\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
 
 /** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
 const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
@@ -243,7 +263,8 @@ export type PostRead = { placed: { kind: Placement; title: string } | null; coul
 /**
  * How Rahat reads one post title. It reads it twice: with its bracket's
  * words ("In-charge (Transport)") and without them ("In-charge"), and places
- * the post only when the two agree. When they differ, one of them placing it
+ * the post only when the two agree and neither names a second job (see
+ * SUPPORT_ONLY). When they differ, one of them placing it
  * and the other not included ("Attender (Accounts)", "In-charge
  * (Examination)"), no order of the rules is right for every title ("Faculty
  * (Accounts)" teaches, "Peon (Admission Cell)" is a peon), so Rahat leaves
@@ -252,11 +273,18 @@ export type PostRead = { placed: { kind: Placement; title: string } | null; coul
  * "(Primary Wing)") or follows a teaching grade is no part of it.
  */
 export function readPost(post: string): PostRead {
-  const bare = placeKey(baseKey(post), post);
-  const whole = postKey(post) === baseKey(post) || qualifiesOnly(post) ? bare : placeKey(postKey(post), post);
-  if (whole?.kind === bare?.kind) return { placed: whole, couldBe: [] };
-  const couldBe = [whole?.kind, bare?.kind].filter((k): k is Placement => k !== undefined);
-  return { placed: null, couldBe };
+  const bare = readKey(bareKey(post), post);
+  const whole = postKey(post) === baseKey(post) || qualifiesOnly(post) ? bare : readKey(postKey(post), post);
+  if (whole.couldBe.length === 0 && bare.couldBe.length === 0 && whole.placed?.kind === bare.placed?.kind) return whole;
+  const kinds = [whole.placed?.kind, ...whole.couldBe, bare.placed?.kind, ...bare.couldBe].filter((k): k is Placement => k !== undefined);
+  return { placed: null, couldBe: [...new Set(kinds)] };
+}
+
+/** One reading of a title: where its key places it, unless the key also names a post only ever on record. */
+function readKey(key: string, post: string): PostRead {
+  const placed = placeKey(key, post);
+  if (placed && placed.kind !== "support" && !PRESETS.has(key) && SUPPORT_ONLY.test(key)) return { placed: null, couldBe: [placed.kind, "support"] };
+  return { placed, couldBe: [] };
 }
 
 /**
@@ -462,31 +490,42 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
 
   const body = rows.slice(headings + 1);
   const cutShort = body.slice(STAFF_LIST_MAX_ROWS).some((cells) => cells.some((w) => tidy(w) !== ""));
-  const postCells = index.post === null ? [] : body.slice(0, STAFF_LIST_MAX_ROWS).map((cells) => tidy(cells[index.post!] ?? ""));
-  const readTitle = readTitles(postCells.filter((w) => !isBlank(w)));
-  body.slice(0, STAFF_LIST_MAX_ROWS).forEach((cells, i) => {
-    const row = headings + 2 + i;
-    const cell = (role: ColumnRole) => {
-      const c = index[role];
-      return c === null ? "" : tidy(cells[c] ?? "");
-    };
+  const read = body.slice(0, STAFF_LIST_MAX_ROWS);
+  const cellOf = (cells: readonly string[], role: ColumnRole) => {
+    const c = index[role];
+    return c === null ? "" : tidy(cells[c] ?? "");
+  };
+  const nameOf = (cells: readonly string[]) => (index.name !== null ? cellOf(cells, "name") : NAME_PARTS.map((r) => cellOf(cells, r)).filter(Boolean).join(" "));
+  /** What a row is: nothing to read (empty, or the headings again), a group's heading, a vacant post, or a person's row. */
+  const shapeOf = (cells: readonly string[]): "none" | "vacant" | "person" | { group: string } => {
     const filled = cells.slice(0, STAFF_LIST_MAX_COLUMNS).map(tidy).filter((w) => w !== "");
-    if (filled.length === 0) return;
-    if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
-
-    const name = index.name !== null ? cell("name") : NAME_PARTS.map(cell).filter(Boolean).join(" ");
+    if (filled.length === 0) return "none";
+    if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return "none";
     // A lone cell in the first column or the name column that names a group
     // is the group's heading; any other lone cell is a person's, read below.
     const lone = cells.findIndex((w) => tidy(w) !== "");
-    if (filled.length === 1 && (lone === 0 || lone === index.name) && isGroupLabel(filled[0]!)) {
-      notes.push({ kind: "group", row, words: filled[0]! });
-      group = filled[0]!;
-      return;
-    }
-    if (name !== "" && isVacant(name)) {
+    if (filled.length === 1 && (lone === 0 || lone === index.name) && isGroupLabel(filled[0]!)) return { group: filled[0]! };
+    const name = nameOf(cells);
+    return name !== "" && isVacant(name) ? "vacant" : "person";
+  };
+  // Every title held by a person, read together: a vacant post or the
+  // headings repeated never change how a person's title is read.
+  const readTitle = readTitles(read.filter((cells) => shapeOf(cells) === "person").map((cells) => cellOf(cells, "post")).filter((w) => !isBlank(w)));
+  read.forEach((cells, i) => {
+    const row = headings + 2 + i;
+    const cell = (role: ColumnRole) => cellOf(cells, role);
+    const shape = shapeOf(cells);
+    if (shape === "none") return;
+    if (shape === "vacant") {
       notes.push({ kind: "vacant", row });
       return;
     }
+    if (shape !== "person") {
+      notes.push({ kind: "group", row, words: shape.group });
+      group = shape.group;
+      return;
+    }
+    const name = nameOf(cells);
 
     // A "name" with no letter in it (a serial number, a phone) names nobody.
     if (!/\p{L}/u.test(name)) problems.push({ row, kind: "noName" });

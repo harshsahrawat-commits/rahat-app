@@ -174,6 +174,14 @@ describe("placing a post", () => {
       // Only the bracket places these, and the job is one Rahat does not know.
       ["Assistant (Accounts)", ["accounts"]],
       ["Tailor (Medical Room)", ["medical"]],
+      // A post only ever on record, named beside another kind's work: two jobs.
+      ["Medical Room Sweeper", ["medical", "support"]],
+      ["Admission Office Peon", ["office", "support"]],
+      ["Peon to Secretary", ["office", "support"]],
+      ["Library Peon", ["library_lab", "support"]],
+      ["Driver cum Electrician", ["transport", "support"]],
+      ["Nurse cum Ayah", ["medical", "support"]],
+      ["Lab Attendant cum Peon", ["library_lab", "support"]],
     ];
     for (const [post, couldBe] of unclear) {
       expect(readPost(post), post).toEqual({ placed: null, couldBe });
@@ -198,6 +206,11 @@ describe("placing a post", () => {
     expect(placePost("Teacher (In-charge)")?.kind).toBe("teacher");
     expect(placePost("Peon (In-charge)")?.kind).toBe("support");
     expect(placePost("Principal (Hr. Sec.)")?.kind).toBe("principal");
+    // And at a title's end, a status word only says how the post is held.
+    expect(placePost("Principal I/C")).toEqual({ kind: "principal", title: "Principal" });
+    expect(placePost("Vice Principal Acting")?.kind).toBe("principal");
+    expect(placePost("Lab Attender")?.kind).toBe("library_lab");
+    expect(placePost("Bus Attender")?.kind).toBe("transport");
   });
 
   it("does not place a post its words do not settle", () => {
@@ -472,8 +485,12 @@ describe("readStaffList, other lists", () => {
       { row: 3, kind: "post", words: "Teacher (Counsellor)", couldBe: ["counselor", "teacher"] },
     ]);
     expect(reading.posts.find((p) => p.key === postKey("Teacher (Counsellor)"))).toMatchObject({ kind: null, couldBe: ["counselor", "teacher"], rows: [2, 3] });
-    // Alone, the spelling with no bracket is placed.
+    // Alone, the spelling with no bracket is placed; a vacant post's title does not count.
     expect(read([["Name", "Designation"], ["Neha Joshi", "Teacher Counsellor"]]).people[0]?.kind).toBe("counselor");
+    expect(read([["Name", "Designation"], ["Vacant", "Teacher (Counsellor)"], ["Neha Joshi", "Teacher Counsellor"]]).people[0]?.kind).toBe("counselor");
+    // Two spellings that read the same way are placed together.
+    const both = read([["Name", "Designation"], ["Asha Rani", "Principal (I/C)"], ["Neha Joshi", "Principal I/C"]]);
+    expect(both.people.map((p) => p.kind)).toEqual(["principal", "principal"]);
   });
 
   it("makes no guess for a title it reads two ways, and names both readings until the Rahat team places it", () => {
