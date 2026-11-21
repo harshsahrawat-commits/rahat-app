@@ -29,8 +29,10 @@ import { EMAIL_REGEX } from "@/lib/contact";
 import { sendStaffWelcome } from "@/lib/email/staff-welcome";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
+import { dayInWords } from "@/lib/school/dates";
+import { OFFICE_KEY } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
-import { setupErrorKind } from "@/lib/school/setup-errors";
+import { emptyDepartmentOf, setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
 import { cleanName } from "@/lib/school/validate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -79,8 +81,21 @@ function cleanDate(value: string | null | undefined): { ok: true; date: string |
 }
 
 /** The refusal a staff write's error means, in words. */
-function staffRefusal(error: { code?: string; message?: string; hint?: string }, where: string): Refusal {
+function staffRefusal(
+  error: { code?: string; message?: string; hint?: string; details?: string },
+  where: string,
+  emptiedBy?: "joinedOn" | "leftOn",
+): Refusal {
   switch (setupErrorKind(error)) {
+    case "department_would_be_empty": {
+      // A last day, a joining day moved later, or removing the person, would
+      // leave a switched-on department with nobody (20261120220000). Its code
+      // is 23514 too, so it is read before "invalid" turns it into a date the
+      // wrong way round. `emptiedBy` is the day the words sit under.
+      const { department, key, from } = emptyDepartmentOf(error);
+      const words = copy.errors.departmentWouldBeEmpty(department, from ? dayInWords(from) : null, key === OFFICE_KEY);
+      return emptiedBy ? { ok: false, error: words, field: emptiedBy } : { ok: false, error: words };
+    }
     case "kind_required":
       return { ok: false, error: copy.errors.kindRequired, field: "kind" };
     case "kind_retired":
@@ -289,7 +304,8 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
     .eq("id", staffId)
     .eq("school_id", actor.schoolId)
     .select("id");
-  if (error) return staffRefusal(error, "staff update");
+  // With no last day to save, only the joining day can have emptied a department.
+  if (error) return staffRefusal(error, "staff update", left.date ? "leftOn" : "joinedOn");
   if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
 
   await recordEvent(actor.supabase, {

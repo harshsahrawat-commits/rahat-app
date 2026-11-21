@@ -1672,6 +1672,209 @@ export type Database = {
       }
       // No grant to anyone: read and written only inside the documents
       // functions (migration 20261112200000).
+      department_jobs: {
+        Row: {
+          built_in_key: string | null
+          created_at: string
+          department_id: string
+          id: string
+          name: string
+          retired_at: string | null
+          school_id: string
+          updated_at: string
+        }
+        Insert: {
+          built_in_key?: string | null
+          created_at?: string
+          department_id: string
+          id?: string
+          name: string
+          retired_at?: string | null
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          built_in_key?: string | null
+          created_at?: string
+          department_id?: string
+          id?: string
+          name?: string
+          retired_at?: string | null
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_jobs_department_id_school_id_fkey"
+            columns: ["department_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "department_jobs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      department_member_jobs: {
+        Row: {
+          created_at: string
+          job_id: string
+          member_id: string
+          school_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          member_id: string
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          member_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_member_jobs_job_id_school_id_fkey"
+            columns: ["job_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "department_jobs"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "department_member_jobs_member_id_school_id_fkey"
+            columns: ["member_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "department_members"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "department_member_jobs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      department_members: {
+        Row: {
+          created_at: string
+          department_id: string
+          id: string
+          is_head: boolean
+          school_id: string
+          staff_id: string
+          updated_at: string
+          valid_from: string
+          valid_to: string | null
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          id?: string
+          is_head?: boolean
+          school_id: string
+          staff_id: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          id?: string
+          is_head?: boolean
+          school_id?: string
+          staff_id?: string
+          updated_at?: string
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "department_members_department_id_school_id_fkey"
+            columns: ["department_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "department_members_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "department_members_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      departments: {
+        Row: {
+          built_in_key: string | null
+          created_at: string
+          id: string
+          is_on: boolean
+          name: string
+          purpose: string | null
+          school_id: string
+          sort_order: number
+          updated_at: string
+          work_goes_to: string | null
+        }
+        Insert: {
+          built_in_key?: string | null
+          created_at?: string
+          id?: string
+          is_on?: boolean
+          name: string
+          purpose?: string | null
+          school_id: string
+          sort_order?: number
+          updated_at?: string
+          work_goes_to?: string | null
+        }
+        Update: {
+          built_in_key?: string | null
+          created_at?: string
+          id?: string
+          is_on?: boolean
+          name?: string
+          purpose?: string | null
+          school_id?: string
+          sort_order?: number
+          updated_at?: string
+          work_goes_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "departments_work_goes_to_school_id_fkey"
+            columns: ["work_goes_to", "school_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       deck_pictures: {
         Row: {
           added_at: string
@@ -9297,6 +9500,8 @@ export type Database = {
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
       // Kept by hand as nullable: no access, or not current staff, gives no
       // answer (migration 20261101200000).
+      department_first_empty_day: { Args: { p_department: string }; Returns: string | null }
+      department_must_stay_staffed: { Args: { p_department: string }; Returns: undefined }
       document_access: { Args: { p_document: string }; Returns: string | null }
       // Rahat's server only (the service role).
       documents_claim_unused_uploads: {
@@ -9996,6 +10201,7 @@ export type Database = {
       }
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
+      office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {
@@ -10704,6 +10910,7 @@ export type Database = {
       }
       sections_i_arrange: { Args: Record<PropertyKey, never>; Returns: string[] }
       sections_in_scope: { Args: { p_code: string }; Returns: string[] }
+      seed_default_departments: { Args: { s: string }; Returns: undefined }
       seed_default_leave_types: { Args: { s: string }; Returns: undefined }
       seed_default_responsibilities: { Args: { s: string }; Returns: undefined }
       seed_default_staff_designations: { Args: { s: string }; Returns: undefined }
@@ -11078,6 +11285,10 @@ export type Database = {
         Returns: string
       }
       stop_changing_my_screens: { Args: { p_school_id: string }; Returns: undefined }
+      subject_department_staff: {
+        Args: { s: string }
+        Returns: { is_head: boolean; staff_id: string; subject_id: string }[]
+      }
       submit_admission_application: {
         Args: { p_application: Json; p_slug: string }
         Returns: Json

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { TRIGGER_HINTS, setupErrorKind } from "./setup-errors";
+import { TRIGGER_HINTS, emptyDepartmentOf, setupErrorKind } from "./setup-errors";
 
 // Every migration whose triggers raise a hint the app puts into words. A new
 // structure migration is added here, and its hints to TRIGGER_HINTS.
@@ -48,6 +48,14 @@ const TIMETABLE_HINTS = [
   "lesson_room_busy",
   "lesson_section_busy",
 ];
+// The departments migration raises the hints of the Departments page too
+// (D2 puts those into words); the Staff page reads the one a last day or a
+// removal can meet.
+const DEPARTMENTS_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261120220000_departments.sql"),
+  "utf8",
+);
+const DEPARTMENT_HINTS = ["department_would_be_empty"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -70,9 +78,30 @@ describe("setupErrorKind", () => {
     expect(RECORDS_MIGRATION).toMatch(/hint = 'session_would_strand_records'/);
     for (const hint of TIDY_UP_HINTS) expect(TIDY_UP_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of TIMETABLE_HINTS) expect(TIMETABLE_MIGRATION).toContain(`hint = '${hint}'`);
-    expect(new Set([...raised, "session_would_strand_records", ...TIDY_UP_HINTS, ...TIMETABLE_HINTS])).toEqual(
-      new Set(TRIGGER_HINTS),
-    );
+    for (const hint of DEPARTMENT_HINTS) expect(DEPARTMENTS_MIGRATION).toContain(`hint = '${hint}'`);
+    expect(
+      new Set([...raised, "session_would_strand_records", ...TIDY_UP_HINTS, ...TIMETABLE_HINTS, ...DEPARTMENT_HINTS]),
+    ).toEqual(new Set(TRIGGER_HINTS));
+  });
+
+  it("reads the department and the day out of a never-empty refusal, and says nothing it was not told", () => {
+    // The detail exactly as department_must_stay_staffed() builds it.
+    expect(DEPARTMENTS_MIGRATION).toContain("'department_id', v_dept.id, 'department', v_dept.name, 'key', v_dept.built_in_key, 'from', v_day)::text");
+    expect(
+      emptyDepartmentOf({ details: '{"key": "finance", "from": "2026-12-12", "department": "Finance", "department_id": "d1"}' }),
+    ).toEqual({ department: "Finance", key: "finance", from: "2026-12-12" });
+    // A department the school made has no key of Rahat's.
+    expect(emptyDepartmentOf({ details: '{"key": null, "from": "2026-12-12", "department": "Hostel"}' })).toEqual({
+      department: "Hostel",
+      key: null,
+      from: "2026-12-12",
+    });
+    const nothing = { department: null, key: null, from: null };
+    expect(emptyDepartmentOf({ details: '{"department": " ", "from": "12 December"}' })).toEqual(nothing);
+    for (const details of [undefined, null, "", "Failing row contains (…)", "[1]", "null"]) {
+      expect(emptyDepartmentOf({ details }), String(details)).toEqual(nothing);
+    }
+    expect(emptyDepartmentOf(null)).toEqual(nothing);
   });
 
   it("calls anything else unknown", () => {
