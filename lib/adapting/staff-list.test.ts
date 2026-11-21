@@ -285,6 +285,15 @@ describe("placing a post", () => {
       ["Sr./Jr. Clerk", "office"],
       ["Male/Female Guard", "support"],
       ["Senior/Junior Accountant", "accounts"],
+      ["Upper/Lower Division Clerk", "office"],
+      ["Asst./Head Teacher", "teacher"],
+      ["Eng./Hindi Teacher", "teacher"],
+      ["Computer/IT Teacher", "teacher"],
+      ["Accountancy/Commerce Teacher", "teacher"],
+      ["Phy./Chem. Lab Assistant", "library_lab"],
+      ["Dy./Asst. Accountant", "accounts"],
+      ["Nepali/Hindi Teacher", "teacher"],
+      ["Arabic/Urdu Teacher", "teacher"],
     ]) {
       expect(placePost(post!)?.kind, post).toBe(kind);
     }
@@ -312,8 +321,10 @@ describe("placing a post", () => {
     expect(readPost("Clerk (A/c cum Admission)")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
     expect(readPost("A/C Mechanic")).toEqual({ placed: null, couldBe: ["accounts"] });
     expect(readPost("Clerk A/c")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
-    // Sections A and C are not A/c.
+    // Sections A and C written with "&", and a dotted short form, are not A/c.
     expect(placePost("Teacher (Section A & C)")?.kind).toBe("teacher");
+    expect(placePost("Steno (P.A./C.O.)")?.kind).toBe("office");
+    expect(readPost("A/cs Clerk")).toEqual({ placed: null, couldBe: ["office", "accounts"] });
     expect(placePost("Accountant (A/c)")?.kind).toBe("accounts");
   });
 

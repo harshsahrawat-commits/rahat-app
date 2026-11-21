@@ -295,14 +295,14 @@ export function readPost(post: string): PostRead {
 }
 
 /**
- * "I/C", "A/c", "1/2" or "V/VI": a slash between single letters, between
+ * "I/C", "A/c", "A/cs", "1/2" or "V/VI": a slash between single letters, between
  * digits or between the Roman numerals of Classes joins no two posts or
  * places. A letter of a dotted short form is not single: "P.G.T./T.G.T." is
  * two posts.
  */
 const ROMAN = "(?:xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)";
 const NOT_A_JOIN = new RegExp(
-  `(?<![a-z0-9.])(?:[a-z]|${ROMAN})\\.?\\s*\\/\\s*(?:[a-z]|${ROMAN})\\.?(?![a-z0-9]|\\.[a-z])|\\d\\s*\\/\\s*\\d`,
+  `(?<![a-z0-9.])(?:[a-z]|${ROMAN})\\.?\\s*\\/\\s*(?:cs|[a-z]|${ROMAN})\\.?(?![a-z0-9]|\\.[a-z])|\\d\\s*\\/\\s*\\d`,
   "gi",
 );
 
@@ -336,12 +336,15 @@ const readsAsPost = (read: PostRead) => read.placed !== null || read.couldBe.len
  */
 const SHARED_WORDS = new Set([
   ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "kg", "nursery"],
+  ...["upper", "lower", "head", "assistant", "asst", "deputy", "dy", "chief"],
   ...["male", "female", "gents", "ladies", "lady", "boys", "girls"],
   ...["hindi", "english", "sanskrit", "urdu", "punjabi", "bengali", "bangla", "marathi", "tamil", "telugu", "kannada", "malayalam"],
-  ...["gujarati", "odia", "assamese", "french", "german", "spanish", "maths", "math", "mathematics", "science", "physics"],
-  ...["chemistry", "biology", "botany", "zoology", "history", "geography", "civics", "economics", "commerce", "business"],
-  ...["computer", "computers", "music", "art", "arts", "craft", "dance", "drama", "social", "studies", "sst", "evs"],
-  ...["environmental", "psychology", "sociology", "political", "home", "yoga"],
+  ...["gujarati", "odia", "oriya", "assamese", "nepali", "sindhi", "kashmiri", "dogri", "maithili", "konkani", "manipuri", "arabic"],
+  ...["persian", "french", "german", "spanish", "japanese", "maths", "math", "mathematics", "science", "physics", "chemistry"],
+  ...["biology", "botany", "zoology", "history", "geography", "civics", "economics", "commerce", "business", "accountancy"],
+  ...["computer", "computers", "it", "music", "art", "arts", "craft", "dance", "drama", "social", "studies", "sst", "evs"],
+  ...["environmental", "psychology", "sociology", "political", "home", "yoga", "physical", "health", "education"],
+  ...["eng", "engl", "hin", "skt", "phy", "chem", "bio", "geo", "hist", "eco", "comp", "sci", "pol"],
 ]);
 
 const onlyShared = (words: string) => headingKey(words.replace(/\./g, "")).split(" ").every((w) => SHARED_WORDS.has(w));
@@ -392,7 +395,7 @@ function readOnePost(post: string): PostRead {
 }
 
 /** "A/c" is accounts in "Clerk (A/c)" but air conditioning in "A/C Mechanic". It is looked for in the title as written, slash and all. */
-const ACCOUNTS_OR_NOT = /(?<![a-z0-9])a\.?\s*\/\s*cs?\.?(?![a-z0-9])/i;
+const ACCOUNTS_OR_NOT = /(?<![a-z0-9.])a\.?\s*\/\s*cs?\.?(?![a-z0-9]|\.[a-z])/i;
 
 /**
  * One reading of a title: where its key places it, unless the key names a
