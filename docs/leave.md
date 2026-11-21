@@ -635,8 +635,11 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   approved long leave of the teachers with a lesson during it in a Section
   whose cover the person arranges, read from the absence the leave made
   (`staff_absences` with `source = 'leave'`, which the school's arrangers
-  read), as `arranges_for_staff()` reads it. Names and dates only, never the
-  kind or her note (follow-up A): the plan reads no `staff_leaves` row.
+  read), as `arranges_for_staff()` reads it, or whose class or Class teacher
+  post in such a Section Apply has handed over for it (`leave_plan_changes`),
+  since none of her lessons there runs during it any more. Names and dates
+  only, never the kind or her note (follow-up A): the plan reads no
+  `staff_leaves` row.
 - **Made from**, for the rest of her leave (from her first day, or from
   today once it is under way, which the page says), the timetable of the
   session that day falls in, or the first to begin after it; a leave that
@@ -724,10 +727,12 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   opening their calendar or Your Class; and she, once for each press, "Your
   classes are with colleagues while you are on leave", naming each, opening
   the Leave page. The substitute of a cover it called off reads "A colleague
-  now teaches this class while Mrs Sharma is on leave" with the Cover page's
-  other called-off covers.
-- **Coming back early** waits for the owner's answer on who ends what was
-  applied (the design's reading 2): until then, a leave cancelled or ended
+  now teaches this class while its teacher is on leave" with the Cover page's
+  other called-off covers (not by name: a lesson that only begins during her
+  leave is handed over whole, so the lesson names the colleague by then).
+- **Coming back early** is its own pull request: the design's reading 2,
+  the in-charge ending what was applied from her first day back with one
+  button, which the owner confirmed on 21 November 2026. Until then, a leave cancelled or ended
   early leaves the handed-over lessons and post as they are, for the admin to
   change in School set-up.
 
@@ -735,12 +740,13 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
 
 In order, each its own pull request:
 
-1. Ending what Apply handed over when she comes back early, once the owner
-   says who does it (the design's reading 2; Apply itself is built, "The
-   plan for a long leave"). A model for moving lessons to free a period
-   joins the plan only after it is named, discussed with the owner and
-   tested (decision B): the owner agreed on 20 November 2026 to a first test
-   of one, costing US$3 to 6, once the plan is merged.
+1. Ending what Apply handed over when she comes back early: the in-charge
+   ends it from her first day back with one button (the design's reading 2,
+   which the owner confirmed on 21 November 2026; Apply itself is built,
+   "The plan for a long leave"). The plan stays made by rules alone: a model
+   for moving lessons to free a period was weighed and left out on
+   21 November 2026, because counting by rules showed it offers no real
+   benefit (the owner: skip the model while that holds; decision B).
 
 Then children's leave, told by parents (decision 6): one migration and two
 pull requests.

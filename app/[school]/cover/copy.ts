@@ -297,7 +297,8 @@ export function coverCopy(t: Terms) {
         lesson_ended: () => "The lesson's group has closed.",
         cancelled: () => "Whoever arranges cover called it off.",
         // Apply on the plan for a long leave gave the class a teacher of its own for those weeks (migration 20261121150000).
-        plan_applied: (teacher: string) => `A colleague now teaches this class while ${teacher} is on leave.`,
+        // Not by name: a lesson not yet begun is handed over whole, so the lesson's teacher is the colleague by now.
+        plan_applied: () => "A colleague now teaches this class while its teacher is on leave.",
       },
       seeCalendar: "See your calendar",
       /** The teacher who is away. */

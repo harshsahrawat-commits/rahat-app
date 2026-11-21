@@ -116,7 +116,7 @@ export default async function LongLeavePlanPage({
                       {c.kind === "group" ? P.applied.group(c.label, c.name) : P.applied.post(c.label, c.name)}
                     </p>
                     <p className="mt-1 text-[15px] leading-[1.45] text-muted">
-                      {P.applied.when(dayInWords(c.fromOn), dayInWords(c.toOn), c.byName, dayInWords(c.at.slice(0, 10)))}
+                      {P.applied.when(dayInWords(c.fromOn), dayInWords(c.toOn), c.byName, dayInWords(todayInIndia(new Date(c.at))))}
                     </p>
                   </li>
                 ))}

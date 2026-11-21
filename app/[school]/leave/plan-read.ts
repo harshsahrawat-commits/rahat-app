@@ -60,8 +60,8 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
   if (absences.length === 0) return [];
 
   const staffIds = [...new Set(absences.map((r) => r.staff_id))];
-  const lessons = (
-    await Promise.all(
+  const [lessons, handedOver] = await Promise.all([
+    Promise.all(
       inPieces(staffIds).map((ids) =>
         allPages((a, b) =>
           supabase
@@ -74,9 +74,25 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
             .range(a, b),
         ),
       ),
-    )
-  ).flat();
-  const groupIds = [...new Set(lessons.map((l) => l.teaching_group_id))];
+    ).then((p) => p.flat()),
+    // What Apply handed over for these leaves: once her lessons of a group are a colleague's for her leave's days, none of
+    // hers runs during it, yet the leave stays the in-charge's to see, with what was applied (the school's arrangers read
+    // leave_plan_changes).
+    Promise.all(
+      inPieces(absences.map((r) => r.id)).map((ids) =>
+        allPages((a, b) =>
+          supabase
+            .from("leave_plan_changes")
+            .select("id, absence_id, teaching_group_id, section_id")
+            .eq("school_id", schoolId)
+            .in("absence_id", ids)
+            .order("id")
+            .range(a, b),
+        ),
+      ),
+    ).then((p) => p.flat()),
+  ]);
+  const groupIds = [...new Set([...lessons.map((l) => l.teaching_group_id), ...handedOver.flatMap((c) => (c.teaching_group_id ? [c.teaching_group_id] : []))])];
   const links = (
     await Promise.all(
       inPieces(groupIds).map((ids) =>
@@ -97,6 +113,9 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
   const mineDuring = (r: (typeof absences)[number]) =>
     lessons.some(
       (l) => l.staff_id === r.staff_id && inMine.has(l.teaching_group_id) && l.valid_from <= r.ends_on && (l.valid_to === null || l.valid_to >= r.starts_on),
+    ) ||
+    handedOver.some(
+      (c) => c.absence_id === r.id && ((c.teaching_group_id !== null && inMine.has(c.teaching_group_id)) || (c.section_id !== null && mine.has(c.section_id))),
     );
   const theirs = absences.filter(mineDuring);
   if (theirs.length === 0) return [];
@@ -224,8 +243,10 @@ export async function readLongLeavePlan(
         .select("id, kind, teaching_group_id, section_id, staff_id, from_on, to_on, applied_by, applied_at")
         .eq("school_id", schoolId)
         .eq("leave_staff_id", leave.staffId)
+        // This leave's rows, by the day each began: her leaves never overlap, and one that ends early keeps what was
+        // handed over until its own last day.
         .gte("from_on", leave.startsOn)
-        .lte("to_on", leave.endsOn)
+        .lte("from_on", leave.endsOn)
         .order("applied_at")
         .order("id")
         .range(a, b),
@@ -321,7 +342,8 @@ export async function readPlanNews(actor: Pick<StaffActor, "supabase" | "schoolI
         .eq("school_id", schoolId)
         .or(`staff_id.eq.${staffId},leave_staff_id.eq.${staffId}`)
         .gte("applied_at", since)
-        .order("applied_at")
+        // Newest first, so a long list loses its oldest rows, never the latest press.
+        .order("applied_at", { ascending: false })
         .order("id")
         .limit(200),
     ) ?? [];

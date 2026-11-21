@@ -292,7 +292,7 @@ supervision, the member of staff covering, who confirmed it and when, and, if
 it was called off, when, by whom and why (`changed`, `absence_withdrawn`,
 `substitute_away`, `lesson_ended`, `cancelled`, or `plan_applied` when Apply on
 the plan for a long leave gave the class to a colleague for her leave: its
-substitute reads "A colleague now teaches this class while Mrs Sharma is on
+substitute reads "A colleague now teaches this class while its teacher is on
 leave"). One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
