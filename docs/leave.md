@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, the sick day that counts by itself, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves or their functions, the Leave approver, how a sick day becomes leave, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools or the plan for a long leave
 kind: living
-verified: 2026-11-20 at 3f95e7c
+verified: 2026-11-21 at f6167a4
 ---
 # Staff leave
 
