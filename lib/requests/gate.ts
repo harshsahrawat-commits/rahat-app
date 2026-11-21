@@ -124,7 +124,7 @@ export const ACCESS_CASES = [
   { id: "admin-reads", who: "The admin", tries: "reads a parent's conversation with a teacher", expect: "reads_nothing" },
   { id: "unconfirmed-reads", who: "A parent whose link is not confirmed", tries: "reads the family's conversation with the school", expect: "reads_nothing" },
   { id: "old-class-teacher-reads", who: "The Class teacher who handed over", tries: "reads the request that moved to the new Class teacher", expect: "reads_nothing" },
-  { id: "non-clerk-reads-office", who: "A member of staff who does not admit children", tries: "reads a family's question to the office", expect: "reads_nothing" },
+  { id: "non-clerk-reads-office", who: "A member of staff who is not in the Office", tries: "reads a family's question to the office", expect: "reads_nothing" },
   { id: "standing-answer-other-author", who: "A colleague", tries: "reads a teacher's kept answers", expect: "reads_nothing" },
   { id: "anon-reads", who: "Someone not signed in", tries: "reads the requests", expect: "refused" },
   // Acting
@@ -132,7 +132,7 @@ export const ACCESS_CASES = [
   { id: "other-family-done", who: "Another family", tries: "marks a family's request done", expect: "refused" },
   { id: "principal-withdraws", who: "The principal", tries: "takes back a teacher's request to a colleague", expect: "refused" },
   { id: "colleague-accepts", who: "A colleague it was not sent to", tries: "says \"I'll do it\" to a cover request", expect: "refused" },
-  { id: "non-clerk-claims", who: "A member of staff who does not admit children", tries: "takes a family's question to the office", expect: "refused" },
+  { id: "non-clerk-claims", who: "A member of staff who is not in the Office", tries: "takes a family's question to the office", expect: "refused" },
   { id: "person-runs-upkeep", who: "A signed-in member of staff", tries: "runs the clock's upkeep, which closes and moves requests", expect: "refused" },
   // The register a cover opens
   { id: "declined-cover-marks", who: "A colleague who declined a cover request", tries: "marks that register today", expect: "refused" },

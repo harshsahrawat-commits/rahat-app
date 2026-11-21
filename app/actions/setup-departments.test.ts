@@ -156,7 +156,7 @@ describe("departments", () => {
 
   it("never switches the Office off, and sends work only to a department that is on", async () => {
     const supabase = setup();
-    expect(await switchDepartmentOff("sunrise", OFFICE, FINANCE)).toEqual({ ok: false, error: E.officeStaysOn });
+    expect(await switchDepartmentOff("sunrise", OFFICE, FINANCE)).toEqual({ ok: false, error: E.officeStaysOn("Office") });
     expect(await switchDepartmentOff("sunrise", FINANCE, HR)).toEqual({ ok: false, error: E.workGoesWhere, field: "value" });
     expect(await switchDepartmentOff("sunrise", FINANCE, FINANCE)).toEqual({ ok: false, error: E.workGoesWhere, field: "value" });
     expect(await switchDepartmentOff("sunrise", FINANCE, "nope")).toEqual({ ok: false, error: E.workGoesWhere, field: "value" });
@@ -242,8 +242,17 @@ describe("who is in a department", () => {
     });
     expect(await endDepartmentMember("sunrise", MEMBER, "2026-12-11")).toEqual({
       ok: false,
-      error: E.officeWouldBeEmpty("12 December 2026"),
+      error: "The Office would have nobody in it who can sign in from 12 December 2026. The Office is always on and always has someone in it who can: put someone else in it first.",
       field: "endsOn",
+    });
+    // An Office the school renamed goes by the name it gave it.
+    setup({
+      "department_members.select": member({ department_id: OFFICE }),
+      "department_members.update": refused("department_would_be_empty", { department: "Front desk", key: "office", from: "2026-12-12" }),
+    });
+    expect(await endDepartmentMember("sunrise", MEMBER, "2026-12-11")).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/^Front desk would have nobody in it who can sign in from 12 December 2026\. Front desk is always on/),
     });
 
     const supabase = setup({ "department_members.select": member(), "department_members.update": { data: { id: MEMBER } } });

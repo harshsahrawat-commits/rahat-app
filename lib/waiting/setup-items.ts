@@ -130,9 +130,14 @@ export function setupCopy(terms: Terms) {
       detailNext: (on: string) => `It starts on ${formatDate(on)}.`,
     },
     alone: {
-      /** "the Office" reads as the school says it; a department of the school's own keeps its name. */
-      what: (a: AloneInDepartment) => `Only ${a.name} is in ${a.department === "Office" ? "the Office" : a.department}`,
-      detail: "If they are away, its work waits. Put a second person in it.",
+      /**
+       * "the Office" reads as the school says it; a department of the school's
+       * own keeps its name. Only someone who can sign in keeps a department
+       * staffed (#901), so a driver beside them does not make two.
+       */
+      what: (a: AloneInDepartment) =>
+        `${a.name} is the only one in ${a.department === "Office" ? "the Office" : a.department} who can sign in`,
+      detail: "If they are away, its work waits. Put in a second person who can sign in.",
     },
     openSession: "Open Session and terms",
     openCalendar: "Open Calendar",

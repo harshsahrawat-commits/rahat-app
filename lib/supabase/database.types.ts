@@ -6677,8 +6677,10 @@ export type Database = {
           claimed_at: string | null
           claimed_by: string | null
           current: boolean
+          department_id: string | null
           first_reply_at: string | null
           id: string
+          job_id: string | null
           kind: string
           label: string | null
           moved_at: string | null
@@ -6699,8 +6701,10 @@ export type Database = {
           claimed_at?: string | null
           claimed_by?: string | null
           current?: boolean
+          department_id?: string | null
           first_reply_at?: string | null
           id?: string
+          job_id?: string | null
           kind: string
           label?: string | null
           moved_at?: string | null
@@ -6721,8 +6725,10 @@ export type Database = {
           claimed_at?: string | null
           claimed_by?: string | null
           current?: boolean
+          department_id?: string | null
           first_reply_at?: string | null
           id?: string
+          job_id?: string | null
           kind?: string
           label?: string | null
           moved_at?: string | null
@@ -6743,6 +6749,20 @@ export type Database = {
             columns: ["claimed_by", "school_id"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_department_fk"
+            columns: ["department_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_recipients_job_fk"
+            columns: ["job_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "department_jobs"
             referencedColumns: ["id", "school_id"]
           },
           {
@@ -9653,7 +9673,54 @@ export type Database = {
       // Kept by hand as nullable: no access, or not current staff, gives no
       // answer (migration 20261101200000).
       department_first_empty_day: { Args: { p_department: string }; Returns: string | null }
+      department_for_work: { Args: { p_department: string; s: string }; Returns: string }
       department_must_stay_staffed: { Args: { p_department: string }; Returns: undefined }
+      department_people_today: { Args: { p_department: string; s: string }; Returns: string[] }
+      department_readers_today: { Args: { p_department: string; s: string }; Returns: string[] }
+      department_request_row: {
+        Args: { p_request_id: string }
+        Returns: {
+          accepted_at: string | null
+          accepted_by: string | null
+          claimed_at: string | null
+          claimed_by: string | null
+          current: boolean
+          department_id: string | null
+          first_reply_at: string | null
+          id: string
+          job_id: string | null
+          kind: string
+          label: string | null
+          moved_at: string | null
+          moved_reason: string | null
+          name: string
+          reached_at: string
+          request_id: string
+          school_id: string
+          staff_id: string | null
+          student_id: string | null
+          via: string
+          via_section_id: string | null
+          via_teaching_group_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "request_recipients"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      // Kept by hand as nullable: a department with nothing open has no
+      // oldest item; Postgres records no nullability for a RETURNS TABLE column.
+      department_work_counts: {
+        Args: { s: string }
+        Returns: {
+          department_id: string
+          oldest_since: string | null
+          open_count: number
+          unhandled_count: number
+        }[]
+      }
       document_access: { Args: { p_document: string }; Returns: string | null }
       // Rahat's server only (the service role).
       documents_claim_unused_uploads: {
@@ -9907,8 +9974,10 @@ export type Database = {
         Args: { p_from_user: string; p_school_id: string; p_to_user: string }
         Returns: number
       }
+      hand_request: { Args: { p_request_id: string; p_to_staff_id: string }; Returns: undefined }
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
+      heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -10141,6 +10210,13 @@ export type Database = {
         }[]
       }
       my_codes: { Args: { s: string }; Returns: string[] }
+      my_departments_today: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          department_id: string
+          school_id: string
+        }[]
+      }
       // Kept by hand, for the same reason as my_abilities: a responsibility
       // names a Section, Classes or a subject only when it applies to one.
       my_memory_list: {
@@ -10848,6 +10924,7 @@ export type Database = {
         }[]
       }
       release_issued_document: { Args: { p_issue: string }; Returns: undefined }
+      release_request: { Args: { p_request_id: string }; Returns: undefined }
       // Kept by hand: a child marked absent has no mark, and a test may have
       // no date and no term; Postgres records no nullability for a RETURNS
       // TABLE column.
@@ -10946,6 +11023,17 @@ export type Database = {
           via: string
           via_section_id: string | null
           via_teaching_group_id: string | null
+        }[]
+      }
+      // Kept by hand as nullable: a department may say nothing of what it is
+      // for; Postgres records no nullability for a RETURNS TABLE column.
+      request_departments: {
+        Args: { s: string }
+        Returns: {
+          department_id: string
+          name: string
+          purpose: string | null
+          sort_order: number
         }[]
       }
       // Called only inside the requests' functions (no grant to anyone).
@@ -11147,6 +11235,8 @@ export type Database = {
           p_school_id: string
           p_side: string
           p_title: string
+          p_to_department_id?: string
+          p_to_job?: string
           p_to_kind: string
           p_to_staff_id: string | null
         }
@@ -11358,6 +11448,7 @@ export type Database = {
           waiting_for: string
         }[]
       }
+      staff_away_until: { Args: { p_day: string; p_staff: string; s: string }; Returns: string | null }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }

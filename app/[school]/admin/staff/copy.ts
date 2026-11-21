@@ -9,6 +9,7 @@
  * (docs/school-architecture.md, part 7).
  */
 
+import { officeStartingSentence } from "@/lib/school/departments";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 
@@ -422,12 +423,26 @@ export function staffCopy(t: Terms) {
        * would leave one with nobody. `from` is that first empty day in words.
        */
       departmentWouldBeEmpty: (department: string | null, from: string | null, isOffice: boolean) =>
-        // The way through is on School set-up › Departments (D2), which this page names.
+        // The way through is on School set-up › Departments (D2), which this
+        // page names. Only someone who can sign in keeps a department staffed
+        // (#901), and the Office goes by the name the school gave it.
         isOffice
-          ? `The Office would have nobody in it${from ? ` from ${from}` : ""}. The Office always has someone in it: put someone else in it first, on the Departments page.`
+          ? `${officeStartingSentence(department)} would have nobody in it who can sign in${from ? ` from ${from}` : ""}. ${officeStartingSentence(department)} always has someone in it who can: put someone else in it first, on the Departments page.`
           : department
-            ? `${department} would have nobody in it${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it: put someone else in ${department} first, or switch it off, on the Departments page.`
-            : "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first, or switch it off, on the Departments page.",
+            ? `${department} would have nobody in it who can sign in${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it who can: put someone else in ${department} first, or switch it off, on the Departments page.`
+            : "A department would be left with nobody in it who can sign in. A department that is switched on always has someone in it who can: put someone else in it first, or switch it off, on the Departments page.",
+      /**
+       * The same rule, asked of a kind of account: only someone who can sign
+       * in keeps a department staffed (#901), so moving someone to a kind with
+       * no sign-in is refused when it would leave one with nobody who can.
+       */
+      kindWouldEmptyDepartment: (department: string | null, from: string | null, isOffice: boolean) => {
+        const where = isOffice ? officeStartingSentence(department) : (department ?? "A department");
+        const way = isOffice
+          ? "put someone else in it first, on the Departments page."
+          : `put someone else in ${department ?? "it"} first, or switch it off, on the Departments page.`;
+        return `That kind of account can't sign in, and a department that is switched on always has someone in it who can. ${where} would have nobody who can sign in${from ? ` from ${from}` : ""}: ${way}`;
+      },
       badDate: "Give the date as a full date.",
       designationRequired: "Give the post title.",
       designationTooLong: `A post title is at most ${FIELD_LIMITS.designationName} characters.`,

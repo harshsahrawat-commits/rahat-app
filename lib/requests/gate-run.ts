@@ -22,7 +22,7 @@
  * Then every child's address book is read as one of the child's parents,
  * every colleague's as that colleague, and each is compared with what the
  * school's own records say: the assignments, the enrolments, the links and
- * who admits children.
+ * who is in the Office department.
  *
  * Only for a local database: ./gate.live.test.ts refuses any other, and the
  * CI run uses the RLS suite's throwaway server.
@@ -316,17 +316,17 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
         )
       ).map((s) => [s.id, s]),
     );
+    // The office is the Office department (20261121180000): whoever is in it
+    // today, on Rahat, reads and answers the office's requests, as
+    // department_people_today() reads them. Everyone in `staff` is already on
+    // Rahat, at the school today and of a staff role.
     const office = new Set(
       (
         await q<{ id: string }>(
-          `select st.id::text from staff st
-             left join staff_kinds k on k.id = st.kind_id and k.school_id = st.school_id
-            where st.school_id = $1 and st.id = any($2::uuid[])
-              and not exists (select 1 from staff_abilities a where a.school_id = st.school_id and a.staff_id = st.id and a.code = 'pupils.admit'
-                                and not a.given and a.scope = 'school' and a.valid_from <= ${IST_TODAY} and (a.valid_to is null or a.valid_to >= ${IST_TODAY}))
-              and ('pupils.admit' = any(coalesce(k.codes, '{}'))
-                   or exists (select 1 from staff_abilities a where a.school_id = st.school_id and a.staff_id = st.id and a.code = 'pupils.admit'
-                                and a.given and a.valid_from <= ${IST_TODAY} and (a.valid_to is null or a.valid_to >= ${IST_TODAY})))`,
+          `select distinct m.staff_id::text as id from department_members m
+             join departments d on d.id = m.department_id and d.school_id = m.school_id and d.built_in_key = 'office'
+            where m.school_id = $1 and m.staff_id = any($2::uuid[])
+              and m.valid_from <= ${IST_TODAY} and (m.valid_to is null or m.valid_to >= ${IST_TODAY})`,
           [S, [...staff.keys()]],
         )
       ).map((r) => r.id),
@@ -410,7 +410,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
           const offersOffice = people.some((p) => p.kind === "office");
           if (offersOffice !== office.size > 0) {
             officeWrong += 1;
-            miss({ child: child.name, section: where, what: "The office", expected: office.size > 0 ? "offered" : "not offered: nobody admits children", got: offersOffice ? "offered" : "not offered" });
+            miss({ child: child.name, section: where, what: "The office", expected: office.size > 0 ? "offered" : "not offered: nobody on Rahat is in the Office", got: offersOffice ? "offered" : "not offered" });
           }
           const odd = people.filter((p) => !(p.kind === "office" || (p.kind === "staff" && p.staff_id !== null && staff.has(p.staff_id) && staff.get(p.staff_id)!.user !== parent)));
           if (odd.length > 0) {
@@ -435,7 +435,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
         const books = `${addressBooks} parents' address books, one per child with a parent`;
         check("address_book", "class-teacher", "Every parent is offered the child's Class teacher, named for her Section", ctWrong === 0, ctWrong === 0 ? books : `${ctWrong} wrong of ${books}`);
         check("address_book", "subject-teachers", "Every parent is offered the child's subject teachers", subjectWrong === 0, subjectWrong === 0 ? books : `${subjectWrong} wrong of ${books}`);
-        check("address_book", "office", "Every parent is offered the office while someone admits children", officeWrong === 0, `${office.size} member${office.size === 1 ? "" : "s"} of staff admit children; ${officeWrong} address books wrong`);
+        check("address_book", "office", "Every parent is offered the office while someone on Rahat is in the Office", officeWrong === 0, `${office.size} member${office.size === 1 ? "" : "s"} of staff in the Office; ${officeWrong} address books wrong`);
         check("address_book", "nobody-else", "No parent is offered a leaver, another school's staff, a child or themselves", strangers === 0, strangers === 0 ? books : `${strangers} people offered who should not be`);
         check("address_book", "absence-note", "Every absence note goes to the child's Class teacher, else the office", absenceWrong === 0, absenceWrong === 0 ? books : `${absenceWrong} wrong of ${books}`);
 
@@ -723,14 +723,14 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
               return { passed: h.passed && h.oldReads === 0, saw: h.saw };
             },
             "non-clerk-reads-office": async () => {
-              if (!clerk || !noAdmit) return { passed: false, saw: "the school needs someone who admits children and someone who does not" };
+              if (!clerk || !noAdmit) return { passed: false, saw: "the school needs someone in the Office and someone who is not" };
               await as(parentA);
               const id = await send("parent", "office", null, { student: kidA.id });
               await as(clerk.user);
               const control = await reads(id);
               await as(noAdmit.user);
               const n = await reads(id);
-              return { passed: control > 0 && n === 0, saw: `${noAdmit.name} reads ${n === 0 ? "nothing" : `${n} rows`}; ${clerk.name}, who admits children, reads it` };
+              return { passed: control > 0 && n === 0, saw: `${noAdmit.name} reads ${n === 0 ? "nothing" : `${n} rows`}; ${clerk.name}, in the Office, reads it` };
             },
             "standing-answer-other-author": async () => {
               const kept = await keptAnswer();
@@ -777,7 +777,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
               return refusedWith(await attempt("select accept_request($1)", [id]), "request_not_yours");
             },
             "non-clerk-claims": async () => {
-              if (!clerk || !noAdmit) return { passed: false, saw: "the school needs someone who admits children and someone who does not" };
+              if (!clerk || !noAdmit) return { passed: false, saw: "the school needs someone in the Office and someone who is not" };
               await as(parentA);
               const id = await send("parent", "office", null, { student: kidA.id });
               await as(noAdmit.user);

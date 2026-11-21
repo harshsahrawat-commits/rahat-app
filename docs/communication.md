@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-15 at 3900360
+verified: 2026-11-21 at 4d91b4f
 ---
 # Requests: people reach each other through Rahat
 
@@ -142,8 +142,13 @@ either side (decision 14). What the build settled:
 - **The sides.** A family is one side: any confirmed parent of the child asks,
   reads and answers. A request reaches one recipient at a time, and only the
   current one reads it: after a handover, the old Class teacher no longer sees
-  it. The office is whoever admits children today (`pupils.admit`); the first
-  clerk to answer or open a request takes it, and a second is warned.
+  it. The office is the Office department ([departments](departments.md)):
+  whoever is in it today and on Rahat, and the school's admin, who reads
+  every department's requests (migration `20261121180000`; until then the
+  office was whoever admits children, `pupils.admit`). The first of them to
+  answer or open a request is handling it, and the others are told who is.
+  A request can also go to any other department that is switched on, the
+  same way (below, "Requests to a department").
 - **Who may write to whom.** A parent writes, about their own child, to the
   child's Class teachers and subject teachers, the office and the principal,
   and to every other member of staff unless the admin chose "child_staff".
@@ -159,7 +164,28 @@ either side (decision 14). What the build settled:
 - **The clock's upkeep** (`requests_upkeep()`, wired to the clock in R3)
   closes a cover request once that day's register is taken, expires the quiet
   ones, moves a request whose Class teacher or subject teacher changed or
-  left, and frees an office request a leaver had taken.
+  left, moves a department's request on when the department is switched off,
+  and lets a department's request go back to the others when whoever was
+  handling it is out of the department, or away past the day it is needed
+  by.
+
+**Requests to a department** (migration `20261121180000`, the groundwork
+plan's D3; screens in D4). A member of staff can send a request to a
+department of the school that is switched on and has someone on Rahat in it
+(`request_departments()` lists them; parents still write only to the
+office). It reaches the department that takes that department's work (itself
+while on), and with Rahat's named job "payslips" it is already with the
+job's holder when exactly one holder is at work in the department today.
+Everyone in the department today reads it, and so does the admin. Whoever
+opens, answers or says "I'll do it" first is handling it (`claim_request()`,
+with no button of its own, by the owner's decision of 21 November 2026); the
+head or the admin hands it to someone else in it (`hand_request()`), and
+whoever is handling it, the head or the admin lets it go back to the others
+(`release_request()`). The principal and the admin read the counts only:
+per department, how many are open, how many nobody is handling yet, and
+since when the oldest has waited (`department_work_counts()`). A request to
+the office is the Office department's and keeps its kind `office`;
+[departments](departments.md) has the rest.
 
 **The operations.** Staff act through server actions
 (`app/actions/requests.ts`): send, write again, "I'll do it", decline with a
@@ -197,7 +223,7 @@ sent within two seconds joins them with those replies (R11, R12).
 A Messages row in the side menu, after Notices, opens every conversation the
 person sent or received, open ones first, each marked "Your turn" by the rule
 of "Waiting for you" (`app/[school]/messages`; words and rules in
-`lib/requests/messages.ts`). A clerk of the office sees the office's requests
+`lib/requests/messages.ts`). Someone in the Office department sees the office's requests
 there too, with the tabs "Not taken" and "Mine" and who took each; opening one
 takes it for them if nobody had, and a second clerk is told who has it and may
 still write. A conversation shows every message, Rahat's lines among them, and
@@ -878,7 +904,7 @@ so; the code follows the later.
 | 6 | Groups | Derived from the school's structure; no hand-made chat rooms; an instruction is one-way with replies private to the sender, recipients hidden from one another, and a done report; a request that asks something back is one tracked item per recipient with "first reply counts" or "everyone must answer" declared up front; the admin decides who may start a message to each audience |
 | 7 | Who may instruct whom | Only down the school's authority: the principal kind to any staff, an in-charge to their Classes' teachers, a head of department or subject coordinator to their subject's teachers, the admin to all staff, a Class teacher to her Section's parents, the office to parents once those flows exist. Ordinary messages are free |
 | 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
-| 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks; the admin and the principal see none; rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
+| 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks; the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
 | 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders |
 | 12 | Read status | None, for anyone; the report shows sent and done |

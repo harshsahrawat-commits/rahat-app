@@ -84,16 +84,22 @@ function cleanDate(value: string | null | undefined): { ok: true; date: string |
 function staffRefusal(
   error: { code?: string; message?: string; hint?: string; details?: string },
   where: string,
-  emptiedBy?: "joinedOn" | "leftOn",
+  emptiedBy?: "joinedOn" | "leftOn" | "kind",
 ): Refusal {
   switch (setupErrorKind(error)) {
     case "department_would_be_empty": {
       // A last day, a joining day moved later, or removing the person, would
-      // leave a switched-on department with nobody (20261120220000). Its code
-      // is 23514 too, so it is read before "invalid" turns it into a date the
-      // wrong way round. `emptiedBy` is the day the words sit under.
+      // leave a switched-on department with nobody (20261120220000); so would
+      // a kind of account with no sign-in, since only someone who can sign in
+      // keeps a department staffed (#901, 20261121180000). Its code is 23514
+      // too, so it is read before "invalid" turns it into a date the wrong
+      // way round. `emptiedBy` is the field the words sit under.
       const { department, key, from } = emptyDepartmentOf(error);
-      const words = copy.errors.departmentWouldBeEmpty(department, from ? dayInWords(from) : null, key === OFFICE_KEY);
+      const day = from ? dayInWords(from) : null;
+      const words =
+        emptiedBy === "kind"
+          ? copy.errors.kindWouldEmptyDepartment(department, day, key === OFFICE_KEY)
+          : copy.errors.departmentWouldBeEmpty(department, day, key === OFFICE_KEY);
       return emptiedBy ? { ok: false, error: words, field: emptiedBy } : { ok: false, error: words };
     }
     case "kind_required":
@@ -269,6 +275,21 @@ export async function addStaffMember(slug: string, input: StaffInput): Promise<A
   return { ok: true, id: inserted.data.id, signIn: "none", emailed: false };
 }
 
+/**
+ * Whether saving `kindId` moves the person to a kind of account with no
+ * sign-in from another kind: what a department's never-empty rule then asks
+ * (#901). Read after the database refused, so the row still holds the old
+ * kind; a failed read answers no, and the words fall back to the day fields.
+ */
+async function kindStopsSignIn(actor: AdminActor, staffId: string, kindId: string): Promise<boolean> {
+  const [personRes, kindRes] = await Promise.all([
+    actor.supabase.from("staff").select("kind_id").eq("id", staffId).eq("school_id", actor.schoolId).maybeSingle(),
+    actor.supabase.from("staff_kinds").select("no_sign_in").eq("id", kindId).eq("school_id", actor.schoolId).maybeSingle(),
+  ]);
+  if (personRes.error || kindRes.error || !personRes.data || !kindRes.data) return false;
+  return kindRes.data.no_sign_in && personRes.data.kind_id !== kindId;
+}
+
 export async function updateStaffMember(slug: string, staffId: string, input: StaffEdit): Promise<SetupResult> {
   const name = cleanName(input?.name);
   if (!name) return { ok: false, error: copy.errors.nameRequired, field: "name" };
@@ -304,8 +325,13 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
     .eq("id", staffId)
     .eq("school_id", actor.schoolId)
     .select("id");
-  // With no last day to save, only the joining day can have emptied a department.
-  if (error) return staffRefusal(error, "staff update", left.date ? "leftOn" : "joinedOn");
+  if (error) {
+    // A department left with nobody: by the kind, when it is changed to one
+    // with no sign-in (#901); otherwise by the last day, or, with no last day
+    // to save, by the joining day.
+    const byKind = setupErrorKind(error) === "department_would_be_empty" && (await kindStopsSignIn(actor, staffId, input.kindId));
+    return staffRefusal(error, "staff update", byKind ? "kind" : left.date ? "leftOn" : "joinedOn");
+  }
   if (!data || data.length === 0) return { ok: false, error: copy.errors.gone };
 
   await recordEvent(actor.supabase, {
