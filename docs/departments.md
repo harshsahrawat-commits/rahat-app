@@ -1,8 +1,8 @@
 ---
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at d265ba6
+verified: 2026-11-22 at 0b3558d
 ---
 # Departments
 
@@ -331,7 +331,8 @@ principal reads none they are not in.
 **Handling, with no button for it.** The owner decided on 21 November 2026
 that nobody presses "Take it": Rahat notes who is handling an item from what
 they do. The first to open it (`claim_request()`), answer it or say "I'll do
-it" is handling it, never its own asker, and the others are told who is ("Ms Kapoor is handling
+it" is handling it (and "I'll do it" stays with whoever is handling it, #948,
+below), never its own asker, and the others are told who is ("Ms Kapoor is handling
 this", in D4's words; screens never say "take" or "Not taken"). Its asker is
 the member of staff who asked it, or, for a family's question to the office,
 a parent of the child it is from: a clerk whose own child is at the school,
@@ -483,6 +484,27 @@ person it went to (Hand to, below).
 - The database checks both again, and its refusals are said in words
   (`request_not_head`, `request_hand_to`, `request_not_yours`,
   `request_not_department`, `request_closed`).
+
+## What is built: "I'll do it" goes with whoever is handling it (#948)
+
+Migration `20261122050000_acceptance_follows_handler.sql`. Something to do
+sent to a department is said "I'll do it" to by whoever is handling it, and
+that promise is theirs alone. When the head hands it to someone else, or it
+goes back to the others (Back to the others, or the clock freeing it from
+someone no longer in the department or away), the promise of the person who
+stopped handling it is cleared (`request_recipients_a_acceptance_follows_handler`,
+a trigger that runs before the row's guard), so the next person to handle it
+is offered "I'll do it" afresh, and nobody's Waiting for you keeps "You said
+you'd do it" for a task that is no longer theirs. While a colleague is
+handling it, the others are not offered "I'll do it", and the database
+refuses it too (`accept_request()`, hint `request_handled`: "A colleague is
+handling this, so it's theirs to say they'll do it."). In the department, only
+the one who said it reads "You said you'll do it."; the others read the name
+of whoever is handling it ("Sunita Teacher Test said they'll do it.",
+`acceptedLine()`). The guard (`request_recipients_guard()`) still keeps the
+promise write-once otherwise: it may be cleared only on a department's row
+and only when its maker is no longer the one handling it. The migration also
+clears, once, any open promise already left behind by an earlier hand-over.
 
 ## Still to build
 

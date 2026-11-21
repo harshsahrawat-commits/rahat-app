@@ -326,10 +326,13 @@ export function isYourTurn(r: RequestSummary, staffId: string, today: string, de
 /** What the person may press on a conversation, by their side, while it is open. */
 export type ConversationActions = { reply: boolean; accept: boolean; done: boolean; decline: boolean; withdraw: boolean };
 
-export function actionsFor(r: RequestSummary): ConversationActions {
+export function actionsFor(r: RequestSummary, staffId?: string): ConversationActions {
   if (r.state !== "open") return { reply: false, accept: false, done: false, decline: false, withdraw: false };
   if (r.side === "asker") return { reply: true, accept: false, done: true, decline: false, withdraw: true };
-  return { reply: true, accept: r.kind === "task" && !r.recipient?.accepted, done: true, decline: true, withdraw: false };
+  // On a department's item, "I'll do it" is said by whoever is handling it, or by anyone while nobody is
+  // (accept_request(), migration 20261122050000): never over a colleague who is handling it.
+  const held = isDepartmentKind(r.recipient) && r.recipient!.claimedBy !== null && r.recipient!.claimedBy !== staffId;
+  return { reply: true, accept: r.kind === "task" && !r.recipient?.accepted && !held, done: true, decline: true, withdraw: false };
 }
 
 /** Who wrote a message, as the conversation names them: "You", "Rahat", or their name. */
@@ -364,10 +367,20 @@ export function closingLine(r: RequestSummary): string | null {
   return null;
 }
 
-/** Whether the "I'll do it" line shows, and in whose words: the recipient took on something to do. */
-export function acceptedLine(r: RequestSummary): string | null {
+/**
+ * Whether the "I'll do it" line shows, and in whose words: the recipient took
+ * on something to do. On a department's item it was said by whoever is
+ * handling it (migration 20261122050000, #948), so only they read "You";
+ * everyone else in the department reads their name, from `me` (the reader's
+ * user id and the staff names the page read).
+ */
+export function acceptedLine(r: RequestSummary, me?: { userId: string; names: ReadonlyMap<string, string> }): string | null {
   if (r.kind !== "task" || !r.recipient?.accepted) return null;
-  return MESSAGES_WORDS.conversation.accepted(r.side === "recipient" ? MESSAGES_WORDS.conversation.you : (r.recipient.name ?? MESSAGES_WORDS.aColleague));
+  const words = MESSAGES_WORDS.conversation;
+  if (r.side !== "recipient") return words.accepted(r.recipient.name ?? MESSAGES_WORDS.aColleague);
+  if (!isDepartmentKind(r.recipient) || (me !== undefined && r.recipient.acceptedBy === me.userId)) return words.accepted(words.you);
+  const by = r.recipient.claimedBy;
+  return words.accepted((by !== null ? me?.names.get(by) : undefined) ?? MESSAGES_WORDS.aColleagueStart);
 }
 
 /** One person the New message picker offers, as lib/requests/read.ts reads them; a department is offered as one. */

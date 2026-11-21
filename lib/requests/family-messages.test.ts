@@ -32,6 +32,7 @@ const recipient = (over: Partial<RequestRecipient> = {}): RequestRecipient => ({
   claimedBy: null,
   handedAt: null,
   accepted: false,
+  acceptedBy: null,
   firstReplyAt: null,
   reachedAt: "2026-11-09T04:00:00Z",
   ...over,
