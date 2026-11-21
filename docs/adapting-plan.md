@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-20 at e62e4f4
+verified: 2026-11-21 at 2cee477
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -52,7 +52,8 @@ one private place per school that holds everything learned about it.
 
 ## 2. The owner's decisions
 
-All of 20 November 2026, in the project chat. They are not reopened.
+All of 20 November 2026 unless dated otherwise, in the project chat. They are
+not reopened.
 
 | # | Decision | The owner's words |
 | --- | --- | --- |
@@ -73,6 +74,7 @@ All of 20 November 2026, in the project chat. They are not reopened.
 | 15 | The document reader reuses the upload-and-read mechanism Rahat already has | "since we already have things set up (such as if a school wants to upload their own format of a Word document or a PowerPoint ...) ... I think the document reader could use a lot of that mechanism." |
 | 16 | A photo can be uploaded in place of a digital file: a paper rota, a register, a circular | "instead of uploading digital files, someone clicking a photo and then uploading that photo inside Rahat, and then we extract the relevant details." Agreed in the chat: Rahat shows the owner what it read with the unsure parts marked, and the photo stays in the case file |
 | 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
+| 18 | The case file stays the Rahat team's alone, also now that the admin is the all-powerful user of each school (21 November 2026): the admin, like the principal, reads the plan and the rulebook with no names, never who said what | 21 November 2026, 20:16 UTC: "yes to both your recommendations (option A for both questions)", answering whether the admin reads the case file, with the recommendation that the case file is Rahat's own record about the school and not part of the school's Rahat |
 
 ## 3. What this changes in earlier decisions
 
@@ -172,7 +174,9 @@ everything learned about it:
 **Who reads it: the Rahat team only.** For the first five schools that is the
 owner. Nobody at the school reads the case file, the admin and the principal
 included; that is what keeps decision 8 true in the database and not only on
-the screens. So the Rahat team gets a sign-in of its own, separate from every
+the screens. The admin's reach over everything inside the school (the
+owner's rule of 21 November 2026) stops here, by decision 18: the case file is
+Rahat's own record about the school, not part of the school's Rahat. So the Rahat team gets a sign-in of its own, separate from every
 school's accounts, which the onboarding plan already asked for (its item 3).
 It is the first account in Rahat that is not a school's or a family's, so its
 pull request is a careful one.
@@ -292,9 +296,12 @@ finding carries a role only when at least three of the chosen people hold
 that role, and then with a count ("three Class teachers say the leave form is
 not used"). Where fewer hold it (one person in Accounts, one vice principal,
 one admin), the role is the person, so the finding is given with no source at
-all ("payslips are prepared outside Rahat"). Code applies this rule when the
-plan is made, from the case's list of chosen people; it is not left to the
-wording of a model.
+all ("payslips are prepared outside Rahat"). Nor does a finding carry a role
+when all of its holders, or all but one, back it, because then the count
+names them: "three Clerks say" where three clerks were chosen names all
+three, and "two Headmistresses say" tells the third which two. Code applies
+this rule when the plan is made, from the case's list of chosen people; it is
+not left to the wording of a model.
 
 The owner checks it first (decision 4), shows it to the heads, and records
 their go-ahead in the case. Only then is anything applied: through the same
@@ -467,6 +474,20 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 
 Fifteen pull requests and about six database changes, counted from this table;
 a pull request that proves too large is split, as elsewhere.
+
+**Built ahead of the database slot (21 November 2026).** While the groundwork
+held the one database change in flight, the parts below that need no database
+change and no case file went first, as library code with tests and no screen.
+Each pull request that wires them into the case uses them as they are:
+
+| Part | What | Of | Where |
+| --- | --- | --- | --- |
+| N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
+| N2 | The staff list reader | A4 | to come |
+| N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
+| N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | to come |
+| N5 | The general document reader's core, with no screen | A5 | to come |
+| N6 | The five readers that exist, returning proposed set-up and saving nothing | A3 | to come |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
