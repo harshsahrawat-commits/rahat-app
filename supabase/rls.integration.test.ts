@@ -25762,6 +25762,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const toPerson = (await client.query<Sent>("select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'A question', 'Hello', null, null, null, null, null, false)", [S4, w.kap])).rows[0]!.request_id;
         await as(KAP);
         expect(await hintFrom(CLAIM, [toPerson])).toBe("request_not_office");
+        // Her own request to Finance: she reads it, but opening it never makes it hers, and Mr Arun may still pick it up.
+        const own = (await sendTo(w.finance)).request_id;
+        expect((await client.query(CLAIM, [own])).rowCount).toBe(0);
+        expect((await recipientOf(own)).claimed_by).toBeNull();
+        await as(ARU);
+        expect(one(await client.query(CLAIM, [own]))).toEqual({ claimed_by_name: "d3aru", mine: true });
+        // The same for the admin asking Finance.
+        await as(A1);
+        const adminsOwn = (await sendTo(w.finance)).request_id;
+        expect((await client.query(CLAIM, [adminsOwn])).rowCount).toBe(0);
+        expect((await recipientOf(adminsOwn)).claimed_by).toBeNull();
 
         // Untouched, a first answer, or "I'll do it", makes it the writer's.
         await as(TCH);
@@ -25964,8 +25975,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await away(w.kap, d0, await day(1));
         expect((await upkeep()).freed).toBe(1);
         expect([(await recipientOf(soon)).claimed_by, (await recipientOf(later)).claimed_by]).toEqual([null, w.kap]);
-        // Away until the day it is needed by: it goes back too.
-        await client.query("update staff_absences set ends_on = $2 where staff_id = $1", [w.kap, d5]);
+        // Away again from the day after, until the day it is needed by: one leave after another is one absence, and it goes back too.
+        await away(w.kap, d2, d5);
         expect((await upkeep()).freed).toBe(1);
         expect((await recipientOf(later)).claimed_by).toBeNull();
         // Away for some periods only is at school that day.
@@ -25988,7 +25999,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(
           (await client.query<{ reason: string }>("select payload ->> 'reason' as reason from events where action = 'request.released' and school_id = $1 order by created_at, id", [S4])).rows.map((r) => r.reason),
         ).toEqual(["away", "away", "not_in_department"]);
-        void d2;
       });
     });
 

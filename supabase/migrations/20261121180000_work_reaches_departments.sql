@@ -315,17 +315,34 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.heads_department_today(uuid, uuid, uuid) from public, anon, authenticated, service_role;
 
--- The last day of an absence of a member of staff that covers the whole of a
--- day (an approved leave or a day marked, not withdrawn); null when they are
--- not away for the whole of it. An absence of some periods leaves them at
--- school that day. Called only by the functions below.
+-- The last day a member of staff is away for whole days from a given day:
+-- the end of an absence that covers the whole of that day (an approved leave
+-- or a day marked, not withdrawn), carried on through any absence that
+-- starts by the day after the last one ends, so a leave followed at once by
+-- another counts as one. Null when they are not away for the whole of the
+-- day. An absence of some periods leaves them at school that day. Called
+-- only by the functions below.
 create or replace function public.staff_away_until(s uuid, p_staff uuid, p_day date) returns date
 language sql stable security definer set search_path = '' as $$
-  select max(a.ends_on)
-  from public.staff_absences a
-  where a.school_id = s and a.staff_id = p_staff
-    and a.starts_on <= p_day and a.ends_on >= p_day
-    and a.period_ids is null and a.withdrawn_at is null;
+  with recursive away (until) as (
+    select max(a.ends_on)
+    from public.staff_absences a
+    where a.school_id = s and a.staff_id = p_staff
+      and a.starts_on <= p_day and a.ends_on >= p_day
+      and a.period_ids is null and a.withdrawn_at is null
+    union all
+    -- Each step ends later than the one before, so the walk ends.
+    select (
+      select max(a.ends_on)
+      from public.staff_absences a
+      where a.school_id = s and a.staff_id = p_staff
+        and a.starts_on <= w.until + 1 and a.ends_on > w.until
+        and a.period_ids is null and a.withdrawn_at is null
+    )
+    from away w
+    where w.until is not null
+  )
+  select max(away.until) from away;
 $$;
 revoke execute on function public.staff_away_until(uuid, uuid, date) from public, anon, authenticated, service_role;
 
@@ -452,7 +469,7 @@ $$;
 revoke execute on function public.requests_i_see() from public, anon;
 grant execute on function public.requests_i_see() to authenticated;
 comment on function public.requests_i_see() is
-  'The requests the signed-in person is a side of today: their own as asker (staff until their last day; any confirmed parent of an asking family), and those whose current recipient is them, a department they are in today (the office''s are the Office department''s), or their family. The admin and the principal see no one else''s.';
+  'The requests the signed-in person is a side of today: their own as asker (staff until their last day; any confirmed parent of an asking family), and those whose current recipient is them, a department they are in today (the office''s are the Office department''s), or their family. The admin is a reader of every department (my_departments_today()), so sees every department''s; the principal sees no one else''s.';
 
 create or replace function public.request_side_of_me(p_request_id uuid) returns text
 language sql stable security definer set search_path = '' as $$
@@ -888,7 +905,8 @@ comment on function public.accept_request(uuid) is
 -- Opening a department's request takes it, if nobody has: the office's
 -- claim of 20261110150000 for every department. Someone else in it is told
 -- who has it, and is not locked out. Returns who has it and whether that is
--- the signed-in person. A closed request is not taken.
+-- the signed-in person. A closed request is not taken, and neither is one
+-- by its own asker.
 create or replace function public.claim_request(p_request_id uuid)
 returns table (claimed_by_name text, mine boolean)
 language plpgsql security definer set search_path = '' as $$
@@ -909,7 +927,10 @@ begin
   if v_me is null or not (v_me in (select public.department_readers_today(v_req.school_id, v_rr.department_id))) then
     raise exception 'only the department takes its requests' using errcode = 'insufficient_privilege', hint = 'request_not_yours';
   end if;
-  if v_req.state = 'open' and v_rr.claimed_by is null then
+  -- Its asker, in the department too, reads it but never handles their own
+  -- request: they are told who is, as anyone else in it would be.
+  if v_req.state = 'open' and v_rr.claimed_by is null
+     and not (v_req.asker_kind = 'staff' and v_req.asker_staff_id is not distinct from v_me) then
     update public.request_recipients rr set claimed_by = v_me, claimed_at = now()
      where rr.id = v_rr.id and rr.claimed_by is null;
     get diagnostics v_n = row_count;

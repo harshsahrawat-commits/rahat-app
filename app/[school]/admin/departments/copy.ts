@@ -7,8 +7,9 @@
  * too, so a refusal reads the same wherever it is shown.
  *
  * Nothing here promises what is not built yet: no screen sends work to a
- * department until its messages are built (D4), and membership carries no
- * access until D5, so the page says neither.
+ * department or shows its inbox until its messages are built (D4), and
+ * membership carries no access beyond reading its requests until D5, so the
+ * page says neither.
  *
  * Plain apostrophes, sentence case, no exclamation marks.
  */
