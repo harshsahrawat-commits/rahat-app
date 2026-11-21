@@ -74,6 +74,7 @@ import InformationCard from "@/components/app/InformationCard";
 import ClearButton from "@/components/app/ClearButton";
 import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import ReminderButtons from "@/components/app/ReminderButtons";
+import RecheckButtons from "@/components/app/RecheckButtons";
 import QuietLine from "@/components/app/QuietLine";
 import PutItBack from "@/components/app/PutItBack";
 import HabitsNotice from "@/components/app/HabitsNotice";
@@ -319,6 +320,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                         <PromiseDoneButton school={school} entryId={item.promise} what={item.what} byRahat={item.promiseByRahat} />
                       ) : item.reminder ? (
                         <ReminderButtons school={school} reminderId={item.reminder} what={item.what} />
+                      ) : item.recheck ? (
+                        <RecheckButtons school={school} card={item.recheck.card} step={item.recheck.step} what={item.what} />
                       ) : undefined
                     }
                   />

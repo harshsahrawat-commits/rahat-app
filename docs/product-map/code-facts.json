@@ -1015,7 +1015,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -1335,7 +1335,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -1464,22 +1464,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -1542,6 +1542,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -1653,7 +1658,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -1973,7 +1978,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -2177,22 +2182,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -2255,6 +2260,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -2378,7 +2388,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -2698,7 +2708,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -2902,22 +2912,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -3015,6 +3025,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -3148,7 +3163,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -3468,7 +3483,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -3687,22 +3702,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -3790,6 +3805,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -3920,7 +3940,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -4240,7 +4260,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -4449,22 +4469,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -4547,6 +4567,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -4673,7 +4698,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -4993,7 +5018,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -5197,22 +5222,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -5335,6 +5360,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -5473,7 +5503,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -5793,7 +5823,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -5997,22 +6027,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -6120,6 +6150,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -6256,7 +6291,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -6576,7 +6611,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -6795,22 +6830,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -6956,6 +6991,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -7089,7 +7129,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -7409,7 +7449,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -7638,22 +7678,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -7799,6 +7839,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -7903,7 +7948,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -8223,7 +8268,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -8427,22 +8472,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -8515,6 +8560,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -8642,7 +8692,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -8962,7 +9012,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -9166,22 +9216,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -9272,6 +9322,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -9323,7 +9378,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:289",
+     "at": "app/[school]/admin/page.tsx:292",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -9360,7 +9415,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "screen"
     },
     {
@@ -9414,7 +9469,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -9781,12 +9836,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:63",
+     "at": "app/[school]/admin/page.tsx:64",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:50",
+     "at": "app/[school]/admin/page.tsx:51",
      "from": "screen"
     },
     {
@@ -9856,22 +9911,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "screen"
     },
     {
@@ -9997,6 +10052,11 @@
      "from": "screen"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "screen"
+    },
+    {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
      "from": "layout"
@@ -10110,7 +10170,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -10430,7 +10490,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -10634,22 +10694,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -10747,6 +10807,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -10848,7 +10913,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -11168,7 +11233,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -11372,22 +11437,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -11480,6 +11545,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -11611,7 +11681,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -11931,7 +12001,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -12150,22 +12220,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -12273,6 +12343,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -12426,7 +12501,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -12746,7 +12821,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -12950,22 +13025,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -13151,6 +13226,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -13292,7 +13372,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -13612,7 +13692,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -13831,22 +13911,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -13914,6 +13994,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -14051,7 +14136,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -14371,7 +14456,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -14575,22 +14660,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -14673,6 +14758,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -14825,7 +14915,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -15145,7 +15235,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -15349,22 +15439,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -15452,6 +15542,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -15599,7 +15694,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -15919,7 +16014,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -16123,22 +16218,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -16251,6 +16346,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -16378,7 +16478,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -16698,7 +16798,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -16922,22 +17022,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -17010,6 +17110,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -17147,7 +17252,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -17467,7 +17572,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -17686,22 +17791,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -17764,6 +17869,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -17929,7 +18039,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -18239,7 +18349,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -18398,22 +18508,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -18486,6 +18596,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -18662,7 +18777,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -18972,7 +19087,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -19141,22 +19256,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -19289,6 +19404,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -19433,7 +19553,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -19743,7 +19863,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -19897,22 +20017,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -19975,6 +20095,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -20107,7 +20232,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -20417,7 +20542,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -20571,22 +20696,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -20649,6 +20774,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -20764,7 +20894,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -21074,7 +21204,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -21238,22 +21368,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -21311,6 +21441,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -21420,7 +21555,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -21730,7 +21865,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -21894,22 +22029,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -21962,6 +22097,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -22104,7 +22244,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -22414,7 +22554,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -22568,22 +22708,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -22666,6 +22806,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -22815,7 +22960,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -23125,7 +23270,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -23284,22 +23429,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -23372,6 +23517,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -23504,7 +23654,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -23814,7 +23964,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -23968,22 +24118,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -24041,6 +24191,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -24197,7 +24352,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -24507,7 +24662,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -24666,22 +24821,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -24734,6 +24889,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -24848,7 +25008,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -25158,7 +25318,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -25317,22 +25477,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -25385,6 +25545,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -25524,7 +25689,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -25834,7 +25999,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -25993,22 +26158,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -26096,6 +26261,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -26219,7 +26389,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -26539,7 +26709,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -26688,22 +26858,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -26771,6 +26941,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -26908,7 +27083,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -27228,7 +27403,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -27367,22 +27542,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -27450,6 +27625,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -27616,7 +27796,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "screen"
     },
     {
@@ -27664,7 +27844,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -28061,22 +28241,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "screen"
     },
     {
@@ -28209,6 +28389,11 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -28345,7 +28530,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -28665,7 +28850,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     }
    ],
@@ -28782,22 +28967,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -28855,6 +29040,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -28970,7 +29160,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -29290,7 +29480,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -29449,22 +29639,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -29517,6 +29707,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -29621,7 +29816,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -29941,7 +30136,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -30090,22 +30285,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -30158,6 +30353,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -30274,7 +30474,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -30594,7 +30794,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -30753,22 +30953,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -30821,6 +31021,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -30942,7 +31147,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -31262,7 +31467,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -31426,22 +31631,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -31494,6 +31699,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -31615,7 +31825,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -31935,7 +32145,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -32099,22 +32309,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -32167,6 +32377,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -32278,7 +32493,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -32598,7 +32813,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -32757,22 +32972,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -32825,6 +33040,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -32936,7 +33156,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -33256,7 +33476,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -33415,22 +33635,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -33483,6 +33703,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -33594,7 +33819,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -33914,7 +34139,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -34073,22 +34298,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -34141,6 +34366,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -34253,7 +34483,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -34573,7 +34803,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -34732,22 +34962,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -34800,6 +35030,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -34996,7 +35231,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -35316,7 +35551,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -35485,22 +35720,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -35543,6 +35778,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -35660,7 +35900,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -35980,7 +36220,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -36139,22 +36379,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -36207,6 +36447,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -36317,7 +36562,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -36637,7 +36882,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -36801,22 +37046,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -36869,6 +37114,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -36986,7 +37236,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -37306,7 +37556,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -37465,22 +37715,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -37533,6 +37783,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -37667,7 +37922,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -37987,7 +38242,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -38131,22 +38386,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -38204,6 +38459,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -38308,7 +38568,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -38628,7 +38888,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -38767,22 +39027,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -38865,6 +39125,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -38979,7 +39244,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -39299,7 +39564,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -39438,22 +39703,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -39559,6 +39824,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -39660,7 +39930,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -39980,7 +40250,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -40119,22 +40389,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -40192,6 +40462,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -40316,7 +40591,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -40636,7 +40911,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -40775,22 +41050,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -40863,6 +41138,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -40997,7 +41277,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -41317,7 +41597,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -41466,22 +41746,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -41539,6 +41819,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -41654,7 +41939,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -41974,7 +42259,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -42118,22 +42403,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -42186,6 +42471,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -42290,7 +42580,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -42610,7 +42900,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -42749,22 +43039,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -42857,6 +43147,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -42962,7 +43257,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -43282,7 +43577,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -43421,22 +43716,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -43494,6 +43789,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -43646,7 +43946,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -43966,7 +44266,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -44105,22 +44405,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -44213,6 +44513,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -44341,7 +44646,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -44661,7 +44966,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -44810,22 +45115,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -44956,6 +45261,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -45058,7 +45368,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -45378,7 +45688,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -45542,22 +45852,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -45715,6 +46025,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -45877,7 +46192,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -46197,7 +46512,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -46366,22 +46681,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -46484,6 +46799,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -46709,7 +47029,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -47029,7 +47349,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -47168,22 +47488,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -47246,6 +47566,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -47369,7 +47694,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -47689,7 +48014,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -47828,22 +48153,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -47901,6 +48226,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -48111,7 +48441,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -48431,7 +48761,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -48580,22 +48910,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -48668,6 +48998,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -48812,7 +49147,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -49122,7 +49457,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -49271,22 +49606,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -49349,6 +49684,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -49475,7 +49815,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -49785,7 +50125,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -49934,22 +50274,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -50002,6 +50342,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -50080,7 +50425,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:276",
+     "at": "app/[school]/page.tsx:277",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -50091,7 +50436,7 @@
      "kind": "link",
      "written": "/${school}/cover",
      "pattern": "/*/cover",
-     "at": "app/[school]/page.tsx:363",
+     "at": "app/[school]/page.tsx:366",
      "from": "screen",
      "targets": [
       "/[school]/cover"
@@ -50101,7 +50446,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:473",
+     "at": "app/[school]/page.tsx:476",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -50111,7 +50456,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:555",
+     "at": "app/[school]/page.tsx:558",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -50120,7 +50465,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:587",
+     "at": "app/[school]/page.tsx:590",
      "from": "screen"
     },
     {
@@ -50154,7 +50499,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "screen"
     },
     {
@@ -50202,7 +50547,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -50557,27 +50902,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:124",
+     "at": "app/[school]/page.tsx:125",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:186",
+     "at": "app/[school]/page.tsx:187",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:123",
+     "at": "app/[school]/page.tsx:124",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:126",
+     "at": "app/[school]/page.tsx:127",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:132",
+     "at": "app/[school]/page.tsx:133",
      "from": "screen"
     },
     {
@@ -50612,22 +50957,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "screen"
     },
     {
@@ -50745,6 +51090,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "screen"
     },
     {
@@ -50872,7 +51222,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -51192,7 +51542,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -51341,22 +51691,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -51429,6 +51779,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -51558,7 +51913,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -51878,7 +52233,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -52017,22 +52372,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -52090,6 +52445,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -52202,7 +52562,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -52522,7 +52882,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -52666,22 +53026,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -52749,6 +53109,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -52870,7 +53235,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -53190,7 +53555,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -53329,22 +53694,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -53402,6 +53767,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -53536,7 +53906,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -53856,7 +54226,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -54005,22 +54375,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -54078,6 +54448,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -54199,7 +54574,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -54519,7 +54894,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -54658,22 +55033,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -54736,6 +55111,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -54843,7 +55223,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -55163,7 +55543,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -55327,22 +55707,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -55405,6 +55785,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -55519,7 +55904,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -55839,7 +56224,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -55993,22 +56378,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -56051,6 +56436,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -56155,7 +56545,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -56475,7 +56865,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -56614,22 +57004,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -56687,6 +57077,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -56802,7 +57197,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -57122,7 +57517,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -57271,22 +57666,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -57369,6 +57764,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -57503,7 +57903,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -57823,7 +58223,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -57967,22 +58367,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -58040,6 +58440,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -58177,7 +58582,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -58487,7 +58892,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -58651,22 +59056,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -58734,6 +59139,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -58860,7 +59270,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -59180,7 +59590,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -59334,22 +59744,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -59427,6 +59837,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -59655,7 +60070,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -59975,7 +60390,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -60134,22 +60549,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -60290,6 +60705,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -60422,7 +60842,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -60732,7 +61152,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -60881,22 +61301,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -60969,6 +61389,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -61080,7 +61505,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -61400,7 +61825,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -61539,22 +61964,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -61612,6 +62037,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -61828,7 +62258,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -62148,7 +62578,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -62312,22 +62742,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -62573,6 +63003,11 @@
      "from": "layout"
     },
     {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
      "action": "auth.signOut",
      "at": "components/app/RefusalView.tsx:2",
      "from": "layout"
@@ -62724,7 +63159,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -63044,7 +63479,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -63193,22 +63628,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -63331,6 +63766,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -63509,7 +63949,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -63829,7 +64269,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -63973,22 +64413,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -64046,6 +64486,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -64163,7 +64608,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -64483,7 +64928,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -64642,22 +65087,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:156",
+     "at": "app/[school]/waiting.ts:158",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:161",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:163",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:164",
+     "at": "app/[school]/waiting.ts:165",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:166",
      "from": "layout"
     },
     {
@@ -64710,6 +65155,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -65047,7 +65497,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "screen"
     },
     {
@@ -65167,7 +65617,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -65254,6 +65704,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -65443,7 +65898,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -65485,7 +65940,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     }
    ],
@@ -65530,6 +65985,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -65602,7 +66062,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "screen"
     },
     {
@@ -65716,7 +66176,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -65791,6 +66251,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -65944,7 +66409,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -65986,7 +66451,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -66043,6 +66508,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -66196,7 +66666,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -66238,7 +66708,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -66295,6 +66765,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -66448,7 +66923,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -66490,7 +66965,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -66547,6 +67022,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -66712,7 +67192,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -66754,7 +67234,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -66811,6 +67291,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -66958,7 +67443,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -67000,7 +67485,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -67057,6 +67542,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -67214,7 +67704,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -67256,7 +67746,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -67313,6 +67803,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -67466,7 +67961,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -67508,7 +68003,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -67565,6 +68060,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -67715,7 +68215,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -67757,7 +68257,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "layout"
     },
     {
@@ -67834,6 +68334,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {
@@ -67926,7 +68431,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:122",
+     "at": "components/app/WaitingCard.tsx:127",
      "from": "screen"
     },
     {
@@ -68020,7 +68525,7 @@
     {
      "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:177",
+     "at": "components/app/Bell.tsx:180",
      "from": "layout"
     },
     {
@@ -68100,6 +68605,11 @@
     {
      "action": "memory.markNotAPromise",
      "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
      "from": "layout"
     },
     {

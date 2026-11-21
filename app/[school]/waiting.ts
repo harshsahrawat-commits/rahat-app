@@ -136,6 +136,8 @@ import { staffRequestNews } from "./requests-reads";
 import { slotItem } from "@/lib/my-calendar/soon";
 import { readCoverNeeds } from "./cover/read";
 import { coverWaitingItems } from "./cover/waiting-item";
+import { readRecheckCards } from "./cover/recheck-read";
+import { recheckWaitingItems } from "./cover/recheck-items";
 import { staffCoverNews } from "./cover/news-reads";
 import { emergencyWaitingItems } from "./leave/emergencies";
 import { readEmergenciesToDecide } from "./leave/emergency-read";
@@ -157,7 +159,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -188,6 +190,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       ]);
       return [...leaveWaitingItems(slug, waiting), ...emergencyWaitingItems(slug, emergencies)];
     }),
+    recheckItems(actor, slug, today),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -207,7 +210,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
   const fromConversations = prepared.conversations;
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
@@ -270,6 +273,19 @@ async function coverItems(actor: StaffActor, slug: string, today: string, calend
   if (needs.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);
   return coverWaitingItems(slug, needs, today, terms);
+}
+
+/**
+ * The cards Rahat raised because the calendar changed under a cover the
+ * person arranges (docs/recheck.md): Call off, or Put back once the closure
+ * is taken back. None for anyone who arranges no cover, and that read is the
+ * only one made.
+ */
+async function recheckItems(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+  const cards = await readRecheckCards(actor, today);
+  if (cards.length === 0) return [];
+  const { terms } = await schoolWords(actor.schoolId);
+  return recheckWaitingItems(slug, cards, today, terms);
 }
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */

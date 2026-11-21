@@ -22,7 +22,7 @@
 
 import Link from "next/link";
 import { Clock } from "lucide-react";
-import { BELL_COPY, standing, whenWords, type WaitingItem } from "@/lib/waiting/items";
+import { answersInPlace, BELL_COPY, standing, whenWords, type WaitingItem } from "@/lib/waiting/items";
 
 /** The card's button: filled, as the one thing the card asks. */
 export const ACTION =
@@ -92,7 +92,7 @@ export default function WaitingCard({
         {item.detail ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{item.detail}</p> : null}
         <When item={item} today={today} />
       </div>
-      {item.clears || item.promise || item.reminder ? (
+      {answersInPlace(item) ? (
         clear
       ) : (
         <Link href={item.href} aria-label={`${item.action}: ${item.what}`} className={ACTION}>
@@ -104,7 +104,11 @@ export default function WaitingCard({
   );
 }
 
-/** The same item in the bell's list: the whole row opens it, and "I know" sits beside an item that has one. */
+/**
+ * The same item in the bell's list: the whole row opens it, and "I know" sits beside an item that has one. A card
+ * from Rahat's re-check has two longer answers ("Keep the substitution", "Call off"), so they sit under its words:
+ * beside them, the panel's width left the words one to a line.
+ */
 export function WaitingRow({
   item,
   today,
@@ -116,8 +120,9 @@ export function WaitingRow({
   onOpen?: () => void;
   clear?: React.ReactNode;
 }) {
+  const under = Boolean(item.recheck);
   return (
-    <li className="flex items-start gap-1">
+    <li className={under ? "flex flex-col" : "flex items-start gap-1"}>
       <Link
         href={item.href}
         onClick={onOpen}
@@ -132,7 +137,7 @@ export function WaitingRow({
         {item.detail ? <span className="block text-muted text-[14px] leading-[1.5]">{item.detail}</span> : null}
         <When item={item} today={today} />
       </Link>
-      {item.clears || item.promise || item.reminder ? clear : null}
+      {answersInPlace(item) ? (under ? <div className="flex justify-end px-3 pb-2">{clear}</div> : clear) : null}
     </li>
   );
 }
