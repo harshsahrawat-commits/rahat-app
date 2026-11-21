@@ -1,7 +1,9 @@
 /**
  * The names the Messages pages show beside a conversation (R4): the child it
- * is about (or whose family wrote or was written to), and the clerk of the
- * office who took it; the Section a cover request is about (R8); and the
+ * is about (or whose family wrote or was written to), and who in the
+ * department is handling it (the office's included), with the departments
+ * the person is in today, whose items nobody is handling wait for them
+ * ("Your turn"); the Section a cover request is about (R8); and the
  * Section or teaching group a standing answer is kept for (R13). A
  * conversation keeps only ids for these, so they are
  * read here, through the person's own client: every member of staff reads
@@ -13,40 +15,62 @@
  * Server-only.
  */
 
-import type { RequestSummary } from "@/lib/requests/read";
+import { todayInIndia } from "@/lib/attendance/register";
+import { isDepartmentKind, isDepartmentRequest } from "@/lib/requests/messages";
+import { readMyDepartments, type MyDepartment, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
-export type ConversationNames = { children: ReadonlyMap<string, string>; staff: ReadonlyMap<string, string> };
+export type ConversationNames = {
+  children: ReadonlyMap<string, string>;
+  staff: ReadonlyMap<string, string>;
+  /** The departments the person is in today, by id with their names, read only when a department's item is among the conversations. */
+  myDepartments: ReadonlyMap<string, MyDepartment>;
+};
 
 /** The child a conversation is about, or the child whose family wrote or was written to. */
 export function childOf(r: RequestSummary): string | null {
   return r.aboutStudentId ?? r.askerStudentId ?? r.recipient?.studentId ?? null;
 }
 
-export async function readNames(actor: StaffActor, requests: readonly RequestSummary[]): Promise<ConversationNames> {
+/**
+ * The names for these conversations. `myDepartments` is the person's
+ * departments when the page has already read them (Messages); otherwise
+ * they are read here when a department's item is among the conversations.
+ */
+export async function readNames(
+  actor: StaffActor,
+  requests: readonly RequestSummary[],
+  myDepartments?: ReadonlyMap<string, MyDepartment>,
+): Promise<ConversationNames> {
   const childIds = [...new Set(requests.map(childOf).filter((id): id is string => id !== null))];
   const staffIds = [
     ...new Set(
       requests
-        .map((r) => (r.recipient?.kind === "office" ? r.recipient.claimedBy : null))
+        .map((r) => (isDepartmentKind(r.recipient) ? r.recipient!.claimedBy : null))
         .filter((id): id is string => id !== null && id !== actor.staffId),
     ),
   ];
-  const [children, staff] = await Promise.all([
+  const [children, staff, departments] = await Promise.all([
     childIds.length > 0
       ? actor.supabase.from("students").select("id, full_name").eq("school_id", actor.schoolId).in("id", childIds)
       : Promise.resolve(null),
     staffIds.length > 0
       ? actor.supabase.from("staff").select("id, full_name").eq("school_id", actor.schoolId).in("id", staffIds)
       : Promise.resolve(null),
+    myDepartments
+      ? Promise.resolve(myDepartments)
+      : requests.some(isDepartmentRequest)
+        ? readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, todayInIndia())
+        : Promise.resolve(new Map<string, MyDepartment>()),
   ]);
   return {
     children: new Map((children ? (readData(children) ?? []) : []).map((s) => [s.id, s.full_name])),
     staff: new Map(
       (staff ? (readData(staff) ?? []) : []).filter((s) => s.full_name && s.full_name.trim()).map((s) => [s.id, s.full_name!.trim()]),
     ),
+    myDepartments: departments,
   };
 }
 

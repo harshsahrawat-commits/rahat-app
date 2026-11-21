@@ -19,7 +19,7 @@ const REQ = uid(20);
 
 const context = (children: ParentChild[] = [AARAV]): ParentToolContext => ({ db: {} as ServerSupabase, schoolId: SCHOOL, today: TODAY, children: async () => children });
 
-const person = (over: Partial<RequestPerson>): RequestPerson => ({ kind: "staff", staffId: null, studentId: null, name: "", label: null, via: "person", sortOrder: 4, ...over });
+const person = (over: Partial<RequestPerson>): RequestPerson => ({ kind: "staff", staffId: null, studentId: null, departmentId: null, name: "", label: null, via: "person", sortOrder: 4, ...over });
 const OFFICE = person({ kind: "office", name: "The office", via: "office", sortOrder: 3 });
 const RITU_P = person({ staffId: RITU, name: "Ritu Sharma", label: "Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
 const MEERA_P = person({ staffId: MEERA, name: "Meera Iyer", label: "Hindi teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
@@ -39,7 +39,7 @@ const summary = (over: Partial<RequestSummary> = {}): RequestSummary =>
     askerName: "Neha Mehta",
     askerStaffId: null,
     askerStudentId: AARAV.id,
-    recipient: { kind: "staff", staffId: MEERA, studentId: null, name: "Meera Iyer", label: "Hindi teacher of 4-A", claimedBy: null, accepted: false, firstReplyAt: "2026-11-10T05:00:00Z", reachedAt: "2026-11-10T03:00:00Z" },
+    recipient: { kind: "staff", staffId: MEERA, studentId: null, name: "Meera Iyer", label: "Hindi teacher of 4-A", departmentId: null, claimedBy: null, accepted: false, firstReplyAt: "2026-11-10T05:00:00Z", reachedAt: "2026-11-10T03:00:00Z" },
     aboutStudentId: AARAV.id,
     aboutSectionId: null,
     aboutOn: null,
@@ -99,7 +99,7 @@ describe("family_messages", () => {
     const r = reads({
       list: vi.fn(async () => [
         summary(),
-        summary({ id: uid(21), title: "Sports day form", side: "recipient", askerKind: "staff", askerName: "Ritu Sharma", askerStaffId: RITU, askerStudentId: null, recipient: { kind: "family", staffId: null, studentId: AARAV.id, name: "Aarav Mehta's parents", label: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-09T03:00:00Z" }, lastMessageSide: "asker" }),
+        summary({ id: uid(21), title: "Sports day form", side: "recipient", askerKind: "staff", askerName: "Ritu Sharma", askerStaffId: RITU, askerStudentId: null, recipient: { kind: "family", staffId: null, studentId: AARAV.id, name: "Aarav Mehta's parents", label: null, departmentId: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-09T03:00:00Z" }, lastMessageSide: "asker" }),
         summary({ id: uid(22), title: "Bus timing", state: "done", closedAt: "2026-11-08T03:00:00Z", closedSide: "asker" }),
       ]),
     });

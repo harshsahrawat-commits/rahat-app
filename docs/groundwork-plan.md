@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-21 at 3528693
+verified: 2026-11-21 at d6adb7d
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -45,9 +45,9 @@ notices can be sent to, and that the principal sees as one line of counts.
 
 Mrs Sharma presses "I have not received it" under her October payslip. It goes
 to Finance. Ms Kapoor holds the job "Payslips" in Finance, so it reaches her
-first; she opens it, and Mr Arun, the other member, sees "Ms Kapoor has this".
-The principal sees only "Finance: 1 open". If Ms Kapoor is away, it sits under
-"Not taken" for the rest of Finance.
+first; she opens it, and Mr Arun, the other member, sees "Ms Kapoor is
+handling this". The principal sees only "Finance: 1 open". If Ms Kapoor is
+away, it sits under "Nobody handling yet" for the rest of Finance.
 
 ### 2.2 What Rahat has today
 
@@ -217,7 +217,7 @@ request that touches who can see what is sensitive under
 | D1 | The records: departments and their dated members, the head and named jobs, the starting list for every school, the Office holding today's office staff, subject departments worked out from who teaches what, the never-empty rules checked by date in the database (with tests for removing a member while the other has a last day set, ending a membership, and a last day at the school), who reads and writes each, tenant-isolation tests and the reverse | Change 1 |
 | D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department is down to one member, so a second can be named before illness or leave keeps its work waiting (a department with nobody on a coming day is refused by the database in D1, never only warned about) | Change 1b: the head gets days of its own (`20261121120000`), found while building the page |
 | D3 | Work reaches a department: a request addressed to a department, who is handling it (no button: the first to open or answer), hand on and back to the others; the upkeep on the clock when whoever is handling one leaves the department or is away past its day; the counts the principal's tile reads; the admin reading every department's requests; only someone who can sign in keeping a department staffed (#901). The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
-| D4 | Messages for departments: the items nobody is handling yet and the person's own, for each department a person is in, "Ms Kapoor is handling this", the head's list with how long each item has waited and "Hand to", and departments in the picker | No |
+| D4 | Messages for departments, in two pull requests. Part one: the items nobody is handling yet and the person's own, for each department a person is in, "Ms Kapoor is handling this", and departments in the picker (built: [departments](departments.md)). Part two: the head's list with how long each item has waited, "Hand to" and "Back to the others" | No |
 | D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise, and the Departments page's plain-words access line ("Joining Finance lets Ms Kapoor see every employee's salary."), moved here from D2 so the page never says what membership does before it does it | Change 3 |
 | D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person stay with them; `pay_contact()` is no longer called (dropped in a later release). Fixes #860 | No |
 | D7 | A staff notice sent to a department, with the notice form's "A department", moved here from D3; and the principal's "Departments" tile | Change 4: a notice's audience can be a department |

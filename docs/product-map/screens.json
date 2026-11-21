@@ -6085,6 +6085,7 @@
    "shows": [
     "Heading 'Departments' and an intro: the teams the school runs by, a head if you like, named jobs such as Payslips in Finance, and that a department that is switched on always has someone in it",
     "'Work departments': a card for each, side by side on a wide screen (two, or three on a very wide one), with its name, what it is for and 'On' or 'Off'; while off, 'Its work goes to Finance' (or 'the Office'); on the Office, 'The Office is always on.'",
+    "On a card that is on, what being in it lets a person read (#932): 'Everyone in Finance reads the messages sent to Finance. The admin reads them too.', and on the Office 'Everyone in the Office reads the messages sent to the office, families' messages included. The admin reads them too.'",
     "On each card, who is in it from today on, the earliest first: their name, 'Head', 'no sign-in' for a kind of account that does not sign in, 'since 1 April 2026' or 'from 1 December 2026' or '1 April 2026 to 30 November 2026', their last day at the school or their joining day when it bounds their place, and the named jobs they hold; 'Nobody is in it yet.' when empty; '2 earlier members' folded below",
     "Beside each person: 'Make head' (while the department has no head) or 'No longer head', 'Ends on' with 'Last day in it' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give a job' or 'Take back' for a named job",
     "'Put someone in Finance': Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
@@ -6102,79 +6103,79 @@
      "label": "Put in",
      "does": "Puts a member of staff in the department from a day",
      "calls": "app/actions/setup-departments.addDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:381"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:382"
     },
     {
      "label": "Make head / No longer head",
      "does": "Names the department's head, one at a time, or takes it off",
      "calls": "app/actions/setup-departments.setDepartmentHead",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:302"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:303"
     },
     {
      "label": "Ends on, then End it",
      "does": "Ends a person's place on its last day; refused when that would leave a switched-on department with nobody",
      "calls": "app/actions/setup-departments.endDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:318"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:319"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes a place put in by mistake that has not yet begun",
      "calls": "app/actions/setup-departments.removeDepartmentMember",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:332"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:333"
     },
     {
      "label": "Switch on",
      "does": "Switches the department on, once someone is in it for every day ahead",
      "calls": "app/actions/setup-departments.switchDepartmentOn",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:469"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:470"
     },
     {
      "label": "Switch off / Change where its work goes, then Switch off or Save",
      "does": "Switches the department off naming the department that is on to take its work, or changes where an off department's work goes; never the Office",
      "calls": "app/actions/setup-departments.switchDepartmentOff",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:520"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:521"
     },
     {
      "label": "Rename, then Save",
      "does": "Renames the department or changes what it is for; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.changeDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:606"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:607"
     },
     {
      "label": "Give a job",
      "does": "Gives a person a named job of their own department",
      "calls": "app/actions/setup-departments.giveDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:682"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:683"
     },
     {
      "label": "Take back",
      "does": "Takes a named job back from a person",
      "calls": "app/actions/setup-departments.takeBackDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:740"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:741"
     },
     {
      "label": "Rename (a named job), then Save",
      "does": "Renames a named job; Rahat's own keep their key",
      "calls": "app/actions/setup-departments.renameDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:811"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:812"
     },
     {
      "label": "Stop using, then Stop using",
      "does": "After asking, stops using one of the school's own named jobs, and whoever held it no longer does; never Rahat's own",
      "calls": "app/actions/setup-departments.retireDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:863"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:864"
     },
     {
      "label": "Add (a job of your own)",
      "does": "Adds a named job of the school's own to the department",
      "calls": "app/actions/setup-departments.addDepartmentJob",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:892"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:893"
     },
     {
      "label": "Add (a department)",
      "does": "Adds a department of the school's own, switched off, last in the list",
      "calls": "app/actions/setup-departments.addDepartment",
-     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:942"
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:943"
     }
    ],
    "leadsTo": [
@@ -8223,7 +8224,7 @@
      "label": "A conversation's row (in 'Conversations about this day')",
      "to": "/[school]/messages/[requestId]",
      "when": "Only when the person has a conversation about this register on the day shown, or about one of its children that day",
-     "at": "app/[school]/messages/ConversationRow.tsx:48"
+     "at": "app/[school]/messages/ConversationRow.tsx:51"
     },
     {
      "label": "Rahat (wordmark)",
@@ -10687,7 +10688,7 @@
      "label": "A conversation's row (in 'Conversations')",
      "to": "/[school]/messages/[requestId]",
      "when": "Each of the person's own conversations about the child, as asker or recipient, and the office's for its clerks",
-     "at": "app/[school]/messages/ConversationRow.tsx:48"
+     "at": "app/[school]/messages/ConversationRow.tsx:51"
     },
     {
      "label": "Download (in 'From the family')",
@@ -16505,7 +16506,7 @@
      "label": "Send",
      "does": "Sends the parent's question about the child to the chosen person, once even if pressed twice, and opens the conversation saying whom it went to; sent from 'Not what you asked?', it also counts on the teacher's kept answer as one parent it wasn't right for",
      "calls": "app/api/parent/requests (POST)",
-     "at": "app/parent/ParentNewMessage.tsx:108"
+     "at": "app/parent/ParentNewMessage.tsx:109"
     }
    ],
    "leadsTo": [
@@ -16513,19 +16514,19 @@
      "label": "Send",
      "to": "/parent/messages/[requestId]",
      "when": "Once sent: the conversation, with 'Sent to …'",
-     "at": "app/parent/ParentNewMessage.tsx:122"
+     "at": "app/parent/ParentNewMessage.tsx:123"
     },
     {
      "label": "Messages (back)",
      "to": "/parent/messages",
      "when": null,
-     "at": "app/parent/ParentNewMessage.tsx:127"
+     "at": "app/parent/ParentNewMessage.tsx:128"
     },
     {
      "label": "Cancel",
      "to": "/parent/messages",
      "when": null,
-     "at": "app/parent/ParentNewMessage.tsx:256"
+     "at": "app/parent/ParentNewMessage.tsx:257"
     },
     {
      "label": "automatic redirect",
@@ -19351,12 +19352,13 @@
    "route": "/[school]/messages",
    "name": "Messages",
    "area": "Staff",
-   "purpose": "Shows a member of staff every conversation they sent or received, with colleagues, the office and families, open ones first, and lets them start a new one. A clerk of the office also sees the office's shared requests, with 'Not taken' and 'Mine'.",
+   "purpose": "Shows a member of staff every conversation they sent or received, with colleagues, the office and families, open ones first, and lets them start a new one. Someone in a department (the Office, Finance) also sees the messages sent to it, and the admin every department's, with 'Nobody handling yet' and 'You're handling'.",
    "shows": [
     "The heading 'Messages', the button 'New message', and 'Every conversation you sent or received, open ones first. Each one stays here.'",
-    "For a clerk of the office (whoever admits children today), three tabs: 'All', 'Not taken' with how many are waiting in a wine circle, and 'Mine'",
-    "Each conversation: its title (bold when it waits on the person), 'From Meera Iyer' or 'To Ritu Sharma, Class teacher of 3-A' ('To the office', 'From Anita Mehta, to the office', 'To Aarav Mehta's parents') · 'About Aarav Mehta' · 'Something to do' · 'Needed by 14 November 2026'; on the right 'Your turn' with a wine dot when it waits on them, or 'Done', 'Declined', 'Closed' or 'Taken back' once closed, 'Not taken yet', 'Taken by you' or 'Taken by Sunita Rao' on an office request, and when the last message came ('Today at 4:10 pm')",
-    "With none: 'No conversations yet. Press New message to write to a colleague, the office or a child's parents.'; under 'Not taken' with none, 'Every request to the office has been taken.'; under 'Mine', 'You haven't taken any of the office's requests.'",
+    "For someone in a department, the line 'Messages to the office and Finance reach everyone in them. Whoever opens one first is handling it, and the others see who is.'; for the admin, 'As the admin, you also read every department's messages. Opening one of a department you aren't in doesn't make you the one handling it; answering it does.'",
+    "For someone in a department, the admin, or anyone with a department's message in the list, three tabs: 'All', 'Nobody handling yet' with how many are waiting in a wine circle, and 'You're handling'; under 'Nobody handling yet' the messages in groups by department, each under a heading such as 'Finance · 2'",
+    "Each conversation: its title (bold when it waits on the person), 'From Meera Iyer' or 'To Ritu Sharma, Class teacher of 3-A' ('To the office', 'To Finance', 'From Anita Mehta, to the office', 'From Anita Mehta, to Finance', 'To Aarav Mehta's parents') · 'About Aarav Mehta' · 'Something to do' · 'Needed by 14 November 2026'; on the right 'Your turn' with a wine dot when it waits on them, or 'Done', 'Declined', 'Closed' or 'Taken back' once closed, on a department's message 'Nobody handling yet', 'You're handling this' or 'Sunita Rao is handling this' (its staff asker sees only who is, once someone is), and once closed 'Handled by you' or 'Handled by Sunita Rao', and when the last message came ('Today at 4:10 pm')",
+    "With none: 'No conversations yet. Press New message to write to a colleague, the office or a child's parents.'; under 'Nobody handling yet' with none, 'Every message to your departments has someone handling it.'; under 'You're handling', 'You aren't handling any of your departments' messages.'",
     "The side menu, where 'Messages' is marked as the current place"
    ],
    "actions": [],
@@ -19365,20 +19367,20 @@
      "label": "New message",
      "to": "/[school]/messages/new",
      "when": null,
-     "at": "app/[school]/messages/page.tsx:58"
+     "at": "app/[school]/messages/page.tsx:78"
     },
     {
      "label": "A conversation's row",
      "to": "/[school]/messages/[requestId]",
      "when": "Every conversation the person can read",
-     "at": "app/[school]/messages/ConversationRow.tsx:48"
+     "at": "app/[school]/messages/ConversationRow.tsx:51"
     },
     {
-     "label": "All, Not taken, Mine",
+     "label": "All, Nobody handling yet, You're handling",
      "to": "/[school]/messages",
-     "when": "A clerk of the office",
-     "at": "app/[school]/messages/page.tsx:91",
-     "toNote": "/[school]/messages?view=not-taken or ?view=mine"
+     "when": "Someone in a department, the admin, or anyone with a department's message in the list",
+     "at": "app/[school]/messages/page.tsx:141",
+     "toNote": "/[school]/messages?view=waiting or ?view=mine"
     },
     {
      "label": "Back to your home page",
@@ -19425,13 +19427,13 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Every member of staff, each with their own conversations as asker or recipient (row-level security, requests_i_see(), migration 20261110150000); a clerk of the office also with the office's. The principal and the admin read no one else's",
-     "at": "app/[school]/messages/page.tsx:46",
-     "text": "const requests = await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() });"
+     "note": "Every member of staff, each with their own conversations as asker or recipient (row-level security, requests_i_see(), migration 20261110150000); someone in a department also with the department's, and the admin with every department's (migration 20261121180000). The principal reads no one else's, and the admin no one else's conversation with a person",
+     "at": "app/[school]/messages/page.tsx:61",
+     "text": "readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() }),"
     }
    ],
-   "differences": "Each person sees only the conversations they are a side of. A clerk of the office also sees the office's shared requests, with the 'Not taken' and 'Mine' tabs and who took each.",
-   "asBuilt": "The list is read through the person's own client (lib/requests/read.ts, readRequests), open ones first, at most the newest 200; 'Your turn' is the rule of Waiting for you (lib/requests/news.ts). The children's and clerks' names are read by id (app/[school]/messages/names.ts). The words and rules are lib/requests/messages.ts."
+   "differences": "Each person sees only the conversations they are a side of. Someone in a department also sees the messages sent to it, and the admin every department's, with the 'Nobody handling yet' and 'You're handling' tabs and who is handling each.",
+   "asBuilt": "The list is read through the person's own client (lib/requests/read.ts, readRequests), open ones first, at most the newest 200; 'Your turn' is the rule of Waiting for you (lib/requests/news.ts). The departments the person is in today are read with them (readMyDepartments); the children's names and the names of whoever is handling a department's message are read by id (app/[school]/messages/names.ts). The words and rules are lib/requests/messages.ts."
   },
   {
    "route": "/[school]/messages/[requestId]",
@@ -19441,7 +19443,7 @@
    "shows": [
     "'Messages' (back); just after sending, 'Sent to Ritu Sharma, Class teacher of 3-A.' and, inside the school's quiet hours, 'It's after 9 pm, so Ritu Sharma will most likely see this after 6 am tomorrow. It's sent.'",
     "The title, 'A question' or 'Something to do' · with whom · 'About Aarav Mehta' · 'Needed by …', and while it is open 'If nobody writes, Rahat closes it on 17 November 2026.'",
-    "On the office's request: 'You've taken this for the office.' (the first clerk to open it takes it), or 'Sunita Rao has taken this for the office. You can still write here, so check with them first.'",
+    "On a department's open message, for someone in it: 'You're handling this for Finance.' (the first to open it is handling it), or 'Sunita Rao is handling this. You can still write here, so check with them first.'; for the admin outside it while nobody is, 'Nobody in Finance is handling this yet. If you answer it, you're handling it.'; for its staff asker, once someone is, 'Sunita Rao is handling this.'",
     "The messages: the person's own on the right in the wine tint under 'You', the other side's on the left under their name, each with when; Rahat's lines in grey between ('Rahat moved this to …', 'Nothing more was written in time, so Rahat closed this.', 'The register for that day was taken, so Rahat closed this.')",
     "On a family's note about an absence, for its recipient who takes attendance: a reason offers 'The note will read: Unwell (Sunita Mehta)' and 'Add to today's register note' (or 'It's in today's register note.'); 'Aarav was present on 3 November' offers 'Mark Aarav present on 3 November' (or 'Aarav is marked present on 3 November.'); once that day's register can't change, 'The register for 3 November can't be changed any more, so there's nothing to change.' and nothing is proposed (requests, R7)",
     "'You said you'll do it.' or 'Ritu Sharma said they'll do it.' on something to do",
@@ -19450,12 +19452,12 @@
     "The side menu, where 'Messages' is marked as the current place",
     "On a substitution request, while open: 'Rahat closes this by itself once 4-A's register for today is taken.', and for its recipient 'Open 4-A's register' when it would open: someone who takes it anyway, or on its day once they said I'll do it (#718). A substitution for a later day, taken on by someone who doesn't normally take that register: '4-A's register opens to you on Thursday, 12 November 2026.'",
     "For a clerk of the office, on the office's side of an open conversation about a child (requests, R9), what Rahat found wrong with the child's parent's sign-in under 'Rahat looked at Aarav's parent's sign-in': 'The sign-in for Sunita Mehta (sunita@example.test) was made on 5 Jul 2026 and has never been used. Send the welcome email again?' with 'Send it again', whose answer then takes the question's place: 'Sent again to sunita@example.test. It says how to sign in with a six-digit code.' or 'Couldn't send it. Tell the family how to sign in yourself…' (#721); 'No parent of Aarav signs in to Rahat yet. Give one the sign-in on Aarav's record.'; 'Whoever signs in as Sunita Mehta said Aarav isn't their child. Check the email on Aarav's record.'; or 'Sunita Mehta has signed in but hasn't said Aarav is their child yet. Rahat asks them again when they next sign in.' Each but the last has 'Open Aarav's record'. Nothing when the sign-in is used and has confirmed the child",
-    "For the admin, on their side of a colleague's open conversation (requests, R9), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
+    "For the admin, on an open conversation a colleague addressed to the admin themselves (requests, R9; never on a department's, #935), 'Making the change': 'If this is about who holds what, change it in School set-up:' with 'Staff' and 'Who teaches what', and 'Or tell Rahat in the bar what to change; it shows you the change as a card to approve before anything is saved.'"
    ],
    "actions": [
     {
      "label": "Send (Write again)",
-     "does": "Adds the person's message to the open conversation, once even if pressed twice; the office's first answer takes it for the clerk who wrote",
+     "does": "Adds the person's message to the open conversation, once even if pressed twice; on a department's message nobody is handling, the writer's answer makes them the one handling it",
      "calls": "app/actions/requests.replyToRequest",
      "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:59"
     },
@@ -19478,10 +19480,10 @@
      "at": "app/[school]/messages/[requestId]/ConversationControls.tsx:194"
     },
     {
-     "label": "Opening the office's request",
-     "does": "Takes it for the clerk who opened it, if nobody had; a second clerk is told who has it",
+     "label": "Opening a department's message",
+     "does": "Makes whoever in the department opens it first the one handling it, with no button to press; anyone after is told who is handling it",
      "calls": "app/actions/requests.claimRequest",
-     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:29"
+     "at": "app/[school]/messages/[requestId]/ClaimOnOpen.tsx:30"
     },
     {
      "label": "Add to today's register note",
@@ -19501,7 +19503,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:155"
+     "at": "app/[school]/messages/[requestId]/page.tsx:167"
     },
     {
      "label": "Send, I'll do it, Done, Decline, Take it back",
@@ -19519,7 +19521,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:175",
+     "at": "app/[school]/messages/[requestId]/page.tsx:187",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -19538,14 +19540,14 @@
     {
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
-     "when": "The admin's side of a colleague's open conversation",
-     "at": "app/[school]/messages/[requestId]/page.tsx:202"
+     "when": "The admin, on an open conversation a colleague addressed to them",
+     "at": "app/[school]/messages/[requestId]/page.tsx:222"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
-     "when": "The admin's side of a colleague's open conversation",
-     "at": "app/[school]/messages/[requestId]/page.tsx:205"
+     "when": "The admin, on an open conversation a colleague addressed to them",
+     "at": "app/[school]/messages/[requestId]/page.tsx:225"
     }
    ],
    "access": [
@@ -19586,8 +19588,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Its asker, while still on the staff, and its current recipient, or any clerk of the office for the office's (row-level security, requests_i_see(), migration 20261110150000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:109",
+     "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
+     "at": "app/[school]/messages/[requestId]/page.tsx:118",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -19600,12 +19602,12 @@
       "custom"
      ],
      "result": "not-found",
-     "note": "Anyone else on staff (the principal and the admin included), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:109",
+     "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
+     "at": "app/[school]/messages/[requestId]/page.tsx:118",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
-   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it. A clerk of the office takes it by opening it, and a second clerk is warned, never locked out. Once closed, nobody has buttons. A Class teacher or subject teacher who typed the first answer to a parent's question reads under it that Rahat may give it, with their name, to the other parents of that Section or teaching group who ask the same, until when, and how often it was given again (R13); nobody else sees that line.",
+   "differences": "The asker sees Done and Take it back; the recipient Done, Decline and, on something to do, I'll do it. Whoever in a department opens its message first is handling it, and anyone after is warned, never locked out; the admin, outside the department, handles it only by answering. Once closed, nobody has buttons. A Class teacher or subject teacher who typed the first answer to a parent's question reads under it that Rahat may give it, with their name, to the other parents of that Section or teaching group who ask the same, until when, and how often it was given again (R13); nobody else sees that line.",
    "asBuilt": "Read through the person's own client (lib/requests/read.ts, readConversation): the request, its current recipient and its messages. Each press is a server action of app/actions/requests.ts over one database function of migration 20261110150000, which checks every rule again. 'Not now' belongs to the card in Rahat's inbox (R11)."
   },
   {
@@ -19616,7 +19618,7 @@
    "shows": [
     "'Messages' (back), the heading 'New message', and 'Write to a colleague, the office or a child's parents. They see it in Messages and in their Waiting for you.'",
     "'About a child' (optional): 'Find the child' (two letters of the name or the admission number; children within the person's reach), then 'About Aarav Mehta' with 'Not about a child'",
-    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Everyone in the Office. Whoever opens it first is handling it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
+    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Everyone in the Office. Whoever opens it first is handling it.'); then each department switched on with someone else on Rahat in it, such as 'Finance' ('Fees and payslips. Everyone in it can read it; whoever opens it first is handling it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
     "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",
@@ -19630,13 +19632,13 @@
      "label": "Send",
      "does": "Sends the request to the chosen person, once even if pressed twice (the form's own key), after the database checks the choice again",
      "calls": "app/actions/requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:125"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:126"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:359"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:368"
     }
    ],
    "leadsTo": [
@@ -19644,33 +19646,33 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:204"
+     "at": "app/[school]/messages/new/page.tsx:211"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:351"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:360"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:193",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:195",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:222",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:224",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "Not about a child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:217"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:219"
     },
     {
      "label": "Back to your home page",
@@ -19682,31 +19684,31 @@
      "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:88"
+     "at": "app/[school]/messages/new/page.tsx:91"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:126"
+     "at": "app/[school]/messages/new/page.tsx:129"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:138"
+     "at": "app/[school]/messages/new/page.tsx:141"
     },
     {
      "label": "Back to the notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply to Ritu Sharma' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:158"
+     "at": "app/[school]/messages/new/page.tsx:161"
     },
     {
      "label": "Write a new message instead, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:179"
+     "at": "app/[school]/messages/new/page.tsx:182"
     }
    ],
    "access": [
@@ -19748,8 +19750,8 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:200",
-     "text": "const people = await readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null);"
+     "at": "app/[school]/messages/new/page.tsx:204",
+     "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],
    "differences": "Everyone writes to the office and any colleague; about a child, the child's parents are offered only to staff whose work reaches the child for notices, and the child's teachers come first for staff who may read the child's details.",
