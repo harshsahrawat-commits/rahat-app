@@ -13,6 +13,10 @@
  * else their kind of account (Office, Counsellor). So a Principal who teaches
  * nothing still sees what they are, not "Nothing is recorded for you yet"
  * (#447; the owner's choice (a), 31 October 2026).
+ * After them, the departments the person is in (docs/departments.md): "Finance
+ * department", or "Head of the Finance department", with the named jobs they
+ * hold in it ("Payslips") beneath, for the switched-on departments only, since
+ * one that is off does no work of its own.
  * Only what holds today is listed: the dates the admin gives decide it, so a
  * Class teacher of 8-B this year is Class teacher of 7-B next year with no
  * change here. A closed teaching group drops off at once, as it did before:
@@ -33,6 +37,18 @@ export type ResponsibilityLine = { key: string; what: string; where: string | nu
 export type ResponsibilityWords = {
   classTeacherOf: (section: string) => string;
   subjectTeacher: (subject: string) => string;
+  departmentMember: (department: string) => string;
+  departmentHead: (department: string) => string;
+};
+
+/** A place in a switched-on department that holds today, and the named jobs in use the person holds in it. */
+export type DepartmentPlace = {
+  id: string;
+  department: string;
+  isHead: boolean;
+  jobs: readonly string[];
+  /** The department's place in the school's list (departments.sort_order). */
+  order: number;
 };
 
 /**
@@ -50,7 +66,8 @@ export function roleInSchool(staff: { designation: string | null; kind: string |
  * The person's responsibilities today, in the order the owner wrote them:
  * their role in the school (roleInSchool), then Class teacher, then each
  * subject they teach with its Sections, then their other responsibilities in
- * the school's own order (`order`, from the list in School set-up).
+ * the school's own order (`order`, from the list in School set-up), then
+ * their departments in the school's order of departments.
  */
 export function responsibilityLines(
   work: StaffWork,
@@ -58,6 +75,7 @@ export function responsibilityLines(
   order: ReadonlyMap<string, number>,
   today: string,
   role: string | null = null,
+  departments: readonly DepartmentPlace[] = [],
 ): ResponsibilityLine[] {
   const duties = work.duties.filter((d) => isCurrent(d, today));
   const classTeacher = duties
@@ -96,6 +114,14 @@ export function responsibilityLines(
     .sort((a, b) => rank(a.code) - rank(b.code) || a.label.localeCompare(b.label))
     .map((d) => ({ key: d.id, what: d.label, where: d.where }));
 
+  const teams = [...departments]
+    .sort((a, b) => a.order - b.order || a.department.localeCompare(b.department))
+    .map((d) => ({
+      key: `department:${d.id}`,
+      what: d.isHead ? words.departmentHead(d.department) : words.departmentMember(d.department),
+      where: d.jobs.length > 0 ? andList([...d.jobs].sort((a, b) => a.localeCompare(b))) : null,
+    }));
+
   const roleLine = role ? [{ key: "role", what: role, where: null }] : [];
-  return [...roleLine, ...classTeacher, ...subjects, ...others];
+  return [...roleLine, ...classTeacher, ...subjects, ...others, ...teams];
 }

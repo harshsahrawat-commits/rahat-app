@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-20 at 15f7f72
+verified: 2026-11-21 at d332867
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -198,15 +198,15 @@ request that touches who can see what is sensitive under
 | # | Pull request | Database |
 | --- | --- | --- |
 | D1 | The records: departments and their dated members, the head and named jobs, the starting list for every school, the Office holding today's office staff, subject departments worked out from who teaches what, the never-empty rules checked by date in the database (with tests for removing a member while the other has a last day set, ending a membership, and a last day at the school), who reads and writes each, tenant-isolation tests and the reverse | Change 1 |
-| D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs, the plain-words access line; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department is down to one member, so a second can be named before illness or leave keeps its work waiting (a department with nobody on a coming day is refused by the database in D1, never only warned about) | No |
+| D2 | School set-up › Departments: create, rename, switch on and off with where its work goes, members, the head, named jobs; departments in "Your responsibilities" on the home page; the admin's set-up gap when a department is down to one member, so a second can be named before illness or leave keeps its work waiting (a department with nobody on a coming day is refused by the database in D1, never only warned about) | Change 1b: the head gets days of its own (`20261121120000`), found while building the page |
 | D3 | Work reaches a department: a request addressed to a department with take, "has this", hand on and back to "Not taken"; the upkeep on the clock when a taker leaves; a staff notice sent to a department; the counts the principal's tile reads. The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
 | D4 | Messages for departments: "Not taken" and "Mine" for each department a person is in, the head's list with how long each item has waited and "Hand to", and departments in the picker | No |
-| D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise | Change 3 |
+| D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise, and the Departments page's plain-words access line ("Joining Finance lets Ms Kapoor see every employee's salary."), moved here from D2 so the page never says what membership does before it does it | Change 3 |
 | D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person move there; `pay_contact()` is no longer called (dropped in a later release). Fixes #860 | No |
 | D7 | The notice form's "A department" and the principal's "Departments" tile | No |
 | D8 | The Rahat bar: the admin sets up departments by card; anyone asks "who handles payslips?"; then the finish: `docs/departments.md` as built, the lines this makes untrue in [requests](communication.md), [salaries](pay.md), [staff kinds](staff-kinds.md) and [the school model](school-architecture.md), and a walkthrough as the admin, a Finance member, a teacher and the principal on the Mac | No |
 
-Eight pull requests and three database changes.
+Eight pull requests and four database changes.
 
 ## 3. Re-checking what depends on a change
 
@@ -312,8 +312,8 @@ change takes its own turn in the queue.
 
 The two pieces share no files, so they run in the two lanes side by side:
 departments in one, the re-check layer in the other. The database changes
-queue in this order: D1, C1, D3, D5. C3 uses D3 and comes after it. Thirteen
-pull requests and four database changes in all. One issue goes in ahead of
+queue in this order: D1, D2, C1, D3, D5. C3 uses D3 and comes after it. Thirteen
+pull requests and five database changes in all. One issue goes in ahead of
 them, in the first database turn (the build plan, decision 18): #310, where a
 member of staff can still read a parent's link to a child after the parent
 has denied it ("this is not my child"). It is a fix to one table rule, which

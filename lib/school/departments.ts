@@ -63,3 +63,142 @@ export type PresetDepartmentJob = {
 export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
   { department: "finance", key: "payslips", name: "Payslips" },
 ];
+
+// ─── who is in a department on a day (School set-up › Departments, D2) ──────
+
+/** The longest name and purpose the database takes (departments_name_check, departments_purpose_check). */
+export const DEPARTMENT_NAME_MAX = 40;
+export const DEPARTMENT_PURPOSE_MAX = 200;
+/** The longest name of a named job (department_jobs_name_check). */
+export const DEPARTMENT_JOB_MAX = 40;
+
+/** One membership, with what the never-empty rule reads about the person. */
+export type MembershipDays = {
+  /** department_members.valid_from and valid_to: the membership's first and last day, both included. */
+  from: string;
+  to: string | null;
+  /** The person's joining day and last day at the school (staff.joined_on, staff.left_on). */
+  joinedOn: string | null;
+  leftOn: string | null;
+};
+
+/** The day after a YYYY-MM-DD. */
+function nextDay(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Whether the person counts in the department on a day, read as the database
+ * reads it (department_first_empty_day, migration 20261120220000): inside
+ * the membership, from their joining day (or the membership's first day when
+ * no joining day is recorded), and up to their last day at the school.
+ */
+export function countsOn(m: MembershipDays, day: string): boolean {
+  return (
+    m.from <= day &&
+    (m.joinedOn ?? m.from) <= day &&
+    (m.to === null || m.to >= day) &&
+    (m.leftOn === null || m.leftOn >= day)
+  );
+}
+
+/**
+ * The first day from `today` on which nobody counts in the department; null
+ * when it is covered for good. The same walk as the database's
+ * department_first_empty_day(), so the page can say before a press what the
+ * database would answer: Switch on stays off until it is null.
+ */
+export function firstEmptyDay(members: readonly MembershipDays[], today: string): string | null {
+  let day = today;
+  for (let i = 0; i <= members.length; i += 1) {
+    let until: string | null | undefined;
+    for (const m of members) {
+      if (!countsOn(m, day)) continue;
+      const last = m.to === null ? m.leftOn : m.leftOn === null ? m.to : m.to < m.leftOn ? m.to : m.leftOn;
+      if (last === null) return null;
+      if (until === undefined || (until !== null && last > until)) until = last;
+    }
+    if (until === undefined || until === null) return day;
+    day = nextDay(until);
+  }
+  return day;
+}
+
+// ─── the head, with days of their own (20261121120000) ──────────────────────
+
+/** A place's headship as the database keeps it (department_members.is_head, head_from, head_to). */
+export type HeadshipRecord = {
+  /** The place's own last day (valid_to): no headship runs beyond it. */
+  to: string | null;
+  isHead: boolean;
+  headFrom: string | null;
+  headTo: string | null;
+};
+
+/** The days a place is its department's head, both included; null when it holds no day of headship. */
+export function headDays(m: HeadshipRecord): { from: string; to: string | null } | null {
+  if (!m.isHead || m.headFrom === null) return null;
+  const ends = [m.headTo, m.to].filter((d): d is string => d !== null);
+  const to = ends.length > 0 ? ends.reduce((a, b) => (a < b ? a : b)) : null;
+  if (to !== null && to < m.headFrom) return null;
+  return { from: m.headFrom, to };
+}
+
+/**
+ * Where a place's headship stands on a day: "now" when the member is head
+ * that day, "later" when it is still to begin, "ended" when it is over, and
+ * null when the place holds no headship.
+ */
+export function headshipOn(m: HeadshipRecord, day: string): "now" | "later" | "ended" | null {
+  const days = headDays(m);
+  if (days === null) return null;
+  if (days.from > day) return "later";
+  if (days.to !== null && days.to < day) return "ended";
+  return "now";
+}
+
+// ─── who holds what on a day (School set-up › Departments) ─────────────────
+
+/** A named job held by a place (department_member_jobs), with the place's days and the holder's name. */
+export type HeldJob = { jobId: string; name: string; place: MembershipDays };
+
+/**
+ * Who holds each named job on a day, by name, in order: only those whose
+ * place counts that day (countsOn). A place that ends keeps its rows in
+ * department_member_jobs, as the record of who held what, so a holder whose
+ * place has ended, or has not begun, is left out here: the job reads
+ * "nobody holds it" rather than naming someone who can no longer do it.
+ */
+export function jobHoldersOn(held: readonly HeldJob[], day: string): Map<string, string[]> {
+  const holders = new Map<string, string[]>();
+  for (const h of held) {
+    if (!countsOn(h.place, day)) continue;
+    holders.set(h.jobId, [...(holders.get(h.jobId) ?? []), h.name]);
+  }
+  for (const names of holders.values()) names.sort((a, b) => a.localeCompare(b));
+  return holders;
+}
+
+/** One row of subject_department_staff(): a person in a subject's department, and whether they are its head. */
+export type SubjectDepartmentRow = { subjectId: string; name: string; isHead: boolean };
+
+/**
+ * Each subject department's heads and the others who teach it, by name, in
+ * order. A subject may have more than one Head of department (the Staff
+ * page gives the responsibility to each), and every one is shown; a head
+ * who also teaches it is named once, as head.
+ */
+export function subjectDepartments(rows: readonly SubjectDepartmentRow[]): Map<string, { heads: string[]; members: string[] }> {
+  const bySubject = new Map<string, { heads: string[]; members: string[] }>();
+  for (const r of rows) {
+    const entry = bySubject.get(r.subjectId) ?? { heads: [], members: [] };
+    (r.isHead ? entry.heads : entry.members).push(r.name);
+    bySubject.set(r.subjectId, entry);
+  }
+  for (const e of bySubject.values()) {
+    e.heads.sort((a, b) => a.localeCompare(b));
+    e.members.sort((a, b) => a.localeCompare(b));
+  }
+  return bySubject;
+}

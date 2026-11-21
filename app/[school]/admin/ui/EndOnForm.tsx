@@ -3,7 +3,8 @@
 /**
  * "Ends on": the two-step that ends a dated assignment (a teacher on a
  * group, a Class teacher of a Section, a responsibility). First a quiet text
- * button; then a date box, already holding today, with the real button and
+ * button; then a date box, already holding today (or the day it began, when
+ * that is later), with the real button and
  * Cancel beside it. Nothing ends on the first press, and nothing is ever
  * deleted: the row keeps its dates and moves under "Earlier".
  *
@@ -45,7 +46,12 @@ export default function EndOnForm({
   onDone: (on: string) => void;
 }) {
   const [asking, setAsking] = useState(false);
-  const [on, setOn] = useState(() => todayInIndia());
+  // Today, or the day it began when that is still to come: a box that opened
+  // on today for something beginning later would be refused on the first press.
+  const [on, setOn] = useState(() => {
+    const today = todayInIndia();
+    return min !== undefined && min > today ? min : today;
+  });
   const box = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const wasAsking = useRef(false);

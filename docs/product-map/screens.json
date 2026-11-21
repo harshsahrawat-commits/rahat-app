@@ -592,6 +592,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
+     "label": "Departments",
+     "to": "/[school]/admin/departments",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:59"
+    },
+    {
      "label": "Who teaches what",
      "to": "/[school]/admin/teaching",
      "when": "Admin",
@@ -1024,7 +1030,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:284"
+     "at": "app/[school]/page.tsx:310"
     },
     {
      "label": "Class (Choose a class)",
@@ -1271,7 +1277,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:561"
+     "at": "app/[school]/page.tsx:587"
     },
     {
      "label": "Open the register",
@@ -1283,7 +1289,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:447"
+     "at": "app/[school]/page.tsx:473"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1349,14 +1355,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:250",
+     "at": "app/[school]/page.tsx:276",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:458",
+     "at": "app/[school]/page.tsx:484",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1369,7 +1375,7 @@
      "label": "Arrange cover for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges cover for some Section",
-     "at": "app/[school]/page.tsx:337"
+     "at": "app/[school]/page.tsx:363"
     },
     {
      "label": "Arrange cover (a card in Waiting for you)",
@@ -1411,7 +1417,7 @@
      "label": "See each teacher's covers (the 'Covers this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:529"
+     "at": "app/[school]/page.tsx:555"
     }
    ],
    "access": [
@@ -1448,7 +1454,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:125",
+     "at": "app/[school]/page.tsx:126",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -1460,7 +1466,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Covers this month' and 'On leave today'; nobody else does",
-     "at": "app/[school]/page.tsx:125",
+     "at": "app/[school]/page.tsx:126",
      "text": "const teacher = takesAttendance(actor);"
     },
     {
@@ -3013,67 +3019,73 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
-     "label": "Who teaches what (Step 6 card)",
+     "label": "Departments (Step 6 card)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:289"
+    },
+    {
+     "label": "Who teaches what (Step 7 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
-     "label": "Timetable (Step 7 card)",
+     "label": "Timetable (Step 8 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
-     "label": "Leave (Step 8 card)",
+     "label": "Leave (Step 9 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
-     "label": "Settings (Step 9 card)",
+     "label": "Settings (Step 10 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
-     "label": "Documents (Step 10 card)",
+     "label": "Documents (Step 11 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
-     "label": "Welcome guide (Step 11 card)",
+     "label": "Welcome guide (Step 12 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:284"
+     "at": "app/[school]/admin/page.tsx:289"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -3150,6 +3162,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3325,6 +3343,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3580,6 +3604,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -3800,6 +3830,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4036,6 +4072,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4340,6 +4382,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -4554,6 +4602,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4802,6 +4856,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5043,6 +5103,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5305,6 +5371,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5511,6 +5583,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5858,6 +5936,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -5971,6 +6055,270 @@
    ],
    "differences": null,
    "asBuilt": "The ticks on kinds of account are a record only: what a person can do still follows their kind alone, and the screen says so. Rahat's default kinds keep their ticks for now; only their name and description can change. 'Suggest what they can do' asks an AI model only when the server has its key (at most 10 suggestions in 5 minutes per admin); otherwise it suggests nothing and says 'Rahat couldn't make a suggestion just now.' Every kind the admin adds gets the same limited access, and the form has no choice for a kind with no sign-in. On a copy without sign-in set up, adding someone who signs in fails with 'Sign-ins aren't wired up on this copy of Rahat yet.' Only staff who can sign in and have not left can be made Class teacher or given a responsibility. Teaching chosen when adding a person is the whole-Section groups of the current session; a group of children from several Sections is still made and staffed on Who teaches what. Setting a Class teacher's 'Ends on' says \"<name>'s responsibility ends on <date>.\" for today or a later day, and 'ended on' for an earlier one."
+  },
+  {
+   "route": "/[school]/admin/departments",
+   "name": "Departments",
+   "area": "School set-up",
+   "purpose": "Keep the school's work departments (Finance, the Office, Medical and any of its own): who is in each and from when, its head and named jobs, switching it on, and switching it off with where its work goes; see the subject departments, which fill themselves from who teaches what.",
+   "shows": [
+    "Heading 'Departments' and an intro: the teams the school runs by, a head if you like, named jobs such as Payslips in Finance, and that a department that is switched on always has someone in it",
+    "'Work departments': a card for each, side by side on a wide screen (two, or three on a very wide one), with its name, what it is for and 'On' or 'Off'; while off, 'Its work goes to Finance' (or 'the Office'); on the Office, 'The Office is always on.'",
+    "On each card, who is in it from today on, the earliest first: their name, 'Head', 'no sign-in' for a kind of account that does not sign in, 'since 1 April 2026' or 'from 1 December 2026' or '1 April 2026 to 30 November 2026', their last day at the school or their joining day when it bounds their place, and the named jobs they hold; 'Nobody is in it yet.' when empty; '2 earlier members' folded below",
+    "Beside each person: 'Make head' (while the department has no head) or 'No longer head', 'Ends on' with 'Last day in it' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give a job' or 'Take back' for a named job",
+    "'Put someone in Finance': Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
+    "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: cover that day to switch it on.'",
+    "'Switch off' (never on the Office): 'Say which department takes its work while it is off.', 'Its work goes to' (the departments that are on) and 'Switch off'; on one already off, 'Change where its work goes' and 'Save'; 'No other department is on to take its work.' when none is",
+    "'Rename': Name and 'What it is for', then Save",
+    "'Named jobs (1)', folded: each job in use with who holds it ('nobody holds it'), 'Rahat's own' on Payslips, which keeps its place, Rename and Stop using for the school's own, and 'A job of your own' with Add",
+    "'Add a department': Name, 'What it is for' and Add; a department of the school's own starts off",
+    "'Subject departments': each subject taught this session, 'Head: Mrs Iyer' or 'No Head of department', and 'Teaching it: …' or 'Nobody else teaches it this session.'; 'No subject is taught yet this session.' when none is; 'Open Who teaches what' and 'Open the Staff page'",
+    "Plain-words confirmations ('Ms Kapoor is in Finance.', 'Finance is on.', 'Finance is off. Its work goes to the Office.', 'Ms Kapoor now holds Payslips.') and refusals in the database's words, such as 'Finance would have nobody in it from 12 December 2026. A department that is switched on always has someone in it: put someone else in Finance first, or switch it off.'",
+    "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Put in",
+     "does": "Puts a member of staff in the department from a day",
+     "calls": "app/actions/setup-departments.addDepartmentMember",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:381"
+    },
+    {
+     "label": "Make head / No longer head",
+     "does": "Names the department's head, one at a time, or takes it off",
+     "calls": "app/actions/setup-departments.setDepartmentHead",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:302"
+    },
+    {
+     "label": "Ends on, then End it",
+     "does": "Ends a person's place on its last day; refused when that would leave a switched-on department with nobody",
+     "calls": "app/actions/setup-departments.endDepartmentMember",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:318"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "After asking, removes a place put in by mistake that has not yet begun",
+     "calls": "app/actions/setup-departments.removeDepartmentMember",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:332"
+    },
+    {
+     "label": "Switch on",
+     "does": "Switches the department on, once someone is in it for every day ahead",
+     "calls": "app/actions/setup-departments.switchDepartmentOn",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:469"
+    },
+    {
+     "label": "Switch off / Change where its work goes, then Switch off or Save",
+     "does": "Switches the department off naming the department that is on to take its work, or changes where an off department's work goes; never the Office",
+     "calls": "app/actions/setup-departments.switchDepartmentOff",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:520"
+    },
+    {
+     "label": "Rename, then Save",
+     "does": "Renames the department or changes what it is for; Rahat's own keep their key",
+     "calls": "app/actions/setup-departments.changeDepartment",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:606"
+    },
+    {
+     "label": "Give a job",
+     "does": "Gives a person a named job of their own department",
+     "calls": "app/actions/setup-departments.giveDepartmentJob",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:682"
+    },
+    {
+     "label": "Take back",
+     "does": "Takes a named job back from a person",
+     "calls": "app/actions/setup-departments.takeBackDepartmentJob",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:740"
+    },
+    {
+     "label": "Rename (a named job), then Save",
+     "does": "Renames a named job; Rahat's own keep their key",
+     "calls": "app/actions/setup-departments.renameDepartmentJob",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:811"
+    },
+    {
+     "label": "Stop using, then Stop using",
+     "does": "After asking, stops using one of the school's own named jobs, and whoever held it no longer does; never Rahat's own",
+     "calls": "app/actions/setup-departments.retireDepartmentJob",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:863"
+    },
+    {
+     "label": "Add (a job of your own)",
+     "does": "Adds a named job of the school's own to the department",
+     "calls": "app/actions/setup-departments.addDepartmentJob",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:892"
+    },
+    {
+     "label": "Add (a department)",
+     "does": "Adds a department of the school's own, switched off, last in the list",
+     "calls": "app/actions/setup-departments.addDepartment",
+     "at": "app/[school]/admin/departments/DepartmentsManager.tsx:942"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Open Who teaches what",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/departments/page.tsx:73"
+    },
+    {
+     "label": "Open the Staff page",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/departments/page.tsx:76"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:146"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:202"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:152"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/departments/page.tsx:35",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Built in the departments' second pull request (docs/groundwork-plan.md, D2; docs/departments.md, 'The Departments page'). Membership carries no access yet (D5), so the page says none."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",
@@ -6259,6 +6607,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -6483,6 +6837,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -6729,6 +7089,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -6995,6 +7361,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -7198,6 +7570,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Who teaches what (side menu)",
      "to": "/[school]/admin/teaching",
      "when": null,
@@ -7379,6 +7757,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -7599,6 +7983,12 @@
     {
      "label": "Staff (side menu)",
      "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },

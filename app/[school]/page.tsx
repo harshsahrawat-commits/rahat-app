@@ -58,6 +58,7 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
+import { headshipOn } from "@/lib/school/departments";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
@@ -83,7 +84,7 @@ import { readStaffWork } from "./admin/staff/work-read";
 import AnotherClass, { type ClassChoice, type ClassGuess } from "./AnotherClass";
 import { homeCopy } from "./home-copy";
 import { staffInformation } from "./information";
-import { responsibilityLines, roleInSchool } from "./my-responsibilities";
+import { responsibilityLines, roleInSchool, type DepartmentPlace } from "./my-responsibilities";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 import { readHidesSchoolNews, readStaffChanges, staffNotices } from "./notices/received";
 import { readCalendarNews } from "./calendar-news";
@@ -129,7 +130,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -172,6 +173,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // Who is on leave this week, for "What's happening in school", and the
     // principal's "On leave today" tile (./leave-news.ts); null for everyone else.
     readLeaveAhead(actor, today).then(async (ahead) => ({ ahead, tile: await readLeaveTile(actor, ahead, today) })),
+    // The person's places in departments that hold today, with the named jobs
+    // they hold in each, for "Your responsibilities" (docs/departments.md).
+    supabase
+      .from("department_members")
+      .select("id, valid_to, is_head, head_from, head_to, departments(name, is_on, sort_order), department_member_jobs(department_jobs(name, retired_at))")
+      .eq("school_id", schoolId)
+      .eq("staff_id", actor.staffId)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -186,7 +196,23 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const role = roleInSchool(
     myRow ? { designation: myRow.staff_designations?.name ?? null, kind: myRow.staff_kinds?.name ?? null } : null,
   );
-  const held = responsibilityLines(mine, words.responsibilities, new Map(kinds.map((k, i) => [k.code, i] as const)), today, role);
+  const places: DepartmentPlace[] = (readData(myDepartments) ?? []).flatMap((m) =>
+    m.departments?.is_on
+      ? [
+          {
+            id: m.id,
+            department: m.departments.name,
+            // Head today, by the headship's own days (20261121120000).
+            isHead: headshipOn({ to: m.valid_to, isHead: m.is_head, headFrom: m.head_from, headTo: m.head_to }, today) === "now",
+            order: m.departments.sort_order,
+            jobs: m.department_member_jobs.flatMap((h) =>
+              h.department_jobs && h.department_jobs.retired_at === null ? [h.department_jobs.name] : [],
+            ),
+          },
+        ]
+      : [],
+  );
+  const held = responsibilityLines(mine, words.responsibilities, new Map(kinds.map((k, i) => [k.code, i] as const)), today, role, places);
 
   // Every Section of the current session, for "another class", in the
   // school's order of Classes; and, first, the registers the person opened

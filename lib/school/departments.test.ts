@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { OFFICE_KEY, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS } from "./departments";
+import { countsOn, firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS, subjectDepartments, type MembershipDays } from "./departments";
 
 const MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261120220000_departments.sql"),
@@ -43,5 +43,100 @@ describe("the preset departments", () => {
     for (const job of PRESET_DEPARTMENT_JOBS) {
       expect(PRESET_DEPARTMENTS.map((d) => d.key), job.key).toContain(job.department);
     }
+  });
+});
+
+describe("who counts in a department on a day (as department_first_empty_day reads it)", () => {
+  const m = (over: Partial<MembershipDays> = {}): MembershipDays => ({ from: "2026-11-01", to: null, joinedOn: null, leftOn: null, ...over });
+
+  it("counts a member inside their membership, from their joining day, up to their last day", () => {
+    expect(countsOn(m(), "2026-11-21")).toBe(true);
+    expect(countsOn(m(), "2026-10-31")).toBe(false);
+    expect(countsOn(m({ to: "2026-11-30" }), "2026-11-30")).toBe(true);
+    expect(countsOn(m({ to: "2026-11-30" }), "2026-12-01")).toBe(false);
+    // Added on 20 November to join on 1 December: not there yet.
+    expect(countsOn(m({ from: "2026-11-20", joinedOn: "2026-12-01" }), "2026-11-25")).toBe(false);
+    expect(countsOn(m({ from: "2026-11-20", joinedOn: "2026-12-01" }), "2026-12-01")).toBe(true);
+    expect(countsOn(m({ leftOn: "2026-11-21" }), "2026-11-21")).toBe(true);
+    expect(countsOn(m({ leftOn: "2026-11-21" }), "2026-11-22")).toBe(false);
+  });
+
+  it("finds no empty day while someone is in it for good", () => {
+    expect(firstEmptyDay([m()], "2026-11-21")).toBeNull();
+    expect(firstEmptyDay([m({ to: "2026-11-30" }), m({ from: "2026-12-01" })], "2026-11-21")).toBeNull();
+  });
+
+  it("finds today when nobody is in it, and the day after the last one leaves", () => {
+    expect(firstEmptyDay([], "2026-11-21")).toBe("2026-11-21");
+    // The plan's example: Ms Kapoor's last day is 30 November and Mr Arun is removed.
+    expect(firstEmptyDay([m({ leftOn: "2026-11-30" })], "2026-11-21")).toBe("2026-12-01");
+    // A gap between two memberships.
+    expect(firstEmptyDay([m({ to: "2026-11-25" }), m({ from: "2026-11-27" })], "2026-11-21")).toBe("2026-11-26");
+    // Someone joining later does not cover today.
+    expect(firstEmptyDay([m({ from: "2026-11-20", joinedOn: "2026-12-01" })], "2026-11-21")).toBe("2026-11-21");
+  });
+
+  it("walks along whoever stays longest", () => {
+    const members = [m({ to: "2026-11-28" }), m({ from: "2026-11-25", to: "2026-12-05" }), m({ from: "2026-12-03", leftOn: "2026-12-10" })];
+    expect(firstEmptyDay(members, "2026-11-21")).toBe("2026-12-11");
+  });
+});
+
+describe("headDays and headshipOn: a head has days of their own, never beyond their place", () => {
+  const head = (headFrom: string | null, headTo: string | null, to: string | null = null) => ({ to, isHead: headFrom !== null, headFrom, headTo });
+
+  it("runs from head_from to the earlier of head_to and the place's last day", () => {
+    expect(headDays(head("2026-11-21", null))).toEqual({ from: "2026-11-21", to: null });
+    expect(headDays(head("2026-11-21", "2026-12-31", "2026-11-30"))).toEqual({ from: "2026-11-21", to: "2026-11-30" });
+    expect(headDays(head("2026-11-21", "2026-11-25", "2026-11-30"))).toEqual({ from: "2026-11-21", to: "2026-11-25" });
+  });
+
+  it("holds no day when the place is not head, or ended before the headship was to begin", () => {
+    expect(headDays(head(null, null))).toBeNull();
+    expect(headDays(head("2026-12-05", null, "2026-11-30"))).toBeNull();
+  });
+
+  it("says whether the member is head on a day, will be, or was", () => {
+    expect(headshipOn(head("2026-11-01", null), "2026-11-21")).toBe("now");
+    expect(headshipOn(head("2026-11-21", null), "2026-11-21")).toBe("now");
+    expect(headshipOn(head("2026-11-22", null), "2026-11-21")).toBe("later");
+    expect(headshipOn(head("2026-11-01", "2026-11-20"), "2026-11-21")).toBe("ended");
+    expect(headshipOn(head("2026-11-01", null, "2026-11-20"), "2026-11-21")).toBe("ended");
+    expect(headshipOn(head(null, null), "2026-11-21")).toBeNull();
+  });
+});
+
+describe("jobHoldersOn: a named job is held only while the place holds", () => {
+  const place = (from: string, to: string | null, leftOn: string | null = null): MembershipDays => ({ from, to, joinedOn: null, leftOn });
+
+  it("leaves out a holder whose place ended, so the job reads nobody holds it (#920 review)", () => {
+    // Ms Kapoor held Payslips; her place ended on 20 November.
+    const held = [{ jobId: "payslips", name: "Ms Kapoor", place: place("2026-11-01", "2026-11-20") }];
+    expect(jobHoldersOn(held, "2026-11-20").get("payslips")).toEqual(["Ms Kapoor"]);
+    expect(jobHoldersOn(held, "2026-11-21").get("payslips")).toBeUndefined();
+  });
+
+  it("leaves out a place still to begin and one whose holder has left the school, and names the rest in order", () => {
+    const held = [
+      { jobId: "payslips", name: "Mr Verma", place: place("2026-11-01", null) },
+      { jobId: "payslips", name: "Ms Arun", place: place("2026-11-01", null) },
+      { jobId: "payslips", name: "Mr Das", place: place("2026-12-01", null) },
+      { jobId: "payslips", name: "Ms Iyer", place: place("2026-11-01", null, "2026-11-15") },
+    ];
+    expect(jobHoldersOn(held, "2026-11-21").get("payslips")).toEqual(["Mr Verma", "Ms Arun"]);
+  });
+});
+
+describe("subjectDepartments: every head of a subject is shown", () => {
+  it("keeps both heads when a subject has two (#920 review), and names a head who also teaches once", () => {
+    const rows = [
+      { subjectId: "maths", name: "Ms Rao", isHead: true },
+      { subjectId: "maths", name: "Mr Mehta", isHead: true },
+      { subjectId: "maths", name: "Ms Sen", isHead: false },
+      { subjectId: "english", name: "Mr Das", isHead: false },
+    ];
+    const bySubject = subjectDepartments(rows);
+    expect(bySubject.get("maths")).toEqual({ heads: ["Mr Mehta", "Ms Rao"], members: ["Ms Sen"] });
+    expect(bySubject.get("english")).toEqual({ heads: [], members: ["Mr Das"] });
   });
 });

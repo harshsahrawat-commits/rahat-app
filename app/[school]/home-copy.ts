@@ -37,6 +37,10 @@ export function homeCopy(t: Terms) {
       heading: "Your responsibilities",
       classTeacherOf: (section: string) => `Class teacher of ${section}`,
       subjectTeacher: (subject: string) => `Subject teacher, ${subject}`,
+      /** A place in a department (docs/departments.md); the Office reads as the school says it. */
+      departmentMember: (department: string) => (department === "Office" ? "In the Office" : `${department} department`),
+      departmentHead: (department: string) =>
+        department === "Office" ? "Head of the Office" : `Head of the ${department} department`,
       none: "Nothing is recorded for you yet.",
       /** The admin is the one who updates it (#404): "School set-up" is the link. */
       checkAdmin: { before: "Something missing or wrong? Update it in ", link: "School set-up", after: "." },

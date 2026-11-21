@@ -1,0 +1,207 @@
+/**
+ * The words of School set-up › Departments (docs/departments.md; the
+ * groundwork plan, D2): the school's work departments, who is in each with
+ * their dates, the head, the named jobs, switching a department on and off
+ * with where its work goes, and the subject departments that fill
+ * themselves. The actions in app/actions/setup-departments.ts return these
+ * too, so a refusal reads the same wherever it is shown.
+ *
+ * Nothing here promises what is not built yet: work does not reach a
+ * department until requests are sent to one (D3), and membership carries no
+ * access until D5, so the page says neither.
+ *
+ * Plain apostrophes, sentence case, no exclamation marks.
+ */
+
+import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX } from "@/lib/school/departments";
+import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
+
+export type DepartmentsCopy = ReturnType<typeof departmentsCopy>;
+
+/** The words of the page, in the school's words for Class and Section (lib/terms.ts). */
+export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
+  return {
+    title: "Departments",
+    intro:
+      "The teams your school runs by: Finance, the Office, Medical, and any of your own. Put people in each, name a head if you like, and give a named job, such as Payslips in Finance, to whoever does it. A department that is switched on always has someone in it.",
+
+    work: {
+      heading: "Work departments",
+      listLabel: "Your school's work departments",
+      on: "On",
+      off: "Off",
+      /** Under an off department: who takes its work meanwhile. */
+      workGoesTo: (department: string) => `Its work goes to ${department}`,
+      workGoesToOffice: "Its work goes to the Office",
+      officeNote: "The Office is always on.",
+      noMembers: "Nobody is in it yet.",
+      membersLabel: (department: string) => `Who is in ${department}`,
+      earlier: (n: number) => (n === 1 ? "1 earlier member" : `${n} earlier members`),
+    },
+
+    member: {
+      head: "Head",
+      headFrom: (day: string) => `head from ${day}`,
+      headUntil: (day: string) => `head until ${day}`,
+      since: (day: string) => `since ${day}`,
+      from: (day: string) => `from ${day}`,
+      until: (from: string, to: string) => `${from} to ${to}`,
+      between: (from: string, to: string) => `${from} to ${to}`,
+      /** The person's last day at the school ends their place on it (staff_left_ends_departments). */
+      leaves: (day: string) => `last day at the school ${day}`,
+      joins: (day: string) => `joins the school ${day}`,
+      noSignIn: "no sign-in",
+      makeHead: "Make head",
+      makeHeadAria: (name: string, department: string) => `Make ${name} the head of ${department}`,
+      notHead: "No longer head",
+      notHeadAria: (name: string, department: string) => `${name} is no longer the head of ${department}`,
+      headSet: (name: string, department: string) => `${name} is now the head of ${department}.`,
+      headCleared: (name: string, department: string) => `${name} is no longer the head of ${department}.`,
+      end: "Ends on",
+      endAria: (name: string, department: string) => `End ${name}'s place in ${department}`,
+      endsOn: "Last day in it",
+      endConfirm: "End it",
+      ending: "Ending…",
+      ended: (name: string, department: string, day: string) => `${name} left ${department} on ${day}.`,
+      ends: (name: string, department: string, day: string) => `${name} leaves ${department} after ${day}.`,
+      remove: "Remove",
+      removeAria: (name: string, department: string) => `Remove ${name} from ${department}`,
+      removeQuestion: (name: string, department: string) =>
+        `Remove ${name} from ${department}? Use this for someone put in by mistake: their place is taken off as if it was never there.`,
+      removeConfirm: "Remove",
+      removing: "Removing…",
+      removed: (name: string, department: string) => `${name} removed from ${department}.`,
+    },
+
+    add: {
+      heading: (department: string) => `Put someone in ${department}`,
+      person: "Person",
+      from: "From",
+      button: "Put in",
+      adding: "Putting in…",
+      added: (name: string, department: string) => `${name} is in ${department}.`,
+      noStaff: "Add your staff on the Staff page first.",
+    },
+
+    switching: {
+      switchOn: "Switch on",
+      switchOnAria: (department: string) => `Switch ${department} on`,
+      switchingOn: "Switching on…",
+      switchedOn: (department: string) => `${department} is on.`,
+      /** Why Switch on is not offered yet. */
+      needsSomeone: "Put someone in it to switch it on.",
+      gap: (day: string) => `Nobody is in it from ${day}: cover that day to switch it on.`,
+      switchOff: "Switch off",
+      switchOffAria: (department: string) => `Switch ${department} off`,
+      offHeading: (department: string) => `Switch ${department} off`,
+      offIntro: "Say which department takes its work while it is off.",
+      workGoes: "Its work goes to",
+      offConfirm: "Switch off",
+      switchingOff: "Switching off…",
+      switchedOff: (department: string, to: string) => `${department} is off. Its work goes to ${to}.`,
+      sendElsewhere: "Change where its work goes",
+      sendElsewhereAria: (department: string) => `Change where the work of ${department} goes`,
+      sendConfirm: "Save",
+      sent: (department: string, to: string) => `The work of ${department} goes to ${to}.`,
+      noneOn: "No other department is on to take its work.",
+      theOffice: "the Office",
+    },
+
+    rename: {
+      button: "Rename",
+      buttonAria: (department: string) => `Rename ${department} or change what it is for`,
+      name: "Name",
+      purpose: "What it is for",
+      save: "Save",
+      saving: "Saving…",
+      saved: (department: string) => `${department} saved.`,
+    },
+
+    newDepartment: {
+      heading: "Add a department",
+      intro: "A department of your own starts off. Put someone in it, then switch it on.",
+      name: "Name",
+      purpose: "What it is for",
+      button: "Add",
+      adding: "Adding…",
+      added: (department: string) => `${department} added. Put someone in it, then switch it on.`,
+    },
+
+    jobs: {
+      heading: "Named jobs",
+      intro: "A named job says who in the department does what. Rahat's own, such as Payslips, keep their name whatever you call them.",
+      summary: (n: number) => (n === 0 ? "Named jobs" : n === 1 ? "Named jobs (1)" : `Named jobs (${n})`),
+      none: "No named jobs yet.",
+      rahat: "Rahat's own",
+      nobody: "nobody holds it",
+      give: "Give a job",
+      giveAria: (name: string) => `Give ${name} a named job`,
+      giveChoose: "Choose a job",
+      given: (name: string, job: string) => `${name} now holds ${job}.`,
+      takeBack: "Take back",
+      takeBackAria: (name: string, job: string) => `Take ${job} back from ${name}`,
+      takenBack: (name: string, job: string) => `${job} taken back from ${name}.`,
+      addLabel: "A job of your own",
+      add: "Add",
+      adding: "Adding…",
+      added: (job: string) => `${job} added.`,
+      rename: "Rename",
+      renameAria: (job: string) => `Rename ${job}`,
+      renamed: (job: string) => `${job} saved.`,
+      retire: "Stop using",
+      retireAria: (job: string) => `Stop using ${job}`,
+      retireQuestion: (job: string) => `Stop using ${job}? Whoever holds it no longer does.`,
+      retireConfirm: "Stop using",
+      retiring: "Stopping…",
+      retired: (job: string) => `${job} is no longer used.`,
+    },
+
+    subjects: {
+      heading: "Subject departments",
+      intro: `A subject department fills itself: whoever teaches the subject this session, in any ${t.Section}, is in it, and whoever holds "Head of department" for the subject is its head. Change who teaches what, or give Head of department on the Staff page.`,
+      none: "No subject is taught yet this session.",
+      listLabel: "Subject departments",
+      head: (names: readonly string[]) => (names.length === 1 ? `Head: ${names[0]}` : `Heads: ${names.join(", ")}`),
+      noHead: "No Head of department",
+      members: (names: string) => `Teaching it: ${names}`,
+      nobodyElse: "Nobody else teaches it this session.",
+      teaching: "Open Who teaches what",
+      staffPage: "Open the Staff page",
+    },
+
+    errors: {
+      nameMissing: "Give the department a name.",
+      nameTooLong: `A department's name is at most ${DEPARTMENT_NAME_MAX} characters.`,
+      purposeTooLong: `What it is for is at most ${DEPARTMENT_PURPOSE_MAX} characters.`,
+      nameTaken: "Your school already has a department with that name.",
+      jobMissing: "Give the job a name.",
+      jobTooLong: `A job's name is at most ${DEPARTMENT_JOB_MAX} characters.`,
+      jobTaken: "The department already has a job with that name.",
+      jobHeld: "They already hold that job.",
+      jobRahat: "Rahat's own jobs stay in use: Rahat sends their work to whoever holds them.",
+      jobElsewhere: "A named job is held by someone in its own department, while the job is in use.",
+      badDate: "Give the date as a full date.",
+      gone: "That's no longer there. Reload the page.",
+      personGone: "That person is no longer on your staff. Reload the page.",
+      /** department_would_be_empty, on this page: the words of the Staff page, with this page's way through. */
+      wouldBeEmpty: (department: string | null, from: string | null) =>
+        department
+          ? `${department} would have nobody in it${from ? ` from ${from}` : ""}. A department that is switched on always has someone in it: put someone else in ${department} first, or switch it off.`
+          : "A department would be left with nobody in it. A department that is switched on always has someone in it: put someone else in it first.",
+      officeWouldBeEmpty: (from: string | null) =>
+        `The Office would have nobody in it${from ? ` from ${from}` : ""}. The Office is always on and always has someone in it: put someone else in it first.`,
+      needsMember: (department: string | null, from: string | null) =>
+        `${department ?? "This department"} would have nobody in it${from ? ` from ${from}` : ""}. Put someone in it for every day ahead, then switch it on.`,
+      officeStaysOn: "The Office is always on.",
+      workGoesWhere: "Choose a department that is on to take its work.",
+      takesWork: "Another department's work comes here while that one is off. Send that work elsewhere first.",
+      memberLeft: "Their last day at the school is before that day.",
+      memberTwice: "They are already in this department on those days.",
+      headTaken: "Someone else is its head on those days. Press \"No longer head\" on them first.",
+      placeEnded: "Their place in it has ended, so they can't be its head.",
+      startedAlready: "Their place began before today, so it stays on record: end it instead.",
+      endBeforeStart: "The last day can't be before their place began.",
+      notAnOption: "That isn't one of the choices.",
+    },
+  };
+}
