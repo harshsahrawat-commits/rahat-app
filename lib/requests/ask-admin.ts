@@ -42,7 +42,23 @@ export function askAdminHref(school: string): string {
   return `/${school}/messages/new?setup=1`;
 }
 
-/** Whether the conversation offers the admin the set-up pages: their side of a colleague's conversation, while it is open. */
-export function offersSetup(r: { side: "asker" | "recipient"; askerKind: string; state: string }, isAdmin: boolean): boolean {
-  return isAdmin && r.side === "recipient" && r.askerKind === "staff" && r.state === "open";
+/**
+ * Whether the conversation offers the admin the set-up pages: a colleague's
+ * open conversation addressed to the admin themselves. One the admin reads
+ * because it went to a department (the office's, Finance's) does not: it is
+ * not about who holds what (#935).
+ */
+export function offersSetup(
+  r: { side: "asker" | "recipient"; askerKind: string; state: string; recipient: { kind: string; staffId: string | null } | null },
+  isAdmin: boolean,
+  staffId: string,
+): boolean {
+  return (
+    isAdmin &&
+    r.side === "recipient" &&
+    r.askerKind === "staff" &&
+    r.state === "open" &&
+    r.recipient?.kind === "staff" &&
+    r.recipient.staffId === staffId
+  );
 }

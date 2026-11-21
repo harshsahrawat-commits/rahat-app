@@ -12,6 +12,9 @@ import {
   actionsFor,
   authorOf,
   closingLine,
+  departmentInWords,
+  isDepartmentKind,
+  isDepartmentRequest,
   isOfficeRequest,
   MESSAGES_WORDS,
   withWhom,
@@ -53,16 +56,22 @@ const QUIET_LINE_MINUTES = 15;
  * it"). Each is one server action (app/actions/requests.ts), and the database
  * checks every rule again. A closed conversation says how it closed.
  *
- * The office's shared request is taken by the first clerk to open it
- * (ClaimOnOpen); a second clerk is told who has it and may still write.
+ * A department's request (the office's included) is handled by the first
+ * person in the department to open it (ClaimOnOpen), with no button to
+ * press (the owner, 21 November 2026); anyone else in it is told who is
+ * handling it and may still write. The admin, reading a department they are
+ * not in, is told nobody is handling it yet and that answering makes it
+ * theirs: opening it to look does not. Its asker, a member of staff, is told
+ * who is handling it once someone is.
  * Just after sending (?sent=1) the asker is told whom it went to, and,
  * inside the school's quiet hours, when they are likely to see it.
  *
  * The office's side of an open conversation about a child carries what Rahat
  * found wrong with the child's parent's sign-in, with "Send it again" for a
- * sign-in never used (R9; lib/requests/sign-in-fix.ts). The admin's side of a
- * colleague's open conversation offers the School set-up pages and the Rahat
- * bar, where the change is made (R9; lib/requests/ask-admin.ts).
+ * sign-in never used (R9; lib/requests/sign-in-fix.ts). A colleague's open
+ * conversation addressed to the admin offers them the School set-up pages and
+ * the Rahat bar, where the change is made (R9; lib/requests/ask-admin.ts);
+ * one the admin reads as a reader of a department does not (#935).
  *
  * A cover request (R8: "Could you take 4-A's attendance today?") says that
  * Rahat closes it once that register is taken, and offers its recipient the
@@ -118,6 +127,9 @@ export default async function ConversationPage({
   const closing = closingLine(r);
   const accepted = acceptedLine(r);
   const office = isOfficeRequest(r) ? r.recipient : null;
+  // A department's request, on its receiving side or to its asker: who is handling it.
+  const shared = isDepartmentKind(r.recipient) && r.state === "open" ? r.recipient! : null;
+  const inDepartment = shared?.departmentId ? names.myDepartments.has(shared.departmentId) : false;
   // A cover request: the Section's register it closes by, and where it opens.
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
@@ -138,7 +150,7 @@ export default async function ConversationPage({
   const prepared = actions.reply ? await readPreparedReply(actor.supabase, actor.schoolId, r) : null;
   // The office's side, about a child: what Rahat found wrong with the child's parent's sign-in (R9).
   const fix = office && r.state === "open" && child && can(actor, "pupils.admit") ? await preparedSignInFix(actor, child) : null;
-  const setup = offersSetup(r, isAdminRole(actor.role));
+  const setup = offersSetup(r, isAdminRole(actor.role), actor.staffId);
   // The person's typed answers kept for other parents (R13): only a recipient answering a family's question has any.
   const standing = r.side === "recipient" && r.askerKind === "family" ? await readMyStandingAnswers(actor, r.id) : new Map<string, ShownStandingAnswer>();
   const now = Date.now();
@@ -181,16 +193,22 @@ export default async function ConversationPage({
       {r.state === "open" && coverLabel && coverOf && !coverOf.takesIt && coverOf.accepted && coverOf.day > today ? (
         <p className="mt-3 text-[15px] text-text">{COVER_WORDS.conversation.opensOnTheDay(coverLabel, coverOf.day, today)}</p>
       ) : null}
-      {office && r.state === "open" ? (
-        office.claimedBy === null ? (
-          <ClaimOnOpen school={school} requestId={r.id} />
-        ) : office.claimedBy === actor.staffId ? (
-          <p className="mt-3 text-[15px] text-text">{talk.tookIt}</p>
+      {shared && isDepartmentRequest(r) ? (
+        shared.claimedBy === null ? (
+          inDepartment ? (
+            <ClaimOnOpen school={school} requestId={r.id} department={departmentInWords(shared)} />
+          ) : (
+            <p className="mt-3 max-w-[860px] text-[15px] text-text">{talk.nobodyHandlingOutside(departmentInWords(shared))}</p>
+          )
+        ) : shared.claimedBy === actor.staffId ? (
+          <p className="mt-3 text-[15px] text-text">{talk.handlingYou(departmentInWords(shared))}</p>
         ) : (
           <p role="note" className="mt-3 max-w-[860px] rounded-md border border-edge bg-surface px-4 py-2.5 text-[15px] text-text">
-            {talk.takenByOther(names.staff.get(office.claimedBy) ?? words.aColleague)}
+            {talk.handlingOther(names.staff.get(shared.claimedBy) ?? words.aColleagueStart)}
           </p>
         )
+      ) : shared && r.side === "asker" && shared.claimedBy !== null ? (
+        <p className="mt-3 text-[15px] text-text">{talk.handlingForAsker(names.staff.get(shared.claimedBy) ?? words.aColleagueStart)}</p>
       ) : null}
 
       {fix && child ? <SignInFix school={school} studentId={child} first={firstName(childName ?? "")} fix={fix} /> : null}

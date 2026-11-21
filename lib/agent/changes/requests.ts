@@ -20,7 +20,7 @@
  */
 
 import { z } from "zod";
-import { REQUEST_KINDS, REQUEST_LIMITS, REQUEST_TO_KINDS } from "@/lib/requests/compose";
+import { REQUEST_KINDS, REQUEST_LIMITS } from "@/lib/requests/compose";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
 import { dayInWords } from "../cards";
 import type { ChangeSpec } from "./spec";
@@ -40,7 +40,9 @@ export const REPLY_NEEDS_MAX = 300;
 
 export const MessageDraft = z
   .object({
-    toKind: z.enum(REQUEST_TO_KINDS),
+    // The bar writes to a colleague, the office or a family; writing to
+    // another department from the bar comes with D8 (docs/groundwork-plan.md).
+    toKind: z.enum(["staff", "office", "family"]),
     /** The colleague it goes to; null for the office and a family. */
     toStaffId: z.guid().nullable(),
     /** Whom it reaches, as the address book names them: "Ritu Sharma", "The office", "Aarav Test's parents". */

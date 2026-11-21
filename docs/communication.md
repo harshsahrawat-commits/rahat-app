@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-21 at 3528693
+verified: 2026-11-21 at ddd6b66
 ---
 # Requests: people reach each other through Rahat
 
@@ -195,7 +195,8 @@ the office is the Office department's and keeps its kind `office`;
 
 **The operations.** Staff act through server actions
 (`app/actions/requests.ts`): send, write again, "I'll do it", decline with a
-reason, Done, take back, and the office's claim. Parents act through
+reason, Done, take back, and who in a department is handling one of its
+requests. Parents act through
 `app/api/parent/requests`: the family's list, the address book for a child,
 one conversation, and the same steps, so the Android and iOS apps can share
 them. Both check the words first (`lib/requests/compose.ts`) and read through
@@ -210,8 +211,12 @@ people's lists (`lib/requests/news.ts`), staff and families alike. "Waiting
 for you", which the bell counts, holds it for whoever has to answer: its
 recipient while the last message is the asker's, its asker once the recipient
 has replied, a task the recipient took on until it is done (by its day), and
-an office request for every clerk until one takes it, then for that clerk
-alone. Nothing is cleared by hand. "For your information" tells the asker of a
+a department's request (the office's included) for everyone in the
+department today until one of them is handling it, then for that person
+alone. The admin reads every department's requests, but one nobody is
+handling waits only for the department's own people, so it rings the
+admin's bell only in a department the admin is in. Nothing is cleared by
+hand. "For your information" tells the asker of a
 decline with its reason, Rahat closing it (seven quiet days, or the register
 taken), the recipient's Done and every move, and tells the recipient of the
 asker's Done or taking it back, for 30 days or until cleared. Each item opens
@@ -229,16 +234,29 @@ sent within two seconds joins them with those replies (R11, R12).
 A Messages row in the side menu, after Notices, opens every conversation the
 person sent or received, open ones first, each marked "Your turn" by the rule
 of "Waiting for you" (`app/[school]/messages`; words and rules in
-`lib/requests/messages.ts`). Someone in the Office department sees the office's requests
-there too, with the tabs "Not taken" and "Mine" and who took each; opening one
-takes it for them if nobody had, and a second clerk is told who has it and may
-still write. A conversation shows every message, Rahat's lines among them, and
+`lib/requests/messages.ts`). Someone in a department sees the messages sent
+to it there too, and the admin sees every department's (D4 of
+[departments](departments.md)): a line under the intro names the
+departments whose messages reach the person ("Messages to the office and
+Finance reach everyone in them"), and the tabs "Nobody handling yet" (with
+how many, grouped by department) and "You're handling" sit beside "All".
+Each row says who is handling it ("Ms Kapoor is handling this", "Nobody
+handling yet"; once closed, "Handled by …"), and a member of staff who asked
+a department sees who is handling it once someone is. Opening one makes it
+the opener's if nobody was handling it and they are in the department, and
+anyone else in it is told who is and may still write; the admin, opening one
+of a department they are not in, is told nobody in it is handling it yet and
+that answering it makes it theirs, since opening it to look does not. Screens
+never say "take" or "taken" for this (the owner, 21 November 2026). A
+conversation shows every message, Rahat's lines among them, and
 by side: "Write again" ("Reply" for the recipient's first answer) and Done
 for both, "I'll do it" and Decline with a reason for the recipient, "Take it
 back" for the asker; Done and Take it back ask once first. A family's absence
-note is labelled "A note from a parent", not "A question" (#765). New message picks from the address book (`request_people()`):
-about a child found within the person's reach for notices, the child's parents
-and teachers come first; just after sending, the conversation says whom it
+note is labelled "A note from a parent", not "A question" (#765). New message picks from the address book (`request_people()`),
+with the school's other departments right after the office
+(`request_departments()`), each with what it is for: about a child found
+within the person's reach for notices, the child's parents and teachers come
+first; just after sending, the conversation says whom it
 went to and, inside quiet hours, when they are likely to see it. "Not now"
 stays with the card in Rahat's inbox (R11). The menu's places in
 `habits_suggest_links()` gain `/messages` (migration `20261110170000`), so
@@ -540,8 +558,8 @@ too (`lib/agent/changes/requests.ts`, `blanksIn`; the owner, 11 November
 2026, #727). Its key is the conversation, the person
 and its last message, so each message is prepared once, and a new message from
 the asker is prepared again. Something to do is answered by its buttons, so
-only questions get one; an office question is prepared for the clerk who took
-it. The reply is one item, never two (decision 18): the conversation's own
+only questions get one; a department's question (the office's included) is
+prepared for whoever is handling it. The reply is one item, never two (decision 18): the conversation's own
 item in "Waiting for you" says "Rahat prepared a reply", the card is no item
 of its own, and the conversation page shows it above its buttons under "Rahat
 prepared a reply", with Send, Edit and Decline, as Your chats draws every
@@ -558,7 +576,7 @@ now wakes for either of two reads (migration `20261110200000`): the due tasks,
 as before, and `rahat_away_prepare_due()`, the people with the switch on, a
 live remembered sign-in and still on the staff, outside the school's quiet
 hours, who have an open question whose turn is theirs (the asker wrote last;
-an office question only for the clerk who took it) with no run started under
+a department's question only for whoever is handling it) with no run started under
 its key and no waiting reply card made since its last message. The key is the
 same one the server makes (`rahat_prepared_reply_key()` is the SQL copy of
 `preparedReplyKey`, and the tenant suite checks the two agree to the
@@ -934,7 +952,7 @@ locked; nothing crosses schools.
 | 17 | When a child is marked absent, how the Class teacher learns why | The parent answers on the absence item they already get: under "Aarav Mehta was marked absent today", "Tell Mrs Sharma why" with Unwell, Family matter, Travelling and Other. The Class teacher gets "Aarav's mother says he is unwell" in "For your information" with "Add to today's register note" while the register can still change; a reply after the register locks is shown and proposes nothing. No card per absent child, and no tap from the teacher to ask |
 | 18 | What Rahat prepares ahead of time by itself | Three things, each timed by a rule and never sent without a tap: a reply draft for every request that reaches a person, ready when they open it or earlier under "Let Rahat work while I'm gone"; the office's draft answers to families' admissions questions, two school days before the question window closes; and, the day before a new child joins, a short note for the Class teacher in "For your information". Each lands as one item, never a stream of cards |
 | 19 | How an instruction to staff is sent, and what its sender sees | Through Notices, as today, with a private "Reply to <sender>" on each staff notice. The sender's page keeps counts only ("18 of 23 done") and one "Remind the 5 who haven't" press, the one nudge, never names (the owner, 3 November 2026: "I don't want to enable the principal to monitor a teacher's work"); on 11 November 2026 the owner held the principal and the admin to counts too, in the records as on the page (#743). For families' deadline items, such as a trip consent, the Class teacher sees which families have not answered, because the Class teacher follows up with each |
-| 20 | Where a person finds their conversations | A "Messages" row in the side menu, for staff and for parents: every conversation they sent or received, open ones first, then newest; each opens the whole conversation; "New message" picks from the people they may write to (for a parent: the child's Class teacher and subject teachers, the office, the principal). The office sees a shared list with "Not taken" and "Mine". Open items still show in "Waiting for you" and the bell |
+| 20 | Where a person finds their conversations | A "Messages" row in the side menu, for staff and for parents: every conversation they sent or received, open ones first, then newest; each opens the whole conversation; "New message" picks from the people they may write to (for a parent: the child's Class teacher and subject teachers, the office, the principal). The office sees a shared list with "Not taken" and "Mine" (since 21 November 2026, every department's inbox, with "Nobody handling yet" and "You're handling", as the owner asked that nobody "takes" an item). Open items still show in "Waiting for you" and the bell |
 | 21 | Whether two people can go back and forth on one request | Yes, a short conversation: after the first answer either side can write again on the same request, each message the writer's own tap, Rahat drafting if asked. It closes when either side marks it done, or seven days after the last message. Every other rule (quiet hours, no reminders, two sides only, kept for good) still holds |
 | 22 | Telling the parent about a note: which notes go to the parent with no tap (memory's idea B, the owner's direction of 31 October 2026) | Directly, as "From Rahat", only something the school is doing for the child that a parent would want to know, in plain facts ("Aarav will sit in the front row because he finds the board hard to read"). The writer first, as "Tell the parent?", for how the child is doing or behaving. Never, not even as a card: a counsellor's note, anything about home or family, a concern still being looked into, health beyond what the school will do, and anything naming another child. When unsure, Rahat asks the writer. Tested first on a bank of about 60 notes; one wrong direct send to a parent cuts direct sending, and the "Tell the parent?" card stays |
 | 23 | Which models, and the test budget | Words (the request, the prepared reply, the audience line): Claude Sonnet 5.5 at medium, as every Rahat bar question already is. The yes-or-no checks (the same question? does this answer fit this parent? should this note reach the parent?): JEV run side by side with Sonnet 5.5 at low on the test bank, which picks. The paid bank run, about US$3 to US$5, needs its own budget line from the owner when it is reached: nothing is approved for spending yet |
