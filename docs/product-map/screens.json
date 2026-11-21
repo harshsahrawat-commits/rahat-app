@@ -1917,15 +1917,24 @@
     "'Class teacher', for each Section they are Class teacher of: '3-A: Amit Verma stands in' with 'Teaches it 6 periods a week, and is Class teacher of no other Section.', or '3-A: nobody who teaches it is free of a Section of their own.'",
     "'Left for a temporary teacher': '10 periods a week', or 'Nothing: every class has someone.'",
     "Nothing to plan: 'They teach no lessons during their leave and are Class teacher of no Section, so there is nothing to plan.'",
+    "Once applied: 'Applied', each line 'English, 3-A: Neha Rao' or '3-A: Neha Rao stands in' with '1 December to 31 March · applied by Amit Verma on Saturday 21 November'; and 'Everything in the plan is applied.' when nothing is left to plan",
+    "For whoever arranges substitutions for their classes, once the leave is approved: 'Apply the plan', 'Applying hands these over from Tuesday 1 December to Wednesday 31 March. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. On Thursday 1 April it all goes back to them by itself.' (when their last day at the school falls within the leave, the last sentence is instead 'Their last day at the school is Sunday 28 February, so nothing goes back to them: from Thursday 1 April their classes need a new teacher, and a Class teacher post handed over ends when their own post does. The admin sets both in School set-up.'), 'Substitutions already confirmed for these classes on those days are called off, and whoever was substituting is told.', and when some are in Sections someone else arranges, 'Some of their classes are in Sections you don't arrange substitutions for. Whoever arranges substitutions there applies those.'",
     "An address that is not one of the person's own long leaves: 'This isn't a plan you see' and 'A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.'"
    ],
-   "actions": [],
+   "actions": [
+    {
+     "label": "Apply the plan, then Hand these over",
+     "does": "Hands each of their classes and their Class teacher post in the Sections the person arranges to the colleague the plan names, for the leave's days; the plan is made again at the press and nothing is applied if it changed",
+     "calls": "app/actions/leave-plan.applyLongLeavePlan",
+     "at": "app/[school]/leave/plan/ApplyPlan.tsx:72"
+    }
+   ],
    "leadsTo": [
     {
      "label": "← Back to Leave",
      "to": "/[school]/leave",
      "when": null,
-     "at": "app/[school]/leave/plan/page.tsx:39"
+     "at": "app/[school]/leave/plan/page.tsx:40"
     }
    ],
    "access": [
@@ -1949,7 +1958,7 @@
      ],
      "result": "opens",
      "note": "The plan for a leave among their own: the long leave, waiting or approved, of someone whose leave they approve today (staff_i_approve_leave()), or the approved long leave of a teacher with a lesson during it in a Section whose cover they arrange (sections_i_arrange()). Any other address, the admin's unless they approve or arrange, shows 'This isn't a plan you see' and reads no timetable.",
-     "at": "app/[school]/leave/plan/page.tsx:63",
+     "at": "app/[school]/leave/plan/page.tsx:71",
      "text": "if (!leave) {"
     },
     {

@@ -94,6 +94,35 @@ describe("the long leaves the person sees a plan for", () => {
     expect(absences).toContainEqual(expect.objectContaining({ method: "is", args: ["withdrawn_at", null] }));
   });
 
+  it("whoever arranges cover keeps a leave once Apply handed over her classes in their Sections, though none of her lessons then runs", async () => {
+    const a = actor({
+      "rpc.sections_i_arrange": { data: ["s3a"] },
+      "sections.select": once([{ id: "s3a" }, { id: "s4a" }]),
+      "staff_absences.select": once([
+        { id: "a1", staff_id: "sharma", starts_on: "2026-12-01", ends_on: "2027-03-31" },
+        { id: "a2", staff_id: "rao", starts_on: "2026-12-01", ends_on: "2027-03-31" },
+      ]),
+      // Hers end the day before her leave and start again the day after; Ms Rao's 4-A English was handed over too.
+      "lessons.select": once([
+        { staff_id: "sharma", teaching_group_id: "g3a", valid_from: "2026-04-01", valid_to: "2026-11-30" },
+        { staff_id: "sharma", teaching_group_id: "g3a", valid_from: "2027-04-01", valid_to: null },
+        { staff_id: "rao", teaching_group_id: "g4a", valid_from: "2026-04-01", valid_to: "2026-11-30" },
+      ]),
+      "leave_plan_changes.select": once([
+        { id: "c1", absence_id: "a1", teaching_group_id: "g3a", section_id: null },
+        { id: "c2", absence_id: "a2", teaching_group_id: "g4a", section_id: null },
+      ]),
+      "teaching_group_sections.select": once([
+        { teaching_group_id: "g3a", section_id: "s3a" },
+        { teaching_group_id: "g4a", section_id: "s4a" },
+      ]),
+      "staff.select": { data: [{ id: "sharma", full_name: "Asha Sharma" }] },
+    });
+    expect(await readLongLeavesIArrange(a, TODAY)).toEqual([{ staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2027-03-31", waiting: false }]);
+    const changes = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("leave_plan_changes");
+    expect(changes).toContainEqual(expect.objectContaining({ method: "in", args: ["absence_id", ["a1", "a2"]] }));
+  });
+
   it("someone who arranges no cover reads no absences", async () => {
     const a = actor({ "rpc.sections_i_arrange": { data: [] } });
     expect(await readLongLeavesIArrange(a, TODAY)).toEqual([]);
@@ -114,7 +143,9 @@ describe("the long leaves the person sees a plan for", () => {
       "lessons.select": once([{ staff_id: "sharma", teaching_group_id: "g3a", valid_from: "2026-04-01", valid_to: null }]),
       "teaching_group_sections.select": once([{ teaching_group_id: "g3a", section_id: "s3a" }]),
     });
-    expect(await readLongLeavesIPlan(a, TODAY)).toEqual([{ staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2027-03-31", waiting: false }]);
+    expect(await readLongLeavesIPlan(a, TODAY)).toEqual([
+      { staffId: "sharma", name: "Asha Sharma", startsOn: "2026-12-01", endsOn: "2027-03-31", waiting: false, arranges: true },
+    ]);
   });
 });
 
@@ -194,12 +225,57 @@ describe("the plan for one long leave", () => {
         periodsLeft: 0,
       },
       groupWords: { g3a: { subject: "English", sections: "3-A" } },
+      groupSections: { g3a: ["s3a"] },
       rules: { maxADay: 2, principal: "never", order: "knows_the_class" },
+      applied: [],
+      applyFrom: "2026-12-01",
+      leavesOn: null,
     });
     // Who else is away is asked for the leave's first 63 days, the most staff_on_leave() answers.
     expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.staff_on_leave")).toEqual([
       expect.objectContaining({ args: [{ p_school: SCHOOL, p_from: "2026-12-01", p_to: "2027-02-01" }] }),
     ]);
+  });
+
+  it("names her last day at the school only when it falls within her leave, since nothing goes back to her after it", async () => {
+    const leaving = (leftOn: string) =>
+      actor({
+        ...TIMETABLE,
+        "staff.select": once([
+          { id: "sharma", full_name: "Asha Sharma", email: null, role: "teacher", left_on: leftOn },
+          { id: "verma", full_name: "Amit Verma", email: null, role: "teacher", left_on: null },
+          { id: "rao", full_name: "Neha Rao", email: null, role: "teacher", left_on: null },
+        ]),
+      });
+    expect(await readLongLeavePlan(leaving("2027-02-28"), SHARMA, TODAY, [])).toMatchObject({ kind: "plan", leavesOn: "2027-02-28" });
+    expect(await readLongLeavePlan(leaving("2027-03-31"), SHARMA, TODAY, [])).toMatchObject({ kind: "plan", leavesOn: "2027-03-31" });
+    expect(await readLongLeavePlan(leaving("2027-04-30"), SHARMA, TODAY, [])).toMatchObject({ kind: "plan", leavesOn: null });
+  });
+
+  it("shows what Apply handed over, by whom and when, and plans only the rest", async () => {
+    const a = actor({
+      ...TIMETABLE,
+      "leave_plan_changes.select": once([
+        { id: "c2", kind: "class_teacher", teaching_group_id: null, section_id: "s3a", staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" },
+        { id: "c1", kind: "group", teaching_group_id: "g3a", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" },
+      ]),
+    });
+    const got = await readLongLeavePlan(a, SHARMA, TODAY, []);
+    expect(got).toMatchObject({
+      kind: "plan",
+      plan: { groups: [], classTeacher: [], periodsLeft: 0 },
+      groupSections: {},
+      applied: [
+        { id: "c1", kind: "group", label: "English, 3-A", name: "Neha Rao", fromOn: "2026-12-01", toOn: "2027-03-31", byName: "Amit Verma" },
+        { id: "c2", kind: "class_teacher", label: "3-A", name: "Neha Rao", byName: "Amit Verma" },
+      ],
+    });
+    // Her rows that began within the leave's days, so a leave ended early keeps what was handed over until its own last day.
+    const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("leave_plan_changes");
+    expect(calls).toContainEqual(expect.objectContaining({ method: "eq", args: ["leave_staff_id", "sharma"] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "gte", args: ["from_on", "2026-12-01"] }));
+    expect(calls).toContainEqual(expect.objectContaining({ method: "lte", args: ["from_on", "2027-03-31"] }));
+    expect(calls).not.toContainEqual(expect.objectContaining({ method: "lte", args: ["to_on", expect.anything()] }));
   });
 
   it("plans a leave already under way from today: today's session, Class teachers and who else is away", async () => {
@@ -214,7 +290,8 @@ describe("the plan for one long leave", () => {
     });
     const running: LongLeave = { ...SHARMA, startsOn: "2027-03-01", endsOn: "2027-06-30" };
     const got = await readLongLeavePlan(a, running, "2027-05-10", []);
-    expect(got).toMatchObject({ kind: "plan", session: { name: "2027-28" }, from: "2027-05-10" });
+    // Apply would hand over from tomorrow: today's lessons keep their teacher.
+    expect(got).toMatchObject({ kind: "plan", session: { name: "2027-28" }, from: "2027-05-10", applyFrom: "2027-05-11" });
     const calls = (a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor;
     expect(calls("academic_sessions")).toContainEqual(expect.objectContaining({ method: "lte", args: ["starts_on", "2027-06-30"] }));
     expect(calls("academic_sessions")).toContainEqual(expect.objectContaining({ method: "gte", args: ["ends_on", "2027-05-10"] }));

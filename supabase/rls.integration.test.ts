@@ -25605,6 +25605,312 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("Apply on the plan for a long leave (20261121160000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const ARR = "00000000-9595-9595-9595-000000000001"; // Teacher, Arrangement in-charge for Class III
+    const ARR7 = "00000000-9595-9595-9595-000000000002"; // Teacher, Arrangement in-charge for Class VII
+    const VP = "00000000-9595-9595-9595-000000000003"; // Teacher, Leave approver for Class III
+    const REL = "00000000-9595-9595-9595-000000000004"; // Teacher, free all week: takes TPRI's English 3-A
+    const SUB = "00000000-9595-9595-9595-000000000005"; // Teacher, teaches 3-B in period 2; stands in as 3-A's Class teacher
+    const DRV = "00000000-9595-9595-9595-000000000006"; // on the school's Transport kind, so of role custom
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    type Plan = {
+      absence: string; // TPRI's maternity leave, approved
+      from: string; // its first day, three days ahead
+      to: string; // its last day, 38 days in all
+      d: string; // the first school day of it within two weeks, Monday to Saturday: the lessons' weekday
+      p1: string;
+      p2: string;
+      room: string;
+      tpri: string;
+      rel: string;
+      sub: string;
+      arr: string;
+      vp: string;
+      lTpri1: string; // TPRI, English for 3-A, period 1, in Room 12
+      lTpri2: string; // TPRI, English for 3-A, period 2
+      ct: string; // TPRI, Class teacher of 3-A
+      cover: string; // SUB covers lTpri1 on d
+    };
+
+    const APPLY_LEAVE = "select apply_leave($1, $2, $3, $4::date, $5::date, null, null, gen_random_uuid()) as id";
+    const leaveType = (key: string) => insId("select id from leave_types where school_id = $1 and built_in_key = $2", [S1, key]);
+    /** Applied for as `who`, approved by VP: the absence it made. Ends signed out. */
+    async function approvedLeave(as: (uid: string | null) => Promise<void>, who: string, staff: string, type: string, from: string, to: string) {
+      await as(who);
+      const id = one(await client.query<{ id: string }>(APPLY_LEAVE, [S1, staff, type, from, to])).id;
+      await as(VP);
+      await client.query("select decide_leave($1, true, null)", [id]);
+      await as(null);
+      return insId("select absence_id as id from staff_leaves where id = $1", [id]);
+    }
+
+    /** Inside inTx, on the owner connection: the people, week, leave and cover above. Ends signed out. */
+    async function plan(as: (uid: string | null) => Promise<void>): Promise<Plan> {
+      for (const [uid, name] of [[ARR, "arr"], [ARR7, "arr7"], [VP, "vp"], [REL, "rel"], [SUB, "sub"]] as const) {
+        await addStaff(uid, S1, "teacher", name);
+      }
+      const [arr, arr7, vp, rel, sub, tpri, tsec] = await Promise.all([ARR, ARR7, VP, REL, SUB, TPRI, TSEC].map((u) => staffOf(u)));
+      const holds = (staff: string, code: string, level: string) =>
+        client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, $3, $4, '2026-04-01')`,
+          [S1, staff, code, [level]],
+        );
+      await holds(arr, "arrangement_in_charge", s.lvl3);
+      await holds(arr7, "arrangement_in_charge", s.lvl7);
+      await holds(vp, "leave_approver", s.lvl3);
+      // An earlier case may have left 3-A a Class teacher; here TPRI is its only one (rolled back with the case).
+      await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [s.secPriA]);
+      const ct = await insId(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, $2, 'class_teacher', $3, '2026-04-01') returning id`,
+        [S1, tpri, s.secPriA],
+      );
+      const period = (name: string, from: string, to: string) =>
+        insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id",
+          [S1, s.sess1, name, from, to],
+        );
+      const p1 = await period("Period 1", "08:00", "08:40");
+      const p2 = await period("Period 2", "08:40", "09:20");
+      const room = await insId("insert into rooms (school_id, name) values ($1, 'Room 12') returning id", [S1]);
+      const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+      const from = addDays(today, 3);
+      const to = addDays(from, 37);
+      const day = one(
+        await client.query<{ d: string; w: number }>(
+          `select g::date::text as d, extract(isodow from g)::int as w
+             from generate_series($2::date, $3::date, interval '1 day') g
+            where extract(isodow from g) between 1 and 6 and school_open_on($1, g::date)
+            order by g limit 1`,
+          [S1, from, addDays(today, 14)],
+        ),
+      );
+      const lesson = (staff: string, group: string, p: string, roomId: string | null = null) =>
+        insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6, $7, '2026-04-01') returning id`,
+          [S1, s.sess1, p, day.w, group, staff, roomId],
+        );
+      const lTpri1 = await lesson(tpri, s.grpPriA, p1, room);
+      const lTpri2 = await lesson(tpri, s.grpPriA, p2);
+      await lesson(sub, s.grpPriB, p2);
+      await lesson(tsec, s.grpSec, p1);
+
+      const absence = await approvedLeave(as, TPRI, tpri, await leaveType("maternity"), from, to);
+      await as(ARR);
+      const cover = one(
+        await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+          S1,
+          JSON.stringify([{ lesson: lTpri1, on_date: day.d, kind: "substitute", staff: sub }]),
+        ]),
+      ).id;
+      await as(null);
+      return { absence, from, to, d: day.d, p1, p2, room, tpri, rel, sub, arr, vp, lTpri1, lTpri2, ct, cover };
+    }
+
+    const APPLY = "select apply_long_leave_plan($1, $2::jsonb, $3::jsonb) as n";
+    const applyPlan = async (absence: string, groups: unknown[], posts: unknown[] = []) =>
+      one(await client.query<{ n: number }>(APPLY, [absence, JSON.stringify(groups), JSON.stringify(posts)])).n;
+    const applyHint = (absence: string, groups: unknown, posts: unknown = []) =>
+      hintFrom(APPLY, [absence, JSON.stringify(groups), JSON.stringify(posts)]);
+    type LessonRow = { staff_id: string; room_id: string | null; period_id: string; valid_from: string; valid_to: string | null };
+    const lessonsOf = async (group: string) =>
+      (
+        await client.query<LessonRow>(
+          `select staff_id, room_id, period_id, valid_from::text, valid_to::text from lessons
+            where teaching_group_id = $1 order by period_id, valid_from`,
+          [group],
+        )
+      ).rows;
+    const changes = async () =>
+      (
+        await client.query<{ kind: string; staff_id: string; from_on: string; to_on: string }>(
+          "select kind, staff_id, from_on::text, to_on::text from leave_plan_changes order by kind",
+        )
+      ).rows;
+
+    it("the in-charge for her Classes applies it: her lessons split round her leave, a covered lesson's cover called off, the colleague assigned, the Class teacher post handed over, each once", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }])).toBe(2);
+        await as(null);
+
+        // Each of her lessons: hers to the day before, the colleague's for her leave in the same room, hers again after it.
+        const before = addDays(p.from, -1);
+        const after = addDays(p.to, 1);
+        const byPeriod = (period: string) => (r: LessonRow) => r.period_id === period;
+        const mine = await lessonsOf(s.grpPriA);
+        for (const [period, room] of [[p.p1, p.room], [p.p2, null]] as const) {
+          expect(mine.filter(byPeriod(period)).map((r) => ({ staff_id: r.staff_id, room_id: r.room_id, valid_from: r.valid_from, valid_to: r.valid_to })), period).toEqual([
+            { staff_id: p.tpri, room_id: room, valid_from: "2026-04-01", valid_to: before },
+            { staff_id: p.rel, room_id: room, valid_from: p.from, valid_to: p.to },
+            { staff_id: p.tpri, room_id: room, valid_from: after, valid_to: null },
+          ]);
+        }
+        // The cover of her lesson in those days is called off, saying why; the colleague teaches the group's children then.
+        expect(
+          one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [p.cover])),
+        ).toEqual({ cancelled_why: "plan_applied", cancelled_by: p.arr });
+        expect(
+          (
+            await client.query(
+              "select valid_from::text, valid_to::text from teaching_assignments where staff_id = $1 and teaching_group_id = $2",
+              [p.rel, s.grpPriA],
+            )
+          ).rows,
+        ).toEqual([{ valid_from: p.from, valid_to: p.to }]);
+        // One Class teacher at a time: hers ends, the stand-in's runs her leave, hers starts again.
+        expect(
+          (
+            await client.query(
+              `select staff_id, valid_from::text, valid_to::text from responsibility_assignments
+                where section_id = $1 and code = 'class_teacher' order by valid_from`,
+              [s.secPriA],
+            )
+          ).rows,
+        ).toEqual([
+          { staff_id: p.tpri, valid_from: "2026-04-01", valid_to: before },
+          { staff_id: p.sub, valid_from: p.from, valid_to: p.to },
+          { staff_id: p.tpri, valid_from: after, valid_to: null },
+        ]);
+        expect(await changes()).toEqual([
+          { kind: "class_teacher", staff_id: p.sub, from_on: p.from, to_on: p.to },
+          { kind: "group", staff_id: p.rel, from_on: p.from, to_on: p.to },
+        ]);
+
+        // Once each.
+        await as(ARR);
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: p.rel }])).toBe("plan_applied_already");
+        expect(await applyHint(p.absence, [], [{ section: s.secPriA, staff: p.sub }])).toBe("plan_applied_already");
+
+        // Who reads what was handed over: the admin, those who arrange cover, herself and her approver; each colleague their own.
+        const seen = async () => (await client.query("select id from leave_plan_changes")).rowCount;
+        for (const uid of [ADM, ARR, ARR7, P1, TPRI, VP]) {
+          await as(uid);
+          expect(await seen(), uid).toBe(2);
+        }
+        for (const uid of [REL, SUB]) {
+          await as(uid);
+          expect(await seen(), uid).toBe(1);
+        }
+        for (const uid of [TSEC, OFF, P2, GPAR]) {
+          await as(uid);
+          expect(await seen(), uid).toBe(0);
+        }
+        // Nobody writes it but Apply.
+        for (const uid of [ADM, ARR]) {
+          await as(uid);
+          expect((await attempt("update leave_plan_changes set to_on = from_on"))?.code, uid).toBe("42501");
+          expect((await attempt("delete from leave_plan_changes"))?.code, uid).toBe("42501");
+          expect(
+            (
+              await attempt(
+                `insert into leave_plan_changes (school_id, absence_id, leave_staff_id, kind, teaching_group_id, staff_id, from_on, to_on, applied_by)
+                 values ($1, $2, $3, 'group', $4, $5, $6, $7, $5)`,
+                [S1, p.absence, p.tpri, s.grpPriB, p.rel, p.from, p.to],
+              )
+            )?.code,
+            uid,
+          ).toBe("42501");
+        }
+      });
+    });
+
+    it("hands a class to any colleague the plan may suggest, assigns them only the days no assignment of theirs covers, and gives nothing back after her last day at the school", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        // A colleague of one of the school's own kinds (Transport, so of role custom): the plan may suggest them, so Apply takes them.
+        await client.query("insert into auth.users (id, email) values ($1, 'drv@example.test')", [DRV]);
+        await client.query(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+           values ($1, $2, 'teacher', (select id from staff_kinds where school_id = $1 and built_in_key = 'transport'), 'drv', 'drv@example.test')`,
+          [S1, DRV],
+        );
+        const cust = await staffOf(DRV);
+        expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [cust])).role).toBe("custom");
+        // An assignment of theirs to the class ends ten days into her leave.
+        const mid = addDays(p.from, 10);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, '2026-04-01', $4)",
+          [S1, cust, s.grpPriA, mid],
+        );
+        // She leaves the school a week before her leave ends.
+        const left = addDays(p.to, -7);
+        await client.query("update staff set left_on = $1 where id = $2", [left, p.tpri]);
+
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: cust }])).toBe(1);
+        await as(null);
+
+        // Her lessons go to the colleague for her leave, and none comes back to her after it.
+        const rows = await lessonsOf(s.grpPriA);
+        expect(rows.filter((r) => r.staff_id === cust).map((r) => [r.valid_from, r.valid_to])).toEqual([
+          [p.from, p.to],
+          [p.from, p.to],
+        ]);
+        expect(rows.filter((r) => r.staff_id === p.tpri && (r.valid_to === null || r.valid_to > p.to))).toEqual([]);
+
+        // Their own assignment stays as it was, and a new one covers the rest of her leave.
+        const assigned = await client.query<{ valid_from: string; valid_to: string | null }>(
+          "select valid_from::text, valid_to::text from teaching_assignments where staff_id = $1 and teaching_group_id = $2 order by valid_from",
+          [cust, s.grpPriA],
+        );
+        expect(assigned.rows).toEqual([
+          { valid_from: "2026-04-01", valid_to: mid },
+          { valid_from: addDays(mid, 1), valid_to: p.to },
+        ]);
+      });
+    });
+
+    it("never she herself, her approver, someone who arranges another Class, another school or a parent; a clash refuses all of it, with every check the admin's writes get; a short leave has no plan", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        const group = [{ group: s.grpPriA, staff: p.rel }];
+        await as(TPRI);
+        expect(await applyHint(p.absence, group)).toBe("plan_own");
+        for (const uid of [VP, ARR7, TSEC]) {
+          await as(uid);
+          expect(await applyHint(p.absence, group), uid).toBe("plan_not_yours");
+        }
+        for (const uid of [P2, GPAR]) {
+          await as(uid);
+          expect(await applyHint(p.absence, group), uid).toBe("plan_unknown");
+        }
+
+        await as(ARR);
+        // SUB teaches 3-B in period 2: the guard on lessons refuses the in-charge as it would the admin, and nothing is applied.
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: p.sub }], [{ section: s.secPriA, staff: p.rel }])).toBe(
+          "lesson_teacher_busy",
+        );
+        expect(await applyHint(p.absence, [{ group: s.grpPriB, staff: p.rel }])).toBe("plan_not_hers");
+        expect(await applyHint(p.absence, [], [{ section: s.secPriB, staff: p.rel }])).toBe("plan_not_hers");
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: await staffOf(ADM) }])).toBe("plan_colleague");
+        expect(await applyHint(p.absence, [{ group: s.grpPriA, staff: p.tpri }])).toBe("plan_colleague");
+        expect(await applyHint(p.absence, [{ group: s.grpPriA }])).toBe("plan_items");
+        expect(await applyHint(p.absence, [])).toBe("plan_items");
+        expect(await applyHint(p.absence, { group: s.grpPriA, staff: p.rel })).toBe("plan_items");
+        await as(null);
+        expect((await lessonsOf(s.grpPriA)).map((l) => l.valid_to)).toEqual([null, null]);
+        expect(one(await client.query("select cancelled_at from substitutions where id = $1", [p.cover]))).toEqual({ cancelled_at: null });
+        expect(await changes()).toEqual([]);
+
+        // A leave of two weeks or less has no plan to apply.
+        const short = await approvedLeave(as, TPRI, p.tpri, await leaveType("casual"), addDays(p.to, 5), addDays(p.to, 12));
+        await as(ARR);
+        expect(await applyHint(short, group)).toBe("plan_not_long");
+
+        // The admin may apply it too.
+        await as(ADM);
+        expect(await applyPlan(p.absence, group)).toBe(1);
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

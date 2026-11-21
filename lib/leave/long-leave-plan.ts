@@ -260,3 +260,37 @@ export function planInputs(t: PlanTimetable): { groups: HerGroup[]; sections: He
     });
   return { groups, sections, colleagues };
 }
+
+/** What one press of Apply hands over: each group to its colleague, each Class teacher post to its stand-in. */
+export type PlanItems = {
+  groups: { group: string; staff: string }[];
+  posts: { section: string; staff: string }[];
+};
+
+/**
+ * The part of a plan the person may apply (docs/leave.md, "The plan for a
+ * long leave"; apply_long_leave_plan()): the groups Rahat found someone for
+ * that are taught to a Section whose cover the person arranges, and the
+ * Class teacher posts of such Sections with a stand-in. Groups and posts
+ * with nobody, and those of Sections someone else arranges, are left out;
+ * `othersLeft` says whether any of the latter had someone.
+ */
+export function itemsToApply(
+  plan: Pick<LongLeavePlan, "groups" | "classTeacher">,
+  groupSections: Readonly<Record<string, readonly string[]>>,
+  mine: ReadonlySet<string>,
+): PlanItems & { othersLeft: boolean } {
+  const ours = (sectionIds: readonly string[]) => sectionIds.some((id) => mine.has(id));
+  const groups = plan.groups.flatMap((g) => (g.takenBy && ours(groupSections[g.groupId] ?? []) ? [{ group: g.groupId, staff: g.takenBy.staffId }] : []));
+  const posts = plan.classTeacher.flatMap((c) => (c.standIn && mine.has(c.sectionId) ? [{ section: c.sectionId, staff: c.standIn.staffId }] : []));
+  const othersLeft =
+    plan.groups.some((g) => g.takenBy && !ours(groupSections[g.groupId] ?? [])) || plan.classTeacher.some((c) => c.standIn && !mine.has(c.sectionId));
+  return { groups, posts, othersLeft };
+}
+
+/** Whether two sets of items hand over the same things to the same people, in any order. */
+export function sameItems(a: PlanItems, b: PlanItems): boolean {
+  const key = (x: PlanItems) =>
+    [...x.groups.map((g) => `g:${g.group}:${g.staff}`), ...x.posts.map((p) => `p:${p.section}:${p.staff}`)].sort().join("|");
+  return key(a) === key(b);
+}

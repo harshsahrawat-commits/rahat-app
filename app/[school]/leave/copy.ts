@@ -177,6 +177,45 @@ export const LEAVE_COPY = {
       body: "A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.",
     },
     back: "Back to Leave",
+    /** Apply, for whoever arranges cover for their classes (app/actions/leave-plan.ts; migration 20261121160000). */
+    apply: {
+      heading: "Apply the plan",
+      intro: (from: string, to: string, back: string) =>
+        `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. On ${back} it all goes back to them by itself.`,
+      /** Her last day at the school falls within her leave (apply_long_leave_plan(), staff.left_on): nothing goes back to her. */
+      introLeaving: (from: string, to: string, last: string, after: string) =>
+        `Applying hands these over from ${from} to ${to}. Each colleague's timetable shows the class, and they reach its children as its teacher does; each is told. Their last day at the school is ${last}, so nothing goes back to them: from ${after} their classes need a new teacher, and a Class teacher post handed over ends when their own post does. The admin sets both in School set-up.`,
+      group: (label: string, name: string) => `${label}: ${name}`,
+      post: (section: string, name: string) => `Class teacher of ${section}: ${name}`,
+      covers: "Substitutions already confirmed for these classes on those days are called off, and whoever was substituting is told.",
+      othersLeft: "Some of their classes are in Sections you don't arrange substitutions for. Whoever arranges substitutions there applies those.",
+      nothing: "Nothing here is yours to apply: Rahat found nobody for the classes left, or they are in Sections you don't arrange substitutions for.",
+      button: "Apply the plan",
+      confirm: "Hand these over",
+      cancel: "Not now",
+      working: "Applying…",
+      done: (n: number) => (n === 1 ? "Applied. The colleague is told." : `Applied: ${n} handed over. Each colleague is told.`),
+    },
+    applied: {
+      heading: "Applied",
+      group: (label: string, name: string) => `${label}: ${name}`,
+      post: (section: string, name: string) => `Class teacher of ${section}: ${name} stands in`,
+      when: (from: string, to: string, by: string, on: string) => `${from} to ${to} · applied by ${by} on ${on}`,
+      allDone: "Everything in the plan is applied.",
+    },
+  },
+
+  /** "For your information" about Apply (./plan-news.ts). */
+  planNews: {
+    youTake: (day: string, label: string, name: string) => `From ${day} you take ${label} while ${name} is on leave`,
+    youStandIn: (day: string, section: string, name: string) => `From ${day} you are Class teacher of ${section} while ${name} is on leave`,
+    detail: (to: string, by: string) => `Until ${to} · applied by ${by}`,
+    seeCalendar: "See your calendar",
+    openClass: "Open your Class",
+    yours: "Your classes are with colleagues while you are on leave",
+    yoursGroup: (label: string, name: string) => `${label}: ${name}`,
+    yoursPost: (section: string, name: string) => `Class teacher of ${section}: ${name}`,
+    yoursBy: (by: string) => `applied by ${by}`,
   },
 
   emergency: {
@@ -201,6 +240,19 @@ export const LEAVE_COPY = {
   },
 
   errors: {
+    planNotYours: "You don't arrange substitutions for this person's classes, so you can't apply their plan. Reload the page.",
+    planChanged: "The plan changed since you opened it. Reload the page to see it as it is now, then apply it.",
+    planNothing: "There is nothing here for you to apply.",
+    planNotLong: "This leave is two weeks or shorter, so it has no plan.",
+    planOver: "Their leave ends today, so there is nothing left to hand over.",
+    planApplied: "Some of this is already applied. Reload the page to see it.",
+    planTimetable: "Their timetable or Class teacher post changed since the plan was made. Reload the page for a new plan.",
+    planPostStarts: "Their Class teacher post begins on the plan's first day, so the admin hands it over in School set-up.",
+    planColleague: "One of the colleagues is no longer on the staff through the whole leave. Reload the page for a new plan.",
+    planBusy: "One of the colleagues already teaches or substitutes in another class in one of those periods on some day. Call that substitution off on the Substitution page, or reload the page for a new plan.",
+    planRoom: "A room or a Section is taken in one of those periods on some day. Reload the page, and ask the admin if the timetable needs a change.",
+    planCoverAfter: "A substitution is arranged for one of their lessons after their leave. Call it off on the Substitution page first, then apply the plan.",
+    planClassTeacher: "Someone else is already Class teacher of that Section on some of those days. Reload the page for a new plan.",
     signIn: "Sign in again to do that.",
     notStaff: "Leave is for the school's staff. Ask the school's admin if you should be on the staff list.",
     notYoursDecide: "You don't approve this person's leave today. Reload the page to see what waits for you.",
