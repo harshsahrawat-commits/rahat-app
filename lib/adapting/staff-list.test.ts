@@ -1,0 +1,283 @@
+import { describe, expect, it } from "vitest";
+import { checkRecord, STAFF_KINDS as PACKAGE_STAFF_KINDS } from "../../scripts/school-import/package.mjs";
+import {
+  columnProblems,
+  findHeadings,
+  guessColumn,
+  placePost,
+  postKey,
+  readColumns,
+  readPhone,
+  readStaffList,
+  STAFF_KINDS,
+  STAFF_LIST_MAX_ROWS,
+  type Placement,
+} from "./staff-list";
+
+/** Read a whole list as the case file's wiring will: find the headings, guess the columns, read the rows. */
+function read(rows: string[][], kinds?: Map<string, Placement>) {
+  const headings = findHeadings(rows);
+  if (headings === null) throw new Error("no headings");
+  const columns = readColumns(rows[headings]!);
+  expect(columnProblems(columns)).toEqual([]);
+  return readStaffList(rows, headings, columns, { kinds });
+}
+
+// A list the way an Indian school's office keeps one: a title above the
+// headings, the teaching and non-teaching staff under their own group rows,
+// the headings printed again on the second page, and a vacant post.
+const LIST: string[][] = [
+  ["Green Valley Public School, Staff List 2026-27", "", "", "", "", "", ""],
+  ["", "", "", "", "", "", ""],
+  ["S.No.", "Emp. Code", "Name of Employee", "Designation", "Mobile No.", "E-mail ID", "Date of Joining"],
+  ["TEACHING STAFF", "", "", "", "", "", ""],
+  ["1", "GV001", "Mrs. Sunita Kapoor", "Principal", "98100 00001", "principal@gvps.test", "01/04/2010"],
+  ["2", "GV002", "Mrs Meena  Sharma", "P.G.T. (Physics)", "+91 98100 00002", "MEENA@GVPS.TEST", "15-07-2015"],
+  ["3", "GV003", "Mr. Arun Verma", "TGT Maths", "09810000003", "NA", "1 Jul 2018"],
+  ["4", "GV004", "Ms. Priya Iyer", "Art & Craft", "", "", ""],
+  ["5", "", "Vacant", "PRT", "", "", ""],
+  ["S.No.", "Emp. Code", "Name of Employee", "Designation", "Mobile No.", "E-mail ID", "Date of Joining"],
+  ["NON-TEACHING STAFF", "", "", "", "", "", ""],
+  ["6", "GV010", "Mr. Rakesh Gupta", "Accountant", "9810000010", "", "31/02/2019"],
+  ["7", "GV011", "Mr. Ramesh Singh", "Lab Asst.", "98100", "", ""],
+  ["8", "GV012", "Mr. Ramesh Singh", "Driver", "9810000012", "ramesh@", ""],
+  ["9", "GV012", "Mr. Suresh Pal", "Peon", "", "", ""],
+  ["10", "GV013", "Mr. Vikram Rao", "School Administrator", "9810000013", "", ""],
+  ["11", "GV014", "Mrs. Kavita Das", "Ayah", "", "", ""],
+  ["", "", "", "", "", "", ""],
+];
+
+describe("finding the headings and the columns", () => {
+  it("finds the headings under a title and guesses what each column holds", () => {
+    expect(findHeadings(LIST)).toBe(2);
+    expect(readColumns(LIST[2]!).map((c) => c.role)).toEqual(["skip", "code", "name", "post", "phone", "email", "joinedOn"]);
+  });
+
+  it("reads the headings staff registers use", () => {
+    expect(guessColumn("Staff ID")).toBe("code");
+    expect(guessColumn("Date of Relieving")).toBe("leftOn");
+    expect(guessColumn("DOJ")).toBe("joinedOn");
+    expect(guessColumn("Contact No.")).toBe("phone");
+    expect(guessColumn("Surname")).toBe("lastName");
+    expect(guessColumn("Teaching / Non-Teaching")).toBe("category");
+    expect(guessColumn("Date of Birth")).toBe("skip");
+    expect(guessColumn("Constructor")).toBe("skip");
+  });
+
+  it("finds no headings in a sheet with no column naming the person", () => {
+    expect(findHeadings([["Designation", "Mobile"], ["PGT", "9810000001"]])).toBeNull();
+  });
+
+  it("takes the Rahat team's own choice of columns, one per column", () => {
+    const columns = readColumns(["Name", "Wing"], ["name", "department"]);
+    expect(columns.map((c) => c.role)).toEqual(["name", "department"]);
+    // A choice that does not fit the columns is not used.
+    expect(readColumns(["Name", "Wing"], ["name"]).map((c) => c.role)).toEqual(["name", "department"]);
+  });
+
+  it("names what is wrong with the columns before any row is read", () => {
+    expect(columnProblems(readColumns(["Designation", "Mobile"]))).toEqual([{ kind: "noName" }]);
+    expect(columnProblems(readColumns(["Name", "Mobile", "Phone"]))).toEqual([{ kind: "twoColumns", role: "phone" }]);
+    expect(columnProblems(readColumns(["Name", "First Name"]))).toEqual([{ kind: "twoColumns", role: "name" }]);
+  });
+});
+
+describe("placing a post", () => {
+  it("writes a known post title as Rahat writes it", () => {
+    expect(placePost("P.G.T. (Physics)")).toEqual({ kind: "teacher", title: "PGT" });
+    expect(placePost("TGT Maths")).toEqual({ kind: "teacher", title: "TGT" });
+    expect(placePost("Trained Graduate Teacher")).toEqual({ kind: "teacher", title: "TGT" });
+    expect(placePost("Vice-Principal")).toEqual({ kind: "principal", title: "Vice Principal" });
+    expect(placePost("Multi-Tasking Staff (Peon)")).toEqual({ kind: "support", title: "Multi-Tasking Staff (Peon)" });
+    expect(placePost("Counsellor & Wellness Teacher")).toEqual({ kind: "counselor", title: "Counsellor & Wellness Teacher" });
+  });
+
+  it("places other posts by their words, keeping the school's title", () => {
+    expect(placePost("Computer Teacher")).toEqual({ kind: "teacher", title: "Computer Teacher" });
+    expect(placePost("HOD English")).toEqual({ kind: "teacher", title: "HOD English" });
+    expect(placePost("Accounts Clerk")).toEqual({ kind: "accounts", title: "Accounts Clerk" });
+    expect(placePost("Lab Asst.")).toEqual({ kind: "library_lab", title: "Lab Asst." });
+    expect(placePost("Bus Attendant")).toEqual({ kind: "transport", title: "Bus Attendant" });
+    expect(placePost("PA to Principal")).toEqual({ kind: "office", title: "PA to Principal" });
+    expect(placePost("Chowkidar")).toEqual({ kind: "support", title: "Chowkidar" });
+    expect(placePost("School Nurse")).toEqual({ kind: "medical", title: "School Nurse" });
+    expect(placePost("Admin")).toEqual({ kind: "admin", title: "Admin" });
+  });
+
+  it("does not place a post its words do not settle", () => {
+    expect(placePost("Art & Craft")).toBeNull();
+    expect(placePost("Estate Manager")).toBeNull();
+    expect(placePost("System Administrator")).toBeNull();
+    expect(placePost("")).toBeNull();
+  });
+
+  it("keeps the package's kinds of account", () => {
+    expect([...STAFF_KINDS]).toEqual(PACKAGE_STAFF_KINDS);
+  });
+});
+
+describe("readPhone", () => {
+  it("keeps a phone's digits, a mobile's +91 or leading 0 dropped", () => {
+    expect(readPhone("98100 00001")).toBe("9810000001");
+    expect(readPhone("+91-98100-00002")).toBe("9810000002");
+    expect(readPhone("09810000003")).toBe("9810000003");
+    expect(readPhone("011-2345 6789")).toBe("01123456789");
+  });
+
+  it("reads an empty or 'not available' cell as no phone, and anything else not 10 to 15 digits as wrong", () => {
+    expect(readPhone("")).toBeNull();
+    expect(readPhone("N/A")).toBeNull();
+    expect(readPhone("Nil")).toBeNull();
+    expect(readPhone("98100")).toBe("bad");
+    expect(readPhone("98100 00001 / 98100 00002")).toBe("bad");
+    expect(readPhone("call office")).toBe("bad");
+  });
+});
+
+describe("readStaffList", () => {
+  const reading = read(LIST);
+  const person = (row: number) => reading.people.find((p) => p.row === row)!;
+
+  it("reads each person's row, leaving out group rows, the repeated headings and a vacant post", () => {
+    expect(reading.people.map((p) => p.row)).toEqual([5, 6, 7, 8, 12, 13, 14, 15, 16, 17]);
+    expect(reading.notes).toContainEqual({ kind: "group", row: 4, words: "TEACHING STAFF" });
+    expect(reading.notes).toContainEqual({ kind: "group", row: 11, words: "NON-TEACHING STAFF" });
+    expect(reading.notes).toContainEqual({ kind: "vacant", row: 9 });
+    expect(reading.cutShort).toBe(false);
+  });
+
+  it("tidies spaces, writes an email in small letters and a phone as its digits", () => {
+    expect(person(6)).toMatchObject({
+      id: "GV002",
+      name: "Mrs Meena Sharma",
+      post: "P.G.T. (Physics)",
+      kind: "teacher",
+      title: "PGT",
+      email: "meena@gvps.test",
+      phone: "9810000002",
+      joinedOn: "2015-07-15",
+    });
+    expect(person(7)).toMatchObject({ email: null, phone: "9810000003", joinedOn: "2018-07-01" });
+  });
+
+  it("places a post it cannot read under the group the row sits in", () => {
+    // "Art & Craft" says nothing by itself; the row is under TEACHING STAFF.
+    expect(person(8)).toMatchObject({ kind: "teacher", title: "Art & Craft" });
+  });
+
+  it("names every row that does not fit, with why", () => {
+    expect(reading.problems).toEqual([
+      { row: 12, kind: "day", heading: "Date of Joining", words: "31/02/2019" },
+      { row: 13, kind: "phone", words: "98100" },
+      { row: 14, kind: "email", words: "ramesh@" },
+      { row: 14, kind: "sameCode", code: "GV012" },
+      { row: 15, kind: "sameCode", code: "GV012" },
+      { row: 16, kind: "admin" },
+    ]);
+  });
+
+  it("notes two people with the same name and never merges them", () => {
+    expect(reading.notes).toContainEqual({ kind: "sameName", name: "Mr. Ramesh Singh", rows: [13, 14] });
+  });
+
+  it("keeps the admin out of the records and gives their name for school:create", () => {
+    expect(reading.adminName).toBe("Mr. Vikram Rao");
+    expect(reading.records.map((r) => r.id)).not.toContain("GV013");
+  });
+
+  it("gives the rows that fit as import records the loader's own check passes", () => {
+    expect(reading.records.map((r) => r.id)).toEqual(["GV001", "GV002", "GV003", "GV004", "GV014"]);
+    expect(reading.records[0]).toEqual({
+      id: "GV001",
+      full_name: "Mrs. Sunita Kapoor",
+      kind: "principal",
+      designation: "Principal",
+      joined_on: "2010-04-01",
+      email: "principal@gvps.test",
+      phone: "9810000001",
+    });
+    expect(reading.records[4]).toEqual({ id: "GV014", full_name: "Mrs. Kavita Das", kind: "support", designation: "Ayah" });
+    for (const record of reading.records) expect(checkRecord("staff", record)).toEqual([]);
+  });
+
+  it("lists each post title once, for the Rahat team to place", () => {
+    const art = reading.posts.find((p) => p.key === postKey("Art & Craft"))!;
+    expect(art).toEqual({ post: "Art & Craft", key: "art craft", kind: null, title: "Art & Craft", chosen: false, rows: [8] });
+    expect(reading.posts.find((p) => p.key === "pgt")).toMatchObject({ kind: "teacher", title: "PGT", rows: [6] });
+  });
+
+  it("takes the Rahat team's kind for a post title over its own", () => {
+    const chosen = read(LIST, new Map<string, Placement>([[postKey("Ayah"), "transport"], [postKey("School Administrator"), "office"]]));
+    expect(chosen.people.find((p) => p.row === 17)).toMatchObject({ kind: "transport", title: "Ayah" });
+    expect(chosen.records.find((r) => r.id === "GV013")).toEqual({
+      id: "GV013",
+      full_name: "Mr. Vikram Rao",
+      kind: "office",
+      designation: "School Administrator",
+      phone: "9810000013",
+    });
+    expect(chosen.adminName).toBeNull();
+    expect(chosen.posts.find((p) => p.key === "ayah")).toMatchObject({ kind: "transport", chosen: true });
+  });
+});
+
+describe("readStaffList, other lists", () => {
+  it("joins a name kept in parts, and gives a row its own id when the list has no codes", () => {
+    const reading = read([
+      ["First Name", "Last Name", "Designation", "Category"],
+      ["Neha", "Joshi", "Estate Manager", "Non-Teaching"],
+      ["Rohit", "Mehra", "Yoga", "Teaching"],
+    ]);
+    expect(reading.people.map((p) => [p.id, p.name, p.kind])).toEqual([
+      ["row-2", "Neha Joshi", null],
+      ["row-3", "Rohit Mehra", "teacher"],
+    ]);
+    expect(reading.problems).toEqual([{ row: 2, kind: "post", words: "Estate Manager" }]);
+  });
+
+  it("places a post by the row's department when its words do not", () => {
+    const reading = read([
+      ["Name", "Designation", "Department"],
+      ["Anil Kumar", "Assistant", "Accounts"],
+      ["Rekha Devi", "Assistant", "Library"],
+      ["Sunil Rana", "Assistant", ""],
+    ]);
+    expect(reading.people.map((p) => p.kind)).toEqual(["accounts", "library_lab", null]);
+    expect(reading.posts).toEqual([{ post: "Assistant", key: "assistant", kind: null, title: "Assistant", chosen: false, rows: [2, 3, 4] }]);
+  });
+
+  it("names a row with details but no name, a day left before joined, a long post and a long name", () => {
+    const long = "Senior Administrative Coordinator for Co-curricular Activities";
+    const reading = read([
+      ["Name", "Designation", "Phone", "Date of Joining", "Date of Leaving"],
+      ["", "PRT", "9810000001", "", ""],
+      ["Kiran Bedi", "PRT", "", "01/04/2020", "31/03/2019"],
+      ["Mohan Lal", long, "", "", ""],
+      ["x".repeat(130), "PRT", "", "", ""],
+      ["Asha Rani", "PRT", "", "NA", "-"],
+    ]);
+    expect(reading.problems).toEqual([
+      { row: 2, kind: "noName" },
+      { row: 3, kind: "leftBeforeJoined" },
+      { row: 4, kind: "longPost", words: long },
+      { row: 5, kind: "longName", words: "x".repeat(120) },
+    ]);
+    expect(reading.records.map((r) => r.full_name)).toEqual(["Asha Rani"]);
+  });
+
+  it("reads a lone number under a name column as a row with no name, not a group", () => {
+    const reading = read([
+      ["Name", "Designation"],
+      ["9810000001", ""],
+    ]);
+    expect(reading.problems).toEqual([{ row: 2, kind: "post", words: "" }]);
+    expect(reading.notes).toEqual([]);
+  });
+
+  it("reads no more than STAFF_LIST_MAX_ROWS rows, and says the list was cut short", () => {
+    const rows = [["Name", "Designation"], ...Array.from({ length: STAFF_LIST_MAX_ROWS + 5 }, (_, i) => [`Person ${i}`, "PRT"])];
+    const reading = read(rows);
+    expect(reading.people).toHaveLength(STAFF_LIST_MAX_ROWS);
+    expect(reading.cutShort).toBe(true);
+  });
+});

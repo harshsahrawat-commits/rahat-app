@@ -1,0 +1,466 @@
+/**
+ * Reading a school's staff list (capability 6; docs/adapting-plan.md, section
+ * 5.2, step 2, pull request A4): the office's own list of its people, an
+ * Excel sheet or a CSV as rows of words, read into the import format's
+ * `staff` records (docs/school-import-format.md), which the loader and the
+ * plan's apply step already take.
+ *
+ * No model reads the list, as no model reads the timetable or the salary
+ * sheet: the headings are matched to the words staff registers use, each
+ * post title is placed under one of Rahat's kinds of account from Rahat's own
+ * post titles (lib/school/presets.ts) and the titles the UDISE+ census uses
+ * (docs/staff-kinds.md), and every row that does not fit is named with why:
+ * no name, a post Rahat cannot place, a day it cannot read, a phone of the
+ * wrong length, the same employee code twice. The Rahat team corrects a
+ * column, or chooses a kind once for a post title, and reads the list again;
+ * nothing here saves anything, and nothing a school wrote is changed except
+ * to tidy its spaces and to write a known post title as Rahat writes it
+ * ("P.G.T. (Physics)" is Rahat's "PGT").
+ *
+ * Without an employee code a person's id is their row, so a list read twice
+ * gives the same ids only if its rows did not move; matching people to those
+ * already in the school is the apply step's (A12), and two people with the
+ * same name are noted, never merged.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import { EMAIL_REGEX } from "@/lib/contact";
+import { cut, headingKey, readDay } from "@/lib/pay/sheet";
+import { PRESET_POST_TITLES } from "@/lib/school/presets";
+
+/** At most this many rows under the headings; a large school has a few hundred staff. */
+export const STAFF_LIST_MAX_ROWS = 2000;
+/** Columns read from each row. */
+export const STAFF_LIST_MAX_COLUMNS = 60;
+/** The headings row is looked for in the first rows only, under any title the list has. */
+const HEADING_ROWS = 15;
+/** A post title is at most this long, as staff_designations takes. */
+export const POST_TITLE_CHARS = 40;
+/** A name longer than this is not a name: most often a note typed into the name column. */
+export const NAME_CHARS = 120;
+/** An import record's id is at most this long (docs/school-import-format.md). */
+export const ID_CHARS = 200;
+
+/** The kinds of account a package may name (scripts/school-import/package.mjs, STAFF_KINDS); the admin is school:create's. */
+export const STAFF_KINDS = ["principal", "teacher", "counselor", "office", "accounts", "medical", "library_lab", "transport", "support"] as const;
+export type StaffKind = (typeof STAFF_KINDS)[number];
+/** Where a post is placed: a kind of account, or the admin, whom school:create makes. */
+export type Placement = StaffKind | "admin";
+
+/** What a column holds. "skip" is a column Rahat leaves out (a serial number, a date of birth, a subject). */
+export const COLUMN_ROLES = [
+  "skip",
+  "name",
+  "firstName",
+  "middleName",
+  "lastName",
+  "code",
+  "post",
+  "category",
+  "department",
+  "email",
+  "phone",
+  "joinedOn",
+  "leftOn",
+] as const;
+export type ColumnRole = (typeof COLUMN_ROLES)[number];
+
+export type Column = { index: number; heading: string; role: ColumnRole };
+
+const NAME_PARTS: ColumnRole[] = ["firstName", "middleName", "lastName"];
+
+// A Map, so a heading such as "Constructor" never reads a plain object's own properties.
+const GUESSES = new Map<string, ColumnRole>();
+function know(role: ColumnRole, ...keys: string[]) {
+  for (const k of keys) GUESSES.set(k, role);
+}
+know("name", "name", "staff name", "employee name", "emp name", "name of employee", "name of the employee", "name of staff", "name of the staff", "full name", "employee", "teacher name", "name of teacher", "name of the teacher", "staff member");
+know("firstName", "first name", "given name");
+know("middleName", "middle name");
+know("lastName", "last name", "surname", "family name");
+know("code", "employee code", "emp code", "code", "employee id", "emp id", "staff id", "staff code", "id", "employee no", "emp no", "employee number", "staff no", "staff number", "payroll id");
+know("post", "designation", "post", "post title", "position", "role", "job title", "post held", "current post held", "designation post", "post designation");
+know("category", "category", "staff type", "type", "teaching non teaching", "staff category", "employee type", "type of staff", "nature of post");
+know("department", "department", "dept", "department name", "wing");
+know("email", "email", "e mail", "email id", "e mail id", "email address", "mail", "mail id", "official email");
+know("phone", "phone", "mobile", "mobile no", "mobile number", "phone no", "phone number", "contact", "contact no", "contact number", "cell", "cell no", "whatsapp", "whatsapp no", "whatsapp number");
+know("joinedOn", "date of joining", "joining date", "doj", "joined on", "date joined", "appointment date", "date of appointment", "joining");
+know("leftOn", "date of leaving", "leaving date", "dol", "left on", "relieving date", "date of relieving", "relieved on", "last working day", "last working date");
+
+/** Text as Rahat keeps it: one line, no control characters, no spaces at the ends. */
+function tidy(words: string): string {
+  return words.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** Rahat's guess at what a column holds, from its heading. */
+export function guessColumn(heading: string): ColumnRole {
+  const key = headingKey(heading.replace(/\./g, ""));
+  return key ? (GUESSES.get(key) ?? "skip") : "skip";
+}
+
+/** The row (counted from 0) that holds the headings: the first with a column naming the person and another Rahat knows. */
+export function findHeadings(rows: readonly (readonly string[])[]): number | null {
+  for (let r = 0; r < Math.min(rows.length, HEADING_ROWS); r++) {
+    const roles = rows[r]!.slice(0, STAFF_LIST_MAX_COLUMNS).map(guessColumn);
+    const names = roles.includes("name") || roles.some((x) => NAME_PARTS.includes(x));
+    if (names && roles.filter((x) => x !== "skip").length >= 2) return r;
+  }
+  return null;
+}
+
+/** Each column of the headings row with what it holds: the Rahat team's choice where it made one (one role per column, in order), else Rahat's guess. */
+export function readColumns(headings: readonly string[], chosen: readonly ColumnRole[] | null = null): Column[] {
+  const columns: Column[] = [];
+  headings.slice(0, STAFF_LIST_MAX_COLUMNS).forEach((raw, index) => {
+    const heading = tidy(raw);
+    if (heading) columns.push({ index, heading, role: guessColumn(heading) });
+  });
+  const usable = chosen && chosen.length === columns.length && chosen.every((r) => (COLUMN_ROLES as readonly string[]).includes(r));
+  return usable ? columns.map((c, i) => ({ ...c, role: chosen[i]! })) : columns;
+}
+
+/** What is wrong with the columns as a whole, before any row is read. */
+export type ColumnProblem = { kind: "twoColumns"; role: ColumnRole } | { kind: "noName" };
+
+export function columnProblems(columns: readonly Column[]): ColumnProblem[] {
+  const problems: ColumnProblem[] = [];
+  for (const role of COLUMN_ROLES) {
+    if (role !== "skip" && columns.filter((c) => c.role === role).length > 1) problems.push({ kind: "twoColumns", role });
+  }
+  if (!columns.some((c) => c.role === "name" || NAME_PARTS.includes(c.role))) problems.push({ kind: "noName" });
+  if (columns.some((c) => c.role === "name") && columns.some((c) => NAME_PARTS.includes(c.role))) {
+    problems.push({ kind: "twoColumns", role: "name" });
+  }
+  return problems;
+}
+
+/** A post title's key: its words without case, dots or a bracketed part, so "P.G.T. (Physics)" is "pgt". */
+export function postKey(post: string): string {
+  return headingKey(post.replace(/\./g, ""));
+}
+
+const PRESETS = new Map(PRESET_POST_TITLES.map((p) => [postKey(p.name), p] as const));
+const presetName = (key: string) => PRESET_POST_TITLES.find((p) => p.key === key)!.name;
+
+/**
+ * Posts Rahat places by their words, in order: the first that matches wins,
+ * so "Lab attendant" is a library and lab post before "attendant" is support,
+ * and "Accounts clerk" is accounts before "clerk" is the office. A title is
+ * Rahat's own where the post is one (a PGT written any way is "PGT").
+ */
+const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
+  { pattern: /^(school )?(administrator|admin)$/, kind: "admin" },
+  // "PA to the Principal" works in the office, before "principal" places the post as the principal's.
+  { pattern: /\b(pa|ps|personal assistant|personal secretary|secretary)\b/, kind: "office" },
+  { pattern: /\bvice principal\b/, kind: "principal", title: presetName("vice_principal") },
+  { pattern: /\bprincipal\b/, kind: "principal" },
+  { pattern: /\bhead ?(mistress|master)\b/, kind: "principal" },
+  { pattern: /\bpgt\b|\bpost graduate teacher\b/, kind: "teacher", title: presetName("pgt") },
+  { pattern: /\btgt\b|\btrained graduate teacher\b/, kind: "teacher", title: presetName("tgt") },
+  { pattern: /\bprt\b|\bprimary teacher\b/, kind: "teacher", title: presetName("prt") },
+  { pattern: /\bntt\b|\bnursery teacher\b|\bpre primary teacher\b|\bkindergarten teacher\b|\bkg teacher\b/, kind: "teacher", title: presetName("ntt") },
+  { pattern: /\bpet\b|\bpti\b|\bphysical education\b|\bsports teacher\b|\bgames teacher\b/, kind: "teacher", title: presetName("pet") },
+  { pattern: /\bspecial educator\b|\bcounsel+or\b/, kind: "counselor" },
+  { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b|\bfaculty\b|\bcoordinator\b|\beducator\b|\binstructor\b/, kind: "teacher" },
+  { pattern: /\baccount|\bcashier\b|\bbursar\b|\bfinance\b/, kind: "accounts" },
+  { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
+  { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|technician|technical assistant)\b|\bit technician\b/, kind: "library_lab" },
+  { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|helper|marshal)\b|\btransport\b/, kind: "transport" },
+  { pattern: /\bclerk\b|\bldc\b|\budc\b|\breceptionist\b|\boffice\b|\badmission|\bsuperintendent\b|\bdata entry\b|\bcomputer operator\b|\bsteno|\btypist\b|\badministrative\b/, kind: "office" },
+  { pattern: /\bpeon\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bsecurity\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\bayah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\bhelper\b/, kind: "support" },
+];
+
+/** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
+const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
+  { pattern: /\baccount|\bfinance\b/, kind: "accounts" },
+  { pattern: /\bmedical\b|\binfirmary\b|\bhealth\b/, kind: "medical" },
+  { pattern: /\blibrary\b|\blab(oratory)?\b/, kind: "library_lab" },
+  { pattern: /\btransport\b/, kind: "transport" },
+  { pattern: /\boffice\b|\badmission|\breception\b/, kind: "office" },
+];
+
+/** The kind a post is placed under, and the title Rahat writes for it; null when Rahat cannot place it from its words. */
+export function placePost(post: string): { kind: Placement; title: string } | null {
+  const key = postKey(post);
+  if (!key) return null;
+  const preset = PRESETS.get(key);
+  if (preset) return { kind: preset.kind as Placement, title: preset.name };
+  const rule = RULES.find((r) => r.pattern.test(key));
+  return rule ? { kind: rule.kind, title: rule.title ?? tidy(post) } : null;
+}
+
+/** "Teaching" or "Non-teaching" as a list's category column, or a group heading row, says it. */
+function teachingFrom(words: string): boolean | null {
+  const key = headingKey(words);
+  if (/\bnon ?teaching\b|\badministrative\b|\bsupport\b|\bministerial\b/.test(key)) return false;
+  if (/\bteaching\b|\bfaculty\b|\bacademic\b/.test(key)) return true;
+  return null;
+}
+
+/** A row that names a group of the list ("TEACHING STAFF", "Primary wing"), not a person. */
+function isGroupLabel(words: string): boolean {
+  return /\bstaff\b|\bteaching\b|\bfaculty\b|\bdepartment\b|\bwing\b|\bsection\b/.test(headingKey(words));
+}
+
+/** A post the list keeps open with nobody in it. */
+function isVacant(words: string): boolean {
+  return /^(vacant|vacancy|post vacant|to be appointed|tba|nil|na|n a)$/.test(headingKey(words.replace(/\./g, "")));
+}
+
+/** A cell that says it holds nothing: "-", "NA", "N/A", "Nil", "Not available". */
+function isBlank(words: string): boolean {
+  return words === "" || /^-+$/.test(words) || /^(na|n a|nil|none|not available)$/.test(headingKey(words));
+}
+
+/** A phone as the import format takes it: its digits, a mobile's +91 or leading 0 dropped; "bad" for anything not 10 to 15 digits. */
+export function readPhone(words: string): string | null | "bad" {
+  const t = words.trim();
+  if (isBlank(t)) return null;
+  if (/[^0-9+\s().-]/.test(t)) return "bad";
+  const digits = t.replace(/\D/g, "");
+  const mobile = /^(?:91|0)([6-9]\d{9})$/.exec(digits);
+  const kept = mobile ? mobile[1]! : digits;
+  return /^\d{10,15}$/.test(kept) ? kept : "bad";
+}
+
+/** One person's row as the list gives it, read. */
+export type StaffRow = {
+  /** The row's number in the sheet as Excel shows it, counted from 1. */
+  row: number;
+  /** The import record's id: the employee code, or the row when the list has none. */
+  id: string;
+  name: string | null;
+  code: string | null;
+  /** The post as the list writes it. */
+  post: string | null;
+  /** Where the post is placed (the Rahat team's choice for its title, else Rahat's), or null when Rahat cannot place it. */
+  kind: Placement | null;
+  /** The post title Rahat writes. */
+  title: string | null;
+  department: string | null;
+  email: string | null;
+  phone: string | null;
+  joinedOn: string | null;
+  leftOn: string | null;
+};
+
+/** Why a row cannot become a record. */
+export type RowProblem =
+  | { row: number; kind: "noName" }
+  | { row: number; kind: "longName"; words: string }
+  | { row: number; kind: "post"; words: string }
+  | { row: number; kind: "longPost"; words: string }
+  | { row: number; kind: "admin" }
+  | { row: number; kind: "day"; heading: string; words: string }
+  | { row: number; kind: "leftBeforeJoined" }
+  | { row: number; kind: "phone"; words: string }
+  | { row: number; kind: "email"; words: string }
+  | { row: number; kind: "longCode"; words: string }
+  | { row: number; kind: "sameCode"; code: string };
+
+/** What Rahat noticed that does not stop a row: the Rahat team reads it once. */
+export type RowNote =
+  | { kind: "sameName"; name: string; rows: number[] }
+  | { kind: "vacant"; row: number }
+  | { kind: "group"; row: number; words: string };
+
+/** One post title of the list, for the Rahat team to place once for every row that holds it. */
+export type PostReading = {
+  post: string;
+  key: string;
+  kind: Placement | null;
+  title: string | null;
+  /** Placed by the Rahat team's choice, not by Rahat's own reading. */
+  chosen: boolean;
+  rows: number[];
+};
+
+/** A staff record in the import format (docs/school-import-format.md, "staff"); a field not known is left out. */
+export type StaffRecord = {
+  id: string;
+  full_name: string;
+  kind: StaffKind;
+  designation?: string;
+  joined_on?: string;
+  left_on?: string;
+  email?: string;
+  phone?: string;
+};
+
+export type StaffListReading = {
+  people: StaffRow[];
+  /** The rows that fit, as import records, in the list's order. */
+  records: StaffRecord[];
+  problems: RowProblem[];
+  notes: RowNote[];
+  posts: PostReading[];
+  /** The name of the person the list gives as the admin, for package.json's school.admin_name. */
+  adminName: string | null;
+  /** True when the list has more rows than are read. */
+  cutShort: boolean;
+};
+
+export type ReadOptions = {
+  /** The Rahat team's kind for a post title, by postKey(); it wins over Rahat's own placing. */
+  kinds?: ReadonlyMap<string, Placement>;
+};
+
+/**
+ * Every person's row under the headings (row `headings`, counted from 0).
+ * Empty rows, a repeat of the headings (a list printed page by page), a post
+ * kept vacant and a row naming a group ("NON-TEACHING STAFF") are not people;
+ * a group's words say whether the rows under it teach, for a post Rahat
+ * cannot otherwise place.
+ */
+export function readStaffList(rows: readonly (readonly string[])[], headings: number, columns: readonly Column[], options: ReadOptions = {}): StaffListReading {
+  const at = (role: ColumnRole) => columns.find((c) => c.role === role)?.index ?? null;
+  const index = Object.fromEntries(COLUMN_ROLES.map((r) => [r, at(r)])) as Record<ColumnRole, number | null>;
+  const headingOf = (role: ColumnRole) => columns.find((c) => c.role === role)?.heading ?? role;
+  const headingKeys = (rows[headings] ?? []).map((w) => headingKey(w));
+
+  const people: StaffRow[] = [];
+  const problems: RowProblem[] = [];
+  const notes: RowNote[] = [];
+  let adminName: string | null = null;
+  // The group heading the rows below sit under ("NON-TEACHING STAFF", "Accounts department"), if any.
+  let group = "";
+
+  const body = rows.slice(headings + 1);
+  const cutShort = body.length > STAFF_LIST_MAX_ROWS;
+  body.slice(0, STAFF_LIST_MAX_ROWS).forEach((cells, i) => {
+    const row = headings + 2 + i;
+    const cell = (role: ColumnRole) => {
+      const c = index[role];
+      return c === null ? "" : tidy(cells[c] ?? "");
+    };
+    const filled = cells.slice(0, STAFF_LIST_MAX_COLUMNS).map(tidy).filter((w) => w !== "");
+    if (filled.length === 0) return;
+    if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
+
+    const name = index.name !== null ? cell("name") : NAME_PARTS.map(cell).filter(Boolean).join(" ");
+    // A lone cell is a group's heading when it names no one, or names a group; a lone number is data without a name.
+    if (filled.length === 1 && (name === "" ? !/\d/.test(filled[0]!) : isGroupLabel(name))) {
+      notes.push({ kind: "group", row, words: filled[0]! });
+      group = filled[0]!;
+      return;
+    }
+    if (name !== "" && isVacant(name)) {
+      notes.push({ kind: "vacant", row });
+      return;
+    }
+
+    if (name === "") problems.push({ row, kind: "noName" });
+    else if (Array.from(name).length > NAME_CHARS) problems.push({ row, kind: "longName", words: cut(name, NAME_CHARS) });
+
+    const code = cell("code") || null;
+    if (code !== null && Array.from(code).length > ID_CHARS) problems.push({ row, kind: "longCode", words: cut(code, 60) });
+
+    const post = cell("post") || null;
+    const chosen = post !== null ? options.kinds?.get(postKey(post)) : undefined;
+    const placed = post !== null ? placePost(post) : null;
+    let kind: Placement | null = chosen ?? placed?.kind ?? null;
+    if (kind === null) {
+      // A post Rahat cannot place by itself: the row's department, then its group's heading, then whether it teaches.
+      const hint = (words: string) => DEPARTMENTS.find((d) => d.pattern.test(headingKey(words)))?.kind ?? null;
+      kind = hint(cell("department")) ?? hint(group);
+      if (kind === null && (teachingFrom(cell("category")) ?? teachingFrom(group)) === true) kind = "teacher";
+    }
+    let title = placed && (chosen === undefined || chosen === placed.kind) ? placed.title : post;
+    if (kind === "admin") {
+      problems.push({ row, kind: "admin" });
+      if (adminName === null && name !== "") adminName = name;
+    } else if (kind === null) {
+      problems.push({ row, kind: "post", words: post ?? "" });
+    }
+    if (title !== null && Array.from(title).length > POST_TITLE_CHARS) {
+      problems.push({ row, kind: "longPost", words: title });
+      title = null;
+    }
+
+    const day = (role: "joinedOn" | "leftOn") => {
+      const words = cell(role);
+      if (isBlank(words)) return null;
+      const read = readDay(words);
+      if (read === "bad") {
+        problems.push({ row, kind: "day", heading: headingOf(role), words });
+        return null;
+      }
+      return read;
+    };
+    const joinedOn = day("joinedOn");
+    const leftOn = day("leftOn");
+    if (joinedOn && leftOn && leftOn < joinedOn) problems.push({ row, kind: "leftBeforeJoined" });
+
+    const phoneWords = cell("phone");
+    const phone = readPhone(phoneWords);
+    if (phone === "bad") problems.push({ row, kind: "phone", words: phoneWords });
+
+    const emailWords = isBlank(cell("email")) ? "" : cell("email");
+    const emailOk = emailWords === "" || EMAIL_REGEX.test(emailWords);
+    if (!emailOk) problems.push({ row, kind: "email", words: emailWords });
+
+    people.push({
+      row,
+      id: code ?? `row-${row}`,
+      name: name || null,
+      code,
+      post,
+      kind,
+      title,
+      department: cell("department") || null,
+      email: emailWords && emailOk ? emailWords.toLowerCase() : null,
+      phone: phone === "bad" ? null : phone,
+      joinedOn,
+      leftOn,
+    });
+  });
+
+  // The same employee code twice, or a code that is another row's own id: every row holding it is named.
+  const byId = new Map<string, number[]>();
+  for (const p of people) byId.set(p.id, [...(byId.get(p.id) ?? []), p.row]);
+  for (const [id, holders] of byId) {
+    if (holders.length > 1) for (const row of holders) problems.push({ row, kind: "sameCode", code: id });
+  }
+
+  // Two people with the same name are noted, never merged: identical names are real.
+  const byName = new Map<string, { name: string; rows: number[] }>();
+  for (const p of people) {
+    if (!p.name) continue;
+    const key = headingKey(p.name);
+    const entry = byName.get(key);
+    if (entry) entry.rows.push(p.row);
+    else byName.set(key, { name: p.name, rows: [p.row] });
+  }
+  for (const { name, rows: held } of byName.values()) if (held.length > 1) notes.push({ kind: "sameName", name, rows: held });
+
+  const posts = new Map<string, PostReading>();
+  for (const p of people) {
+    if (p.post === null) continue;
+    const key = postKey(p.post);
+    const entry = posts.get(key);
+    if (entry) entry.rows.push(p.row);
+    else {
+      const chosen = options.kinds?.get(key);
+      const placed = placePost(p.post);
+      posts.set(key, { post: p.post, key, kind: chosen ?? placed?.kind ?? null, title: placed?.title ?? p.post, chosen: chosen !== undefined, rows: [p.row] });
+    }
+  }
+
+  const blocked = new Set(problems.map((p) => p.row));
+  const records: StaffRecord[] = people
+    .filter((p) => !blocked.has(p.row) && p.name !== null && p.kind !== null && p.kind !== "admin")
+    .map((p) => ({
+      id: p.id,
+      full_name: p.name!,
+      kind: p.kind as StaffKind,
+      ...(p.title ? { designation: p.title } : {}),
+      ...(p.joinedOn ? { joined_on: p.joinedOn } : {}),
+      ...(p.leftOn ? { left_on: p.leftOn } : {}),
+      ...(p.email ? { email: p.email } : {}),
+      ...(p.phone ? { phone: p.phone } : {}),
+    }));
+
+  problems.sort((a, b) => a.row - b.row);
+  return { people, records, problems, notes, posts: [...posts.values()], adminName, cutShort };
+}
