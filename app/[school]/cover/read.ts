@@ -8,7 +8,8 @@
  * migration 20261115060000); covers, lessons and bell times by all staff.
  *
  * A failed read throws (readData), so a page shows "couldn't load" and never
- * a day with nobody away because the read went wrong.
+ * a day with nobody away because the read went wrong. The plan for a long
+ * leave reads the timetable through the same helpers (../leave/plan-read.ts).
  */
 
 import { readData } from "@/lib/supabase/read-guard";
@@ -52,7 +53,7 @@ const LONGEST_ABSENCE = 30;
 const PAGE_SIZE = 1000;
 
 /** Every page of a list read, for the lists a big school takes past 1,000 rows. */
-async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+export async function allPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let at = 0; ; ) {
     const got = readData(await page(at, at + PAGE_SIZE - 1)) ?? [];
@@ -90,10 +91,10 @@ export async function arrangesCoverAt(supabase: Supabase, schoolId: string): Pro
   return found.some((rows) => rows.length > 0);
 }
 
-type SessionDates = { id: string; name: string; startsOn: string; endsOn: string };
+export type SessionDates = { id: string; name: string; startsOn: string; endsOn: string };
 
 /** The sessions touching the days from `from` to `to`, the latest start first. */
-async function sessionsBetween(supabase: Supabase, schoolId: string, from: string, to: string): Promise<SessionDates[]> {
+export async function sessionsBetween(supabase: Supabase, schoolId: string, from: string, to: string): Promise<SessionDates[]> {
   const rows =
     readData(
       await supabase
@@ -108,7 +109,7 @@ async function sessionsBetween(supabase: Supabase, schoolId: string, from: strin
 }
 
 /** The session a day falls in (the latest to start, should two overlap), or null when none covers it. */
-function sessionFor(sessions: readonly SessionDates[], day: string): SessionDates | null {
+export function sessionFor(sessions: readonly SessionDates[], day: string): SessionDates | null {
   return sessions.find((s) => s.startsOn <= day && day <= s.endsOn) ?? null;
 }
 
@@ -228,7 +229,7 @@ export async function readCountedCovers(supabase: Supabase, schoolId: string, fr
 }
 
 /** The school's staff, past staff included, since a cover may name someone who has since left. */
-async function readStaff(supabase: Supabase, schoolId: string, day: string): Promise<DayStaff[]> {
+export async function readStaff(supabase: Supabase, schoolId: string, day: string): Promise<DayStaff[]> {
   const [people, someClasses] = await Promise.all([
     allPages((a, b) => supabase.from("staff").select("id, full_name, email, role, left_on").eq("school_id", schoolId).order("id").range(a, b)),
     // A Principal-kind in-charge of only some Classes is not the principal
@@ -267,7 +268,7 @@ export type CoverLabels = {
   rooms: Record<string, string>;
 };
 
-type SessionData = {
+export type SessionData = {
   session: SessionDates;
   periods: DayPeriod[];
   lessons: DayLesson[];
@@ -305,7 +306,7 @@ const NO_LABELS: CoverLabels = { sections: {}, lessons: {}, subjects: {}, rooms:
  * and its groups with their Sections; with `words`, also what each is called
  * (the Cover page shows them; "Waiting for you" only counts).
  */
-async function readSession(supabase: Supabase, schoolId: string, session: SessionDates, from: string, words: boolean): Promise<SessionData> {
+export async function readSession(supabase: Supabase, schoolId: string, session: SessionDates, from: string, words: boolean): Promise<SessionData> {
   const [periods, lessonRows, groupRows, sectionRows, classRows, subjectRows, roomRows] = await Promise.all([
     readPeriods(supabase, schoolId, session.id),
     readLessons(supabase, schoolId, session.id, from),
@@ -373,7 +374,7 @@ function rulesOf(settings: { coverMaxADay: number; coverPrincipal: CoverRules["p
 }
 
 /** The first and last days of the day's month. */
-function monthOf(day: string): { from: string; to: string } {
+export function monthOf(day: string): { from: string; to: string } {
   const from = `${day.slice(0, 8)}01`;
   const next = addDays(`${day.slice(0, 8)}28`, 4);
   return { from, to: addDays(`${next.slice(0, 8)}01`, -1) };
