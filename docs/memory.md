@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-21 at b73c6c3
+verified: 2026-11-21 at d6adb7d
 ---
 # Memory: what Rahat remembers for each person
 
