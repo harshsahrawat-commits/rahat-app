@@ -11,6 +11,7 @@ import {
   longDay,
   namesList,
   takesAttendance,
+  todayByServerClock,
   todayInIndia,
 } from "./register";
 
@@ -44,6 +45,17 @@ describe("today and the six days before it", () => {
     // 20:00 UTC on 30 September is already 1 October in India.
     expect(todayInIndia(new Date("2026-09-30T20:00:00Z"))).toBe("2026-10-01");
     expect(todayInIndia(new Date("2026-09-30T18:00:00Z"))).toBe("2026-09-30");
+  });
+
+  it("works out today by the server's clock on a device whose clock is wrong, and still moves past midnight", () => {
+    // Drawn at 9 am in India on 21 November; the laptop thinks it is 23 November.
+    const drawnAt = Date.parse("2026-11-21T03:30:00Z");
+    const seenAt = Date.parse("2026-11-23T03:30:05Z");
+    expect(todayByServerClock(drawnAt, seenAt, seenAt + 60_000)).toBe("2026-11-21");
+    // Left open for 16 hours: past midnight in India, so the next day.
+    expect(todayByServerClock(drawnAt, seenAt, seenAt + 16 * 3_600_000)).toBe("2026-11-22");
+    // A device clock set back while the page is open never moves today before the day it was drawn.
+    expect(todayByServerClock(drawnAt, seenAt, seenAt - 86_400_000)).toBe("2026-11-21");
   });
 
   it("moves across months and years", () => {

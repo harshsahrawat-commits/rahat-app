@@ -92,7 +92,7 @@ import { isAdminRole } from "@/lib/roles";
 import { BUILT_IN_RESPONSIBILITIES } from "@/lib/school/responsibilities";
 import { istDayOf } from "@/lib/admissions/status-view";
 import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
-import { schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
+import { addDays, schoolDayIn, type DatedCalendar } from "@/lib/calendar/days";
 import { marksCalendar } from "@/lib/marks/sheet";
 import { inSchoolDays, type WaitingItem } from "@/lib/waiting/items";
 import { inHabitOrder, NO_GUESSES } from "@/lib/habits/guesses";
@@ -139,9 +139,9 @@ import { coverWaitingItems } from "./cover/waiting-item";
 import { readRecheckCards } from "./cover/recheck-read";
 import { recheckWaitingItems } from "./cover/recheck-items";
 import { staffCoverNews } from "./cover/news-reads";
-import { emergencyWaitingItems } from "./leave/emergencies";
+import { EMERGENCY_DECIDE_DAYS, emergencyWaitingItems } from "./leave/emergencies";
 import { readEmergenciesToDecide } from "./leave/emergency-read";
-import { readLeaveToDecide, readPeopleIApprove } from "./leave/read";
+import { readLeaveToDecide, readPeopleIApprove, stillHere } from "./leave/read";
 import { leaveWaitingItems } from "./leave/waiting-item";
 
 export type StaffWaiting = {
@@ -183,10 +183,11 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     coverItems(actor, slug, today, calendars),
     staffCoverNews(slug),
     // Applications to decide, and emergencies to decide paid or without pay, of the people whose leave they approve.
-    readPeopleIApprove(actor.supabase, actor.schoolId, today).then(async (people) => {
+    // Someone who has left since stays only for an emergency still to decide (#919).
+    readPeopleIApprove(actor.supabase, actor.schoolId, today, addDays(today, -EMERGENCY_DECIDE_DAYS)).then(async (everyone) => {
       const [waiting, emergencies] = await Promise.all([
-        readLeaveToDecide(actor, today, { detail: false, people }),
-        readEmergenciesToDecide(actor, today, people),
+        readLeaveToDecide(actor, today, { detail: false, people: stillHere(everyone, today) }),
+        readEmergenciesToDecide(actor, today, everyone),
       ]);
       return [...leaveWaitingItems(slug, waiting), ...emergencyWaitingItems(slug, emergencies)];
     }),
