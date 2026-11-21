@@ -382,7 +382,11 @@ and to the admin:
 - **Waiting for you and the bell** (`lib/requests/news.ts`): one nobody is
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department
-  the admin is in; once someone is handling it, it waits for them alone. The
+  the admin is in; once someone is handling it, it waits for them alone,
+  on its turn as any message does, and also when they took it on after its
+  last word (handed to them, or opened once it went back to the others),
+  until they write, so a hand-over reaches them even after a colleague's
+  reply (`claimed_at` against the last message). The
   bar's message tools mark "your turn" the same way. Rahat prepares a reply
   to a department's question only for whoever is handling it.
 - **New message** offers the school's other departments right after the
@@ -416,7 +420,8 @@ from 20261121180000.
   whoever already has it or, on a family's message, a member of staff who
   is the child's own parent (`readConfirmedParentUsers()`, the link
   `hand_request()` reads), and press "Hand over". The page loads afresh and says who is
-  handling it now; it shows in their Waiting for you. A head opening a
+  handling it now; it shows in their Waiting for you and their bell, even
+  when the department had the last word, until they write. A head opening a
   message nobody is handling becomes the one handling it first, as anyone in
   the department does, and then hands it on.
 - **Back to the others** (`releaseRequest()`): whoever is handling it, its

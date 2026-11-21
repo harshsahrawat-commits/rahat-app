@@ -19,7 +19,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Meera Iyer",
   askerStaffId: "staff-meera",
   askerStudentId: null,
-  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
+  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
   aboutStudentId: null,
   aboutSectionId: null,
   aboutOn: null,
@@ -92,6 +92,24 @@ describe("waiting, by whose turn it is", () => {
     expect(waiting(finance)).toEqual([]);
     // Whoever is handling it, the admin included, has it waiting for them.
     expect(waiting({ ...finance, recipient: { ...finance.recipient!, claimedBy: ME } })[0]?.detail).toBe("For Finance · You're handling it");
+  });
+
+  it("waits for whoever was handed a department's message after its last word, even when the department had it, until they write", () => {
+    const answered = request({
+      lastMessageSide: "recipient",
+      lastMessageAt: "2026-11-08T06:00:00Z",
+      recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy: ME, claimedAt: "2026-11-09T05:00:00Z" },
+    });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    // The head handed it on after a colleague's reply: it is the new person's, in Waiting for you and the bell.
+    expect(waiting(answered, inFinance)[0]).toMatchObject({ what: "Meera Iyer asked: Hindi test chapters", detail: "For Finance · You're handling it", action: "Reply" });
+    // Once they write, it waits for the asker, as any reply does.
+    expect(waiting({ ...answered, lastMessageAt: "2026-11-09T06:00:00Z" }, inFinance)).toEqual([]);
+    // Someone who took it on before the department's last word is not asked again; nor is anyone else in Finance.
+    expect(waiting({ ...answered, recipient: { ...answered.recipient!, claimedAt: "2026-11-08T05:00:00Z" } }, inFinance)).toEqual([]);
+    expect(waiting({ ...answered, recipient: { ...answered.recipient!, claimedBy: "staff-other" } }, inFinance)).toEqual([]);
+    // A colleague's own message, not a department's, waits only on its turn.
+    expect(waiting({ ...answered, recipient: { ...request().recipient!, claimedAt: "2026-11-09T05:00:00Z" } })).toEqual([]);
   });
 
   it("leaves out a closed conversation, and names the child for a family's lists", () => {

@@ -112,7 +112,11 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   if (r.kind === "task" && r.recipient?.accepted) {
     return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open };
   }
-  if (r.lastMessageSide !== "asker") return null;
+  // A department's message someone took on after its last word (handed to them by the head, or opened once it went
+  // back to the others) waits for them until they write, even when the department had that last word: otherwise a
+  // hand-over would reach nobody's Waiting for you or bell.
+  const tookOnSince = shared && claimedBy === opts.staffId && r.recipient!.claimedAt !== null && Date.parse(r.recipient!.claimedAt) > Date.parse(r.lastMessageAt);
+  if (r.lastMessageSide !== "asker" && !tookOnSince) return null;
   const what = r.kind === "task" ? words.askedToDo(r.askerName, r.title) : words.asked(r.askerName, r.title);
   return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: r.kind === "task" ? words.open : words.reply };
 }

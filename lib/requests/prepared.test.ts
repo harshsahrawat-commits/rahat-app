@@ -21,7 +21,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Sunita Mehta",
   askerStaffId: null,
   askerStudentId: "child-aarav",
-  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
+  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
   aboutStudentId: null,
   aboutSectionId: null,
   aboutOn: null,
@@ -40,7 +40,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
 });
 
 const office = (claimedBy: string | null) =>
-  request({ id: "r-office", recipient: { kind: "office", staffId: null, studentId: null, name: "The office", label: null, departmentId: null, claimedBy, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" } });
+  request({ id: "r-office", recipient: { kind: "office", staffId: null, studentId: null, name: "The office", label: null, departmentId: null, claimedBy, claimedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" } });
 
 const card = (requestId: string, createdAt: string, tool = "draft_reply") => ({
   card: { id: `card-${requestId}-${createdAt}`, runId: "run-1", tool, title: "Reply to Sunita Mehta", proposal: { requestId, to: "Sunita Mehta", title: "Hindi test chapters", body: "Chapters 4 to 6." }, final: null, edited: false, cannotUndo: true, state: "waiting", failed: null, expiresAt: "2026-11-15T04:00:00Z", change: null } satisfies ShownCard,
