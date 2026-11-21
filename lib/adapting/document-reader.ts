@@ -231,35 +231,51 @@ const PERSONAL = "This may hold a child's or a family's details; check it before
  * glance, a child's details missed cost far more. A landline is left alone,
  * because a handbook gives the office's own on most pages.
  */
-const LABEL_END = String.raw`\.?\s*[:.\-\u2013\u2014#]*\s*`;
+// Between a label and its number: a dot, a colon, a dash or "#", and a short note in brackets ("Date of Birth (DD/MM/YYYY):").
+const LABEL_END = String.raw`\.?\s*(?:\([^()]{0,30}\)\s*)?[:.\-#]*\s*`;
 const NUMBER = String.raw`(?:[a-z]{1,4}[\-/]?)?\d`;
 const NUMBER_WORD = String.raw`(?:no|number|num|id|code|#)`;
+// A year, which a bare label is often followed by ("Admission 2026-27") and a child's number is not told from.
+const NOT_A_YEAR = String.raw`(?!(?:19|20)\d\d(?!\d))`;
+// A run of digits standing alone, not one piece of a longer run of digits and separators.
+const ALONE_BEFORE = String.raw`(?<!\d[\s.\-]?)`;
+const ALONE_AFTER = String.raw`(?![\s.\-]?\d)`;
+const SEP = String.raw`[\s.\-]`;
 const LOOKS_PERSONAL = [
-  // The labels a register gives a child's own number, with or without "No.": "Adm. No. 4512", "Roll: 23", "Enroll No - A-4512".
-  new RegExp(String.raw`\b(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)\.?\s*(?:${NUMBER_WORD}\.?)?${LABEL_END}${NUMBER}`, "i"),
+  // The labels a register gives a child's own number, with "No." or with a number that is not a year: "Adm. No. 4512", "Roll: 23", "Enroll No - A-4512".
+  new RegExp(
+    String.raw`\b(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)(?:\.?\s*${NUMBER_WORD}${LABEL_END}|${LABEL_END}${NOT_A_YEAR})${NUMBER}`,
+    "i",
+  ),
   // Labels that are a child's number only with "No." or "ID" after them: "S.R. No. 45", "Regn No: NG/2021/045", "Student ID 778".
-  new RegExp(String.raw`\b(?:s\.?\s?r|g\.?\s?r|reg(?:n|d|istration)?|student|pupil|apaar|pen|udise|ledger|folio)\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}`, "i"),
-  // A date of birth with its date: "D.O.B. – 03/04/2016", "Date of Birth: 3 April 2016", "born on March 3".
+  // "S.R." takes its dot, so the "Sr. No." of a numbered table is not read as one.
+  new RegExp(String.raw`\b(?:s\.\s?r|g\.?\s?r|reg(?:n|d|istration)?|student|pupil|apaar|pen|udise|ledger|folio)\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}`, "i"),
+  // A date of birth with its date: "D.O.B. - 03/04/2016", "Date of Birth: 3 April 2016", "born on March 3".
   new RegExp(String.raw`\b(?:d\.?\s?o\.?\s?b|date\s+of\s+birth|birth\s?date|born(?:\s+on)?)${LABEL_END}(?:\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d)`, "i"),
-  // An Indian mobile, with +91, 91 or 0 before it and spaces, dashes or dots anywhere: "981 000 0001", "09810000001".
-  /(?<!\d)(?:\+?91[\s.-]?|0)?[6-9](?:[\s.-]?\d){9}(?!\d)/,
-  // An Aadhaar number: twelve digits, often in fours.
-  /(?<!\d)[2-9]\d{3}[\s-]?\d{4}[\s-]?\d{4}(?!\d)/,
+  // An Indian mobile, with +91, 91 or 0 before it, written whole or in the usual groups: "9810000001", "98100 00001", "981 000 0001", "9810 000 001".
+  // Only those groups, so the bell times of a rota ("8.00-8.40 8.40-9.20") are not one.
+  new RegExp(String.raw`${ALONE_BEFORE}(?:\+?91${SEP}?|0)?[6-9](?:\d{4}${SEP}?\d{5}|\d{2}${SEP}\d{3}${SEP}\d{4}|\d{3}${SEP}\d{3}${SEP}\d{3})${ALONE_AFTER}`),
+  // An Aadhaar number: twelve digits, often in fours, unless the fours are years ("2024-2025 2025-2026").
+  new RegExp(String.raw`${ALONE_BEFORE}(?!(?:(?:19|20)\d\d[\s\-]?){3})[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`),
   // The same labels in Hindi, whose words a finding copies as written: "प्रवेश सं. 4512", "अनुक्रमांक 23", "जन्म तिथि 03/04/2016".
-  /(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन|छात्र)\s*(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?)?\s*[:.\-\u2013\u2014#]*\s*\d/,
-  /जन्म\s*(?:तिथि|तारीख|दिनांक)\s*[:.\-\u2013\u2014]*\s*\d/,
+  /(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन|छात्र)\s*(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?)?\s*[:.\-#]*\s*\d/,
+  /जन्म\s*(?:तिथि|तारीख|दिनांक)\s*[:.\-#]*\s*\d/,
 ];
 
 /**
- * Words as the checks above read them: one form of each character, and the
- * digits of every Indian script as 0-9, since a Hindi register writes "४५१२".
+ * Words as the checks above read them: one form of each character, every
+ * dash as "-", and the digits of every Indian script as 0-9, since a Hindi
+ * register writes "४५१२".
  */
 function tidyForChecks(text: string): string {
-  return text.normalize("NFKC").replace(/[\u0966-\u0d6f]/g, (ch) => {
-    // Each Indian script's block holds its digits at the same place, 0x66 to 0x6F.
-    const place = ch.charCodeAt(0) & 0x7f;
-    return place >= 0x66 && place <= 0x6f ? String(place - 0x66) : ch;
-  });
+  return text
+    .normalize("NFKC")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/[\u0966-\u0d6f]/g, (ch) => {
+      // Each Indian script's block holds its digits at the same place, 0x66 to 0x6F.
+      const place = ch.charCodeAt(0) & 0x7f;
+      return place >= 0x66 && place <= 0x6f ? String(place - 0x66) : ch;
+    });
 }
 
 /**

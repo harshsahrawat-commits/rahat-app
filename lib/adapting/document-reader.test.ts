@@ -254,6 +254,10 @@ describe("checkReading", () => {
       "मोबाइल ९८१०० ००००१",
       // Full-width digits, as some exports write them.
       "Roll No \uff12\uff13",
+      // An en dash in a mobile, a 4-3-3 mobile, and a note in brackets after the label.
+      "Father's mobile: 98100\u201300001",
+      "9810 000 001",
+      "Date of Birth (DD/MM/YYYY): 03/04/2016",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -269,6 +273,13 @@ describe("checkReading", () => {
       "Every student no later than 7:45 at the gate.",
       "Registration fee 500 is paid at the office.",
       "छुट्टी के लिए प्रधानाचार्य की अनुमति आवश्यक है।",
+      // A rota's bell times, session years, a label before a year, and a numbered table's "Sr. No.".
+      "Period 1 8.00-8.40 8.40-9.20",
+      "Assembly 7.45-8.00 8.00-8.40",
+      "Sessions 2024-2025 2025-2026",
+      "Enrolment 2026 opens in April",
+      "Admission 2026-27 forms are on sale",
+      "Sr. No. 1 Morning assembly",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
