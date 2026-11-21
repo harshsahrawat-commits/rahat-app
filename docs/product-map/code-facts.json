@@ -5112,7 +5112,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/information.ts:103",
+     "at": "app/[school]/information.ts:108",
      "from": "layout"
     },
     {
