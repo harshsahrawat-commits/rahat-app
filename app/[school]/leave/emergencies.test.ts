@@ -8,8 +8,7 @@ const SHARMA_AWAY: EmergencyToDecide = {
   name: "Mrs Sharma",
   startsOn: "2026-11-21",
   endsOn: "2026-11-21",
-  reason: "family_emergency",
-  words: "My father is in hospital.",
+  reports: [{ reason: "family_emergency", words: "My father is in hospital.", periods: null }],
   countsAs: ["Casual leave"],
   decideBy: "2026-12-05",
   arrivedAt: "2026-11-21T01:45:00Z",
@@ -30,6 +29,17 @@ describe("same-day emergency leave in Waiting for you", () => {
     });
     // Her words stay on the Leave page, never in the list or the bell.
     expect(JSON.stringify(item)).not.toContain("hospital");
+  });
+
+  it("names each reason once when she reported some periods of the day more than once", () => {
+    const reports = [
+      { reason: "unwell", words: "A fever.", periods: ["Period 1", "Period 2"] },
+      { reason: "family_emergency", words: null, periods: ["Period 5"] },
+      { reason: "unwell", words: null, periods: ["Period 8"] },
+    ];
+    expect(emergencyWaitingItems("dev-school", [{ ...SHARMA_AWAY, reports }])[0]!.detail).toBe(
+      "Unwell or medical and Family emergency, Saturday 21 November: paid or without pay?",
+    );
   });
 
   it("counts the day it arrived in India, and is in the bell from then", () => {

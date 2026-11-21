@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { countedLeave, countedSpan, readMyEmergencyNews } from "./emergency-read";
+import { countedLeave, countedSpan, readEmergenciesToDecide, readMyEmergencyNews } from "./emergency-read";
 import { readPeopleIApprove, stillHere } from "./read";
 
 const actor = (responses: MockResponses) => ({ supabase: createMockSupabase({ user: { id: "u" }, responses }) as never, schoolId: "school", staffId: "sharma" });
@@ -106,5 +106,76 @@ describe("the people whose emergencies an approver still decides", () => {
     expect((b.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("staff")).toContainEqual(
       expect.objectContaining({ method: "or", args: ["left_on.is.null,left_on.gte.2026-11-21"] }),
     );
+  });
+});
+
+describe("the emergencies an approver decides", () => {
+  const people = [{ id: "sharma", name: "Mrs Sharma" }] as never;
+  const day = { staff_id: "sharma", starts_on: "2026-11-19", ends_on: "2026-11-19" };
+  const A = { ...day, absence_id: "a", reason: "unwell", note: "A fever this morning.", created_at: "2026-11-19T01:30:00Z" };
+  const B = { ...day, absence_id: "b", reason: "family_emergency", note: "My father is in hospital.", created_at: "2026-11-19T05:00:00Z" };
+  const half = { absence_id: "a", leave_type_id: "casual", starts_on: "2026-11-19", ends_on: "2026-11-19", back_on: null };
+  const periods = [
+    { id: "p1", name: "Period 1", starts_at: "08:00:00" },
+    { id: "p2", name: "Period 2", starts_at: "08:40:00" },
+    { id: "p5", name: "Period 5", starts_at: "11:00:00" },
+  ];
+  /** The undecided emergencies with leave, then every report of their days. */
+  const reads = (cards: unknown[], reports: unknown[], facts: unknown[]): MockResponses => ({
+    "leave_emergencies.select": (chain: CallRecord[]) => ({ data: chain.some((c) => c.method === "is") ? cards : reports }),
+    "staff_leaves.select": { data: [half] },
+    "leave_types.select": { data: [{ id: "casual", name: "Casual leave", paid: true }] },
+    "rpc.leave_emergency_reports": { data: facts },
+    "timetable_periods.select": { data: periods },
+  });
+
+  it("reads a day's only report on its own row, asking nothing more of the database", async () => {
+    const a = actor(reads([A], [A], []));
+    expect(await readEmergenciesToDecide(a, "2026-11-21", people)).toEqual([
+      expect.objectContaining({ absenceId: "a", name: "Mrs Sharma", reports: [{ reason: "unwell", words: "A fever this morning.", periods: null }], countsAs: ["Casual leave"] }),
+    ]);
+    expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.leave_emergency_reports")).toEqual([]);
+  });
+
+  it("reads every report of a day reported more than once, each with its periods in the day's order (#919)", async () => {
+    // Periods 2 and 1 away unwell, then Period 5 for a family emergency: half a day between them, on the first one's leave.
+    const [card] = await readEmergenciesToDecide(
+      actor(
+        reads([A], [A, B], [
+          { absence_id: "a", period_ids: ["p2", "p1"], stands: true },
+          { absence_id: "b", period_ids: ["p5"], stands: true },
+        ]),
+      ),
+      "2026-11-21",
+      people,
+    );
+    expect(card!.reports).toEqual([
+      { reason: "unwell", words: "A fever this morning.", periods: ["Period 1", "Period 2"] },
+      { reason: "family_emergency", words: "My father is in hospital.", periods: ["Period 5"] },
+    ]);
+  });
+
+  it("leaves out a report taken back before its periods, also when the half day is on its leave", async () => {
+    const [card] = await readEmergenciesToDecide(
+      actor(
+        reads([A], [A, B], [
+          { absence_id: "a", period_ids: ["p1"], stands: false },
+          { absence_id: "b", period_ids: ["p5"], stands: true },
+        ]),
+      ),
+      "2026-11-21",
+      people,
+    );
+    expect(card!.reports).toEqual([{ reason: "family_emergency", words: "My father is in hospital.", periods: ["Period 5"] }]);
+  });
+
+  it("keeps its own report when the database names none that stands, and never reads another person's or another day's", async () => {
+    const other = { ...B, absence_id: "c", staff_id: "rao" };
+    const later = { ...B, absence_id: "d", starts_on: "2026-11-20", ends_on: "2026-11-20" };
+    const long = { ...B, absence_id: "e", ends_on: "2026-11-20" };
+    const a = actor(reads([A], [A, other, later, long], []));
+    const [card] = await readEmergenciesToDecide(a, "2026-11-21", people);
+    expect(card!.reports).toEqual([{ reason: "unwell", words: "A fever this morning.", periods: null }]);
+    expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("rpc.leave_emergency_reports")).toEqual([]);
   });
 });

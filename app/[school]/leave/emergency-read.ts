@@ -17,7 +17,7 @@
 import { addDays } from "@/lib/calendar/days";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import { EMERGENCY_DECIDE_DAYS, emergencyDecideBy, type EmergencyNewsRow, type EmergencyToDecide } from "./emergencies";
+import { EMERGENCY_DECIDE_DAYS, emergencyDecideBy, type EmergencyNewsRow, type EmergencyReport, type EmergencyToDecide } from "./emergencies";
 import type { LeavePerson } from "./read";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId">;
@@ -46,11 +46,76 @@ export function countedSpan(counted: readonly { starts_on: string; endsOn: strin
   };
 }
 
+type ReportRow = { absence_id: string; staff_id: string; starts_on: string; ends_on: string; reason: string | null; note: string | null; created_at: string };
+
+/** The reports of some periods of one day by one person: `${staff}:${day}`, or null for a report of more than one day. */
+const dayKey = (r: Pick<ReportRow, "staff_id" | "starts_on" | "ends_on">) => (r.starts_on === r.ends_on ? `${r.staff_id}:${r.starts_on}` : null);
+
+/**
+ * Every report that still stands of the days these emergencies are for, by
+ * the emergency's absence: only for a day she reported more than once, since
+ * a day's only report is read on its own row. Reports of some periods of one
+ * day count one half day (or one day) between them, on whichever report the
+ * leave was made for, so whoever decides it reads each report of that day
+ * (#919). Whether a report still stands and which periods it was for comes
+ * from leave_emergency_reports() (migration 20261121210000), since her
+ * approver does not read staff_absences; a report taken back before any of
+ * its periods began is left out, also when the leave is on it.
+ */
+async function readDayReports(actor: Actor, people: readonly LeavePerson[], cards: readonly ReportRow[]): Promise<Map<string, EmergencyReport[]>> {
+  const { supabase, schoolId } = actor;
+  const days = [...new Set(cards.flatMap((r) => (dayKey(r) ? [r.starts_on] : [])))];
+  if (days.length === 0) return new Map();
+  const all =
+    readData(
+      await supabase
+        .from("leave_emergencies")
+        .select("absence_id, staff_id, starts_on, ends_on, reason, note, created_at")
+        .eq("school_id", schoolId)
+        .in(
+          "staff_id",
+          people.map((p) => p.id),
+        )
+        .in("starts_on", days)
+        .order("created_at")
+        .order("absence_id")
+        .limit(500),
+    ) ?? [];
+  const ofDay = new Map<string, ReportRow[]>();
+  for (const r of all) {
+    const key = dayKey(r);
+    if (key) ofDay.set(key, [...(ofDay.get(key) ?? []), r]);
+  }
+  const several = cards.flatMap((c) => {
+    const key = dayKey(c);
+    const reports = key ? (ofDay.get(key) ?? []) : [];
+    return reports.length > 1 ? [{ card: c, reports }] : [];
+  });
+  if (several.length === 0) return new Map();
+  const facts = readData(await supabase.rpc("leave_emergency_reports", { p_absences: [...new Set(several.flatMap((s) => s.reports.map((r) => r.absence_id)))] })) ?? [];
+  const factOf = new Map(facts.map((f) => [f.absence_id, f] as const));
+  const periodIds = [...new Set(facts.flatMap((f) => f.period_ids ?? []))];
+  const periods =
+    periodIds.length === 0 ? [] : (readData(await supabase.from("timetable_periods").select("id, name, starts_at").eq("school_id", schoolId).in("id", periodIds).order("starts_at")) ?? []);
+  const out = new Map<string, EmergencyReport[]>();
+  for (const { card, reports } of several) {
+    const standing = reports.flatMap((r): EmergencyReport[] => {
+      const fact = factOf.get(r.absence_id);
+      if (!fact || !fact.stands) return [];
+      const ids = fact.period_ids;
+      return [{ reason: r.reason, words: r.note, periods: ids ? periods.filter((p) => ids.includes(p.id)).map((p) => p.name) : null }];
+    });
+    if (standing.length > 0) out.set(card.absence_id, standing);
+  }
+  return out;
+}
+
 /**
  * The emergencies of these people not yet decided, within 14 days of their
  * last day, that still count some paid leave (all of it without pay already
  * leaves nothing to decide: decide_emergency_pay(), emergency_nothing), the
- * soonest first.
+ * soonest first. Each with every report of its day that still stands
+ * (readDayReports()).
  */
 export async function readEmergenciesToDecide(actor: Actor, today: string, people: readonly LeavePerson[]): Promise<EmergencyToDecide[]> {
   const { supabase, schoolId } = actor;
@@ -59,7 +124,7 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
     readData(
       await supabase
         .from("leave_emergencies")
-        .select("absence_id, staff_id, ends_on, reason, note, created_at")
+        .select("absence_id, staff_id, starts_on, ends_on, reason, note, created_at")
         .eq("school_id", schoolId)
         .is("pay", null)
         .gte("ends_on", addDays(today, -EMERGENCY_DECIDE_DAYS))
@@ -90,25 +155,29 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
   const typeOf = new Map(types.map((t) => [t.id, t] as const));
   const order = new Map(types.map((t, i) => [t.id, i] as const));
   const nameOf = new Map(people.map((p) => [p.id, p.name] as const));
-  return rows.flatMap((r): EmergencyToDecide[] => {
+  const toDecide = rows.flatMap((r) => {
     const mine = countedLeave(leaves, r.absence_id);
     const span = countedSpan(mine);
-    if (!span || !mine.some((l) => typeOf.get(l.leave_type_id)?.paid)) return [];
+    return span && mine.some((l) => typeOf.get(l.leave_type_id)?.paid) ? [{ r, mine, span }] : [];
+  });
+  const dayReports = await readDayReports(
+    actor,
+    people,
+    toDecide.map((d) => d.r),
+  );
+  return toDecide.map(({ r, mine, span }): EmergencyToDecide => {
     const kinds = [...new Set(mine.map((l) => l.leave_type_id))].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-    return [
-      {
-        absenceId: r.absence_id,
-        staffId: r.staff_id,
-        name: nameOf.get(r.staff_id) ?? "A member of staff",
-        startsOn: span.startsOn,
-        endsOn: span.endsOn,
-        reason: r.reason,
-        words: r.note,
-        countsAs: kinds.map((id) => typeOf.get(id)?.name ?? "Leave"),
-        decideBy: emergencyDecideBy(r.ends_on),
-        arrivedAt: r.created_at,
-      },
-    ];
+    return {
+      absenceId: r.absence_id,
+      staffId: r.staff_id,
+      name: nameOf.get(r.staff_id) ?? "A member of staff",
+      startsOn: span.startsOn,
+      endsOn: span.endsOn,
+      reports: dayReports.get(r.absence_id) ?? [{ reason: r.reason, words: r.note, periods: null }],
+      countsAs: kinds.map((id) => typeOf.get(id)?.name ?? "Leave"),
+      decideBy: emergencyDecideBy(r.ends_on),
+      arrivedAt: r.created_at,
+    };
   });
 }
 
