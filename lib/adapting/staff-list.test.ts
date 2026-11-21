@@ -104,6 +104,30 @@ describe("placing a post", () => {
     expect(placePost("Admin")).toEqual({ kind: "admin", title: "Admin" });
   });
 
+  it("places a nursery teacher as NTT, though PRT's words sit inside hers", () => {
+    expect(placePost("Pre-Primary Teacher")).toEqual({ kind: "teacher", title: "NTT" });
+    expect(placePost("Primary Teacher")).toEqual({ kind: "teacher", title: "PRT" });
+  });
+
+  it("places a post as the principal's only when the whole title is one", () => {
+    expect(placePost("Principal")).toEqual({ kind: "principal", title: "Principal" });
+    expect(placePost("Officiating Principal")).toEqual({ kind: "principal", title: "Officiating Principal" });
+    expect(placePost("Headmistress (Primary)")).toEqual({ kind: "principal", title: "Headmistress" });
+    expect(placePost("Steno to Principal")).toEqual({ kind: "office", title: "Steno to Principal" });
+    expect(placePost("Clerk to the Principal")).toEqual({ kind: "office", title: "Clerk to the Principal" });
+    expect(placePost("Principal's Driver")).toEqual({ kind: "transport", title: "Principal's Driver" });
+    expect(placePost("Assistant to Principal")).toBeNull();
+  });
+
+  it("places a coordinator or an instructor by their work before calling them a teacher", () => {
+    expect(placePost("Transport Coordinator")).toEqual({ kind: "transport", title: "Transport Coordinator" });
+    expect(placePost("Admission Coordinator")).toEqual({ kind: "office", title: "Admission Coordinator" });
+    expect(placePost("Accounts Coordinator")).toEqual({ kind: "accounts", title: "Accounts Coordinator" });
+    expect(placePost("Lab Instructor")).toEqual({ kind: "library_lab", title: "Lab Instructor" });
+    expect(placePost("Activity Coordinator")).toEqual({ kind: "teacher", title: "Activity Coordinator" });
+    expect(placePost("Yoga Instructor")).toEqual({ kind: "teacher", title: "Yoga Instructor" });
+  });
+
   it("does not place a post its words do not settle", () => {
     expect(placePost("Art & Craft")).toBeNull();
     expect(placePost("Estate Manager")).toBeNull();
@@ -122,6 +146,10 @@ describe("readPhone", () => {
     expect(readPhone("+91-98100-00002")).toBe("9810000002");
     expect(readPhone("09810000003")).toBe("9810000003");
     expect(readPhone("011-2345 6789")).toBe("01123456789");
+    // A landline written with a city code that starts 6 to 9 keeps its 0.
+    expect(readPhone("080-2345 6789")).toBe("08023456789");
+    expect(readPhone("0612 234 5678")).toBe("06122345678");
+    expect(readPhone("098100 00003")).toBe("9810000003");
   });
 
   it("reads an empty or 'not available' cell as no phone, and anything else not 10 to 15 digits as wrong", () => {
@@ -160,9 +188,11 @@ describe("readStaffList", () => {
     expect(person(7)).toMatchObject({ email: null, phone: "9810000003", joinedOn: "2018-07-01" });
   });
 
-  it("places a post it cannot read under the group the row sits in", () => {
+  it("places a post it cannot read under the group the row sits in, and notes the guess", () => {
     // "Art & Craft" says nothing by itself; the row is under TEACHING STAFF.
-    expect(person(8)).toMatchObject({ kind: "teacher", title: "Art & Craft" });
+    expect(person(8)).toMatchObject({ kind: "teacher", title: "Art & Craft", placedBy: "group" });
+    expect(reading.notes).toContainEqual({ kind: "guessed", row: 8, placedBy: "group" });
+    expect(person(6).placedBy).toBe("title");
   });
 
   it("names every row that does not fit, with why", () => {
@@ -218,6 +248,13 @@ describe("readStaffList", () => {
     });
     expect(chosen.adminName).toBeNull();
     expect(chosen.posts.find((p) => p.key === "ayah")).toMatchObject({ kind: "transport", chosen: true });
+    expect(chosen.people.find((p) => p.row === 17)?.placedBy).toBe("chosen");
+  });
+
+  it("writes the same title in the list of posts as in the rows, when the Rahat team places a post elsewhere", () => {
+    const chosen = read(LIST, new Map<string, Placement>([["pgt", "counselor"]]));
+    expect(chosen.people.find((p) => p.row === 6)).toMatchObject({ kind: "counselor", title: "P.G.T. (Physics)" });
+    expect(chosen.posts.find((p) => p.key === "pgt")).toMatchObject({ kind: "counselor", title: "P.G.T. (Physics)", chosen: true });
   });
 });
 
@@ -233,6 +270,7 @@ describe("readStaffList, other lists", () => {
       ["row-3", "Rohit Mehra", "teacher"],
     ]);
     expect(reading.problems).toEqual([{ row: 2, kind: "post", words: "Estate Manager" }]);
+    expect(reading.notes).toEqual([{ kind: "guessed", row: 3, placedBy: "category" }]);
   });
 
   it("places a post by the row's department when its words do not", () => {
@@ -243,6 +281,10 @@ describe("readStaffList, other lists", () => {
       ["Sunil Rana", "Assistant", ""],
     ]);
     expect(reading.people.map((p) => p.kind)).toEqual(["accounts", "library_lab", null]);
+    expect(reading.notes).toEqual([
+      { kind: "guessed", row: 2, placedBy: "department" },
+      { kind: "guessed", row: 3, placedBy: "department" },
+    ]);
     expect(reading.posts).toEqual([{ post: "Assistant", key: "assistant", kind: null, title: "Assistant", chosen: false, rows: [2, 3, 4] }]);
   });
 
@@ -265,13 +307,32 @@ describe("readStaffList, other lists", () => {
     expect(reading.records.map((r) => r.full_name)).toEqual(["Asha Rani"]);
   });
 
-  it("reads a lone number under a name column as a row with no name, not a group", () => {
+  it("reads a lone cell as a group heading only when it names a group in the first or the name column", () => {
     const reading = read([
-      ["Name", "Designation"],
-      ["9810000001", ""],
+      ["S.No.", "Name", "Designation", "Email"],
+      ["TEACHING STAFF", "", "", ""],
+      ["", "9810000001", "", ""],
+      ["", "", "", "office@school.test"],
+      ["", "", "PRT", ""],
+      ["", "Ravi Kumar", "", ""],
+      ["", "Primary wing", "", ""],
+      ["", "Art & Craft", "Art & Craft", ""],
     ]);
-    expect(reading.problems).toEqual([{ row: 2, kind: "post", words: "" }]);
-    expect(reading.notes).toEqual([]);
+    expect(reading.notes.filter((n) => n.kind === "group")).toEqual([
+      { kind: "group", row: 2, words: "TEACHING STAFF" },
+      { kind: "group", row: 7, words: "Primary wing" },
+    ]);
+    expect(reading.problems).toEqual([
+      { row: 3, kind: "noName" },
+      { row: 4, kind: "noName" },
+      { row: 5, kind: "noName" },
+      { row: 8, kind: "post", words: "Art & Craft" },
+    ]);
+    // A person with no post under TEACHING STAFF is placed as a teacher, and the guess is noted.
+    expect(reading.people.find((p) => p.row === 6)).toMatchObject({ name: "Ravi Kumar", kind: "teacher", placedBy: "group", title: null });
+    expect(reading.notes).toContainEqual({ kind: "guessed", row: 6, placedBy: "group" });
+    // "Primary wing" says nothing of teaching, so the next row's post is not placed.
+    expect(reading.people.find((p) => p.row === 8)).toMatchObject({ kind: null });
   });
 
   it("reads no more than STAFF_LIST_MAX_ROWS rows, and says the list was cut short", () => {
@@ -279,5 +340,22 @@ describe("readStaffList, other lists", () => {
     const reading = read(rows);
     expect(reading.people).toHaveLength(STAFF_LIST_MAX_ROWS);
     expect(reading.cutShort).toBe(true);
+  });
+
+  it("does not call a list cut short when only empty rows lie past the limit", () => {
+    const rows = [
+      ["Name", "Designation"],
+      ...Array.from({ length: STAFF_LIST_MAX_ROWS }, (_, i) => [`Person ${i}`, "PRT"]),
+      ...Array.from({ length: 10 }, () => ["", " "]),
+    ];
+    expect(read(rows).cutShort).toBe(false);
+  });
+
+  it("names an employee code longer than an import id may be, counted as the loader counts", () => {
+    const reading = read([
+      ["Name", "Emp Code", "Designation"],
+      ["Gita Rao", "𝒜".repeat(150), "PRT"],
+    ]);
+    expect(reading.problems.map((p) => p.kind)).toEqual(["longCode"]);
   });
 });

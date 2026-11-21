@@ -1,6 +1,7 @@
 /**
  * Reading a school's staff list (capability 6; docs/adapting-plan.md, section
- * 5.2, step 2, pull request A4): the office's own list of its people, an
+ * 5.2, step 2: part N2 of pull request A4, whose student list is N3): the
+ * office's own list of its people, an
  * Excel sheet or a CSV as rows of words, read into the import format's
  * `staff` records (docs/school-import-format.md), which the loader and the
  * plan's apply step already take.
@@ -151,24 +152,28 @@ const presetName = (key: string) => PRESET_POST_TITLES.find((p) => p.key === key
  */
 const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
   { pattern: /^(school )?(administrator|admin)$/, kind: "admin" },
-  // "PA to the Principal" works in the office, before "principal" places the post as the principal's.
+  // The principal's own posts only as a whole title: "Steno to Principal" or
+  // "Principal's Driver" works for the principal, and is placed below.
+  { pattern: /^(acting |officiating |offg )?vice principal$/, kind: "principal", title: presetName("vice_principal") },
+  { pattern: /^(acting |officiating |offg )?principal( in charge)?$/, kind: "principal" },
+  { pattern: /^head ?(mistress|master)$/, kind: "principal" },
   { pattern: /\b(pa|ps|personal assistant|personal secretary|secretary)\b/, kind: "office" },
-  { pattern: /\bvice principal\b/, kind: "principal", title: presetName("vice_principal") },
-  { pattern: /\bprincipal\b/, kind: "principal" },
-  { pattern: /\bhead ?(mistress|master)\b/, kind: "principal" },
   { pattern: /\bpgt\b|\bpost graduate teacher\b/, kind: "teacher", title: presetName("pgt") },
   { pattern: /\btgt\b|\btrained graduate teacher\b/, kind: "teacher", title: presetName("tgt") },
-  { pattern: /\bprt\b|\bprimary teacher\b/, kind: "teacher", title: presetName("prt") },
+  // Before PRT, whose "primary teacher" is also inside "pre primary teacher".
   { pattern: /\bntt\b|\bnursery teacher\b|\bpre primary teacher\b|\bkindergarten teacher\b|\bkg teacher\b/, kind: "teacher", title: presetName("ntt") },
+  { pattern: /\bprt\b|\bprimary teacher\b/, kind: "teacher", title: presetName("prt") },
   { pattern: /\bpet\b|\bpti\b|\bphysical education\b|\bsports teacher\b|\bgames teacher\b/, kind: "teacher", title: presetName("pet") },
   { pattern: /\bspecial educator\b|\bcounsel+or\b/, kind: "counselor" },
-  { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b|\bfaculty\b|\bcoordinator\b|\beducator\b|\binstructor\b/, kind: "teacher" },
+  { pattern: /\bteacher\b|\bhod\b|\bhead of department\b|\blecturer\b/, kind: "teacher" },
   { pattern: /\baccount|\bcashier\b|\bbursar\b|\bfinance\b/, kind: "accounts" },
   { pattern: /\bnurse\b|\bmedical\b|\bdoctor\b|\bcompounder\b|\binfirmary\b/, kind: "medical" },
-  { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|technician|technical assistant)\b|\bit technician\b/, kind: "library_lab" },
+  { pattern: /\blibrar|\blab(oratory)? (assistant|asst|attendant|technician|technical assistant|instructor)\b|\bit technician\b/, kind: "library_lab" },
   { pattern: /\bdriver\b|\bconductor\b|\bbus (attendant|helper|marshal)\b|\btransport\b/, kind: "transport" },
   { pattern: /\bclerk\b|\bldc\b|\budc\b|\breceptionist\b|\boffice\b|\badmission|\bsuperintendent\b|\bdata entry\b|\bcomputer operator\b|\bsteno|\btypist\b|\badministrative\b/, kind: "office" },
   { pattern: /\bpeon\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bsecurity\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\bayah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\bhelper\b/, kind: "support" },
+  // Last, so "Transport Coordinator" and "Admission Coordinator" are placed by their work first.
+  { pattern: /\bcoordinator\b|\bfaculty\b|\beducator\b|\binstructor\b/, kind: "teacher" },
 ];
 
 /** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
@@ -200,7 +205,7 @@ function teachingFrom(words: string): boolean | null {
 
 /** A row that names a group of the list ("TEACHING STAFF", "Primary wing"), not a person. */
 function isGroupLabel(words: string): boolean {
-  return /\bstaff\b|\bteaching\b|\bfaculty\b|\bdepartment\b|\bwing\b|\bsection\b/.test(headingKey(words));
+  return /\bstaff\b|\bteaching\b|\bfaculty\b|\bdepartment\b|\bwing\b|\bsection\b|\badministration\b|\bemployees\b|\bministerial\b/.test(headingKey(words));
 }
 
 /** A post the list keeps open with nobody in it. */
@@ -213,15 +218,27 @@ function isBlank(words: string): boolean {
   return words === "" || /^-+$/.test(words) || /^(na|n a|nil|none|not available)$/.test(headingKey(words));
 }
 
-/** A phone as the import format takes it: its digits, a mobile's +91 or leading 0 dropped; "bad" for anything not 10 to 15 digits. */
+/**
+ * A phone as the import format takes it: its digits, a mobile's +91 or
+ * leading 0 dropped; "bad" for anything not 10 to 15 digits. A leading 0 is
+ * a mobile's only when no separator follows it within five digits, so a
+ * landline written with its city code ("080-2345 6789", "0612 234 5678")
+ * keeps its 0.
+ */
 export function readPhone(words: string): string | null | "bad" {
   const t = words.trim();
   if (isBlank(t)) return null;
   if (/[^0-9+\s().-]/.test(t)) return "bad";
   const digits = t.replace(/\D/g, "");
-  const mobile = /^(?:91|0)([6-9]\d{9})$/.exec(digits);
-  const kept = mobile ? mobile[1]! : digits;
+  const international = /^91([6-9]\d{9})$/.exec(digits);
+  const trunk = /^0\d{5}/.test(t) ? /^0([6-9]\d{9})$/.exec(digits) : null;
+  const kept = (international ?? trunk)?.[1] ?? digits;
   return /^\d{10,15}$/.test(kept) ? kept : "bad";
+}
+
+/** The title Rahat writes for a post: its own title where it placed the post and the Rahat team did not place it elsewhere, else the school's. */
+function titleFor(post: string | null, placed: { kind: Placement; title: string } | null, chosen: Placement | undefined): string | null {
+  return placed && (chosen === undefined || chosen === placed.kind) ? placed.title : post;
 }
 
 /** One person's row as the list gives it, read. */
@@ -238,6 +255,13 @@ export type StaffRow = {
   kind: Placement | null;
   /** The post title Rahat writes. */
   title: string | null;
+  /**
+   * What placed the post: its title, the Rahat team's choice for the title,
+   * or, for a post its title does not settle, the row's department, the
+   * group heading it sits under, or its "Teaching" category. The last three
+   * are guesses, each named in the notes for the Rahat team to confirm.
+   */
+  placedBy: "title" | "chosen" | "department" | "group" | "category" | null;
   department: string | null;
   email: string | null;
   phone: string | null;
@@ -263,12 +287,18 @@ export type RowProblem =
 export type RowNote =
   | { kind: "sameName"; name: string; rows: number[] }
   | { kind: "vacant"; row: number }
-  | { kind: "group"; row: number; words: string };
+  | { kind: "group"; row: number; words: string }
+  | { kind: "guessed"; row: number; placedBy: "department" | "group" | "category" };
 
 /** One post title of the list, for the Rahat team to place once for every row that holds it. */
 export type PostReading = {
   post: string;
   key: string;
+  /**
+   * Where the title itself places the post (the Rahat team's choice, else
+   * Rahat's reading), or null when it does not: its rows may still be placed
+   * by a guess, each named in the notes.
+   */
   kind: Placement | null;
   title: string | null;
   /** Placed by the Rahat team's choice, not by Rahat's own reading. */
@@ -297,7 +327,7 @@ export type StaffListReading = {
   posts: PostReading[];
   /** The name of the person the list gives as the admin, for package.json's school.admin_name. */
   adminName: string | null;
-  /** True when the list has more rows than are read. */
+  /** True when the list has more people's rows than are read. */
   cutShort: boolean;
 };
 
@@ -327,7 +357,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
   let group = "";
 
   const body = rows.slice(headings + 1);
-  const cutShort = body.length > STAFF_LIST_MAX_ROWS;
+  const cutShort = body.slice(STAFF_LIST_MAX_ROWS).some((cells) => cells.some((w) => tidy(w) !== ""));
   body.slice(0, STAFF_LIST_MAX_ROWS).forEach((cells, i) => {
     const row = headings + 2 + i;
     const cell = (role: ColumnRole) => {
@@ -339,8 +369,10 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
 
     const name = index.name !== null ? cell("name") : NAME_PARTS.map(cell).filter(Boolean).join(" ");
-    // A lone cell is a group's heading when it names no one, or names a group; a lone number is data without a name.
-    if (filled.length === 1 && (name === "" ? !/\d/.test(filled[0]!) : isGroupLabel(name))) {
+    // A lone cell in the first column or the name column that names a group
+    // is the group's heading; any other lone cell is a person's, read below.
+    const lone = cells.findIndex((w) => tidy(w) !== "");
+    if (filled.length === 1 && (lone === 0 || lone === index.name) && isGroupLabel(filled[0]!)) {
       notes.push({ kind: "group", row, words: filled[0]! });
       group = filled[0]!;
       return;
@@ -350,23 +382,37 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
       return;
     }
 
-    if (name === "") problems.push({ row, kind: "noName" });
+    // A "name" with no letter in it (a serial number, a phone) names nobody.
+    if (!/\p{L}/u.test(name)) problems.push({ row, kind: "noName" });
     else if (Array.from(name).length > NAME_CHARS) problems.push({ row, kind: "longName", words: cut(name, NAME_CHARS) });
 
     const code = cell("code") || null;
-    if (code !== null && Array.from(code).length > ID_CHARS) problems.push({ row, kind: "longCode", words: cut(code, 60) });
+    // Counted as the loader counts an id (UTF-16 units, as JavaScript's length).
+    if (code !== null && code.length > ID_CHARS) problems.push({ row, kind: "longCode", words: cut(code, 60) });
 
     const post = cell("post") || null;
     const chosen = post !== null ? options.kinds?.get(postKey(post)) : undefined;
     const placed = post !== null ? placePost(post) : null;
     let kind: Placement | null = chosen ?? placed?.kind ?? null;
+    let placedBy: StaffRow["placedBy"] = chosen !== undefined ? "chosen" : placed ? "title" : null;
     if (kind === null) {
-      // A post Rahat cannot place by itself: the row's department, then its group's heading, then whether it teaches.
+      // A post Rahat cannot place by itself: the row's department, then its
+      // group's heading, then whether it teaches. Each is a guess, and noted.
       const hint = (words: string) => DEPARTMENTS.find((d) => d.pattern.test(headingKey(words)))?.kind ?? null;
-      kind = hint(cell("department")) ?? hint(group);
-      if (kind === null && (teachingFrom(cell("category")) ?? teachingFrom(group)) === true) kind = "teacher";
+      const teaches = teachingFrom(cell("category"));
+      const guesses: [Placement | null, "department" | "group" | "category"][] = [
+        [hint(cell("department")), "department"],
+        [hint(group), "group"],
+        [teaches === true ? "teacher" : null, "category"],
+        [teaches === null && teachingFrom(group) === true ? "teacher" : null, "group"],
+      ];
+      const guess = guesses.find(([k]) => k !== null);
+      if (guess) {
+        [kind, placedBy] = guess;
+        notes.push({ kind: "guessed", row, placedBy: guess[1] });
+      }
     }
-    let title = placed && (chosen === undefined || chosen === placed.kind) ? placed.title : post;
+    let title = titleFor(post, placed, chosen);
     if (kind === "admin") {
       problems.push({ row, kind: "admin" });
       if (adminName === null && name !== "") adminName = name;
@@ -408,6 +454,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
       post,
       kind,
       title,
+      placedBy,
       department: cell("department") || null,
       email: emailWords && emailOk ? emailWords.toLowerCase() : null,
       phone: phone === "bad" ? null : phone,
@@ -443,7 +490,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
     else {
       const chosen = options.kinds?.get(key);
       const placed = placePost(p.post);
-      posts.set(key, { post: p.post, key, kind: chosen ?? placed?.kind ?? null, title: placed?.title ?? p.post, chosen: chosen !== undefined, rows: [p.row] });
+      posts.set(key, { post: p.post, key, kind: chosen ?? placed?.kind ?? null, title: titleFor(p.post, placed, chosen), chosen: chosen !== undefined, rows: [p.row] });
     }
   }
 
