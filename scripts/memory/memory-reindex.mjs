@@ -165,7 +165,9 @@ export function parseArgs(argv) {
     else if (arg === "--school") {
       const value = argv[i + 1];
       if (!value || !/^[0-9a-f-]{36}$/i.test(value)) throw new LoadRefusal("--school takes a school's id");
-      out.schoolId = value;
+      // In small letters, as the database gives ids and as every space is
+      // named: Supermemory compares space names letter for letter (#947).
+      out.schoolId = value.toLowerCase();
       i += 1;
     } else throw new LoadRefusal(`unknown option ${arg}`);
   }
