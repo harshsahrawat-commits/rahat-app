@@ -222,15 +222,45 @@ const PERSONAL = "This may hold a child's or a family's details; check it before
 
 /**
  * Words that look like a register's row about one child or family: an
- * admission or roll number, a date of birth with its date, a mobile number. The model is
+ * admission, roll, enrolment, S.R. or student number (digits, or letters and
+ * digits such as "A-4512" or "NG/2021/045"), a date of birth with its date, a
+ * mobile number written any common way, or an Aadhaar number. The model is
  * told never to copy them; this marks the ones it copied anyway for a
- * person's eye, since code cannot tell a child's name from a teacher's.
+ * person's eye, since code cannot tell a child's name from a teacher's. It is
+ * generous on purpose: a policy line marked by mistake costs the Rahat team a
+ * glance, a child's details missed cost far more. A landline is left alone,
+ * because a handbook gives the office's own on most pages.
  */
+const LABEL_END = String.raw`\.?\s*[:.\-\u2013\u2014#]*\s*`;
+const NUMBER = String.raw`(?:[a-z]{1,4}[\-/]?)?\d`;
+const NUMBER_WORD = String.raw`(?:no|number|num|id|code|#)`;
 const LOOKS_PERSONAL = [
-  /\b(adm(ission)?|roll|enrol(l?ment)?|sr|scholar|reg(istration)?)\.?\s*(no|number|#)\.?\s*[:.-]?\s*\d+/i,
-  /\b(d\.?\s?o\.?\s?b|date of birth|born on)\.?\s*[:.-]?\s*\d/i,
-  /(?<!\d)(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/,
+  // The labels a register gives a child's own number, with or without "No.": "Adm. No. 4512", "Roll: 23", "Enroll No - A-4512".
+  new RegExp(String.raw`\b(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)\.?\s*(?:${NUMBER_WORD}\.?)?${LABEL_END}${NUMBER}`, "i"),
+  // Labels that are a child's number only with "No." or "ID" after them: "S.R. No. 45", "Regn No: NG/2021/045", "Student ID 778".
+  new RegExp(String.raw`\b(?:s\.?\s?r|g\.?\s?r|reg(?:n|d|istration)?|student|pupil|apaar|pen|udise|ledger|folio)\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}`, "i"),
+  // A date of birth with its date: "D.O.B. – 03/04/2016", "Date of Birth: 3 April 2016", "born on March 3".
+  new RegExp(String.raw`\b(?:d\.?\s?o\.?\s?b|date\s+of\s+birth|birth\s?date|born(?:\s+on)?)${LABEL_END}(?:\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d)`, "i"),
+  // An Indian mobile, with +91, 91 or 0 before it and spaces, dashes or dots anywhere: "981 000 0001", "09810000001".
+  /(?<!\d)(?:\+?91[\s.-]?|0)?[6-9](?:[\s.-]?\d){9}(?!\d)/,
+  // An Aadhaar number: twelve digits, often in fours.
+  /(?<!\d)[2-9]\d{3}[\s-]?\d{4}[\s-]?\d{4}(?!\d)/,
+  // The same labels in Hindi, whose words a finding copies as written: "प्रवेश सं. 4512", "अनुक्रमांक 23", "जन्म तिथि 03/04/2016".
+  /(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन|छात्र)\s*(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?)?\s*[:.\-\u2013\u2014#]*\s*\d/,
+  /जन्म\s*(?:तिथि|तारीख|दिनांक)\s*[:.\-\u2013\u2014]*\s*\d/,
 ];
+
+/**
+ * Words as the checks above read them: one form of each character, and the
+ * digits of every Indian script as 0-9, since a Hindi register writes "४५१२".
+ */
+function tidyForChecks(text: string): string {
+  return text.normalize("NFKC").replace(/[\u0966-\u0d6f]/g, (ch) => {
+    // Each Indian script's block holds its digits at the same place, 0x66 to 0x6F.
+    const place = ch.charCodeAt(0) & 0x7f;
+    return place >= 0x66 && place <= 0x6f ? String(place - 0x66) : ch;
+  });
+}
 
 /**
  * What code checks in the model's answer before anyone sees it: no empty
@@ -276,7 +306,8 @@ export function checkReading(answer: CaseReadingAnswer, pages: number | null, te
     if (!pageOk && pages !== 0) notes.push(PAGE_UNKNOWN);
     if (!words) notes.push(NO_WORDS);
     else if (haystack !== null && !haystack.includes(comparable(words))) notes.push(WORDS_NOT_FOUND);
-    if (LOOKS_PERSONAL.some((re) => re.test(words) || re.test(sentence))) notes.push(PERSONAL);
+    const checked = [tidyForChecks(words), tidyForChecks(sentence)];
+    if (LOOKS_PERSONAL.some((re) => checked.some((t) => re.test(t)))) notes.push(PERSONAL);
     findings.push({ page, kind: f.kind, sentence, words, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
   return { isSchoolDocument: true, title, findings, dropped, cutShort };
@@ -301,18 +332,30 @@ export async function readCaseDocument(
   try {
     const content = await caseBlocks(doc);
     const client = new Anthropic({ timeout: 270_000, maxRetries: 0 });
-    const response = await client.messages.parse({
+    // create, not parse: parse reads the answer as JSON before anything else,
+    // so an answer cut off at MAX_TOKENS (half a JSON) would throw and lose
+    // both its reason and its cost. Here the reason and the tokens are read
+    // first, and the answer is parsed after (the SDK's own zod helper).
+    const format = zodOutputFormat(CaseReadingSchema);
+    const response = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
-      output_config: { effort, format: zodOutputFormat(CaseReadingSchema) },
+      output_config: { effort, format },
     });
     const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
     if (response.stop_reason === "refusal") return { ok: false, reason: "refused", model, usage };
     if (response.stop_reason === "max_tokens") return { ok: false, reason: "too_long", model, usage };
-    if (!response.parsed_output) return { ok: false, reason: "failed", model, usage };
-    return { ok: true, reading: checkReading(response.parsed_output, pages, text), model, usage };
+    const said = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+    let answer: CaseReadingAnswer;
+    try {
+      answer = format.parse(said);
+    } catch (e) {
+      console.error("[case-document] answer not in the asked shape:", e instanceof Error ? e.message : e);
+      return { ok: false, reason: "failed", model, usage };
+    }
+    return { ok: true, reading: checkReading(answer, pages, text), model, usage };
   } catch (e) {
     if (e instanceof Anthropic.APIError || e instanceof AnthropicError) {
       console.error("[case-document] reading failed:", e.message);

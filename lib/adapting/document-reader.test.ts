@@ -11,14 +11,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * instead of an exception.
  */
 
-const { mockParse, MockAPIError } = vi.hoisted(() => {
+const { mockCreate, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { mockParse: vi.fn(), MockAPIError };
+  return { mockCreate: vi.fn(), MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
-    messages = { parse: mockParse };
+    messages = { create: mockCreate };
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -55,6 +55,15 @@ const answer = (findings: CaseReadingAnswer["findings"], over: Partial<CaseReadi
   findings,
   more_left: false,
   ...over,
+});
+/** The model's reply as the API sends it: its thinking, then its answer as JSON text. */
+const reply = (said: CaseReadingAnswer | string, stop = "end_turn") => ({
+  stop_reason: stop,
+  content: [
+    { type: "thinking", thinking: "Reading the handbook.", signature: "x" },
+    { type: "text", text: typeof said === "string" ? said : JSON.stringify(said) },
+  ],
+  usage: USAGE,
 });
 
 let photo: Buffer;
@@ -220,19 +229,54 @@ describe("checkReading", () => {
       "D.O.B. 03/04/2016",
       "Father's mobile 98100 00001",
       "+91 9810000001",
+      // As registers write them: a dash or colon after the label, letters in the number, other labels.
+      "Adm. No. \u2013 4512",
+      "Admission No.: A-4512",
+      "Regn No: NG/2021/045",
+      "Enroll No - 778",
+      "S.R. No. 45",
+      "Scholar No 1203",
+      "Student ID: ST2290",
+      "Roll: 23",
+      "DOB \u2014 03.04.2016",
+      "Date of Birth: 3 April 2016",
+      "Born on March 3, 2016",
+      // A mobile spaced, dashed or with a leading 0, and an Aadhaar number.
+      "981 000 0001",
+      "98100-00001",
+      "09810000001",
+      "+91-98100-00001",
+      "Aadhaar 2345 6789 0123",
+      // In Hindi, and with a Hindi register's own digits.
+      "प्रवेश सं. 4512",
+      "अनुक्रमांक: २३",
+      "जन्म तिथि ०३/०४/२०१६",
+      "मोबाइल ९८१०० ००००१",
+      // Full-width digits, as some exports write them.
+      "Roll No \uff12\uff13",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
       expect(read.findings[0].unsure, words).toBe("This may hold a child's or a family's details; check it before keeping it.");
     }
-    const policy = ["Fees are due by 10/04/2026.", "The register has columns for admission number and date of birth.", "Call the office on 011-2345678."];
+    const policy = [
+      "Fees are due by 10/04/2026.",
+      "The register has columns for admission number and date of birth.",
+      "Call the office on 011-2345678.",
+      "The date of birth may be corrected only with the principal's approval.",
+      "Roll call is at 8:00 every morning.",
+      "Scholarship of Rs 5000 for the topper.",
+      "Every student no later than 7:45 at the gate.",
+      "Registration fee 500 is paid at the office.",
+      "छुट्टी के लिए प्रधानाचार्य की अनुमति आवश्यक है।",
+    ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
     }
   });
 
   it("checks a PDF's pages when the caller knows how many it has", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding({ page: 3 }), finding({ page: 4, finding: "x" })]), usage: USAGE });
+    mockCreate.mockResolvedValue(reply(answer([finding({ page: 3 }), finding({ page: 4, finding: "x" })])));
     const result = await readCaseDocument({ ...PDF, pages: 3 });
     expect(result.ok && result.reading.findings.map((f) => f.page)).toEqual([3, null]);
   });
@@ -240,25 +284,25 @@ describe("checkReading", () => {
 
 describe("readCaseDocument", () => {
   it("makes one bounded call on the proposed model and returns checked findings", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding(), finding()]), usage: USAGE });
+    mockCreate.mockResolvedValue(reply(answer([finding(), finding()])));
     const result = await readCaseDocument(PDF);
-    expect(mockParse).toHaveBeenCalledTimes(1);
-    const sent = mockParse.mock.calls[0][0];
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    const sent = mockCreate.mock.calls[0][0];
     expect(sent).toMatchObject({ model: CASE_DOCUMENT_MODEL, system: SYSTEM_PROMPT, output_config: { effort: CASE_DOCUMENT_EFFORT } });
-    expect(sent.output_config.format).toBeDefined();
+    expect(sent.output_config.format).toMatchObject({ type: "json_schema", schema: { type: "object" } });
     expect(sent.messages[0].content[0].type).toBe("document");
     expect(result).toMatchObject({ ok: true, model: CASE_DOCUMENT_MODEL, usage: { inputTokens: 41000, outputTokens: 6200 } });
     if (result.ok) expect(result.reading).toMatchObject({ findings: [{ page: 1 }], dropped: 1 });
   });
 
   it("checks photo pages against the number of photos sent", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding({ page: 2 }), finding({ page: 3, finding: "x" })]), usage: USAGE });
+    mockCreate.mockResolvedValue(reply(answer([finding({ page: 2 }), finding({ page: 3, finding: "x" })])));
     const result = await readCaseDocument({ kind: "photos", pages: [photo, photo] });
     expect(result.ok && result.reading.findings.map((f) => f.page)).toEqual([2, null]);
   });
 
   it("checks a Word file's quoted words against its text", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding({ page: 0 })]), usage: USAGE });
+    mockCreate.mockResolvedValue(reply(answer([finding({ page: 0 })])));
     const result = await readCaseDocument({ kind: "html", html: "<p>Leave rules are with the office.</p>" });
     expect(result.ok && result.reading.findings[0].unsure).toBe("These words are not in the document as written.");
   });
@@ -268,20 +312,24 @@ describe("readCaseDocument", () => {
     expect(await readCaseDocument({ kind: "photos", pages: Array.from({ length: MAX_PHOTOS + 1 }, () => photo) })).toEqual({ ok: false, reason: "too_many_pages" });
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "no_key" });
-    expect(mockParse).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("brings every failure back as a reason, with what the call used whenever the model answered", async () => {
     const used = { model: CASE_DOCUMENT_MODEL, usage: { inputTokens: 41000, outputTokens: 6200 } };
-    mockParse.mockResolvedValueOnce({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce({ stop_reason: "refusal", content: [], usage: USAGE });
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "refused", ...used });
-    mockParse.mockResolvedValueOnce({ stop_reason: "max_tokens", parsed_output: null, usage: USAGE });
+    // Cut off at the token limit: half a JSON, which must not be read as an answer or lose its cost.
+    const half = JSON.stringify(answer([finding(), finding({ finding: "x" })])).slice(0, 90);
+    mockCreate.mockResolvedValueOnce(reply(half, "max_tokens"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "too_long", ...used });
-    mockParse.mockResolvedValueOnce({ stop_reason: "end_turn", parsed_output: null, usage: USAGE });
+    mockCreate.mockResolvedValueOnce(reply("not JSON at all"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
-    mockParse.mockRejectedValueOnce(new MockAPIError("overloaded"));
+    mockCreate.mockResolvedValueOnce(reply(JSON.stringify({ is_school_document: true, title: "x" })));
+    expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
+    mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed" });
-    mockParse.mockRejectedValueOnce(new TypeError("boom"));
+    mockCreate.mockRejectedValueOnce(new TypeError("boom"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed" });
   });
 });
@@ -300,7 +348,7 @@ describe("textOfHtml", () => {
   });
 
   it("is worked out before the call, so a strange page cannot waste a paid answer", async () => {
-    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: answer([finding({ page: 0, words: "Leave rules" })]), usage: USAGE });
+    mockCreate.mockResolvedValue(reply(answer([finding({ page: 0, words: "Leave rules" })])));
     const result = await readCaseDocument({ kind: "html", html: "<p>Leave rules &#99999999;</p>" });
     expect(result.ok && result.reading.findings[0].unsure).toBeNull();
   });
