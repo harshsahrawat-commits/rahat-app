@@ -23,6 +23,19 @@ describe("rolesToShow", () => {
     expect(rolesToShow(group, ["vp", "admin", "kapoor"])).toEqual([]);
   });
 
+  it("leaves out a role when all of its holders, or all but one, back the finding, since the count would name them", () => {
+    const clerks: GroupMember[] = ["a", "b", "c"].map((id) => ({ id, role: "Clerk" }));
+    // "Three Clerks say" in a school of three clerks names all three.
+    expect(rolesToShow(clerks, ["a", "b", "c"])).toEqual([]);
+    // "Two Clerks say" tells the third which two.
+    expect(rolesToShow(clerks, ["a", "b"])).toEqual([]);
+    expect(rolesToShow(clerks, ["a"])).toEqual([{ role: "Clerk", count: 1 }]);
+    const teachers = group.filter((m) => m.role === "Class teacher").map((m) => m.id);
+    expect(rolesToShow(group, teachers)).toEqual([]);
+    expect(rolesToShow(group, teachers.slice(1))).toEqual([]);
+    expect(rolesToShow(group, teachers.slice(2))).toEqual([{ role: "Class teacher", count: 10 }]);
+  });
+
   it("leaves out a backer whose role is the person, and says nothing of them beside the others", () => {
     // Saying "and one other" would point straight at the vice principal.
     expect(rolesToShow(group, ["sharma", "teacher-1", "vp"])).toEqual([{ role: "Class teacher", count: 2 }]);
@@ -44,6 +57,7 @@ describe("rolesToShow", () => {
       { id: "a", role: "Class teacher" },
       { id: "b", role: "class  Teacher" },
       { id: "c", role: " CLASS TEACHER " },
+      { id: "d", role: "Class teacher" },
     ];
     expect(rolesToShow(mixed, ["b", "c"])).toEqual([{ role: "Class teacher", count: 2 }]);
   });
@@ -92,8 +106,8 @@ describe("rolesToShow", () => {
 
   it("puts the role with the most backers first, then follows the group's order", () => {
     const school: GroupMember[] = [
-      ...["p1", "p2", "p3"].map((id) => ({ id, role: "Parent" })),
-      ...["t1", "t2", "t3"].map((id) => ({ id, role: "Class teacher" })),
+      ...["p1", "p2", "p3", "p4", "p5"].map((id) => ({ id, role: "Parent" })),
+      ...["t1", "t2", "t3", "t4", "t5"].map((id) => ({ id, role: "Class teacher" })),
     ];
     expect(rolesToShow(school, ["t1", "t2", "p1"])).toEqual([
       { role: "Class teacher", count: 2 },
@@ -103,6 +117,22 @@ describe("rolesToShow", () => {
       { role: "Parent", count: 1 },
       { role: "Class teacher", count: 1 },
     ]);
+  });
+});
+
+describe("a plural given beside the role", () => {
+  it("is used in place of Rahat's guess, the first given for the role", () => {
+    const pgts: GroupMember[] = [
+      { id: "a", role: "PGT Maths" },
+      { id: "b", role: "PGT Maths", plural: " PGTs  (Maths) " },
+      { id: "c", role: "PGT Maths", plural: "ignored" },
+      { id: "d", role: "PGT Maths" },
+    ];
+    const roles = rolesToShow(pgts, ["a", "b"]);
+    expect(roles).toEqual([{ role: "PGT Maths", plural: "PGTs (Maths)", count: 2 }]);
+    expect(whoSays(roles)).toBe("Two PGTs (Maths) say");
+    // One holder is written as the role, not the plural.
+    expect(whoSays(rolesToShow(pgts, ["a"]))).toBe("One PGT Maths says");
   });
 });
 
@@ -159,6 +189,14 @@ describe("the words", () => {
     expect(pluralRole("CLASS TEACHER")).toBe("CLASS TEACHERS");
     expect(pluralRole("WATCHMAN")).toBe("WATCHMEN");
     expect(pluralRole("अध्यापक")).toBe("अध्यापक");
+    expect(pluralRole("PGT")).toBe("PGTs");
+    expect(pluralRole("HOD")).toBe("HODs");
+    expect(pluralRole("PEON")).toBe("PEONS");
+    expect(pluralRole("Teacher, Primary")).toBe("Teachers, Primary");
+    expect(pluralRole("Teacher on probation")).toBe("Teachers on probation");
+    expect(pluralRole("Teacher in charge")).toBe("Teachers in charge");
+    expect(pluralRole("German teacher")).toBe("German teachers");
+    expect(pluralRole("German")).toBe("Germans");
   });
 
   it("counts in words up to twelve", () => {

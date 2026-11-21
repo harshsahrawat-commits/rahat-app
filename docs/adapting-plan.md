@@ -296,9 +296,12 @@ finding carries a role only when at least three of the chosen people hold
 that role, and then with a count ("three Class teachers say the leave form is
 not used"). Where fewer hold it (one person in Accounts, one vice principal,
 one admin), the role is the person, so the finding is given with no source at
-all ("payslips are prepared outside Rahat"). Code applies this rule when the
-plan is made, from the case's list of chosen people; it is not left to the
-wording of a model.
+all ("payslips are prepared outside Rahat"). Nor does a finding carry a role
+when all of its holders, or all but one, back it, because then the count
+names them: "three Clerks say" where three clerks were chosen names all
+three, and "two Headmistresses say" tells the third which two. Code applies
+this rule when the plan is made, from the case's list of chosen people; it is
+not left to the wording of a model.
 
 The owner checks it first (decision 4), shows it to the heads, and records
 their go-ahead in the case. Only then is anything applied: through the same
@@ -479,7 +482,7 @@ Each pull request that wires them into the case uses them as they are:
 
 | Part | What | Of | Where |
 | --- | --- | --- | --- |
-| N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
+| N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
 | N2 | The staff list reader | A4 | to come |
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | to come |

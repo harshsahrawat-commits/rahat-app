@@ -13,7 +13,10 @@
  * teachers say the leave form is not used"). Where fewer hold it (one person
  * in Accounts, one vice principal, one admin), the role is the person, so that
  * backer is left out, and a finding with no countable backer is given with no
- * source at all ("payslips are prepared outside Rahat").
+ * source at all ("payslips are prepared outside Rahat"). Nor is a role shown
+ * when all of its holders, or all but one, back the finding, because then the
+ * count names them: "three Clerks say" in a school of three clerks names all
+ * three, and "two Headmistresses say" tells the third which two.
  *
  * The rule is code, applied when the plan or the card is made, and never left
  * to the wording of a model. Who said what stays in the case file, which only
@@ -25,11 +28,15 @@
 /** A role must be held by at least this many people in the group before it may be shown. */
 export const MIN_ROLE_HOLDERS = 3;
 
-/** One person in the group, by the case's own id for them, with their role as the Rahat team wrote it. */
-export type GroupMember = { id: string; role: string };
+/**
+ * One person in the group, by the case's own id for them, with their role as
+ * the Rahat team wrote it, and the role's plural where Rahat's own guess
+ * would be wrong ("PGTs (Maths)" for "PGT Maths").
+ */
+export type GroupMember = { id: string; role: string; plural?: string };
 
-/** One role a finding may show: the role as written for the group, and how many of its backers hold it. */
-export type RoleCount = { role: string; count: number };
+/** One role a finding may show: the role as written for the group, its plural if one was given, and how many of its backers hold it. */
+export type RoleCount = { role: string; plural?: string; count: number };
 
 /** A role's words without case or extra spaces, so "Class teacher" and "class  Teacher" are one role. */
 export function roleKey(role: string): string {
@@ -41,13 +48,15 @@ export function roleKey(role: string): string {
  * (ids of people in the group). Each backer counts once, whatever their id's
  * repeats. A backer whose role fewer than MIN_ROLE_HOLDERS hold, whose role
  * is blank, or who is not in the group at all, is left out, so they can never
- * be told apart. An empty list means the finding is given with no source.
+ * be told apart; so is a role that all of its holders, or all but one, back.
+ * An empty list means the finding is given with no source.
  *
  * Roles come most backers first, then in the order of the group, and each is
- * written as the group's first member with that role wrote it.
+ * written as the group's first member with that role wrote it, with the first
+ * plural given for it.
  */
 export function rolesToShow(group: readonly GroupMember[], backers: readonly string[]): RoleCount[] {
-  const holders = new Map<string, { role: string; members: Set<string>; first: number }>();
+  const holders = new Map<string, { role: string; plural?: string; members: Set<string>; first: number }>();
   const roleOf = new Map<string, string>();
   group.forEach((member, index) => {
     // One role per person: a member listed twice keeps the first role written,
@@ -56,9 +65,12 @@ export function rolesToShow(group: readonly GroupMember[], backers: readonly str
     const key = roleKey(member.role);
     roleOf.set(member.id, key);
     if (key === "") return;
+    const plural = member.plural?.replace(/\s+/g, " ").trim() || undefined;
     const entry = holders.get(key);
-    if (entry) entry.members.add(member.id);
-    else holders.set(key, { role: member.role.replace(/\s+/g, " ").trim(), members: new Set([member.id]), first: index });
+    if (entry) {
+      entry.members.add(member.id);
+      entry.plural ??= plural;
+    } else holders.set(key, { role: member.role.replace(/\s+/g, " ").trim(), plural, members: new Set([member.id]), first: index });
   });
 
   const counts = new Map<string, number>();
@@ -70,9 +82,11 @@ export function rolesToShow(group: readonly GroupMember[], backers: readonly str
   }
 
   return [...counts.entries()]
-    .map(([key, count]) => ({ key, count, ...holders.get(key)! }))
+    .map(([key, count]) => ({ count, ...holders.get(key)! }))
+    // All of a role's holders, or all but one: the count would name them.
+    .filter(({ count, members }) => count <= members.size - 2)
     .sort((a, b) => b.count - a.count || a.first - b.first)
-    .map(({ role, count }) => ({ role, count }));
+    .map(({ role, plural, count }) => (plural ? { role, plural, count } : { role, count }));
 }
 
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -88,6 +102,12 @@ const IRREGULAR = new Map([
   ["staff", "staff"],
 ]);
 
+/** Words ending in "man" that are not a man: "German" stays "Germans". */
+const NOT_MAN = new Set(["german", "human", "roman", "shaman", "talisman", "ottoman", "caiman"]);
+
+/** Post titles written in capitals that are short for words, not words: their plural takes a small s ("PGTs"). */
+const ABBREVIATIONS = new Set(["hod", "pet", "pti", "ict"]);
+
 /** The plural's ending in the word's own case: "TEACHER" to "TEACHERS", "Teacher" to "Teachers". */
 function inCase(word: string, plural: string): string {
   return word.length > 1 && word === word.toUpperCase() && word !== word.toLowerCase() ? plural.toUpperCase() : plural;
@@ -95,15 +115,18 @@ function inCase(word: string, plural: string): string {
 
 /**
  * One word made plural: "teacher" to "teachers", "secretary" to "secretaries",
- * "Watchman" to "Watchmen", "Teacher-in-charge" to "Teachers-in-charge".
+ * "Watchman" to "Watchmen", "Teacher-in-charge" to "Teachers-in-charge",
+ * "PGT" to "PGTs".
  */
 function pluralWord(word: string): string {
-  const joined = /^(.+?)(-(?:in|of)-.+)$/i.exec(word);
+  const joined = /^(.+?)(-(?:in|of|on)-.+)$/i.exec(word);
   if (joined) return pluralWord(joined[1]!) + joined[2]!;
   const lower = word.toLowerCase();
   const irregular = IRREGULAR.get(lower);
   if (irregular) return inCase(word, word[0] === word[0]!.toUpperCase() ? irregular[0]!.toUpperCase() + irregular.slice(1) : irregular);
-  if (/man$/i.test(word)) return inCase(word, `${word.slice(0, -3)}${word.slice(-3, -2)}en`);
+  // An abbreviation in capitals: one with no vowel (PGT, TGT, LDC, MTS), or a known one (HOD, PET).
+  if (/^[A-Z]{2,5}$/.test(word) && (!/[AEIOU]/.test(word) || ABBREVIATIONS.has(lower))) return `${word}s`;
+  if (/man$/i.test(word) && !NOT_MAN.has(lower)) return inCase(word, `${word.slice(0, -3)}${word.slice(-3, -2)}en`);
   // "Accounts", "Sports": a word ending in one s is most often already plural, or a department's name.
   if (/[^s]s$/i.test(word)) return word;
   if (/(ss|x|z|ch|sh)$/i.test(word)) return inCase(word, `${word}es`);
@@ -111,23 +134,36 @@ function pluralWord(word: string): string {
   return inCase(word, `${word}s`);
 }
 
+/** Words after which a role's noun has already been said: "Head of department", "Teacher on probation". */
+const PREPOSITIONS = new Set(["of", "on", "in", "for", "to", "at", "with", "under", "from", "by"]);
+
 /**
- * A role made plural on its noun: the word before "of" ("Head of department"
- * to "Heads of department"), or else the last plain word, so a Section, a
- * number or a bracketed part after it stays as written ("Lab assistant
- * (Physics)" to "Lab assistants (Physics)"). A word that already ends in one
- * s ("Accounts"), or a role with no plain word in Latin letters, is kept as
- * it is.
+ * Rahat's guess at a role's plural, used where no plural was given beside the
+ * role. The plural goes on the role's noun: the word before a comma
+ * ("Teacher, Primary" to "Teachers, Primary"), the word before "of", "on" or
+ * the like ("Head of department" to "Heads of department"), or else the last
+ * plain word, so a Section, a number or a bracketed part after it stays as
+ * written ("Lab assistant (Physics)" to "Lab assistants (Physics)"). A word
+ * that already ends in one s ("Accounts"), or a role with no plain word in
+ * Latin letters, is kept as it is. No spelling rule is right for every role,
+ * which is why a plural can be given beside it.
  */
 export function pluralRole(role: string): string {
   const bracket = /^(.*?)(\s*\([^()]*\))$/.exec(role);
   const words = (bracket ? bracket[1]! : role).split(" ");
-  const of = words.findIndex((w, i) => i > 0 && w.toLowerCase() === "of");
-  let at = of > 0 ? of - 1 : words.length - 1;
-  // Step back over a trailing Section or number: "Class teacher 4-A".
-  while (of <= 0 && at > 0 && /\d/.test(words[at]!)) at -= 1;
-  if (!/^[a-z]+(?:-[a-z]+)*$/i.test(words[at] ?? "")) return role;
-  words[at] = pluralWord(words[at]!);
+  const comma = words.findIndex((w) => w.endsWith(","));
+  const prep = words.findIndex((w, i) => i > 0 && PREPOSITIONS.has(w.toLowerCase()));
+  let at: number;
+  if (comma >= 0 && (prep < 0 || comma < prep)) at = comma;
+  else if (prep > 0) at = prep - 1;
+  else {
+    at = words.length - 1;
+    // Step back over a trailing Section or number: "Class teacher 4-A".
+    while (at > 0 && /\d/.test(words[at]!)) at -= 1;
+  }
+  const word = (words[at] ?? "").replace(/,$/, "");
+  if (!/^[a-z]+(?:-[a-z]+)*$/i.test(word)) return role;
+  words[at] = pluralWord(word) + (words[at]!.endsWith(",") ? "," : "");
   return words.join(" ") + (bracket ? bracket[2]! : "");
 }
 
@@ -137,7 +173,7 @@ export function pluralRole(role: string): string {
  * three parents say". The first letter is a capital, as a sentence starts.
  */
 export function whoSays(roles: readonly RoleCount[]): string | null {
-  const parts = roles.filter((r) => r.count > 0).map((r) => `${countWords(r.count)} ${r.count === 1 ? r.role : pluralRole(r.role)}`);
+  const parts = roles.filter((r) => r.count > 0).map((r) => `${countWords(r.count)} ${r.count === 1 ? r.role : (r.plural ?? pluralRole(r.role))}`);
   if (parts.length === 0) return null;
   const total = roles.reduce((sum, r) => sum + Math.max(r.count, 0), 0);
   const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
