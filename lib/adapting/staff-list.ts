@@ -230,13 +230,27 @@ const RULES: { pattern: RegExp; kind: Placement; title?: string }[] = [
 ];
 
 /**
- * Words that name a post only ever on record ("Peon", "Sweeper", "Cook"),
- * whatever else the title says. A title that holds one but is placed under
- * another kind ("Medical Room Sweeper", "Admission Office Peon", "Driver cum
- * Electrician") names two jobs, and is left to the Rahat team. "Attendant"
- * and "helper" are not among them: a lab or a bus attendant is not support.
+ * Words for a post on record only ("Peon", "Sweeper", "Medical Attendant"'s
+ * "attendant"). A title placed under another kind whose other words still
+ * hold one ("Medical Room Sweeper", "Admission Office Peon", "Driver cum
+ * Electrician") names two jobs, and is left to the Rahat team. A rule that
+ * names the whole post accounts for its words: "Lab Attendant" and "Bus
+ * Helper" are one job each. "Security" is not among them: a "Cyber Security
+ * Teacher" teaches.
  */
-const SUPPORT_ONLY = /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bwatchman\b|\bchowkidar\b|\bplumber\b|\bcarpenter\b|\belectrician\b|\bhousekeeping\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
+const SUPPORT_WORDS = /\bpeon\b|\boffice boy\b|\bmts\b|\bmulti tasking\b|\bguard\b|\bwatchman\b|\bchowkidar\b|\bhousekeeping\b|\bsweeper\b|\bcleaner\b|\ba{1,2}yah?\b|\bmaid\b|\bgardener\b|\bmali\b|\bmaintenance\b|\belectrician\b|\bplumber\b|\bcarpenter\b|\battendant\b|\battender\b|\bhelper\b|\bchaprasi\b|\bsafai\b|\bcook\b/;
+
+/**
+ * Jobs of the kinds whose rules come after support's, so a title holding one
+ * beside a post on record is two jobs ("Accountant cum Peon", "Clerk cum
+ * Peon"). A place of work is not a job: an "Accounts Peon" or an "Office
+ * Attendant" is support.
+ */
+const JOBS_AFTER_SUPPORT: { pattern: RegExp; kind: Placement }[] = [
+  { pattern: /\baccountant\b|\bcashier\b|\bbursar\b/, kind: "accounts" },
+  { pattern: /\bclerk\b|\bldc\b|\budc\b|\breceptionist\b|\bsuperintendent\b|\bdata entry\b|\bcomputer operator\b|\bsteno|\btypist\b/, kind: "office" },
+  { pattern: /\bcoordinator\b|\beducator\b|\binstructor\b/, kind: "teacher" },
+];
 
 /** A department's words that say where its people belong, for a post Rahat cannot place by itself. */
 const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
@@ -248,13 +262,13 @@ const DEPARTMENTS: { pattern: RegExp; kind: StaffKind }[] = [
   { pattern: /\boffice\b|\badmission|\breception\b/, kind: "office" },
 ];
 
-/** Where one key of a post places it, and the title Rahat writes; null when nothing does. */
-function placeKey(key: string, post: string): { kind: Placement; title: string } | null {
+/** Where one key of a post places it, the title Rahat writes, and the rule that placed it (null for a preset); null when nothing does. */
+function placeKey(key: string, post: string): { kind: Placement; title: string; pattern: RegExp | null } | null {
   if (!key) return null;
   const preset = PRESETS.get(key);
-  if (preset) return { kind: preset.kind as Placement, title: preset.name };
+  if (preset) return { kind: preset.kind as Placement, title: preset.name, pattern: null };
   const rule = RULES.find((r) => r.pattern.test(key));
-  return rule ? { kind: rule.kind, title: rule.title ?? tidy(post) } : null;
+  return rule ? { kind: rule.kind, title: rule.title ?? tidy(post), pattern: rule.pattern } : null;
 }
 
 /** How Rahat reads a post title: where it places it, or null, and the kinds its readings give when they disagree. */
@@ -264,7 +278,7 @@ export type PostRead = { placed: { kind: Placement; title: string } | null; coul
  * How Rahat reads one post title. It reads it twice: with its bracket's
  * words ("In-charge (Transport)") and without them ("In-charge"), and places
  * the post only when the two agree and neither names a second job (see
- * SUPPORT_ONLY). When they differ, one of them placing it
+ * SUPPORT_WORDS). When they differ, one of them placing it
  * and the other not included ("Attender (Accounts)", "In-charge
  * (Examination)"), no order of the rules is right for every title ("Faculty
  * (Accounts)" teaches, "Peon (Admission Cell)" is a peon), so Rahat leaves
@@ -280,11 +294,19 @@ export function readPost(post: string): PostRead {
   return { placed: null, couldBe: [...new Set(kinds)] };
 }
 
-/** One reading of a title: where its key places it, unless the key also names a post only ever on record. */
+/** One reading of a title: where its key places it, unless the key names a post on record beside another job (SUPPORT_WORDS). */
 function readKey(key: string, post: string): PostRead {
-  const placed = placeKey(key, post);
-  if (placed && placed.kind !== "support" && !PRESETS.has(key) && SUPPORT_ONLY.test(key)) return { placed: null, couldBe: [placed.kind, "support"] };
-  return { placed, couldBe: [] };
+  const found = placeKey(key, post);
+  if (!found) return { placed: null, couldBe: [] };
+  const placed = { kind: found.kind, title: found.title };
+  if (found.pattern === null) return { placed, couldBe: [] };
+  if (found.kind === "support") {
+    const job = JOBS_AFTER_SUPPORT.find((j) => j.pattern.test(key));
+    return job ? { placed: null, couldBe: [job.kind, "support"] } : { placed, couldBe: [] };
+  }
+  // The words the placing rule leaves: "Medical Room Sweeper" leaves "room sweeper".
+  const rest = key.replace(new RegExp(found.pattern.source, "g"), " ");
+  return SUPPORT_WORDS.test(rest) ? { placed: null, couldBe: [found.kind, "support"] } : { placed, couldBe: [] };
 }
 
 /**
