@@ -116,7 +116,9 @@ export const MESSAGES_WORDS = {
     toNone: "Nobody matches that name.",
     toEmpty: "There's nobody you can write to here yet.",
     toMore: (n: number) => `${n} more. Type a name to find them.`,
-    officeHint: "Whoever admits children. The first of them to open it takes it.",
+    // The office is the Office department's people today (20261121180000),
+    // and screens say who is handling an item, never who took it.
+    officeHint: "Everyone in the Office. Whoever opens it first is handling it.",
     familyHint: "Every parent of the child on Rahat can read it and answer.",
     kindLegend: "What is it?",
     kindHints: { question: "They answer in words.", task: "They press I'll do it, then Done." } satisfies Record<RequestKind, string>,
