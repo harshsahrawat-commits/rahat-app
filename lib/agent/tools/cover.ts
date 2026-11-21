@@ -160,7 +160,7 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
   const reportAbsence: RahatTool<Input> = {
     name: REPORT_ABSENCE_TOOL,
     does: "draft",
-    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today. At a school that offers a kind of leave, today is an emergency: it needs one of three reasons (unwell, family_emergency or other) and a line in their own words on what happened, both as they said them; when either is missing, ask them, never guess. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
+    description: `Tells the school that THIS PERSON can't come, as "${C.cantCome.heading}" on their home page does: today, for the whole day or only some periods, or from today for several days (at most 31), with a reason only if they gave one. Use it when a teacher says they can't come, will be away or are unwell today, and, at a school that offers a kind of leave, when anyone else on the staff says so for today (an emergency), though they teach no lesson. At a school that offers a kind of leave, today is an emergency: it needs one of three reasons (unwell, family_emergency or other) and a line in their own words on what happened, both as they said them; when either is missing, ask them, never guess. A later day away is leave, which ${APPLY_LEAVE_TOOL} applies for; only when the school offers no kind of leave does this tell the school of a day in the next ${AHEAD} days, and it says so. It proposes a card naming the days, the lessons that will need cover and any cover of theirs it calls off; nothing is sent until they press Approve, and then whoever arranges cover for their classes sees it at once and chooses who covers each one. Never for a colleague: whoever arranges that colleague's cover marks them absent on the Cover page.`,
     input: z.object({
       from: z.iso.date().nullable().describe("The first day they can't come, YYYY-MM-DD; null for today"),
       to: z.iso.date().nullable().describe("The last day they can't come, YYYY-MM-DD; null when it is one day"),
@@ -222,7 +222,9 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       const mine = await reads.absences(ctx, staffId, calendars);
       if (from > addDays(ctx.today, AHEAD) || daysBetween(from, to) > LONGEST) return no(C.errors.when, "Too far ahead or too long");
       if (input.periods !== null && from !== to) return no(C.form.somePeriodsOneDay, "Periods for several days");
-      if (!mine.teaches) {
+      // Someone who teaches nothing has no class to cover; at a school that keeps leave their day away today is still an
+      // emergency, which the Leave page sends the same way (ApplyForm.tsx), so only then does it go ahead without lessons.
+      if (!mine.teaches && !emergency) {
         return no(`This person teaches no lesson this session, so no class of theirs needs cover and "${C.cantCome.heading}" is not on their home page.`, "Teaches no lesson");
       }
 

@@ -110,7 +110,7 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
     sick: {
       heading: "A sick day",
       intro:
-        'When someone says "I can\'t come today", that day comes off their paid leave by itself: nobody applies and nobody approves. Choose which kinds it comes off, in order. Once their days of those are used up, a sick day is leave without pay.',
+        'When someone says "I can\'t come today", that day comes off their paid leave by itself: nobody applies and nobody waits for an approval, and whoever approves their leave then decides once whether it stays paid. Choose which kinds it comes off, in order. Once their days of those are used up, a sick day is leave without pay.',
       placeLabel: (name: string) => `${name}: place for a sick day`,
       never: "Not for a sick day",
       place: (n: number) => placeInWords(n),

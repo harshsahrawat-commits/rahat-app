@@ -539,7 +539,9 @@ sign-in, and each change is a card the person approves.
   classes sees it at once and chooses who covers each one." Edit changes only
   the reason, so the lessons on the card always match its days. Rahat
   proposes nothing for the admin, for someone who teaches no lesson this
-  session (the home page shows them no form either), for a period already
+  session (the home page shows them no form either) unless it is today's
+  emergency at a school that offers a kind of leave, which they send as the
+  Leave page does, for a period already
   over today, or for days they already said they can't come; it says each in
   words. Approve sends through `reportMyAbsence()` in `app/actions/cover.ts`,
   which takes who is away from the sign-in, never from the card, with the

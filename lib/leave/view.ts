@@ -111,7 +111,7 @@ export function leaveStatus(l: LeaveView, today: string): string {
       return l.decidedBy ? `Declined by ${l.decidedBy}` : "Declined";
     case "approved": {
       if (l.source === "emergency") {
-        return l.backOn ? `Sick day, counted by itself. Back on ${dayInWords(l.backOn)}` : "Sick day, counted by itself";
+        return l.backOn ? `Away at short notice, counted by itself. Back on ${dayInWords(l.backOn)}` : "Away at short notice, counted by itself";
       }
       if (l.backOn) return `Back on ${dayInWords(l.backOn)}`;
       if (l.saidBackToday) return "Back today, after the school day began, so today still counts";

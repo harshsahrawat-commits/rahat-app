@@ -47,7 +47,7 @@ export const LEAVE_COPY = {
      * From = today: an emergency (docs/leave.md, "Same-day emergency leave"),
      * sent as "I can't come today" is, with its reason and her words.
      */
-    today: "Today is an emergency: you're away at once and whoever arranges cover for your classes sees it now. It counts as paid leave; whoever approves your leave, if anyone does, reads your reason and decides once whether it stays paid or becomes leave without pay.",
+    today: "Today is an emergency: you're away at once and whoever arranges cover for your classes sees it now. It comes off your paid leave while you have days left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
     todayWhole: "Whole days only. For some periods of today, use I can't come today on your home page.",
     todayLongest: "An emergency that starts today lasts at most 31 days. For longer, apply for the rest from tomorrow.",
     todaySubmit: "Send",
@@ -209,7 +209,7 @@ export const LEAVE_COPY = {
     pickType: "Choose a kind of leave.",
     pickPerson: "Choose who the leave is for.",
     pickDays: "Choose the first and last days.",
-    whenApply: "Leave starts today or within a year, and lasts at most a year.",
+    whenApply: "Leave starts within a year from today, and lasts at most a year.",
     whenRecord: "Recorded leave starts within a month back or a year ahead, and lasts at most a year.",
     whenDecide: "That leave is over, so it can't be approved now. If they were away, decline it and then record it.",
     over: "That leave is over. Reload the page.",

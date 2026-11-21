@@ -486,7 +486,8 @@ Elsewhere:
   early by someone else ("Your leave was cancelled", "Your leave now ends
   early: you are back on Mon 24 Nov", each with who did it), and the
   decision on their emergency ("Your absence stays paid leave", or "is now
-  leave without pay", with who decided); and for whoever approves leave, a
+  leave without pay", with who decided, and the days it still counts once
+  they came back early); and for whoever approves leave, a
   same-day absence of someone whose leave they approve ("away at short
   notice", "Counts as Casual leave"), a leave cancelled, or a return before
   its end. Each opens the Leave page.

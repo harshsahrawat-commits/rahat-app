@@ -22,6 +22,30 @@ import type { LeavePerson } from "./read";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId">;
 
+type EmergencyLeaveRow = { absence_id: string | null; leave_type_id: string; starts_on: string; ends_on: string; back_on: string | null };
+
+/**
+ * The leave an emergency still counts, each piece to the day before she came
+ * back: a day she came back on, and those after it, no longer count. The
+ * approver's card and her own news both word these days, never the days she
+ * first reported, which coming back early shortens.
+ */
+export function countedLeave<T extends EmergencyLeaveRow>(leaves: readonly T[], absenceId: string): (T & { endsOn: string })[] {
+  return leaves
+    .filter((l) => l.absence_id === absenceId)
+    .map((l) => ({ ...l, endsOn: l.back_on !== null && addDays(l.back_on, -1) < l.ends_on ? addDays(l.back_on, -1) : l.ends_on }))
+    .filter((l) => l.endsOn >= l.starts_on);
+}
+
+/** The first and last day the counted leave covers, or null when none is left. */
+export function countedSpan(counted: readonly { starts_on: string; endsOn: string }[]): { startsOn: string; endsOn: string } | null {
+  if (counted.length === 0) return null;
+  return {
+    startsOn: counted.reduce((d, l) => (l.starts_on < d ? l.starts_on : d), counted[0]!.starts_on),
+    endsOn: counted.reduce((d, l) => (l.endsOn > d ? l.endsOn : d), counted[0]!.endsOn),
+  };
+}
+
 /**
  * The emergencies of these people not yet decided, within 14 days of their
  * last day, that still count some paid leave (all of it without pay already
@@ -67,20 +91,17 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
   const order = new Map(types.map((t, i) => [t.id, i] as const));
   const nameOf = new Map(people.map((p) => [p.id, p.name] as const));
   return rows.flatMap((r): EmergencyToDecide[] => {
-    // A day she came back on, and those after it, no longer count.
-    const mine = leaves
-      .filter((l) => l.absence_id === r.absence_id)
-      .map((l) => ({ ...l, endsOn: l.back_on !== null && addDays(l.back_on, -1) < l.ends_on ? addDays(l.back_on, -1) : l.ends_on }))
-      .filter((l) => l.endsOn >= l.starts_on);
-    if (!mine.some((l) => typeOf.get(l.leave_type_id)?.paid)) return [];
+    const mine = countedLeave(leaves, r.absence_id);
+    const span = countedSpan(mine);
+    if (!span || !mine.some((l) => typeOf.get(l.leave_type_id)?.paid)) return [];
     const kinds = [...new Set(mine.map((l) => l.leave_type_id))].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
     return [
       {
         absenceId: r.absence_id,
         staffId: r.staff_id,
         name: nameOf.get(r.staff_id) ?? "A member of staff",
-        startsOn: mine.reduce((d, l) => (l.starts_on < d ? l.starts_on : d), mine[0]!.starts_on),
-        endsOn: mine.reduce((d, l) => (l.endsOn > d ? l.endsOn : d), mine[0]!.endsOn),
+        startsOn: span.startsOn,
+        endsOn: span.endsOn,
         reason: r.reason,
         words: r.note,
         countsAs: kinds.map((id) => typeOf.get(id)?.name ?? "Leave"),
@@ -91,7 +112,12 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
   });
 }
 
-/** The decisions on her own emergencies made since a moment, by her own staff row. */
+/**
+ * The decisions on her own emergencies made since a moment, by her own staff
+ * row, each worded with the days its leave still counts (her own leave rows,
+ * which she reads), so coming back early shows in the news as on the
+ * approver's card.
+ */
 export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<EmergencyNewsRow[]> {
   const { supabase, schoolId, staffId } = actor;
   const rows =
@@ -105,22 +131,37 @@ export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "
     ) ?? [];
   if (rows.length === 0) return [];
   const deciders = [...new Set(rows.flatMap((r) => (r.decided_by ? [r.decided_by] : [])))];
-  const names =
-    deciders.length === 0 ? [] : (readData(await supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", deciders)) ?? []);
+  const [namesRes, leavesRes] = await Promise.all([
+    deciders.length === 0 ? null : supabase.from("staff").select("id, full_name").eq("school_id", schoolId).in("id", deciders),
+    supabase
+      .from("staff_leaves")
+      .select("absence_id, leave_type_id, starts_on, ends_on, back_on")
+      .eq("school_id", schoolId)
+      .eq("staff_id", staffId)
+      .eq("source", "emergency")
+      .eq("state", "approved")
+      .in(
+        "absence_id",
+        rows.map((r) => r.absence_id),
+      ),
+  ]);
+  const names = namesRes ? (readData(namesRes) ?? []) : [];
+  const leaves = readData(leavesRes) ?? [];
   const nameOf = new Map(names.flatMap((n) => (n.full_name ? [[n.id, n.full_name] as const] : [])));
-  return rows.flatMap((r): EmergencyNewsRow[] =>
-    (r.pay === "paid" || r.pay === "unpaid") && r.decided_at
+  return rows.flatMap((r): EmergencyNewsRow[] => {
+    const span = countedSpan(countedLeave(leaves, r.absence_id)) ?? { startsOn: r.starts_on, endsOn: r.ends_on };
+    return (r.pay === "paid" || r.pay === "unpaid") && r.decided_at
       ? [
           {
             absenceId: r.absence_id,
-            startsOn: r.starts_on,
-            endsOn: r.ends_on,
+            startsOn: span.startsOn,
+            endsOn: span.endsOn,
             reason: r.reason,
             pay: r.pay,
             deciderName: r.decided_by ? (nameOf.get(r.decided_by) ?? null) : null,
             decidedAt: r.decided_at,
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }

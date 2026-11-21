@@ -212,6 +212,16 @@ describe("report_absence", () => {
     expect(none.output).toMatchObject({ notProposed: expect.stringContaining("teaches no lesson") });
   });
 
+  it("proposes today's emergency for someone who teaches no lesson, at a school that offers leave, as the Leave page sends it", async () => {
+    const offered = { leaveKinds: vi.fn(async () => [{ id: pid(7), name: "Casual leave" }]) };
+    const out = await run(reads(offered, { teaches: false }, []), { reason: "unwell", words: "Fever since last night" });
+    expect(out.card?.tool).toBe("report_absence");
+    expect(out.card?.proposal).toMatchObject({ reason: "unwell", emergency: true, note: "Fever since last night" });
+    expect(out.output).toMatchObject({ lessonsNeedingCover: 0 });
+    // The reason and their words are still asked for first.
+    expect((await run(reads(offered, { teaches: false }, []), {})).output).toMatchObject({ notProposed: expect.stringContaining("Ask them for the reason") });
+  });
+
   it("sends a later day to apply_for_leave when the school offers a kind of leave, and keeps today an absence", async () => {
     const offered = () => ({ leaveKinds: vi.fn(async () => [{ id: pid(7), name: "Casual leave" }, { id: pid(8), name: "Medical leave" }]) });
     const later = reads(offered());

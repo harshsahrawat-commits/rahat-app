@@ -77,12 +77,14 @@ describe("the Leave page reads only the person's own leave and that of the peopl
       expect(query).toMatch(/\.eq\("school_id", schoolId\)/);
       expect(query).toMatch(/\.eq\("staff_id", staffId\)|\.in\(\s*"staff_id",\s*people\.map\(\(p\) => p\.id\)/);
     }
-    // Their leave rows, by the emergencies just read and this school.
+    // Their leave rows, by the emergencies just read and this school: the approver's, and her own, also by her own staff row.
     const leaves = emergencyReads.split('.from("staff_leaves")').slice(1);
-    expect(leaves.length).toBe(1);
-    expect(leaves[0]!.slice(0, leaves[0]!.search(/\)\s*,\s*supabase\.from/) + 1)).toMatch(
-      /\.eq\("school_id", schoolId\)[\s\S]*\.in\(\s*"absence_id",\s*rows\.map\(\(r\) => r\.absence_id\)/,
-    );
+    expect(leaves.length).toBe(2);
+    const queries = leaves.map((chain) => chain.slice(0, chain.search(/\)\s*,\s*(?:supabase\.from|\]\))/) + 1));
+    for (const query of queries) {
+      expect(query).toMatch(/\.eq\("school_id", schoolId\)[\s\S]*\.in\(\s*"absence_id",\s*rows\.map\(\(r\) => r\.absence_id\)/);
+    }
+    expect(queries[1]).toMatch(/\.eq\("staff_id", staffId\)/);
     // "people" is what readPeopleIApprove() answered for the caller.
     expect(reads).toMatch(/emergencies: await readEmergenciesToDecide\(actor, today, people\)/);
     expect(screens["Waiting for you"]).toMatch(/readPeopleIApprove\(actor\.supabase, actor\.schoolId, today\)\.then\(async \(people\) =>/);
