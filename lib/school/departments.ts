@@ -51,6 +51,23 @@ export const PRESET_DEPARTMENTS: readonly PresetDepartment[] = [
 /** The one department that is on from a school's first admin and is never switched off. */
 export const OFFICE_KEY = "office";
 
+/**
+ * The Office in the middle of a sentence: "the Office" while it keeps
+ * Rahat's name, and the name the school gave it otherwise ("Front desk"), so
+ * a renamed Office is never called by a name the school no longer uses.
+ */
+export function officeInWords(name: string | null | undefined): string {
+  const preset = PRESET_DEPARTMENTS.find((d) => d.key === OFFICE_KEY)?.name ?? "Office";
+  const given = name === null || name === undefined ? "" : `${name}`.trim();
+  return given === "" || given === preset ? `the ${preset}` : given;
+}
+
+/** The same, starting a sentence: "The Office", or "Front desk". */
+export function officeStartingSentence(name: string | null | undefined): string {
+  const words = officeInWords(name);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A named job inside a department that Rahat ships: work Rahat can send to whoever holds it. */
 export type PresetDepartmentJob = {
   /** The department's built-in key. */
@@ -80,6 +97,13 @@ export type MembershipDays = {
   /** The person's joining day and last day at the school (staff.joined_on, staff.left_on). */
   joinedOn: string | null;
   leftOn: string | null;
+  /**
+   * Whether the person's kind of account signs in (staff_kinds.no_sign_in is
+   * false). Only someone who can sign in keeps a department staffed (#901,
+   * migration 20261121180000): a department whose only member is a driver
+   * has nobody to read its work.
+   */
+  signsIn: boolean;
 };
 
 /** The day after a YYYY-MM-DD. */
@@ -89,12 +113,14 @@ function nextDay(iso: string): string {
 }
 
 /**
- * Whether the person counts in the department on a day, read as the database
- * reads it (department_first_empty_day, migration 20261120220000): inside
- * the membership, from their joining day (or the membership's first day when
- * no joining day is recorded), and up to their last day at the school.
+ * Whether the person is in the department on a day, by the dates the
+ * database reads (department_first_empty_day, migration 20261120220000):
+ * inside the membership, from their joining day (or the membership's first
+ * day when no joining day is recorded), and up to their last day at the
+ * school. Whether they can sign in is staffsOn's question, not this one: a
+ * named job is still held by a member who cannot sign in.
  */
-export function countsOn(m: MembershipDays, day: string): boolean {
+export function countsOn(m: Omit<MembershipDays, "signsIn">, day: string): boolean {
   return (
     m.from <= day &&
     (m.joinedOn ?? m.from) <= day &&
@@ -104,17 +130,26 @@ export function countsOn(m: MembershipDays, day: string): boolean {
 }
 
 /**
- * The first day from `today` on which nobody counts in the department; null
- * when it is covered for good. The same walk as the database's
- * department_first_empty_day(), so the page can say before a press what the
- * database would answer: Switch on stays off until it is null.
+ * Whether the person keeps the department staffed on a day, as the
+ * never-empty rule reads it: in it that day (countsOn), on a kind of account
+ * that signs in (#901, migration 20261121180000).
+ */
+export function staffsOn(m: MembershipDays, day: string): boolean {
+  return m.signsIn && countsOn(m, day);
+}
+
+/**
+ * The first day from `today` on which nobody who can sign in is in the
+ * department; null when it is covered for good. The same walk as the
+ * database's department_first_empty_day(), so the page can say before a
+ * press what the database would answer: Switch on stays off until it is null.
  */
 export function firstEmptyDay(members: readonly MembershipDays[], today: string): string | null {
   let day = today;
   for (let i = 0; i <= members.length; i += 1) {
     let until: string | null | undefined;
     for (const m of members) {
-      if (!countsOn(m, day)) continue;
+      if (!staffsOn(m, day)) continue;
       const last = m.to === null ? m.leftOn : m.leftOn === null ? m.to : m.to < m.leftOn ? m.to : m.leftOn;
       if (last === null) return null;
       if (until === undefined || (until !== null && last > until)) until = last;
@@ -161,7 +196,7 @@ export function headshipOn(m: HeadshipRecord, day: string): "now" | "later" | "e
 // ─── who holds what on a day (School set-up › Departments) ─────────────────
 
 /** A named job held by a place (department_member_jobs), with the place's days and the holder's name. */
-export type HeldJob = { jobId: string; name: string; place: MembershipDays };
+export type HeldJob = { jobId: string; name: string; place: Omit<MembershipDays, "signsIn"> };
 
 /**
  * Who holds each named job on a day, by name, in order: only those whose
