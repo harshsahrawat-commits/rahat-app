@@ -176,6 +176,24 @@ describe("a timetable read by names alone", () => {
     expect(read.ok && read.proposal.problems).toEqual([]);
   });
 
+  it("takes a Section joined to its Class in Roman numerals or letters, or in brackets, as written", () => {
+    const read = readTimetableNames(
+      sheet(
+        ["Day", "Period", "Class", "Section", "Subject", "Teacher"],
+        ["Monday", "1", "X", "XA", "Mathematics", "Sara Khan"],
+        ["Monday", "2", "X", "X-A", "Science", "Ravi Verma"],
+        ["Monday", "1", "IX", "IXB", "English", "Meena Joshi"],
+        ["Monday", "1", "XII", "XIIC", "Hindi", "Anil Rao"],
+        ["Monday", "2", "VI", "VIA", "Art", "Anil Rao"],
+        ["Monday", "3", "KG", "KGA", "Music", "Anil Rao"],
+        ["Monday", "4", "4", "4(A)", "Art", "Anil Rao"],
+      ),
+    );
+    // "XA" and "X-A" are one Section, kept as the sheet first writes it.
+    expect(read.ok && read.proposal.sections).toEqual(["XA", "IXB", "XIIC", "VIA", "KGA", "4(A)"]);
+    expect(read.ok && read.proposal.problems).toEqual([]);
+  });
+
   it("takes a teacher's name from a later cell when an earlier one gave only the email, whatever its letters' case", () => {
     const read = readTimetableNames(
       sheet(HEAD, ["Monday", "1", "4-A", "Mathematics", "Sara.Khan@School.test", ""], ["Monday", "2", "4-A", "Mathematics", "Sara Khan (sara.khan@school.test)", ""]),

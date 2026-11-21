@@ -265,8 +265,9 @@ function periodKey(words: string): string {
 
 /**
  * A Section cell names its own Class when it starts with the Class's words
- * and the Class's words end there: at a space or a mark ("4-A", "Class 10
- * B"), or where its digits meet a letter ("4A"). "Violet" beside Class "V" or
+ * and the Class's words end there: at a space or a mark ("4-A", "4(A)",
+ * "Class 10 B"), where its digits meet a letter ("4A"), or with one letter
+ * left to end the cell ("XA", "IXB", "KGA"). "Violet" beside Class "V" or
  * "VI", or "Iris" beside "I", does not: the letters only happen to match, and
  * each is that Class's own Section ("V Violet", "VI Violet").
  */
@@ -275,8 +276,10 @@ function namesItsClass(section: string, klass: string): boolean {
   const k = bare(klass);
   const s = bare(section);
   if (!k || s.length <= k.length || s.slice(0, k.length).toLowerCase() !== k.toLowerCase()) return false;
-  const next = s.charAt(k.length);
-  return /[\s.\-\u2013\u2014_/]/.test(next) || (/\d$/.test(k) && /\p{L}/u.test(next));
+  const rest = Array.from(s.slice(k.length));
+  const next = rest[0]!;
+  if (/[\s.\-\u2013\u2014_/(]/.test(next)) return true;
+  return /\p{L}/u.test(next) && (/\d$/.test(k) || rest.length === 1);
 }
 
 /** Names by key, each kept as the sheet first writes it, in the order first met. */
