@@ -8,6 +8,7 @@ import {
   postKey,
   readColumns,
   readPhone,
+  readPost,
   readStaffList,
   STAFF_KINDS,
   STAFF_LIST_MAX_ROWS,
@@ -140,9 +141,42 @@ describe("placing a post", () => {
     expect(placePost("Accountancy")).toBeNull();
     expect(placePost("Accountant")?.kind).toBe("accounts");
     expect(placePost("Accounts Clerk")?.kind).toBe("accounts");
-    expect(placePost("In-charge (Transport)")).toEqual({ kind: "transport", title: "In-charge (Transport)" });
-    expect(placePost("Coordinator (Transport)")?.kind).toBe("transport");
     expect(placePost("School Counsellor")?.kind).toBe("counselor");
+    // A commerce teacher, however the list writes "accounts".
+    for (const post of ["Accounts Faculty", "Faculty - Accounts", "Faculty (Accounts)", "Commerce Faculty (Accounts & BST)", "Faculty (Finance)"]) {
+      expect(placePost(post)?.kind, post).toBe("teacher");
+    }
+    for (const post of ["Accounting Clerk", "Accounting Assistant"]) {
+      expect(placePost(post)?.kind, post).toBe("accounts");
+    }
+    // A peon or a sweeper is support wherever they work.
+    for (const post of ["Peon (Admission Cell)", "Admission Office Peon", "Sweeper (Medical Room)", "Medical Room Sweeper", "Peon (Library)", "Library Peon", "Peon (Accounts)", "Peon to Secretary"]) {
+      expect(placePost(post)?.kind, post).toBe("support");
+    }
+    expect(placePost("Cyber Security Teacher")?.kind).toBe("teacher");
+  });
+
+  it("leaves a title whose bracket and job read differently for the Rahat team, naming both readings", () => {
+    const unclear: [string, Placement[]][] = [
+      ["In-charge (Transport)", ["transport", "principal"]],
+      ["Coordinator (Transport)", ["transport", "teacher"]],
+      ["Teacher (Counsellor)", ["counselor", "teacher"]],
+      ["Teacher (Admission In-charge)", ["office", "teacher"]],
+      ["Attendant (Infirmary)", ["medical", "support"]],
+      ["Principal (Medical Leave)", ["medical", "principal"]],
+      ["Vice Principal (Transport)", ["transport", "principal"]],
+      ["Clerk (Accounts)", ["accounts", "office"]],
+      // Only the job places these, and the bracket names work Rahat does not know.
+      ["In-charge (Examination)", ["principal"]],
+      ["In-charge (Hostel)", ["principal"]],
+    ];
+    for (const [post, couldBe] of unclear) {
+      expect(readPost(post), post).toEqual({ placed: null, couldBe });
+      expect(placePost(post), post).toBeNull();
+    }
+    // Where only the bracket's words place it, they do.
+    expect(readPost("Assistant (Accounts)")).toEqual({ placed: { kind: "accounts", title: "Assistant (Accounts)" }, couldBe: [] });
+    expect(readPost("Estate Manager")).toEqual({ placed: null, couldBe: [] });
   });
 
   it("reads a bracket after a teaching grade as the subject, and a qualifying bracket as no part of the post", () => {
@@ -151,6 +185,11 @@ describe("placing a post", () => {
     expect(placePost("PGT (Computer Science)")).toEqual({ kind: "teacher", title: "PGT" });
     expect(placePost("Vice Principal (Acting)")?.kind).toBe("principal");
     expect(placePost("Multi-Tasking Staff")?.title).toBe("Multi-Tasking Staff (Peon)");
+    // A wing or a level only qualifies the post.
+    expect(placePost("Vice Principal (Primary Wing)")).toEqual({ kind: "principal", title: "Vice Principal" });
+    expect(placePost("Headmaster (Sr. Sec.)")).toEqual({ kind: "principal", title: "Headmaster" });
+    expect(placePost("Principal (Officiating)")).toEqual({ kind: "principal", title: "Principal" });
+    expect(placePost("In-charge (Primary Wing)")?.kind).toBe("principal");
   });
 
   it("does not place a post its words do not settle", () => {
@@ -393,18 +432,57 @@ describe("readStaffList, other lists", () => {
     expect(reading.problems.map((p) => p.kind)).toEqual(["post", "post", "post"]);
   });
 
-  it("reads '-' or 'NA' in the code or the post column as none", () => {
+  it("reads '-', a dash or 'NA' in the code or the post column as none", () => {
     const reading = read([
       ["Emp Code", "Name", "Designation"],
       ["GV1", "Asha Rani", "PRT"],
       ["-", "Ravi Kumar", "TGT"],
-      ["-", "Meena Joshi", "Clerk"],
+      ["\u2014", "Meena Joshi", "Clerk"],
       ["NA", "Sunil Rao", "-"],
+      ["\u2013", "Kiran Bala", "\u2014"],
     ]);
-    expect(reading.people.map((p) => p.code)).toEqual(["GV1", null, null, null]);
+    expect(reading.people.map((p) => p.code)).toEqual(["GV1", null, null, null, null]);
     expect(reading.records.map((r) => r.id)).toEqual(["GV1", "row-3", "row-4"]);
     expect(reading.people[3]).toMatchObject({ post: null, title: null, kind: null });
-    expect(reading.problems).toEqual([{ row: 5, kind: "post", words: "" }]);
+    expect(reading.people[4]).toMatchObject({ post: null, title: null, kind: null });
+    expect(reading.problems).toEqual([
+      { row: 5, kind: "post", words: "" },
+      { row: 6, kind: "post", words: "" },
+    ]);
+  });
+
+  it("makes no guess for a title it reads two ways, and names both readings until the Rahat team places it", () => {
+    const rows = [
+      ["Name", "Designation", "Department", "Category"],
+      ["TEACHING STAFF"],
+      ["Neha Joshi", "Teacher (Counsellor)", "", "Teaching"],
+      ["Rohit Mehra", "Attendant (Infirmary)", "Medical", "Non-Teaching"],
+    ];
+    const reading = read(rows);
+    expect(reading.people.map((p) => [p.kind, p.placedBy])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect(reading.notes.filter((n) => n.kind === "guessed")).toEqual([]);
+    expect(reading.problems).toEqual([
+      { row: 3, kind: "post", words: "Teacher (Counsellor)", couldBe: ["counselor", "teacher"] },
+      { row: 4, kind: "post", words: "Attendant (Infirmary)", couldBe: ["medical", "support"] },
+    ]);
+    expect(reading.records).toEqual([]);
+    expect(reading.posts.find((p) => p.post === "Teacher (Counsellor)")).toEqual({
+      post: "Teacher (Counsellor)",
+      key: postKey("Teacher (Counsellor)"),
+      kind: null,
+      title: "Teacher (Counsellor)",
+      chosen: false,
+      couldBe: ["counselor", "teacher"],
+      rows: [3],
+    });
+
+    const placed = read(rows, new Map<string, Placement>([[postKey("Teacher (Counsellor)"), "teacher"]]));
+    expect(placed.people[0]).toMatchObject({ kind: "teacher", placedBy: "chosen", title: "Teacher (Counsellor)" });
+    expect(placed.problems.map((p) => p.row)).toEqual([4]);
+    expect(placed.posts.find((p) => p.post === "Teacher (Counsellor)")).not.toHaveProperty("couldBe");
   });
 
   it("reads no more than STAFF_LIST_MAX_ROWS rows, and says the list was cut short", () => {
