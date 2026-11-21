@@ -177,7 +177,7 @@ export const LEAVE_COPY = {
       body: "A plan for a long leave is for whoever approves that person's leave, and for whoever arranges cover for their classes once it is approved. The leave may also have been decided, taken back or ended.",
     },
     back: "Back to Leave",
-    /** Apply, for whoever arranges cover for their classes (app/actions/leave-plan.ts; migration 20261121150000). */
+    /** Apply, for whoever arranges cover for their classes (app/actions/leave-plan.ts; migration 20261121160000). */
     apply: {
       heading: "Apply the plan",
       intro: (from: string, to: string, back: string) =>

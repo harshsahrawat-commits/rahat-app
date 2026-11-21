@@ -1,7 +1,7 @@
 /**
  * The database's refusals of Apply on the plan for a long leave, in the plan
  * page's own words. Each hint is raised by apply_long_leave_plan() (migration
- * 20261121150000), or by a guard it runs every check of: lessons_guard() and
+ * 20261121160000), or by a guard it runs every check of: lessons_guard() and
  * responsibility_assignments_guard(). plan-refusals.test.ts keeps PLAN_HINTS
  * equal to the plan hints that migration raises. A refusal only an
  * out-of-date page could send asks the person to reload.

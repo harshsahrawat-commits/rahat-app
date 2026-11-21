@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { LEAVE_COPY } from "./copy";
 import { PLAN_HINTS, planRefusalWords } from "./plan-refusals";
 
-// Apply's hints (migration 20261121150000), each put into words: a new hint
+// Apply's hints (migration 20261121160000), each put into words: a new hint
 // there is added here, or a refusal would read "try again".
-const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261121150000_apply_long_leave_plan.sql"), "utf8");
+const MIGRATION = readFileSync(path.join(__dirname, "../../../supabase/migrations", "20261121160000_apply_long_leave_plan.sql"), "utf8");
 const E = LEAVE_COPY.errors;
 
 describe("Apply's refusals", () => {

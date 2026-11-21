@@ -38,10 +38,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      apply_long_leave_plan: {
-        Args: { p_absence: string; p_class_teachers: Json; p_groups: Json }
-        Returns: number
-      }
       graphql: {
         Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }
         Returns: Json
@@ -9425,6 +9421,10 @@ export type Database = {
       }
       arranges_for_lesson: { Args: { p_lesson: string }; Returns: boolean }
       // Called only inside the absence and cover functions (no grant to anyone).
+      apply_long_leave_plan: {
+        Args: { p_absence: string; p_class_teachers: Json; p_groups: Json }
+        Returns: number
+      }
       arranges_for_staff: {
         Args: { p_from: string; p_school: string; p_staff: string; p_to: string }
         Returns: boolean

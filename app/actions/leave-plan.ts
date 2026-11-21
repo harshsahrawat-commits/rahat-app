@@ -11,7 +11,7 @@
  * from the page: the press carries what the person saw, and if the plan has
  * changed since, nothing is applied and the page says so. Only the groups and
  * posts of Sections the person arranges are handed over. The database's
- * apply_long_leave_plan() (migration 20261121150000) checks every rule again
+ * apply_long_leave_plan() (migration 20261121160000) checks every rule again
  * inside the save, all or nothing, with every check the timetable's guards
  * make for the admin; its refusals are worded in
  * app/[school]/leave/plan-refusals.ts. Its own rows (leave_plan_changes) say

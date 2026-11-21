@@ -1,4 +1,4 @@
--- Reverse of migration 20261121150000_apply_long_leave_plan.sql: Apply on the
+-- Reverse of migration 20261121160000_apply_long_leave_plan.sql: Apply on the
 -- plan for a long leave goes, with its record of what was handed over; the
 -- three guards skip their checks again for any signed-in caller who is not
 -- the admin; and a cover can no longer be called off as 'plan_applied'.
@@ -26,7 +26,7 @@ drop table public.leave_plan_changes;
 update public.substitutions set cancelled_why = 'cancelled' where cancelled_why = 'plan_applied';
 alter table public.substitutions drop constraint substitutions_cancelled_why_check;
 alter table public.substitutions add constraint substitutions_cancelled_why_check
-  check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled'));
+  check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled', 'school_closed'));
 comment on table public.substitutions is
   'A cover confirmed for one lesson on one date: a substitute, or supervision (docs/timetable.md; decisions 3a and 7a). The staffroom board: every member of staff reads it. Written only by confirm_cover(), cancel_cover() and withdraw_absence(); a change cancels the row and adds another, so every cover taught stays on record and counts (decision 8a).';
 

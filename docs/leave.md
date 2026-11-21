@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at 9d4c219
+verified: 2026-11-21 at b57a655
 ---
 # Staff leave
 
@@ -681,7 +681,7 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   the page says so. The press carries what the person saw; the action makes
   the plan again from the timetable as it stands, and if it changed it
   applies nothing and says so.
-- **In the database** (migration 20261121150000):
+- **In the database** (migration 20261121160000):
   `apply_long_leave_plan(absence, groups, class_teachers)`, all or nothing.
   For a class, each of her lessons of it on those days is split: hers ends
   the day before, the colleague's runs those days in the same period, day and

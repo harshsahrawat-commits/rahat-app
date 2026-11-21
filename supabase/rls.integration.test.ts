@@ -25162,7 +25162,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("Apply on the plan for a long leave (20261121150000)", () => {
+  describe("Apply on the plan for a long leave (20261121160000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const ARR = "00000000-9595-9595-9595-000000000001"; // Teacher, Arrangement in-charge for Class III
     const ARR7 = "00000000-9595-9595-9595-000000000002"; // Teacher, Arrangement in-charge for Class VII

@@ -4,7 +4,7 @@
  * sees a plan for, and the timetable the plan is made from. Rahat only
  * suggests: nothing here writes. Apply, pressed by whoever arranges cover for
  * her classes, is app/actions/leave-plan.ts; what it handed over is read back
- * here from leave_plan_changes (migration 20261121150000), for the plan page
+ * here from leave_plan_changes (migration 20261121160000), for the plan page
  * and for "For your information".
  *
  * A plan is for whoever approves her leave, from her application on

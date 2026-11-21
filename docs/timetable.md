@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Covers this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Cover page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Covers this month", or registers_i_cover()
 kind: living
-verified: 2026-11-21 at 9d4c219
+verified: 2026-11-21 at b57a655
 ---
 # The timetable and cover
 
@@ -220,7 +220,7 @@ The guards check the admin's writes. A signed-in caller who is not the admin
 is refused by the tables' own rules, so `lessons_guard()`, like the guards on
 teaching assignments and responsibilities, lets that caller's row by. The one
 exception is Apply on the plan for a long leave (`apply_long_leave_plan()`,
-migration 20261121150000, `docs/leave.md`): run by the Arrangement in-charge,
+migration 20261121160000, `docs/leave.md`): run by the Arrangement in-charge,
 it sets the transaction-local `rahat.checked_writer`, and while that is set
 the three guards check its writes as they check the admin's. The setting can
 only turn checks on.

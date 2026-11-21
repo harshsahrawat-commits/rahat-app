@@ -53,13 +53,15 @@
 -- Ending what was applied when she comes back early is not here: it waits
 -- for the owner's answer on who does it (the design's reading 2).
 --
--- Reverse: supabase/reverse/20261121150000_apply_long_leave_plan.sql.
+-- Reverse: supabase/reverse/20261121160000_apply_long_leave_plan.sql.
 
 -- ─── §1 a cover called off because the plan was applied ────────────────────
 
+-- The list keeps 'school_closed', which the departments migration
+-- 20261121150000 (C1) adds just before this one.
 alter table public.substitutions drop constraint substitutions_cancelled_why_check;
 alter table public.substitutions add constraint substitutions_cancelled_why_check
-  check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled', 'plan_applied'));
+  check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled', 'school_closed', 'plan_applied'));
 comment on table public.substitutions is
   'A cover confirmed for one lesson on one date: a substitute, or supervision (docs/timetable.md; decisions 3a and 7a). The staffroom board: every member of staff reads it. Written only by confirm_cover(), cancel_cover(), withdraw_absence() and apply_long_leave_plan(); a change cancels the row and adds another, so every cover taught stays on record and counts (decision 8a).';
 
