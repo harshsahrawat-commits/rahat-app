@@ -181,10 +181,12 @@ opens, answers or says "I'll do it" first is handling it (`claim_request()`,
 with no button of its own, by the owner's decision of 21 November 2026),
 never its own asker: the member of staff who asked it, or a parent of the
 child a family's question is from, such as a clerk whose own child is at the
-school. Opening it tells the asker who is handling it once someone is, and
-says nothing while nobody is. The head or the admin hands it to someone else in it, never its asker
-(`hand_request()`), and
-whoever is handling it, the head or the admin lets it go back to the others
+school. A member of staff who asked it reads it as its asker. A clerk who
+asked it as a parent and opens it on the staff side is told who is handling
+it once someone is, and nothing while nobody is (her page still offers her
+the office's side otherwise, #934). The head or the admin hands it to
+someone else in it, never its asker (`hand_request()`), and whoever is
+handling it, the head or the admin lets it go back to the others
 (`release_request()`). The principal and the admin read the counts only:
 per department, how many are open, how many nobody is handling yet, and
 since when the oldest has waited (`department_work_counts()`). A request to
