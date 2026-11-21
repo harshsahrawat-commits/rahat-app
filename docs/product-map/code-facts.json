@@ -39785,7 +39785,7 @@
     },
     {
      "action": "leave.decideEmergencyPay",
-     "at": "app/[school]/leave/EmergencyToDecide.tsx:17",
+     "at": "app/[school]/leave/EmergencyToDecide.tsx:20",
      "from": "screen"
     },
     {
