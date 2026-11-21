@@ -53,11 +53,11 @@ describe("answerRecheck", () => {
       error: "This was settled already, or the calendar changed again. Reload the page to see where things stand.",
     });
     setup({ "rpc.answer_recheck": { error: { code: "42501", hint: "cover_not_yours" } } });
-    expect(await answerRecheck("sunrise", CARD, "keep")).toEqual({ ok: false, error: "You don't arrange cover for this class." });
+    expect(await answerRecheck("sunrise", CARD, "keep")).toEqual({ ok: false, error: "You don't arrange substitutions for this class." });
     setup({ "rpc.answer_recheck": { error: { code: "23514", hint: "cover_past" } } });
     expect(await answerRecheck("sunrise", CARD, "call_off")).toEqual({ ok: false, error: "That period is already over." });
     setup({ "rpc.answer_recheck": { error: { code: "23514", hint: "cover_staff_busy" } } });
-    expect(await answerRecheck("sunrise", CARD, "put_back")).toEqual({ ok: false, error: "Someone you chose already teaches or covers another class in that period." });
+    expect(await answerRecheck("sunrise", CARD, "put_back")).toEqual({ ok: false, error: "Someone you chose already teaches or substitutes in another class in that period." });
     setup({ "rpc.answer_recheck": { error: { code: "23514", hint: "recheck_unknown" } } });
     expect(await answerRecheck("sunrise", CARD, "keep")).toEqual({ ok: false, error: "This page is out of date. Reload it and try again." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();

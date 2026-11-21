@@ -194,10 +194,10 @@ describe("a lesson the school does not teach that day", () => {
   it("tells both when whoever arranges cover called it off because the calendar now closes the day (docs/recheck.md)", () => {
     const closed = row({ onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "school_closed" });
     expect(news([closed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
-      ["cover-off:c1", "Your cover of Period 2, English, 3-A on Thursday 19 November is called off", "The school is closed that day now."],
+      ["cover-off:c1", "Your substitution for Period 2, English, 3-A on Thursday 19 November is called off", "The school is closed that day now."],
     ]);
     expect(news([closed], { me: "sharma" }).information.map((i) => [i.key, i.what, i.detail])).toEqual([
-      ["cover-for-you-off:c1", "Ms Rao no longer covers your Period 2, English, 3-A on Thursday 19 November", "The school is closed that day now."],
+      ["cover-for-you-off:c1", "Ms Rao no longer takes your Period 2, English, 3-A on Thursday 19 November", "The school is closed that day now."],
     ]);
     // Whoever called it off is not told what they did.
     expect(news([closed], { me: "mehta" }).information).toEqual([]);

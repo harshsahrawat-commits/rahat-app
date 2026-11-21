@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at b57a655
+verified: 2026-11-21 at 1cfa6c3
 ---
 # Staff leave
 
@@ -738,9 +738,9 @@ Substitution page, up to
   Class teacher of 3-A"), "Until Wednesday 31 March · applied by Mr Verma",
   opening their calendar or Your Class; and she, once for each press, "Your
   classes are with colleagues while you are on leave", naming each, opening
-  the Leave page. The substitute of a cover it called off reads "A colleague
-  now teaches this class while its teacher is on leave" with the Cover page's
-  other called-off covers (not by name: a lesson that only begins during her
+  the Leave page. The substitute of a substitution it called off reads "A
+  colleague now teaches this class while its teacher is on leave" with the
+  Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
 - **Coming back early** is its own pull request: the design's reading 2,
   the in-charge ending what was applied from her first day back with one
