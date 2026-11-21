@@ -27001,6 +27001,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             },
           },
         ]);
+        // A very long name is cut to 200 characters and trimmed again, so a
+        // space at the cut never refuses the telling.
+        await client.query("update guardians set full_name = repeat('N', 199) || ' Mehta' where id = $1", [guardian]);
+        await as(second);
+        const long = await tell(s.stuPriA, addDays(today, 10), addDays(today, 10));
+        await as(null);
+        expect((await leaveRow(long)).told_by_name).toBe("N".repeat(199));
       });
     });
 
@@ -27227,7 +27234,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           withdrawn: false,
           shortened: true,
         });
-        expect((await ledger(running)).map((e) => [e.action, e.payload.back_on, e.payload.ends_on_was])).toEqual([
+        expect((await ledger(running)).map((e) => [e.action, e.payload.back_on, e.payload.ends_on_before])).toEqual([
           ["student_leave.told", undefined, undefined],
           ["student_leave.shortened", addDays(today, 2), addDays(today, 2)],
           ["student_leave.shortened", today, addDays(today, 1)],

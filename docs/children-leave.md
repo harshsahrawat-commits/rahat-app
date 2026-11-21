@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, and the screens still to build
 read_when: Changing student_leaves, tell_child_leave(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave() or child_leave_i_record(), who reads a child's leave, or building a screen, a register pre-fill or a Rahat bar tool that uses a child's leave
 kind: living
-verified: 2026-11-21 at d7d22aa
+verified: 2026-11-21 at aa45121
 ---
 # Children's leave
 

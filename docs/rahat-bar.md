@@ -2,7 +2,7 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, what happens when Claude does not answer, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-21 at d7d22aa
+verified: 2026-11-21 at aa45121
 ---
 # The Rahat bar
 
@@ -238,7 +238,7 @@ The gate measures Rahat before the first school, against the owner's pass marks 
 - **Reminders beyond the web app**: a phone notification once the iOS and Android apps exist, and telling schools about the word "remind" when they start (decision 23). Each reminder already shows on the person's own calendar inside Rahat, at every time it goes off (`docs/my-calendar.md`).
 - **Voice**, the rest of it: speaking into the bar is built (holding the key, or the microphone beside the box and in the bar, adds the words to the field to check before sending; [Rahat's voice](voice.md), "Speak in the bar"), shown only where Sarvam's key is set, so not yet on the live site, and the spoken request bank is built (section 9); still to come are the voice trial's verdict on Sarvam's Saaras v4, the spoken request bank's first paid run, and Hindi after English. Hindi and Hinglish typed in are understood only if as well as English, measured in the task bank; Rahat answers in English (decision 18).
 - **The key's trial**: ⌘K and Ctrl+K checked on Windows and Mac laptops in Chrome.
-- **Moving or withdrawing a child, fees and a child's leave**: no screen does them, so Rahat has no tool for them. Staff leave has its tools (section 4, Leave); the plan for a long leave comes next (`docs/leave.md`, "Still to build"), and a child's leave told by parents has its records but no screen or tool yet (`docs/children-leave.md`, "Still to build"). Making or changing the timetable stays School set-up's grid and Excel upload, with no tool in the bar.
+- **Moving or withdrawing a child, fees and a child's leave**: no screen does them, so Rahat has no tool for them. Staff leave has its tools (section 4, Leave), and a child's leave told by parents has its records but no screen or tool yet (`docs/children-leave.md`, "Still to build"). Making or changing the timetable stays School set-up's grid and Excel upload, with no tool in the bar.
 - **A backup model**: none since 10 November 2026; the owner will come back to it (section 3).
 - Facts that bound what comes next: a Vercel Function runs 300 seconds by default and 800 on the Pro plan, so long work is saved in pieces (the [agents plan](agents-memory-learning-proactive-plan.md), backbone decision 8).
 

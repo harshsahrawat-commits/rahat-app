@@ -243,7 +243,7 @@ begin
   if public.is_guardian_of(s, p_student) then
     return query
       select 'family'::text, g.id, null::uuid,
-             coalesce(nullif(left(btrim(g.full_name), 200), ''), 'A parent')
+             coalesce(nullif(btrim(left(btrim(g.full_name), 200)), ''), 'A parent')
       from public.student_guardians sg
       join public.guardians g on g.id = sg.guardian_id and g.school_id = sg.school_id
       where g.user_id = (select auth.uid())
@@ -255,7 +255,7 @@ begin
   elsif public.child_leave_i_record(s, p_student) then
     return query
       select 'school'::text, null::uuid, st.id,
-             coalesce(nullif(left(btrim(st.full_name), 200), ''), 'A member of staff')
+             coalesce(nullif(btrim(left(btrim(st.full_name), 200)), ''), 'A member of staff')
       from public.staff st
       where st.id = public.my_staff_id(s) and st.school_id = s;
   end if;
@@ -438,7 +438,7 @@ begin
     insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
     values (v_l.school_id, v_who.staff_id, 'student_leave', v_l.id, 'student_leave.shortened',
             jsonb_build_object('source', v_who.source, 'student_id', v_l.student_id, 'guardian_id', v_who.guardian_id,
-                               'back_on', v_back, 'ends_on_was', v_l.ends_on));
+                               'back_on', v_back, 'ends_on_before', v_l.ends_on));
   end if;
 end;
 $$;
