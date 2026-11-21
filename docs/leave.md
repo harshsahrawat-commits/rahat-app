@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at 3528693
+verified: 2026-11-21 at d7d22aa
 ---
 # Staff leave
 
@@ -298,9 +298,39 @@ before it sends is refused):
   absence's last day (`emergency_when`); and only while some of it counts as
   paid leave (`emergency_nothing`; leave without pay already is nothing to
   decide). Leave without pay moves that absence's paid emergency leave to
-  "Leave without pay"; paid leave keeps it. It locks the absence first, as
-  "I'm back" does, so a day settled again meanwhile is not missed.
-  Nobody approves the principal's leave, so hers stays paid.
+  "Leave without pay"; paid leave keeps it. It locks the person first, as
+  `report_absence()` does, so two answers for one person wait for each
+  other, and then the absence, as "I'm back" does, so a day settled again
+  meanwhile is not missed. Nobody approves the principal's leave, so hers
+  stays paid.
+- **A freed paid day goes on** (migration 20261121210000, #919). Once a
+  without-pay answer has given paid days back,
+  `leave_give_freed_sick_days()` (internal) hands them to her
+  emergency leave from that emergency's first day on that was without pay
+  only for want of days: the soonest day first, each taking the first paid
+  kind in the school's order that still has the day (or half day) left in
+  its leave year, as `leave_settle_sick_days()` chooses. Mrs Sharma's last
+  Casual day went on Monday and Thursday was without pay; Monday made leave
+  without pay makes Thursday Casual leave. An emergency decided leave
+  without pay keeps that answer, one kept as paid leave still takes a day
+  that comes free, and an earlier day is never touched. A day one of whose
+  reports her approver made leave without pay keeps its other report's
+  leave without pay too, then and when a day comes free later: the card
+  read every report of that day, so the answer was for the day, and it does
+  not come back to be decided a second time. The leave row keeps
+  its id and when it arrived and changes its kind, so nobody is told of a
+  new absence; a run of days only part of which fits is split where the
+  kind changes, the row keeping its last stretch and the day she came back.
+  Only school days take a day, and a stretch of a kind that counts every
+  day ends at a closed day and runs only from its first counted day to its
+  last, so that kind counts no day nobody checked it had left: the row
+  itself then ends on its last counted day and no longer names the day she
+  came back, which her absence keeps (`leave_settle_sick_days()` does not
+  do that yet, #938).
+  An emergency that takes a paid day this way then counts paid leave, so it
+  comes to her approver to decide while its own 14 days last. A paid day
+  that comes back another way (a planned leave cancelled, coming back
+  early, the admin raising her days) is not handed on yet (#937).
 
 The database does not insist on the reason and the words yet, so the app
 deployed before it keeps working. The screens and the actions do
@@ -331,14 +361,25 @@ the follow-up of #919):
   the whole day only, on the Leave page and in the Rahat bar, and the Leave
   page's form says "If you teach, I can't come today on your home page also
   takes some periods of today".
-- **Still to do** (#919, items 2 and 4, each needing a migration): when an
-  approver makes an earlier emergency leave without pay, the paid day it
-  frees is not given to a later emergency that became leave without pay only
-  because no paid days were left; and a second report of some periods of the
-  same day counts no leave of its own (the day stays half a day), so its
-  reason never reaches the approver. Showing it on the first one's card
-  needs the database to say whether it was taken back, since her approver
-  does not read `staff_absences`.
+- **Every report of a day** (migration 20261121210000, #919). Periods 1
+  and 2 away unwell, then Periods 5 and 6 for a family emergency, are half a
+  day between them, on the first report's leave: the second counts no leave
+  of its own. The same holds when she is away for several days, comes back
+  part-way through one of them and is away again that day. So the
+  approver's card reads every report that still stands for a day the
+  emergency counts, in the order sent, each with what it was for (every
+  period by name, "The whole day", or its days, with "until they came back"
+  for whole days she came back from), its reason and her words ("They sent
+  2 reports that day, which count together."), and Waiting for you names
+  each reason once. A report taken back before any of its periods began is
+  left out, also when the half day is still on its leave, and so is one she
+  came back from before the days the card counts. Her approver does not
+  read `staff_absences`, so `leave_emergency_reports(absences)` answers,
+  for the emergencies the caller may read (`leave_emergencies`' own
+  readers), the periods each report was for, the last day it still stands
+  for and whether she came back from it, as `leave_sick_day_target()`
+  counts a period missed. An emergency whose days have no other report is
+  read on its own row, as before.
 
 ## Counting days
 
