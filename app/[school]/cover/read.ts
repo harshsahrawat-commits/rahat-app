@@ -594,7 +594,7 @@ export type MyAbsences = {
 };
 
 /** A few teaching groups with their words ("English, 3-A") and their Sections' Classes, for one teacher's days. */
-async function readGroupLabels(supabase: Supabase, schoolId: string, groupIds: readonly string[]) {
+export async function readGroupLabels(supabase: Supabase, schoolId: string, groupIds: readonly string[]) {
   const [groupRows, links] = await Promise.all([
     readData(await supabase.from("teaching_groups").select("id, kind, name, subject_id, closed_on").eq("school_id", schoolId).in("id", [...groupIds])) ?? [],
     readData(await supabase.from("teaching_group_sections").select("teaching_group_id, section_id").eq("school_id", schoolId).in("teaching_group_id", [...groupIds])) ?? [],
@@ -906,7 +906,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
   return { rows, classSections, registers: new Set(registerRows.filter((r) => r.day === today).map((r) => r.section_id)) };
 }
 
-const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled"]);
+const CALLED_OFF = new Set<CalledOffWhy>(["changed", "absence_withdrawn", "substitute_away", "lesson_ended", "cancelled", "plan_applied"]);
 
 /**
  * Whether the person covers a lesson in this Section today, by a cover that

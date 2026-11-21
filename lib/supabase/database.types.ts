@@ -38,6 +38,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_long_leave_plan: {
+        Args: { p_absence: string; p_class_teachers: Json; p_groups: Json }
+        Returns: number
+      }
       graphql: {
         Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }
         Returns: Json
@@ -4089,6 +4093,101 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      leave_plan_changes: {
+        Row: {
+          absence_id: string
+          applied_at: string
+          applied_by: string
+          from_on: string
+          id: string
+          kind: string
+          leave_staff_id: string
+          school_id: string
+          section_id: string | null
+          staff_id: string
+          teaching_group_id: string | null
+          to_on: string
+        }
+        Insert: {
+          absence_id: string
+          applied_at?: string
+          applied_by: string
+          from_on: string
+          id?: string
+          kind: string
+          leave_staff_id: string
+          school_id: string
+          section_id?: string | null
+          staff_id: string
+          teaching_group_id?: string | null
+          to_on: string
+        }
+        Update: {
+          absence_id?: string
+          applied_at?: string
+          applied_by?: string
+          from_on?: string
+          id?: string
+          kind?: string
+          leave_staff_id?: string
+          school_id?: string
+          section_id?: string | null
+          staff_id?: string
+          teaching_group_id?: string | null
+          to_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_plan_changes_absence_id_school_id_fkey"
+            columns: ["absence_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff_absences"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_applied_by_school_id_fkey"
+            columns: ["applied_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_leave_staff_id_school_id_fkey"
+            columns: ["leave_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_teaching_group_id_school_id_fkey"
+            columns: ["teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
           },
         ]
       }

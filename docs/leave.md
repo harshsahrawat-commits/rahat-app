@@ -1,6 +1,6 @@
 ---
-purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave, the owner's decisions and what is still to build
-read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools or the plan for a long leave
+purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
+read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
 verified: 2026-11-21 at 9d4c219
 ---
@@ -613,9 +613,13 @@ approves her leave, from the moment she applies, and whoever arranges cover
 for one of her Sections, once it is approved, see Rahat's plan for her weeks
 away (decision 5 and follow-up B (c)): who takes each of her classes, who
 stands in as 3-A's Class teacher, and how many periods a week are left for a
-temporary teacher. Rahat only suggests: the plan carries no button and
-changes nothing, and cover for each day is still confirmed on the Cover
-page, up to 14 days ahead. A leave is long when it is longer than two weeks
+temporary teacher. Whoever arranges cover for her classes applies it once
+her leave is approved (the owner's answer "1. a" of 20 November 2026): Apply
+hands each class and Class teacher post to its colleague for exactly her
+leave's days, and the day after her last everything is hers again by itself.
+Her approver sees the plan and what was applied, and applies nothing. Until
+it is applied, cover for each day is still confirmed on the Cover page, up to
+14 days ahead. A leave is long when it is longer than two weeks
 (`LONG_LEAVE_DAYS`, 15 days or more counting its first and last).
 
 - **Where:** "Plans for long leave" on the Leave page lists each one the
@@ -662,23 +666,81 @@ page, up to 14 days ahead. A leave is long when it is longer than two weeks
   Section the most periods a week and is Class teacher of no other Section,
   never the principal, and one person stands in for one Section only (Rahat
   has no co-class teacher: `docs/school-architecture.md`).
+- **Apply** (`app/[school]/leave/plan/ApplyPlan.tsx`,
+  `app/actions/leave-plan.ts`): under the plan, for whoever arranges cover
+  for one of her Sections once her leave is approved, each change in words
+  ("English, 3-B: Mrs Rao", "Class teacher of 3-A: Mrs Gupta"),
+  the days (from her first day, or tomorrow once her leave is under way, to
+  her last), and one confirm. Only the classes and posts of the Sections the
+  person arranges are listed and applied (`itemsToApply()` in
+  `lib/leave/long-leave-plan.ts`); a class nobody can take, or a post with
+  nobody to stand in, is left out, and when someone else arranges the rest
+  the page says so. The press carries what the person saw; the action makes
+  the plan again from the timetable as it stands, and if it changed it
+  applies nothing and says so.
+- **In the database** (migration 20261121150000):
+  `apply_long_leave_plan(absence, groups, class_teachers)`, all or nothing.
+  For a class, each of her lessons of it on those days is split: hers ends
+  the day before, the colleague's runs those days in the same period, day and
+  room, and hers starts again the day after when it ran on past her leave (a
+  lesson that only begins during her leave is simply given to the
+  colleague). Live covers of
+  those lessons on those days are called off first (`cancelled_why`
+  `plan_applied`), and the colleague gets a teaching assignment for those
+  days, so they reach the class's children as its teacher does. For a Class
+  teacher post, hers ends the day before, the stand-in's runs those days, and
+  hers starts again the day after, as School set-up's hand-over does. Every
+  check the timetable's guards make for the admin is made (a clash for the
+  colleague with another lesson or a cover, a room or a Section taken): the
+  guards on lessons, teaching assignments and responsibilities now check a
+  writer that asks for every check (the transaction-local
+  `rahat.checked_writer`, which can only turn checks on). Refused: someone
+  who arranges cover for no Section of the class (or the post's Section) and
+  is not the admin (`plan_not_yours`), she herself (`plan_own`), an unknown
+  leave (`plan_unknown`), a leave of two weeks or less (`plan_not_long`) or
+  already over (`plan_leave_over`), a class or post applied already
+  (`plan_applied_already`), a colleague who is her or not principal,
+  teacher, office or counsellor staff (`plan_colleague`) or leaves before
+  her last day (`plan_colleague_leaving`), a class with no lesson of hers
+  then or a post she does not hold (`plan_not_hers`), a post that begins on
+  the plan's first day (`plan_post_starts`, the admin's in School set-up),
+  and a list that is not well formed (`plan_items`), besides the guards' own
+  hints. The words are in `app/[school]/leave/plan-refusals.ts`. The admin
+  may apply in the database too; the page offers Apply only to whoever
+  arranges.
+- **What was applied** (`leave_plan_changes`): one row for each class or
+  post handed over, with the colleague, the days, and who applied it and
+  when. Read by the admin, whoever arranges cover in the school, herself,
+  whoever approves her leave today, and the colleague named (their own row
+  only); written only by `apply_long_leave_plan()`. The plan page lists them
+  under **Applied** ("English, 3-B: Mrs Rao", "Tuesday 1 December to
+  Wednesday 31 March · applied by Mr Verma on Saturday 21 November") and
+  plans only what is left; once nothing is, it says everything in the plan
+  is applied.
+- **Who is told,** in For your information
+  (`app/[school]/leave/plan-news.ts`): each colleague, "From Tuesday 1
+  December you take English, 3-B while Mrs Sharma is on leave" (or "you are
+  Class teacher of 3-A"), "Until Wednesday 31 March · applied by Mr Verma",
+  opening their calendar or Your Class; and she, once for each press, "Your
+  classes are with colleagues while you are on leave", naming each, opening
+  the Leave page. The substitute of a cover it called off reads "A colleague
+  now teaches this class while Mrs Sharma is on leave" with the Cover page's
+  other called-off covers.
+- **Coming back early** waits for the owner's answer on who ends what was
+  applied (the design's reading 2): until then, a leave cancelled or ended
+  early leaves the handed-over lessons and post as they are, for the admin to
+  change in School set-up.
 
 ## Still to build
 
 In order, each its own pull request:
 
-1. Applying the plan for a long leave. The Arrangement in-charge for her
-   Classes presses Apply; her approver sees the plan and its outcome and
-   does not apply it (the owner, 20 November 2026). Apply gives each
-   colleague her teaching group, and someone the Class teacher post, for
-   exactly her leave dates, and each is told. Today only the admin writes
-   Class teachers, who teaches each group and timetable lessons, each with
-   from and to dates (School set-up's hand-over takes a future date), and
-   cover is confirmed at most 14 days ahead, so this needs a small migration
-   that gives the in-charge that right. A model for moving lessons to free a
-   period joins only after it is named, discussed with the owner and tested
-   (decision B): the owner agreed on 20 November 2026 to a first test of
-   one, costing US$3 to 6, once this plan is merged.
+1. Ending what Apply handed over when she comes back early, once the owner
+   says who does it (the design's reading 2; Apply itself is built, "The
+   plan for a long leave"). A model for moving lessons to free a period
+   joins the plan only after it is named, discussed with the owner and
+   tested (decision B): the owner agreed on 20 November 2026 to a first test
+   of one, costing US$3 to 6, once the plan is merged.
 
 Then children's leave, told by parents (decision 6): one migration and two
 pull requests.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLongLeave, planInputs, planLongLeave, slotKey, type HerGroup, type HerSection, type PlanColleague, type PlanSlot } from "./long-leave-plan";
+import { isLongLeave, itemsToApply, planInputs, planLongLeave, sameItems, slotKey, type HerGroup, type HerSection, type PlanColleague, type PlanSlot } from "./long-leave-plan";
 
 // Mrs Sharma teaches English to 3-A (Monday and Wednesday, Period 1), 3-B
 // (Monday Period 2) and 4-A (Tuesday Periods 3 and 4), and is 3-A's Class
@@ -199,5 +199,47 @@ describe("what the plan is made from", () => {
     expect(verma.periodsInSection.get("s-3a")).toBe(2);
     expect([...verma.classTeacherOf]).toEqual(["s-4a"]);
     expect(verma.coversThisMonth).toBe(3);
+  });
+});
+
+describe("what one press of Apply hands over", () => {
+  const plan = {
+    groups: [
+      { groupId: "g-3a", label: "English, 3-A", periodsAWeek: 2, takenBy: { staffId: "rao", name: "Mrs Rao", knows: "subject" as const } },
+      { groupId: "g-3b", label: "English, 3-B", periodsAWeek: 1, takenBy: null },
+      { groupId: "g-9a", label: "English, 9-A", periodsAWeek: 2, takenBy: { staffId: "khan", name: "Mr Khan", knows: "subject" as const } },
+    ],
+    classTeacher: [
+      { sectionId: "s-3a", label: "3-A", standIn: { staffId: "gupta", name: "Mrs Gupta", periodsAWeek: 6 } },
+      { sectionId: "s-9a", label: "9-A", standIn: { staffId: "verma", name: "Mr Verma", periodsAWeek: 4 } },
+    ],
+  };
+  const sections = { "g-3a": ["s-3a"], "g-3b": ["s-3b"], "g-9a": ["s-9a"] };
+
+  it("keeps to the Sections the person arranges, and to groups and posts with someone", () => {
+    expect(itemsToApply(plan, sections, new Set(["s-3a", "s-3b"]))).toEqual({
+      groups: [{ group: "g-3a", staff: "rao" }],
+      posts: [{ section: "s-3a", staff: "gupta" }],
+      othersLeft: true,
+    });
+    expect(itemsToApply(plan, sections, new Set(["s-3a", "s-3b", "s-9a"]))).toEqual({
+      groups: [
+        { group: "g-3a", staff: "rao" },
+        { group: "g-9a", staff: "khan" },
+      ],
+      posts: [
+        { section: "s-3a", staff: "gupta" },
+        { section: "s-9a", staff: "verma" },
+      ],
+      othersLeft: false,
+    });
+    expect(itemsToApply(plan, sections, new Set())).toEqual({ groups: [], posts: [], othersLeft: true });
+  });
+
+  it("compares two presses by what goes to whom, in any order", () => {
+    const a = { groups: [{ group: "g-3a", staff: "rao" }, { group: "g-9a", staff: "khan" }], posts: [{ section: "s-3a", staff: "gupta" }] };
+    expect(sameItems(a, { groups: [...a.groups].reverse(), posts: a.posts })).toBe(true);
+    expect(sameItems(a, { groups: [{ group: "g-3a", staff: "khan" }, { group: "g-9a", staff: "rao" }], posts: a.posts })).toBe(false);
+    expect(sameItems(a, { groups: a.groups, posts: [] })).toBe(false);
   });
 });

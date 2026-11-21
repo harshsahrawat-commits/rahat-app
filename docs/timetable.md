@@ -216,6 +216,15 @@ recorded in the events ledger as `timetable.uploaded` on the session, with the l
 | `lesson_room_busy` | A room holding two groups at once |
 | `lesson_section_busy` | A Section's whole class in two lessons at once. Two groups the school made may share a period of a Section (9-A's Hindi and Sanskrit groups); a whole-Section subject may not join any other lesson of that Section |
 
+The guards check the admin's writes. A signed-in caller who is not the admin
+is refused by the tables' own rules, so `lessons_guard()`, like the guards on
+teaching assignments and responsibilities, lets that caller's row by. The one
+exception is Apply on the plan for a long leave (`apply_long_leave_plan()`,
+migration 20261121150000, `docs/leave.md`): run by the Arrangement in-charge,
+it sets the transaction-local `rahat.checked_writer`, and while that is set
+the three guards check its writes as they check the admin's. The setting can
+only turn checks on.
+
 ## Who arranges cover
 
 The responsibility `arrangement_in_charge` ("Arrangement in-charge") is one of
@@ -281,7 +290,10 @@ checking inside, and by the leave functions for an approved leave
 `substitutions`: one lesson on one date, the absence it covers, a substitute or
 supervision, the member of staff covering, who confirmed it and when, and, if
 it was called off, when, by whom and why (`changed`, `absence_withdrawn`,
-`substitute_away`, `lesson_ended`, `cancelled`). One live cover per lesson and
+`substitute_away`, `lesson_ended`, `cancelled`, or `plan_applied` when Apply on
+the plan for a long leave gave the class to a colleague for her leave: its
+substitute reads "A colleague now teaches this class while Mrs Sharma is on
+leave"). One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
