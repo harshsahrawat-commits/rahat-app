@@ -152,13 +152,13 @@ describe("a department down to one person (the groundwork plan, D2)", () => {
     expect(list).toEqual([
       expect.objectContaining({
         key: "setup:alone:d-office",
-        what: "Only Mrs Rao is in the Office",
-        detail: "If they are away, its work waits. Put a second person in it.",
+        what: "Mrs Rao is the only one in the Office who can sign in",
+        detail: "If they are away, its work waits. Put in a second person who can sign in.",
         dueOn: null,
         href: "/dev-school/admin/departments#department-d-office",
         action: "Open Departments",
       }),
-      expect.objectContaining({ key: "setup:alone:d-finance", what: "Only Ms Kapoor is in Finance" }),
+      expect.objectContaining({ key: "setup:alone:d-finance", what: "Ms Kapoor is the only one in Finance who can sign in" }),
     ]);
     // A heads-up, not trouble: it waits in the list without ringing the bell.
     expect(inBell(list[0]!, TODAY)).toBe(false);

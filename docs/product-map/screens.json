@@ -6088,7 +6088,7 @@
     "On each card, who is in it from today on, the earliest first: their name, 'Head', 'no sign-in' for a kind of account that does not sign in, 'since 1 April 2026' or 'from 1 December 2026' or '1 April 2026 to 30 November 2026', their last day at the school or their joining day when it bounds their place, and the named jobs they hold; 'Nobody is in it yet.' when empty; '2 earlier members' folded below",
     "Beside each person: 'Make head' (while the department has no head) or 'No longer head', 'Ends on' with 'Last day in it' and 'End it', 'Remove' only for a place that has not yet begun, and 'Give a job' or 'Take back' for a named job",
     "'Put someone in Finance': Person (everyone still at the school, 'no sign-in' marked), From (today unless changed) and 'Put in'; 'Add your staff on the Staff page first.' with nobody on the staff",
-    "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: cover that day to switch it on.'",
+    "'Switch on' once someone is in it for every day ahead; otherwise why not: 'Put someone in it to switch it on.' or 'Nobody is in it from 12 December 2026: to switch it on, put someone in it for that day.'",
     "'Switch off' (never on the Office): 'Say which department takes its work while it is off.', 'Its work goes to' (the departments that are on) and 'Switch off'; on one already off, 'Change where its work goes' and 'Save'; 'No other department is on to take its work.' when none is",
     "'Rename': Name and 'What it is for', then Save",
     "'Named jobs (1)', folded: each job in use with who holds it ('nobody holds it'), 'Rahat's own' on Payslips, which keeps its place, Rename and Stop using for the school's own, and 'A job of your own' with Add",
@@ -19616,7 +19616,7 @@
    "shows": [
     "'Messages' (back), the heading 'New message', and 'Write to a colleague, the office or a child's parents. They see it in Messages and in their Waiting for you.'",
     "'About a child' (optional): 'Find the child' (two letters of the name or the admission number; children within the person's reach), then 'About Aarav Mehta' with 'Not about a child'",
-    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Whoever admits children. The first of them to open it takes it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
+    "'To': 'Find a colleague' and the people as choices: about a child, 'Aarav Mehta's parents' ('Every parent of the child on Rahat can read it and answer.', chosen to begin with) and the child's Class teacher and subject teachers first; 'The office' ('Everyone in the Office. Whoever opens it first is handling it.'); then colleagues with their roles, eight in all until a name is typed, with '24 more. Type a name to find them.'",
     "'What is it?': 'A question' (They answer in words.) or 'Something to do' (They press I'll do it, then Done.)",
     "'Title' (A few words they'll see in their list.), 'Message', 'Needed by' (optional), 'Send' and 'Cancel'; errors in words beside their field",
     "The side menu, where 'Messages' is marked as the current place",

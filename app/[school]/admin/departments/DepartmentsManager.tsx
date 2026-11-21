@@ -8,8 +8,9 @@
  * puts someone in it; switches it on or off; renames it; and keeps its named
  * jobs. Below the cards the admin adds a department of the school's own.
  *
- * The database decides every rule (migration 20261120220000): a department
- * that is on always has someone in it, the Office is never switched off, and
+ * The database decides every rule (migrations 20261120220000 and
+ * 20261121180000): a department that is on always has someone in it who can
+ * sign in, the Office is never switched off, and
  * a department is switched off only by naming one that is on to take its
  * work. The cards only offer what it would let through: Switch on waits
  * until someone is in it for every day ahead (firstEmptyDay, the database's
@@ -68,6 +69,8 @@ export default function DepartmentsManager({
 }) {
   const copy = departmentsCopy(terms);
   const switchedOn = departments.filter((d) => d.isOn).map((d) => ({ id: d.id, name: d.name, office: d.builtInKey === OFFICE_KEY }));
+  // The Office's name as the school keeps it: an off department's work goes there when it names no other.
+  const officeName = departments.find((d) => d.builtInKey === OFFICE_KEY)?.name ?? "";
 
   return (
     <>
@@ -84,6 +87,7 @@ export default function DepartmentsManager({
                 department={d}
                 staff={staff}
                 switchedOn={switchedOn.filter((o) => o.id !== d.id)}
+                officeName={officeName}
                 today={today}
               />
             </li>
@@ -103,6 +107,7 @@ function DepartmentCard({
   department: d,
   staff,
   switchedOn,
+  officeName,
   today,
 }: {
   school: string;
@@ -111,6 +116,8 @@ function DepartmentCard({
   staff: readonly StaffChoice[];
   /** The other departments that are on: where this one's work can go. */
   switchedOn: readonly { id: string; name: string; office: boolean }[];
+  /** The Office's name as the school keeps it. */
+  officeName: string;
   today: string;
 }) {
   const [announce, setAnnounce] = useState<string | null>(null);
@@ -142,9 +149,11 @@ function DepartmentCard({
         </span>
       </header>
       {!d.isOn ? (
-        <p className="text-[15px] text-text">{d.workGoesTo && !d.workGoesTo.office ? copy.work.workGoesTo(d.workGoesTo.name) : copy.work.workGoesToOffice}</p>
+        <p className="text-[15px] text-text">
+          {copy.work.workGoesTo(d.workGoesTo && !d.workGoesTo.office ? d.workGoesTo.name : copy.switching.office(d.workGoesTo?.name ?? officeName))}
+        </p>
       ) : isOffice ? (
-        <p className="text-[15px] text-muted">{copy.work.officeNote}</p>
+        <p className="text-[15px] text-muted">{copy.work.officeNote(d.name)}</p>
       ) : null}
 
       {renaming ? (
@@ -333,7 +342,7 @@ function MemberRow({
             }
           />
         ) : null}
-        {unheld.length > 0 ? <GiveJobForm school={school} copy={copy} member={m} jobs={unheld} onDone={onDone} /> : null}
+        {unheld.length > 0 ? <GiveJobForm school={school} copy={copy} member={m} jobs={unheld} today={today} onDone={onDone} /> : null}
         {m.jobs.map((j) => (
           <TakeBackJob key={j.id} school={school} copy={copy} member={m} job={j} onDone={onDone} />
         ))}
@@ -367,6 +376,7 @@ function AddMemberForm({
   const action = useSetupAction();
   const idBase = useId();
   const chosen = choices.some((s) => s.id === staffId) ? staffId : (choices[0]?.id ?? "");
+  const chosenPerson = choices.find((s) => s.id === chosen);
 
   if (staff.length === 0) return <p className="text-[15px] text-muted">{words.noStaff}</p>;
   if (choices.length === 0) return null;
@@ -427,6 +437,9 @@ function AddMemberForm({
           frameClassName="w-full sm:w-auto"
         />
       </div>
+      {chosenPerson !== undefined && !chosenPerson.signsIn ? (
+        <p className="text-[15px] leading-[1.5] text-muted">{words.noSignInNote(chosenPerson.name, d.name)}</p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <SecondaryButton type="submit" busy={action.pending}>
           {action.pending ? words.adding : words.button}
@@ -456,7 +469,13 @@ function SwitchOnButton({
     // The database would refuse it: say what is missing instead of offering a press.
     return (
       <p className="text-[15px] text-muted">
-        {d.members.length === 0 ? words.needsSomeone : words.gap(day(d.firstEmptyDay))}
+        {d.members.length === 0
+          ? words.needsSomeone
+          : !d.members.some((m) => m.signsIn)
+            ? words.needsSignIn
+            : d.members.some((m) => !m.signsIn)
+              ? words.gapSignIn(day(d.firstEmptyDay))
+              : words.gap(day(d.firstEmptyDay))}
       </p>
     );
   }
@@ -517,8 +536,9 @@ function WorkGoesForm({
     e.preventDefault();
     if (action.pending) return;
     const target = switchedOn.find((o) => o.id === chosen);
-    // "Its work goes to the Office", as the card says it, never "to Office".
-    const name = target === undefined ? "" : target.office ? words.theOffice : target.name;
+    // "Its work goes to the Office", as the card says it, never "to Office";
+    // a renamed Office by the name the school gave it.
+    const name = target === undefined ? "" : target.office ? words.office(target.name) : target.name;
     action.run(() => switchDepartmentOff(school, d.id, chosen), {
       onDone: () => {
         setOpen(false);
@@ -664,15 +684,20 @@ function GiveJobForm({
   copy,
   member: m,
   jobs,
+  today,
   onDone,
 }: {
   school: string;
   copy: DepartmentsCopy;
   member: DepartmentMemberView;
   jobs: readonly DepartmentJobView[];
+  today: string;
   onDone: (message: string) => void;
 }) {
   const words = copy.jobs;
+  // A place that begins later, or a person who joins the school later, holds
+  // the job only from then (jobHoldersOn), so the words say when.
+  const holdsFrom = m.joinedOn !== null && m.joinedOn > m.from ? m.joinedOn : m.from;
   const [jobId, setJobId] = useState("");
   const action = useSetupAction();
   const idBase = useId();
@@ -684,7 +709,7 @@ function GiveJobForm({
     action.run(() => giveDepartmentJob(school, m.id, jobId), {
       onDone: () => {
         setJobId("");
-        onDone(words.given(m.name, job));
+        onDone(holdsFrom > today ? words.givenFrom(m.name, job, day(holdsFrom)) : words.given(m.name, job));
       },
     });
   }
