@@ -272,8 +272,13 @@ begin
   get diagnostics v_lapsed = row_count;
 
   -- A cover called off because the school was closed, whose day is open
-  -- again, its period still to come, its teacher still away, and no cover
-  -- arranged for that lesson and day since: offer it back, once. A cover
+  -- again, its lesson still taught that day, its period still to come, its
+  -- teacher still away, and no cover arranged for that lesson and day since:
+  -- offer it back, once. The lesson is taught that day as confirm_cover()
+  -- asks it before it raises cover_lesson_not_that_day: its weekday, within
+  -- its dates, its group not closed by then. A lesson the admin ended
+  -- meanwhile, or a class handed to a colleague by a long leave's plan, is
+  -- not offered back, since Put back would be refused every time. A cover
   -- arranged since, standing or called off, speaks for the lesson instead,
   -- so a cover the in-charge replaced is never offered back, and one lesson
   -- never gets two cards. One cover stands per lesson and day
@@ -284,9 +289,14 @@ begin
     from public.substitutions s
     join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
     join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+    join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
     join public.staff_absences a on a.id = s.absence_id and a.school_id = s.school_id
    where s.school_id = p_school and s.cancelled_why = 'school_closed'
      and s.on_date + tp.starts_at > v_now
+     and extract(isodow from s.on_date) = l.weekday
+     and s.on_date >= l.valid_from
+     and (l.valid_to is null or s.on_date <= l.valid_to)
+     and (g.closed_on is null or s.on_date < g.closed_on)
      and a.withdrawn_at is null
      and not public.calendar_closes_lesson(s.lesson_id, s.on_date)
      and not exists (
@@ -299,18 +309,23 @@ begin
   on conflict (substitution_id, step) where state = 'open' do nothing;
   get diagnostics v_back = row_count;
 
-  -- An open Put back whose day closed again, whose lesson someone now
-  -- covers or had a cover arranged since, whose teacher is back, or whose
-  -- period has begun.
+  -- An open Put back whose day closed again, whose lesson is no longer
+  -- taught that day, whose lesson someone now covers or had a cover
+  -- arranged since, whose teacher is back, or whose period has begun.
   update public.recheck_cards c
      set state = 'withdrawn', closed_at = now()
     from public.substitutions s
     join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
     join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+    join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
     join public.staff_absences a on a.id = s.absence_id and a.school_id = s.school_id
    where c.school_id = p_school and c.state = 'open' and c.step = 'put_back'
      and s.id = c.substitution_id and s.school_id = c.school_id
      and (s.on_date + tp.starts_at <= v_now
+          or extract(isodow from s.on_date) <> l.weekday
+          or s.on_date < l.valid_from
+          or (l.valid_to is not null and s.on_date > l.valid_to)
+          or (g.closed_on is not null and s.on_date >= g.closed_on)
           or a.withdrawn_at is not null
           or public.calendar_closes_lesson(s.lesson_id, s.on_date)
           or exists (
@@ -401,12 +416,13 @@ declare
   v_new uuid;
 begin
   select c.id, c.school_id, c.step, c.state, s.id as cover_id, s.lesson_id, s.on_date, s.kind, s.staff_id,
-         s.cancelled_at, tp.starts_at, tp.ends_at
+         s.cancelled_at, tp.starts_at, tp.ends_at, l.weekday, l.valid_from, l.valid_to, g.closed_on
     into v
     from public.recheck_cards c
     join public.substitutions s on s.id = c.substitution_id and s.school_id = c.school_id
     join public.lessons l on l.id = s.lesson_id and l.school_id = s.school_id
     join public.timetable_periods tp on tp.id = l.period_id and tp.school_id = l.school_id
+    join public.teaching_groups g on g.id = l.teaching_group_id and g.school_id = l.school_id
    where c.id = p_card
    for update of c;
   if not found then
@@ -440,16 +456,29 @@ begin
       raise exception 'that period is over'
         using errcode = 'check_violation', hint = 'cover_past';
     end if;
+    -- Only while it still stands: one called off another way since the card
+    -- was read keeps its own reason.
     update public.substitutions
        set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'school_closed'
-     where id = v.cover_id;
+     where id = v.cover_id and cancelled_at is null;
+    if not found then
+      raise exception 'this card is no longer open'
+        using errcode = 'check_violation', hint = 'recheck_closed';
+    end if;
   elsif p_choice = 'put_back' then
     -- What recheck_covers() would withdraw the card for, asked again here:
     -- the clock runs hourly, confirm_cover() would quietly replace a cover
     -- someone arranged on the Cover page meanwhile, and a cover arranged and
     -- called off meanwhile was the in-charge's later choice for the lesson.
+    -- A lesson no longer taught that day is settled here too, rather than
+    -- by confirm_cover()'s cover_lesson_not_that_day, so the card reads as
+    -- settled and the screen leaves it out.
     if public.calendar_closes_lesson(v.lesson_id, v.on_date)
        or v.on_date + v.starts_at <= (now() at time zone 'Asia/Kolkata')
+       or extract(isodow from v.on_date) <> v.weekday
+       or v.on_date < v.valid_from
+       or (v.valid_to is not null and v.on_date > v.valid_to)
+       or (v.closed_on is not null and v.on_date >= v.closed_on)
        or exists (
          select 1 from public.substitutions live
           where live.lesson_id = v.lesson_id and live.on_date = v.on_date and live.id <> v.cover_id

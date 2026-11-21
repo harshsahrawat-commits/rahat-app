@@ -23111,6 +23111,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("Put back is neither offered nor left open for a lesson no longer taught that day", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk, sub } = await covered();
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [(await cards())[0].id, "call_off"])).toBe("no error");
+          // Taken back while the lesson is still taught: offered back.
+          await as(ADM);
+          await reopen(rain);
+          await as(ARR);
+          const back = (await cards()).find((c) => c.step === "put_back" && c.state === "open")!;
+          expect(back.substitution_id).toBe(sub);
+          // Before anyone answers, the admin ends the lesson today (nothing stands on it now), as a long leave's plan does.
+          await as(ADM);
+          expect(await hintFrom(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lTpri1])).toBe("no error");
+          // Put back reads as settled, not as confirm_cover()'s cover_lesson_not_that_day, and nothing is covered again.
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [back.id, "put_back"])).toBe("recheck_closed");
+          expect(await cover(sub)).toEqual({ cancelled_why: "school_closed" });
+          // The clock withdraws the card, and never offers the cover back again.
+          await as(null);
+          expect(one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r).toMatchObject({ withdrawn: 1, offered_back: 0 });
+          expect(one(await client.query<{ r: Record<string, number> }>("select recheck_all() as r")).r).toMatchObject({ withdrawn: 0, offered_back: 0 });
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off done", "put_back withdrawn"]);
+        });
+      });
+
+      it("a holiday taken back after the lesson ended offers nothing back", async () => {
+        await inTx(async (as) => {
+          as_ = as;
+          const { wk } = await covered();
+          await as(ADM);
+          const rain = await close(wk.d, [s.lvl3]);
+          await as(ARR);
+          expect(await hintFrom(ANSWER, [(await cards())[0].id, "call_off"])).toBe("no error");
+          await as(ADM);
+          expect(await hintFrom(`update lessons set valid_to = ${TODAY} where id = $1`, [wk.lTpri1])).toBe("no error");
+          await reopen(rain);
+          await as(ARR);
+          expect((await cards()).map((c) => `${c.step} ${c.state}`)).toEqual(["call_off done"]);
+        });
+      });
+
       it("a calendar save of many rows works the school's covers out once when it commits, and a change after that again", async () => {
         await inTx(async (as) => {
           as_ = as;

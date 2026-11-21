@@ -136,6 +136,6 @@
     "20261120220000_departments.sql": "sha256:2c8ccec1af6b8a7cfed3501ffb3fbf8bc6f0197cca527619e143d69046afd4ac",
     "20261121090000_emergency_leave.sql": "sha256:597a794ed5ca33691140b1db5df90a20850b8021fa04afbe3f3ba6c7d81edf88",
     "20261121120000_department_heads_dated.sql": "sha256:7182b6896f4739ecf94d5f9275e26aca225a1d62d2310f405dcdd08ce2230a00",
-    "20261121150000_recheck_covers_on_closed_days.sql": "sha256:b971cd00aad0d04bcf70d6c872afb95bc6fd275b53bea7cc0c1bfc645364d275"
+    "20261121150000_recheck_covers_on_closed_days.sql": "sha256:229e8127fcbcd0fc949af589357bc9357d1986fe9544eb619d5f032a7f166850"
   }
 }

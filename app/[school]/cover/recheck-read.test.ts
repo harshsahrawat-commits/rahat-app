@@ -27,6 +27,7 @@ const DATA: MockResponses = {
       { id: "c6", substitution_id: "s6", step: "put_back", on_date: FRIDAY, raised_at: "2026-11-23T04:30:00+00:00" },
       { id: "c7", substitution_id: "s7", step: "put_back", on_date: TODAY, raised_at: "2026-11-23T01:00:00+00:00" },
       { id: "c8", substitution_id: "s8", step: "put_back", on_date: FRIDAY, raised_at: "2026-11-23T04:30:00+00:00" },
+      { id: "c9", substitution_id: "s9", step: "put_back", on_date: FRIDAY, raised_at: "2026-11-23T04:30:00+00:00" },
     ],
   },
   // The cards' covers, and separately every cover on their lessons: s1 itself stands on l1; someone covers l4 now; l3
@@ -41,6 +42,7 @@ const DATA: MockResponses = {
             { id: "s3", lesson_id: "l3", on_date: FRIDAY, confirmed_at: "2026-11-20T05:00:00+00:00", cancelled_at: "2026-11-23T05:00:00+00:00" },
             { id: "s8", lesson_id: "l8", on_date: FRIDAY, confirmed_at: "2026-11-20T05:00:00+00:00", cancelled_at: "2026-11-23T05:00:00+00:00" },
             { id: "x8", lesson_id: "l8", on_date: FRIDAY, confirmed_at: "2026-11-23T05:30:00+00:00", cancelled_at: "2026-11-23T05:40:00+00:00" },
+            { id: "s9", lesson_id: "l9", on_date: FRIDAY, confirmed_at: "2026-11-20T05:00:00+00:00", cancelled_at: "2026-11-23T05:00:00+00:00" },
           ],
         }
       : {
@@ -53,11 +55,21 @@ const DATA: MockResponses = {
             { id: "s6", lesson_id: "l6", on_date: FRIDAY, staff_id: "das", absence_id: "a6", cancelled_at: "2026-11-23T05:00:00+00:00" },
             { id: "s7", lesson_id: "l7", on_date: TODAY, staff_id: "das", absence_id: "a1", cancelled_at: "2026-11-23T01:30:00+00:00" },
             { id: "s8", lesson_id: "l8", on_date: FRIDAY, staff_id: "das", absence_id: "a1", cancelled_at: "2026-11-23T05:00:00+00:00" },
+            { id: "s9", lesson_id: "l9", on_date: FRIDAY, staff_id: "das", absence_id: "a1", cancelled_at: "2026-11-23T05:00:00+00:00" },
           ],
         },
   "staff_absences.select": { data: [{ id: "a1", withdrawn_at: null }, { id: "a6", withdrawn_at: "2026-11-23T06:00:00+00:00" }] },
+  // Today's lessons are Monday's (1), the rest Friday's (5). l9 ended on Wednesday, before Friday's lesson.
   "lessons.select": {
-    data: ["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"].map((id) => ({ id, period_id: id === "l5" || id === "l7" ? "p1" : "p4", teaching_group_id: "maths4a", staff_id: "mehta" })),
+    data: ["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9"].map((id) => ({
+      id,
+      period_id: id === "l5" || id === "l7" ? "p1" : "p4",
+      teaching_group_id: "maths4a",
+      staff_id: "mehta",
+      weekday: id === "l5" || id === "l7" ? 1 : 5,
+      valid_from: "2026-04-01",
+      valid_to: id === "l9" ? "2026-11-25" : null,
+    })),
   },
   "timetable_periods.select": {
     data: [
@@ -90,7 +102,7 @@ describe("readRecheckCards", () => {
   it("shows the open cards still true, each cover in words, and leaves out those the clock will withdraw", async () => {
     const shown = await readRecheckCards(actor(DATA), TODAY, "07:30");
     // c2: the cover was called off another way. c4: someone covers the lesson again. c6: the teacher is back. c8: the
-    // in-charge arranged another cover since, and dropped it.
+    // in-charge arranged another cover since, and dropped it. c9: the lesson is no longer taught on Friday.
     expect(shown.map((c) => c.id)).toEqual(["c1", "c3", "c5", "c7"]);
     expect(shown[0]).toEqual({
       id: "c1",
