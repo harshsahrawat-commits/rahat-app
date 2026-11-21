@@ -99,7 +99,7 @@ describe("report_absence", () => {
         overAt: null,
       },
     });
-    expect(out.output).toEqual({ waiting: expect.any(String), lessonsNeedingCover: 2, theirCoversCalledOff: 1 });
+    expect(out.output).toEqual({ waiting: expect.any(String), lessonsNeedingSubstitution: 2, theirSubstitutionsCalledOff: 1 });
   });
 
   it("takes some periods of one day by the names the person used, in the bell times' order, and only their lessons in them", async () => {
@@ -217,7 +217,7 @@ describe("report_absence", () => {
     const out = await run(reads(offered, { teaches: false }, []), { reason: "unwell", words: "Fever since last night" });
     expect(out.card?.tool).toBe("report_absence");
     expect(out.card?.proposal).toMatchObject({ reason: "unwell", emergency: true, note: "Fever since last night" });
-    expect(out.output).toMatchObject({ lessonsNeedingCover: 0 });
+    expect(out.output).toMatchObject({ lessonsNeedingSubstitution: 0 });
     // The reason and their words are still asked for first.
     expect((await run(reads(offered, { teaches: false }, []), {})).output).toMatchObject({ notProposed: expect.stringContaining("Ask them for the reason") });
     // Some periods of today are a teacher's: someone who teaches nothing sends the whole day, as on the Leave page.
@@ -278,7 +278,7 @@ describe("report_absence", () => {
   });
 });
 
-// "Who is covering 3-A's Period 2?": 3-A's Tuesday, read by any member of staff.
+// "Who is substituting in 3-A's Period 2?": 3-A's Tuesday, read by any member of staff.
 const SECTIONS = [
   { id: "sec-3a", label: "3-A" },
   { id: "sec-4a", label: "4-A" },
@@ -302,9 +302,9 @@ describe("section_timetable", () => {
     expect(out.output).toEqual({
       section: "3-A",
       date: "Tuesday, 17 November 2026",
-      lessons: [{ period: "Period 2", times: "8:40 am to 9:20 am", lesson: "English, 3-A", teacher: "Mrs Sharma", coveredBy: "Tarun Mehta", how: "teaches the lesson (substitute)" }],
+      lessons: [{ period: "Period 2", times: "8:40 am to 9:20 am", lesson: "English, 3-A", teacher: "Mrs Sharma", takenBy: "Tarun Mehta", how: "teaches the lesson (substitute)" }],
     });
-    expect(out.line).toBe("1 lesson, 1 with a substitute");
+    expect(out.line).toBe("1 lesson, 1 with a substitution");
   });
 
   it("lists the whole day, both option groups of one period, rooms where they are set, and supervision as sitting with the class", async () => {
@@ -312,9 +312,9 @@ describe("section_timetable", () => {
     const lessons = (out.output as { lessons: Record<string, string>[] }).lessons;
     expect(lessons).toHaveLength(4);
     expect(lessons[0]).toEqual({ period: "Period 1", times: "8 am to 8:40 am", lesson: "Mathematics, 3-A", teacher: "Ms Rao", room: "Room 12" });
-    expect(lessons[2]).toMatchObject({ lesson: "Hindi, 3-A, 3-B", coveredBy: "Mr Khan", how: "sits with the class (supervision)" });
-    expect(lessons[3]).not.toHaveProperty("coveredBy");
-    expect(out.line).toBe("4 lessons, 2 with a substitute");
+    expect(lessons[2]).toMatchObject({ lesson: "Hindi, 3-A, 3-B", takenBy: "Mr Khan", how: "sits with the class (supervision)" });
+    expect(lessons[3]).not.toHaveProperty("takenBy");
+    expect(out.line).toBe("4 lessons, 2 with a substitution");
   });
 
   it("says a period has no lesson, or which periods there are when none fits the name", async () => {
@@ -400,7 +400,7 @@ describe("arrange_cover", () => {
         overAt: "08:40",
       },
     });
-    expect(out.output).toEqual({ waiting: expect.any(String), covers: 2, leftForTheCoverPage: 1 });
+    expect(out.output).toEqual({ waiting: expect.any(String), substitutions: 2, leftForTheSubstitutionPage: 1 });
     const proposal = out.card!.proposal as Parameters<typeof arrangeCoverChange.lines>[0];
     expect(arrangeCoverChange.lines(proposal).at(-1)).toBe("Each teacher sees their substitution on their calendar at once.");
     expect(arrangeCoverChange.approve?.label(proposal)).toBe("Confirm 2 substitutions");
@@ -430,7 +430,7 @@ describe("arrange_cover", () => {
     const r = withPage();
     expect((await arrange(r, { choices: [{ period: "Period 3", lesson: null, person: "Verma" }] })).output).toMatchObject({ lessons: ["English, 5-A", "Hindi, 3-A, 3-B"] });
     expect((await arrange(r, { choices: [{ period: "lunch", lesson: null, person: "Verma" }] })).output).toMatchObject({ periods: ["Period 1", "Period 2", "Period 3", "Period 4"] });
-    expect((await arrange(r, { choices: [{ period: "2", lesson: null, person: "Verma" }] })).output).toMatchObject({ needingCover: ["Period 1, English, 3-A", "Period 3, English, 5-A", "Period 3, Hindi, 3-A, 3-B"] });
+    expect((await arrange(r, { choices: [{ period: "2", lesson: null, person: "Verma" }] })).output).toMatchObject({ needingSubstitution: ["Period 1, English, 3-A", "Period 3, English, 5-A", "Period 3, Hindi, 3-A, 3-B"] });
     expect((await arrange(r, { choices: [{ period: "1", lesson: null, person: "Sunita" }] })).output).toMatchObject({ freeThen: ["Tarun Mehta", "Imran Khan", "Asha Nair"] });
     const twice = await arrange(r, { choices: [{ period: "3", lesson: "3-A", person: "Khan" }, { period: "3", lesson: "5-A", person: "Khan" }] });
     expect(twice.card).toBeUndefined();

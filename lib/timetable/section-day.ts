@@ -1,6 +1,6 @@
 /**
- * One Section's day, period by period, for the Rahat bar's "Who is covering
- * 3-A's Period 2?" (docs/timetable.md, "From the Rahat bar"): each lesson the
+ * One Section's day, period by period, for the Rahat bar's "Who is substituting
+ * in 3-A's Period 2?" (docs/timetable.md, "From the Rahat bar"): each lesson the
  * Section has that day, with its teacher, its room and the cover that stands
  * for it. Two groups of the Section in one period (its Hindi and Sanskrit
  * groups) are both listed.

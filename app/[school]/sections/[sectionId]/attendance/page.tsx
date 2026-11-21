@@ -17,10 +17,11 @@
  * doesn't exist. Whoever said "I'll do it" on a cover request for this
  * register today takes it too, today only, even if they don't normally take
  * it, such as the principal (#718; registers_i_cover(), migration
- * 20261111020000), and so does whoever covers the Section's first lesson
- * today while its Class teacher is away (docs/timetable.md, "The first
- * period's register"): the page offers them today's day alone and says why
- * it is open to them, "You said you'd take…" or "You cover a lesson in…".
+ * 20261111020000), and so does whoever has a substitution in the Section's
+ * first lesson today while its Class teacher is away (docs/timetable.md, "The
+ * first period's register"): the page offers them today's day alone and says
+ * why it is open to them, "You said you'd take…" or "You have a substitution
+ * in…".
  *
  * When: today and the six days before it, inside the Section's session. A
  * day the school is closed for the Section's Class by its calendar (a holiday

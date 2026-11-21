@@ -742,7 +742,7 @@ export type SectionDay = { session: boolean; otherSession: boolean; closed: bool
 /**
  * One Section's lessons on one day, period by period, with each lesson's
  * teacher and room and the cover that stands for it (lib/timetable/
- * section-day.ts), for "Who is covering 3-A's Period 2?" in the Rahat bar.
+ * section-day.ts), for "Who is substituting in 3-A's Period 2?" in the Rahat bar.
  * Lessons, covers, bell times and names are read by all staff; absences are
  * not read, so nothing here says who is away or why.
  */
