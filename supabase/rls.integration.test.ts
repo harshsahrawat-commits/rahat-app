@@ -25169,6 +25169,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const VP = "00000000-9595-9595-9595-000000000003"; // Teacher, Leave approver for Class III
     const REL = "00000000-9595-9595-9595-000000000004"; // Teacher, free all week: takes TPRI's English 3-A
     const SUB = "00000000-9595-9595-9595-000000000005"; // Teacher, teaches 3-B in period 2; stands in as 3-A's Class teacher
+    const DRV = "00000000-9595-9595-9595-000000000006"; // on the school's Transport kind, so of role custom
     const staffOf = (uid: string, school = S1) =>
       insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
 
@@ -25374,6 +25375,52 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             uid,
           ).toBe("42501");
         }
+      });
+    });
+
+    it("hands a class to any colleague the plan may suggest, assigns them only the days no assignment of theirs covers, and gives nothing back after her last day at the school", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        // A colleague of one of the school's own kinds (Transport, so of role custom): the plan may suggest them, so Apply takes them.
+        await client.query("insert into auth.users (id, email) values ($1, 'drv@example.test')", [DRV]);
+        await client.query(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+           values ($1, $2, 'teacher', (select id from staff_kinds where school_id = $1 and built_in_key = 'transport'), 'drv', 'drv@example.test')`,
+          [S1, DRV],
+        );
+        const cust = await staffOf(DRV);
+        expect(one(await client.query<{ role: string }>("select role from staff where id = $1", [cust])).role).toBe("custom");
+        // An assignment of theirs to the class ends ten days into her leave.
+        const mid = addDays(p.from, 10);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to) values ($1, $2, $3, '2026-04-01', $4)",
+          [S1, cust, s.grpPriA, mid],
+        );
+        // She leaves the school a week before her leave ends.
+        const left = addDays(p.to, -7);
+        await client.query("update staff set left_on = $1 where id = $2", [left, p.tpri]);
+
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: cust }])).toBe(1);
+        await as(null);
+
+        // Her lessons go to the colleague for her leave, and none comes back to her after it.
+        const rows = await lessonsOf(s.grpPriA);
+        expect(rows.filter((r) => r.staff_id === cust).map((r) => [r.valid_from, r.valid_to])).toEqual([
+          [p.from, p.to],
+          [p.from, p.to],
+        ]);
+        expect(rows.filter((r) => r.staff_id === p.tpri && (r.valid_to === null || r.valid_to > p.to))).toEqual([]);
+
+        // Their own assignment stays as it was, and a new one covers the rest of her leave.
+        const assigned = await client.query<{ valid_from: string; valid_to: string | null }>(
+          "select valid_from::text, valid_to::text from teaching_assignments where staff_id = $1 and teaching_group_id = $2 order by valid_from",
+          [cust, s.grpPriA],
+        );
+        expect(assigned.rows).toEqual([
+          { valid_from: "2026-04-01", valid_to: mid },
+          { valid_from: addDays(mid, 1), valid_to: p.to },
+        ]);
       });
     });
 

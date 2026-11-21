@@ -689,10 +689,14 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   lesson that only begins during her leave is simply given to the
   colleague). Live covers of
   those lessons on those days are called off first (`cancelled_why`
-  `plan_applied`), and the colleague gets a teaching assignment for those
-  days, so they reach the class's children as its teacher does. For a Class
-  teacher post, hers ends the day before, the stand-in's runs those days, and
-  hers starts again the day after, as School set-up's hand-over does. Every
+  `plan_applied`), and the colleague gets a teaching assignment for whichever
+  of those days no assignment of theirs to the group covers already, so they
+  reach the class's children as its teacher does all through her leave. For
+  a Class teacher post, hers ends the day before, the stand-in's runs those
+  days, and hers starts again the day after, as School set-up's hand-over
+  does. Nothing is given back to her after a last day at the school that
+  falls during her leave (`staff.left_on`): the lesson or post then simply
+  ends with her leave. Every
   check the timetable's guards make for the admin is made (a clash for the
   colleague with another lesson or a cover, a room or a Section taken): the
   guards on lessons, teaching assignments and responsibilities now check a
@@ -702,8 +706,9 @@ it is applied, cover for each day is still confirmed on the Cover page, up to
   is not the admin (`plan_not_yours`), she herself (`plan_own`), an unknown
   leave (`plan_unknown`), a leave of two weeks or less (`plan_not_long`) or
   already over (`plan_leave_over`), a class or post applied already
-  (`plan_applied_already`), a colleague who is her or not principal,
-  teacher, office or counsellor staff (`plan_colleague`) or leaves before
+  (`plan_applied_already`), a colleague who is her, the admin account or
+  not on the school's staff (`plan_colleague`, the same people the plan
+  may suggest) or leaves before
   her last day (`plan_colleague_leaving`), a class with no lesson of hers
   then or a post she does not hold (`plan_not_hers`), a post that begins on
   the plan's first day (`plan_post_starts`, the admin's in School set-up),

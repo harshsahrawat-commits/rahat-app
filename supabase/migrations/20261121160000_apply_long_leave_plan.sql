@@ -37,11 +37,15 @@
 --         period, day and room, and hers starts again the day after when it
 --         ran on past her leave; live covers of those lessons on those days
 --         are called off first (plan_applied); the colleague gets a teaching
---         assignment for those days, so they reach the group's children as
---         its teacher does;
+--         assignment for whichever of those days no assignment of theirs to
+--         the group covers, so they reach its children as its teacher does;
 --       - her Class teacher post ends the day before, the stand-in's runs
 --         those days, and hers starts again the day after, as School set-up's
 --         hand-over does;
+--       - nothing is given back to her after a last day at the school that
+--         falls during her leave;
+--       - the colleague is anyone on the school's staff but her and the
+--         admin account, the same people the plan may suggest;
 --       - every check the guards make for the admin is made: a clash for the
 --         colleague (another lesson or a cover then), a room or a Section
 --         taken, someone who has left. If anything is refused, nothing is
@@ -50,8 +54,9 @@
 --     for a Class teacher post) presses it, never she herself; the admin
 --     may too. Each group and post is applied once.
 --
--- Ending what was applied when she comes back early is not here: it waits
--- for the owner's answer on who does it (the design's reading 2).
+-- Ending what was applied when she comes back early is not here: it is its
+-- own pull request (the design's reading 2, which the owner confirmed on
+-- 21 November 2026).
 --
 -- Reverse: supabase/reverse/20261121160000_apply_long_leave_plan.sql.
 
@@ -433,6 +438,8 @@ declare
   v_start date;
   v_end date;
   v_last date;
+  v_gap record;
+  v_her_left date;
   v_count integer := 0;
 begin
   select a.id, a.school_id, a.staff_id, a.starts_on, a.ends_on into v_a
@@ -443,6 +450,10 @@ begin
     raise exception 'no such leave'
       using errcode = 'check_violation', hint = 'plan_unknown';
   end if;
+  -- Her last day at the school, when one is set: nothing is given back to
+  -- her after it, since the guards refuse a lesson or a post for someone
+  -- who has left by then.
+  select st.left_on into v_her_left from public.staff st where st.id = v_a.staff_id and st.school_id = v_a.school_id;
   v_me := public.my_staff_id(v_a.school_id);
   if v_me is null then
     raise exception 'no such leave'
@@ -509,7 +520,7 @@ begin
     end if;
     select st.role, st.left_on into v_who
       from public.staff st where st.id = v_staff and st.school_id = v_a.school_id;
-    if not found or v_staff = v_a.staff_id or v_who.role not in ('principal', 'teacher', 'office', 'counselor') then
+    if not found or v_staff = v_a.staff_id or v_who.role = 'admin' then
       raise exception 'a colleague on the school''s staff takes it (group %)', v_group
         using errcode = 'check_violation', hint = 'plan_colleague';
     end if;
@@ -544,7 +555,7 @@ begin
         -- Not taught yet: the lesson itself goes to the colleague for those days.
         update public.lessons set staff_id = v_staff, valid_to = v_end where id = v_l.id;
       end if;
-      if v_end < v_l.runs_to then
+      if v_end < v_l.runs_to and (v_her_left is null or v_her_left > v_end) then
         insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
         values (v_l.school_id, v_l.session_id, v_l.period_id, v_l.weekday, v_l.teaching_group_id, v_a.staff_id, v_l.room_id, v_end + 1, v_l.valid_to);
       end if;
@@ -554,15 +565,23 @@ begin
       raise exception 'she teaches this group no lesson during her leave (group %)', v_group
         using errcode = 'check_violation', hint = 'plan_not_hers';
     end if;
-    -- Their teaching assignment for those days, unless they teach the group then already.
-    if not exists (
-      select 1 from public.teaching_assignments ta
-      where ta.staff_id = v_staff and ta.teaching_group_id = v_group and ta.school_id = v_a.school_id
-        and ta.valid_from <= v_last and (ta.valid_to is null or ta.valid_to >= v_from)
-    ) then
+    -- Their teaching assignment for the days of those that no assignment of
+    -- theirs to the group covers already, so they reach its children all
+    -- through her leave.
+    for v_gap in
+      select lower(r) as from_on, upper(r) - 1 as to_on
+        from unnest(
+          datemultirange(daterange(v_from, v_last, '[]'))
+          - coalesce((
+              select range_agg(daterange(ta.valid_from, ta.valid_to, '[]'))
+                from public.teaching_assignments ta
+               where ta.staff_id = v_staff and ta.teaching_group_id = v_group and ta.school_id = v_a.school_id
+            ), '{}'::datemultirange)
+        ) as r
+    loop
       insert into public.teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to)
-      values (v_a.school_id, v_staff, v_group, v_from, v_last);
-    end if;
+      values (v_a.school_id, v_staff, v_group, v_gap.from_on, v_gap.to_on);
+    end loop;
     insert into public.leave_plan_changes (school_id, absence_id, leave_staff_id, kind, teaching_group_id, staff_id, from_on, to_on, applied_by)
     values (v_a.school_id, v_a.id, v_a.staff_id, 'group', v_group, v_staff, v_from, v_last, v_me);
     v_count := v_count + 1;
@@ -589,7 +608,7 @@ begin
     end if;
     select st.role, st.left_on into v_who
       from public.staff st where st.id = v_staff and st.school_id = v_a.school_id;
-    if not found or v_staff = v_a.staff_id or v_who.role not in ('principal', 'teacher', 'office', 'counselor') then
+    if not found or v_staff = v_a.staff_id or v_who.role = 'admin' then
       raise exception 'a colleague on the school''s staff stands in (section %)', v_section
         using errcode = 'check_violation', hint = 'plan_colleague';
     end if;
@@ -617,7 +636,7 @@ begin
     update public.responsibility_assignments set valid_to = v_from - 1 where id = v_r.id;
     insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
     values (v_a.school_id, v_staff, 'class_teacher', v_section, v_from, v_end);
-    if v_r.valid_to is null or v_r.valid_to > v_a.ends_on then
+    if (v_r.valid_to is null or v_r.valid_to > v_a.ends_on) and (v_her_left is null or v_her_left > v_a.ends_on) then
       insert into public.responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
       values (v_a.school_id, v_a.staff_id, 'class_teacher', v_section, v_a.ends_on + 1, v_r.valid_to);
     end if;

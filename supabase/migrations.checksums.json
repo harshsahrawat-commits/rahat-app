@@ -135,6 +135,6 @@
     "20261120210000_staff_do_not_read_denied_links.sql": "sha256:cd555a231247312b696f750551d9ca37de4592b6006d3dd2d44ab5df0f3ced61",
     "20261120220000_departments.sql": "sha256:2c8ccec1af6b8a7cfed3501ffb3fbf8bc6f0197cca527619e143d69046afd4ac",
     "20261121090000_emergency_leave.sql": "sha256:597a794ed5ca33691140b1db5df90a20850b8021fa04afbe3f3ba6c7d81edf88",
-    "20261121160000_apply_long_leave_plan.sql": "sha256:7b27c0e48106d452cda35b34dfac919e35ca70acf6e280415044e35dba1d63c7"
+    "20261121160000_apply_long_leave_plan.sql": "sha256:0b8f0ed38f7baa5f3e332b76dfd6a7795858a67a064f775dbf72943a46a2e01a"
   }
 }
