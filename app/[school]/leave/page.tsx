@@ -46,7 +46,9 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
   const { school } = await params;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const today = todayInIndia();
+  // One reading of the server's clock: today, and the moment the forms work today out from again (#919).
+  const drawnAt = Date.now();
+  const today = todayInIndia(new Date(drawnAt));
   const [page, plans] = await Promise.all([readLeavePage(actor, today), readLongLeavesIPlan(actor, today)]);
   const approves = page.people.length > 0;
 
@@ -86,7 +88,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
                 </summary>
                 <div className="mt-1 max-w-[48rem]">
                   <p className={`text-[15px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.record.hint}</p>
-                  <ApplyForm id="record" mode="record" slug={school} today={today} types={page.types} people={page.people} />
+                  <ApplyForm id="record" mode="record" slug={school} today={today} drawnAt={drawnAt} types={page.types} people={page.people} />
                 </div>
               </details>
             ) : null}
@@ -151,7 +153,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
                     {LEAVE_COPY.apply.heading}
                   </h2>
                   <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.apply.hint}</p>
-                  <ApplyForm id="apply" mode="self" slug={school} today={today} types={page.types} />
+                  <ApplyForm id="apply" mode="self" slug={school} today={today} drawnAt={drawnAt} types={page.types} />
                 </section>
               ) : null}
               <section aria-labelledby="mine-heading">

@@ -220,6 +220,10 @@ describe("report_absence", () => {
     expect(out.output).toMatchObject({ lessonsNeedingCover: 0 });
     // The reason and their words are still asked for first.
     expect((await run(reads(offered, { teaches: false }, []), {})).output).toMatchObject({ notProposed: expect.stringContaining("Ask them for the reason") });
+    // Some periods of today are a teacher's: someone who teaches nothing sends the whole day, as on the Leave page.
+    const some = await run(reads(offered, { teaches: false }, []), { reason: "unwell", words: "Fever since last night", periods: ["Period 1"] });
+    expect(some.card).toBeUndefined();
+    expect(some.output).toMatchObject({ notProposed: expect.stringContaining("for the whole day") });
   });
 
   it("sends a later day to apply_for_leave when the school offers a kind of leave, and keeps today an absence", async () => {

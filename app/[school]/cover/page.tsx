@@ -73,7 +73,9 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
   const { on } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const today = todayInIndia();
+  // One reading of the server's clock: today, and the moment the forms work today out from again (#919).
+  const drawnAt = Date.now();
+  const today = todayInIndia(new Date(drawnAt));
   const day = dayOf(on, today);
   const [{ terms }, calendars] = await Promise.all([schoolWords(actor.schoolId), schoolCalendars(actor.schoolId)]);
   const copy = coverCopy(terms);
@@ -105,7 +107,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
             </summary>
             <div className="mt-1 max-w-[48rem]">
               <p className={`text-[15px] leading-[1.55] text-muted ${PROSE}`}>{copy.mark.hint}</p>
-              <AbsenceForm id="mark" mode="mark" slug={school} terms={terms} today={today} firstDay={day} periods={page.periods} teachers={page.markable} />
+              <AbsenceForm id="mark" mode="mark" slug={school} terms={terms} today={today} drawnAt={drawnAt} firstDay={day} periods={page.periods} teachers={page.markable} />
             </div>
           </details>
 

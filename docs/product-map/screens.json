@@ -1030,7 +1030,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:311"
+     "at": "app/[school]/page.tsx:313"
     },
     {
      "label": "Class (Choose a class)",
@@ -1078,13 +1078,13 @@
      "label": "Send (I can't come today)",
      "does": "Records that the person is away on those days or periods, with the reason if given; whoever arranges substitutions for their classes sees it on the Substitution page and in Waiting for you",
      "calls": "app/actions/cover.reportAbsence",
-     "at": "app/[school]/cover/AbsenceForm.tsx:389"
+     "at": "app/[school]/cover/AbsenceForm.tsx:401"
     },
     {
      "label": "Apply (I can't come today, from a day ahead)",
      "does": "A day ahead is leave: with the kind of leave, the whole day or half of one day, and a note, it applies for leave, which goes to whoever approves the person's leave ('Sent to whoever approves your leave.'), or is approved at once for the principal with nobody to approve it",
      "calls": "app/actions/leave.applyLeave",
-     "at": "app/[school]/cover/AbsenceForm.tsx:389"
+     "at": "app/[school]/cover/AbsenceForm.tsx:401"
     },
     {
      "label": "I can come after all",
@@ -1283,7 +1283,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:590"
+     "at": "app/[school]/page.tsx:593"
     },
     {
      "label": "Open the register",
@@ -1295,7 +1295,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:476"
+     "at": "app/[school]/page.tsx:479"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1361,14 +1361,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:277",
+     "at": "app/[school]/page.tsx:279",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:487",
+     "at": "app/[school]/page.tsx:490",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1381,7 +1381,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:366"
+     "at": "app/[school]/page.tsx:368"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1411,7 +1411,7 @@
      "label": "See your days left on the Leave page (I can't come today, from a day ahead)",
      "to": "/[school]/leave",
      "when": "Anyone who teaches, once the form's first day is a later day",
-     "at": "app/[school]/cover/AbsenceForm.tsx:257"
+     "at": "app/[school]/cover/AbsenceForm.tsx:269"
     },
     {
      "label": "Open Leave (a day of leave under You're away)",
@@ -1423,7 +1423,7 @@
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:558"
+     "at": "app/[school]/page.tsx:561"
     }
    ],
    "access": [
@@ -1672,7 +1672,7 @@
      "label": "Mark absent",
      "does": "Records that the chosen teacher is away on those days or periods, with the reason if given; a second press saves nothing new. Refused when the person does not arrange that teacher's substitution, the teacher is already away then, or has left by then",
      "calls": "app/actions/cover.reportAbsence",
-     "at": "app/[school]/cover/AbsenceForm.tsx:389"
+     "at": "app/[school]/cover/AbsenceForm.tsx:401"
     },
     {
      "label": "Confirm 2 substitutions",
@@ -1710,7 +1710,7 @@
      "label": "See your days left on the Leave page",
      "to": "/[school]/leave",
      "when": "Never here: the form shares its code with 'I can't come today' on the home page, where a day ahead is leave",
-     "at": "app/[school]/cover/AbsenceForm.tsx:257"
+     "at": "app/[school]/cover/AbsenceForm.tsx:269"
     }
    ],
    "access": [
@@ -1733,7 +1733,7 @@
      ],
      "result": "opens",
      "note": "Whoever arranges substitutions sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Substitutions are arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:80",
+     "at": "app/[school]/cover/page.tsx:82",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
     {
@@ -1742,7 +1742,7 @@
      ],
      "result": "opens",
      "note": "The admin arranges no substitution, so sees 'Substitutions are arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:82",
+     "at": "app/[school]/cover/page.tsx:84",
      "text": "if (page.kind === \"not_yours\") {"
     },
     {
@@ -1781,7 +1781,7 @@
     "'Your days' with 'Leave year 1 April 2026 to 31 March 2027' and a card for each kind of leave: '7 of 12 days left', '182 days each time', '2 days taken this year' or 'Nothing taken this year', with '1 day waiting for a decision' when some are; with no kinds yet, 'Your school has no kinds of leave yet. The admin adds them in School set-up.'",
     "'Apply for leave': 'It goes to whoever approves your leave, and you'll see their answer here and in For your information.', with Kind of leave, From, To ('The last day you'll be away.'), How long (Whole day, First half, Second half; 'Half a day is for one day only.' across several days), 'Note for whoever approves it (optional)' ('Seen only by them, the principal and the admin. Colleagues see only that you're away and when.') and Apply",
     "'Your leave', what is waiting or still to come first: each with its kind and dates ('Casual leave · Thu 20 Nov to Fri 21 Nov') and where it stands ('Waiting for a decision', 'Approved by Mrs Gupta', 'Recorded by Mrs Gupta', 'Declined by Mrs Gupta' with 'Reason: ...', 'Sick day, counted by itself', 'Back on Mon 24 Nov', 'Taken back', 'Cancelled'), and the one button it carries today; with none, 'No leave this year yet.'",
-    "A sick day's leave still running: 'A sick day ends when you say you can come after all, on your home page.'",
+    "An emergency's leave still running: 'An absence at short notice ends when you say you can come after all, on your home page.'",
     "For the admin, whose account takes no leave: 'The admin's account takes no leave of its own. The kinds of leave, the order a sick day is taken from and one person's days are set in School set-up.' with 'Open School set-up › Leave'"
    ],
    "actions": [
@@ -1789,7 +1789,7 @@
      "label": "Apply / Record leave",
      "does": "Applies for the person's own leave (approved at once when nobody approves theirs), or, under 'Record leave for someone', records approved leave for someone whose leave they approve; a second press saves nothing new. The database checks again whose leave the person approves, the dates, and that no day is already leave",
      "calls": "app/actions/leave.applyLeave",
-     "at": "app/[school]/leave/ApplyForm.tsx:271"
+     "at": "app/[school]/leave/ApplyForm.tsx:283"
     },
     {
      "label": "Take back",
@@ -1839,13 +1839,13 @@
      "label": "Open School set-up › Leave",
      "to": "/[school]/admin/leave",
      "when": "The admin",
-     "at": "app/[school]/leave/page.tsx:58"
+     "at": "app/[school]/leave/page.tsx:60"
     },
     {
      "label": "See the plan (Plans for long leave)",
      "to": "/[school]/leave/plan",
      "when": "Whoever approves the leave of someone away longer than two weeks, or arranges substitutions for their classes once it is approved",
-     "at": "app/[school]/leave/page.tsx:110",
+     "at": "app/[school]/leave/page.tsx:112",
      "toNote": "that leave's plan (?who=<their staff id>&from=<its first day>)"
     }
    ],
@@ -1869,7 +1869,7 @@
      ],
      "result": "opens",
      "note": "Their own days and leave, read by their own staff row; 'To decide' only for the people whose leave they approve today (staff_i_approve_leave(), migration 20261117060000): a Leave approver for the Classes it names, and the principal while nobody holds it. 'Plans for long leave' only for those people's long leave and the long leave of the teachers whose substitution they arrange (sections_i_arrange()).",
-     "at": "app/[school]/leave/page.tsx:50",
+     "at": "app/[school]/leave/page.tsx:52",
      "text": "const [page, plans] = await Promise.all([readLeavePage(actor, today), readLongLeavesIPlan(actor, today)]);"
     },
     {
@@ -1878,7 +1878,7 @@
      ],
      "result": "opens",
      "note": "The admin's account takes no leave, so sees the words saying so and the link to School set-up › Leave, and 'To decide' only if it approves someone's leave.",
-     "at": "app/[school]/leave/page.tsx:57",
+     "at": "app/[school]/leave/page.tsx:59",
      "text": "{!page.takesLeave ? ("
     },
     {

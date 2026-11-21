@@ -126,7 +126,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const { supabase, schoolId } = actor;
   const teacher = takesAttendance(actor);
 
-  const today = todayInIndia();
+  // One reading of the server's clock: today, and the moment the forms work today out from again (#919).
+  const drawnAt = Date.now();
+  const today = todayInIndia(new Date(drawnAt));
 
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
@@ -389,6 +391,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       slug={school}
                       terms={termsFor(settings)}
                       today={today}
+                      drawnAt={drawnAt}
                       firstDay={today}
                       periods={myAbsences.periods}
                       lessonsByDay={myAbsences.lessonsByDay}

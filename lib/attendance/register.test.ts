@@ -6,11 +6,13 @@ import {
   compareRoll,
   countDay,
   dayLabel,
+  firstSeenAt,
   isAttendanceStatus,
   isChangeable,
   longDay,
   namesList,
   takesAttendance,
+  todayByServerClock,
   todayInIndia,
 } from "./register";
 
@@ -44,6 +46,30 @@ describe("today and the six days before it", () => {
     // 20:00 UTC on 30 September is already 1 October in India.
     expect(todayInIndia(new Date("2026-09-30T20:00:00Z"))).toBe("2026-10-01");
     expect(todayInIndia(new Date("2026-09-30T18:00:00Z"))).toBe("2026-09-30");
+  });
+
+  it("works out today by the server's clock on a device whose clock is wrong, and still moves past midnight", () => {
+    // Drawn at 9 am in India on 21 November; the laptop thinks it is 23 November.
+    const drawnAt = Date.parse("2026-11-21T03:30:00Z");
+    const seenAt = Date.parse("2026-11-23T03:30:05Z");
+    expect(todayByServerClock(drawnAt, seenAt, seenAt + 60_000)).toBe("2026-11-21");
+    // Left open for 16 hours: past midnight in India, so the next day.
+    expect(todayByServerClock(drawnAt, seenAt, seenAt + 16 * 3_600_000)).toBe("2026-11-22");
+    // A device clock set back while the page is open never moves today before the day it was drawn.
+    expect(todayByServerClock(drawnAt, seenAt, seenAt - 86_400_000)).toBe("2026-11-21");
+  });
+
+  it("keeps the moment a drawing of a page first arrived when Back brings the same drawing back the next morning", () => {
+    // Drawn at 7 pm in India on Thursday 19 November; Back pressed at 8 am on Friday shows the same drawing again.
+    const drawnAt = Date.parse("2026-11-19T13:30:00Z");
+    const evening = Date.parse("2026-11-19T13:30:02Z");
+    const morning = Date.parse("2026-11-20T02:30:00Z");
+    expect(firstSeenAt(drawnAt, evening)).toBe(evening);
+    const seenAt = firstSeenAt(drawnAt, morning);
+    expect(seenAt).toBe(evening);
+    expect(todayByServerClock(drawnAt, seenAt, morning)).toBe("2026-11-20");
+    // A new drawing, as a reload or a save gives, starts its own count.
+    expect(firstSeenAt(drawnAt + 1, morning)).toBe(morning);
   });
 
   it("moves across months and years", () => {

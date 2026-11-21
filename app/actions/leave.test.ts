@@ -161,7 +161,7 @@ describe("take back, cancel and I'm back today", () => {
     expect(await cancelLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "It has started, so it can't be cancelled. Reload the page and use the back-today button instead." });
     expect(await leaveBackToday("sunrise", LEAVE)).toEqual({
       ok: false,
-      error: "A sick day ends when you say you can come after all, on your home page.",
+      error: "An absence at short notice ends when you say you can come after all, on your home page.",
     });
     expect(await withdrawLeave("sunrise", LEAVE)).toEqual({ ok: false, error: "Someone else was saving at the same moment. Press again." });
     expect(mockRevalidatePath).not.toHaveBeenCalled();

@@ -30,10 +30,12 @@
  * (lib/agent/changes/arrange-cover.ts); a period nobody is free for stays
  * for the Cover page. Changing or calling off a cover stays on the page.
  *
- * "I can't come" is only for the person asking, and only when the form is
- * theirs: someone who teaches a lesson this session. Marking a colleague
- * absent stays on the Cover page, with whoever arranges that colleague's
- * cover. Its reads are
+ * "I can't come" is only for the person asking. Someone who teaches a lesson
+ * this session may say a day, several days or some periods of today, as
+ * their home page's form does. At a school that keeps leave, someone who
+ * teaches nothing may send today's emergency, for the whole day only, as the
+ * Leave page sends it (ApplyForm.tsx). Marking a colleague absent stays on
+ * the Cover page, with whoever arranges that colleague's cover. Its reads are
  * the home page's and My calendar's own (readMyAbsences() and
  * readMyLessons() in app/[school]/cover/read.ts), under the person's own
  * sign-in, by their own staff row: the bell times of today's session, their
@@ -226,6 +228,11 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       // emergency, which the Leave page sends the same way (ApplyForm.tsx), so only then does it go ahead without lessons.
       if (!mine.teaches && !emergency) {
         return no(`This person teaches no lesson this session, so no class of theirs needs a substitute and "${C.cantCome.heading}" is not on their home page.`, "Teaches no lesson");
+      }
+      // Some periods of today are a teacher's to send: the Leave page sends the emergency of someone who teaches nothing
+      // for the whole day only, and so does Rahat (#919).
+      if (!mine.teaches && input.periods !== null) {
+        return no("This person teaches no lesson, so today's emergency is for the whole day, as the Leave page sends it. Ask whether to send the whole day.", "Whole day only");
       }
 
       const nowAt = clockInIndia(reads.now());
