@@ -276,9 +276,9 @@ function entryWords(e: CalendarEntry): Record<string, unknown> {
         period: e.period,
         times: e.times,
         ...(e.room ? { room: e.room } : {}),
-        ...(e.role === "cover" ? { coversFor: e.teacher, how: e.coverKind } : {}),
+        ...(e.role === "cover" ? { inPlaceOf: e.teacher, how: e.coverKind } : {}),
         ...(e.away ? { away: true } : {}),
-        ...(e.coveredBy ? { coveredBy: e.coveredBy.name, how: e.coveredBy.kind } : {}),
+        ...(e.coveredBy ? { takenBy: e.coveredBy.name, how: e.coveredBy.kind } : {}),
       };
     case "meeting":
       return {

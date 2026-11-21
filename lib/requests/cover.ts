@@ -71,7 +71,7 @@ export const COVER_WORDS = {
    * (docs/timetable.md, "The first period's register"). It names no cause:
    * a cover request they took on may be what opened it.
    */
-  coveringLesson: (section: string) => `You take a lesson in ${section} today as a substitute. Its register is open to you until the end of the day.`,
+  coveringLesson: (section: string) => `You have a substitution in ${section} today. Its register is open to you until the end of the day.`,
 } as const;
 
 /** Whether a day can be asked for: today, or a day in the next two weeks (needed by it, so never before today). */

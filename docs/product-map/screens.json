@@ -1663,9 +1663,9 @@
     "Under a period that needs a substitute, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest substitutions this month (1).', or 'Nobody is free in Period 1 within the school's substitution rules. You may still choose someone.'; the choice opens on it",
     "'Mr Das has left the school, so this needs a substitute again.' when whoever was to cover it has left",
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
-    "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods still to cover.'), is named before anything is sent",
-    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to cover.'",
-    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Arrangement in-charge of each Class arranges its substitutions, and the principal arranges it for any Class without one. Ask the admin if this should be you.'"
+    "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods that still need a substitute.'), is named before anything is sent",
+    "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to arrange.'",
+    "For anyone who arranges no substitution: 'Substitutions are arranged by others here' and 'The Arrangement in-charge of each Class arranges its substitutions, and the principal arranges them for any Class without one. Ask the admin if this should be you.'"
    ],
    "actions": [
     {
@@ -1934,7 +1934,7 @@
      "label": "← Back to Leave",
      "to": "/[school]/leave",
      "when": null,
-     "at": "app/[school]/leave/plan/page.tsx:40"
+     "at": "app/[school]/leave/plan/page.tsx:47"
     }
    ],
    "access": [
@@ -8133,7 +8133,7 @@
     "'Class teacher: <names>' or 'No Class teacher yet', followed by the session name",
     "Day buttons, newest first: 'Today', 'Yesterday', then dates like 'Mon 29 Sep'. Only days inside the class's session and within the last 7 days appear. A day the school is closed for the class's Class by its calendar says why on its button: 'Sat 14 Nov · Second Saturday', 'Yesterday · Diwali break', 'Sun 8 Nov · Sunday'",
     "'Attendance can be changed for 7 days, today included. Days before <oldest day> can't be changed.'",
-    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they take a lesson as a substitute in the Section today, 'You take a lesson in 4-A today as a substitute. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
+    "For someone covering it today who doesn't normally take it (#718): only 'Today' among the day buttons, 'You said you'd take 4-A's attendance today, so this register is open to you until the end of the day.' in place of the 7-day line (or, when they have a substitution in the Section today, as a substitute or on supervision, 'You have a substitution in 4-A today. Its register is open to you until the end of the day.'), and no 'Ask a colleague to take it'",
     "Today, while a child is not marked yet: 'Ask a colleague to take it', with 'If you can't take it today, ask a colleague. Rahat closes the request once the register is taken.'",
     "On a closed day, above the register: 'The school is closed on this day (Diwali break). Mark the register only if this class came in.' The register stays open",
     "If no day can be marked: 'This class's session has no days that can still be marked.'",

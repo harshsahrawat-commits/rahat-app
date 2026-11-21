@@ -272,7 +272,7 @@ export async function readPeopleIApprove(
   return rows.map((r) => ({ id: r.id, name: r.full_name ?? "A member of staff", ...(withLeavers ? { leftOn: r.left_on } : {}) }));
 }
 
-/** The people still on the staff today, of a list read with `leftSince`. */
+/** The people still on the staff today, of a list read with `withLeavers`. */
 export function stillHere(people: readonly LeavePerson[], today: string): LeavePerson[] {
   return people.filter((p) => p.leftOn === undefined || p.leftOn === null || p.leftOn >= today);
 }
