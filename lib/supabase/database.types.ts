@@ -4103,10 +4103,16 @@ export type Database = {
           absence_id: string
           applied_at: string
           applied_by: string
+          assignment_ids: string[]
+          ended_at: string | null
+          ended_by: string | null
+          ended_on: string | null
           from_on: string
           id: string
           kind: string
           leave_staff_id: string
+          lesson_ids: string[]
+          post_id: string | null
           school_id: string
           section_id: string | null
           staff_id: string
@@ -4117,10 +4123,16 @@ export type Database = {
           absence_id: string
           applied_at?: string
           applied_by: string
+          assignment_ids?: string[]
+          ended_at?: string | null
+          ended_by?: string | null
+          ended_on?: string | null
           from_on: string
           id?: string
           kind: string
           leave_staff_id: string
+          lesson_ids?: string[]
+          post_id?: string | null
           school_id: string
           section_id?: string | null
           staff_id: string
@@ -4131,10 +4143,16 @@ export type Database = {
           absence_id?: string
           applied_at?: string
           applied_by?: string
+          assignment_ids?: string[]
+          ended_at?: string | null
+          ended_by?: string | null
+          ended_on?: string | null
           from_on?: string
           id?: string
           kind?: string
           leave_staff_id?: string
+          lesson_ids?: string[]
+          post_id?: string | null
           school_id?: string
           section_id?: string | null
           staff_id?: string
@@ -4152,6 +4170,13 @@ export type Database = {
           {
             foreignKeyName: "leave_plan_changes_applied_by_school_id_fkey"
             columns: ["applied_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "leave_plan_changes_ended_by_fkey"
+            columns: ["ended_by", "school_id"]
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
@@ -10132,6 +10157,7 @@ export type Database = {
         Returns: undefined
       }
       leave_make_absence: { Args: { p_by: string; p_leave: string }; Returns: string }
+      leave_plan_end: { Args: { p_absence: string; p_back: string; p_by: string }; Returns: undefined }
       leave_staff_classes: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
       leave_without_pay_days: {
         Args: { p_month: string; p_school: string }
