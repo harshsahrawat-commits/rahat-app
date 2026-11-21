@@ -114,6 +114,16 @@ Two things the count is careful about:
 A school that is being deleted takes its departments with it; the rule
 protects nothing then.
 
+Rule 2 has one exemption, the last-admin rule's own: the Rahat team working
+directly on the database (and a migration, the seed, or an account deleted
+in the dashboard) is let through, so the Rahat team can still remove a new
+school's only admin, who is then also the Office's only member
+(`docs/school-architecture.md`, "Protecting the admin account"). It is told
+apart by the role every request through the API runs as (`authenticated`,
+`anon` or `service_role`), not by "no signed-in caller": Rahat's own server
+writing with its secret key has no signed-in caller either, and is held to
+the rule like a person.
+
 ### Subject departments
 
 The Science department has no rows. `subject_department_staff(school)`

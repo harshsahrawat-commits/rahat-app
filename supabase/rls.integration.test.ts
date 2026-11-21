@@ -24764,8 +24764,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update staff set left_on = $2 where id = $1", [w.acc2, await day(-1)]);
         expect(one(await client.query<{ d: string }>("select valid_to::text as d from department_members where id = $1", [now])).d).toBe(d0);
         expect(await isOn(w.finance)).toBe(true);
-        // A member of staff taken off the list altogether is refused the same way, whoever does it.
+        // A member of staff taken off the list altogether is refused the same way.
+        await as(A1);
         expect(await refusal("delete from staff where id = $1", [w.acc])).toEqual({ hint: "department_would_be_empty", department: "Finance", from: d0 });
+        await as(null);
         // A department that is off holds no one to any of this.
         const hrMember = await add(w.hr, w.acc);
         expect((await client.query("delete from department_members where id = $1", [hrMember])).rowCount).toBe(1);
@@ -24796,6 +24798,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         expect(await isOn(w.finance)).toBe(true);
         expect(one(await client.query<{ d: string }>("select valid_from::text as d from department_members where id = $1", [arun])).d).toBe(d0);
+      });
+    });
+
+    it("the Rahat team, working directly on the database, can still remove a new school's only admin, the Office's only member; Rahat's own server cannot", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        const d0 = await day(0);
+        expect([await isOn(w.office), await membersOf(w.office)]).toEqual([true, [w.adm]]);
+        // Rahat's own server, writing with its secret key, has no signed-in caller either, and is held to the rule.
+        // It is given the staff table here only to show that; the grant is rolled back with the case.
+        await client.query("grant select, delete on public.staff to service_role");
+        await client.query("set local role service_role");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "service_role" })]);
+        expect(await refusal("delete from staff where id = $1", [w.adm])).toEqual({ hint: "department_would_be_empty", department: "Office", from: d0 });
+        // The Rahat team, on the database itself, deletes the admin's account, which takes the staff row with it
+        // (docs/school-architecture.md, "Protecting the admin account"). The Office waits for the next admin.
+        await as(null);
+        expect((await client.query("delete from auth.users where id = $1", [A1])).rowCount).toBe(1);
+        expect((await client.query("select 1 from staff where id = $1", [w.adm])).rowCount).toBe(0);
+        expect(await membersOf(w.office)).toEqual([]);
       });
     });
 

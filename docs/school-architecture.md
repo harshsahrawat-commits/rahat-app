@@ -888,7 +888,8 @@ children yet.
   adding or removing staff, and turning a teacher into office staff, are the
   admin's. The principal and the office can still correct a colleague's name.
 - The last admin of a school can never be removed through Rahat. Only the Rahat
-  team, working directly on the database, can do that.
+  team, working directly on the database, can do that, even when that admin is
+  the only person in the Office ([departments](departments.md), "Never empty").
 
 ### How a school gets its first admin
 

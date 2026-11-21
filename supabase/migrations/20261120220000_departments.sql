@@ -36,7 +36,10 @@
 --      switched off. A member counts from their joining day to their last
 --      day at the school. Each of these rules locks the department's row
 --      before it reads who is in it, so two changes made at the same moment
---      cannot each be let through on the other's person.
+--      cannot each be let through on the other's person. The Rahat team,
+--      working directly on the database, is let through the second rule, as
+--      it is through the last-admin rule, so it can still remove a new
+--      school's only admin.
 --   §4 The starting list for every school, now and for each new one. The
 --      Office is switched on holding the school's admins and whoever admits
 --      children that day (pupils.admit), and every later admin joins it.
@@ -290,12 +293,26 @@ comment on function public.department_first_empty_day(uuid) is
 -- two members at the same moment would otherwise each see the other's person
 -- as still there, and both be let through. Every rule below that reads who
 -- is in a department takes the same lock before it reads.
+--
+-- THE ONE EXEMPTION, the last-admin rule's own: the Rahat team working
+-- directly on the database, migrations, the seed, and the cascade when an
+-- account is deleted pass, so the Rahat team can still remove a school's
+-- only admin, who is often the Office's only member
+-- (docs/school-architecture.md, "Protecting the admin account"). They are
+-- told apart by the role every API request runs as (PostgREST sets it with
+-- SET LOCAL ROLE), not by auth.uid(): Rahat's own server can write as
+-- service_role with no signed-in caller, and is held to the rule like a
+-- person. The role setting, unlike current_user, is the same inside this
+-- security definer function and inside a cascade a person's delete sets off.
 create or replace function public.department_must_stay_staffed(p_department uuid) returns void
   language plpgsql security definer set search_path = '' as $$
 declare
   v_dept record;
   v_day date;
 begin
+  if coalesce(current_setting('role', true), 'none') not in ('authenticated', 'anon', 'service_role') then
+    return;
+  end if;
   -- A school that is being deleted takes its departments and staff with it,
   -- in no promised order: with the school gone there is nothing to protect.
   select d.id, d.name, d.is_on, d.built_in_key into v_dept
