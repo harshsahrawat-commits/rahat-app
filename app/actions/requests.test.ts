@@ -20,7 +20,17 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/requests/standing-keep", () => ({ keepStandingAnswer: mockKeep }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockAdmin }));
 
-import { acceptRequest, claimRequest, declineRequest, markRequestDone, replyToRequest, sendRequest, withdrawRequest } from "./requests";
+import {
+  acceptRequest,
+  claimRequest,
+  declineRequest,
+  handRequest,
+  markRequestDone,
+  releaseRequest,
+  replyToRequest,
+  sendRequest,
+  withdrawRequest,
+} from "./requests";
 
 const SCHOOL = "00000000-0000-4000-8000-000000000001";
 const KEY = "00000000-0000-4000-8000-0000000000aa";
@@ -160,5 +170,32 @@ describe("after sending", () => {
     expect(await claimRequest("sunrise", REQUEST)).toEqual({ ok: true, claimedBy: null, mine: false });
     asStaff({ "rpc.claim_request": { data: null, error: { code: "23514", hint: "request_not_office" } } });
     expect(await claimRequest("sunrise", REQUEST)).toEqual({ ok: false, error: "That conversation isn't the office's." });
+  });
+
+  it("hands a department's message to someone else in it, and redraws the pages", async () => {
+    const supabase = asStaff();
+    expect(await handRequest("sunrise", REQUEST, TO)).toEqual({ ok: true });
+    expect(mockStaffForAction).toHaveBeenCalledWith("sunrise");
+    expect(supabase.callsFor("rpc.hand_request")[0]?.args[0]).toEqual({ p_request_id: REQUEST, p_to_staff_id: TO });
+    expect(mockRevalidatePath).toHaveBeenCalled();
+    expect(await handRequest("sunrise", REQUEST, "nope")).toEqual({ ok: false, error: expect.any(String) });
+    asStaff({ "rpc.hand_request": { data: null, error: { code: "42501", hint: "request_not_head" } } });
+    expect(await handRequest("sunrise", REQUEST, TO)).toEqual({ ok: false, error: "Only the department's head, or the admin, can hand it to someone." });
+    asStaff({ "rpc.hand_request": { data: null, error: { code: "23514", hint: "request_hand_to" } } });
+    expect(await handRequest("sunrise", REQUEST, TO)).toEqual({
+      ok: false,
+      error: "Choose someone else who is in the department today. It can't go to whoever asked it.",
+    });
+  });
+
+  it("puts a department's message back for the others without redrawing the page it was pressed on", async () => {
+    const supabase = asStaff();
+    expect(await releaseRequest("sunrise", REQUEST)).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.release_request")[0]?.args[0]).toEqual({ p_request_id: REQUEST });
+    // Redrawing the conversation would open it again, and opening one nobody is handling claims it.
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+    asStaff({ "rpc.release_request": { data: null, error: { code: "42501", hint: "request_not_department" } } });
+    expect(await releaseRequest("sunrise", REQUEST)).toEqual({ ok: false, error: "That conversation isn't one of your departments'." });
+    expect(await releaseRequest("sunrise", "nope")).toEqual({ ok: false, error: expect.any(String) });
   });
 });

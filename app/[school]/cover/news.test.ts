@@ -191,6 +191,15 @@ describe("a lesson the school does not teach that day", () => {
     expect(news([changed, again], { me: "sharma" })).toEqual({ waiting: [], information: [] });
   });
 
+  it("tells the substitute a class came back to its own teacher, also when they are the one who said she was back", () => {
+    const ended = row({ onDate: "2026-11-19", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "rao", cancelledWhy: "plan_ended" });
+    expect(news([ended]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-off:c1", "Your substitution for Period 2, English, 3-A on Thursday 19 November is called off", "Its own teacher teaches it again: their leave ends earlier than planned."],
+    ]);
+    // Any other reason: whoever called it off is not told what they did.
+    expect(news([{ ...ended, cancelledWhy: "cancelled" }])).toEqual({ waiting: [], information: [] });
+  });
+
   it("tells both when whoever arranges cover called it off because the calendar now closes the day (docs/recheck.md)", () => {
     const closed = row({ onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "school_closed" });
     expect(news([closed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([

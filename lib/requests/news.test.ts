@@ -19,7 +19,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Meera Iyer",
   askerStaffId: "staff-meera",
   askerStudentId: null,
-  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
+  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
   aboutStudentId: null,
   aboutSectionId: null,
   aboutOn: null,
@@ -94,6 +94,47 @@ describe("waiting, by whose turn it is", () => {
     expect(waiting({ ...finance, recipient: { ...finance.recipient!, claimedBy: ME } })[0]?.detail).toBe("For Finance · You're handling it");
   });
 
+  it("waits for whoever the head handed a department's message, whoever wrote last, until they write on it (#952)", () => {
+    // Finance answered the parent on the 8th; on the 9th the head handed it to this person.
+    const handed = request({
+      lastMessageSide: "recipient",
+      lastMessageAt: "2026-11-08T06:00:00Z",
+      recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy: ME, handedAt: "2026-11-09T05:00:00Z" },
+    });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    // In their Waiting for you and bell, dated by the hand-over; it is the parent's turn, so it opens rather than replies.
+    expect(waiting(handed, inFinance)[0]).toMatchObject({
+      what: "Meera Iyer asked: Hindi test chapters",
+      detail: "For Finance · You're handling it",
+      arrived: "Handed to you",
+      arrivedOn: "2026-11-09",
+      action: "Open",
+    });
+    // The head writes just after ("Ms B will take this from here"), or the colleague who had it sends what they were
+    // typing: the database keeps the hand-over, so it still waits for them.
+    expect(waiting({ ...handed, lastMessageAt: "2026-11-09T05:01:00Z" }, inFinance)).toHaveLength(1);
+    // Their own line empties the hand-over: it waits for the parent, as any reply does.
+    expect(waiting({ ...handed, lastMessageAt: "2026-11-09T06:00:00Z", recipient: { ...handed.recipient!, handedAt: null } }, inFinance)).toEqual([]);
+    // Handed while the parent's line waited: still "Handed to you", and they reply.
+    expect(waiting({ ...handed, lastMessageSide: "asker" }, inFinance)[0]).toMatchObject({ arrived: "Handed to you", action: "Reply" });
+    // Nobody else in Finance is asked.
+    expect(waiting({ ...handed, recipient: { ...handed.recipient!, claimedBy: "staff-other" } }, inFinance)).toEqual([]);
+  });
+
+  it("asks nobody to answer what the department already answered when they took the message on by opening it (#952)", () => {
+    // A clerk answered on Monday, the clock freed it while she was on leave, and she reopened it on Wednesday: it is
+    // hers again with no hand-over, and it is the parent's turn.
+    const reopened = request({
+      lastMessageSide: "recipient",
+      lastMessageAt: "2026-11-09T06:00:00Z",
+      recipient: { ...request().recipient!, kind: "office", staffId: null, name: "The office", label: null, departmentId: "dept-office", claimedBy: ME, handedAt: null },
+    });
+    const inOffice = { ...opts, departments: new Set(["dept-office"]) };
+    expect(waiting(reopened, inOffice)).toEqual([]);
+    // The same for one a colleague answered that went back to the others; it waits for her once the parent writes.
+    expect(waiting({ ...reopened, lastMessageSide: "asker" }, inOffice)[0]).toMatchObject({ arrived: "Asked", action: "Reply" });
+  });
+
   it("leaves out a closed conversation, and names the child for a family's lists", () => {
     expect(waiting(request({ state: "done" }))).toEqual([]);
     const family = request({ askerKind: "family", askerStudentId: "child-1", aboutStudentId: "child-1", side: "asker", lastMessageSide: "recipient" });
@@ -160,6 +201,47 @@ describe("for your information", () => {
       expect.objectContaining({ key: "request:r1:moved:2026-11-09T00:31:00Z", what: "Rahat passed it to Anil Rao: Hindi test chapters", detail: "Class teacher of 3-A", fromRahat: true }),
     ]);
     expect(info({ ...movedOn, side: "recipient" })).toEqual([]);
+  });
+
+  it("tells a department's closing lines to its people and whoever was handling it, not to the admin outside it (#950)", () => {
+    const toFinance = (claimedBy: string | null) =>
+      request({
+        state: "withdrawn",
+        closedSide: "asker",
+        closedAt: "2026-11-09T06:00:00Z",
+        recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy },
+      });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    const outside = { ...opts, departments: new Set(["dept-office"]) };
+    expect(info(toFinance(null), inFinance)[0]).toMatchObject({ what: "Meera Iyer took it back: Hindi test chapters" });
+    expect(info(toFinance("staff-other"), inFinance)).toHaveLength(1);
+    // The admin reads every department's conversations; outside Finance, its closings are not theirs to hear about...
+    expect(info(toFinance(null), outside)).toEqual([]);
+    expect(info(toFinance("staff-other"), outside)).toEqual([]);
+    expect(info(toFinance(null), opts)).toEqual([]);
+    // ...unless they were handling it when it ended.
+    expect(info(toFinance(ME), outside)).toHaveLength(1);
+    // The office is a department too.
+    const toOffice = { ...toFinance(null), recipient: { ...toFinance(null).recipient!, kind: "office" as const, name: "The office", departmentId: "dept-office" } };
+    expect(info(toOffice, outside)).toHaveLength(1);
+    expect(info(toOffice, inFinance)).toEqual([]);
+    // Its asker still hears how it ended.
+    expect(info({ ...toFinance(null), side: "asker", state: "done", closedSide: "recipient" }, outside)[0]).toMatchObject({ what: "Finance marked it done: Hindi test chapters" });
+    // A family's reason for an absence reaches the office only when the Class has no Class teacher, and the office's
+    // clerks cannot write the register note: it stays with everyone who reads the office's messages, the admin too.
+    const reasonToOffice = {
+      ...toOffice,
+      state: "done" as const,
+      askerKind: "family" as const,
+      askerName: "Sunita Mehta",
+      askerStaffId: null,
+      askerStudentId: "child-aarav",
+      aboutStudentId: "child-aarav",
+      aboutOn: TODAY,
+      title: "Aarav was unwell on 9 November",
+    };
+    expect(info(reasonToOffice, inFinance)[0]).toMatchObject({ what: "Sunita Mehta says: Aarav was unwell on 9 November", action: "Add to the register note" });
+    expect(info(reasonToOffice, outside)).toHaveLength(1);
   });
 
   it("keeps 30 days of news", () => {

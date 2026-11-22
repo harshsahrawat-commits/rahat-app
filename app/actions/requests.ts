@@ -4,7 +4,9 @@
  * Requests between people, by hand, for a member of staff (capability 3,
  * R3; migration 20261110150000): sending one, writing again on it, "I'll do
  * it", declining with a reason, Done, taking one back, and who in a
- * department is handling one of its requests. Each is one database step, which holds every rule: who may write
+ * department is handling one of its requests: opening it, its head (or the
+ * admin) handing it to someone else in it, and putting it back for the
+ * others. Each is one database step, which holds every rule: who may write
  * to whom (the address book, request_people()), that only a side writes on
  * a request and only its recipient declines or takes it on, and that a
  * closed request stays closed. The checks here come first so a refusal
@@ -202,4 +204,36 @@ export async function claimRequest(slug: string, requestId: string): Promise<Cla
   const held = data?.[0];
   redraw();
   return { ok: true, claimedBy: held?.claimed_by_name ?? null, mine: held?.mine ?? false };
+}
+
+/**
+ * The department's head, or the admin, hands a department's open request to
+ * someone else in the department today (hand_request()): it becomes theirs,
+ * whoever had it, and its asker is never one it can go to.
+ */
+export async function handRequest(slug: string, requestId: string, toStaffId: string): Promise<RequestResult> {
+  if (!isId(requestId) || !isId(toStaffId)) return { ok: false, error: words.tryAgain };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+  const { error } = await gate.actor.supabase.rpc("hand_request", { p_request_id: requestId, p_to_staff_id: toStaffId });
+  if (error) return plain(refusal(error, "hand_request"));
+  redraw();
+  return { ok: true };
+}
+
+/**
+ * "Back to the others": whoever is handling a department's open request, its
+ * head or the admin lets it go for anyone in the department to pick up
+ * (release_request()). It does not redraw the page it was pressed on: that
+ * page opens the request, and opening one nobody is handling would make the
+ * person handle it again (ClaimOnOpen). The browser goes to Messages instead,
+ * which reads everything afresh.
+ */
+export async function releaseRequest(slug: string, requestId: string): Promise<RequestResult> {
+  if (!isId(requestId)) return { ok: false, error: words.tryAgain };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateWords(gate.refusal) };
+  const { error } = await gate.actor.supabase.rpc("release_request", { p_request_id: requestId });
+  if (error) return plain(refusal(error, "release_request"));
+  return { ok: true };
 }

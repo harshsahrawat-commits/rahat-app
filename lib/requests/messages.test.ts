@@ -9,6 +9,8 @@ import {
   inboxView,
   inView,
   isYourTurn,
+  mayHand,
+  mayRelease,
   MESSAGES_WORDS,
   personValue,
   pickerMatches,
@@ -32,6 +34,7 @@ const recipient = (over: Partial<RequestRecipient> = {}): RequestRecipient => ({
   label: "Class teacher of 3-A",
   departmentId: null,
   claimedBy: null,
+  handedAt: null,
   accepted: false,
   firstReplyAt: null,
   reachedAt: "2026-11-09T04:00:00Z",
@@ -94,6 +97,7 @@ describe("the departments' views", () => {
   it("reads the view from the address, and anything else, an old Not taken address too, is the whole list", () => {
     expect(inboxView("waiting")).toBe("waiting");
     expect(inboxView("mine")).toBe("mine");
+    expect(inboxView("open")).toBe("open");
     expect(inboxView("all")).toBe("all");
     expect(inboxView("not-taken")).toBe("all");
     expect(inboxView(["mine"])).toBe("all");
@@ -160,6 +164,71 @@ describe("the departments' views", () => {
       "Messages to the office reach everyone in it. Whoever opens one first is handling it, and the others see who is.",
     );
     expect(MESSAGES_WORDS.departmentsLine(["the office", "Finance", "Medical"])).toMatch(/^Messages to the office, Finance and Medical reach everyone in them\./);
+  });
+});
+
+describe("the head's list and handing on (D4, part two)", () => {
+  const headsFinance = (id: string) => id === FINANCE;
+  const admin = () => true;
+  const nobody = () => false;
+
+  it("shows a head every open message to the departments they head, handled or not, the longest waiting first", () => {
+    const older = finance("staff-kapoor", { id: "older", recipient: recipient({ kind: "department", staffId: null, name: "Finance", label: null, departmentId: FINANCE, claimedBy: "staff-kapoor", reachedAt: "2026-11-05T04:00:00Z" }) });
+    const newer = finance(null, { id: "newer" });
+    const closed = finance(null, { id: "closed", state: "done" });
+    const toOffice = office(null, { id: "office" });
+    const asked = finance(null, { id: "asked", side: "asker", askerStaffId: ME });
+    const list = [newer, closed, toOffice, older, asked, request({ id: "plain" })];
+    expect(inView(list, "open", ME, headsFinance).map((r) => r.id)).toEqual(["older", "newer"]);
+    expect(inView(list, "open", ME, admin).map((r) => r.id)).toEqual(["older", "newer", "office"]);
+    expect(inView(list, "open", ME, nobody)).toEqual([]);
+    expect(inView(list, "open", ME).map((r) => r.id)).toEqual([]);
+    expect(byDepartment(inView(list, "open", ME, admin)).map((g) => [g.heading, g.items.length])).toEqual([
+      ["Finance", 2],
+      ["The office", 1],
+    ]);
+  });
+
+  it("says how long each has waited since it reached the department", () => {
+    const at = Date.parse("2026-11-10T10:00:00Z");
+    expect(MESSAGES_WORDS.waited("2026-11-10T09:30:00Z", at)).toBe("Waiting under an hour");
+    expect(MESSAGES_WORDS.waited("2026-11-10T09:00:00Z", at)).toBe("Waiting 1 hour");
+    expect(MESSAGES_WORDS.waited("2026-11-10T03:00:00Z", at)).toBe("Waiting 7 hours");
+    expect(MESSAGES_WORDS.waited("2026-11-09T09:00:00Z", at)).toBe("Waiting 1 day");
+    expect(MESSAGES_WORDS.waited("2026-11-05T09:00:00Z", at)).toBe("Waiting 5 days");
+    expect(MESSAGES_WORDS.waited("not a time", at)).toBe("Waiting under an hour");
+    expect(MESSAGES_WORDS.openLine(false)).toMatch(/^Every open message to the departments you head, the longest waiting first\./);
+    expect(MESSAGES_WORDS.openLine(true)).toMatch(/^Every open message to every department/);
+  });
+
+  it("lets the head, or the admin, hand on a department's open message, and nobody else", () => {
+    expect(mayHand(finance(null), headsFinance)).toBe(true);
+    expect(mayHand(finance("staff-kapoor"), headsFinance)).toBe(true);
+    expect(mayHand(office(null), headsFinance)).toBe(false);
+    expect(mayHand(office(null), admin)).toBe(true);
+    expect(mayHand(finance(null), nobody)).toBe(false);
+    expect(mayHand(finance(null, { state: "done" }), admin)).toBe(false);
+    expect(mayHand(finance(null, { side: "asker", askerStaffId: ME }), admin)).toBe(false);
+    expect(mayHand(request(), admin)).toBe(false);
+  });
+
+  it("lets whoever is handling it, its head or the admin put it back, once someone is handling it", () => {
+    expect(mayRelease(finance(ME), ME, nobody)).toBe(true);
+    expect(mayRelease(finance("staff-kapoor"), ME, nobody)).toBe(false);
+    expect(mayRelease(finance("staff-kapoor"), ME, headsFinance)).toBe(true);
+    expect(mayRelease(office("staff-kapoor"), ME, admin)).toBe(true);
+    expect(mayRelease(finance(null), ME, admin)).toBe(false);
+    expect(mayRelease(finance(ME, { state: "done" }), ME, admin)).toBe(false);
+  });
+
+  it("says Hand to and Back to the others in plain words, never take", () => {
+    const talk = MESSAGES_WORDS.conversation;
+    expect(talk.handToHint("Finance")).toBe("Someone else in Finance today. It shows in their Waiting for you.");
+    expect(talk.backHint("Finance", true)).toBe("Not one for you after all? It goes back under Nobody handling yet, for everyone in Finance.");
+    expect(talk.backHint("the office", false)).toBe("It goes back under Nobody handling yet, for everyone in the office.");
+    for (const said of [talk.handTo, talk.handOver, talk.backToOthers, talk.handNobody("Finance"), MESSAGES_WORDS.views.open]) {
+      expect(said).not.toMatch(/\btak(e|en)\b/i);
+    }
   });
 });
 

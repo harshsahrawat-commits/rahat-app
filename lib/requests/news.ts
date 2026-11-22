@@ -12,16 +12,21 @@
  * office's included) waits for everyone in the department today until one of
  * them is handling it, then for that person alone; the admin reads every
  * department's, but one nobody is handling waits only for the department's
- * own people (docs/departments.md). A closed conversation
- * waits for nobody. None of these is cleared by hand: answering, Done or the
- * clock's seven quiet days take them away.
+ * own people (docs/departments.md). One the department's head or the admin
+ * handed to someone waits for that person until they write on it, even when
+ * the department had the last word, "Handed to you" and dated by the
+ * hand-over; one they opened themselves waits only on their turn. A closed
+ * conversation waits for nobody. None of these is cleared by hand:
+ * answering, Done or the clock's seven quiet days take them away.
  *
  * FOR YOUR INFORMATION, what happened to a conversation without the person:
  * for its asker, a decline with its reason, Rahat closing it after seven
  * quiet days or because the record answered it (the register was taken),
  * the recipient's Done, and every move to someone else (the asker is told
  * each time); for its recipient, the asker's Done and the asker taking it
- * back. A family's reason for an absence (R7, lib/requests/absence.ts) is
+ * back; a department's closing lines (the office's included) only for the
+ * people in it today and whoever was handling it when it ended, not for the
+ * admin reading every department's from outside (#950). A family's reason for an absence (R7, lib/requests/absence.ts) is
  * closed by the family as it is sent, so its recipient reads what they said,
  * "Sunita Mehta says: Aarav was unwell on 10 November", with "Add to the
  * register note" while that day's register can change. Each stays 30 days
@@ -112,9 +117,16 @@ function waitingItem(r: RequestSummary, opts: RequestNewsOptions): RequestWaitin
   if (r.kind === "task" && r.recipient?.accepted) {
     return { ...base, what: words.saidYouWould(r.title), detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: words.open };
   }
-  if (r.lastMessageSide !== "asker") return null;
+  // A department's message the head or the admin handed to this person waits for them until they write on it, even
+  // when the department had the last word, so a hand-over reaches their Waiting for you and bell. The database keeps
+  // handedAt only while that stands: it empties once they write, or whoever is handling it changes. One they opened
+  // themselves carries none, so it waits only on their turn, as anyone's does.
+  const handedAt = shared && claimedBy === opts.staffId ? r.recipient!.handedAt : null;
+  if (r.lastMessageSide !== "asker" && handedAt === null) return null;
   const what = r.kind === "task" ? words.askedToDo(r.askerName, r.title) : words.asked(r.askerName, r.title);
-  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action: r.kind === "task" ? words.open : words.reply };
+  const action = r.kind === "task" || r.lastMessageSide !== "asker" ? words.open : words.reply;
+  if (handedAt !== null) return { ...base, what, detail, dueOn: dueOf(r), arrivedOn: istDayOf(handedAt), arrived: "Handed to you", action };
+  return { ...base, what, detail, dueOn: dueOf(r), arrivedOn, arrived: "Asked", action };
 }
 
 function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem[] {
@@ -128,6 +140,16 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
     items.push({ ...base, key: `request:${r.id}:moved:${to.reachedAt}`, what: words.moved(to.name, r.title), detail: to.label, arrivedAt: to.reachedAt, fromRahat: true });
   }
   if (r.state === "open" || !recent(r.closedAt)) return items;
+  // A department's closing line (the office's included) is for the people in it today and whoever was handling
+  // it when it ended, as its open message waits only for them: never for the admin reading every department's
+  // from outside (the owner, 21 November 2026, #950). Its asker's lines, below, are told as before. A family's
+  // reason for an absence is not such a line: it reaches the office only when the Class has no Class teacher,
+  // and the office's clerks cannot write the register note it proposes, so it stays with everyone who reads it.
+  if (r.side === "recipient" && (r.recipient?.kind === "office" || r.recipient?.kind === "department") && !isAbsenceReason(r)) {
+    const department = r.recipient!.departmentId;
+    const inIt = department !== null && opts.departments?.has(department) === true;
+    if (!inIt && (opts.staffId === null || r.recipient!.claimedBy !== opts.staffId)) return items;
+  }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
   if (r.side === "asker") {

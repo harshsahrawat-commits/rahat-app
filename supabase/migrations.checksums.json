@@ -140,6 +140,8 @@
     "20261121160000_apply_long_leave_plan.sql": "sha256:f4b91b2035e774e92dccc6646af94c5c8793d31f9afc1f1947df79e53ea17cf1",
     "20261121180000_work_reaches_departments.sql": "sha256:b286f8f0315889ae4db0840d5f041ff4a3714cd4f44257869dcd1e2f147384d5",
     "20261121210000_emergency_freed_days_and_reports.sql": "sha256:679a7a07f6257380f6a5ee6864af1c1475680262e00cb09f2cdd436abeee8901",
+    "20261121211000_hand_over_waits_for_its_person.sql": "sha256:fcf0c732ae77cec467bdc9e570059bad48553d74dfe94cd614ddc58417235fb4",
+    "20261122010000_end_long_leave_plan.sql": "sha256:80dee3557b39af9b76e8b87dc750dd091354036e33d7c028c4171386c3c0e018",
     "20261122060000_children_leave.sql": "sha256:13831d9d1975aab760bd8a67cb6ffe2b8dc7557b1bcecbb4e68c7dc838de7d3e"
   }
 }

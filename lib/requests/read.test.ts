@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import {
   readConversation,
+  readConfirmedParentUsers,
+  readDepartmentPeopleToday,
   readMyDepartments,
   readRequestDepartments,
   readRequestPeople,
@@ -262,19 +264,21 @@ describe("the departments in the address book", () => {
       responses: {
         "department_members.select": {
           data: [
-            { department_id: "d-fin", departments: { name: "Finance", built_in_key: null, sort_order: 20, is_on: true }, staff: { joined_on: "2026-04-01", left_on: null } },
-            { department_id: "d-off", departments: { name: "Front desk", built_in_key: "office", sort_order: 10, is_on: true }, staff: { joined_on: null, left_on: null } },
+            // Head from 1 November, with no end.
+            { department_id: "d-fin", valid_to: null, is_head: true, head_from: "2026-11-01", head_to: null, departments: { name: "Finance", built_in_key: null, sort_order: 20, is_on: true }, staff: { joined_on: "2026-04-01", left_on: null } },
+            // A headship that ended yesterday.
+            { department_id: "d-off", valid_to: null, is_head: true, head_from: "2026-04-01", head_to: "2026-11-20", departments: { name: "Front desk", built_in_key: "office", sort_order: 10, is_on: true }, staff: { joined_on: null, left_on: null } },
             // Switched off: kept, for what reached it before, but not switched on.
-            { department_id: "d-med", departments: { name: "Medical", built_in_key: null, sort_order: 30, is_on: false }, staff: { joined_on: null, left_on: "2026-11-21" } },
+            { department_id: "d-med", valid_to: null, is_head: false, head_from: null, head_to: null, departments: { name: "Medical", built_in_key: null, sort_order: 30, is_on: false }, staff: { joined_on: null, left_on: "2026-11-21" } },
           ],
         },
       },
     });
     const mine = await readMyDepartments(db as never, SCHOOL, ME, "2026-11-21");
     expect([...mine.entries()]).toEqual([
-      ["d-off", { name: "the office", on: true }],
-      ["d-fin", { name: "Finance", on: true }],
-      ["d-med", { name: "Medical", on: false }],
+      ["d-off", { name: "the office", on: true, head: false }],
+      ["d-fin", { name: "Finance", on: true, head: true }],
+      ["d-med", { name: "Medical", on: false, head: false }],
     ]);
     const asked = db.callsFor("department_members").map((c) => [c.method, ...c.args]);
     expect(asked).toContainEqual(["eq", "staff_id", ME]);
@@ -285,6 +289,10 @@ describe("the departments in the address book", () => {
   it("counts no department for someone who hasn't joined yet or has left, as the database doesn't", async () => {
     const place = (staff: { joined_on: string | null; left_on: string | null }) => ({
       department_id: "d-fin",
+      valid_to: null,
+      is_head: false,
+      head_from: null,
+      head_to: null,
       departments: { name: "Finance", built_in_key: null, sort_order: 20, is_on: true },
       staff,
     });
@@ -295,5 +303,59 @@ describe("the departments in the address book", () => {
       const db = createMockSupabase({ user: { id: "u" }, responses: { "department_members.select": { data: [place(staff)] } } });
       expect((await readMyDepartments(db as never, SCHOOL, ME, "2026-11-21")).size).toBe(0);
     }
+  });
+
+  it("reads who is in a department today and on Rahat, for Hand to, by name", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "department_members.select": {
+          data: [
+            { staff_id: "s-rao", staff: { full_name: "Sunita Rao", user_id: "u-rao", joined_on: null, left_on: null } },
+            { staff_id: "s-arun", staff: { full_name: " Arun Verma ", user_id: "u-arun", joined_on: "2026-04-01", left_on: "2026-11-21" } },
+            { staff_id: "s-driver", staff: { full_name: "Ramesh", user_id: null, joined_on: null, left_on: null } },
+            { staff_id: "s-new", staff: { full_name: "Neha Joshi", user_id: "u-new", joined_on: "2026-11-28", left_on: null } },
+            { staff_id: "s-gone", staff: { full_name: "Kiran Das", user_id: "u-gone", joined_on: null, left_on: "2026-11-20" } },
+          ],
+        },
+      },
+    });
+    expect(await readDepartmentPeopleToday(db as never, SCHOOL, "d-fin", "2026-11-21")).toEqual([
+      { staffId: "s-arun", userId: "u-arun", name: "Arun Verma" },
+      { staffId: "s-rao", userId: "u-rao", name: "Sunita Rao" },
+    ]);
+    const asked = db.callsFor("department_members").map((c) => [c.method, ...c.args]);
+    expect(asked).toContainEqual(["eq", "department_id", "d-fin"]);
+    expect(asked).toContainEqual(["lte", "valid_from", "2026-11-21"]);
+    expect(asked).toContainEqual(["or", "valid_to.is.null,valid_to.gte.2026-11-21"]);
+  });
+
+  it("finds the sign-ins of a child's parents who said the child is theirs, as hand_request() does", async () => {
+    const link = (user: string | null, over: Record<string, string | null> = {}) => ({
+      confirmed_at: "2026-07-05T10:00:00Z",
+      confirmed_by: user,
+      denied_at: null,
+      denied_by: null,
+      guardians: { user_id: user },
+      ...over,
+    });
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "student_guardians.select": {
+          data: [
+            link("u-mother"),
+            link("u-father", { confirmed_at: null, confirmed_by: null }),
+            link("u-aunt", { confirmed_by: "u-office" }),
+            link("u-uncle", { denied_at: "2026-07-06T10:00:00Z", denied_by: "u-uncle" }),
+            link(null),
+          ],
+        },
+      },
+    });
+    expect([...(await readConfirmedParentUsers(db as never, SCHOOL, "child-1"))]).toEqual(["u-mother"]);
+    const asked = db.callsFor("student_guardians").map((c) => [c.method, ...c.args]);
+    expect(asked).toContainEqual(["eq", "student_id", "child-1"]);
+    expect(asked).toContainEqual(["eq", "school_id", SCHOOL]);
   });
 });

@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions, the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-21 at d7d22aa
+verified: 2026-11-22 at d265ba6
 ---
 # Staff leave
 
@@ -63,6 +63,16 @@ decide; the Arrangement in-charge marking her absent (she phoned) brings the
 same decision; and it is decided within 14 days of the absence's last day.
 Someone nobody approves leave for (the principal) may end her own leave at
 any time, also once cover is arranged, and the covers are called off.
+
+On 21 November 2026 the owner decided how someone comes back early from a
+long leave, in place of the Arrangement in-charge ending the plan with one
+button: "she has to report back through rahat (add an option to edit one's
+leave and hence making the school and rahat aware about it)". So she changes
+her own leave, and that one change does the rest: the leave is shortened,
+what Apply handed over comes back to her from her first day back, and her
+colleagues, her approver and the in-charge are told; nobody presses a second
+time. The first half is built ("The plan for a long leave", "Coming back
+early"); changing her last day ahead of time is in "Still to build".
 
 Settled before planning: leave is built after salaries; approved leave feeds
 `staff_absences` (the timetable's decision 4a); "What's happening in school"
@@ -800,10 +810,16 @@ Substitution page, up to
   may apply in the database too; the page offers Apply only to whoever
   arranges.
 - **What was applied** (`leave_plan_changes`): one row for each class or
-  post handed over, with the colleague, the days, and who applied it and
-  when. Read by the admin, whoever arranges cover in the school, herself,
+  post handed over, with the colleague, the days, who applied it and when,
+  the very rows it made (`lesson_ids`, the colleague's lessons;
+  `assignment_ids`, the teaching assignments it added; `post_id`, the
+  stand-in's Class teacher post; since migration 20261122010000, which also
+  filled them in for the rows applied before it), and, once her leave ended
+  early, the first day it is hers again and who ended her leave
+  (`ended_on`, `ended_at`, `ended_by`). Read by the admin, whoever arranges cover in the school, herself,
   whoever approves her leave today, and the colleague named (their own row
-  only); written only by `apply_long_leave_plan()`. The plan page lists them
+  only); written only by `apply_long_leave_plan()` and `leave_plan_end()`.
+  The plan page lists them
   under **Applied** ("English, 3-B: Mrs Rao", "Tuesday 1 December to
   Wednesday 31 March · applied by Mr Verma on Saturday 21 November") and
   plans only what is left; once nothing is, it says everything in the plan
@@ -818,20 +834,60 @@ Substitution page, up to
   colleague now teaches this class while its teacher is on leave" with the
   Substitution page's other called-off substitutions (not by name: a lesson that only begins during her
   leave is handed over whole, so the lesson names the colleague by then).
-- **Coming back early** is its own pull request: the design's reading 2,
-  the in-charge ending what was applied from her first day back with one
-  button, which the owner confirmed on 21 November 2026. Until then, a leave
-  cancelled or ended early leaves the handed-over lessons and post as they
-  are, for the admin to change in School set-up.
+- **Coming back early** (migration 20261122010000, `leave_plan_end()`):
+  whenever her leave ends before its last day, what Apply handed over comes
+  back to her from her first day back, in the same moment and with nobody
+  pressing anything. That covers every way a leave ends early today: she
+  cancels it before it starts, she or her approver presses "Back today", or
+  the absence is taken back; all of them pass through the absence's trigger
+  (`staff_absences_end_leave()`), which now calls `leave_plan_end()`. For
+  each class, the colleague's lessons that Apply made end the day before and
+  hers run again from her first day back, in the same period, day and room,
+  to the day the colleague's would have ended (her own lessons after the
+  leave are untouched); a lesson of the colleague's that had not begun is
+  simply hers again; the teaching assignment Apply added for the colleague
+  ends the day before, or goes when it had not begun; and substitutions
+  arranged for the colleague's lessons from that day are called off
+  (`cancelled_why` `plan_ended`: "Its own teacher teaches it again: their
+  leave ends earlier than planned"). For a Class teacher post, the
+  stand-in's ends the day before and hers runs again from her first day
+  back. Only the rows Apply itself made are touched, and a lesson the admin
+  made of one since (a new room, in the same period and weekday); any other
+  change the admin made by hand meanwhile stays. Her return is never
+  refused, and what does not come back stays as it is, with its row not
+  ended, while the rest still comes back (#943 is to tell the in-charge):
+  a class the timetable's guards refuse (the admin gave her another lesson
+  in that period meanwhile), a class none of whose lessons is the
+  colleague's any more or a post the stand-in no longer holds (the admin
+  named someone else), and everything when her last day at the school falls
+  before the last day it was handed over for, which then stays with the
+  colleague to that day as Apply leaves it, so no class is without a
+  teacher once she has gone.
+  When she is back sooner than was said before, the days between come
+  back as well. Nobody may call `leave_plan_end()`
+  directly. **Who is told** (`app/[school]/leave/plan-news.ts`, kept 30 days
+  from the ending): each colleague, "From Monday 15 February Mrs Sharma
+  takes English, 3-B again" (or "is Class teacher of 3-A again"), "Mrs
+  Sharma's leave ends earlier than planned.", and Apply's own line then
+  names their new last day; when their days had not begun, "You won't take
+  English, 3-B after all: Mrs Sharma keeps it" takes the place of the line
+  that said they would; and she, once, "Your classes come back to you",
+  naming each and its day. Her approver already reads that she is back
+  ("The Leave page").
 
 ## Still to build
 
 In order, each its own pull request:
 
-1. Ending what Apply handed over when she comes back early: the in-charge
-   ends it from her first day back with one button (the design's reading 2,
-   which the owner confirmed on 21 November 2026; Apply itself is built,
-   "The plan for a long leave"). The plan stays made by rules alone: a model
+1. "Change my last day" on her own leave (the owner, 21 November 2026:
+   "she has to report back through rahat (add an option to edit one's leave
+   and hence making the school and rahat aware about it)", in place of the
+   in-charge's one button). She, or her approver for her, names an earlier
+   last day ahead of time; that shortens the leave and its absence, calls
+   off the substitutions after it, gives back what Apply handed over
+   (`leave_plan_end()`, built), and tells her approver, the Arrangement
+   in-charge and the colleagues. A longer leave stays a new application.
+   The plan stays made by rules alone: a model
    for moving lessons to free a period was weighed and left out on
    21 November 2026, because counting by rules showed it offers no real
    benefit (the owner: skip the model while that holds; decision B).
