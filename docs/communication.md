@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-22 at cc410ac
+verified: 2026-11-22 at 0b3558d
 ---
 # Requests: people reach each other through Rahat
 
@@ -178,7 +178,9 @@ while on), and with Rahat's named job "payslips" it is already with the
 job's holder when exactly one holder is at work in the department today.
 Everyone in the department today reads it, and so does the admin. Whoever
 opens, answers or says "I'll do it" first is handling it (`claim_request()`,
-with no button of its own, by the owner's decision of 21 November 2026),
+with no button of its own, by the owner's decision of 21 November 2026), and
+"I'll do it" stays with whoever is handling it: handing it on or letting it
+go back to the others clears it (migration `20261122050000`, #948),
 never its own asker: the member of staff who asked it, or a parent of the
 child a family's question is from, such as a clerk whose own child is at the
 school. A member of staff who asked it reads it as its asker. A clerk who

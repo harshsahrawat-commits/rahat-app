@@ -19,7 +19,7 @@ const request = (over: Partial<RequestSummary> = {}): RequestSummary => ({
   askerName: "Meera Iyer",
   askerStaffId: "staff-meera",
   askerStudentId: null,
-  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, handedAt: null, accepted: false, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
+  recipient: { kind: "staff", staffId: ME, studentId: null, name: "Ritu Sharma", label: "Class teacher of 3-A", departmentId: null, claimedBy: null, handedAt: null, accepted: false, acceptedBy: null, firstReplyAt: null, reachedAt: "2026-11-08T04:00:00Z" },
   aboutStudentId: null,
   aboutSectionId: null,
   aboutOn: null,
@@ -76,6 +76,16 @@ describe("waiting, by whose turn it is", () => {
     expect(waiting({ ...accepted, neededBy: "2026-11-12" })[0]?.dueOn).toBe("2026-11-12");
   });
 
+  it("tells only the one handling a department's task \"You said you'd do it\" (#948)", () => {
+    const task = request({ kind: "task", title: "Print October payslips", recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance" } });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    const mine = { ...task, recipient: { ...task.recipient!, claimedBy: ME, accepted: true, acceptedBy: "user-me" } };
+    expect(waiting(mine, inFinance)[0]?.what).toBe("You said you'd do it: Print October payslips");
+    // Left behind with nobody handling it (the database clears it; this is the screen's own guard): asked, not promised.
+    const leftBehind = { ...task, recipient: { ...task.recipient!, claimedBy: null, accepted: true, acceptedBy: "user-other" } };
+    expect(waiting(leftBehind, inFinance)[0]?.what).toBe("Meera Iyer asked you to: Print October payslips");
+  });
+
   it("waits for everyone in the Office until one of them is handling an office request, then for that person alone", () => {
     const office = request({ recipient: { ...request().recipient!, kind: "office", staffId: null, name: "The office", label: null, departmentId: "dept-office" } });
     const inOffice = { ...opts, departments: new Set(["dept-office"]) };
@@ -119,6 +129,29 @@ describe("waiting, by whose turn it is", () => {
     expect(waiting({ ...handed, lastMessageSide: "asker" }, inFinance)[0]).toMatchObject({ arrived: "Handed to you", action: "Reply" });
     // Nobody else in Finance is asked.
     expect(waiting({ ...handed, recipient: { ...handed.recipient!, claimedBy: "staff-other" } }, inFinance)).toEqual([]);
+  });
+
+  it("shows an accepted task the head handed on as \"Handed to you\" to its new handler, not as their promise (#948)", () => {
+    // A colleague said "I'll do it"; the head handed the task to this person. The database clears the colleague's
+    // promise as the handler changes (20261122050000) and keeps the hand-over, so it is asked of them afresh.
+    const handedTask = request({
+      kind: "task",
+      title: "Print October payslips",
+      lastMessageSide: "recipient",
+      lastMessageAt: "2026-11-08T06:00:00Z",
+      recipient: { ...request().recipient!, kind: "department", staffId: null, name: "Finance", label: null, departmentId: "dept-finance", claimedBy: ME, handedAt: "2026-11-09T05:00:00Z", accepted: false, acceptedBy: null },
+    });
+    const inFinance = { ...opts, departments: new Set(["dept-finance"]) };
+    expect(waiting(handedTask, inFinance)[0]).toMatchObject({
+      what: "Meera Iyer asked you to: Print October payslips",
+      detail: "For Finance · You're handling it",
+      arrived: "Handed to you",
+      arrivedOn: "2026-11-09",
+      action: "Open",
+    });
+    // Once they say "I'll do it" themselves, it is their promise.
+    const promised = { ...handedTask, recipient: { ...handedTask.recipient!, accepted: true, acceptedBy: "user-me" } };
+    expect(waiting(promised, inFinance)[0]?.what).toBe("You said you'd do it: Print October payslips");
   });
 
   it("asks nobody to answer what the department already answered when they took the message on by opening it (#952)", () => {

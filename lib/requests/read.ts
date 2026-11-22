@@ -52,6 +52,12 @@ export type RequestRecipient = {
   handedAt: string | null;
   /** "I'll do it" pressed, on something to do. */
   accepted: boolean;
+  /**
+   * Who pressed it, by user id. On a request to the office or a department it
+   * is whoever is handling it: their "I'll do it" goes when they stop
+   * (migration 20261122050000, #948).
+   */
+  acceptedBy: string | null;
   firstReplyAt: string | null;
   /** When it reached them: later than the request's sending when Rahat moved it on. */
   reachedAt: string;
@@ -118,7 +124,7 @@ export type RequestPerson = {
 
 const REQUEST_COLUMNS =
   "id, school_id, kind, title, state, asker_kind, asker_name, asker_staff_id, asker_student_id, about_student_id, about_section_id, about_on, closes_by, needed_by, sent_at, sent_on, last_message_at, last_message_side, expires_on, closed_at, closed_side, decline_reason, decline_words";
-const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, first_reply_at, reached_at";
+const RECIPIENT_COLUMNS = "request_id, kind, staff_id, student_id, name, label, department_id, claimed_by, handed_at, accepted_at, accepted_by, first_reply_at, reached_at";
 
 type RequestRow = Pick<
   Database["public"]["Tables"]["requests"]["Row"],
@@ -158,6 +164,7 @@ type RecipientRow = Pick<
   | "claimed_by"
   | "handed_at"
   | "accepted_at"
+  | "accepted_by"
   | "first_reply_at"
   | "reached_at"
 >;
@@ -180,6 +187,7 @@ function toRecipient(row: RecipientRow): RequestRecipient {
     claimedBy: row.claimed_by,
     handedAt: row.handed_at,
     accepted: row.accepted_at !== null,
+    acceptedBy: row.accepted_by,
     firstReplyAt: row.first_reply_at,
     reachedAt: row.reached_at,
   };

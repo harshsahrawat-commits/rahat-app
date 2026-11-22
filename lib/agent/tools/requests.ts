@@ -243,7 +243,7 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       const child = childOf(r);
       const names = child ? await reads.names(ctx, [child]) : new Map<string, string>();
       const departments = await departmentsFor(reads, ctx, staffId, [r]);
-      const can = actionsFor(r);
+      const can = actionsFor(r, staffId);
       const closed = closingLine(r);
       return {
         output: {
