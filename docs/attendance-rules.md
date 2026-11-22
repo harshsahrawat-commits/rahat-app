@@ -1,0 +1,135 @@
+---
+purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
+read_when: Changing attendance_rules, attendance_warnings, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
+kind: living
+verified: 2026-11-22 at ec9021e
+---
+# Attendance rules for each Class
+
+Aarav is in 10-A at a CBSE school. The Board lets him sit the March exams only
+if he was in school on at least 75% of the school days up to 1 January
+(CBSE's circular of 4 August 2025). Before this flow Rahat knew no such line:
+his mother told the school of a wedding leave without knowing he was already
+at 77%, his Class teacher worked the percentages out by hand in December, and
+on 3 January the principal found three children of 10-A short, four days
+before the Board's deadline, with no record that their parents had ever been
+warned, which the Board asks for.
+
+The owner, 22 November 2026: "The only time school is strict about a child's
+attendance is if that class has a strict attendance policy set by the school
+or the board the school is under", Classes 10 and 12 needing 75% to sit the
+Board exams, and other Classes possibly having one too. His answers to the
+plan, the same day (1a 2a 3a 4a 5a):
+
+1. **The parent always sees the rule** and where the child stands: the child's
+   figure and "can miss N more school days", and on the leave form what the
+   leave would do to it.
+2. **The Class teacher gets an item** when a child of hers comes close or falls
+   below, with a letter Rahat drafted that she edits and sends to the family
+   with one press; it is kept as the school's record.
+3. **Every day away counts as away**, approved and medical leave included; the
+   medical days are listed apart, as the evidence a shortage case needs.
+4. **After the rule's day the principal gets the list** of Class 10 and 12
+   children below the Board's line, with their medical days, leave reasons and
+   the warnings sent, to download. The Board's proforma comes later.
+5. **Retests stay in the school's own words**: written in its rulebook in the
+   onboarding week, answered by the Rahat bar from there, and on no screen.
+
+This is foundation F4 of [what a CBSE school can configure](school-configuration-model.md):
+a lower board line is prevented, an actual shortage is warned about and left
+to the Board's own process, and the text "CBSE" alone switches nothing on.
+
+## The rule
+
+- **One rule of each kind for a Class in a school year**: the board's, and the
+  school's own. Each has the least attendance in whole percent, the day it is
+  counted up to (empty means the school year's last day, so a changed year end
+  carries it along), how many school days left to miss count as "close" (5
+  unless the school says otherwise), and where it comes from in words.
+- **The admin sets it** in School set-up › Attendance rules, one row for each
+  Class, the board's rule and the school's own side by side
+  (`app/[school]/admin/attendance/`, `app/actions/setup-attendance-rules.ts`).
+- **A board's rule for a Class numbered 10 or 12 is never under 75%**; a
+  school's own rule beside a board's rule is stricter than it. Classes 10 and
+  12 are found by their number (`class_levels.standard_level`), never their
+  name. `save_attendance_rule()` refuses both in the database
+  (`attendance_rule_board_floor`, `attendance_rule_not_stricter`,
+  `attendance_rule_school_lower`), and the form says so first
+  (`lib/attendance-rules/setup.ts`).
+- **Proposals only fill the form.** At a school whose board on Settings says
+  CBSE, Classes 10 and 12 get CBSE's rule proposed: 75%, counted up to the
+  1 January inside the school year, "CBSE circular of 4 August 2025". A rule
+  of last school year is proposed again for the new one, its day moved to the
+  same day of the new year, ahead of CBSE's. Nothing changes until the admin
+  presses Save.
+- **A change is a new row**; the rule it replaces is marked removed, once, and
+  kept, and so is a rule the admin removes. The ledger has
+  `attendance_rule.saved` and `attendance_rule.removed` on the school year.
+- **A rule never stops a leave, a mark or anything else.** It only informs.
+
+## How a child is counted
+
+`lib/attendance-rules/count.ts` holds the one rule, with a test that pins it,
+so every screen and the Rahat bar agree; `attendance_rule_counts()` and
+`record_attendance_warning()` count the same way in the database.
+
+- **The count is the report card's**: present days out of the days the
+  register was taken for the child, in the rule's school year, in any Section,
+  up to the rule's day or today, whichever comes first. A child who joined
+  mid-year is counted from the first day the register was taken for them.
+- **Whole numbers throughout**: 74.6% is under 75%, and the percentage shown is
+  rounded down, so it never reads 75% for a child who is short.
+- **No verdict before 10 days are marked** ("early"): two absences in the first
+  week are not a child at risk.
+- **Can still miss**: the school days still to come for the child's Class up to
+  the rule's day, by the school calendar (from tomorrow, and today too while
+  the child has no mark today), assuming the register is taken on each. With
+  P present of M marked and R to come, the child can miss k and still meet a
+  line of m% while 100 (P + R − k) ≥ m (M + R). It is worked out each time it
+  is read, so a holiday added to the calendar changes it at once.
+- **Bands**: below the line; "close" when the child meets it but can miss only
+  the rule's close days or fewer; otherwise met. **Once the rule's day has
+  passed** the figure stops moving and only met or below remain. The
+  register's seven-day window means the 1 January figure can still be
+  corrected until 7 January, CBSE's deadline for shortage cases, and never
+  after.
+- A child under two rules takes the stricter band (`worseBand`).
+
+## Who sees what
+
+| Who | What they read |
+| --- | --- |
+| Every member of the school's staff | The rules (`attendance_rules`) |
+| A confirmed parent | Their own child's Class's rules, never who set them (`parent_child_attendance_rules()`), and their child's tests from today on, for the leave form (`parent_child_tests()`, never a mark) |
+| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides) |
+| The child's Class teacher, the principal and the admin | The warnings sent to the child's family (`attendance_warnings`, read as a child's leave is read) |
+
+## The warnings
+
+- `record_attendance_warning()` records that the family was warned about a
+  rule as the child came close or fell below it: either a message the person
+  sent the family about the child through Rahat (a request whose recipient is
+  the child's family), or a few words on how the family was told another way.
+  The child's days are counted there, from the register, never taken from the
+  screen. The same message pressed twice gives the same warning.
+- Only the child's Class teacher today, the principal (or someone in charge of
+  the child's Class in the principal's place) or the admin records one, for a
+  child placed in the rule's Class that school year.
+- A warning never changes and is never deleted; the ledger has
+  `attendance_rule.warned` on the child, without the message's words.
+
+## Built so far, and what comes next
+
+| Pull request | What | State |
+| --- | --- | --- |
+| 1 | The records and their reverse (migration `20261122090000_attendance_rules.sql`), the counting library, School set-up › Attendance rules | Built |
+| 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | To come |
+| 3 | The school: Your Class and the children's list, the Class teacher's item and letter, the principal's and admin's tile and list, the line on "Attendance this term", the list after the rule's day | To come |
+| 4 | The Rahat bar's answers, staff and parent | To come |
+
+The readings taken, each the owner's to change: a school's own marks such as
+half day or late (#88) stay later, and each will say how it counts when it
+comes; Rahat does not work out the Board's condonation or fill its proforma;
+in the onboarding week Rahat's week-two plan lists the rules under "What
+Rahat will set up" and applies them through the same save (capability 6,
+A12).

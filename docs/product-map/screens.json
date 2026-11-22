@@ -610,6 +610,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:59"
     },
     {
+     "label": "Attendance rules",
+     "to": "/[school]/admin/attendance",
+     "when": "Admin",
+     "at": "app/[school]/admin/AdminRail.tsx:59"
+    },
+    {
      "label": "Settings",
      "to": "/[school]/admin/settings",
      "when": "Admin",
@@ -2995,7 +3001,7 @@
     "Once Rahat has changed something for the admin from how they use it, the same one-time line under the introduction as on the home page, with 'See what changed' and 'OK'",
     "'Waiting for you', above the cards: the same list as the admin's bell and home page, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; 'Set up the calendar for 2026-27', 'Which Saturdays you open, your holidays and breaks, and your exam weeks.', due today while the current session has no calendar, and for the next session 'It starts on 1 Apr 2027.' before the same words, due its first day and counted in the bell from 30 days before, each with 'Open Calendar'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. The admin's own promises with a By date are in it too, as on the home page, each with 'Done'. Each card has its button; an urgent one a small deep-red dot and 'Urgent'. With nothing waiting: a muted tick and 'All clear'",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the admin's own month of habits has switched the tie-break on, the pages they usually open first come first. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
-    "'What to set up': eleven cards, Step 1 to Step 11, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Who teaches what, Timetable, Leave, Settings, Documents, Welcome guide",
+    "'What to set up': thirteen cards, Step 1 to Step 13, in the order a school is set up: Session and terms, Calendar, Classes and Sections (in the school's own words), Subjects, Staff, Departments, Who teaches what, Timetable, Leave, Attendance rules, Settings, Documents, Welcome guide",
     "Each card has a one-line summary and a status line saying where that part stands (no ticks)",
     "Session status: 'Current session: 2026-27 · 2 terms', or 'No session yet', or 'No current session chosen'",
     "Calendar status: 'No current session chosen', 'No calendar for 2026-27 yet', or 'Saturdays: second and fourth Saturdays off · 14 entries added' (or 'nothing added', '1 entry added')",
@@ -3005,6 +3011,7 @@
     "Who teaches what status: 'No current session chosen', 'no Sections in 2026-27 yet', or '28 of 30 Sections have a Class teacher · 4 subjects without a teacher' (or 'every subject has a teacher'). Both count today: a Class teacher or teacher whose end date is still ahead counts until that day, and one who has left the school does not",
     "Settings status: 'Words: Class and Section · Pass mark 33%' or 'Pass mark not set'",
     "Leave status: '6 kinds of leave' and 'the principal approves all leave', or '2 Leave approvers' once someone holds it today",
+    "Attendance rules status: 'No attendance rules for 2026-27 yet', or '2 of 14 Classes have a rule for 2026-27'",
     "Welcome guide status: 'Nothing written yet' or '3 of 4 parts written', plus 'book lists for 5 of 15 Classes' once the school has Classes",
     "A closing note: 'Your staff see what you set up here, on their home page and in the attendance register.'",
     "While it loads: 'One moment…'; if Rahat can't read the set-up: 'Couldn't load this.' with 'Try again'"
@@ -3040,73 +3047,79 @@
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Departments (Step 6 card)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Who teaches what (Step 7 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Timetable (Step 8 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Leave (Step 9 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
-     "label": "Settings (Step 10 card)",
+     "label": "Attendance rules (Step 10 card)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/page.tsx:307"
+    },
+    {
+     "label": "Settings (Step 11 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
-     "label": "Documents (Step 11 card)",
+     "label": "Documents (Step 12 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
-     "label": "Welcome guide (Step 12 card)",
+     "label": "Welcome guide (Step 13 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:292"
+     "at": "app/[school]/admin/page.tsx:307"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -3207,6 +3220,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3388,6 +3407,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -3649,6 +3674,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -3875,6 +3906,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4121,6 +4158,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -4210,6 +4253,225 @@
    ],
    "differences": null,
    "asBuilt": "The first-session card promises 'Your first session becomes the current one', but no app code makes it current; that rests on the database. Remove is not offered for the current session or for one with Sections; a short reason shows instead."
+  },
+  {
+   "route": "/[school]/admin/attendance",
+   "name": "Attendance rules",
+   "area": "School set-up",
+   "purpose": "Set the least attendance each Class needs in a school year, the board's rule (75% for Classes 10 and 12 under CBSE) and the school's own, with the day it is counted up to; Rahat proposes CBSE's rule and last year's rules, and nothing changes until the admin saves.",
+   "shows": [
+    "Heading 'Attendance rules' and an intro: the least attendance a Class needs in a school year, set by the board or the school, such as 75% for Classes 10 and 12; families see where their child stands, the Class teacher hears when a child comes close, the principal gets the list after the rule's day, and a rule never stops a leave or a mark",
+    "A muted line on how Rahat counts: days in school out of the days the register was taken, from the start of the school year to the rule's day, every day away counted as away and medical days listed apart",
+    "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
+    "With no session: 'Add your academic session first: a rule is for one school year.' and 'Session and terms'; with no Classes: 'Add your Classes first: a rule is for one Class.' and 'Classes and Sections'",
+    "One row for each Class in the school's order, with 'Board's rule' and 'School's own rule' side by side: '75%, counted up to 1 January 2027' (or 'the last day of the school year'), 'close at 5 school days left to miss' and 'From: CBSE circular of 4 August 2025', or 'None'",
+    "At a school whose board says CBSE, for Classes numbered 10 and 12 with no Board's rule: 'CBSE asks for 75% in Classes 10 and 12, counted up to 1 January 2027. Nothing changes until you save it.' with 'Use CBSE's rule'; where last school year had a rule and this one has none: 'Last school year: 80%.' with 'Use it again'",
+    "'Set the Board's rule' or 'Add a rule of your own' (or Change and Remove for a rule there) opens a form under the row: Least attendance (%), Counted up to (optional, inside the school year), Close (school days, 5 to start) and Where it comes from (optional), with 'Save rule' and Cancel",
+    "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters, 'The Board's rule for Classes 10 and 12 is never under 75%.', 'Your own rule adds to the Board's 75%, so make it higher than 75%.' and 'Your own rule for this Class is 80%, and it must stay higher than the Board's. Change or remove it first.'",
+    "Remove asks first: 'Remove the Board's rule for Class X? Families and staff stop seeing it. Warnings already sent to families stay on record.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
+   ],
+   "actions": [
+    {
+     "label": "Save rule",
+     "does": "Sets the Class's rule of that kind for the school year, replacing the one before, which is kept as removed",
+     "calls": "app/actions/setup-attendance-rules.saveAttendanceRule",
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:252"
+    },
+    {
+     "label": "Remove, then Remove rule",
+     "does": "After asking, takes the rule away; it is kept as removed, with every warning sent under it",
+     "calls": "app/actions/setup-attendance-rules.removeAttendanceRule",
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:146"
+    },
+    {
+     "label": "Use CBSE's rule / Use it again",
+     "does": "Opens the form filled with CBSE's rule or last school year's rule; nothing is saved until Save rule",
+     "calls": null,
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:161"
+    },
+    {
+     "label": "Set the Board's rule / Add a rule of your own / Change",
+     "does": "Opens the form under the Class's row",
+     "calls": null,
+     "at": "app/[school]/admin/attendance/RulesManager.tsx:168"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Session and terms",
+     "to": "/[school]/admin/session",
+     "when": "the school has no session yet",
+     "at": "app/[school]/admin/attendance/page.tsx:98"
+    },
+    {
+     "label": "Classes and Sections (in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": "the school has no Classes yet",
+     "at": "app/[school]/admin/attendance/page.tsx:98"
+    },
+    {
+     "label": "Session pill",
+     "to": "/[school]/admin/attendance",
+     "when": "the school has more than one session",
+     "at": "app/[school]/admin/ui/SessionSwitcher.tsx:55",
+     "toNote": "/[school]/admin/attendance?session=<id>"
+    },
+    {
+     "label": "Overview (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:37"
+    },
+    {
+     "label": "Session and terms (side menu)",
+     "to": "/[school]/admin/session",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Calendar (side menu)",
+     "to": "/[school]/admin/calendar",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Classes and Sections (side menu, in the school's words)",
+     "to": "/[school]/admin/classes",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Subjects (side menu)",
+     "to": "/[school]/admin/subjects",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Staff (side menu)",
+     "to": "/[school]/admin/staff",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Departments (side menu)",
+     "to": "/[school]/admin/departments",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Who teaches what (side menu)",
+     "to": "/[school]/admin/teaching",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Timetable (side menu)",
+     "to": "/[school]/admin/timetable",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Leave (side menu)",
+     "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Settings (side menu)",
+     "to": "/[school]/admin/settings",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Documents (side menu)",
+     "to": "/[school]/admin/documents",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Welcome guide (side menu)",
+     "to": "/[school]/admin/guide",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Rahat (side menu)",
+     "to": "/[school]",
+     "when": null,
+     "at": "components/app/MenuFrame.tsx:146"
+    },
+    {
+     "label": "School set-up (side menu)",
+     "to": "/[school]/admin",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:202"
+    },
+    {
+     "label": "Students (side menu)",
+     "to": "/[school]/students",
+     "when": null,
+     "at": "components/app/SideMenu.tsx:152"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin passes the set-up area's check.",
+     "at": "app/[school]/admin/attendance/page.tsx:54",
+     "text": "const found = await requireAdminSchool(school);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "refused",
+     "note": "Staff of this school who are not its admin: 'This page is for the school's admin.' and who they are signed in as, with 'Go to your home', beside the usual side menu (#228). An address inside School set-up that names nothing says the same, since the area is the admin's",
+     "at": "app/[school]/admin/layout.tsx:53",
+     "text": "if (!isAdminRole(await staffRoleIn(found.id))) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as (their name and kind at their own school), with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Built in attendance rules' first pull request (docs/attendance-rules.md). The parent's, the school's and the Rahat bar's screens come in the next three. The board's rule for Classes 10 and 12 is never under 75%, and a school's own rule is stricter than the board's beside it, refused in the database too (save_attendance_rule)."
   },
   {
    "route": "/[school]/admin/calendar",
@@ -4423,6 +4685,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4647,6 +4915,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -4901,6 +5175,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -5148,6 +5428,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5416,6 +5702,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -5628,6 +5920,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -5981,6 +6279,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -6248,6 +6552,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -6653,6 +6963,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -6883,6 +7199,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -7135,6 +7457,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -7407,6 +7735,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -7616,6 +7950,12 @@
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
     {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
      "label": "Settings (side menu)",
      "to": "/[school]/admin/settings",
      "when": null,
@@ -7803,6 +8143,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },
@@ -8029,6 +8375,12 @@
     {
      "label": "Leave (side menu)",
      "to": "/[school]/admin/leave",
+     "when": null,
+     "at": "app/[school]/admin/AdminRail.tsx:38"
+    },
+    {
+     "label": "Attendance rules (side menu)",
+     "to": "/[school]/admin/attendance",
      "when": null,
      "at": "app/[school]/admin/AdminRail.tsx:38"
     },

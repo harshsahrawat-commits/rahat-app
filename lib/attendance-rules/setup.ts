@@ -1,0 +1,188 @@
+/**
+ * The admin's attendance rules, as School set-up checks and proposes them
+ * (docs/attendance-rules.md; the owner's answers of 22 November 2026; F4 of
+ * docs/school-configuration-model.md). The database checks the same again in
+ * save_attendance_rule() (migration 20261122090000); this is what lets the
+ * form say what is wrong before a round trip, and it is where the proposals
+ * come from.
+ *
+ * TWO KINDS OF RULE for a Class in a school year, at most one of each: the
+ * board's, and the school's own. A board's rule for a Class numbered 10 or 12
+ * is never under 75% (F4: "prevent a proposed lower board-eligibility
+ * threshold"). A school's own rule beside a board's rule is stricter than it,
+ * or it would say nothing the board's does not.
+ *
+ * PROPOSALS, NEVER SWITCHED ON. For a school whose board says CBSE, the
+ * Classes numbered 10 and 12 get CBSE's rule proposed: 75%, counted up to the
+ * 1 January inside the school year (CBSE's circular of 4 August 2025). A rule
+ * of last school year is proposed again for the new one, its day moved to the
+ * same day of the new year. Both only fill the form: the admin presses Save
+ * (F4: the text "CBSE" alone activates nothing).
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import type { RuleKind } from "./count";
+
+/** The Classes whose board rule has a floor: Board exams are in Classes 10 and 12. */
+export const BOARD_EXAM_LEVELS: readonly number[] = [10, 12];
+/** A board's rule for those Classes is never under this. */
+export const BOARD_FLOOR = 75;
+/** "Close" when a rule names none. */
+export const CLOSE_DAYS_USUAL = 5;
+export const CLOSE_DAYS_MOST = 60;
+export const SOURCE_MOST = 200;
+
+/** CBSE's rule for Classes 10 and 12 (circular of 4 August 2025). */
+export const CBSE_RULE = {
+  minPercent: 75,
+  /** Counted up to 1 January: month and day. */
+  countedUntil: "01-01",
+  source: "CBSE circular of 4 August 2025",
+} as const;
+
+/** Whether the school's board, as the admin typed it on Settings, is CBSE. */
+export function isCbse(board: string | null | undefined): boolean {
+  return typeof board === "string" && /\bCBSE\b|central board of secondary education/i.test(board);
+}
+
+/** Whether a Class sits a Board exam, by its number (never its name). */
+export function sitsBoardExam(standardLevel: number | null): boolean {
+  return standardLevel !== null && BOARD_EXAM_LEVELS.includes(standardLevel);
+}
+
+/** The first day inside the school year that falls on this month and day ("01-01"), or null. */
+export function sameDayIn(monthDay: string, session: { startsOn: string; endsOn: string }): string | null {
+  const first = Number(session.startsOn.slice(0, 4));
+  const last = Number(session.endsOn.slice(0, 4));
+  for (let y = first; y <= last; y += 1) {
+    const day = `${String(y).padStart(4, "0")}-${monthDay}`;
+    // 29 February only in a leap year.
+    if (monthDay === "02-29" && !(y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0))) continue;
+    if (day >= session.startsOn && day <= session.endsOn) return day;
+  }
+  return null;
+}
+
+/** A rule as the form holds it, in the boxes' own words. */
+export type RuleDraft = {
+  minPercent: string;
+  /** yyyy-mm-dd, or empty for the school year's last day. */
+  countedUntil: string;
+  closeDays: string;
+  source: string;
+};
+
+export const EMPTY_DRAFT: RuleDraft = { minPercent: "", countedUntil: "", closeDays: String(CLOSE_DAYS_USUAL), source: "" };
+
+/** CBSE's rule, proposed for a Class numbered 10 or 12 at a CBSE school; null otherwise. */
+export function cbseProposal(
+  standardLevel: number | null,
+  board: string | null,
+  session: { startsOn: string; endsOn: string },
+): RuleDraft | null {
+  if (!isCbse(board) || !sitsBoardExam(standardLevel)) return null;
+  return {
+    minPercent: String(CBSE_RULE.minPercent),
+    countedUntil: sameDayIn(CBSE_RULE.countedUntil, session) ?? "",
+    closeDays: String(CLOSE_DAYS_USUAL),
+    source: CBSE_RULE.source,
+  };
+}
+
+/** Last school year's rule, proposed again for this one, its day moved to the same day of this year. */
+export function carriedProposal(
+  before: { minPercent: number; countedUntil: string | null; closeDays: number; source: string | null },
+  session: { startsOn: string; endsOn: string },
+): RuleDraft {
+  return {
+    minPercent: String(before.minPercent),
+    countedUntil: before.countedUntil ? (sameDayIn(before.countedUntil.slice(5), session) ?? "") : "",
+    closeDays: String(before.closeDays),
+    source: before.source ?? "",
+  };
+}
+
+export type CheckedRule =
+  | {
+      ok: true;
+      rule: { setBy: RuleKind; minPercent: number; countedUntil: string | null; closeDays: number; source: string | null };
+    }
+  | {
+      ok: false;
+      reason:
+        | "kind"
+        | "percent_missing"
+        | "percent_wrong"
+        | "until_wrong"
+        | "until_outside"
+        | "close_wrong"
+        | "source_too_long"
+        | "board_floor"
+        | "not_stricter"
+        | "school_lower";
+      field: "value" | "endsOn" | "capacity" | "description" | null;
+    };
+
+const WHOLE = /^\d{1,3}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar day written yyyy-mm-dd: 30 February is not one. */
+function isRealDay(text: string): boolean {
+  if (!DAY.test(text)) return false;
+  const d = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
+}
+
+/**
+ * Checks a rule as typed, for a Class (its number) in a school year, beside
+ * the Class's rule of the other kind, if it has one.
+ */
+export function checkRule(
+  setBy: unknown,
+  draft: RuleDraft,
+  context: {
+    session: { startsOn: string; endsOn: string };
+    standardLevel: number | null;
+    /** The Class's live rule of the other kind this school year: its least attendance. */
+    otherPercent: number | null;
+  },
+): CheckedRule {
+  if (setBy !== "board" && setBy !== "school") return { ok: false, reason: "kind", field: null };
+  const percentText = String(draft?.minPercent ?? "").trim();
+  if (percentText === "") return { ok: false, reason: "percent_missing", field: "value" };
+  if (!WHOLE.test(percentText)) return { ok: false, reason: "percent_wrong", field: "value" };
+  const minPercent = Number(percentText);
+  if (minPercent < 1 || minPercent > 100) return { ok: false, reason: "percent_wrong", field: "value" };
+
+  const untilText = String(draft?.countedUntil ?? "").trim();
+  if (untilText !== "" && !isRealDay(untilText)) {
+    return { ok: false, reason: "until_wrong", field: "endsOn" };
+  }
+  if (untilText !== "" && (untilText < context.session.startsOn || untilText > context.session.endsOn)) {
+    return { ok: false, reason: "until_outside", field: "endsOn" };
+  }
+
+  const closeText = String(draft?.closeDays ?? "").trim();
+  const closeDays = closeText === "" ? CLOSE_DAYS_USUAL : WHOLE.test(closeText) ? Number(closeText) : NaN;
+  if (!Number.isInteger(closeDays) || closeDays < 0 || closeDays > CLOSE_DAYS_MOST) {
+    return { ok: false, reason: "close_wrong", field: "capacity" };
+  }
+
+  const source = String(draft?.source ?? "").trim().replace(/\s+/g, " ");
+  if (source.length > SOURCE_MOST) return { ok: false, reason: "source_too_long", field: "description" };
+
+  if (setBy === "board" && sitsBoardExam(context.standardLevel) && minPercent < BOARD_FLOOR) {
+    return { ok: false, reason: "board_floor", field: "value" };
+  }
+  if (context.otherPercent !== null && setBy === "school" && minPercent <= context.otherPercent) {
+    return { ok: false, reason: "not_stricter", field: "value" };
+  }
+  if (context.otherPercent !== null && setBy === "board" && minPercent >= context.otherPercent) {
+    return { ok: false, reason: "school_lower", field: "value" };
+  }
+  return {
+    ok: true,
+    rule: { setBy, minPercent, countedUntil: untilText === "" ? null : untilText, closeDays, source: source === "" ? null : source },
+  };
+}
