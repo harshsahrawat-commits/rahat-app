@@ -26,18 +26,23 @@ const CHILD_LEAVES_SHOWN = 40;
 
 type Read<T> = { data: T; error: null } | { data: null; error: unknown };
 
-/** One child's leaves as the person may read them, the newest first; pass the answer to readData() on a page. */
+/**
+ * One child's leaves as the person may read them, the newest first; pass the
+ * answer to readData() on a page. The newest 40, and with them every leave
+ * still waiting for its reason however old, so "Give the reason" never drops
+ * off the page behind newer leaves.
+ */
 export async function readChildLeaves(db: ServerSupabase, at: { schoolId: string; userId: string; studentId: string }): Promise<Read<StaffChildLeave[]>> {
-  const { data, error } = await db
-    .from("student_leaves")
-    .select(STAFF_LEAVE_COLUMNS)
-    .eq("school_id", at.schoolId)
-    .eq("student_id", at.studentId)
-    .order("starts_on", { ascending: false })
-    .order("told_at", { ascending: false })
-    .limit(CHILD_LEAVES_SHOWN);
-  if (error) return { data: null, error };
-  return { data: (data ?? []).map((row) => staffLeave(row, at.userId)), error: null };
+  const leaves = () => db.from("student_leaves").select(STAFF_LEAVE_COLUMNS).eq("school_id", at.schoolId).eq("student_id", at.studentId);
+  const [newest, waiting] = await Promise.all([
+    leaves().order("starts_on", { ascending: false }).order("told_at", { ascending: false }).limit(CHILD_LEAVES_SHOWN),
+    leaves().is("reason", null).is("withdrawn_at", null),
+  ]);
+  if (newest.error) return { data: null, error: newest.error };
+  if (waiting.error) return { data: null, error: waiting.error };
+  const byId = new Map([...(newest.data ?? []), ...(waiting.data ?? [])].map((row) => [row.id, row] as const));
+  const rows = [...byId.values()].sort((a, b) => b.starts_on.localeCompare(a.starts_on) || b.told_at.localeCompare(a.told_at));
+  return { data: rows.map((row) => staffLeave(row, at.userId)), error: null };
 }
 
 /** Whether the person may record a leave for the child and take one back: the child's Class teacher today, the office or the admin. */

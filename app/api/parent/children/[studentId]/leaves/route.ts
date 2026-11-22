@@ -63,8 +63,9 @@ export async function GET(req: Request, { params }: Params) {
  * may be left for later only when the leave starts today (the owner, 22
  * November 2026).
  *
- * Checked first, in order: the days (from today on), the reason and the
- * words ("Other" needs a few), then that the child is one of the parent's.
+ * Checked first, in order: the request key, that the child is one of the
+ * parent's (a stranger's child is a 404 before anything else), then the days
+ * (from today on), the reason and the words ("Other" needs a few).
  * tell_child_leave() checks all of it again, that the days fall inside the
  * school year, that the child is on the school's roll for every day and that
  * no other leave of the child touches the days; the same key tells once.
