@@ -488,7 +488,7 @@ Each pull request that wires them into the case uses them as they are:
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
-| N6 | The five readers that exist, returning proposed set-up and saving nothing | A3 | to come |
+| N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
