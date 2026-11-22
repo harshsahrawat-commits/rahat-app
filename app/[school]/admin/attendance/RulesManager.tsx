@@ -90,7 +90,7 @@ export default function RulesManager({
       <ul className="divide-y divide-border rounded-md border border-border bg-bg">
         {rows.map((row) => (
           <li key={row.classLevelId} className="px-4 py-5 sm:px-6">
-            <div className="grid gap-x-10 gap-y-4 @min-[56rem]:grid-cols-[12rem_1fr_1fr]">
+            <div className="grid gap-x-8 gap-y-4 @min-[40rem]:grid-cols-[8rem_1fr_1fr]">
               <h2 className={H2}>{row.name}</h2>
               {(["board", "school"] as const).map((kind) => {
                 const rule = row[kind];

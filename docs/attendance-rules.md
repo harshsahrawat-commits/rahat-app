@@ -77,6 +77,11 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   register was taken for the child, in the rule's school year, in any Section,
   up to the rule's day or today, whichever comes first. A child who joined
   mid-year is counted from the first day the register was taken for them.
+- **A child is under the rules of the Class they are placed in on the last
+  day counted**, so a child moved to another Class during the year counts
+  under the new Class's rules, and the family reads the same ones
+  (`attendance_rule_counts()` and `parent_child_attendance_rules()` pick the
+  Class the same way).
 - **Whole numbers throughout**: 74.6% is under 75%, and the percentage shown is
   rounded down, so it never reads 75% for a child who is short.
 - **No verdict before 10 days are marked** ("early"): two absences in the first
@@ -101,8 +106,8 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 | Who | What they read |
 | --- | --- |
 | Every member of the school's staff | The rules (`attendance_rules`) |
-| A confirmed parent | Their own child's Class's rules, never who set them (`parent_child_attendance_rules()`), and their child's tests from today on, for the leave form (`parent_child_tests()`, never a mark) |
-| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides) |
+| A confirmed parent | The rules their own child is under, those of the Class the child is in on each rule's last day counted, never who set them (`parent_child_attendance_rules()`), and their child's tests from today on, for the leave form (`parent_child_tests()`, never a mark) |
+| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides). Places are read school-wide and marks are not, so a Class teacher who reads one Section's register gets the Class's other Sections' children back with no days counted: a screen for her passes her Section |
 | The child's Class teacher, the principal and the admin | The warnings sent to the child's family (`attendance_warnings`, read as a child's leave is read) |
 
 ## The warnings

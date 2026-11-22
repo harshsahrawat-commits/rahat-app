@@ -549,8 +549,12 @@ grant execute on function public.attendance_rule_counts(uuid, uuid) to authentic
 comment on function public.attendance_rule_counts(uuid, uuid) is
   'Each child''s days under an attendance rule: the children placed in its Class on the last day counted (in one Section, or all), with their present, absent, approved-leave and medical-leave days in its school year up to that day. Runs as the caller, so the register''s own read rule decides which marks count (docs/attendance-rules.md).';
 
--- A confirmed parent's read of the attendance rules of their child's Class,
--- for each school year the child has a place in. Never who set a rule.
+-- A confirmed parent's read of the attendance rules their child is under, for
+-- each school year the child has a place in: the rules of the Class the child
+-- is placed in on each rule's last day counted (today, or the rule's day once
+-- it has passed), as attendance_rule_counts() picks the children, so a child
+-- moved to another Class during the year reads the new Class's rules and the
+-- school counts the child under the same ones. Never who set a rule.
 create or replace function public.parent_child_attendance_rules(stu uuid)
 returns table (
   rule_id uuid,
@@ -565,25 +569,34 @@ returns table (
   source text
 )
 language sql stable security definer set search_path = '' as $$
-  select distinct r.id, r.session_id, ses.starts_on, ses.ends_on, c.name, r.set_by, r.min_percent,
+  select r.id, r.session_id, ses.starts_on, ses.ends_on, c.name, r.set_by, r.min_percent,
          coalesce(r.counted_until, ses.ends_on), r.close_days, r.source
   from public.students s
-  join public.enrollments e on e.student_id = s.id and e.school_id = s.school_id
-  join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
-  join public.attendance_rules r
-    on r.school_id = e.school_id and r.session_id = e.session_id
-   and r.class_level_id = sec.class_level_id and r.removed_at is null
+  join public.attendance_rules r on r.school_id = s.school_id and r.removed_at is null
   join public.academic_sessions ses on ses.id = r.session_id and ses.school_id = r.school_id
   join public.class_levels c on c.id = r.class_level_id and c.school_id = r.school_id
+  cross join lateral (
+    select greatest(ses.starts_on,
+                    least((now() at time zone 'Asia/Kolkata')::date, coalesce(r.counted_until, ses.ends_on))) as until
+  ) d
   where s.id = stu
     and s.archived_at is null
     and public.is_guardian_of(s.school_id, s.id)
+    -- Places never overlap (place_overlaps), so the child has at most one on the day.
+    and exists (
+      select 1
+      from public.enrollments e
+      join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+      where e.student_id = s.id and e.school_id = s.school_id and e.session_id = r.session_id
+        and sec.class_level_id = r.class_level_id
+        and e.valid_from <= d.until and (e.valid_to is null or e.valid_to >= d.until)
+    )
   order by ses.starts_on, r.set_by;
 $$;
 revoke execute on function public.parent_child_attendance_rules(uuid) from public, anon;
 grant execute on function public.parent_child_attendance_rules(uuid) to authenticated;
 comment on function public.parent_child_attendance_rules(uuid) is
-  'A confirmed parent''s read of the attendance rules of their child''s Class, for each school year the child has a place in: the least attendance, the board''s or the school''s, the day it is counted up to and where it comes from (docs/attendance-rules.md).';
+  'A confirmed parent''s read of the attendance rules their child is under, for each school year the child has a place in: the rules of the Class the child is placed in on each rule''s last day counted, as attendance_rule_counts() picks the children; the least attendance, the board''s or the school''s, the day it is counted up to and where it comes from (docs/attendance-rules.md).';
 
 -- A confirmed parent's read of their child's tests from a day on (today at
 -- the earliest): the day, the test's name and its subject, for the tests of

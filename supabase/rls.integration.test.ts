@@ -28572,6 +28572,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a child moved to another Class during the year is under the rules of the Class they are in on each rule's day, for the family and the school alike", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const three = await save(s.lvl3, { setBy: "school", min: 85, until: null, source: null });
+        const seven = await save(s.lvl7, { setBy: "board", min: 75, until: null });
+        // stuPriA moves from 3-A to 7-A on 16 May.
+        await as(null);
+        await client.query("update enrollments set valid_to = '2026-05-15', status = 'section_changed' where student_id = $1 and valid_to is null", [
+          s.stuPriA,
+        ]);
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-05-16')",
+          [S1, s.stuPriA, s.admPriA, s.secSec, s.sess1],
+        );
+        await as(GPAR);
+        expect((await parentRules(s.stuPriA)).map((r) => [r.rule_id, r.class_name])).toEqual([[seven, "Class VII"]]);
+        await as(ADM);
+        expect((await counts(seven)).map((r) => r.student_id)).toContain(s.stuPriA);
+        expect((await counts(three)).map((r) => r.student_id)).not.toContain(s.stuPriA);
+        // Class III's rule counted up to 1 May, before the move: the child was in Class III that day, so it is theirs too.
+        const threeMay = await save(s.lvl3, { setBy: "school", min: 85, until: "2026-05-01", source: null });
+        await as(GPAR);
+        expect((await parentRules(s.stuPriA)).map((r) => [r.rule_id, r.class_name])).toEqual([
+          [seven, "Class VII"],
+          [threeMay, "Class III"],
+        ]);
+        await as(ADM);
+        expect((await counts(threeMay)).map((r) => r.student_id)).toContain(s.stuPriA);
+      });
+    });
+
     it("only the admin sets or takes away a rule, and a change is a new rule with the old one kept", async () => {
       await inTx(async (as) => {
         for (const who of [P1, TPRI, OFF, CNS, GPAR, P2]) {
