@@ -9,6 +9,7 @@ import {
   readRequestPeople,
   readRequests,
   readRequestsAbout,
+  IDS_PER_READ,
   REQUEST_LIST_LIMIT,
   sideOf,
   withDepartments,
@@ -139,9 +140,9 @@ describe("reading the list", () => {
     const requests = db.callsFor("requests");
     expect(requests.filter((c) => c.method === "limit").map((c) => c.args[0])).toEqual([REQUEST_LIST_LIMIT, REQUEST_LIST_LIMIT]);
     expect(requests).toContainEqual(expect.objectContaining({ method: "neq", args: ["state", "open"] }));
-    // 203 conversations: their recipients are asked for in two batches, never more than 200 ids in one address.
+    // 203 conversations: their recipients are asked for in batches, never more than IDS_PER_READ ids in one address.
     const batches = db.callsFor("request_recipients").filter((c) => c.method === "in").map((c) => (c.args[1] as string[]).length);
-    expect(batches).toEqual([REQUEST_LIST_LIMIT, 3]);
+    expect(batches).toEqual([IDS_PER_READ, IDS_PER_READ, IDS_PER_READ, IDS_PER_READ, 3]);
   });
 
   it("shows once, closed, a conversation that closed between the two reads", async () => {

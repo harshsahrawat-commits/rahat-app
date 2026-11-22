@@ -227,13 +227,26 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
 export const REQUEST_LIST_LIMIT = 200;
 
 /**
+ * How many ids one read names at most. A read puts every id of `.in()` in its address, and an address of
+ * about 205 ids is refused ("URI too long": #442, #456), so a list of conversations, which can name up
+ * to 400 (#949), is read about in batches of this many, Rahat's usual 50.
+ */
+export const IDS_PER_READ = 50;
+
+/** The ids in batches of IDS_PER_READ, for reads that name each id in their address. */
+export function idBatches(ids: readonly string[]): string[][] {
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_PER_READ) batches.push(ids.slice(i, i + IDS_PER_READ));
+  return batches;
+}
+
+/**
  * The rows read, each with its current recipient beside it, open ones first, then as read (newest first).
- * The recipients are asked for in batches of REQUEST_LIST_LIMIT ids, as one request names every id in its address.
+ * The recipients are asked for in batches of IDS_PER_READ ids, as one request names every id in its address.
  */
 async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<RequestSummary[]> {
   if (rows.length === 0) return [];
-  const batches: string[][] = [];
-  for (let i = 0; i < rows.length; i += REQUEST_LIST_LIMIT) batches.push(rows.slice(i, i + REQUEST_LIST_LIMIT).map((r) => r.id));
+  const batches = idBatches(rows.map((r) => r.id));
   const read = await Promise.all(
     batches.map(async (ids) => readData(await db.from("request_recipients").select(RECIPIENT_COLUMNS).in("request_id", ids).eq("current", true)) ?? []),
   );
