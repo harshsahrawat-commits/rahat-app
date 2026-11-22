@@ -1,0 +1,186 @@
+// Tests what the school side says about a child and an attendance rule: the child's line, the Class teacher's items, the letter Rahat drafts.
+import { describe, expect, it } from "vitest";
+import type { Standing } from "./count";
+import type { ChildUnderRule, SectionRule } from "./section";
+import { attendanceRuleItems, draftLetter, letterHref, STAFF_RULE_WORDS } from "./staff";
+
+const TODAY = "2026-11-23";
+
+const standing = (over: Partial<Standing>): Standing => ({
+  band: "met",
+  marked: 100,
+  present: 80,
+  absent: 20,
+  approvedLeave: 0,
+  medicalLeave: 0,
+  percent: 80,
+  meets: true,
+  final: false,
+  toCome: 12,
+  canMiss: 8,
+  ...over,
+});
+
+const child = (over: Partial<ChildUnderRule> & { standing: Standing }): ChildUnderRule => ({
+  studentId: "aarav",
+  name: "Aarav Sharma",
+  toldAhead: 0,
+  warned: null,
+  needsWarning: false,
+  ...over,
+});
+
+const rule = (children: ChildUnderRule[]): SectionRule => ({
+  id: "r-board",
+  setBy: "board",
+  minPercent: 75,
+  countedUntil: "2026-12-05",
+  closeDays: 3,
+  source: null,
+  className: "Class X",
+  children,
+  counts: { below: 0, close: 0, early: 0, met: 0 },
+});
+
+describe("STAFF_RULE_WORDS.child", () => {
+  const line = STAFF_RULE_WORDS.child;
+  it("says what each child can still miss, or that they can no longer reach the line", () => {
+    expect(line(standing({ band: "met", percent: 80, canMiss: 8 }))).toBe("80%, can miss 8 more school days");
+    expect(line(standing({ band: "close", percent: 76, canMiss: 1 }))).toBe("76%, can miss 1 more school day");
+    expect(line(standing({ band: "close", percent: 75, canMiss: 0 }))).toBe("75%, can miss no more school days");
+    // A leave already told can take a close child below nothing left.
+    expect(line(standing({ band: "close", percent: 75, canMiss: -1 }))).toBe("75%, can miss no more school days");
+    expect(line(standing({ band: "below", percent: 74, canMiss: 2, toCome: 12, meets: false }))).toBe(
+      "74%, can still reach it by missing no more than 2 of 12 school days left",
+    );
+    expect(line(standing({ band: "below", percent: 74, canMiss: 0, toCome: 1, meets: false }))).toBe("74%, can still reach it by being in school on the 1 school day left");
+    expect(line(standing({ band: "below", percent: 83, canMiss: 0, toCome: 34, meets: false }))).toBe("83%, can still reach it by being in school on all 34 school days left");
+    expect(line(standing({ band: "below", percent: 60, canMiss: -12, meets: false }))).toBe("60%, can no longer reach it");
+  });
+
+  it("names the days left besides a leave already told, and says what the child can miss after it", () => {
+    // 12 to come, 3 of them on a leave already told.
+    expect(line(standing({ band: "below", percent: 74, canMiss: 2, toCome: 12, meets: false }), 3)).toBe(
+      "74%, can still reach it by missing no more than 2 of 9 other school days left, besides 3 school days of leave already told",
+    );
+    expect(line(standing({ band: "below", percent: 83, canMiss: 0, toCome: 34, meets: false }), 3)).toBe(
+      "83%, can still reach it by being in school on all 31 other school days left, besides 3 school days of leave already told",
+    );
+    expect(line(standing({ band: "close", percent: 78, canMiss: 1 }), 2)).toBe("78%, can miss 1 more school day, after 2 school days of leave already told");
+    expect(line(standing({ band: "close", percent: 76, canMiss: -1 }), 4)).toBe("76%, can miss no more school days, after 4 school days of leave already told");
+  });
+
+  it("says too early to say with the days marked, and the final figure once the rule's day has passed", () => {
+    expect(line(standing({ band: "early", marked: 0, percent: null, canMiss: 12 }))).toBe("No days marked yet");
+    expect(line(standing({ band: "early", marked: 4, percent: 75, canMiss: 3 }))).toBe("75% so far, 4 of 10 days marked");
+    expect(line(standing({ band: "met", final: true, percent: 81, canMiss: null, toCome: 0 }))).toBe("81%, met");
+    expect(line(standing({ band: "below", final: true, percent: 70, canMiss: null, toCome: 0, meets: false }))).toBe("70%, under the line");
+  });
+});
+
+describe("attendanceRuleItems", () => {
+  it("gives one item for each child who needs a warning, by the child's first name and the rule, and none for the rest", () => {
+    const items = attendanceRuleItems(
+      "dev-school",
+      "10-A",
+      [
+        rule([
+          child({ studentId: "aarav", name: "Aarav Sharma", standing: standing({ band: "below", percent: 60, canMiss: -12, meets: false }), needsWarning: true }),
+          child({ studentId: "kabir", name: "Kabir Rao", standing: standing({ band: "close", percent: 75, canMiss: 3 }), needsWarning: true }),
+          // Close, but the family was already warned at this band.
+          child({ studentId: "diya", name: "Diya Iyer", standing: standing({ band: "close", canMiss: 2 }), warned: { band: "close", on: "2026-11-20" } }),
+          child({ studentId: "meera", name: "Meera Das", standing: standing({ band: "met" }) }),
+        ]),
+      ],
+      TODAY,
+    );
+    expect(items.map((i) => i.key)).toEqual(["attendance-rule:r-board:aarav:below", "attendance-rule:r-board:kabir:close"]);
+    expect(items[0]).toMatchObject({
+      what: "Aarav Sharma is under the Board's 75%",
+      detail: "10-A: 60%, can no longer reach it, up to 5 December 2026. The family has not been warned yet.",
+      href: "/dev-school/students/aarav/attendance-letter?rule=r-board",
+      action: "Write to the family",
+      arrivedOn: TODAY,
+      dueOn: null,
+      urgent: false,
+    });
+    expect(items[1]!.what).toBe("Kabir Rao is close to the Board's 75%");
+  });
+
+  it("names the school's own rule as the school's", () => {
+    const own = { ...rule([child({ standing: standing({ band: "close", canMiss: 1 }), needsWarning: true })]), id: "r-own", setBy: "school" as const, minPercent: 85 };
+    expect(attendanceRuleItems("dev-school", "4-A", [own], TODAY)[0]!.what).toBe("Aarav Sharma is close to the school's own 85%");
+  });
+
+  it("writes the letter's address from the school, the child and the rule", () => {
+    expect(letterHref("dev-school", "s-1", "r-1")).toBe("/dev-school/students/s-1/attendance-letter?rule=r-1");
+  });
+});
+
+describe("draftLetter", () => {
+  const signOff = ["Priya Menon", "Class teacher, 10-A"];
+  const draft = (c: ChildUnderRule, over: { boardExam?: boolean; today?: string } = {}) =>
+    draftLetter({ child: c, rule: rule([]), boardExam: over.boardExam ?? true, today: over.today ?? TODAY, signOff });
+
+  it("drafts a letter for a close child: the figure, the rule, what the child can still miss and the ask, by first name", () => {
+    const letter = draft(child({ standing: standing({ band: "close", percent: 75, present: 75, marked: 100, canMiss: 3 }) }));
+    expect(letter.title).toBe("Aarav's attendance");
+    expect(letter.body).toBe(
+      [
+        "Dear parent,",
+        "Aarav's attendance this school year is 75%: in school on 75 of the 100 days the register was taken, up to 23 November 2026.",
+        "The Board's rule for Class X asks for at least 75% attendance, counted up to 5 December 2026. A child under it may not be allowed to sit the Board exams.",
+        "Aarav can miss only 3 more school days up to then and still meet it.",
+        "Please make sure Aarav comes to school on every school day, and tell us through Rahat if Aarav has to be away.",
+        "Priya Menon\nClass teacher, 10-A",
+      ].join("\n\n"),
+    );
+    expect(letter.body).not.toMatch(/\b(he|she|his|her|him)\b/i);
+  });
+
+  it("says no more days for a close child with none to spare, and leaves out the Board exam line for a rule that is not the Board's line for a Board Class", () => {
+    const body = draft(child({ standing: standing({ band: "close", canMiss: 0 }) }), { boardExam: false }).body;
+    expect(body).toContain("Aarav can miss no more school days up to then and still meet it.");
+    expect(body).not.toContain("Board exams");
+  });
+
+  it("tells the family of a child below how many of the days left bring the child back, or that the line is out of reach", () => {
+    const reach = draft(child({ standing: standing({ band: "below", meets: false, percent: 74, canMiss: 2, toCome: 12 }) })).body;
+    expect(reach).toContain("Aarav is under it now. Being in school on all but 2 of the 12 school days left up to then brings Aarav back to it.");
+    const every = draft(child({ standing: standing({ band: "below", meets: false, percent: 74, canMiss: 0, toCome: 12 }) })).body;
+    expect(every).toContain("Being in school on every one of the 12 school days left up to then brings Aarav back to it.");
+    const last = draft(child({ standing: standing({ band: "below", meets: false, percent: 74, canMiss: 0, toCome: 1 }) })).body;
+    expect(last).toContain("Being in school on the 1 school day left up to then brings Aarav back to it.");
+    const gone = draft(child({ standing: standing({ band: "below", meets: false, percent: 60, canMiss: -12 }) })).body;
+    expect(gone).toContain("Aarav is under it now and can no longer reach it by 5 December 2026. Please speak to me about it.");
+  });
+
+  it("names the other school days left for a child below with a leave already told", () => {
+    const body = draft(child({ toldAhead: 3, standing: standing({ band: "below", meets: false, percent: 83, canMiss: 0, toCome: 34 }) })).body;
+    expect(body).toContain(
+      "Aarav is under it now. Being in school on every one of the 31 other school days left up to then brings Aarav back to it. This counts the 3 school days of leave already told.",
+    );
+    const some = draft(child({ toldAhead: 2, standing: standing({ band: "below", meets: false, percent: 74, canMiss: 1, toCome: 12 }) })).body;
+    expect(some).toContain("Being in school on all but 1 of the 10 other school days left up to then brings Aarav back to it.");
+  });
+
+  it("counts the leave already told and lists the medical leave apart", () => {
+    const body = draft(child({ toldAhead: 2, standing: standing({ band: "close", canMiss: 1, medicalLeave: 3 }) })).body;
+    expect(body).toContain(
+      "Aarav can miss only 1 more school day up to then and still meet it. This counts the 2 school days of leave already told. Of the days away, 3 were medical leave.",
+    );
+    expect(draft(child({ standing: standing({ band: "close", canMiss: 1, medicalLeave: 1 }) })).body).toContain("Of the days away, 1 was medical leave.");
+  });
+
+  it("gives the figure up to the rule's day once it has passed, and leaves out an empty sign-off", () => {
+    const after = draftLetter({
+      child: child({ standing: standing({ band: "below", final: true, meets: false, canMiss: null, toCome: 0 }) }),
+      rule: rule([]),
+      boardExam: true,
+      today: "2026-12-10",
+      signOff: [],
+    }).body;
+    expect(after).toContain("up to 5 December 2026.");
+    expect(after.endsWith("has to be away.")).toBe(true);
+  });
+});

@@ -68,6 +68,11 @@
  *     in ./requests-reads.ts; capability 3, R3). A reply Rahat prepared on
  *     one (R12) says so on the conversation's own item, and its card is no
  *     item of its own (lib/requests/prepared.ts).
+ *   - for a Class teacher, each child of their Sections close to an
+ *     attendance rule's line or below it whose family has not been warned
+ *     at that band, opening the letter Rahat drafted, until the warning is
+ *     kept or the child is no longer close (lib/attendance-rules/staff.ts,
+ *     read in ./your-class/attendance-rules-read.ts; docs/attendance-rules.md).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
@@ -143,6 +148,9 @@ import { emergencyWaitingItems } from "./leave/emergencies";
 import { readEmergenciesToDecide } from "./leave/emergency-read";
 import { readLeaveToDecide, readPeopleIApprove, stillHere } from "./leave/read";
 import { leaveWaitingItems } from "./leave/waiting-item";
+import { attendanceRuleItems } from "@/lib/attendance-rules/staff";
+import { readSectionRules } from "./your-class/attendance-rules-read";
+import { readMyClassSections } from "./your-class/read";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -159,7 +167,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, ruleWarnings] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -192,6 +200,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       return [...leaveWaitingItems(slug, waiting), ...emergencyWaitingItems(slug, emergencies)];
     }),
     recheckItems(actor, slug, today),
+    attendanceRuleWarnings(actor, slug, today, calendars),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -211,11 +220,23 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
   const fromConversations = prepared.conversations;
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...ruleWarnings],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
+
+/**
+ * For a Class teacher, each child of their Sections close to an attendance
+ * rule's line or below it whose family has not been warned at that band yet,
+ * opening the letter Rahat drafted (docs/attendance-rules.md; the owner's
+ * answer 2a). A Section whose Class has no rule costs one read.
+ */
+async function attendanceRuleWarnings(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
+  const sections = await readMyClassSections(actor);
+  const read = await Promise.all(sections.map((s) => readSectionRules(actor, s.id, today, calendars)));
+  return read.flatMap((r) => (r ? attendanceRuleItems(slug, r.label, r.rules, today) : []));
+}
 
 /**
  * The person's own promises with a date, not yet done and still true. The
