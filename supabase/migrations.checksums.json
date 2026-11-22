@@ -142,6 +142,7 @@
     "20261121210000_emergency_freed_days_and_reports.sql": "sha256:679a7a07f6257380f6a5ee6864af1c1475680262e00cb09f2cdd436abeee8901",
     "20261121211000_hand_over_waits_for_its_person.sql": "sha256:fcf0c732ae77cec467bdc9e570059bad48553d74dfe94cd614ddc58417235fb4",
     "20261122010000_end_long_leave_plan.sql": "sha256:80dee3557b39af9b76e8b87dc750dd091354036e33d7c028c4171386c3c0e018",
+    "20261122020000_change_leave_last_day.sql": "sha256:d5ac03cadb40934a2a36db73ccfcb24a2ad2d62eec8fdc0a844443289eff6c14",
     "20261122040000_office_takes_new_clerks.sql": "sha256:0018ba62c3fc85938a4cefa11739bdf84779280859da29f5b04096a4f4229ec7"
   }
 }

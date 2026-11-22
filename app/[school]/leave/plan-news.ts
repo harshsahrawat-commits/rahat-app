@@ -79,7 +79,8 @@ export function planNews(slug: string, rows: readonly PlanNewsRow[], me: string,
       const day = dayInWords(r.endedOn!);
       const group = r.kind === "group";
       return {
-        key: `leave-plan-ended:${r.id}`,
+        // Keyed by the day, so a last day brought forward a second time is news again.
+        key: `leave-plan-ended:${r.id}:${r.endedOn}`,
         what: never(r)
           ? group
             ? N.neverGroup(r.label, r.leaveName)
@@ -123,7 +124,7 @@ export function planNews(slug: string, rows: readonly PlanNewsRow[], me: string,
       return r.kind === "group" ? N.yoursBackGroup(r.label, dayInWords(r.endedOn!)) : N.yoursBackPost(r.label, dayInWords(r.endedOn!));
     });
     return {
-      key: `leave-plan-back:${[...group].map((r) => r.id).sort()[0]}`,
+      key: `leave-plan-back:${[...group].map((r) => r.id).sort()[0]}:${[...group].map((r) => r.endedOn!).sort()[0]}`,
       what: group.every(never) ? N.yoursStay : N.yoursBack,
       detail: lines.join(" · "),
       arrivedAt: group[0]!.endedAt!,

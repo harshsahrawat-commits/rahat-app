@@ -30,35 +30,26 @@ import { coversByStaff } from "@/lib/timetable/cover-count";
 import { isLongLeave, planInputs, planLongLeave, type LongLeavePlan, type PlanRules } from "@/lib/leave/long-leave-plan";
 import { allPages, inPieces, monthOf, readCountedCovers, readGroupLabels, readSession, readStaff, sectionsIArrange, sessionFor, sessionsBetween } from "../cover/read";
 import type { PlanNewsRow } from "./plan-news";
+import type { ShortenedRow } from "./shortened-news";
 import { readLongLeavesIApprove, type LeavePerson, type LongLeave } from "./read";
 
-/**
- * The long leaves, not yet over, of the teachers whose cover the person
- * arranges: approved leave only, by its absence, kept to the teachers with a
- * lesson during it in one of the person's Sections (as arranges_for_staff()
- * reads it). Never their own: an in-charge on leave arranges no cover for
- * herself, as nobody approves their own leave (staff_i_approve_leave()).
- */
-export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string): Promise<LongLeave[]> {
-  const { supabase, schoolId, staffId } = actor;
-  const mine = await sectionsIArrange(supabase, schoolId);
-  if (mine.size === 0) return [];
-  const absences = (
-    await allPages((a, b) =>
-      supabase
-        .from("staff_absences")
-        .select("id, staff_id, starts_on, ends_on")
-        .eq("school_id", schoolId)
-        .eq("source", "leave")
-        .is("withdrawn_at", null)
-        .gte("ends_on", today)
-        .order("starts_on")
-        .order("id")
-        .range(a, b),
-    )
-  ).filter((r) => r.staff_id !== staffId && isLongLeave(r.starts_on, r.ends_on));
-  if (absences.length === 0) return [];
+/** An absence's id, whose it is and the days it spans. */
+type AbsenceSpan = { id: string; staff_id: string; starts_on: string; ends_on: string };
 
+/**
+ * Those of the absences that are of teachers whose substitutions the person
+ * arranges: a teacher with a lesson during it in one of the person's Sections
+ * `mine` (as arranges_for_staff() reads it), or a class or Class teacher post
+ * of one of them handed over for it.
+ */
+async function ofTeachersIArrange<A extends AbsenceSpan>(
+  supabase: StaffActor["supabase"],
+  schoolId: string,
+  mine: ReadonlySet<string>,
+  absences: readonly A[],
+  today: string,
+): Promise<A[]> {
+  if (absences.length === 0) return [];
   const staffIds = [...new Set(absences.map((r) => r.staff_id))];
   const [lessons, handedOver] = await Promise.all([
     Promise.all(
@@ -110,14 +101,44 @@ export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" 
     )
   ).flat();
   const inMine = new Set(links.filter((l) => mine.has(l.section_id)).map((l) => l.teaching_group_id));
-  const mineDuring = (r: (typeof absences)[number]) =>
+  const mineDuring = (r: A) =>
     lessons.some(
       (l) => l.staff_id === r.staff_id && inMine.has(l.teaching_group_id) && l.valid_from <= r.ends_on && (l.valid_to === null || l.valid_to >= r.starts_on),
     ) ||
     handedOver.some(
       (c) => c.absence_id === r.id && ((c.teaching_group_id !== null && inMine.has(c.teaching_group_id)) || (c.section_id !== null && mine.has(c.section_id))),
     );
-  const theirs = absences.filter(mineDuring);
+  return absences.filter(mineDuring);
+}
+
+/**
+ * The long leaves, not yet over, of the teachers whose cover the person
+ * arranges: approved leave only, by its absence, kept to the teachers with a
+ * lesson during it in one of the person's Sections (as arranges_for_staff()
+ * reads it). Never their own: an in-charge on leave arranges no cover for
+ * herself, as nobody approves their own leave (staff_i_approve_leave()).
+ */
+export async function readLongLeavesIArrange(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string): Promise<LongLeave[]> {
+  const { supabase, schoolId, staffId } = actor;
+  const mine = await sectionsIArrange(supabase, schoolId);
+  if (mine.size === 0) return [];
+  const absences = (
+    await allPages((a, b) =>
+      supabase
+        .from("staff_absences")
+        .select("id, staff_id, starts_on, ends_on")
+        .eq("school_id", schoolId)
+        .eq("source", "leave")
+        .is("withdrawn_at", null)
+        .gte("ends_on", today)
+        .order("starts_on")
+        .order("id")
+        .range(a, b),
+    )
+  ).filter((r) => r.staff_id !== staffId && isLongLeave(r.starts_on, r.ends_on));
+  if (absences.length === 0) return [];
+
+  const theirs = await ofTeachersIArrange(supabase, schoolId, mine, absences, today);
   if (theirs.length === 0) return [];
   const people =
     readData(
@@ -390,5 +411,61 @@ export async function readPlanNews(actor: Pick<StaffActor, "supabase" | "schoolI
     appliedAt: r.applied_at,
     endedOn: r.ended_on,
     endedAt: r.ended_at,
+  }));
+}
+
+/**
+ * The leaves, since a moment, whose last day was brought forward, of the
+ * teachers whose substitutions the person arranges (./shortened-news.ts):
+ * by the absence's own record of it, which the school's arrangers read. Never
+ * her own, nor one the person shortened themselves, nor one she has since
+ * come back from altogether (the Substitution page shows that).
+ */
+export async function readShortenedIArrange(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string, today: string): Promise<ShortenedRow[]> {
+  const { supabase, schoolId, staffId } = actor;
+  const mine = await sectionsIArrange(supabase, schoolId);
+  if (mine.size === 0) return [];
+  const rows = (
+    readData(
+      await supabase
+        .from("staff_absences")
+        .select("id, staff_id, starts_on, ends_on, ends_on_was, shortened_at, shortened_by")
+        .eq("school_id", schoolId)
+        .eq("source", "leave")
+        .is("withdrawn_at", null)
+        .gte("shortened_at", since)
+        .neq("staff_id", staffId)
+        .neq("shortened_by", staffId)
+        .order("shortened_at", { ascending: false })
+        .order("id")
+        .limit(100),
+    ) ?? []
+  ).flatMap((r) => (r.ends_on_was && r.shortened_at && r.shortened_by ? [{ ...r, ends_on_was: r.ends_on_was, shortened_at: r.shortened_at, shortened_by: r.shortened_by }] : []));
+  // Her lessons during the leave as it was approved: the days given up are the ones the in-charge had arranged for.
+  const theirs = await ofTeachersIArrange(
+    supabase,
+    schoolId,
+    mine,
+    rows.map((r) => ({ ...r, ends_on: r.ends_on_was, now_ends_on: r.ends_on })),
+    today,
+  );
+  if (theirs.length === 0) return [];
+  const people =
+    readData(
+      await supabase
+        .from("staff")
+        .select("id, full_name")
+        .eq("school_id", schoolId)
+        .in("id", [...new Set(theirs.flatMap((r) => [r.staff_id, r.shortened_by]))]),
+    ) ?? [];
+  const nameOf = new Map(people.map((p) => [p.id, p.full_name ?? "A member of staff"] as const));
+  return theirs.map((r) => ({
+    absenceId: r.id,
+    staffId: r.staff_id,
+    name: nameOf.get(r.staff_id) ?? "A member of staff",
+    endsOn: r.now_ends_on,
+    endsOnWas: r.ends_on_was,
+    shortenedAt: r.shortened_at,
+    byName: r.shortened_by === r.staff_id ? null : (nameOf.get(r.shortened_by) ?? "A member of staff"),
   }));
 }

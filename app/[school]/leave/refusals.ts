@@ -7,6 +7,8 @@
  * hints that migration raises, but for the two only School set-up's days of
  * one person raise (lib/leave and app/actions/setup-leave.ts word those). A
  * refusal only an out-of-date page could send asks the person to reload.
+ * "Change last day" (change_leave_last_day(), migration 20261122020000) adds
+ * two hints of its own for the day chosen.
  *
  * Same-day emergency leave (migration 20261121090000) added
  * decide_emergency_pay(), whose emergency_ hints are worded here too
@@ -35,6 +37,8 @@ export const LEAVE_HINTS = [
   "leave_not_started",
   "leave_sick_day",
   "leave_has_cover",
+  "leave_last_day",
+  "leave_last_day_past",
 ] as const;
 
 export type LeaveHint = (typeof LEAVE_HINTS)[number];
@@ -51,7 +55,7 @@ export function leaveRefusal(error: DbError): LeaveHint | "at_that_moment" | "un
 }
 
 /** What the person was doing when the database refused it. */
-export type LeaveStep = "apply" | "record" | "withdraw" | "decide" | "cancel" | "back";
+export type LeaveStep = "apply" | "record" | "withdraw" | "decide" | "cancel" | "back" | "lastDay";
 
 /** The words for a refusal of that step. */
 export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: LeaveStep): string {
@@ -78,7 +82,7 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
     case "leave_already_away":
       return step === "apply" ? E.alreadyAwayMine : E.alreadyAway;
     case "leave_decided":
-      return step === "cancel" || step === "back" ? E.notApproved : E.decided;
+      return step === "cancel" || step === "back" ? E.notApproved : step === "lastDay" ? E.lastDayNotApproved : E.decided;
     case "leave_started":
       return E.started;
     case "leave_not_started":
@@ -87,6 +91,10 @@ export function leaveRefusalWords(error: DbError, E: LeaveCopy["errors"], step: 
       return E.sickDay;
     case "leave_has_cover":
       return E.hasCover;
+    case "leave_last_day":
+      return E.lastDay;
+    case "leave_last_day_past":
+      return E.lastDayPast;
     case "at_that_moment":
       return E.atThatMoment;
     case "leave_key":
