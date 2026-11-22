@@ -1765,6 +1765,7 @@ export type Database = {
       }
       department_members: {
         Row: {
+          carries_access: boolean
           created_at: string
           department_id: string
           head_from: string | null
@@ -1778,6 +1779,7 @@ export type Database = {
           valid_to: string | null
         }
         Insert: {
+          carries_access?: boolean
           created_at?: string
           department_id: string
           head_from?: string | null
@@ -1791,6 +1793,7 @@ export type Database = {
           valid_to?: string | null
         }
         Update: {
+          carries_access?: boolean
           created_at?: string
           department_id?: string
           head_from?: string | null
@@ -9814,10 +9817,15 @@ export type Database = {
       }
       delete_document: { Args: { p_document: string }; Returns: undefined }
       delete_remark: { Args: { p_remark: string }; Returns: undefined }
+      // Called only inside department_gives() (no grant to anyone); kept by
+      // hand as nullable: a department that carries no access has no code.
+      department_access_code: { Args: { p_key: string }; Returns: string | null }
       // Kept by hand as nullable: no access, or not current staff, gives no
       // answer (migration 20261101200000).
       department_first_empty_day: { Args: { p_department: string }; Returns: string | null }
       department_for_work: { Args: { p_department: string; s: string }; Returns: string }
+      // Called only inside my_abilities() and pay_office_today() (no grant to anyone).
+      department_gives: { Args: { p_code: string; p_staff: string; s: string }; Returns: boolean }
       department_must_stay_staffed: { Args: { p_department: string }; Returns: undefined }
       department_people_today: { Args: { p_department: string; s: string }; Returns: string[] }
       department_readers_today: { Args: { p_department: string; s: string }; Returns: string[] }

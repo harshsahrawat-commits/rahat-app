@@ -6,9 +6,24 @@
  * client, which row-level security lets read every department of the
  * school. A failed read throws (readData), so the page shows its error and
  * never a department that looks empty.
+ *
+ * Since D5 a place in Finance or Medical carries that department's access
+ * unless the admin unticked it (department_members.carries_access), and an
+ * ability the admin took away on the Staff page still wins over it, so the
+ * page reads both to say what each member's place lets them see.
  */
 
-import { firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, subjectDepartments, type HeldJob } from "@/lib/school/departments";
+import {
+  departmentAccess,
+  firstEmptyDay,
+  headDays,
+  headshipOn,
+  jobHoldersOn,
+  OFFICE_KEY,
+  subjectDepartments,
+  type DepartmentAccessCode,
+  type HeldJob,
+} from "@/lib/school/departments";
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -32,6 +47,15 @@ export type DepartmentMemberView = {
   signsIn: boolean;
   /** The department's named jobs they hold, in use only. */
   jobs: { id: string; name: string }[];
+  /** The place carries the department's access (D5): false once the admin unticked it for them. */
+  carriesAccess: boolean;
+  /**
+   * The department's access is taken away from them for the whole school on
+   * the Staff page today (staff_abilities, given false), which wins over
+   * what the department gives. Always false in a department that carries
+   * no access.
+   */
+  accessTaken: boolean;
 };
 
 export type DepartmentJobView = {
@@ -59,6 +83,8 @@ export type DepartmentView = {
   jobs: DepartmentJobView[];
   /** The first day from today with nobody in it; null when covered for good (as the database reads it). */
   firstEmptyDay: string | null;
+  /** The access being in it carries for its members (departmentAccess): Finance salaries, Medical health information; null for every other. */
+  access: DepartmentAccessCode | null;
 };
 
 /** A member of staff who can be put in a department: still at the school today. */
@@ -77,7 +103,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 
 /** Everything the page shows, for one school, today. */
 export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: string, today: string): Promise<DepartmentsPage> {
-  const [departmentsRes, membersRes, jobsRes, heldRes, staffRes, kindsRes, subjectsRes, subjectStaffRes] = await Promise.all([
+  const [departmentsRes, membersRes, jobsRes, heldRes, staffRes, kindsRes, subjectsRes, subjectStaffRes, takenRes] = await Promise.all([
     supabase
       .from("departments")
       .select("id, built_in_key, name, purpose, is_on, work_goes_to, sort_order")
@@ -86,7 +112,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       .order("name"),
     supabase
       .from("department_members")
-      .select("id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to")
+      .select("id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to, carries_access")
       .eq("school_id", schoolId),
     supabase.from("department_jobs").select("id, department_id, built_in_key, name, retired_at").eq("school_id", schoolId),
     supabase.from("department_member_jobs").select("member_id, job_id").eq("school_id", schoolId),
@@ -94,6 +120,17 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     supabase.from("staff_kinds").select("id, no_sign_in").eq("school_id", schoolId),
     supabase.from("subjects").select("id, name").eq("school_id", schoolId),
     supabase.rpc("subject_department_staff", { s: schoolId }),
+    // Abilities taken away for the whole school that a department would otherwise give, in force today: the
+    // access rule reads them first (has_ability()), so they win over a place in Finance or Medical.
+    supabase
+      .from("staff_abilities")
+      .select("staff_id, code")
+      .eq("school_id", schoolId)
+      .eq("given", false)
+      .eq("scope", "school")
+      .in("code", ["pay.manage", "health.manage"])
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
 
   const noSignIn = new Set((readData(kindsRes) ?? []).filter((k) => k.no_sign_in).map((k) => k.id));
@@ -108,6 +145,10 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       },
     ]),
   );
+
+  const taken = new Set((readData(takenRes) ?? []).map((a) => `${a.staff_id}:${a.code}`));
+  const departmentRows = readData(departmentsRes) ?? [];
+  const accessOf = new Map(departmentRows.map((d) => [d.id, departmentAccess(d.built_in_key)] as const));
 
   const jobs = (readData(jobsRes) ?? []).filter((j) => j.retired_at === null);
   const jobName = new Map(jobs.map((j) => [j.id, j.name] as const));
@@ -133,6 +174,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
   for (const m of memberRows) {
     const person = people.get(m.staff_id);
     const headship = { to: m.valid_to, isHead: m.is_head, headFrom: m.head_from, headTo: m.head_to };
+    const access = accessOf.get(m.department_id) ?? null;
     const view: DepartmentMemberView = {
       id: m.id,
       staffId: m.staff_id,
@@ -145,11 +187,13 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
       leftOn: person?.leftOn ?? null,
       signsIn: person?.signsIn ?? false,
       jobs: (jobsOfMember.get(m.id) ?? []).sort(byName),
+      carriesAccess: m.carries_access,
+      accessTaken: access !== null && taken.has(`${m.staff_id}:${access}`),
     };
     membersOf.set(m.department_id, [...(membersOf.get(m.department_id) ?? []), view]);
   }
 
-  const rows = readData(departmentsRes) ?? [];
+  const rows = departmentRows;
   const nameOf = new Map(rows.map((d) => [d.id, d.name] as const));
   const officeId = rows.find((d) => d.built_in_key === OFFICE_KEY)?.id ?? null;
   const departments = rows.map((d): DepartmentView => {
@@ -174,6 +218,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
         .map((j) => ({ id: j.id, name: j.name, rahat: j.built_in_key !== null, holders: holdersOfJob.get(j.id) ?? [] }))
         .sort((a, b) => Number(b.rahat) - Number(a.rahat) || a.name.localeCompare(b.name)),
       firstEmptyDay: firstEmptyDay(all, today),
+      access: accessOf.get(d.id) ?? null,
     };
   });
 

@@ -6,18 +6,39 @@
  * themselves. The actions in app/actions/setup-departments.ts return these
  * too, so a refusal reads the same wherever it is shown.
  *
- * Nothing here promises what is not built yet: no screen sends work to a
- * department or shows its inbox until its messages are built (D4), and
- * membership carries no access beyond reading its requests until D5, so the
- * page says neither.
+ * Nothing here promises what is not built yet. Being in a department lets a
+ * person read the messages sent to it (D4), and since D5 being in Finance or
+ * Medical also lets them see every employee's salary, or see and record
+ * every child's health information, unless the admin unticks it for them
+ * (department_access_code(), migration 20261122070000); the page says both,
+ * and nothing more.
  *
  * Plain apostrophes, sentence case, no exclamation marks.
  */
 
-import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, officeInWords, officeStartingSentence } from "@/lib/school/departments";
+import {
+  DEPARTMENT_JOB_MAX,
+  DEPARTMENT_NAME_MAX,
+  DEPARTMENT_PURPOSE_MAX,
+  officeInWords,
+  officeStartingSentence,
+  type DepartmentAccessCode,
+} from "@/lib/school/departments";
 import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
 
 export type DepartmentsCopy = ReturnType<typeof departmentsCopy>;
+
+/** What a department's access lets a person do, in the middle of a sentence ("…lets Ms Kapoor see every employee's salary"). */
+const ACCESS_LETS: Record<DepartmentAccessCode, string> = {
+  "pay.manage": "see every employee's salary",
+  "health.manage": "see and record every child's health information",
+};
+
+/** The same access, named as a thing, for a member's row and its checkbox. */
+const ACCESS_THING: Record<DepartmentAccessCode, string> = {
+  "pay.manage": "salaries",
+  "health.manage": "health information",
+};
 
 /** The words of the page, in the school's words for Class and Section (lib/terms.ts). */
 export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
@@ -44,6 +65,14 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
         office
           ? `Everyone in ${officeInWords(department)} reads the messages sent to the office, families' messages included. The admin reads them too.`
           : `Everyone in ${department} reads the messages sent to ${department}. The admin reads them too.`,
+      /**
+       * What being in a department that carries access lets a person do (D5),
+       * after the line on its messages: on a switched-on department as it is
+       * today, and on one that is off as what switching it on brings. A row
+       * says when the Staff page took it away, which wins over the department.
+       */
+      access: (department: string, code: DepartmentAccessCode, isOn: boolean) =>
+        `${isOn ? `Being in ${department} also lets a person` : `Once ${department} is switched on, being in it lets a person`} ${ACCESS_LETS[code]}, unless you untick it for them below.`,
       noMembers: "Nobody is in it yet.",
       membersLabel: (department: string) => `Who is in ${department}`,
       earlier: (n: number) => (n === 1 ? "1 earlier member" : `${n} earlier members`),
@@ -81,6 +110,18 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       removeConfirm: "Remove",
       removing: "Removing…",
       removed: (name: string, department: string) => `${name} removed from ${department}.`,
+      /** The checkbox for the access a place carries (D5): ticked while it does. */
+      access: (code: DepartmentAccessCode) => `Sees ${ACCESS_THING[code]}`,
+      accessAria: (name: string, department: string, code: DepartmentAccessCode) =>
+        `${name} sees ${ACCESS_THING[code]} through ${department}`,
+      /** In the row's facts, once the admin has unticked it. */
+      noAccess: (department: string, code: DepartmentAccessCode) => `no ${ACCESS_THING[code]} through ${department}`,
+      /** In the row's facts, when the Staff page took the same access away from them, which wins over the department. */
+      accessTaken: (code: DepartmentAccessCode) => `${ACCESS_THING[code]} taken away on their Staff page`,
+      accessOn: (name: string, department: string, code: DepartmentAccessCode) =>
+        `${name} sees ${ACCESS_THING[code]} through ${department} again.`,
+      accessOff: (name: string, department: string, code: DepartmentAccessCode) =>
+        `${name} no longer sees ${ACCESS_THING[code]} through ${department}. They still get its work.`,
     },
 
     add: {
@@ -94,6 +135,14 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       /** Under the picker when the person chosen cannot sign in (#901). */
       noSignInNote: (name: string, department: string) =>
         `${name} can't sign in to Rahat, so they won't see ${department}'s work, and ${department} needs someone in it who can sign in as well.`,
+      /**
+       * Under the picker, before the tap, for a department that carries
+       * access (D5): what putting this person in it lets them see.
+       */
+      accessNote: (name: string, department: string, code: DepartmentAccessCode, isOn: boolean) =>
+        isOn
+          ? `Joining ${department} lets ${name} ${ACCESS_LETS[code]}.`
+          : `Once ${department} is switched on, being in it lets ${name} ${ACCESS_LETS[code]}.`,
     },
 
     switching: {
@@ -227,6 +276,7 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
       startedAlready: "Their place began before today, so it stays on record: end it instead.",
       endBeforeStart: "The last day can't be before their place began.",
       notAnOption: "That isn't one of the choices.",
+      noAccess: "Being in this department carries no access to untick.",
     },
   };
 }

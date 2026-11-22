@@ -26221,6 +26221,196 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("being in Finance or Medical carries its access (20261122070000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const ACCD = "00000000-d5d5-d5d5-d5d5-000000000001"; // an Accounts clerk in school 1, made inside a case
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const dept = (key: string) => insId("select id from departments where school_id = $1 and built_in_key = $2", [S1, key]);
+    const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
+    /** On the owner connection: a place in a department, from today unless a day is given. */
+    const putIn = async (department: string, uid: string, from: string | null = null, to: string | null = null) =>
+      insId(
+        `insert into department_members (school_id, department_id, staff_id, valid_from, valid_to)
+         values ($1, $2, $3, coalesce($4::date, ${TODAY}), $5::date) returning id`,
+        [S1, department, await staffOf(uid), from, to],
+      );
+    const switchOn = (department: string) => client.query("update departments set is_on = true where id = $1", [department]);
+    /** The signed-in person's codes in school 1. */
+    const codes = async () => one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c;
+    const pays = async () => (await client.query<{ s: string }>("select schools_i_pay() as s")).rows.map((r) => r.s);
+    const payOffice = async () =>
+      (await client.query<{ id: string }>("select id from pay_office_today($1) as t(id) order by id", [S1])).rows.map((r) => r.id);
+    const slipsOf = async () => (await client.query<{ staff_id: string }>("select staff_id from payslips order by staff_id")).rows.map((r) => r.staff_id);
+    const tick = (member: string, carries: boolean) =>
+      client.query("update department_members set carries_access = $2 where id = $1", [member, carries]);
+    /** The ids of a table's rows the signed-in person reads. */
+    const visibleIdsIn = async (table: string) => (await client.query<{ id: string }>(`select id from ${table}`)).rows.map((r) => r.id);
+
+    it("a teacher in Finance looks after salaries while it is on: she records a month and reads every payslip, until the admin unticks it or the Staff page takes it away", async () => {
+      await inTx(async (as) => {
+        const fin = await dept("finance");
+        const tsec = await staffOf(TSEC);
+        const tpri = await staffOf(TPRI);
+        const place = await putIn(fin, TSEC);
+        // Finance is off: being in it gives nothing yet.
+        await as(TSEC);
+        expect(await codes()).not.toContain("pay.manage");
+        expect(await pays()).toEqual([]);
+
+        await as(null);
+        await switchOn(fin);
+        expect(await payOffice()).toContain(tsec);
+        await as(TSEC);
+        expect(await codes()).toContain("pay.manage");
+        expect(await pays()).toEqual([S1]);
+        // She records last month for Tpri by ticking, and reads the payslip; Tpri reads her own.
+        const { month, payday } = one(
+          await client.query<{ month: string; payday: string }>(
+            `select (date_trunc('month', ${TODAY}) - interval '1 month')::date::text as month, date_trunc('month', ${TODAY})::date::text as payday`,
+          ),
+        );
+        await client.query("select * from mark_pay($1, $2::date, $3, $4::jsonb)", [
+          S1,
+          month,
+          randomUUID(),
+          JSON.stringify([{ staff_id: tpri, paid_on: payday }]),
+        ]);
+        expect(await slipsOf()).toEqual([tpri]);
+        await as(TPRI);
+        expect(await slipsOf()).toEqual([tpri]);
+        expect(await codes()).not.toContain("pay.manage");
+        // The principal, the office and the counsellor are not in Finance and read none.
+        for (const uid of [P1, OFF, CNS]) {
+          await as(uid);
+          expect(await slipsOf(), uid).toEqual([]);
+        }
+
+        // Only the admin unticks it: she cannot tick or untick her own place, nor can a colleague.
+        for (const uid of [TSEC, TPRI, P1]) {
+          await as(uid);
+          const res = await client.query("update department_members set carries_access = false where id = $1", [place]);
+          expect(res.rowCount, uid).toBe(0);
+        }
+        await as(ADM);
+        expect((await client.query("update department_members set carries_access = false where id = $1", [place])).rowCount).toBe(1);
+        // Unticked, she still gets Finance's work but no longer its records.
+        await as(TSEC);
+        expect(await codes()).not.toContain("pay.manage");
+        expect(await pays()).toEqual([]);
+        expect(await slipsOf()).toEqual([]);
+        await as(null);
+        expect(await payOffice()).not.toContain(tsec);
+        expect(
+          one(await client.query<{ n: number }>("select count(*)::int as n from department_people_today($1, $2) as p(id) where id = $3", [S1, fin, tsec])).n,
+        ).toBe(1);
+
+        // Ticked again, it comes back; an ability the Staff page took away still wins over it.
+        await tick(place, true);
+        await as(TSEC);
+        expect(await codes()).toContain("pay.manage");
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, $2, 'pay.manage', false, 'school', ${TODAY})`,
+          [S1, tsec],
+        );
+        expect(await payOffice()).not.toContain(tsec);
+        await as(TSEC);
+        expect(await codes()).not.toContain("pay.manage");
+        expect(await slipsOf()).toEqual([]);
+      });
+    });
+
+    it("gives nothing outside the place's days, before the person joins, or once Finance is switched off; an untick never takes what a kind of account gives", async () => {
+      await inTx(async (as) => {
+        const fin = await dept("finance");
+        const hr = await dept("hr");
+        const tsec = await staffOf(TSEC);
+        // What Tpri's kind of account gives her, before she is in any department.
+        await as(TPRI);
+        const tpriOwn = await codes();
+        await as(null);
+        // Tpri keeps Finance staffed; Tsec's places are elsewhere in time.
+        await putIn(fin, TPRI);
+        await switchOn(fin);
+        const later = await putIn(fin, TSEC, await day(1));
+        await as(TSEC);
+        expect(await codes(), "a place from tomorrow").not.toContain("pay.manage");
+        await as(null);
+        await client.query("delete from department_members where id = $1", [later]);
+        await putIn(fin, TSEC, await day(-10), await day(-1));
+        await as(TSEC);
+        expect(await codes(), "a place that ended yesterday").not.toContain("pay.manage");
+
+        // A place from today, of someone whose joining day is still ahead.
+        await as(null);
+        await putIn(fin, TSEC);
+        await client.query("update staff set joined_on = $2 where id = $1", [tsec, await day(5)]);
+        await as(TSEC);
+        expect(await codes(), "joins in five days").not.toContain("pay.manage");
+        await as(null);
+        await client.query("update staff set joined_on = null where id = $1", [tsec]);
+        await as(TSEC);
+        expect(await codes()).toContain("pay.manage");
+
+        // Switched off, with its work sent to HR, Finance gives nothing; HR, the Office and the school's other
+        // departments carry no access of their own.
+        await as(null);
+        await putIn(hr, TPRI);
+        await switchOn(hr);
+        await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [fin, hr]);
+        await as(TSEC);
+        expect(await codes()).not.toContain("pay.manage");
+        await as(TPRI);
+        expect(await codes()).toEqual(tpriOwn);
+
+        // The Accounts clerk looks after salaries by their kind: unticking their place in Finance changes nothing.
+        await as(null);
+        await client.query("update departments set is_on = true, work_goes_to = null where id = $1", [fin]);
+        await client.query("insert into auth.users (id, email) values ($1, 'd5acc@example.test')", [ACCD]);
+        await client.query(
+          `insert into staff (school_id, user_id, role, kind_id, full_name, email)
+           values ($1, $2, 'custom', (select id from staff_kinds where school_id = $1 and built_in_key = 'accounts'), 'd5acc', 'd5acc@example.test')`,
+          [S1, ACCD],
+        );
+        const acc = await putIn(fin, ACCD);
+        await tick(acc, false);
+        await as(ACCD);
+        expect(await codes()).toContain("pay.manage");
+        expect(await pays()).toEqual([S1]);
+      });
+    });
+
+    it("the office clerk in Medical sees and records every child's health information through it, until the admin unticks it", async () => {
+      await inTx(async (as) => {
+        const med = await dept("medical");
+        // The clerk's kind holds no health information, and the Office carries none.
+        await as(OFF);
+        expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
+        expect(await codes()).not.toContain("health.manage");
+
+        await as(null);
+        const place = await putIn(med, OFF);
+        await switchOn(med);
+        await as(OFF);
+        expect(await codes()).toContain("health.manage");
+        expect(await visibleIdsIn("student_health")).toContain(s.shPriA);
+        expect(one(await client.query<{ c: string[] }>("select codes_for_child($1, $2) as c", [S1, s.stuPriA])).c).toContain("health.manage");
+        expect((await client.query("update student_health set notes = 'Asthma: inhaler in the sick room' where id = $1", [s.shPriA])).rowCount).toBe(1);
+        // A teacher outside Medical still sees only the children she teaches.
+        await as(TSEC);
+        expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
+
+        await as(null);
+        await tick(place, false);
+        await as(OFF);
+        expect(await codes()).not.toContain("health.manage");
+        expect(await visibleIdsIn("student_health")).not.toContain(s.shPriA);
+        expect((await client.query("update student_health set notes = 'changed' where id = $1", [s.shPriA])).rowCount).toBe(0);
+      });
+    });
+  });
+
   describe("work reaches a department (20261121180000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const S4 = "51c00000-0000-0000-0000-0000000000d3"; // a school of this section's own, made inside each case
