@@ -88,8 +88,8 @@ export function nameKey(words: string): string {
   return words.normalize("NFKC").toLowerCase().replace(/[\s.\-–—_/]+/g, "");
 }
 
-/** "Class 4-A", "Grade 4 A" and "Std. 4A" all name the Section 4-A. */
-function sectionKey(words: string): string {
+/** "Class 4-A", "Grade 4 A" and "Std. 4A" all name the Section 4-A (also the onboarding's timetable reading, lib/adapting/proposals.ts). */
+export function sectionKey(words: string): string {
   return nameKey(words.replace(/^\s*(class|grade|std\.?|standard)\s+/i, ""));
 }
 
