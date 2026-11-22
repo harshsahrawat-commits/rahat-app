@@ -134,11 +134,11 @@ export default async function ConversationPage({
   const names = await readNames(actor, [r]);
   const child = childOf(r);
   const childName = child ? names.children.get(child) : undefined;
-  const actions = actionsFor(r);
+  const actions = actionsFor(r, actor.staffId);
   const justSent = sent === "1" && r.side === "asker" && r.state === "open";
   const quiet = justSent && conversation.messages.length === 1 ? await quietLine(actor, r) : null;
   const closing = closingLine(r);
-  const accepted = acceptedLine(r);
+  const accepted = acceptedLine(r, { userId: user.id, names: names.staff });
   const office = isOfficeRequest(r) ? r.recipient : null;
   // A department's request, on its receiving side or to its asker: who is handling it.
   const shared = isDepartmentKind(r.recipient) && r.state === "open" ? r.recipient! : null;

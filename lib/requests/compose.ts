@@ -110,6 +110,7 @@ export const REQUEST_REFUSALS: Record<string, string> = {
   request_choice: REQUEST_WORDS.errors.tryAgain,
   request_not_task: "Only something to do can be taken on.",
   request_accepted: "Someone has already said they'll do it.",
+  request_handled: "A colleague is handling this, so it's theirs to say they'll do it.",
   request_decline_reason: REQUEST_WORDS.errors.declineWords,
   request_not_office: "That conversation isn't the office's.",
   request_not_department: "That conversation isn't one of your departments'.",

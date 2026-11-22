@@ -26627,6 +26627,70 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("\"I'll do it\" goes with whoever is handling it: let go, handed on or freed by the clock, it is offered to everyone again; while a colleague handles it, nobody else says it (20261122050000, #948)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await add(w.finance, w.aru);
+        await client.query("update department_members set is_head = true, head_from = valid_from where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        const said = (request: string) =>
+          rowOf<{ claimed_by: string | null; accepted: boolean; accepted_by: string | null; handed: boolean }>(
+            "select claimed_by, accepted_at is not null as accepted, accepted_by, handed_at is not null as handed from request_recipients where request_id = $1 and current",
+            [request],
+          );
+        await as(TCH);
+        const request = (await sendTo(w.finance)).request_id;
+
+        // Mr Arun says he'll do it: he is handling it, and nobody says it twice.
+        await as(ARU);
+        expect(await hintFrom("select accept_request($1)", [request])).toBe("no error");
+        await as(KAP);
+        expect(await hintFrom("select accept_request($1)", [request])).toBe("request_accepted");
+        // He lets it go: his "I'll do it" goes with it, and Ms Kapoor may say it.
+        await as(ARU);
+        expect(await hintFrom("select release_request($1)", [request])).toBe("no error");
+        await as(null);
+        expect(await said(request)).toEqual({ claimed_by: null, accepted: false, accepted_by: null, handed: false });
+        await as(KAP);
+        expect(await hintFrom("select accept_request($1)", [request])).toBe("no error");
+        await as(null);
+        expect(await said(request)).toEqual({ claimed_by: w.kap, accepted: true, accepted_by: KAP, handed: false });
+        // The admin hands it to Mr Arun: Ms Kapoor's "I'll do it" does not go with it, and he may say his own. The
+        // hand-over stands (20261121211000), so it waits for him as "Handed to you" until he writes on it.
+        await as(A1);
+        expect(await hintFrom("select hand_request($1, $2)", [request, w.aru])).toBe("no error");
+        await as(null);
+        expect(await said(request)).toEqual({ claimed_by: w.aru, accepted: false, accepted_by: null, handed: true });
+        // While he is handling it, Ms Kapoor and the admin cannot say it; he can.
+        for (const uid of [KAP, A1]) {
+          await as(uid);
+          expect(await hintFrom("select accept_request($1)", [request]), uid).toBe("request_handled");
+        }
+        await as(ARU);
+        expect(await hintFrom("select accept_request($1)", [request])).toBe("no error");
+        // Saying it changes nothing about who is handling it, so the hand-over still stands.
+        await as(null);
+        expect(await said(request)).toEqual({ claimed_by: w.aru, accepted: true, accepted_by: ARU, handed: true });
+        // He is away today and it names no day it is needed by: the clock frees it, "I'll do it" and all.
+        await as(null);
+        await away(w.aru, await day(0), await day(0));
+        expect((await upkeep()).freed).toBe(1);
+        expect(await said(request)).toEqual({ claimed_by: null, accepted: false, accepted_by: null, handed: false });
+        expect(
+          (await client.query<{ action: string }>("select action from events where entity_id = $1 and action in ('request.accepted', 'request.released', 'request.handed') order by id", [request])).rows.map((r) => r.action),
+        ).toEqual(["request.accepted", "request.released", "request.accepted", "request.handed", "request.accepted", "request.released"]);
+
+        // Anyone may say it while nobody is handling it, which makes it theirs.
+        await as(KAP);
+        expect(await hintFrom("select accept_request($1)", [request])).toBe("no error");
+        await as(null);
+        expect(await said(request)).toEqual({ claimed_by: w.kap, accepted: true, accepted_by: KAP, handed: false });
+        // The guard still keeps an "I'll do it" of whoever is handling it: nobody clears it directly.
+        expect(
+          await hintFrom("update request_recipients set accepted_at = null, accepted_by = null where request_id = $1 and current", [request]),
+        ).toBe("request_as_sent");
+      });
+    });
+
     it("the clock: an item goes back to the others when whoever is handling it is out of the department, or away past the day it is needed by", async () => {
       await inTx(async (as) => {
         const w = await school();
@@ -27743,6 +27807,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "staff_clerk_joins_office()",
         "staff_kind_clerks_join_office()",
         "department_member_removed_line_guard()",
+        "request_recipients_acceptance_follows_handler()",
       ];
       const can = async (role: string, fn: string) =>
         one(

@@ -36,6 +36,7 @@ const recipient = (over: Partial<RequestRecipient> = {}): RequestRecipient => ({
   claimedBy: null,
   handedAt: null,
   accepted: false,
+  acceptedBy: null,
   firstReplyAt: null,
   reachedAt: "2026-11-09T04:00:00Z",
   ...over,
@@ -276,6 +277,17 @@ describe("what each side may press", () => {
     expect(actionsFor(request({ kind: "task", recipient: recipient({ accepted: true }) })).accept).toBe(false);
   });
 
+  it("offers a department's \"I'll do it\" to whoever is handling it, or to anyone while nobody is, never over a colleague (#948)", () => {
+    expect(actionsFor(finance(null, { kind: "task" }), ME).accept).toBe(true);
+    expect(actionsFor(finance(ME, { kind: "task" }), ME).accept).toBe(true);
+    expect(actionsFor(finance("staff-other", { kind: "task" }), ME).accept).toBe(false);
+    expect(actionsFor(office("staff-other", { kind: "task" }), ME).accept).toBe(false);
+    // Without knowing who is reading, it is never offered over someone handling it.
+    expect(actionsFor(finance(ME, { kind: "task" })).accept).toBe(false);
+    // Writing, marking done and declining stay open to everyone in the department.
+    expect(actionsFor(finance("staff-other", { kind: "task" }), ME)).toMatchObject({ reply: true, done: true, decline: true });
+  });
+
   it("offers nothing once the conversation has closed", () => {
     for (const state of ["done", "declined", "expired", "withdrawn"] as const) {
       expect(actionsFor(request({ state })), state).toEqual({ reply: false, accept: false, done: false, decline: false, withdraw: false });
@@ -339,6 +351,18 @@ describe("a conversation's lines", () => {
     expect(acceptedLine(request({ kind: "task", side: "asker", recipient: recipient({ accepted: true }) }))).toBe("Ritu Sharma said they'll do it.");
     expect(acceptedLine(request({ kind: "task" }))).toBeNull();
     expect(acceptedLine(request())).toBeNull();
+  });
+
+  it("on a department's item, says \"You\" only to whoever said it, and names them to everyone else in it (#948)", () => {
+    const names = new Map([["staff-other", "Sunita Rao"]]);
+    const said = (by: string, userId: string) =>
+      finance(by, { kind: "task", recipient: recipient({ kind: "department", staffId: null, name: "Finance", departmentId: FINANCE, claimedBy: by, accepted: true, acceptedBy: userId }) });
+    expect(acceptedLine(said(ME, "user-me"), { userId: "user-me", names })).toBe("You said you'll do it.");
+    expect(acceptedLine(said("staff-other", "user-other"), { userId: "user-me", names })).toBe("Sunita Rao said they'll do it.");
+    expect(acceptedLine(said("staff-gone", "user-gone"), { userId: "user-me", names })).toBe("A colleague said they'll do it.");
+    expect(acceptedLine(said("staff-other", "user-other"))).toBe("A colleague said they'll do it.");
+    // Its staff asker reads the department's name, as before.
+    expect(acceptedLine({ ...said("staff-other", "user-other"), side: "asker" }, { userId: "user-me", names })).toBe("Finance said they'll do it.");
   });
 });
 
