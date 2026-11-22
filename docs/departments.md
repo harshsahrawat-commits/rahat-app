@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
+purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-21 at d6adb7d
+verified: 2026-11-22 at ed4d8fd
 ---
 # Departments
 
@@ -361,7 +361,8 @@ and to the admin:
   department's, and that opening one of a department they are not in does
   not make them the one handling it, answering it does. Three tabs: "All",
   "Nobody handling yet" (with how many, grouped by department under "Finance
-  · 2") and "You're handling". An old "?view=not-taken" address opens All.
+  · 2") and "You're handling"; a head and the admin have a fourth (part
+  two). An old "?view=not-taken" address opens All.
 - **Each row** says where it went ("From Meera Iyer, to Finance", "To
   Finance, Payslips") and who is handling it: "Nobody handling yet", "You're
   handling this", "Ms Kapoor is handling this", and once closed "Handled by
@@ -374,12 +375,17 @@ and to the admin:
   Finance is handling this yet. If you answer it, you're handling it.":
   opening it to look takes nothing from the department. Anyone else outside
   it who reads it (a teacher reading her own family's question to the
-  office) is told nothing about handling it, since she never does.
+  office) is not told that answering makes it theirs, since it never does;
+  once someone is handling it, she reads who is, as a colleague does. Until
+  #934 lets the page tell a person's own family, an admin who is a parent
+  of the asking child still reads the admin's line there.
 - **Waiting for you and the bell** (`lib/requests/news.ts`): one nobody is
   handling waits for everyone in the department today, and only for them,
   so the admin's bell rings for a department's message only in a department
-  the admin is in; once someone is handling it, it waits for them alone. The
-  bar's message tools mark "your turn" the same way. Rahat prepares a reply
+  the admin is in; once someone is handling it, it waits for them alone,
+  on its turn as any message does. One handed to them waits for them
+  whatever its turn (next section). The bar's message tools mark "your
+  turn" the same way. Rahat prepares a reply
   to a department's question only for whoever is handling it.
 - **New message** offers the school's other departments right after the
   office (`request_departments()`, `withDepartments()`), each with what it is
@@ -389,10 +395,63 @@ and to the admin:
   change" panel no longer shows: it is for a colleague's message to the
   admin themselves (#935).
 
+## What is built: the head's list, Hand to and Back to the others (D4, part two)
+
+It presses `hand_request()` and `release_request()` from 20261121180000.
+Migration 20261121211000 records a hand-over, so it can wait for the
+person it went to (Hand to, below).
+
+- **Everything open.** A department's head today (the headship's own days,
+  `headshipOn()`, as `heads_department_today()` reads them; `head` in
+  `readMyDepartments()`) and the admin get a fourth tab on Messages,
+  "Everything open": every open message to the departments they run,
+  handled or not, grouped by department under "Finance · 3", the longest
+  waiting first, each with how long it has waited since it reached the
+  department ("Waiting 3 days", "Waiting 5 hours", "Waiting under an
+  hour"). Someone who heads nothing never sees the tab, and
+  "?view=open" opens All for them. It reads the open messages by
+  themselves, so the newest 200 of the whole list never hide one that has
+  waited long; "Nobody handling yet" and its count do the same.
+- **Hand to** (`HandingControls`, `handRequest()`): on a department's open
+  message, its head and the admin choose someone in the department today
+  and on Rahat (`readDepartmentPeopleToday()`, by
+  `department_people_today()`'s rule), never themselves, its asker,
+  whoever already has it or, on a family's message, a member of staff who
+  is the child's own parent (`readConfirmedParentUsers()`, the link
+  `hand_request()` reads), and press "Hand over". The page loads afresh and says who is
+  handling it now. It shows in their Waiting for you and their bell,
+  "Handed to you" and dated by the hand-over, even when the department had
+  the last word, until they write on it: `hand_request()` stamps
+  `request_recipients.handed_at` with the claim, the person's own line
+  empties it (`request_messages_hand_answered`), and so does any other
+  change of who is handling it, such as letting it go or the clock freeing
+  it (`request_recipients_hand_stands`). A line from the head or a
+  colleague after the hand-over ("Ms B will take this from here") leaves it
+  waiting for them. Taking a message on by opening it records no
+  hand-over, so a clerk who reopens her own answered message after leave is
+  not asked to answer it again, and one who opens an answered message that
+  went back to the others sees it wait only once the asker writes. Handing
+  on is not writing: it does not move the seven quiet days, so a message
+  handed on its last quiet day still closes when they run out unless
+  someone writes. A head opening a message nobody is handling becomes the one
+  handling it first, as anyone in the department does, and then hands it
+  on.
+- **Back to the others** (`releaseRequest()`): whoever is handling it, its
+  head and the admin put it back under "Nobody handling yet". Someone who
+  has just opened one nobody was handling sees it at once, since opening it
+  makes them the one handling it. The browser
+  goes to that view instead of reloading the conversation, because opening
+  a message nobody is handling would make the person handle it again; a
+  note in the tab's session storage keeps `ClaimOnOpen` from claiming it in
+  the moment before the page leaves (`released.ts`). The action does not
+  redraw the page for the same reason.
+- The database checks both again, and its refusals are said in words
+  (`request_not_head`, `request_hand_to`, `request_not_yours`,
+  `request_not_department`, `request_closed`).
+
 ## Still to build
 
-In the plan's order: the head's list with how long each item has waited,
-"Hand to" and "Back to the others" (D4, part two), access by membership
+In the plan's order: access by membership
 (D5), salary questions
 to Finance (D6), a staff notice to a department and the principal's tile
 (D7) and the Rahat bar (D8).

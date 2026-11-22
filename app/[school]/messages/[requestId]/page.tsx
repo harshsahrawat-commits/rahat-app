@@ -16,11 +16,20 @@ import {
   isDepartmentKind,
   isDepartmentRequest,
   isOfficeRequest,
+  mayHand,
+  mayRelease,
   MESSAGES_WORDS,
   withWhom,
 } from "@/lib/requests/messages";
 import { quietWarning } from "@/lib/requests/quiet";
-import { readConversation, type RequestMessage, type RequestSummary } from "@/lib/requests/read";
+import {
+  readConfirmedParentUsers,
+  readConversation,
+  readDepartmentPeopleToday,
+  type DepartmentPerson,
+  type RequestMessage,
+  type RequestSummary,
+} from "@/lib/requests/read";
 import { keptLine } from "@/lib/requests/standing";
 import { signInFix, type SignInFix as Fix } from "@/lib/requests/sign-in-fix";
 import { isAdminRole } from "@/lib/roles";
@@ -32,6 +41,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { childOf, readNames, readSectionLabel } from "../names";
 import ClaimOnOpen from "./ClaimOnOpen";
 import ConversationControls from "./ConversationControls";
+import HandingControls from "./HandingControls";
 import RegisterNoteControls from "./RegisterNoteControls";
 import PreparedReply from "./PreparedReply";
 import { readPreparedReply } from "./prepared";
@@ -62,7 +72,10 @@ const QUIET_LINE_MINUTES = 15;
  * handling it and may still write. The admin, reading a department they are
  * not in, is told nobody is handling it yet and that answering makes it
  * theirs: opening it to look does not. Its asker, a member of staff, is told
- * who is handling it once someone is.
+ * who is handling it once someone is. The department's head, and the admin,
+ * hand it to someone else in the department today ("Hand to"); whoever is
+ * handling it, the head and the admin put it back for the others ("Back to
+ * the others"; HandingControls, D4 part two).
  * Just after sending (?sent=1) the asker is told whom it went to, and,
  * inside the school's quiet hours, when they are likely to see it.
  *
@@ -130,6 +143,17 @@ export default async function ConversationPage({
   // A department's request, on its receiving side or to its asker: who is handling it.
   const shared = isDepartmentKind(r.recipient) && r.state === "open" ? r.recipient! : null;
   const inDepartment = shared?.departmentId ? names.myDepartments.has(shared.departmentId) : false;
+  // Who runs a department's list: its head today, or the admin (hand_request() and release_request() check again).
+  const admin = isAdminRole(actor.role);
+  const runs = (departmentId: string) => admin || names.myDepartments.get(departmentId)?.head === true;
+  // Opening it makes the person handle it (ClaimOnOpen), and the claim redraws the page; until it
+  // does, "Back to the others" already shows for them, and the database refuses it if the claim lost.
+  const claimsOnOpen = shared !== null && isDepartmentRequest(r) && shared.claimedBy === null && inDepartment && r.askerStaffId !== actor.staffId;
+  const canHand = mayHand(r, runs);
+  const canRelease = mayRelease(r, actor.staffId, runs) || claimsOnOpen;
+  // "Hand to" offers the department's people today, leaving out the person, its asker, whoever is
+  // handling it and, on a family's message, a member of staff who is the child's own parent.
+  const handTo: DepartmentPerson[] = canHand && shared?.departmentId ? await handToPeople(actor, r, shared.departmentId, shared.claimedBy) : [];
   // A cover request: the Section's register it closes by, and where it opens.
   const today = todayInIndia();
   const coverLabel = r.closesBy === "register" && r.aboutSectionId && r.aboutOn ? await readSectionLabel(actor, r.aboutSectionId) : null;
@@ -150,7 +174,7 @@ export default async function ConversationPage({
   const prepared = actions.reply ? await readPreparedReply(actor.supabase, actor.schoolId, r) : null;
   // The office's side, about a child: what Rahat found wrong with the child's parent's sign-in (R9).
   const fix = office && r.state === "open" && child && can(actor, "pupils.admit") ? await preparedSignInFix(actor, child) : null;
-  const setup = offersSetup(r, isAdminRole(actor.role), actor.staffId);
+  const setup = offersSetup(r, admin, actor.staffId);
   // The person's typed answers kept for other parents (R13): only a recipient answering a family's question has any.
   const standing = r.side === "recipient" && r.askerKind === "family" ? await readMyStandingAnswers(actor, r.id) : new Map<string, ShownStandingAnswer>();
   const now = Date.now();
@@ -197,7 +221,7 @@ export default async function ConversationPage({
         shared.claimedBy === null ? (
           inDepartment ? (
             <ClaimOnOpen school={school} requestId={r.id} department={departmentInWords(shared)} />
-          ) : isAdminRole(actor.role) ? (
+          ) : admin ? (
             // Only the admin, outside the department, handles it by answering. Anyone else who reads it here
             // (a teacher reading her own family's question to the office, #934) never does.
             <p className="mt-3 max-w-[860px] text-[15px] text-text">{talk.nobodyHandlingOutside(departmentInWords(shared))}</p>
@@ -211,6 +235,17 @@ export default async function ConversationPage({
         )
       ) : shared && r.side === "asker" && shared.claimedBy !== null ? (
         <p className="mt-3 text-[15px] text-text">{talk.handlingForAsker(names.staff.get(shared.claimedBy) ?? words.aColleagueStart)}</p>
+      ) : null}
+      {shared && (canHand || canRelease) ? (
+        <HandingControls
+          school={school}
+          requestId={r.id}
+          department={departmentInWords(shared)}
+          people={handTo}
+          canHand={canHand}
+          canRelease={canRelease}
+          holdsIt={shared.claimedBy === actor.staffId || claimsOnOpen}
+        />
       ) : null}
 
       {fix && child ? <SignInFix school={school} studentId={child} first={firstName(childName ?? "")} fix={fix} /> : null}
@@ -374,4 +409,18 @@ async function quietLine(actor: NonNullable<Awaited<ReturnType<typeof staffForPa
     console.error("[messages] couldn't read the quiet hours for the sender's line:", e instanceof Error ? e.message : "unknown error");
     return null;
   }
+}
+
+/** Whom "Hand to" offers: the department's people today but the person, the asker, whoever has it and, for a family's message, the child's own parents. */
+async function handToPeople(
+  actor: NonNullable<Awaited<ReturnType<typeof staffForPage>>>,
+  r: RequestSummary,
+  departmentId: string,
+  claimedBy: string | null,
+): Promise<DepartmentPerson[]> {
+  const [people, parents] = await Promise.all([
+    readDepartmentPeopleToday(actor.supabase, actor.schoolId, departmentId, todayInIndia()),
+    r.askerKind === "family" && r.askerStudentId ? readConfirmedParentUsers(actor.supabase, actor.schoolId, r.askerStudentId) : Promise.resolve(new Set<string>()),
+  ]);
+  return people.filter((p) => p.staffId !== actor.staffId && p.staffId !== r.askerStaffId && p.staffId !== claimedBy && !parents.has(p.userId));
 }

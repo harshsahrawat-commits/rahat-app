@@ -9,7 +9,10 @@
  * department (the Office, Finance) also reads the messages sent to it there,
  * and the admin reads every department's (migration 20261121180000), with two
  * more views of them: "Nobody handling yet", the open ones nobody is handling,
- * grouped by department, and "You're handling", their own. There is no button
+ * grouped by department, and "You're handling", their own. A department's
+ * head, and the admin, have a third: "Everything open", every open message to
+ * the departments they run with how long each has waited, the longest first
+ * (D4, part two). There is no button
  * to press (the owner, 21 November 2026): the first in the department to open
  * one, answer it or say "I'll do it" is handling it, and the others are told
  * who is ("Ms Kapoor is handling this") and may still write (warned, never
@@ -19,6 +22,10 @@
  * A CONVERSATION shows what each side may press while it is open: either side
  * writes again and marks it done; the asker takes it back; the recipient
  * declines with a reason, and takes on something to do with "I'll do it".
+ * On a department's open message, its head or the admin hands it to someone
+ * else in the department ("Hand to", hand_request()), and whoever is handling
+ * it, its head or the admin puts it back for the others ("Back to the
+ * others", release_request()).
  * "Not now" belongs to the card in Rahat's inbox (R11), not to this page.
  * Once closed, a line says how: who marked it done, declined it or took it
  * back. Rahat's own lines (it moved, the seven quiet days, the register
@@ -32,7 +39,7 @@ import { requestNews } from "./news";
 import type { RequestMessage, RequestState, RequestSummary } from "./read";
 
 /** The views of the departments' messages, as the list's address names them (?view=). */
-export const INBOX_VIEWS = ["all", "waiting", "mine"] as const;
+export const INBOX_VIEWS = ["all", "waiting", "mine", "open"] as const;
 export type InboxView = (typeof INBOX_VIEWS)[number];
 
 /** The view an address asks for; anything else (an old "?view=not-taken" too) is the whole list. */
@@ -45,10 +52,22 @@ export const MESSAGES_WORDS = {
   intro: "Every conversation you sent or received, open ones first. Each one stays here.",
   newMessage: "New message",
   none: "No conversations yet. Press New message to write to a colleague, the office or a child's parents.",
-  views: { all: "All", waiting: "Nobody handling yet", mine: "You're handling" } satisfies Record<InboxView, string>,
+  views: { all: "All", waiting: "Nobody handling yet", mine: "You're handling", open: "Everything open" } satisfies Record<InboxView, string>,
   viewsLabel: "Which conversations",
   noneWaiting: "Every message to your departments has someone handling it.",
   noneMine: "You aren't handling any of your departments' messages.",
+  noneOpen: (admin: boolean) => (admin ? "Nothing is open in any department." : "Nothing is open in the departments you head."),
+  /** Above "Everything open": whose messages these are, and what the head does from here. */
+  openLine: (admin: boolean) =>
+    `Every open message to ${admin ? "every department" : "the departments you head"}, the longest waiting first. Open one to hand it to someone else in its department, or to put it back for the others.`,
+  /** How long a department's open message has waited since it reached the department. */
+  waited: (since: string, now: number) => {
+    const hours = Math.floor((now - Date.parse(since)) / 3_600_000);
+    if (!Number.isFinite(hours) || hours < 1) return "Waiting under an hour";
+    if (hours < 24) return hours === 1 ? "Waiting 1 hour" : `Waiting ${hours} hours`;
+    const days = Math.floor(hours / 24);
+    return days === 1 ? "Waiting 1 day" : `Waiting ${days} days`;
+  },
   /** Under the intro, for someone in a department: what reaches them and how handling works. */
   departmentsLine: (names: readonly string[]) =>
     `Messages to ${listInWords(names)} reach everyone in ${names.length === 1 ? "it" : "them"}. Whoever opens one first is handling it, and the others see who is.`,
@@ -116,6 +135,18 @@ export const MESSAGES_WORDS = {
     handlingForAsker: (name: string) => `${name} is handling this.`,
     /** The admin, reading a department's request from outside it, while nobody is handling it. */
     nobodyHandlingOutside: (department: string) => `Nobody in ${department} is handling this yet. If you answer it, you're handling it.`,
+    /** "Hand to", for the department's head and the admin. */
+    handTo: "Hand to",
+    handToHint: (department: string) => `Someone else in ${department} today. It shows in their Waiting for you.`,
+    handChoose: "Choose someone",
+    handOver: "Hand over",
+    handNobody: (department: string) => `Nobody else in ${department} is on Rahat today to hand it to.`,
+    /** "Back to the others": the person handling it, the head or the admin lets it go. */
+    backToOthers: "Back to the others",
+    backHint: (department: string, mine: boolean) =>
+      mine
+        ? `Not one for you after all? It goes back under Nobody handling yet, for everyone in ${department}.`
+        : `It goes back under Nobody handling yet, for everyone in ${department}.`,
     closedDone: (who: string) => (who === "You" ? "You marked this done." : `${who} marked this done.`),
     closedDeclined: (who: string) => (who === "You" ? "You declined it" : `${who} declined it`),
     closedWithdrawn: (who: string) => (who === "You" ? "You took this back." : `${who} took this back.`),
@@ -198,11 +229,43 @@ function waitsForSomeone(r: RequestSummary): boolean {
   return isDepartmentRequest(r) && r.state === "open" && r.recipient!.claimedBy === null;
 }
 
-/** The conversations a view shows; the whole list for "all". */
-export function inView(list: readonly RequestSummary[], view: InboxView, staffId: string): RequestSummary[] {
+/**
+ * Whether the person runs a department's list: they head it today, or they
+ * are the admin, who may do anything inside the school (the owner, 21
+ * November 2026). hand_request() and release_request() check it again.
+ */
+export type RunsDepartment = (departmentId: string) => boolean;
+
+/**
+ * The conversations a view shows; the whole list for "all". "Everything
+ * open" is every open message to a department the person runs, the longest
+ * waiting first (since it reached the department).
+ */
+export function inView(list: readonly RequestSummary[], view: InboxView, staffId: string, runs: RunsDepartment = () => false): RequestSummary[] {
   if (view === "waiting") return list.filter(waitsForSomeone);
   if (view === "mine") return list.filter((r) => isDepartmentRequest(r) && r.recipient!.claimedBy === staffId);
+  if (view === "open") {
+    return list
+      .filter((r) => isDepartmentRequest(r) && r.state === "open" && r.recipient!.departmentId !== null && runs(r.recipient!.departmentId))
+      .sort((a, b) => a.recipient!.reachedAt.localeCompare(b.recipient!.reachedAt));
+  }
   return [...list];
+}
+
+/** Whether the person may hand a department's open message to someone else in it: its head today, or the admin. */
+export function mayHand(r: RequestSummary, runs: RunsDepartment): boolean {
+  return isDepartmentRequest(r) && r.state === "open" && r.recipient!.departmentId !== null && runs(r.recipient!.departmentId);
+}
+
+/**
+ * Whether the person may put a department's open message back for the
+ * others: someone is handling it, and it is them, or they run the
+ * department. (Whoever handles it reads the department's work, or the
+ * database refuses: release_request().)
+ */
+export function mayRelease(r: RequestSummary, staffId: string, runs: RunsDepartment): boolean {
+  if (!isDepartmentRequest(r) || r.state !== "open" || r.recipient!.claimedBy === null) return false;
+  return r.recipient!.claimedBy === staffId || mayHand(r, runs);
 }
 
 /** How many open department messages nobody is handling, for the "Nobody handling yet" view's count. */
@@ -212,9 +275,8 @@ export function waitingCount(list: readonly RequestSummary[]): number {
 
 /**
  * A view's conversations in groups by department, each department once in
- * the order it first appears (the list's own order: open first, newest
- * first), for "Nobody handling yet". Every conversation in it is a
- * department's.
+ * the order it first appears (the view's own order), for "Nobody handling
+ * yet" and "Everything open". Every conversation in it is a department's.
  */
 export function byDepartment(list: readonly RequestSummary[]): { key: string; heading: string; items: RequestSummary[] }[] {
   const groups = new Map<string, { key: string; heading: string; items: RequestSummary[] }>();

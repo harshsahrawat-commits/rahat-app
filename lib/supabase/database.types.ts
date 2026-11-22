@@ -6799,6 +6799,7 @@ export type Database = {
           current: boolean
           department_id: string | null
           first_reply_at: string | null
+          handed_at: string | null
           id: string
           job_id: string | null
           kind: string
@@ -6823,6 +6824,7 @@ export type Database = {
           current?: boolean
           department_id?: string | null
           first_reply_at?: string | null
+          handed_at?: string | null
           id?: string
           job_id?: string | null
           kind: string
@@ -6847,6 +6849,7 @@ export type Database = {
           current?: boolean
           department_id?: string | null
           first_reply_at?: string | null
+          handed_at?: string | null
           id?: string
           job_id?: string | null
           kind?: string

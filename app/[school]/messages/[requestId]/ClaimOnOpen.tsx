@@ -15,17 +15,23 @@
  *
  * A claim that fails says so, and nothing else changes: they can still
  * write, and their first answer makes it theirs (reply_to_request()).
+ *
+ * The one exception: the person has just put it back for the others ("Back
+ * to the others", HandingControls) and the page is on its way to Messages.
+ * Then it claims nothing (released.ts).
  */
 
 import { useEffect, useState } from "react";
 import { claimRequest } from "@/app/actions/requests";
 import { REQUEST_WORDS } from "@/lib/requests/compose";
 import { claimLine } from "./claim-line";
+import { justReleased } from "./released";
 
 export default function ClaimOnOpen({ school, requestId, department }: { school: string; requestId: string; department: string }) {
   const [said, setSaid] = useState<{ words: string; warn: boolean } | null>(null);
 
   useEffect(() => {
+    if (justReleased(requestId)) return;
     let live = true;
     claimRequest(school, requestId)
       .then((result) => {
