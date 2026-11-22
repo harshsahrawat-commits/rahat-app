@@ -20,6 +20,7 @@ import { SETUP_LIST_CHANGES } from "./setup-lists";
 import { SETUP_KIND_CHANGES } from "./setup-kinds";
 import { SETUP_DUTY_CHANGES } from "./setup-responsibilities";
 import { SETUP_CALENDAR_CHANGES } from "./setup-calendar";
+import { SETUP_DEPARTMENT_CHANGES } from "./setup-departments";
 import { SETUP_SETTINGS_CHANGES } from "./setup-settings";
 import { SETUP_STAFF_CHANGES } from "./setup-staff";
 import { SETUP_TEACHING_CHANGES } from "./setup-teaching";
@@ -63,6 +64,7 @@ const CHANGES: readonly AnyChangeSpec[] = [
   ...SETUP_KIND_CHANGES,
   ...SETUP_SETTINGS_CHANGES,
   ...SETUP_CALENDAR_CHANGES,
+  ...SETUP_DEPARTMENT_CHANGES,
   keepSkillChange,
   changeSkillChange,
   useVersionChange,

@@ -2,8 +2,9 @@
  * Messages, for every member of staff (capability 3, R11;
  * docs/communication.md, section 3): the person's
  * conversations and one conversation read through, a message Rahat writes
- * for them to a colleague, the office or a child's parents, and a reply on
- * one of their conversations, each proposed as a card.
+ * for them to a colleague, the office, one of the school's other departments
+ * (Finance, Medical: the groundwork plan's D8) or a child's parents, and a
+ * reply on one of their conversations, each proposed as a card.
  *
  * "Ask the office whether Aarav's TC form came in" first looks in what the
  * person may read (the plan's "look first": the draft tool's description
@@ -13,9 +14,10 @@
  * Approve (lib/agent/changes/requests.ts and ./requests-run.ts in that
  * folder). Whom it goes to is suggested from the person's words ("Aarav's
  * Hindi teacher", "the office", "Mr Verma") and matched only against the
- * address book the database answers for them (request_people(), the New
- * message picker's list), never made up: a name it doesn't hold is answered
- * with the people it does, for Rahat to ask which.
+ * address book the database answers for them (request_people() and
+ * request_departments(), the New message picker's list), never made up: a
+ * name it doesn't hold is answered with the people it does, for Rahat to ask
+ * which.
  *
  * Every read runs under the person's own sign-in, through the Messages
  * pages' own reads (lib/requests/read.ts), so Rahat sees the conversations
@@ -41,8 +43,10 @@ import {
 import {
   readConversation,
   readMyDepartments,
+  readRequestDepartments,
   readRequestPeople,
   readRequests,
+  withDepartments,
   type Conversation,
   type RequestPerson,
   type RequestSummary,
@@ -76,6 +80,12 @@ export type RequestReads = {
   conversation(ctx: StaffToolContext, requestId: string, staffId: string): Promise<Conversation | null>;
   /** Whom the person may write to, about a child or about nobody (request_people()). */
   people(ctx: StaffToolContext, studentId: string | null): Promise<RequestPerson[]>;
+  /**
+   * The school's departments the person may write to besides the office
+   * (request_departments()), as the New message picker offers them; none
+   * when left out.
+   */
+  writeToDepartments?(ctx: StaffToolContext): Promise<RequestPerson[]>;
   /** The children the Students page finds for the person by a name or admission number. */
   children(ctx: StaffToolContext, search: string): Promise<FoundChild[]>;
   /** The children's names, by id, for the conversations that name one. */
@@ -95,6 +105,7 @@ export const REAL_REQUEST_READS: RequestReads = {
   list: (ctx, staffId) => readRequests(ctx.db, [ctx.schoolId], { staffId, childIds: new Set() }),
   conversation: (ctx, requestId, staffId) => readConversation(ctx.db, requestId, { staffId, childIds: new Set() }),
   people: (ctx, studentId) => readRequestPeople(ctx.db, ctx.schoolId, "staff", studentId),
+  writeToDepartments: (ctx) => readRequestDepartments(ctx.db, ctx.schoolId),
   async children(ctx, search) {
     const reader: Reader = { supabase: ctx.db, schoolId: ctx.schoolId };
     return (await searchChildren(reader, search, ctx.today)).children.map((c) => ({ id: c.id, name: c.name }));
@@ -127,10 +138,13 @@ const STATE_WORDS = MESSAGES_WORDS.states;
 const MAY: Record<keyof ConversationActions, string> = { reply: "write again", accept: "say they'll do it", done: "mark it done", decline: "decline", withdraw: "take it back" };
 const KIND_WORDS: Record<RequestKind, string> = { question: "a question", task: "something to do" };
 const cut = (s: string) => (s.length <= WORDS_SHOWN ? s : `${s.slice(0, WORDS_SHOWN - 1)}…`);
-const personWords = (p: Pick<RequestPerson, "name" | "label">) => (p.label ? `${p.name}, ${p.label}` : p.name);
+const personWords = (p: Pick<RequestPerson, "kind" | "name" | "label">) =>
+  p.kind === "department" ? `${p.name} (a department${p.label ? `: ${p.label}` : ""})` : p.label ? `${p.name}, ${p.label}` : p.name;
 
 /** Words a "to" carries that name nobody: courtesy titles, small words, a possessive's "s". */
 const NOT_A_NAME = new Set(["the", "of", "to", "for", "and", "s", "mr", "mrs", "ms", "miss", "dr", "sir", "madam", "maam", "ma", "ji", "sri", "shri", "smt"]);
+/** Words that only say "a department" around its name: "the Finance department", "the HR team". */
+const DEPARTMENT_WORDS = new Set(["department", "departments", "dept", "team"]);
 
 // "ma'am" is one word, which would otherwise split at its apostrophe into "ma" and an "am" that fits nobody's name (#734).
 const tokens = (s: string) =>
@@ -148,13 +162,20 @@ const TEACHER = /teacher|sir|madam|ma'am|टीचर|शिक्षक/i;
 export type Picked = { kind: "one"; person: RequestPerson } | { kind: "several"; people: RequestPerson[] } | { kind: "none" };
 
 /**
- * The person the words name, from the address book alone: "the office"; a
- * child's parents; a colleague by any of their names ("Mr Verma", "Tarun");
- * or by their role ("Class teacher", "Aarav's Hindi teacher"), with the
- * child's own name left out of the match. Several fit: the Class teacher
- * before a co-Class teacher, else all of them, for Rahat to ask which.
+ * The person the words name, from the address book alone: a department by
+ * its whole name ("Finance", "the Accounts office" when the school calls
+ * Finance that); "the office"; a child's parents; a colleague by any of
+ * their names ("Mr Verma", "Tarun"), or a department by words of its name;
+ * or a colleague by their role ("Class teacher", "Aarav's Hindi teacher"),
+ * with the child's own name left out of the match. Several fit: the Class
+ * teacher before a co-Class teacher, else all of them, for Rahat to ask
+ * which.
  */
 export function pickPerson(people: readonly RequestPerson[], asked: string, childName: string | null): Picked {
+  // A department's whole name first, so a school's "Accounts office" is that department and not the office.
+  const named = tokens(asked).filter((t) => !NOT_A_NAME.has(t) && !DEPARTMENT_WORDS.has(t)).join(" ");
+  const whole = named ? people.filter((p) => p.kind === "department" && tokens(p.name).filter((t) => !NOT_A_NAME.has(t) && !DEPARTMENT_WORDS.has(t)).join(" ") === named) : [];
+  if (whole.length === 1) return { kind: "one", person: whole[0]! };
   if (OFFICE.test(asked) && !TEACHER.test(asked)) {
     const office = people.find((p) => p.kind === "office");
     return office ? { kind: "one", person: office } : { kind: "none" };
@@ -167,6 +188,12 @@ export function pickPerson(people: readonly RequestPerson[], asked: string, chil
   const wanted = tokens(asked).filter((t) => !NOT_A_NAME.has(t) && !child.has(t));
   if (wanted.length === 0) return { kind: "none" };
   const fits = people.filter((p) => {
+    if (p.kind === "department") {
+      // By words of its name alone; what it is for is a hint for the person, not a name.
+      const has = tokens(p.name);
+      const own = wanted.filter((w) => !DEPARTMENT_WORDS.has(w));
+      return own.length > 0 && own.every((w) => has.some((h) => h === w || h.startsWith(w)));
+    }
     if (p.kind !== "staff") return false;
     const has = tokens(`${p.name} ${p.label ?? ""}`);
     return wanted.every((w) => has.some((h) => h === w || h.startsWith(w)));
@@ -275,16 +302,16 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
     name: MESSAGE_TOOL,
     does: "draft",
     description: [
-      "Proposes a message from this person to someone at the school as a card, with the words written for them: a colleague, the office, or a child's parents. It sends nothing: the person reads it on the card, edits it if they like, and presses Approve, Edit or Decline, and Approve sends it to the other person's Messages.",
+      "Proposes a message from this person to someone at the school as a card, with the words written for them: a colleague, the office, one of the school's other departments (such as Finance or Medical, where everyone in it can read it and whoever opens it first handles it; school_departments says which department does what), or a child's parents. It sends nothing: the person reads it on the card, edits it if they like, and presses Approve, Edit or Decline, and Approve sends it to the other person's Messages.",
       "Look first: before proposing one, look for the answer with your other tools in what this person may read (the calendars, notices, the register, a child's details, their documents and diary). When the answer is there, give it and propose nothing. Propose a message only for what the records don't hold, or when the person wants someone to do something or to be told something.",
       "Write it as the person would: in their voice, first person, short and polite, saying what they need and by when, with a title of a few words. Add no fact they did not give.",
       "A word to one child's parents about that child (\"write to Aarav's parents that he left his water bottle in class\") is a message to them, not a notice.",
-      'to is whom, in the person\'s words: a colleague\'s name ("Mr Verma"), a role ("Class teacher", "Hindi teacher"), "the office", or a child\'s parents ("Aarav\'s parents"). about names the child it is about, by name or admission number: needed for a child\'s parents, and for a child\'s teachers by their role; null otherwise.',
+      'to is whom, in the person\'s words: a colleague\'s name ("Mr Verma"), a role ("Class teacher", "Hindi teacher"), "the office", a department by its name ("Finance"), or a child\'s parents ("Aarav\'s parents"). about names the child it is about, by name or admission number: needed for a child\'s parents, and for a child\'s teachers by their role; null otherwise.',
       "kind is question when they want an answer in words, task when they want something done (\"take 3-A's register today\"). neededBy is a day they must answer or do it by, only when the person gave one.",
       "When it answers with the people who fit, or the children a name fits, ask the person which they mean. Never write to a child.",
     ].join(" "),
     input: z.object({
-      to: z.string().trim().min(1).max(160).describe('Whom, in the person\'s words: "Mr Verma", "the office", "Class teacher", "Aarav\'s parents"'),
+      to: z.string().trim().min(1).max(160).describe('Whom, in the person\'s words: "Mr Verma", "the office", "Finance", "Class teacher", "Aarav\'s parents"'),
       about: z.string().trim().min(1).max(120).nullable().describe("The child it is about, by name or admission number, or null"),
       kind: z.enum(REQUEST_KINDS),
       title: z.string().trim().min(1).max(REQUEST_LIMITS.title).describe("A few words they'll see in their list"),
@@ -308,7 +335,8 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
         child = pick;
       }
 
-      const people = await reads.people(ctx, child?.id ?? null);
+      const [book, departments] = await Promise.all([reads.people(ctx, child?.id ?? null), reads.writeToDepartments ? reads.writeToDepartments(ctx) : []]);
+      const people = withDepartments(book, departments);
       if (people.length === 0) return { output: { notProposed: "There's nobody this person can write to at the school on Rahat yet." }, line: "Nobody to write to" };
       const picked = pickPerson(people, to, child?.name ?? null);
       if (picked.kind !== "one") {
@@ -330,8 +358,10 @@ export function requestTools(ctx: StaffToolContext, reads: RequestReads = REAL_R
       const proposal = {
         toKind: person.kind,
         toStaffId: person.kind === "staff" ? person.staffId : null,
+        ...(person.kind === "department" ? { toDepartmentId: person.departmentId } : {}),
         to: person.name,
-        toLabel: person.label,
+        // A department's line on the card is its name alone, as Messages says it ("To Finance").
+        toLabel: person.kind === "department" ? null : person.label,
         kind,
         title: title.replace(/\s+/g, " ").trim(),
         body,
