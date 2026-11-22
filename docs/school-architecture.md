@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-22 at d265ba6
+verified: 2026-11-22 at 064673a
 ---
 
 # How Rahat understands a school
@@ -658,6 +658,12 @@ next Section. A year-end promotion screen is designed but not built yet
   above holds; a name that fits two children or none marks nobody, and "all
   present" marks nobody either. "Undo" puts each child back as the bar's Undo
   does: an earlier mark is marked again, and a first mark is taken back.
+- **A child on leave** ([children's leave](children-leave.md), "The
+  register"): when the family told the school a child is away on the day,
+  the register has "Approved leave" ready for that child, on the row and in
+  one button above the rows, and "Change today's mark to Approved leave" for
+  a child already marked absent. Each is the person's own press; Rahat saves
+  or changes no mark by itself.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in

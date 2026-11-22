@@ -981,7 +981,7 @@
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md).",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md). When the register has already marked the child absent on a day of the leave, the telling's button is 'Change today's mark to Approved leave' instead, which opens that register, where the press is, when she takes that register; a leave she recorded herself is shown that one time too, as 'You recorded that Aarav will be away 20 to 22 November', 'Aarav is marked absent today.'",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place Colleagues on approved leave today or in the next 7 days join it, names and dates only ('Ritu Sharma is on leave today', 'Amit Verma is on leave until 19 November 2026', 'Neha Gupta will be on leave, 20 November to 21 November 2026', 'Staff leave'), never the person's own leave or its kind.",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
@@ -8142,6 +8142,7 @@
     "A count line such as '30 present · 2 absent · 1 on leave · 7 not marked yet', ending in 'everyone marked' when all are marked",
     "'Taken by A and B', or 'Nobody has marked this day yet.'",
     "One row per child in roll-number order: the roll number (or '—'), the name, any note, and four buttons Present / Absent / Approved leave / Medical leave (P / A / AL / ML on a narrow screen)",
+    "For a child whose family told the school they are away on the day (a child's leave, docs/children-leave.md): 'On leave: the school was told' under the name, and the 'Approved leave' button outlined with dashes while the child is not marked. Above the rows, while such a child is not marked: 'Aarav and Riya are on leave today, as the school was told. Approved leave is ready for you to save.' with 'Save Approved leave for Aarav and Riya' ('Save Approved leave for these 4 children' for more than three). For one already marked absent, on the row: 'Change today's mark to Approved leave' ('Change the mark to Approved leave' on an earlier day). Nothing is saved or changed until the person presses; who is on leave is shown, never why. On a day the school is closed, only the line under the name shows for a child not marked. Where voice is on, under the Speak hint: 'On leave, as the school was told: Aarav and Riya. Say \"Aarav on leave\" to save it.', and after 'Aarav absent' is spoken for such a child, 'The school was told Aarav is on leave. Say \"Aarav on leave\" to change the mark.'",
     "On a server where voice is on (Sarvam's key is set), above the rows: 'Speak the register', which listens ('Listening. Say each child's name and how they are, like \"Aarav Sharma present\" or \"roll 12 absent\". Say \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"riya absent\"', each status saved ('Riya Kaur: Absent'), 'Heard \"aarav present\": which child is it? Choose, or say the full name again.' with a button for each child it could be, 'Heard \"rohan absent\", but no child in this class has that name. Say the name again.', 'Rahat marks each child by name. Say each name with Present or Absent.' for 'all present', 'Didn't catch whose \"absent\" is. Say the name with it.', 'Heard \"riya present\" after another status, so it isn't clear which status is theirs. Tap their marks, or say each name, then its status.' when the register is read status first, 'Took back Riya Kaur's mark.', and a status the register would not save",
     "'No children are placed in 8-B on this day.' when the class is empty",
     "A refusal beside the child when a save fails, such as 'Only teachers take attendance.', 'Attendance older than 7 days can't be changed.', 'Attendance can't be taken for a day that hasn't come yet.', 'That child wasn't in this class on that day.', 'Couldn't save. Try again.', 'Couldn't reach Rahat just now. Try again.' or 'Sign in again.'. When that happens the mark goes back to what it was",
@@ -8154,31 +8155,43 @@
      "label": "Present / Absent / Approved leave / Medical leave",
      "does": "Saves that child's mark for the chosen day as soon as it is tapped. The mark shows at once and is undone if the save is refused",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:266"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:309"
+    },
+    {
+     "label": "Save Approved leave for Aarav and Riya",
+     "does": "Saves Approved leave for each child the school was told is on leave that day and who is not marked yet, as a tap on each row's Approved leave would",
+     "calls": "app/actions/attendance.markAttendance",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:265"
+    },
+    {
+     "label": "Change today's mark to Approved leave / Change the mark to Approved leave",
+     "does": "On the row of a child marked absent on a day of their leave: changes that mark to Approved leave, as a tap on the row's Approved leave does",
+     "calls": "app/actions/attendance.markAttendance",
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:347"
     },
     {
      "label": "Add a note / Change note",
      "does": "Opens a note box beside the child. It appears only once the child is marked or already has a note",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:363"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:437"
     },
     {
      "label": "Save note",
      "does": "Saves, changes or removes (when left empty) the note beside the child's mark",
      "calls": "app/actions/attendance.saveAttendanceNote",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:409"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:483"
     },
     {
      "label": "Cancel",
      "does": "Closes the note box without saving",
      "calls": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:412"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:486"
     },
     {
      "label": "Speak the register / Stop listening, and a child's name when asked which child",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; each child named is saved at once, as a tap is, and 'undo' puts the child's earlier mark back or takes a first mark back. A name that fits two children or none, a status with no name, and names whose status depends on the order they were read in save nothing until the teacher chooses or says it again",
      "calls": "app/actions/attendance.markAttendance",
-     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:191"
+     "at": "app/[school]/sections/[sectionId]/attendance/AttendanceRegister.tsx:210"
     },
     {
      "label": "Sign out on this device",
@@ -8204,20 +8217,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:245"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:255"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:272",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:282",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:293",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:303",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -8291,7 +8304,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:104",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:110",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -8300,7 +8313,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:102",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:108",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -8314,7 +8327,7 @@
      ],
      "result": "opens",
      "note": "Whoever said \"I'll do it\" on a substitution request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:105",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:111",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
@@ -8327,7 +8340,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:158",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:164",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -8340,7 +8353,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:125",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:131",
      "text": "if (!section) return null;"
     }
    ],

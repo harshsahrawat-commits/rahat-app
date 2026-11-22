@@ -7,6 +7,7 @@ import { PARENT_DIARY_TOOL, parentDiaryChange } from "../changes/parent-diary";
 import { PARENT_MESSAGE_TOOL, PARENT_REPLY_TOOL } from "../changes/parent-messages";
 import type { FamilyMeeting } from "@/lib/my-calendar/family";
 import type { ServerSupabase } from "./context";
+import type { ChildLeave } from "@/lib/children-leave/leave";
 import { BUTTON, findChild, momentDay, NOTICE_BUTTONS, noticeState, parentTools, REAL_PARENT_READS, subjectFits, TESTS_SHOWN, type ParentChild, type ParentReads, type ParentToolContext } from "./parents";
 import { ownPath, TOOL_NAME, type AnyRahatTool } from "./shape";
 import { KEPT_ANSWER_TOOL, type KeptReads } from "./parent-kept";
@@ -71,6 +72,7 @@ function reads(over: Partial<ParentReads> = {}): ParentReads {
     results: vi.fn(async () => []),
     remarks: vi.fn(async () => []),
     documents: vi.fn(async () => []),
+    leaves: vi.fn(async () => []),
     notices: vi.fn(async () => []),
     places: vi.fn(async () => []),
     meetings: vi.fn(async () => []),
@@ -92,6 +94,7 @@ describe("the parent's tools", () => {
       "child_attendance",
       "child_details",
       "child_documents",
+      "child_leave",
       "child_remarks",
       "child_results",
       "family_calendar",
@@ -286,6 +289,71 @@ describe("child_attendance", () => {
   it("refuses dates the wrong way round or a stretch over a year", async () => {
     expect((await run(tool("child_attendance", r()), { child: null, from: "2026-11-04", to: "2026-11-01" })).line).toBe("Dates the wrong way round");
     expect((await run(tool("child_attendance", r()), { child: null, from: "2025-01-01", to: "2026-11-04" })).line).toBe("Too many days");
+  });
+});
+
+describe("child_leave", () => {
+  const told = (over: Partial<ChildLeave> = {}): ChildLeave => ({
+    id: "l1",
+    startsOn: "2026-11-20",
+    endsOn: "2026-11-22",
+    endsOnWas: null,
+    reason: "family",
+    note: "Cousin's wedding in Jaipur",
+    source: "family",
+    toldByName: "Neha Mehta",
+    toldByMe: true,
+    toldAt: "2026-11-03T13:00:00Z",
+    withdrawnAt: null,
+    shortenedAt: null,
+    takenBackSource: null,
+    takenBackByName: null,
+    reasonGivenAt: null,
+    reasonGivenSource: null,
+    reasonGivenByName: null,
+    reasonNote: null,
+    ...over,
+  });
+
+  it("reads the leaves the school holds, as the child's page lists them, with a button to Leave there", async () => {
+    const leaves = vi.fn(async () => [
+      told(),
+      told({ id: "l2", startsOn: "2026-10-12", endsOn: "2026-10-12", reason: "unwell", note: null, source: "school", toldByName: "Ritu Sharma", toldByMe: false, toldAt: "2026-10-12T04:00:00Z" }),
+      told({ id: "l3", startsOn: "2026-12-01", endsOn: "2026-12-02", toldByMe: false, toldByName: "Rohit Mehta", withdrawnAt: "2026-11-02T06:00:00Z", takenBackSource: "school", takenBackByName: "Meena Gupta" }),
+    ]);
+    const out = await run(tool("child_leave", reads({ leaves })), { child: null });
+    expect(leaves).toHaveBeenCalledWith(expect.anything(), AARAV.id);
+    expect(out.output).toMatchObject({
+      child: "Aarav Mehta",
+      leaves: [
+        { away: "20 to 22 November", standing: "Coming up", reason: "Family matter", familysWords: "Cousin's wedding in Jaipur", toldBy: "This parent", toldOn: "Tuesday, 3 November 2026" },
+        { away: "12 October", standing: "Over", reason: "Unwell", toldBy: "Recorded by the school (Ritu Sharma)" },
+        { away: "1 to 2 December", standing: "Taken back", toldBy: "Rohit Mehta", takenBackBy: "the school (Meena Gupta)", takenBackOn: "Monday, 2 November 2026" },
+      ],
+    });
+    expect(out.links).toEqual([BUTTON.leave(AARAV)]);
+    expect(BUTTON.leave(AARAV).href).toBe(`/parent/children/${AARAV.id}#leave`);
+  });
+
+  it("says a child back sooner, and that nothing has been told when the school holds none", async () => {
+    const early = told({ startsOn: "2026-11-02", endsOn: "2026-11-03", endsOnWas: "2026-11-06", shortenedAt: "2026-11-04T03:00:00Z", takenBackSource: "family", takenBackByName: "Neha Mehta" });
+    const out = await run(tool("child_leave", reads({ leaves: vi.fn(async () => [early]) })), { child: "Aarav" });
+    expect(out.output).toMatchObject({ leaves: [{ away: "2 to 3 November", standing: "Over", backSooner: "First told to Friday, 6 November 2026; Neha Mehta said on Wednesday, 4 November 2026 that Aarav is back" }] });
+    const none = await run(tool("child_leave"), { child: null });
+    expect(JSON.stringify(none.output)).toContain("The school holds no leave for Aarav Mehta");
+    expect(none.links).toEqual([BUTTON.leave(AARAV)]);
+  });
+
+  it("says a reason still to come, and who gave a reason later, with their words", async () => {
+    const waiting = told({ id: "l4", startsOn: "2026-11-04", endsOn: "2026-11-05", reason: null, note: null, toldAt: "2026-11-04T01:30:00Z" });
+    const given = told({ id: "l5", startsOn: "2026-10-20", endsOn: "2026-10-20", reason: "unwell", note: null, toldAt: "2026-10-20T01:30:00Z", reasonGivenAt: "2026-10-21T09:00:00Z", reasonGivenSource: "family", reasonGivenByName: "Neha Mehta", reasonNote: "A fever since Sunday" });
+    const out = await run(tool("child_leave", reads({ leaves: vi.fn(async () => [waiting, given]) })), { child: null });
+    const [first, second] = (out.output as { leaves: Record<string, unknown>[] }).leaves;
+    expect(first).toMatchObject({ away: "4 to 5 November", reason: "Reason not given yet" });
+    expect(first.waitingFor).toContain("Give the reason");
+    expect(second).toMatchObject({ reason: "Unwell", reasonGivenOn: "Wednesday, 21 October 2026", wordsWithTheReason: "A fever since Sunday" });
+    expect(second.reasonGivenBy).toContain("Neha Mehta");
+    expect(second).not.toHaveProperty("waitingFor");
   });
 });
 

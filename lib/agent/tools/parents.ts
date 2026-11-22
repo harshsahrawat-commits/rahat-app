@@ -39,6 +39,8 @@ import { formatMarks, percentOf } from "@/lib/marks/sheet";
 import { familyMeetings, type FamilyMeeting, type ParentMeetingRow } from "@/lib/my-calendar/family";
 import { dayCancelled, joinWords, meetingDays, repeatWords, timesWords } from "@/lib/my-calendar/meetings";
 import { familyNotices, joinNames, needsFamily, PARENT_NOTICE_COPY, repliesOpen, type FamilyNotice, type ParentNoticeRow } from "@/lib/notices/parent-items";
+import { CHILD_LEAVE_WORDS, leaveDays, leaveStanding, reasonGivenBy, reasonWords, takenBackBy, waitsForReason, type ChildLeave } from "@/lib/children-leave/leave";
+import { parentLeave } from "@/lib/children-leave/rows";
 import { collapseToDays, yearsIn, type AttendanceDay } from "@/lib/parent/attendance";
 import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
 import { toChildRemarks, type RemarkMeeting } from "@/lib/parent/remarks";
@@ -97,6 +99,8 @@ export type ParentReads = {
   results(db: ServerSupabase, studentId: string): Promise<ResultRow[]>;
   remarks(db: ServerSupabase, studentId: string): Promise<RemarkMeeting[]>;
   documents(db: ServerSupabase, studentId: string): Promise<ChildDocumentRow[]>;
+  /** The leaves the school holds for the child, as the child's page lists them under Leave (parent_child_leaves()). */
+  leaves(db: ServerSupabase, studentId: string): Promise<ChildLeave[]>;
   /** The notices that reached these children at this school, one each, newest first. */
   notices(db: ServerSupabase, schoolId: string, children: readonly ParentChild[]): Promise<FamilyNotice[]>;
   /** The child's places in Sections, each with the calendar that holds for it. */
@@ -130,6 +134,9 @@ export const REAL_PARENT_READS: ParentReads = {
   },
   async documents(db, studentId) {
     return toChildDocuments(readData(await db.rpc("parent_child_documents", { p_student: studentId })) ?? []).documents;
+  },
+  async leaves(db, studentId) {
+    return (readData(await db.rpc("parent_child_leaves", { stu: studentId })) ?? []).map(parentLeave);
   },
   async notices(db, schoolId, children) {
     const rows = (readData(await db.rpc("parent_notices")) ?? []) as ParentNoticeRow[];
@@ -196,6 +203,7 @@ const ON_PAGE = {
   remarks: (name: string) => `${name}'s page, under Remarks`,
   documents: (name: string) => `${name}'s page, under Documents, where each one downloads`,
   details: (name: string) => `${name}'s page, under Details`,
+  leave: (name: string) => `${name}'s page, under Leave, where a parent tells the school of a leave ahead and takes one back`,
   notices: "Notices, in the side menu; each notice's own page has its Done, I know or Reply",
   calendar: "Calendar, in the side menu: the school's days under School calendar, and the meetings and classes, with Join and can't come, under My calendar",
   guide: "Welcome guide, in the side menu",
@@ -212,6 +220,7 @@ export const BUTTON = {
   results: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#results`, title: `Open ${firstName(c.name)}'s results` }),
   remarks: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#remarks`, title: `Open ${firstName(c.name)}'s remarks` }),
   documents: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#documents`, title: `Open ${firstName(c.name)}'s documents` }),
+  leave: (c: ParentChild): PageLink => ({ href: `${childPath(c.id)}#leave`, title: `Open ${firstName(c.name)}'s leave` }),
   notice: (n: Pick<FamilyNotice, "id" | "title">): PageLink => ({ href: `${NOTICES_PATH}/${encodeURIComponent(n.id)}`, title: `Open the notice: ${cut(n.title, 50)}` }),
   notices: { href: NOTICES_PATH, title: "Open Notices" } satisfies PageLink,
   calendar: { href: SCHOOL_CALENDAR_PATH, title: "Open the school calendar" } satisfies PageLink,
@@ -228,6 +237,8 @@ export const NOTICE_BUTTONS = 3;
 
 /** The longest stretch of attendance one read covers: a school year. */
 export const ATTENDANCE_SPAN = 366;
+/** The most leaves one read lists, the newest first. */
+export const LEAVES_SHOWN = 20;
 /** The most days away one read lists by date. */
 export const DAYS_AWAY_SHOWN = 60;
 /** The newest shared tests one read lists. */
@@ -466,6 +477,51 @@ export function parentTools(
     },
   };
 
+  const leave: RahatTool<{ child: string | null }> = {
+    name: "child_leave",
+    does: "read",
+    description:
+      'The leave the school holds for one of the parent\'s children, as the child\'s page lists it under Leave: each time the family told the school that the child will be away, ahead of the day or on the day itself (or the school recorded it for a parent who phoned), the newest first, with the days, the reason (or "Reason not given yet" for a leave told on its first day whose reason is still to come), the family\'s own words, who told the school and when, and whether it is coming up, on now, over or taken back. Read it for "Did the school get my note about Aarav?" or "Does the school know Aarav is away on Friday?". Nobody approves a child\'s leave: once it is listed here, the school has it. Telling the school of a leave, giving a reason later and taking one back are the parent\'s own presses on the child\'s page. A reason sent after the child was marked absent is a message to the Class teacher instead: family_messages reads those.',
+    input: z.object({ child: CHILD }),
+    async run(input) {
+      const found = await child(input.child);
+      if (!("child" in found)) return found;
+      const c = found.child;
+      const leaves = await reads.leaves(ctx.db, c.id);
+      if (leaves.length === 0) {
+        return {
+          output: { child: c.name, leaves: [], note: `The school holds no leave for ${c.name}: nothing has been told yet. A parent tells the school on ${ON_PAGE.leave(c.name)}.` },
+          line: "No leave told",
+          links: [BUTTON.leave(c)],
+        };
+      }
+      const W = CHILD_LEAVE_WORDS;
+      return {
+        output: {
+          child: c.name,
+          today: dayInWords(ctx.today),
+          leaves: leaves.slice(0, LEAVES_SHOWN).map((l) => ({
+            away: leaveDays(l.startsOn, l.endsOn),
+            standing: W.standing[leaveStanding(l, ctx.today)],
+            reason: reasonWords(l.reason),
+            ...(l.note ? { familysWords: cut(l.note) } : {}),
+            ...(l.reasonGivenAt ? { reasonGivenBy: reasonGivenBy(l, "family"), reasonGivenOn: momentDay(l.reasonGivenAt) } : {}),
+            ...(l.reasonNote ? { wordsWithTheReason: cut(l.reasonNote) } : {}),
+            ...(waitsForReason(l) ? { waitingFor: `The school is waiting for the reason; the parent gives it with "${W.giveReason}" on ${ON_PAGE.leave(c.name)}.` } : {}),
+            toldBy: l.source === "family" ? (l.toldByMe ? "This parent" : l.toldByName) : W.recordedBySchool(l.toldByName),
+            toldOn: momentDay(l.toldAt),
+            ...(l.withdrawnAt ? { takenBackBy: takenBackBy(l, "family"), takenBackOn: momentDay(l.withdrawnAt) } : {}),
+            ...(l.endsOnWas && l.shortenedAt ? { backSooner: `First told to ${dayInWords(l.endsOnWas)}; ${takenBackBy(l, "family")} said on ${momentDay(l.shortenedAt)} that ${firstName(c.name)} is back` } : {}),
+          })),
+          ...(leaves.length > LEAVES_SHOWN ? { note: `Only the newest ${LEAVES_SHOWN} are listed.` } : {}),
+          onTheirPage: ON_PAGE.leave(c.name),
+        },
+        line: `${c.name}: ${leaves.length} ${leaves.length === 1 ? "leave" : "leaves"} told`,
+        links: [BUTTON.leave(c)],
+      };
+    },
+  };
+
   const notices: RahatTool<{ child: string | null; waiting: boolean }> = {
     name: "family_notices",
     does: "read",
@@ -693,5 +749,5 @@ export function parentTools(
     },
   };
 
-  return [addNote, details, attendance, calendar, documents, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [addNote, details, attendance, calendar, documents, leave, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
