@@ -34,6 +34,10 @@
  * Each child's line for today reads the school calendar too: on a day the
  * school is closed for the child's Class it says so (lib/calendar/parent.ts).
  *
+ * A leave told on its first day without its reason waits as "Tell the school
+ * why Aarav is away" until the reason is given (lib/waiting/leave-reason-items.ts;
+ * docs/children-leave.md); nothing to clear, giving the reason takes it away.
+ *
  * An absence the family may still explain carries its day (`absence`), so
  * the page draws "Tell Ritu Sharma why" under it; once the family has told
  * the school about the day, today's absence leaves "Waiting for you"
@@ -63,6 +67,8 @@ import { familyMeetingInfoItems } from "@/lib/waiting/meeting-items";
 import type { FamilyMeeting } from "@/lib/my-calendar/family";
 import { familySlots, slotItem, type FamilySlot } from "@/lib/my-calendar/soon";
 import { inOrder, type WaitingItem } from "@/lib/waiting/items";
+import { leaveReasonWaiting } from "@/lib/waiting/leave-reason-items";
+import type { ChildLeave } from "@/lib/children-leave/leave";
 import { resultItems } from "@/lib/waiting/marks-items";
 import { remarkItems } from "@/lib/waiting/remarks-items";
 import type { DayAnswer } from "@/lib/calendar/days";
@@ -140,6 +146,7 @@ export function familyLists(
   meetings: readonly FamilyMeeting[] = [],
   requests: readonly RequestSummary[] = [],
   notes: ReadonlyMap<string, readonly ToldToFamily[]> = new Map(),
+  leaves: ReadonlyMap<string, readonly ChildLeave[]> = new Map(),
   now: Date = new Date(),
 ): FamilyLists {
   const waiting: (WaitingItem & Whose & AbsenceTag)[] = [];
@@ -161,6 +168,8 @@ export function familyLists(
         information.push({ ...item, ...whose, ...(open ? { absence: { day, childName: child.fullName } } : {}) });
       }
     }
+    // A leave's reason to give: nothing to clear, giving it takes the item away.
+    for (const item of leaveReasonWaiting(child, leaves.get(child.id) ?? [])) waiting.push({ ...item, ...whose });
     for (const item of [
       ...resultItems(child, results.get(child.id) ?? [], today),
       ...remarkItems(child, remarks.get(child.id) ?? [], today),

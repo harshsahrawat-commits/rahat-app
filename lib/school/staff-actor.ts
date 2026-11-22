@@ -33,6 +33,8 @@ export type StaffActor = {
   slug: string;
   /** The person's staff row in this school, for the events ledger. */
   staffId: string;
+  /** The person's sign-in, for records that name who did something by it (a child's leave taken back). */
+  userId: string;
   /** staff.role, the role word the person's kind of account carries. */
   role: string;
   fullName: string | null;
@@ -93,6 +95,7 @@ export async function staffActorAt(
       schoolId: school.data.id,
       slug: school.data.slug,
       staffId: me.data.id,
+      userId,
       role: me.data.role,
       fullName: me.data.full_name,
       codes: codes.data ?? [],
@@ -128,6 +131,7 @@ export const staffForPage = cache(async (slug: string): Promise<StaffActor | nul
     schoolId: school.id,
     slug: school.slug,
     staffId: me.id,
+    userId: user.id,
     role: me.role,
     fullName: me.full_name,
     codes,
