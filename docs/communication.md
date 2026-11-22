@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-22 at ed4d8fd
+verified: 2026-11-22 at cc410ac
 ---
 # Requests: people reach each other through Rahat
 
@@ -223,7 +223,9 @@ admin's bell only in a department the admin is in. Nothing is cleared by
 hand. "For your information" tells the asker of a
 decline with its reason, Rahat closing it (seven quiet days, or the register
 taken), the recipient's Done and every move, and tells the recipient of the
-asker's Done or taking it back, for 30 days or until cleared. Each item opens
+asker's Done or taking it back (on a department's request, only the people
+in the department today and whoever was handling it when it ended, not the
+admin outside it, #950), for 30 days or until cleared. Each item opens
 the conversation on the Messages page, which R4 (staff) and R5 (families)
 build. Rahat's clock calls `requests_upkeep()` each hour and keeps the
 counters of the gate's last row beside it, over the last 30 days, in the

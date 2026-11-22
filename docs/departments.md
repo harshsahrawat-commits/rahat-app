@@ -2,7 +2,7 @@
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at ed4d8fd
+verified: 2026-11-22 at cc410ac
 ---
 # Departments
 
@@ -386,7 +386,16 @@ and to the admin:
   on its turn as any message does. One handed to them waits for them
   whatever its turn (next section). The bar's message tools mark "your
   turn" the same way. Rahat prepares a reply
-  to a department's question only for whoever is handling it.
+  to a department's question only for whoever is handling it. "For your
+  information" follows the same line: how a department's message ended (its
+  asker marked it done or took it back) is told to the people in the
+  department today and to whoever was handling it when it ended, and not to
+  the admin reading every department's from outside (the owner, 21 November
+  2026, #950); its asker is told how it ended as before. A family's reason
+  for an absence that reached the office (its Class has no Class teacher) is
+  not such a line: the office's clerks cannot write the register note it
+  proposes, so it is still told to everyone who reads the office's messages,
+  the admin included.
 - **New message** offers the school's other departments right after the
   office (`request_departments()`, `withDepartments()`), each with what it is
   for, and sends with `p_to_department_id`. Parents still write only to the

@@ -24,7 +24,9 @@
  * quiet days or because the record answered it (the register was taken),
  * the recipient's Done, and every move to someone else (the asker is told
  * each time); for its recipient, the asker's Done and the asker taking it
- * back. A family's reason for an absence (R7, lib/requests/absence.ts) is
+ * back; a department's closing lines (the office's included) only for the
+ * people in it today and whoever was handling it when it ended, not for the
+ * admin reading every department's from outside (#950). A family's reason for an absence (R7, lib/requests/absence.ts) is
  * closed by the family as it is sent, so its recipient reads what they said,
  * "Sunita Mehta says: Aarav was unwell on 10 November", with "Add to the
  * register note" while that day's register can change. Each stays 30 days
@@ -138,6 +140,16 @@ function infoItems(r: RequestSummary, opts: RequestNewsOptions): RequestInfoItem
     items.push({ ...base, key: `request:${r.id}:moved:${to.reachedAt}`, what: words.moved(to.name, r.title), detail: to.label, arrivedAt: to.reachedAt, fromRahat: true });
   }
   if (r.state === "open" || !recent(r.closedAt)) return items;
+  // A department's closing line (the office's included) is for the people in it today and whoever was handling
+  // it when it ended, as its open message waits only for them: never for the admin reading every department's
+  // from outside (the owner, 21 November 2026, #950). Its asker's lines, below, are told as before. A family's
+  // reason for an absence is not such a line: it reaches the office only when the Class has no Class teacher,
+  // and the office's clerks cannot write the register note it proposes, so it stays with everyone who reads it.
+  if (r.side === "recipient" && (r.recipient?.kind === "office" || r.recipient?.kind === "department") && !isAbsenceReason(r)) {
+    const department = r.recipient!.departmentId;
+    const inIt = department !== null && opts.departments?.has(department) === true;
+    if (!inIt && (opts.staffId === null || r.recipient!.claimedBy !== opts.staffId)) return items;
+  }
   const closedAt = r.closedAt;
   const key = `request:${r.id}:${r.state}`;
   if (r.side === "asker") {
