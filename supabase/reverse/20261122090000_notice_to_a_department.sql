@@ -3,10 +3,12 @@
 -- back the audience check without 'staff_department'. A notice already sent
 -- to a department keeps its row (notices are write-once): the check then
 -- stays NOT VALID, so nothing is deleted, and it is validated when no such
--- notice exists (production has no schools). Revert the app's notice form
--- and the principal's tile first (lib/notices/compose.ts,
--- app/[school]/notices/new, app/[school]/page.tsx), or "A department" is
--- offered and refused.
+-- notice exists (production has no schools). While it stays NOT VALID,
+-- Postgres still checks it on every update of such a row, so a department
+-- notice already sent can then be neither withdrawn nor given its level.
+-- Revert the app's notice form and the principal's tile first
+-- (lib/notices/compose.ts, app/[school]/notices/new, app/[school]/page.tsx),
+-- or "A department" is offered and refused.
 
 -- notice_audiences, as 20261029180000 made it.
 create or replace function public.notice_audiences(s uuid)

@@ -51,6 +51,9 @@ export const PRESET_DEPARTMENTS: readonly PresetDepartment[] = [
 /** The one department that is on from a school's first admin and is never switched off. */
 export const OFFICE_KEY = "office";
 
+/** Rahat's named job in Finance for payslips: a salary question goes to its holder first (D6). */
+export const PAYSLIPS_JOB_KEY = "payslips";
+
 /**
  * The Office in the middle of a sentence: "the Office" while it keeps
  * Rahat's name, and the name the school gave it otherwise ("Front desk"), so

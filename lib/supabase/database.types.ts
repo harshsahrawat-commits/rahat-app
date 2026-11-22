@@ -11014,6 +11014,10 @@ export type Database = {
         Args: { p_month: string; p_school: string }
         Returns: { full_name: string | null; staff_id: string }[]
       }
+      pay_finance_route: {
+        Args: { p_school: string }
+        Returns: { department_id: string; name: string; to_payslips: boolean }[]
+      }
       pay_lines_are_valid: { Args: { p: Json }; Returns: boolean }
       pay_month_counts: {
         Args: { p_month: string; p_school: string }
