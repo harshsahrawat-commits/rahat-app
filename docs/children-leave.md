@@ -1,8 +1,8 @@
 ---
-purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, and the screens still to build
-read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, or building a screen, a register pre-fill or a Rahat bar tool that uses a child's leave
+purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, and what is still to build
+read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, or building a register pre-fill or a Rahat bar tool that uses a child's leave
 kind: living
-verified: 2026-11-22 at a13978d
+verified: 2026-11-22 at 65e14b6
 ---
 # Children's leave
 
@@ -142,27 +142,74 @@ to offer a member of staff "Record a leave" for a child: the child's Class
 teacher today, the office or the admin. The principal reads but does not
 record.
 
+## The screens
+
+**The parent.** On the child's page, "Leave" sits above the register
+(`app/parent/LeaveSection.tsx`): "Tell the school Aarav will be away" opens
+the first and last day, the reason and the words. The days run from today
+with no limit of Rahat's own; a day past the school year comes back as
+"Choose days inside this school year". While the first day is today the form
+says "Not sure yet? Leave it for now and tell the school why later", and the
+reason may be left; told ahead, it is needed. The leaves the school holds
+follow ("Away 20 to 22 November", "Family matter · Told by you"), each with
+"Take it back" up to its first day and "Aarav is back" once it has begun, and
+the ones over or taken back under "Earlier leave". A leave with no reason yet
+reads "Reason not given yet" and offers "Give the reason", and stays in the
+list, over or not, until it is given; the parent's Waiting for you holds "Tell
+the school why Aarav is away" until then (`lib/waiting/leave-reason-items.ts`),
+not Urgent, and nothing to clear. A leave the school recorded reads "Recorded
+by the school (Ritu Sharma)", and a reason the school gave later "Reason given
+later by the school (Ritu Sharma)", never their words. The page reaches the
+records only through `/api/parent/children/[studentId]/leaves` (read and
+tell), `…/leaves/[leaveId]/back` (take back) and `…/leaves/[leaveId]/reason`
+(give the reason), the contract the phone apps will reuse.
+
+**The school.** On the child's record, "Leave"
+(`app/[school]/students/[studentId]/ChildLeaves.tsx`) shows the same list to
+whoever may read the child's leave, with the family's words; the Class
+teacher, the office and the admin also get "Record a leave for Aarav", for a
+parent who phoned or sent word, the same "Give the reason" and the same
+taking back (`app/actions/child-leave.ts`). A member of staff who is also the child's
+parent tells as the family from either page, as `tell_child_leave()` checks
+the parent first: the school's form then says "You're Aarav's parent, so this
+is saved as told by the family", and that the family reads the words. Both
+sides share one panel and one set of
+words and checks (`components/children-leave/LeavePanel.tsx`,
+`lib/children-leave/leave.ts`).
+
+**The Class teacher's news.** "For your information" gets "Sunita Mehta says
+Aarav will be away 20 to 22 November" with the reason and the words ("The
+reason will follow" for a leave told on its first day without one), "Meena
+Gupta recorded that…" when the office or the admin recorded it, "Sunita Mehta
+gave the reason for Aarav's leave of 21 November" with the reason and the
+words when it comes later, and then a leave taken back or a child back sooner; never what she did herself, which
+goes by her sign-in and not her name, so a colleague of the same name is
+still news (`lib/waiting/child-leave-item.ts`). Only the child's Class teacher is told:
+the principal, the office and the admin read every leave on the child's
+record without an item for each, and a child whose Section has no Class
+teacher has nobody told. Your Class shows "Away today: Aarav (family matter)"
+under today's attendance, or "(reason not given yet)".
+
+**The test's teacher.** A teacher of a teaching group gets, in "For your
+information", each child on leave on the day of one of the group's tests
+from today on: "Aarav will be away for your Maths unit test on 21 November",
+with the reason (or "Reason not given yet") and the teller's words, and the
+leave's days, opening the test (`lib/waiting/test-leave-item.ts`, read from
+`my_tests_children_on_leave()` in `lib/children-leave/read.ts`). It leaves on
+its own once the test is past, and comes back under a key of its own when the
+reason comes, so a teacher who cleared the first still hears why. Whether
+the school offers a retest is its own rule, set in its onboarding week; Rahat
+does not decide it here.
+
+A parent is not sent an item when the school records or takes back a leave;
+they read it in "Leave" on the child's page.
+
 ## Still to build
 
-Two pull requests, with no further migration:
-
-1. **The parent's side and the school's news.** On the child's page, "Tell the
-   school Aarav will be away" with the days, the reason and the words, the
-   reason left for later only when the leave starts today; the leave in the
-   child's attendance list ("Away 20 to 22 November, told by you"); "Take it
-   back" before it begins and "Aarav is back" after; "Give the reason" for a
-   leave told without one, and the same in the parent's Waiting for you until
-   it is given. For the school: the Class teacher's "For your information" gets
-   "Sunita Mehta says Aarav will be away 20 to 22 November", and the reason
-   when it comes later; the teacher of a test the leave falls on gets "Aarav
-   will be away for your Unit test 3 on 25 November" with the reason and the
-   words; Your Class shows "Away today: Aarav (family matter)"; and the Class
-   teacher or the office records a leave a parent phoned in from the child's
-   page.
-2. **The register and the Rahat bar.** The register offers "Approved leave" on
-   a leave day for the teacher to save, and the spoken register does the same.
-   When a parent tells the school on the day itself and the register has
-   already marked the child absent, the Class teacher sees "Change today's
-   mark to Approved leave" beside the note while the register can still
-   change. The bar answers "Who is away in 3-A today?" for staff and "Did the
-   school get my note about Aarav?" for a parent.
+One pull request, with no further migration: **the register and the Rahat
+bar.** The register offers "Approved leave" on a leave day for the teacher to
+save, and the spoken register does the same. When a parent tells the school on
+the day itself and the register has already marked the child absent, the Class
+teacher sees "Change today's mark to Approved leave" beside the note while the
+register can still change. The bar answers "Who is away in 3-A today?" for
+staff and "Did the school get my note about Aarav?" for a parent.

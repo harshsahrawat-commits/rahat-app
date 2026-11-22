@@ -981,7 +981,7 @@
     "For whoever admits children, with the admissions work: 'A parent says Aarav Mehta isn't their child' (one card per parent's sign-in, naming every child it said no to), 'The sign-in given for Sunita Mehta sees nothing of the family until the email is put right. Check the email with the family.', counted in the bell from the day of the no, with 'Check the email', which opens the child's record at 'Parent's sign-in'; it goes once the office corrects the email or moves the sign-in (requests, R9; #3)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md).",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place Colleagues on approved leave today or in the next 7 days join it, names and dates only ('Ritu Sharma is on leave today', 'Amit Verma is on leave until 19 November 2026', 'Neha Gupta will be on leave, 20 November to 21 November 2026', 'Staff leave'), never the person's own leave or its kind.",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
@@ -10525,7 +10525,8 @@
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails",
     "'Conversations', for whoever has a conversation about the child or may write about the child: 'Your conversations about Anika with colleagues, the office or the family. Only the two sides of each conversation see it.', 'Write about Anika', then each conversation as on Messages (its title, 'To Ritu Sharma, Class teacher of 4-A' or 'From Pooja Parent Test', 'Something to do', 'Needed by …', 'Your turn' or how it ended, and when), open ones first, or 'You have no conversations about Anika yet.'",
     "Under 'Documents', 'From the family' when the child's family has uploaded a file a notice asked for and the person may read it: 'Files the family uploaded because a notice asked for them.', and each one as 'A photo of the child's Aadhaar card · Uploaded 13 November 2026' (the file's own name where the person may not read the notice), 'For the notice \"Class 4 trip\"' where they may, and 'Download'",
-    "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download the signed copy' (the signing tail's S4c)"
+    "Under 'Documents', 'Signed forms' when the child's family has finished signing a form the person may read: 'Forms the school asked the family to sign, with their answers and the certificate Rahat adds.', and each form's title, 'DPS/CF/2026-27/0004 · Signed 12 November 2026', 'Answer: I give consent' (or both answers of a two-signature form) and 'Download the signed copy' (the signing tail's S4c)",
+    "'Leave' (docs/children-leave.md), for whoever may read the child's leave (the child's Class teacher today, the principal, the office and the admin) once there is one, and always for whoever records one (the Class teacher, the office and the admin, for a child on the roll): 'Leave Aarav's family told the school about, and leave recorded here for a parent who phoned. Nobody approves it.' (for a reader who records none, 'Leave Aarav's family told the school about. Nobody approves it.'), then each leave not over, the soonest first: 'Away 20 to 22 November' ('Away now' once begun), 'Family matter · Told by Sunita Mehta' or 'Recorded by Meena Gupta' ('Recorded by you'), the teller's words in quotes, and for whoever records, 'Take it back' up to its first day or 'Aarav is back' once it has begun; with none, 'No leave told for Aarav.' 'Record a leave for Aarav' ('For a parent who phoned or sent word.') opens the same days, reason and words as the parent's form, the words 'Only the school reads it, never the family.', with 'Record the leave'; after it, 'Recorded: Aarav will be away 20 to 22 November.' 'Earlier leave' opens the ones over or taken back. Left out for everyone else"
    ],
    "actions": [
     {
@@ -10593,6 +10594,18 @@
      "does": "For whoever admits children, within seven days of entering the admission or before the child's first day, while no register or mark holds the child: takes the admission back as a mistake (#575). The place never stood, the record is hidden and gives its admission number back, an accepted application returns to the step it was accepted from, the family's records stay, and the ledger keeps who did it, when and their note. The page then says the admission was entered in error",
      "calls": "app/actions/entered-in-error.enterAdmissionInError",
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:50"
+    },
+    {
+     "label": "Record a leave for Aarav, then Record the leave (in 'Leave')",
+     "does": "For the child's Class teacher today, the office and the admin: records a leave a parent phoned in or sent word of, with the reason and the member of staff's own words, which the family never reads; the family sees that the school recorded it and who did. The same press records once, and the list shows it at once",
+     "calls": "app/actions/child-leave.recordChildLeave",
+     "at": "app/[school]/students/[studentId]/ChildLeaves.tsx:65"
+    },
+    {
+     "label": "Take it back / Aarav is back, then Yes (on a leave in 'Leave')",
+     "does": "For the child's Class teacher today, the office and the admin, on a leave the family told or the school recorded: up to its first day, takes the whole leave back; once it has begun, records that the child is back from today. The family sees that the school did it",
+     "calls": "app/actions/child-leave.takeBackChildLeave",
+     "at": "app/[school]/students/[studentId]/ChildLeaves.tsx:72"
     }
    ],
    "leadsTo": [
@@ -10600,7 +10613,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:291"
+     "at": "app/[school]/students/[studentId]/page.tsx:307"
     },
     {
      "label": "Take the admission back",
@@ -10737,7 +10750,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:157",
+     "at": "app/[school]/students/[studentId]/page.tsx:165",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -10751,7 +10764,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:170",
+     "at": "app/[school]/students/[studentId]/page.tsx:178",
      "text": "if (!student) notFound();"
     },
     {
@@ -10765,7 +10778,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:156",
+     "at": "app/[school]/students/[studentId]/page.tsx:164",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -12223,10 +12236,10 @@
    "route": "/[school]/your-class",
    "name": "Your Class",
    "area": "Staff",
-   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register, the children, the notices waiting on the Section's families and which families haven't done them, every subject's published results, the way into the Section's report cards, and how far the remarks for the next parent-teacher meeting have got. Attendance across the session and the PTM join it as their flows are built.",
+   "purpose": "A Class teacher's own place for everything about their Section (the owner, 29 October 2026): today's attendance with the way into the register and who is away on a leave their family told the school about, the children, the notices waiting on the Section's families and which families haven't done them, every subject's published results, the way into the Section's report cards, and how far the remarks for the next parent-teacher meeting have got. Attendance across the session and the PTM join it as their flows are built.",
    "shows": [
     "The heading 'Your Class: 4-A'",
-    "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'",
+    "'Today's attendance': 'Everyone marked: 30 present, 2 absent, 1 on leave', '12 of 35 marked', or 'No children are in this class today.', with 'Take attendance' (for someone who takes attendance, while children are unmarked) or 'Open the register'. Under it, when a leave the school was told about keeps a child of the Section away today, 'Away today: Aarav (family matter), Riya (unwell)', each name opening the leave on the child's page (docs/children-leave.md)",
     "'Children' with '35 children', each by roll number and name, the name opening the child's page",
     "'Notices waiting on families' (requests, R10; decision 19) with 'Notices with a deadline sent to 4-A's families, by you or anyone else, and which families haven't done them yet.': each notice some of them haven't done, the soonest deadline first, with its title ('Urgent' when so), 'From Priya Principal, to Parents of the whole school · 2 November 2026 at 10:30 am', 'Deadline: 14 November 2026' or, once passed, 'Overdue: the deadline was 14 November 2026', '4 of 32 families in 4-A haven't done it', 'Priya Principal reminded the families who hadn't done it on 12 November 2026.' when reminded, 'Read the notice' opening its words, and beside it each of those families by the child's name with 'Message Aarav's family' or 'No parent on Rahat yet'. With none: 'No notice to 4-A's families is waiting on anyone.'",
     "'Remarks' with 'For the next parent-teacher meeting.', 'Your remark about the child as a whole: 12 of 35 written', 'From subject teachers: 40 remarks so far' and 'Open remarks' (for a Class teacher who writes remarks)",
@@ -12242,19 +12255,26 @@
      "label": "A Section's button (more than one)",
      "to": "/[school]/your-class",
      "when": "A Class teacher of two or more Sections",
-     "at": "app/[school]/your-class/page.tsx:87"
+     "at": "app/[school]/your-class/page.tsx:91"
     },
     {
      "label": "Take attendance / Open the register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:141"
+     "at": "app/[school]/your-class/page.tsx:162"
+    },
+    {
+     "label": "A child's name in 'Away today'",
+     "to": "/[school]/students/[studentId]",
+     "when": "When a leave the school was told about keeps a child of the Section away today",
+     "at": "app/[school]/your-class/page.tsx:152",
+     "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:156"
+     "at": "app/[school]/your-class/page.tsx:177"
     },
     {
      "label": "Message Aarav's family",
@@ -12267,13 +12287,13 @@
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:174"
+     "at": "app/[school]/your-class/page.tsx:195"
     },
     {
      "label": "Look at the report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:186"
+     "at": "app/[school]/your-class/page.tsx:207"
     },
     {
      "label": "A child's name in the results",
@@ -12334,7 +12354,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher today (the seeded teacher is Class teacher of 4-A): the Section's attendance, children and results, read through the table rules (a Class teacher sees every subject's published tests of her Section; #64)",
-     "at": "app/[school]/your-class/page.tsx:78",
+     "at": "app/[school]/your-class/page.tsx:82",
      "text": "if (!chosen) {"
     },
     {
@@ -12348,7 +12368,7 @@
      ],
      "result": "opens",
      "note": "Anyone on staff who is not a Class teacher today is told so on the page, beside the side menu; the side menu offers 'Your Class' only to a Class teacher. Any kind can be made a Class teacher in School set-up, the principal never (the owner, 28 October 2026)",
-     "at": "app/[school]/your-class/page.tsx:65",
+     "at": "app/[school]/your-class/page.tsx:69",
      "text": "if (sections.length === 0) {"
     }
    ],
@@ -15480,7 +15500,7 @@
    "route": "/parent/children/[studentId]",
    "name": "The child's full name (the page heading)",
    "area": "Parents",
-   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then the attendance register, the results, the remarks shared after each parent-teacher meeting, the documents the school issued and showed the family, and the child's recorded details.",
+   "purpose": "One child's page for a parent: today's attendance, what needs the parent and what is new about the child, then 'Leave', where the parent tells the school ahead that the child will be away, the attendance register, the results, the remarks shared after each parent-teacher meeting, the documents the school issued and showed the family, and the child's recorded details.",
    "shows": [
     "'One moment.' while the family and the child load",
     "The child's full name as the heading, with class and school name under it when known",
@@ -15489,6 +15509,7 @@
     "'Waiting for you': a child marked absent today, Urgent, at the top: 'Riya Sharma was marked absent today.', 'Marked at 9:10 am in 4-A's register.' (or 'Marked in 4-A's register.' when Rahat itself wrote the mark), a small deep-red dot with 'Urgent', and one button, 'I know'. It goes away by itself if the teacher corrects the mark while the register is open. Approved and medical leave are never flagged. Then each notice the school sent that needs the family, until a parent presses Done or 'I know' on it: its title, 'From Priya Principal Test · For Aarav Test' (every child of the family it reached), an urgent one pinned on top with 'Urgent', one with a deadline 'Due 14 Nov 2026' (bold, with a clock, once its days of work have come) and 'About 6 days of work' when the sender said, one without a deadline 'Sent 2 days ago'; its button is 'Read the notice', or 'Reply' on one that asked the family for a reply, which leaves once replies close. A meeting or class a child is invited to today, until it ends, unless every child invited can't come: its name, 'Today, 4 pm to 5 pm · For Riya Sharma', 'Due today' and 'See it on your calendar'. With nothing waiting, a muted tick and 'All clear'; if the lists can't be read, 'Couldn't load', never 'All clear'. This child's items only, and a notice that reached this child and a brother or sister too",
     "'For your information': each day the child was absent before today in the last 30 days, the newest first: 'Riya Sharma was absent on 28 Oct 2026', with where it was marked, 'See the register' and 'Clear'. What arrived since the parent's previous visit carries a 'New' tag. Each notice for information sent in the last 30 days, the same way, with 'Read the notice' and 'Clear'. With nothing there, a muted tick and 'Nothing new'. This child's items only, and a notice that reached this child and a brother or sister too Each result shared in the last 30 days: \"Riya Sharma's Mathematics result: Unit Test 1\", '21 out of 25 (84%) · Class average 17.4 out of 25', with 'See results'; a mark they had seen that was corrected and shared again comes back as \"Riya Sharma's Mathematics mark was corrected: Unit Test 1\" with 'Corrected on 18 Nov 2026'. Each parent-teacher meeting's remarks shared in the last 30 days: \"Riya Sharma's remarks from the parent-teacher meeting\", '4 remarks · Shared 21 Nov 2026', with 'Read the remarks', which opens this page at the remarks (#remarks) Each change to the calendar of this child's Class that the school told families about in the last 30 days: the school's sentence, 'School calendar · For Riya Sharma' and 'See the calendar'. A move to another Section in the last 30 days: 'Riya Sharma moved to 4-B', with 'From 4-A on 3 Nov 2026 · Class teacher: Kavita Rao'; and a new Class teacher of the child's Section in the last 30 days (a new session's first included): 'Kavita Rao is Riya Sharma's Class teacher', with '4-B, from 9 Nov 2026'; each with 'See the welcome guide' and 'Clear' Each document the school issued for the child and showed the family in the last 30 days: 'A document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0001 · Issued 28 Oct 2026', or for a correction of a copy the family had, 'A corrected document for Riya Sharma: Bonafide certificate', 'DPS/CT/2026-27/0002 replaces DPS/CT/2026-27/0001'; a report card by its term, \"Riya Sharma's report card for Term II is ready\" (or \"Riya Sharma's corrected report card for Term II is ready\"); with 'See the document', which opens this page at the documents (#documents). A meeting or class a member of staff invited this child to, and its changes and cancellations, as on Home, with 'See it on your calendar'",
     "Under today's absence in 'Waiting for you', 'Tell Ritu Sharma why' (the child's Class teacher, else the office) with 'Unwell', 'Family matter', 'Travelling' and 'Other' (which opens 'Why Riya was absent' and 'Send'), and 'Riya was at school' (which asks 'Ask Ritu Sharma to check the register? You're saying Riya was at school on today.' with 'Anything to add (optional)' and 'Send'); under an earlier absence in 'For your information', while its register can still change, one quiet 'Tell Ritu Sharma why' that opens the same. Once sent: 'Sent to Ritu Sharma.' with 'See it in Messages', and the absence leaves 'Waiting for you'. Once the family has told the school about a day, that day offers nothing more (requests, R7)",
+    "'Leave', above the register (docs/children-leave.md; the owner's decision 6 of 17 November 2026): 'Tell the school ahead when Aarav will be away, or on the day itself. Nobody needs to approve it.', then each leave the school holds that is not over, the soonest first: 'Away 20 to 22 November' ('Away now' beside it once it has begun), 'Family matter · Told by you' (or 'Told by Sunita Mehta' for the other parent, or 'Recorded by the school (Ritu Sharma)' for one a member of staff recorded, whose words the parent never reads), the family's own words in quotes, and 'Take it back' up to its first day or 'Aarav is back' once it has begun; with none, 'No leave told for Aarav.' Then 'Tell the school Aarav will be away', which opens 'First day away' and 'Last day away' (date boxes, today to 60 days ahead and at most 30 days, each with its weekday; 'For one day, leave both on the same day.'), 'Reason' (Unwell, Family matter, Travelling, Other), 'Anything to add' ('Optional. The school reads it. Up to 500 characters.'; 'Why' for Other, which needs it), 'Tell the school' and 'Cancel'. After it: 'The school knows Aarav will be away 20 to 22 November.' Refusals beside their field, such as 'Choose days from today to 60 days ahead, and at most 30 days in one leave.', 'Say why, in up to 500 characters.' and 'The school already holds a leave for Aarav on some of those days. Take that one back first, or choose other days.' 'Earlier leave' opens the ones over or taken back ('Taken back by the school (Ritu Sharma)', 'Back from 22 November (first told to 24 November)'). If the leaves can't be read, the server's own words",
     "'Attendance': 'In school on X of the Y days marked.' (or 'In school on the one day marked.' / 'Not in school on the one day marked.'), counts for Absent, Approved leave and Medical leave (only those that happened), a key (In school, Absent, On leave), and one calendar per month, newest first, each with 'X of Y days in school' and weekday heads Mo–Su",
     "'Show earlier months' when more months exist than fit; 'Recent absences' (up to five, with date and reason) or 'No absences marked.'",
     "'School year' picker, only when the child has more than one year",
@@ -15505,7 +15526,7 @@
      "label": "(page opens)",
      "does": "Loads the child's details, then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:66"
+     "at": "app/parent/ChildDashboard.tsx:69"
     },
     {
      "label": "(page opens, the lists)",
@@ -15530,6 +15551,18 @@
      "does": "Asks the Class teacher to check the register for that day, needed by the last day the register can change; it stays open for their answer, in Messages",
      "calls": "app/api/parent/requests/absence",
      "at": "app/parent/AbsenceAnswer.tsx:97"
+    },
+    {
+     "label": "Tell the school Aarav will be away, then Tell the school (in 'Leave')",
+     "does": "Tells the school the child will be away on those days, with the reason and the parent's words; nobody approves it. The same press tells once. The child's Class teacher finds it in For your information, and the list on the page is read again",
+     "calls": "app/api/parent/children/[studentId]/leaves",
+     "at": "app/parent/LeaveSection.tsx:60"
+    },
+    {
+     "label": "Take it back / Aarav is back, then Yes (on a leave in 'Leave')",
+     "does": "Up to the leave's first day, takes the whole leave back; once it has begun, tells the school the child is back from today, and the days already gone stay as they were told. A second press changes nothing. The list is read again",
+     "calls": "app/api/parent/children/[studentId]/leaves/[leaveId]/back",
+     "at": "app/parent/LeaveSection.tsx:62"
     },
     {
      "label": "Clear (an item in For your information, on the page and in the bell's panel)",
@@ -15559,7 +15592,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:95"
+     "at": "app/parent/ChildDashboard.tsx:98"
     },
     {
      "label": "Sign out (side menu)",
@@ -15585,7 +15618,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:91"
+     "at": "app/parent/ChildDashboard.tsx:94"
     },
     {
      "label": "Ask Ritu Sharma / Ask the office",

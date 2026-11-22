@@ -7,6 +7,7 @@ import type { FamilyNotice } from "@/lib/notices/parent-items";
 import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
+import type { ChildLeave } from "@/lib/children-leave/leave";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { ChildRemarks } from "./remarks-view";
@@ -461,6 +462,59 @@ export function tellAbsence(note: {
     "/api/parent/requests/absence",
     (b) => ({ id: String(b.id), recipientName: String(b.recipientName ?? ""), quiet: typeof b.quiet === "string" ? b.quiet : null }),
     post(note),
+  );
+}
+
+// ── A child's leave, told ahead of the day (docs/children-leave.md) ──
+
+/** The leaves the school holds for one child, and today in India, which says what each can still do. */
+export function fetchChildLeaves(studentId: string): Promise<Loaded<{ today: string; leaves: ChildLeave[] }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/leaves`, (b) => ({
+    today: String(b.today ?? ""),
+    leaves: Array.isArray(b.leaves) ? (b.leaves as ChildLeave[]) : [],
+  }));
+}
+
+/** The answer to a telling the endpoint refused: its words, and the field they are about when there is one. */
+export type LeaveTold = { ok: true; id: string } | { ok: false; error: string; field: string | null };
+
+/**
+ * A parent tells the school their child will be away: the days, the reason
+ * (null only for a leave that starts today, its reason to follow) and their
+ * own words. Nobody approves it. The key is the press's own, so a retry
+ * tells once. A refusal names the field it is about, which the shared
+ * `request()` drops, so this one reads the answer itself.
+ */
+export function tellChildLeave(
+  studentId: string,
+  telling: { requestKey: string; startsOn: string; endsOn: string; reason: string | null; words: string },
+): Promise<LeaveTold> {
+  return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/leaves`, telling, "telling the school of a leave");
+}
+
+/** Gives the reason of a leave told on its first day without one; a refusal names its field, as a telling's does. */
+export function giveChildLeaveReason(studentId: string, leaveId: string, given: { reason: string; words: string }): Promise<LeaveTold> {
+  return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/leaves/${encodeURIComponent(leaveId)}/reason`, given, "giving a leave's reason");
+}
+
+async function postLeave(address: string, body: unknown, what: string): Promise<LeaveTold> {
+  try {
+    const response = await fetch(address, { ...post(body), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true, id: String(answer.id ?? "") };
+    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+  } catch (e) {
+    console.error(`[parent] ${what} failed:`, e);
+    return { ok: false, error: UNREACHABLE, field: null };
+  }
+}
+
+/** Takes a leave back, or says the child is back: with no day, as much as can still be taken back. */
+export function takeBackChildLeave(studentId: string, leaveId: string, backOn: string | null = null): Promise<Loaded<null>> {
+  return request(
+    `/api/parent/children/${encodeURIComponent(studentId)}/leaves/${encodeURIComponent(leaveId)}/back`,
+    () => null,
+    post(backOn ? { backOn } : {}),
   );
 }
 

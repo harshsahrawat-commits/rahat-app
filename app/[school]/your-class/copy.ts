@@ -21,6 +21,8 @@ export const YOUR_CLASS_COPY = {
       : c.notMarked === 0
         ? `Everyone marked: ${c.present} present, ${c.absent} absent, ${c.onLeave} on leave`
         : `${c.total - c.notMarked} of ${c.total} marked`,
+  /** Before the names of the children a leave keeps away today: "Away today: Aarav (family matter)". */
+  awayToday: "Away today:",
   takeAttendance: "Take attendance",
   seeAttendance: "Open the register",
   children: "Children",
