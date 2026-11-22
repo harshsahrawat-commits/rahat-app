@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { changeRuntime } from "./carry-out";
-import { changeSpec, fieldsOf } from "./index";
+import { changeSpec, editedVersion, fieldsOf } from "./index";
 import { SETUP_WORDS } from "./setup-run";
 import {
   addDepartmentChange,
@@ -8,6 +8,7 @@ import {
   departmentHeadChange,
   endDepartmentMemberChange,
   giveDepartmentJobChange,
+  removeDepartmentMemberChange,
   SETUP_DEPARTMENT_CHANGES,
   switchDepartmentOffChange,
   switchDepartmentOnChange,
@@ -34,8 +35,8 @@ const JOB = uid(50);
 
 const EDIT: DepartmentEdit = { departmentId: FINANCE, name: "Accounts", purpose: "Fees and salaries", rahat: true, before: { name: "Finance", purpose: "Fees, salaries and payslips" } };
 const OFF: DepartmentSwitchOff = { departmentId: FINANCE, name: "Finance", wasOn: true, toId: OFFICE, to: "the Office", access: "pay.manage" };
-const ADD: MemberAdd = { departmentId: FINANCE, department: "Finance", office: false, isOn: true, access: "pay.manage", staffId: uid(204), person: "Sunita Teacher", signsIn: true, accessTaken: false, from: TODAY };
-const END: MemberEnd = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", from: "2026-04-01", on: "2026-12-05", until: null, head: true, jobs: ["Payslips"] };
+const ADD: MemberAdd = { departmentId: FINANCE, department: "Finance", office: false, isOn: true, access: "pay.manage", staffId: uid(204), person: "Sunita Teacher", signsIn: true, accessTaken: false, from: TODAY, today: TODAY, undo: true };
+const END: MemberEnd = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", from: "2026-04-01", on: "2026-12-05", until: null, head: true, headNever: null, jobs: ["Payslips"] };
 const HEAD: HeadSet = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", make: true, from: TODAY, endsOn: null };
 const ACCESS: AccessSet = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", code: "pay.manage", carries: false };
 const GIVE: JobGive = { memberId: PLACE, jobId: JOB, department: "Finance", job: "Payslips", person: "Tarun Rao", from: "2026-12-01", today: TODAY, payslips: true };
@@ -107,7 +108,11 @@ describe("School set-up's cards for departments", () => {
       "Sunita Teacher joins Finance from 22 Nov 2026",
       "Sunita Teacher can't sign in to Rahat, so they won't see Finance's work, and Finance needs someone in it who can sign in as well.",
     ]);
-    expect(fieldsOf(addDepartmentMemberChange, ADD).map((f) => f.key)).toEqual(["from"]);
+    expect(fieldsOf(addDepartmentMemberChange, ADD)).toEqual([{ key: "from", label: "From", kind: "date", hint: "Today or a later day, so Undo can take it back." }]);
+    // A card with Undo keeps its place from today on, since the page removes only such a place.
+    expect(editedVersion(addDepartmentMemberChange, ADD, { from: "2026-11-01" })).toBeNull();
+    expect(editedVersion(addDepartmentMemberChange, { ...ADD, from: "2026-11-01", undo: false }, { from: "2026-10-01" })).toMatchObject({ from: "2026-10-01" });
+    expect(fieldsOf(addDepartmentMemberChange, { ...ADD, from: "2026-11-01", undo: false })[0]).not.toHaveProperty("hint");
     expect(endDepartmentMemberChange.lines(END)).toEqual([
       "Neha Kapoor leaves Finance after 5 Dec 2026",
       "They have been in it since 1 Apr 2026.",
@@ -115,8 +120,22 @@ describe("School set-up's cards for departments", () => {
       "They stop holding Payslips then.",
       "If it was a mistake, put them in it again from the next day.",
     ]);
+    expect(endDepartmentMemberChange.lines({ ...END, head: false, headNever: "2027-01-01", jobs: [] })).toEqual([
+      "Neha Kapoor leaves Finance after 5 Dec 2026",
+      "They have been in it since 1 Apr 2026.",
+      "Their time as its head, due from 1 Jan 2027, never begins.",
+      "If it was a mistake, put them in it again from the next day.",
+    ]);
     expect(endDepartmentMemberChange.schema.safeParse({ ...END, on: "2026-03-31" }).success).toBe(false);
+    expect(removeDepartmentMemberChange.lines({ memberId: PLACE, department: "Finance", person: "Tarun Rao", from: "2026-12-01", to: null, head: true, jobs: ["Payslips"] })).toEqual([
+      "Remove Tarun Rao from Finance",
+      "Their place, from 1 Dec 2026, is taken off as if it was never there.",
+      "Their time as its head goes with it.",
+      "They no longer hold Payslips.",
+      "If it was a mistake, put them in it again.",
+    ]);
     expect(departmentHeadChange.lines({ ...HEAD, make: false, from: null, endsOn: "2026-11-21" })[1]).toBe("Their last day as head is 21 Nov 2026, so someone else can be head from today.");
+    expect(departmentHeadChange.lines({ ...HEAD, make: false, from: null, endsOn: null })[1]).toBe("Their headship begins today or later, so it is taken off as if it was never there.");
     expect(departmentHeadChange.schema.safeParse({ ...HEAD, from: null }).success).toBe(false);
     expect(giveDepartmentJobChange.lines(GIVE)).toEqual([
       "Tarun Rao will hold Payslips in Finance from 1 Dec 2026",
@@ -165,6 +184,20 @@ describe("Approve on a department card", () => {
     for (const since of [placeNow({ jobs: 1 }), placeNow({ isHead: true, headFrom: TODAY }), placeNow({ carriesAccess: false }), placeNow({ to: "2026-12-31" })]) {
       const changed = setupDepartmentRuntimes(a, now({ place: vi.fn(async () => since) })).add_department_member!;
       expect(await changed.undo(undoOf(done), CTX)).toEqual({ ok: true, outcome: "changed_since" });
+    }
+  });
+
+  it("removes a place only while it stands as the card showed it, never taking a head or a job it didn't name", async () => {
+    const REMOVE = { memberId: PLACE, department: "Finance", person: "Tarun Rao", from: "2026-12-01", to: null, head: false, jobs: [] };
+    const a = actions();
+    const asShown = setupDepartmentRuntimes(a, now({ place: vi.fn(async () => placeNow({ from: "2026-12-01" })) })).remove_department_member!;
+    expect(await asShown.carryOut(REMOVE, CTX)).toMatchObject({ ok: true, summary: "Removed Tarun Rao from Finance" });
+    expect(a.removeDepartmentMember).toHaveBeenCalledWith("dev-school", PLACE);
+    for (const since of [placeNow({ from: "2026-12-01", jobs: 1 }), placeNow({ from: "2026-12-01", isHead: true, headFrom: "2026-12-01" }), placeNow({ from: "2026-12-02" })]) {
+      const b = actions();
+      const changed = setupDepartmentRuntimes(b, now({ place: vi.fn(async () => since) })).remove_department_member!;
+      expect(await changed.carryOut(REMOVE, CTX)).toEqual({ ok: false, reason: "changed_since", words: SETUP_WORDS.changedSince });
+      expect(b.removeDepartmentMember).not.toHaveBeenCalled();
     }
   });
 

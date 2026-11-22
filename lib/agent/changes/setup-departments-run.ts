@@ -18,9 +18,10 @@
  * - Adding a department or a job, switching on or off, ending or removing a
  *   place, the head, stopping a job and taking one back cannot be undone
  *   (the pure half says why).
- * - A card is carried out only on what it showed: a rename, a switch off, a
- *   head or an access tick whose department or place changed since the card
- *   was made is refused, so Approve never overwrites a newer change.
+ * - A card is carried out only on what it showed: a rename, a switch off, an
+ *   ended or removed place, a head or an access tick whose department or
+ *   place changed since the card was made is refused, so Approve never
+ *   overwrites a newer change or takes away what it didn't name.
  *
  * The actions and the reads are handed in, so the tests run without a database.
  */
@@ -250,6 +251,11 @@ export function setupDepartmentRuntimes(actions: SetupDepartmentActions = REAL, 
       async (m, ctx) => ({ done: await actions.removeDepartmentMember(ctx.slug, m.memberId), before: { memberId: m.memberId, from: m.from }, after: () => ({ memberId: m.memberId, removed: true }) }),
       SETUP_DEPARTMENT_SUMMARIES.removeMember,
       noUndo,
+      // The place as the card showed it: the same days, a head and named jobs only if it named them, so Approve never takes away what it didn't say.
+      async (m, ctx) => {
+        const p = await now.place(ctx.db, m.memberId);
+        return p !== null && p.from === m.from && p.to === m.to && (p.headFrom !== null) === m.head && p.jobs === m.jobs.length;
+      },
     ),
 
     set_department_head: runtime(

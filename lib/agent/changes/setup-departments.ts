@@ -203,7 +203,11 @@ export const MemberAdd = z.object({
   /** The department's access was taken away from them on the Staff page, which wins over the department (D5). */
   accessTaken: z.boolean(),
   from: Day,
-});
+  /** The day the card was made. */
+  today: Day,
+  /** Proposed from today or later, with Undo: an edit keeps it so, since the page removes only a place that begins today or later. */
+  undo: z.boolean(),
+}).refine((m) => !m.undo || m.from >= m.today, { message: "a place Undo can take back begins today or later", path: ["from"] });
 export type MemberAdd = z.infer<typeof MemberAdd>;
 
 /** What a place in the department brings, in the page's words: its messages, and its access. */
@@ -222,7 +226,7 @@ export const addDepartmentMemberChange: ChangeSpec<MemberAdd> = {
   title: "Put someone in a department",
   schema: MemberAdd,
   lines: (m) => [`${m.person} joins ${m.department} from ${formatDate(m.from)}`, ...joinLines(m)],
-  fields: [{ key: "from", label: "From", kind: "date", hint: "From today or a later day, so Undo can take it back." }],
+  fields: (m) => [{ key: "from", label: "From", kind: "date", ...(m.undo ? { hint: "Today or a later day, so Undo can take it back." } : {}) }],
 };
 
 export const MemberEnd = z
@@ -234,8 +238,10 @@ export const MemberEnd = z
     on: Day,
     /** The last day it had before, still ahead; null when it had none. */
     until: Day.nullable(),
-    /** Head on the card's day: their headship ends with the place. */
+    /** Head on the last day: their headship ends with the place. */
     head: z.boolean(),
+    /** The first day of a headship due after the last day, which then never begins; null when none. */
+    headNever: Day.nullable(),
     /** The named jobs they hold in it, which they stop holding then. */
     jobs: z.array(Job).max(20),
   })
@@ -251,13 +257,25 @@ export const endDepartmentMemberChange: ChangeSpec<MemberEnd> = {
     `They have been in it since ${formatDate(m.from)}.`,
     ...(m.until ? [wasDue(m.until)] : []),
     ...(m.head ? ["Their time as its head ends with it."] : []),
+    ...(m.headNever ? [`Their time as its head, due from ${formatDate(m.headNever)}, never begins.`] : []),
     ...(m.jobs.length > 0 ? [`They stop holding ${andWords(m.jobs)} then.`] : []),
     DEPARTMENT_LINES.endedStays,
   ],
   fields: [{ key: "on", label: "Last day in it", kind: "date" }],
 };
 
-export const MemberRemove = z.object({ memberId: Id, department: Department, person: Person, from: Day });
+export const MemberRemove = z.object({
+  memberId: Id,
+  department: Department,
+  person: Person,
+  from: Day,
+  /** The place's last day when the card was made, for Approve to see it still stands. */
+  to: Day.nullable(),
+  /** A headship the place holds, which goes with it. */
+  head: z.boolean(),
+  /** The named jobs it holds, which go with it. */
+  jobs: z.array(Job).max(20),
+});
 export type MemberRemove = z.infer<typeof MemberRemove>;
 
 export const removeDepartmentMemberChange: ChangeSpec<MemberRemove> = {
@@ -267,6 +285,8 @@ export const removeDepartmentMemberChange: ChangeSpec<MemberRemove> = {
   lines: (m) => [
     `Remove ${m.person} from ${m.department}`,
     `Their place, from ${formatDate(m.from)}, is taken off as if it was never there.`,
+    ...(m.head ? ["Their time as its head goes with it."] : []),
+    ...(m.jobs.length > 0 ? [`They no longer hold ${andWords(m.jobs)}.`] : []),
     "If it was a mistake, put them in it again.",
   ],
   fields: [],
@@ -299,7 +319,7 @@ export const departmentHeadChange: ChangeSpec<HeadSet> = {
         ]
       : [
           `${h.person} is no longer head of ${h.department}`,
-          h.endsOn ? `Their last day as head is ${formatDate(h.endsOn)}, so someone else can be head from today.` : "Their headship had not begun, so it is taken off.",
+          h.endsOn ? `Their last day as head is ${formatDate(h.endsOn)}, so someone else can be head from today.` : "Their headship begins today or later, so it is taken off as if it was never there.",
           "If it was a mistake, ask Rahat, or press Make head on the Departments page.",
         ],
   fields: [],

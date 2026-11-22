@@ -209,13 +209,16 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
   }
 
   /** Where the person's salary question goes, in words; a failed read leaves the line out. */
-  async function salaryWords(): Promise<{ salaryQuestions: string } | Record<string, never>> {
+  async function salaryWords(page: DepartmentsPage): Promise<{ salaryQuestions: string } | Record<string, never>> {
     try {
       const route = await reads.salaryRoute(ctx);
+      const finance = page.departments.find((d) => d.builtInKey === "finance") ?? null;
+      // pay_finance_route() gives nothing while Finance is off, or while nobody in it besides this person can see payslips.
+      const why = finance === null ? "While the school has no Finance department" : finance.isOn ? `While nobody in ${finance.name} besides this person can see payslips` : `While ${finance.name} is switched off`;
       return {
         salaryQuestions: route
           ? `"I have not received it" on this person's payslip goes to ${route.name}: to whoever holds Payslips there first, when they are the only holder at work that day and can see payslips; otherwise it waits for everyone in ${route.name}, and whoever opens it first is handling it.`
-          : `While nobody in Finance besides this person looks after salaries, "I have not received it" on their payslip goes to one person who looks after salaries; the payslip names them before anything is sent.`,
+          : `${why}, "I have not received it" on their payslip goes to one person who looks after salaries; the payslip names them before anything is sent.`,
       };
     } catch {
       return {};
@@ -260,9 +263,10 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       if (a.department) {
         const found = departmentNamed(page.departments, a.department);
         if (!Array.isArray(found)) {
-          const more = found.builtInKey === "finance" ? await salaryWords() : {};
+          const more = found.builtInKey === "finance" ? await salaryWords(page) : {};
           return { output: { department: departmentWords(page, found), ...more }, line: found.name };
         }
+        if (found.length > 1) return { output: { several: `More than one department fits "${a.department}": ask which.`, departments: found.map((d) => d.name) }, line: "Which department?" };
         const subject = page.subjects.find((s) => squash(s.subject) === squash(a.department!.replace(/\b(the|department|dept)\b/gi, "")));
         if (subject) {
           return {
@@ -289,7 +293,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       return {
         output: {
           departments: page.departments.map((d) => departmentWords(page, d)),
-          ...(await salaryWords()),
+          ...(await salaryWords(page)),
           subjectDepartments: page.subjects.map((s) => `${s.subject}: ${s.heads.length > 0 ? `head ${s.heads.join(", ")}` : "no Head of department"}`),
         },
         line: `${on} of ${page.departments.length} departments on`,
@@ -419,7 +423,9 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       const to = departmentNamed(takers, a.workGoesTo);
       if (Array.isArray(to)) return { output: { notProposed: `${E.workGoesWhere} "${a.workGoesTo}" is not one that is on.`, switchedOn: takers.map((x) => x.name) }, line: "Where does its work go?" };
       if (d.isOn && page.departments.some((x) => !x.isOn && x.workGoesTo?.id === d.id)) return not(E.takesWork, "Another's work comes here");
-      if (!d.isOn && d.workGoesTo?.id === to.id) return not(`The work of ${d.name} goes to ${to.name} already.`, "Already so");
+      // An off department with no department named sends its work to the Office.
+      const goesNow = d.workGoesTo?.id ?? page.departments.find((x) => x.builtInKey === OFFICE_KEY)?.id ?? null;
+      if (!d.isOn && goesNow === to.id) return not(`The work of ${d.name} goes to ${to.builtInKey === OFFICE_KEY ? officeInWords(to.name) : to.name} already.`, "Already so");
       const c = DepartmentSwitchOff.safeParse({ departmentId: d.id, name: d.name, wasOn: d.isOn, toId: to.id, to: to.builtInKey === OFFICE_KEY ? officeInWords(to.name) : to.name, access: d.access });
       if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
       return card(SWITCH_DEPARTMENT_OFF_TOOL, SETUP_DEPARTMENT_TITLES.switchOff(d.name, d.isOn, c.data.to), c.data, true, d.isOn ? `switch ${d.name} off` : `send the work of ${d.name} to ${to.name}`);
@@ -470,6 +476,8 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
           signsIn: found.signsIn,
           accessTaken: d.access !== null && found.takenAway.includes(d.access),
           from: when,
+          today,
+          undo: when >= today,
         });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         // The page removes only a place that begins today or later, so one from an earlier day has no Undo.
@@ -484,7 +492,10 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
         if (when < m.from) return not(E.endBeforeStart, "Before it began");
         const empty = emptyAfter(d, m, when);
         if (empty !== null) return not(emptyRefusal(d, empty), "Would leave it empty");
-        const c = MemberEnd.safeParse({ memberId: m.id, department: d.name, person: m.name, from: m.from, on: when, until: m.to, head: m.isHead || (m.head !== null && m.head.from <= when && (m.head.to === null || m.head.to > when)), jobs: m.jobs.map((j) => j.name) });
+        // A headship still running on the last day ends with the place; one due after it never begins.
+        const head = m.head !== null && m.head.from <= when && (m.head.to === null || m.head.to > when);
+        const headNever = m.head !== null && m.head.from > when ? m.head.from : null;
+        const c = MemberEnd.safeParse({ memberId: m.id, department: d.name, person: m.name, from: m.from, on: when, until: m.to, head, headNever, jobs: m.jobs.map((j) => j.name) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(END_DEPARTMENT_MEMBER_TOOL, SETUP_DEPARTMENT_TITLES.endMember(m.name, d.name), c.data, true, `end ${m.name}'s place in ${d.name}`);
       }
@@ -493,7 +504,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
         if (m.from < today) return not(E.startedAlready, "Began already");
         const empty = emptyAfter(d, m, null);
         if (empty !== null) return not(emptyRefusal(d, empty), "Would leave it empty");
-        const c = MemberRemove.safeParse({ memberId: m.id, department: d.name, person: m.name, from: m.from });
+        const c = MemberRemove.safeParse({ memberId: m.id, department: d.name, person: m.name, from: m.from, to: m.to, head: m.head !== null, jobs: m.jobs.map((j) => j.name) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(REMOVE_DEPARTMENT_MEMBER_TOOL, SETUP_DEPARTMENT_TITLES.removeMember(m.name, d.name), c.data, true, `remove ${m.name} from ${d.name}`);
       }

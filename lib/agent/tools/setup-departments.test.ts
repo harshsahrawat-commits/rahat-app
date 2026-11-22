@@ -121,7 +121,9 @@ describe("school_departments", () => {
 
   it("says where a salary question goes while nobody else in Finance looks after salaries, and leaves the line out when that read fails", async () => {
     const one = (await tool("school_departments", false, reads(PAGE, null)).run({ department: null, person: null }, undefined)).output as { salaryQuestions: string };
-    expect(one.salaryQuestions).toContain("goes to one person who looks after salaries");
+    expect(one.salaryQuestions).toMatch(/^While nobody in Finance besides this person can see payslips, .* goes to one person who looks after salaries/);
+    const off = { ...PAGE, departments: [OFFICE, { ...FINANCE, isOn: false }, MEDICAL, LIBRARY] };
+    expect(((await tool("school_departments", false, reads(off, null)).run({ department: null, person: null }, undefined)).output as { salaryQuestions: string }).salaryQuestions).toMatch(/^While Finance is switched off, /);
     const failing = { page: vi.fn(async () => PAGE), salaryRoute: vi.fn(async () => Promise.reject(new Error("read failed"))) };
     expect((await tool("school_departments", false, failing).run({ department: null, person: null }, undefined)).output).not.toHaveProperty("salaryQuestions");
   });
@@ -133,6 +135,8 @@ describe("school_departments", () => {
     expect(science).toMatchObject({ subjectDepartment: "Science", heads: ["Priya Iyer"], teachingIt: ["Sunita Teacher"] });
     const none = (await tool("school_departments", false).run({ department: "Transport", person: null }, undefined)).output;
     expect(none).toMatchObject({ notFound: 'No department called "Transport".', departments: ["Office", "Finance", "Medical", "Library"] });
+    const exams = { ...PAGE, departments: [OFFICE, department({ id: uid(15), name: "Exam cell" }), department({ id: uid(16), name: "Exam office" })] };
+    expect((await tool("school_departments", false, reads(exams)).run({ department: "Exam", person: null }, undefined)).output).toEqual({ several: 'More than one department fits "Exam": ask which.', departments: ["Exam cell", "Exam office"] });
   });
 });
 
@@ -177,6 +181,8 @@ describe("change_department", () => {
     // An off department: where its work goes.
     const library = await tool("change_department").run(dept({ do: "switch_off", department: "Library", workGoesTo: "Office" }), undefined);
     expect(library.card).toMatchObject({ title: "Send Library's work to the Office", proposal: { wasOn: false, toId: OFFICE.id } });
+    // Medical names no department, so its work goes to the Office already.
+    expect((await tool("change_department").run(dept({ do: "switch_off", department: "Medical", workGoesTo: "Office" }), undefined)).output).toEqual({ notProposed: "The work of Medical goes to the Office already." });
   });
 });
 
@@ -187,9 +193,10 @@ describe("change_department_member", () => {
       tool: "add_department_member",
       title: "Put Sunita Teacher in Finance",
       cannotUndo: false,
-      proposal: { departmentId: FINANCE.id, staffId: uid(204), person: "Sunita Teacher", from: TODAY, access: "pay.manage", accessTaken: true, signsIn: true, isOn: true, office: false },
+      proposal: { departmentId: FINANCE.id, staffId: uid(204), person: "Sunita Teacher", from: TODAY, today: TODAY, undo: true, access: "pay.manage", accessTaken: true, signsIn: true, isOn: true, office: false },
     });
-    expect((await tool("change_department_member").run(member({ person: "Sunita", on: "2026-11-01" }), undefined)).card?.cannotUndo).toBe(true);
+    const earlier = await tool("change_department_member").run(member({ person: "Sunita", on: "2026-11-01" }), undefined);
+    expect(earlier.card).toMatchObject({ cannotUndo: true, proposal: { undo: false } });
     expect((await tool("change_department_member").run(member({ person: "Kapoor" }), undefined)).output).toEqual({ notProposed: "Neha Kapoor is in Finance already." });
   });
 
@@ -199,12 +206,17 @@ describe("change_department_member", () => {
     expect(gap.card).toBeUndefined();
     expect((gap.output as { notProposed: string }).notProposed).toContain("Finance would have nobody in it who can sign in from");
     const covered = await tool("change_department_member").run(member({ do: "end", person: "Kapoor", on: "2026-12-05" }), undefined);
-    expect(covered.card).toMatchObject({ tool: "end_department_member", cannotUndo: true, proposal: { memberId: KAPOOR.id, on: "2026-12-05", from: "2026-04-01", until: null, head: true, jobs: ["Payslips"] } });
+    expect(covered.card).toMatchObject({ tool: "end_department_member", cannotUndo: true, proposal: { memberId: KAPOOR.id, on: "2026-12-05", from: "2026-04-01", until: null, head: true, headNever: null, jobs: ["Payslips"] } });
+    // A headship that ends before the last day doesn't end with the place; one due after it never begins.
+    const ended = { ...PAGE, departments: [OFFICE, { ...FINANCE, members: [{ ...KAPOOR, head: { from: "2026-04-01", to: "2026-11-30" } }, RAO] }, MEDICAL, LIBRARY] };
+    expect((await tool("change_department_member", true, reads(ended)).run(member({ do: "end", person: "Kapoor", on: "2026-12-31" }), undefined)).card?.proposal).toMatchObject({ head: false, headNever: null });
+    const later = { ...PAGE, departments: [OFFICE, { ...FINANCE, members: [{ ...KAPOOR, isHead: false, head: { from: "2027-01-01", to: null } }, RAO] }, MEDICAL, LIBRARY] };
+    expect((await tool("change_department_member", true, reads(later)).run(member({ do: "end", person: "Kapoor", on: "2026-12-31" }), undefined)).card?.proposal).toMatchObject({ head: false, headNever: "2027-01-01" });
     expect((await tool("change_department_member").run(member({ do: "remove", person: "Kapoor" }), undefined)).output).toEqual({
       notProposed: "Their place began before today, so it stays on record: end it instead.",
     });
     const rao = await tool("change_department_member").run(member({ do: "remove", person: "Rao" }), undefined);
-    expect(rao.card).toMatchObject({ tool: "remove_department_member", proposal: { memberId: RAO.id, from: "2026-12-01" } });
+    expect(rao.card).toMatchObject({ tool: "remove_department_member", proposal: { memberId: RAO.id, from: "2026-12-01", to: null, head: false, jobs: [] } });
   });
 
   it("names one head at a time, and ends a headship that began before today on yesterday", async () => {

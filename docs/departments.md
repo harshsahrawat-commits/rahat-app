@@ -656,7 +656,8 @@ nobody who can sign in on some day (`firstEmptyDay()`), a second head, the
 Office switched off, a department switched off into one that is off or whose
 own work comes to it, a place that began before today removed, Rahat's
 Payslips stopped. Approve carries a card out only while what it showed still
-stands (the name, whether it is on, the place's days, the head, the tick).
+stands (the name, whether it is on, the place's days, the head, the tick, and
+for a removal the head and named jobs the card named, which go with the place).
 Undo takes out a person put in from today on while their place stands as the
 card made it, names a department or a job back, puts an access tick back, and
 takes back a job given; nothing about a department is deleted, and places,
