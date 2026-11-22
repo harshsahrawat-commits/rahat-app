@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), or the voice trial
 kind: living
-verified: 2026-11-15 at 1658488
+verified: 2026-11-22 at 86ddab6
 ---
 # Rahat's voice
 
@@ -264,4 +264,7 @@ named before it); one the child already had changed nothing, so "undo" of it say
 was nothing to take back." and a further "undo" reaches the status before it; and one changed since (a tap after it)
 is left as it is, with "It was changed since. Tap the right mark instead." The row shows the undo at once, and its
 line is written once the register has answered, so it never says a mark was taken back that was not. Rahat never
-answers aloud: what it heard and did is written above the rows, newest first.
+answers aloud: what it heard and did is written above the rows, newest first. On a day of a child's leave
+([children's leave](children-leave.md), "The register") the panel names the children the school was told are on
+leave and how to say it ("Aarav on leave"); "Aarav absent" is still saved as said, and the list then says the school
+was told and how to change the mark, since Rahat changes no mark by itself.

@@ -7,9 +7,15 @@
  * first day without one, and the reason when it comes ("Sunita Mehta gave the
  * reason for Aarav's leave of 20 November"); then a leave taken back, and a
  * child back sooner than first told. What the Class teacher did herself is
- * no news to her.
- * Each stays 30 days from when it happened, or until cleared, and opens the
+ * no news to her. Each stays 30 days from when it happened, or until cleared, and opens the
  * leave on the child's page.
+ *
+ * Told on the day itself, after the register marked the child absent: the
+ * telling's item opens that register instead, as "Change today's mark to
+ * Approved leave", while the leave stands and the mark is still absent. The
+ * change is the teacher's press on the register; Rahat changes no saved mark.
+ * That is the one time she is shown a leave she recorded herself (a parent
+ * phoned her after the register was taken): the mark still waits for her.
  *
  * Only the child's Class teacher is told (lib/children-leave/read.ts,
  * readMyClassLeaves); the principal, the office and the admin read every
@@ -39,6 +45,12 @@ export const CHILD_LEAVE_NEWS = {
   theFamily: "The family",
   theSchool: "The school",
   action: "See the leave",
+  /** On a telling whose child the register has marked absent today: opens that register, where the press is. */
+  changeToday: "Change today's mark to Approved leave",
+  /** Her own telling, shown only while the register still marks the child absent today. */
+  youRecorded: (child: string, days: string) => `You recorded that ${child} will be away ${days}`,
+  youTold: (child: string, days: string) => `You told the school ${child} will be away ${days}`,
+  markedAbsent: (child: string) => `${child} is marked absent today.`,
 } as const;
 
 const N = CHILD_LEAVE_NEWS;
@@ -50,22 +62,36 @@ const after = (at: string | null, since: string): at is string => at !== null &&
  * back herself is left out, by her sign-in and never her name: a colleague
  * of the same name taking a leave back is still news to her.
  */
-export function childLeaveItems(slug: string, leaves: readonly LeaveNews[], since: string): InfoItem[] {
+export function childLeaveItems(
+  slug: string,
+  leaves: readonly LeaveNews[],
+  since: string,
+  /**
+   * Today, and the children marked absent today in a register the person
+   * takes, each with that Section; none when not read. A register she may
+   * not open is left out by the reader, so the button never leads to a refusal.
+   */
+  register: { today: string; absent: ReadonlyMap<string, string> } | null = null,
+): InfoItem[] {
   return leaves.flatMap((l): InfoItem[] => {
     const child = firstNameOf(l.childName) || "a child";
     const href = `/${slug}/students/${l.studentId}#leave`;
     const base = { href, action: N.action };
     const items: InfoItem[] = [];
-    if (after(l.toldAt, since) && !l.toldByMe) {
+    const absentIn = register && l.withdrawnAt === null && l.startsOn <= register.today && register.today <= l.endsOn ? register.absent.get(l.studentId) : undefined;
+    // While the register marks the child absent on a leave day, the telling comes back as a call to change
+    // today's mark, under a key of that day: a teacher who cleared the news of the telling, or was told of it
+    // long before, still learns that the mark waits for her.
+    if (absentIn || (after(l.toldAt, since) && !l.toldByMe)) {
       // The days as first told, so the item reads the same after the child came back early.
       const days = leaveDays(l.startsOn, l.endsOnWas ?? l.endsOn);
       const who = l.toldByName.trim() || (l.source === "family" ? N.theFamily : N.theSchool);
       items.push({
-        ...base,
-        key: `child-leave:${l.id}:told`,
-        what: (l.source === "family" ? N.says : N.recorded)(who, child, days),
+        ...(absentIn ? { href: `/${slug}/sections/${absentIn}/attendance`, action: N.changeToday } : base),
+        key: absentIn ? `child-leave:${l.id}:absent:${register!.today}` : `child-leave:${l.id}:told`,
+        what: l.toldByMe ? (l.source === "family" ? N.youTold : N.youRecorded)(child, days) : (l.source === "family" ? N.says : N.recorded)(who, child, days),
         // As it was told: a reason that came later has an item of its own.
-        detail: withWords(l.reason === null || l.reasonGivenAt !== null ? N.reasonFollows : REASON_WORDS[l.reason], l.note),
+        detail: l.toldByMe ? N.markedAbsent(child) : withWords(l.reason === null || l.reasonGivenAt !== null ? N.reasonFollows : REASON_WORDS[l.reason], l.note),
         arrivedAt: l.toldAt,
       });
     }

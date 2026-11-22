@@ -1,6 +1,6 @@
 ---
-purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, and what is still to build
-read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, or building a register pre-fill or a Rahat bar tool that uses a child's leave
+purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
+read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
 verified: 2026-11-22 at 65e14b6
 ---
@@ -204,12 +204,71 @@ does not decide it here.
 A parent is not sent an item when the school records or takes back a leave;
 they read it in "Leave" on the child's page.
 
-## Still to build
+## The register
 
-One pull request, with no further migration: **the register and the Rahat
-bar.** The register offers "Approved leave" on a leave day for the teacher to
-save, and the spoken register does the same. When a parent tells the school on
-the day itself and the register has already marked the child absent, the Class
-teacher sees "Change today's mark to Approved leave" beside the note while the
-register can still change. The bar answers "Who is away in 3-A today?" for
-staff and "Did the school get my note about Aarav?" for a parent.
+On a day of a child's leave, the Section's register
+(`app/[school]/sections/[sectionId]/attendance`) reads who is on leave from
+`section_children_on_leave()`, which says who and never why, and offers
+"Approved leave" for the teacher to save (`lib/children-leave/on-register.ts`):
+
+- A child not marked yet has "On leave: the school was told" under the name
+  and the Approved leave button outlined with dashes. Above the rows, "Aarav
+  and Riya are on leave today, as the school was told. Approved leave is ready
+  for you to save." with one button, "Save Approved leave for Aarav and Riya",
+  which saves it for each of them as a tap on each row would. A child whose
+  first name another child of the Section shares is named in full, here and
+  in the spoken register's hint.
+- A child already marked absent, as when a parent tells the school at 10 am
+  after the register was taken, has "Change today's mark to Approved leave"
+  on the row ("Change the mark to Approved leave" on an earlier day the
+  register can still change). The Class teacher's news of that telling
+  carries the same words in place of "See the leave" and opens the register,
+  where the press is (`lib/waiting/child-leave-item.ts`), only when she takes
+  that register, so the button never leads to a refusal. It comes under a key
+  of that day, so it shows even when she cleared the news of the telling or
+  was told of it more than 30 days before. A leave she recorded herself is
+  shown to her that one time too ("You recorded that Aarav will be away…",
+  "Aarav is marked absent today."), since the mark still waits for her.
+- A child marked present, or already on leave, is left as the teacher marked
+  them.
+- On a day the school is closed for the Class by its calendar (a Sunday or a
+  holiday inside a leave) nothing is offered for a child not marked yet: a
+  leave mark saved there would count a day nobody took the register. The
+  quiet line under the name stays, and an absence marked on such a day can
+  still be changed.
+
+Nothing is saved as the register opens: every leave mark is the person's own
+press, through the save a tap uses (each of the two buttons first sends the
+keyboard to the child's own Approved leave button, since it leaves the page
+as it is pressed, #121), so the 7-day window and every other rule
+of the register hold. A parent is never alerted about Approved leave, so a
+leave saved this way sends no "Aarav was marked absent today".
+
+Where the server can hear, "Speak the register" names the children on leave
+under its hint ("On leave, as the school was told: Aarav and Riya. Say "Aarav
+on leave" to save it."). "Aarav absent" is still saved as said; the list then
+says "The school was told Aarav is on leave. Say "Aarav on leave" to change
+the mark." ([Rahat's voice](voice.md), "The spoken register").
+
+## The Rahat bar
+
+Two reads, each an ordinary tool of Rahat's own loop under the person's
+sign-in, with no model call of their own ([the Rahat bar](rahat-bar.md),
+section 4):
+
+- **Staff, "Who is away in 3-A today?"** `section_attendance`, read for one
+  day, also answers `toldOnLeave`: the children of the Section the school was
+  told are on leave that day, by name and never with the reason, from
+  `section_children_on_leave()`, so whoever may open that day's register
+  learns it and nobody else. A child the register marks present came in after
+  all, and is not named. The reason stays on the child's record, under
+  Leave, for those who may read it.
+- **A parent, "Did the school get my note about Aarav?"** `child_leave` reads
+  `parent_child_leaves()`, the leaves the child's page lists under Leave: the
+  days, the reason, the family's own words, who told the school and when, and
+  whether each is coming up, on now, over or taken back, with a button to
+  Leave on the child's page. A leave told on its first day without a reason
+  reads "Reason not given yet" and says the school is waiting for it, which
+  the parent gives with "Give the reason" there; a reason that came later says
+  who gave it, when, and the family's words with it. Telling, giving the
+  reason and taking back stay the parent's own presses there.

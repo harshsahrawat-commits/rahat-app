@@ -271,6 +271,7 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   child_attendance: (i, t) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} attendance${span(i, "from", "to", t)}…`,
   child_details: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} details…`,
   child_documents: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} documents from the school…`,
+  child_leave: (i) => `Reading the leave the school holds for ${value(i, "child") ?? "your child"}…`,
   child_remarks: (i) => `Reading what the teachers wrote about ${value(i, "child") ?? "your child"}…`,
   family_notices: (i) => (i.waiting === true ? "Reading the notices still waiting for you…" : value(i, "child") ? `Reading the school's notices for ${value(i, "child")}…` : "Reading the school's notices…"),
   family_calendar: (i, t) => `Reading the school calendar${span(i, "from", "to", t)}…`,

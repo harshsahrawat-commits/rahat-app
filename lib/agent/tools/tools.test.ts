@@ -451,6 +451,7 @@ function registerReads(over: Partial<RegisterReads> = {}) {
     roster: vi.fn(async () => ROSTER),
     marks: vi.fn(async () => [] as Awaited<ReturnType<RegisterReads["marks"]>>),
     schoolDay: vi.fn(async () => ({ placed: [], marks: [] })),
+    toldOnLeave: vi.fn(async () => [] as string[]),
     ...over,
   } satisfies RegisterReads;
 }
@@ -722,7 +723,29 @@ describe("section_attendance", () => {
         { name: "Ishaan Verma", rollNo: "3", attendance: "Approved leave" },
         { name: "Aarav Shah", rollNo: "4", attendance: "Not marked yet" },
       ],
+      toldOnLeave: [],
     });
+  });
+
+  it("names the children the school was told are on leave that day, unless the register marks them present", async () => {
+    const toldOnLeave = vi.fn(async () => [id(4), id(1), id(2), "someone-not-placed-here"]);
+    const reads = registerReads({
+      toldOnLeave,
+      marks: vi.fn(async () => [
+        { studentId: id(1), day: "2026-11-04", status: "absent" as const },
+        // Came in after all: not away, so not named.
+        { studentId: id(2), day: "2026-11-04", status: "present" as const },
+      ]),
+    });
+    const read = await run({ from: "2026-11-04", to: "2026-11-04" }, reads);
+    expect(toldOnLeave).toHaveBeenCalledWith(expect.anything(), SEC_4A.id, "2026-11-04");
+    expect(read.output).toMatchObject({ toldOnLeave: ["Aarav Mehta", "Aarav Shah"] });
+    // One child asked for: only that child is named.
+    expect((await run({ from: "2026-11-04", to: "2026-11-04", child: "Riya" }, reads)).output).toMatchObject({ toldOnLeave: [] });
+    // A stretch of days reads the register alone.
+    toldOnLeave.mockClear();
+    await run({ from: "2026-11-02", to: "2026-11-04" }, reads);
+    expect(toldOnLeave).not.toHaveBeenCalled();
   });
 
   it("reads a stretch of days: each child's days and the dates they were away, up to today", async () => {
