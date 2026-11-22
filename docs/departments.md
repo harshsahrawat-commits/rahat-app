@@ -1,6 +1,6 @@
 ---
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); or building anything that sends work or a notice to a team
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); or building anything that sends work or a notice to a team
 kind: living
 verified: 2026-11-22 at b87769c
 ---
@@ -585,28 +585,45 @@ unless they are in Medical or Finance; the owner's wider rule for the admin
 
 ## What is built: salary questions go to Finance (D6)
 
-Mrs Sharma presses "I have not received it" under her October payslip. While
-the school has Finance switched on with someone in it today besides her, it
-goes to Finance, the department, by the school's name for it ("This goes to
-Accounts office, who look after salaries at your school."), with Rahat's
-named job "payslips": Ms Kapoor, who holds Finance's Payslips job, has it
-already when she is the one holder at work that day; otherwise it waits for
-everyone in Finance, and whoever opens it first is handling it. If Ms Kapoor
-leaves Finance or is away past its day, it goes back to the others in
-Finance, never to the admissions office (#860).
+Migration `20261122080000_pay_goes_to_finance.sql`. Mrs Sharma presses "I
+have not received it" under her October payslip. While the school has
+Finance switched on and someone in it today besides her looks after
+salaries, it goes to Finance, the department, by the school's name for it
+("This goes to Accounts office, who look after salaries at your school."),
+with Rahat's named job "payslips": Ms Kapoor, who holds Finance's Payslips
+job, has it already when she is the one holder at work that day and can see
+payslips; otherwise it waits for everyone in Finance, and whoever opens it
+first is handling it. If Ms Kapoor leaves Finance or is away past its day, it
+goes back to the others in Finance, not to the admissions office (#860). If
+the admin switches Finance off while it is open, it moves to the department
+that takes Finance's work, the Office unless they chose another, like any
+other request (#971).
 
-While Finance is off, or has nobody in it but the person asking, it goes to
-one person who looks after salaries, as before (`pay_contact()`). That is
+A place in Finance whose salaries the admin unticked, or took away on the
+Staff page (D5), does not count: the owner wants a salary question always to
+reach someone who can see payslips (decision 19 of
+[capability 6's plan](adapting-plan.md)). `pay_finance_route(school)` says
+where it goes, for the school's own staff: Finance, by its name, while it is
+on and someone in it today besides the asker is among those who look after
+salaries (`pay_office_today()`); and `to_payslips`, whether every Payslips
+holder `send_request()` could hand it to today can see payslips. It gives
+back nothing else, never who looks after salaries.
+
+Otherwise, while Finance is off or has nobody besides the person asking who
+can see payslips, it goes to one person who looks after salaries, as before
+(`pay_contact()`). That is
 only a guard: the owner wants no school to go live with nobody to handle
 finance, so onboarding makes sure Finance is switched on with someone in it
 who can sign in (22 November 2026; decision 19 of
 [capability 6's plan](adapting-plan.md)). Requests already
 open with one person stay with them. `app/actions/pay-ask.ts` decides,
-reading Finance by its key (`FINANCE_KEY`) and `request_departments()`; the
-request names the job through `toJob` in `lib/requests/compose.ts`
-(`send_request()`'s `p_to_job`, migration `20261121180000`); no database
-change. [Salaries](pay.md), "I have not received it", has the screen's
-words.
+through `pay_finance_route()`; the request names the job through `toJob` in
+`lib/requests/compose.ts` (`send_request()`'s `p_to_job`, migration
+`20261121180000`). [Salaries](pay.md), "I have not received it", has the
+screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
+salary question goes to Finance only while someone there can see payslips
+(20261122080000)", and the way back is
+`supabase/reverse/20261122080000_pay_goes_to_finance.sql`.
 
 ## Still to build
 

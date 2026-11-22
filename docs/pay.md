@@ -36,7 +36,7 @@ salary or not". His answers, "1. b 2. a 3. a 4. a 5. a":
    amounts.
 4. **4a.** "I have not received it" reaches Accounts as a tracked request,
    the way other requests move ([communication.md](communication.md)).
-   Since D6 it reaches Finance. No school goes live without someone in
+   Since D6 it reaches Finance while someone there can see payslips. No school goes live without someone in
    Finance (the owner, 22 November 2026; decision 19 of
    [capability 6's plan](adapting-plan.md)); while Finance is off it goes
    to one person who looks after salaries, only as a guard ("I have not
@@ -318,20 +318,24 @@ salary has not reached you" holds **I have not received it**
 `app/actions/pay-ask.ts`). Pressing it works out where it would go and
 shows that before anything is sent:
 
-- **While Finance is on** with someone in it today besides the person, as
-  the New message picker offers it (`request_departments()`), it goes to
-  Finance, by the school's name for it: "This goes to Finance, who look
-  after salaries at your school. You'll see their answer in Messages."
-  (D6 of the groundwork plan, [departments](departments.md)). It is sent to
-  the department with Rahat's named job "payslips" (`send_request()`'s
-  `p_to_job`), so whoever holds Finance's Payslips job has it already when
-  exactly one holder is at work that day, and otherwise it waits for
-  everyone in Finance. Inside Finance, someone who leaves or is away past
-  its day hands it back to the others (`requests_upkeep()`), so a salary
-  question no longer moves to the admissions office when the one person it
-  went to leaves (#860).
-- **While Finance is off**, or has nobody in it but the person, it goes to
-  one person, as before. That is only a guard: the owner wants no school to
+- **While Finance is on** and someone in it today besides the person looks
+  after salaries (`pay_finance_route()`, migration `20261122080000`), it
+  goes to Finance, by the school's name for it: "This goes to Finance, who
+  look after salaries at your school. You'll see their answer in Messages."
+  (D6 of the groundwork plan, [departments](departments.md)). A place in
+  Finance whose salaries the admin unticked, or took away on the Staff page,
+  does not count, so the question always reaches someone who can see
+  payslips. It is sent to the department with Rahat's named job "payslips"
+  (`send_request()`'s `p_to_job`), so whoever holds Finance's Payslips job
+  has it already when exactly one holder is at work that day and can see
+  payslips, and otherwise it waits for everyone in Finance. Inside Finance,
+  someone who leaves or is away past its day hands it back to the others
+  (`requests_upkeep()`), so a salary question no longer moves to the
+  admissions office when the one person it went to leaves (#860). If the
+  admin switches Finance off while one is open, it still moves to the
+  department that takes Finance's work (#971).
+- **Otherwise**, while Finance is off or has nobody besides the person who
+  can see payslips, it goes to one person, as before. That is only a guard: the owner wants no school to
   go live with nobody to handle finance, so onboarding makes sure Finance is
   switched on with someone in it (22 November 2026; decision 19 of
   [capability 6's plan](adapting-plan.md)). `pay_contact(school, month)` names whoever recorded the person's
@@ -356,7 +360,8 @@ anything the person adds beneath, up to 1,500 characters (for example, that
 their bank account changed). What the screen showed ("department:<id>" or
 "staff:<id>") is never the recipient: it only says where the person saw it
 would go, and if that changed in between (another person, or Finance
-switched on or off, or Finance's last other member gone), nothing is sent
+switched on or off, or Finance's last other member who can see payslips
+gone), nothing is sent
 and the screen shows the new one for Send to go again. The request then
 lives in Messages like any other ([communication.md](communication.md)), and
 the conversation opens on Send. The screen's key makes a second press, or a

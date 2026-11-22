@@ -5,11 +5,11 @@ import { REQUEST_WORDS } from "@/lib/requests/compose";
 
 /**
  * "I have not received it" (docs/pay.md; the owner's 4a of 15 November 2026),
- * with Supabase and "who is asking" mocked. Whom pay_contact() names, which
- * departments request_departments() offers, and who send_request() lets a
- * member of staff write to, are the database's rules, proven in the
+ * with Supabase and "who is asking" mocked. Whom pay_contact() names, when
+ * pay_finance_route() offers Finance, and who send_request() lets a member
+ * of staff write to, are the database's rules, proven in the
  * tenant-isolation suite ("salaries", "requests", "work reaches a
- * department"); here: only a month of the person's own, Finance while it is
+ * department", "a salary question goes to Finance"); here: only a month of the person's own, Finance while it is
  * on (D6) and one person otherwise, the name shown before Send, never a
  * recipient taken from the screen, the words sent, and the refusals in words.
  */
@@ -40,9 +40,8 @@ function setup(extra: MockResponses = {}) {
     user: { id: "user-1" },
     responses: {
       "payslips.select": { data: slip },
-      // Finance exists and is off, as every school starts: request_departments() does not offer it.
-      "departments.select": { data: { id: FINANCE } },
-      "rpc.request_departments": { data: [] },
+      // Finance is off, as every school starts: pay_finance_route() offers nothing.
+      "rpc.pay_finance_route": { data: [] },
       "rpc.pay_contact": { data: [{ staff_id: ARUN, full_name: "Arun Mehta" }] },
       "rpc.send_request": { data: [{ request_id: REQUEST, recipient_name: "Arun Mehta", recipient_label: "Accounts" }] },
       ...extra,
@@ -160,28 +159,31 @@ describe("sayPayNotReceived", () => {
 });
 
 describe("while Finance is on (D6)", () => {
-  // Finance on with someone in it today besides the person: request_departments() offers it, by the school's name.
-  const on = { "rpc.request_departments": { data: [{ department_id: FINANCE, name: "Accounts office", purpose: null, sort_order: 20 }] } };
+  // Finance on, with someone in it today besides the person who looks after salaries: pay_finance_route() gives it,
+  // by the school's name, and its one Payslips holder can see payslips.
+  const route = (toPayslips = true) => ({ data: [{ department_id: FINANCE, name: "Accounts office", to_payslips: toPayslips }] });
+  const on = { "rpc.pay_finance_route": route() };
 
   it("names Finance by the school's name for it, and never asks pay_contact()", async () => {
     const supabase = setup(on);
     expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "department", id: FINANCE, name: "Accounts office" } });
-    expect(supabase.callsFor("departments")).toContainEqual(expect.objectContaining({ method: "eq", args: ["built_in_key", "finance"] }));
-    expect(supabase.callsFor("rpc.request_departments")[0]!.args[0]).toEqual({ s: SCHOOL });
+    expect(supabase.callsFor("rpc.pay_finance_route")[0]!.args[0]).toEqual({ p_school: SCHOOL });
     expect(supabase.callsFor("rpc.pay_contact")).toHaveLength(0);
+    // A Finance with no name of its own is "Finance".
+    setup({ "rpc.pay_finance_route": { data: [{ department_id: FINANCE, name: " ", to_payslips: true }] } });
+    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "department", id: FINANCE, name: W.finance } });
   });
 
-  it("goes to one person while Finance is off or has nobody in it but the person, and says a failed read", async () => {
-    // Another department offered, Finance not: one person, as before.
-    setup({ "rpc.request_departments": { data: [{ department_id: id(8), name: "Medical", purpose: null, sort_order: 40 }] } });
+  it("goes to one person while Finance has nobody besides the person who can see payslips, and says a failed read", async () => {
+    // Off, or on with nobody else who looks after salaries (a place unticked, or salaries taken away): one person, as before.
+    setup({ "rpc.pay_finance_route": { data: [] } });
     expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" } });
-    // A school with no Finance at all.
-    setup({ ...on, "departments.select": { data: null } });
+    setup({ "rpc.pay_finance_route": { data: [{ department_id: "nope", name: "Accounts office", to_payslips: true }] } });
     expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: true, contact: { kind: "staff", id: ARUN, name: "Arun Mehta" } });
-    setup({ "rpc.request_departments": { error: { message: "down" } } });
+    // A failed read is said, never taken for "Finance is off".
+    const supabase = setup({ "rpc.pay_finance_route": { error: { message: "down" } } });
     expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: false, error: W.loadFailed });
-    setup({ "departments.select": { error: { message: "down" } } });
-    expect(await whomToAskAboutPay("sunrise", "2026-10")).toEqual({ ok: false, error: W.loadFailed });
+    expect(supabase.callsFor("rpc.pay_contact")).toHaveLength(0);
   });
 
   it("sends it to Finance, its Payslips holder first, in the same words", async () => {
@@ -203,6 +205,14 @@ describe("while Finance is on (D6)", () => {
       p_body: "My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.\n\nMy bank account changed.",
       p_drafted: false,
     });
+  });
+
+  it("sends it to everyone in Finance, with no job, when its Payslips holder cannot see payslips", async () => {
+    const supabase = setup({ "rpc.pay_finance_route": route(false) });
+    expect(await sayPayNotReceived("sunrise", "2026-10", KEY, `department:${FINANCE}`, "")).toEqual({ ok: true, requestId: REQUEST });
+    const sent = supabase.callsFor("rpc.send_request")[0]!.args[0] as Record<string, unknown>;
+    expect(sent).toMatchObject({ p_to_kind: "department", p_to_department_id: FINANCE, p_to_staff_id: null });
+    expect(sent).not.toHaveProperty("p_to_job");
   });
 
   it("sends nothing where the screen no longer says: Finance switched on or off since, or a route it can't read", async () => {
@@ -227,15 +237,15 @@ describe("while Finance is on (D6)", () => {
   });
 
   it("shows where it goes now when Finance's last other member left between the screen and Send", async () => {
-    // request_departments() offered Finance for the screen and for Send's own check, then send_request() found
-    // nobody; asked once more, it no longer offers it, so it goes to Arun.
+    // pay_finance_route() gave Finance for Send's own check, then send_request() found nobody; asked once more,
+    // it no longer gives it, so it goes to Arun.
     let asked = 0;
     const lastLeft = (chain: unknown) => {
       void chain;
       asked += 1;
-      return asked <= 1 ? on["rpc.request_departments"] : { data: [] };
+      return asked <= 1 ? on["rpc.pay_finance_route"] : { data: [] };
     };
-    setup({ "rpc.request_departments": lastLeft, "rpc.send_request": { error: { hint: "request_nobody", code: "23514", message: "refused" } } });
+    setup({ "rpc.pay_finance_route": lastLeft, "rpc.send_request": { error: { hint: "request_nobody", code: "23514", message: "refused" } } });
     expect(await sayPayNotReceived("sunrise", "2026-10", KEY, `department:${FINANCE}`, "")).toEqual({
       ok: false,
       error: W.changed("Arun Mehta"),
@@ -244,7 +254,7 @@ describe("while Finance is on (D6)", () => {
     // And nobody at all who looks after salaries: said as such.
     asked = 0;
     setup({
-      "rpc.request_departments": lastLeft,
+      "rpc.pay_finance_route": lastLeft,
       "rpc.pay_contact": { data: [] },
       "rpc.send_request": { error: { hint: "request_nobody", code: "23514", message: "refused" } },
     });

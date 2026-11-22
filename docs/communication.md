@@ -177,7 +177,8 @@ office). It reaches the department that takes that department's work (itself
 while on), and with Rahat's named job "payslips" it is already with the
 job's holder when exactly one holder is at work in the department today.
 "I have not received it" under a payslip is sent this way to Finance while
-Finance is on (D6, [salaries](pay.md)); a request names a job only inside a
+Finance is on and someone in it can see payslips (D6, `pay_finance_route()`,
+[salaries](pay.md)); a request names a job only inside a
 department, and only one of Rahat's own (`REQUEST_TO_JOBS` in
 `lib/requests/compose.ts`, the same list `send_request()` accepts).
 Everyone in the department today reads it, and so does the admin. Whoever

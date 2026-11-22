@@ -8,17 +8,20 @@
  * Messages, tracked like any other request (docs/communication.md).
  *
  * Since D6 (docs/groundwork-plan.md, section 2) it goes to Finance while
- * the school has Finance switched on with someone in it today besides the
- * person (request_departments()): to whoever holds Finance's Payslips job
- * first, when exactly one holder is at work that day, and otherwise to
- * everyone in Finance (send_request()'s p_to_job, migration
- * 20261121180000). Inside Finance, someone who leaves or is away hands it
- * back to the others (requests_upkeep()), so a salary question no longer
- * moves to the admissions office when the one person it went to leaves
- * (#860). While Finance is off it goes to one person, as before, only as a
+ * the school has Finance switched on and someone in it today besides the
+ * person looks after salaries (pay_finance_route(), migration
+ * 20261122080000): a Finance place can carry no salaries since D5, and a
+ * salary question must reach someone who can see payslips (decision 19 of
+ * docs/adapting-plan.md). It goes to whoever holds Finance's Payslips job
+ * first, when exactly one holder is at work that day and they can see
+ * payslips, and otherwise to everyone in Finance (send_request()'s p_to_job,
+ * migration 20261121180000). Inside Finance, someone who leaves or is away
+ * hands it back to the others (requests_upkeep()), so a salary question no
+ * longer moves to the admissions office when the one person it went to
+ * leaves (#860). Otherwise it goes to one person, as before, only as a
  * guard: the owner wants no school to go live with nobody to handle
- * finance, so onboarding makes sure Finance is on (22 November 2026;
- * decision 19 of docs/adapting-plan.md). That person is whom
+ * finance, so onboarding makes sure Finance is on (22 November 2026). That
+ * person is whom
  * pay_contact() gives for the month, whoever recorded the payslip in
  * force, if they still look after salaries; else whoever recorded the
  * school's latest save; else anyone who does. Never the person themselves;
@@ -51,7 +54,7 @@ import { monthOf } from "@/lib/pay/salaries";
 import { PAY_WORDS } from "@/lib/pay/words";
 import { checkRequest, refusalFor, sendArgs } from "@/lib/requests/compose";
 import { isUuid } from "@/lib/school/sessions";
-import { FINANCE_KEY, PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
+import { PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
 import { staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 
 const words = PAY_WORDS.notReceived;
@@ -99,23 +102,28 @@ async function ownMonth(slug: string, monthSlugWord: unknown): Promise<Checked> 
 }
 
 /**
- * Where it goes now: Finance while it is on with someone in it today besides
- * the person, as the New message picker offers it (request_departments());
- * otherwise whom pay_contact() names for the month; null for nobody, or a
- * failure.
+ * Where it goes now: Finance while it is on and someone in it today besides
+ * the person looks after salaries (pay_finance_route()), with whether its
+ * Payslips holder may have it first; otherwise whom pay_contact() names for
+ * the month; null for nobody, or a failure.
  */
-async function contactFor(actor: StaffActor, month: string): Promise<{ ok: true; contact: PayContact | null } | { ok: false }> {
-  const [finance, offered] = await Promise.all([
-    actor.supabase.from("departments").select("id").eq("school_id", actor.schoolId).eq("built_in_key", FINANCE_KEY).maybeSingle(),
-    actor.supabase.rpc("request_departments", { s: actor.schoolId }),
-  ]);
-  if (finance.error || offered.error) {
-    console.error("[pay-ask] reading Finance failed:", finance.error ?? offered.error);
+async function contactFor(
+  actor: StaffActor,
+  month: string,
+): Promise<{ ok: true; contact: PayContact | null; toPayslips: boolean } | { ok: false }> {
+  const finance = await actor.supabase.rpc("pay_finance_route", { p_school: actor.schoolId });
+  if (finance.error) {
+    console.error("[pay-ask] pay_finance_route failed:", finance.error);
     return { ok: false };
   }
-  const financeId = finance.data?.id;
-  const open = financeId && Array.isArray(offered.data) ? offered.data.find((d) => d.department_id === financeId) : undefined;
-  if (open) return { ok: true, contact: { kind: "department", id: open.department_id, name: open.name?.trim() || words.finance } };
+  const route = Array.isArray(finance.data) ? finance.data[0] : null;
+  if (route && isUuid(route.department_id)) {
+    return {
+      ok: true,
+      contact: { kind: "department", id: route.department_id, name: route.name?.trim() || words.finance },
+      toPayslips: route.to_payslips === true,
+    };
+  }
 
   const { data, error } = await actor.supabase.rpc("pay_contact", { p_school: actor.schoolId, p_month: month });
   if (error) {
@@ -123,8 +131,8 @@ async function contactFor(actor: StaffActor, month: string): Promise<{ ok: true;
     return { ok: false };
   }
   const row = Array.isArray(data) ? data[0] : null;
-  if (!row || !isUuid(row.staff_id)) return { ok: true, contact: null };
-  return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone } };
+  if (!row || !isUuid(row.staff_id)) return { ok: true, contact: null, toPayslips: false };
+  return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone }, toPayslips: false };
 }
 
 /** Whom "I have not received it" would reach for this month, before anything is sent. */
@@ -179,9 +187,9 @@ export async function sayPayNotReceived(
   const checked = checkRequest(
     {
       kind: "task",
-      // To Finance, its Payslips holder first (D6); else to the one person.
+      // To Finance, its Payslips holder first when they can see payslips (D6); else to the one person.
       ...(to.kind === "department"
-        ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, toJob: PAYSLIPS_JOB_KEY }
+        ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, ...(found.toPayslips ? { toJob: PAYSLIPS_JOB_KEY } : {}) }
         : { toKind: "staff", toStaffId: to.id }),
       title: words.title(label),
       body: added ? `${opening}\n\n${added}` : opening,
