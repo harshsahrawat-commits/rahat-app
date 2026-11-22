@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-20 at 91b9cd2
+verified: 2026-11-22 at 9f2b60e
 ---
 # Salaries
 
@@ -36,6 +36,11 @@ salary or not". His answers, "1. b 2. a 3. a 4. a 5. a":
    amounts.
 4. **4a.** "I have not received it" reaches Accounts as a tracked request,
    the way other requests move ([communication.md](communication.md)).
+   Since D6 it reaches Finance. No school goes live without someone in
+   Finance (the owner, 22 November 2026; decision 19 of
+   [capability 6's plan](adapting-plan.md)); while Finance is off it goes
+   to one person who looks after salaries, only as a guard ("I have not
+   received it" below).
 5. **5a.** Built after timetable and substitution, before leave.
 
 Pay is private, so every pull request of this flow has the reviewer's
@@ -302,33 +307,54 @@ menu's places that habits' nightly Quick links leave out
 Under the person's own payslip for a month (`/pay/2026-10`), "If this
 salary has not reached you" holds **I have not received it**
 (`app/[school]/pay/[month]/NotReceived.tsx`, the actions in
-`app/actions/pay-ask.ts`). Pressing it asks `pay_contact(school, month)`
-whom it would reach and shows the name before anything is sent: "This goes
-to Arun Mehta, who looks after salaries at your school. You'll see their
-answer in Messages." `pay_contact()` names whoever recorded the person's
-payslip in force for that month, if that person still looks after salaries;
-else whoever recorded the school's latest save; else anyone who looks after
-salaries. Never the person themselves; and when nobody else on Rahat looks
-after salaries, the screen says so and to ask the accounts office in person.
-`pay_contact()` picks only people with a Rahat account on the staff today,
-the same people the address book (`request_people()`) lets a member of staff
-write to.
+`app/actions/pay-ask.ts`). Pressing it works out where it would go and
+shows that before anything is sent:
 
-Send asks `pay_contact()` again and sends to whomever it names now, with
-`send_request()`, as **something to do** (a task, so the accounts office can
-say "I'll do it" and Done), titled "October 2026 salary not received", with
-Rahat's words first ("My payslip for October 2026 on Rahat says it was paid
-on 1 November 2026, but I have not received it.", or "... says it is not
-paid yet ...") and anything the person adds beneath, up to 1,500 characters
-(for example, that their bank account changed). A staff id from the screen
-is never the recipient: it only says whom the person saw, and if whoever
-looks after salaries changed in between, nothing is sent and the screen
-shows the new name for Send to go again. The request then lives in Messages
-like any other ([communication.md](communication.md)), and the conversation
-opens on Send. The screen's key makes a second press, or a retry after a
-dropped answer, send one request. It is offered only on a month the person
-has a payslip for, checked by their own staff row (`lib/pay/reads.ts`); a
-month with nothing recorded has no page.
+- **While Finance is on** with someone in it today besides the person, as
+  the New message picker offers it (`request_departments()`), it goes to
+  Finance, by the school's name for it: "This goes to Finance, who look
+  after salaries at your school. You'll see their answer in Messages."
+  (D6 of the groundwork plan, [departments](departments.md)). It is sent to
+  the department with Rahat's named job "payslips" (`send_request()`'s
+  `p_to_job`), so whoever holds Finance's Payslips job has it already when
+  exactly one holder is at work that day, and otherwise it waits for
+  everyone in Finance. Inside Finance, someone who leaves or is away past
+  its day hands it back to the others (`requests_upkeep()`), so a salary
+  question no longer moves to the admissions office when the one person it
+  went to leaves (#860).
+- **While Finance is off**, or has nobody in it but the person, it goes to
+  one person, as before. That is only a guard: the owner wants no school to
+  go live with nobody to handle finance, so onboarding makes sure Finance is
+  switched on with someone in it (22 November 2026; decision 19 of
+  [capability 6's plan](adapting-plan.md)). `pay_contact(school, month)` names whoever recorded the person's
+  payslip in force for that month, if that person still looks after
+  salaries; else whoever recorded the school's latest save; else anyone who
+  looks after salaries: "This goes to Arun Mehta, who looks after salaries
+  at your school. You'll see their answer in Messages." Never the person
+  themselves; and when nobody else on Rahat looks after salaries, the
+  screen says so and to ask the accounts office in person. `pay_contact()`
+  picks only people with a Rahat account on the staff today, the same people
+  the address book (`request_people()`) lets a member of staff write to. A
+  request already open with one person stays with them; if that person
+  leaves with nobody in their post, the clock still moves it to the office
+  (#860, for a school without Finance).
+
+Send works it out again and sends there with `send_request()`, as
+**something to do** (a task, so the accounts office can say "I'll do it" and
+Done), titled "October 2026 salary not received", with Rahat's words first
+("My payslip for October 2026 on Rahat says it was paid on 1 November 2026,
+but I have not received it.", or "... says it is not paid yet ...") and
+anything the person adds beneath, up to 1,500 characters (for example, that
+their bank account changed). What the screen showed ("department:<id>" or
+"staff:<id>") is never the recipient: it only says where the person saw it
+would go, and if that changed in between (another person, or Finance
+switched on or off, or Finance's last other member gone), nothing is sent
+and the screen shows the new one for Send to go again. The request then
+lives in Messages like any other ([communication.md](communication.md)), and
+the conversation opens on Send. The screen's key makes a second press, or a
+retry after a dropped answer, send one request. It is offered only on a
+month the person has a payslip for, checked by their own staff row
+(`lib/pay/reads.ts`); a month with nothing recorded has no page.
 
 ## The home page and the principal's tile
 

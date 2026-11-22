@@ -54,6 +54,11 @@ export const PAY_WORDS = {
     someone: "A member of staff",
     /** Shown before Send, with the name pay_contact() gave. */
     goesTo: (name: string) => `This goes to ${name}, who looks after salaries at your school. You'll see their answer in Messages.`,
+    /** Shown before Send while Finance is on (D6), by the school's name for it. */
+    goesToDepartment: (department: string) =>
+      `This goes to ${department}, who look after salaries at your school. You'll see their answer in Messages.`,
+    /** Finance, when the school's name for it reads as nothing. */
+    finance: "Finance",
     noteLabel: "Anything to add (optional)",
     noteHint: "For example, if your bank account changed.",
     send: "Send",
@@ -69,7 +74,7 @@ export const PAY_WORDS = {
     // Its refusals.
     nobody: "Nobody else at your school looks after salaries on Rahat yet, so this can't be sent here. Ask the accounts office in person.",
     outOfReach: (name: string) => `${name} can't be written to on Rahat today. Ask the accounts office in person.`,
-    /** Whoever looks after salaries changed between the screen and Send: the screen shows the new name, and Send goes again. */
+    /** Where it goes changed between the screen and Send (another person, or Finance switched on or off): the screen shows the new one, and Send goes again. */
     changed: (name: string) => `Whoever looks after salaries has changed: this now goes to ${name}. Press Send again to send it to them.`,
     noteLong: (most: number) => `Keep what you add to ${most} characters.`,
     gone: "This month's payslip isn't there any more. Go back to My pay.",

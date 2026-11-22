@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-22 at 2cf267d
+verified: 2026-11-22 at 9f2b60e
 ---
 # Requests: people reach each other through Rahat
 
@@ -176,6 +176,10 @@ department of the school that is switched on and has someone on Rahat in it
 office). It reaches the department that takes that department's work (itself
 while on), and with Rahat's named job "payslips" it is already with the
 job's holder when exactly one holder is at work in the department today.
+"I have not received it" under a payslip is sent this way to Finance while
+Finance is on (D6, [salaries](pay.md)); a request names a job only inside a
+department, and only one of Rahat's own (`REQUEST_TO_JOBS` in
+`lib/requests/compose.ts`, the same list `send_request()` accepts).
 Everyone in the department today reads it, and so does the admin. Whoever
 opens, answers or says "I'll do it" first is handling it (`claim_request()`,
 with no button of its own, by the owner's decision of 21 November 2026), and

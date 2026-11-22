@@ -31,6 +31,15 @@ export type RequestKind = (typeof REQUEST_KINDS)[number];
 export const REQUEST_TO_KINDS = ["staff", "office", "family", "department"] as const;
 export type RequestToKind = (typeof REQUEST_TO_KINDS)[number];
 
+/**
+ * Rahat's own named jobs a request to a department may name, whose holder
+ * gets it first (send_request()'s p_to_job; the same list the database
+ * accepts, migration 20261121180000). Only these route work: a job the
+ * school names in its own words is a label (the groundwork plan, 2.5).
+ */
+export const REQUEST_TO_JOBS = ["payslips"] as const;
+export type RequestToJob = (typeof REQUEST_TO_JOBS)[number];
+
 /** The short reasons a decline offers, and "Other" with the person's own words. */
 export const DECLINE_REASONS = ["not_mine", "ask_office", "later_this_week", "cant_today", "other"] as const;
 export type DeclineReason = (typeof DECLINE_REASONS)[number];
@@ -49,6 +58,10 @@ export function isRequestKind(value: unknown): value is RequestKind {
 
 export function isRequestToKind(value: unknown): value is RequestToKind {
   return typeof value === "string" && (REQUEST_TO_KINDS as readonly string[]).includes(value);
+}
+
+export function isRequestToJob(value: unknown): value is RequestToJob {
+  return typeof value === "string" && (REQUEST_TO_JOBS as readonly string[]).includes(value);
 }
 
 export function isDeclineReason(value: unknown): value is DeclineReason {
@@ -148,6 +161,8 @@ export type RequestInput = {
   toStaffId: unknown;
   /** The department it goes to, for toKind "department". */
   toDepartmentId?: unknown;
+  /** Rahat's named job in that department whose holder gets it first ("payslips"; send_request()'s p_to_job). */
+  toJob?: unknown;
   title: unknown;
   body: unknown;
   aboutStudentId?: unknown;
@@ -164,6 +179,7 @@ export type CheckedRequest = {
   toKind: RequestToKind;
   toStaffId: string | null;
   toDepartmentId: string | null;
+  toJob: RequestToJob | null;
   title: string;
   body: string;
   aboutStudentId: string | null;
@@ -202,11 +218,14 @@ export function checkRequest(
   const toStaffId = optionalId(input.toStaffId);
   // A department is named by its id, and only a member of staff writes to one (parents write to the office).
   const toDepartmentId = optionalId(input.toDepartmentId);
+  // Only Rahat's own named jobs route work, and only inside a department (send_request(), migration 20261121180000).
+  const toJob = isRequestToJob(input.toJob) ? input.toJob : null;
   if (
     !toKind ||
     (toKind === "staff") !== (toStaffId !== null) ||
     (toKind === "department") !== (toDepartmentId !== null) ||
-    ((toKind === "family" || toKind === "department") && side === "parent")
+    ((toKind === "family" || toKind === "department") && side === "parent") ||
+    (input.toJob !== undefined && input.toJob !== null && (!toJob || toKind !== "department"))
   ) {
     return { ok: false, error: REQUEST_WORDS.errors.to, field: "to" };
   }
@@ -236,6 +255,7 @@ export function checkRequest(
       toKind,
       toStaffId,
       toDepartmentId,
+      toJob,
       title,
       body: body.body,
       aboutStudentId,
@@ -264,6 +284,7 @@ export function sendArgs(schoolId: string, requestKey: string, side: "staff" | "
     ...(r.neededBy ? { p_needed_by: r.neededBy } : {}),
     ...(r.closesBy ? { p_closes_by: r.closesBy } : {}),
     ...(r.toDepartmentId ? { p_to_department_id: r.toDepartmentId } : {}),
+    ...(r.toJob ? { p_to_job: r.toJob } : {}),
   };
 }
 
