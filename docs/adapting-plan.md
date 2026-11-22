@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-21 at d6adb7d
+verified: 2026-11-21 at d7d22aa
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -484,10 +484,10 @@ Each pull request that wires them into the case uses them as they are:
 | Part | What | Of | Where |
 | --- | --- | --- | --- |
 | N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
-| N2 | The staff list reader | A4 | to come |
+| N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named | A4 | `lib/adapting/staff-list.ts` |
 | N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
-| N5 | The general document reader's core, with no screen | A5 | to come |
+| N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
