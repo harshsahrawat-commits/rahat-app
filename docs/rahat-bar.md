@@ -2,7 +2,7 @@
 purpose: What the Rahat bar is and how it works as built, from where people meet it and how a question is answered to its tools and cards, scheduled tasks, away mode, skills, what happens when Claude does not answer, its records and the decisions behind it
 read_when: Changing or adding anything Rahat does in the bar, a tool or card, a scheduled task, a skill, the models, or the bar's screens; or answering what Rahat can and cannot do
 kind: living
-verified: 2026-11-22 at 86ddab6
+verified: 2026-11-22 at 064673a
 ---
 # The Rahat bar
 
