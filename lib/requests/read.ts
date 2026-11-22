@@ -223,13 +223,16 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
   };
 }
 
-/** How many conversations one read of a list takes at most, the newest first: once for the open ones, once for the rest. */
+/**
+ * How many conversations one read of a list takes at most: the newest
+ * closed ones, and each page of the open ones, which are all read (#960).
+ */
 export const REQUEST_LIST_LIMIT = 200;
 
 /**
  * How many ids one read names at most. A read puts every id of `.in()` in its address, and an address of
- * about 205 ids is refused ("URI too long": #442, #456), so a list of conversations, which can name up
- * to 400 (#949), is read about in batches of this many, Rahat's usual 50.
+ * about 205 ids is refused ("URI too long": #442, #456), so a list of conversations, which names every
+ * open one however many (#960) and up to 200 closed ones, is read about in batches of this many, Rahat's usual 50.
  */
 export const IDS_PER_READ = 50;
 
@@ -257,27 +260,52 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
 }
 
 /**
+ * Every open conversation at the given schools, the newest first. Read a
+ * page of REQUEST_LIST_LIMIT at a time in the order of their ids, which
+ * never change, each page starting after the last id of the one before: so
+ * a conversation that gets a new message while the pages are read is
+ * neither skipped nor read twice, as it could be in an order that a new
+ * message changes. A read that fails throws (readData), never a short list.
+ */
+async function readEveryOpen(db: Db, schoolIds: readonly string[]): Promise<RequestRow[]> {
+  const rows: RequestRow[] = [];
+  let after: string | null = null;
+  for (;;) {
+    let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]).eq("state", "open");
+    if (after !== null) query = query.gt("id", after);
+    const page: RequestRow[] = readData(await query.order("id").limit(REQUEST_LIST_LIMIT)) ?? [];
+    rows.push(...page);
+    if (page.length < REQUEST_LIST_LIMIT) break;
+    after = page[page.length - 1]!.id;
+  }
+  const at = (r: RequestRow) => Date.parse(r.last_message_at);
+  return rows.sort((a, b) => at(b) - at(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
  * The person's conversations at the given schools, open ones first, then
  * the newest; `openOnly` for the lists that need only those still open.
  *
- * The open ones and the rest are read apart, each up to REQUEST_LIST_LIMIT,
- * newest first. The admin and the office read every department's
- * conversations, families' included, so at a busy school one read of the
- * newest 200 could be nearly all closed, and an open message older than all
- * of them would not be read: it would wait for nobody on the home page, in
- * the bell or in the Rahat bar, and drop out of the count of messages nobody
- * is handling (#949). Read apart, up to 200 open ones are always there, and
- * the newest closed ones still feed "For your information".
+ * The open ones and the rest are read apart. The admin and the office read
+ * every department's conversations, families' included, so at a busy school
+ * one read of the newest 200 could be nearly all closed, and an open message
+ * older than all of them would not be read: it would wait for nobody on the
+ * home page, in the bell or in the Rahat bar, and drop out of the count of
+ * messages nobody is handling (#949). Every open one is read, however many
+ * (readEveryOpen, #960), since they decide what waits and what is counted;
+ * of the rest, the newest REQUEST_LIST_LIMIT feed "For your information".
  */
 export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean } = {}): Promise<RequestSummary[]> {
   if (schoolIds.length === 0) return [];
-  const newest = (open: boolean) => {
-    let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]);
-    query = open ? query.eq("state", "open") : query.neq("state", "open");
-    return query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT);
-  };
-  const [open, rest] = await Promise.all([newest(true), opts.openOnly ? null : newest(false)]);
-  const openRows = readData(open) ?? [];
+  const newestClosed = () =>
+    db
+      .from("requests")
+      .select(REQUEST_COLUMNS)
+      .in("school_id", [...schoolIds])
+      .neq("state", "open")
+      .order("last_message_at", { ascending: false })
+      .limit(REQUEST_LIST_LIMIT);
+  const [openRows, rest] = await Promise.all([readEveryOpen(db, schoolIds), opts.openOnly ? null : newestClosed()]);
   const closedRows = rest ? (readData(rest) ?? []) : [];
   // One that closed between the two reads comes back from both; its closed copy is the newer, as nothing reopens.
   const closed = new Set(closedRows.map((r) => r.id));

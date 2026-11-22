@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-22 at b87769c
+verified: 2026-11-22 at ec9021e
 ---
 # Requests: people reach each other through Rahat
 
@@ -215,9 +215,11 @@ read the school's (#707).
 
 **The lists, the clock and the counters.** Every conversation sits in its two
 people's lists (`lib/requests/news.ts`), staff and families alike. A list
-reads its open conversations and the rest apart, the newest 200 of each
-(`readRequests()`), so the closed ones that the admin and the office gather
-by the hundred never push an open one out of the lists below (#949).
+reads its open conversations and the rest apart (`readRequests()`): every
+open one, however many, a page of 200 at a time (#960), and the newest 200
+of the rest, so the closed ones that the admin and the office gather by the
+hundred never push an open one out of the lists below (#949), and an office
+that lets more than 200 pile up still sees the ones that have waited longest.
 "Waiting
 for you", which the bell counts, holds it for whoever has to answer: its
 recipient while the last message is the asker's, its asker once the recipient

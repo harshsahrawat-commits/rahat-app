@@ -447,8 +447,9 @@ person it went to (Hand to, below).
   department ("Waiting 3 days", "Waiting 5 hours", "Waiting under an
   hour"). Someone who heads nothing never sees the tab, and
   "?view=open" opens All for them. Every list reads the open messages
-  apart from the closed ones, the newest 200 of each (`readRequests()`,
-  #949), so closed ones never hide one that has waited long, here, in
+  apart from the closed ones: every open one, however many (#960), and the
+  newest 200 closed (`readRequests()`, #949), so closed ones never hide one
+  that has waited long, and neither do more than 200 open ones, here, in
   "Nobody handling yet" and its count, on the home page and in the Rahat
   bar.
 - **Hand to** (`HandingControls`, `handRequest()`): on a department's open
