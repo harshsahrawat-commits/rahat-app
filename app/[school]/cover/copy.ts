@@ -300,6 +300,9 @@ export function coverCopy(t: Terms) {
         // Apply on the plan for a long leave gave the class a teacher of its own for those weeks (migration 20261121160000).
         // Not by name: a lesson not yet begun is handed over whole, so the lesson's teacher is the colleague by now.
         plan_applied: () => "A colleague now teaches this class while its teacher is on leave.",
+        // Her leave ends early (cancelled, or back sooner), so the class a colleague held for it is hers again (migration
+        // 20261122010000). Not by name either: the lesson's teacher is her by now, or still the colleague until the day before.
+        plan_ended: () => "Its own teacher teaches it again: their leave ends earlier than planned.",
       },
       /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
       offReopened: "It was called off when the school closed that day. That day is a school day again.",

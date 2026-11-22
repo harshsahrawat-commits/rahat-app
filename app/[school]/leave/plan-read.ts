@@ -245,7 +245,7 @@ export async function readLongLeavePlan(
     allPages((a, b) =>
       supabase
         .from("leave_plan_changes")
-        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, to_on, applied_by, applied_at")
+        .select("id, kind, teaching_group_id, section_id, staff_id, from_on, to_on, applied_by, applied_at, ended_on")
         .eq("school_id", schoolId)
         .eq("leave_staff_id", leave.staffId)
         // This leave's rows, by the day each began: her leaves never overlap, and one that ends early keeps what was
@@ -273,22 +273,25 @@ export async function readLongLeavePlan(
     away: new Set(onLeave.map((l) => l.staff_id)),
     coversThisMonth: coversByStaff(monthCovers),
   });
+  // Given back before the colleague's first day with it (her leave ended early, leave_plan_end()): never handed over.
+  const handed = appliedRows.filter((r) => r.ended_on === null || r.ended_on > r.from_on);
   // What is handed over is no longer planned: once her leave has begun, a group handed over from tomorrow still runs today.
-  const handedGroups = new Set(appliedRows.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])));
-  const handedPosts = new Set(appliedRows.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])));
+  const handedGroups = new Set(handed.flatMap((r) => (r.kind === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])));
+  const handedPosts = new Set(handed.flatMap((r) => (r.kind === "class_teacher" && r.section_id ? [r.section_id] : [])));
   inputs.groups = inputs.groups.filter((g) => !handedGroups.has(g.groupId));
   inputs.sections = inputs.sections.filter((sec) => !handedPosts.has(sec.sectionId));
-  if (inputs.groups.length === 0 && inputs.sections.length === 0 && appliedRows.length === 0) return { kind: "nothing", leave };
+  if (inputs.groups.length === 0 && inputs.sections.length === 0 && handed.length === 0) return { kind: "nothing", leave };
 
   const nameOf = new Map(staff.map((p) => [p.id, p.name] as const));
-  const applied: AppliedChange[] = appliedRows
+  const applied: AppliedChange[] = handed
     .map((r) => ({
       id: r.id,
       kind: r.kind === "class_teacher" ? ("class_teacher" as const) : ("group" as const),
       label: (r.kind === "class_teacher" ? data.labels.sections[r.section_id ?? ""] : data.labels.lessons[r.teaching_group_id ?? ""]) ?? "",
       name: nameOf.get(r.staff_id) ?? "",
       fromOn: r.from_on,
-      toOn: r.to_on,
+      // The colleague's last day with it: the day before it is hers again, once her leave ended early.
+      toOn: r.ended_on ? addDays(r.ended_on, -1) : r.to_on,
       byName: nameOf.get(r.applied_by) ?? "",
       at: r.applied_at,
     }))
@@ -335,7 +338,8 @@ async function readSectionWords(supabase: StaffActor["supabase"], schoolId: stri
 /**
  * Apply's news for the person since a moment (./plan-news.ts): the groups and
  * Class teacher posts handed to them for a colleague's leave, and, when the
- * leave is theirs, every one handed over. By the person's own staff row,
+ * leave is theirs, every one handed over; and those given back to her since
+ * then, when her leave ended early. By the person's own staff row,
  * whatever else of the school's they may read; the words from the groups',
  * Sections' and staff's own rows, which every member of staff reads.
  */
@@ -345,10 +349,11 @@ export async function readPlanNews(actor: Pick<StaffActor, "supabase" | "schoolI
     readData(
       await supabase
         .from("leave_plan_changes")
-        .select("id, kind, teaching_group_id, section_id, leave_staff_id, staff_id, from_on, to_on, applied_by, applied_at")
+        .select("id, kind, teaching_group_id, section_id, leave_staff_id, staff_id, from_on, to_on, applied_by, applied_at, ended_on, ended_at")
         .eq("school_id", schoolId)
         .or(`staff_id.eq.${staffId},leave_staff_id.eq.${staffId}`)
-        .gte("applied_at", since)
+        // Applied since then, or given back to her since then: a long leave can end early months after Apply.
+        .or(`applied_at.gte.${since},ended_at.gte.${since}`)
         // Newest first, so a long list loses its oldest rows, never the latest press.
         .order("applied_at", { ascending: false })
         .order("id")
@@ -383,5 +388,7 @@ export async function readPlanNews(actor: Pick<StaffActor, "supabase" | "schoolI
     appliedBy: r.applied_by,
     appliedByName: nameOf.get(r.applied_by) ?? "A member of staff",
     appliedAt: r.applied_at,
+    endedOn: r.ended_on,
+    endedAt: r.ended_at,
   }));
 }

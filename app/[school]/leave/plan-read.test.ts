@@ -256,8 +256,8 @@ describe("the plan for one long leave", () => {
     const a = actor({
       ...TIMETABLE,
       "leave_plan_changes.select": once([
-        { id: "c2", kind: "class_teacher", teaching_group_id: null, section_id: "s3a", staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" },
-        { id: "c1", kind: "group", teaching_group_id: "g3a", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" },
+        { id: "c2", kind: "class_teacher", teaching_group_id: null, section_id: "s3a", staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00", ended_on: null },
+        { id: "c1", kind: "group", teaching_group_id: "g3a", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00", ended_on: null },
       ]),
     });
     const got = await readLongLeavePlan(a, SHARMA, TODAY, []);
@@ -276,6 +276,20 @@ describe("the plan for one long leave", () => {
     expect(calls).toContainEqual(expect.objectContaining({ method: "gte", args: ["from_on", "2026-12-01"] }));
     expect(calls).toContainEqual(expect.objectContaining({ method: "lte", args: ["from_on", "2027-03-31"] }));
     expect(calls).not.toContainEqual(expect.objectContaining({ method: "lte", args: ["to_on", expect.anything()] }));
+  });
+
+  it("shows a class given back early until the day before it is hers again, and never one given back before it began", async () => {
+    const change = { kind: "group", section_id: null, staff_id: "rao", from_on: "2026-12-01", to_on: "2027-03-31", applied_by: "verma", applied_at: "2026-11-21T08:00:00+00:00" };
+    const a = actor({
+      ...TIMETABLE,
+      "leave_plan_changes.select": once([
+        { ...change, id: "c1", teaching_group_id: "g3a", ended_on: "2027-02-15" },
+        { ...change, id: "c2", kind: "class_teacher", teaching_group_id: null, section_id: "s3a", ended_on: "2026-12-01" },
+      ]),
+    });
+    const got = await readLongLeavePlan(a, SHARMA, TODAY, []);
+    expect(got).toMatchObject({ kind: "plan", applied: [{ id: "c1", fromOn: "2026-12-01", toOn: "2027-02-14" }] });
+    expect(got.kind === "plan" ? got.applied.length : 0).toBe(1);
   });
 
   it("plans a leave already under way from today: today's session, Class teachers and who else is away", async () => {

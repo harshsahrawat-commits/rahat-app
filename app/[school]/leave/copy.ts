@@ -216,6 +216,19 @@ export const LEAVE_COPY = {
     yoursGroup: (label: string, name: string) => `${label}: ${name}`,
     yoursPost: (section: string, name: string) => `Class teacher of ${section}: ${name}`,
     yoursBy: (by: string) => `applied by ${by}`,
+    /** Her leave ended early, so what was handed over is hers again (leave_plan_end(), migration 20261122010000). */
+    backGroup: (day: string, label: string, name: string) => `From ${day} ${name} takes ${label} again`,
+    backPost: (day: string, section: string, name: string) => `From ${day} ${name} is Class teacher of ${section} again`,
+    /** Given back before the colleague's first day with it. */
+    neverGroup: (label: string, name: string) => `You won't take ${label} after all: ${name} keeps it`,
+    neverPost: (section: string, name: string) => `You won't stand in as Class teacher of ${section} after all: ${name} stays`,
+    backDetail: (name: string) => `${name}'s leave ends earlier than planned.`,
+    yoursBack: "Your classes come back to you",
+    yoursStay: "Your classes stay with you",
+    yoursBackGroup: (label: string, day: string) => `${label} from ${day}`,
+    yoursBackPost: (section: string, day: string) => `Class teacher of ${section} from ${day}`,
+    yoursKeptGroup: (label: string) => `${label} stays with you`,
+    yoursKeptPost: (section: string) => `You stay Class teacher of ${section}`,
   },
 
   emergency: {
