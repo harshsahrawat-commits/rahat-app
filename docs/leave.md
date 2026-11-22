@@ -36,7 +36,7 @@ Planned with the owner on 17 November 2026, six questions and two follow-ups:
    Rahat helps plan how her work is shared out (a temporary teacher, changed
    schedules) and suggests schedules.
 6. Parents tell the school of a child's leave through Rahat, ahead or on the
-   day, with no approval. Built after staff leave.
+   day, with no approval ([children-leave.md](children-leave.md)).
 
 Follow-ups, "I'll go with your recommendation":
 
@@ -943,8 +943,8 @@ Substitution page, up to
 
 ## Still to build
 
-Children's leave, told by parents (decision 6): one migration and two pull
-requests.
+Children's leave, told by parents (decision 6), is its own document:
+[children-leave.md](children-leave.md).
 
 The plan for a long leave stays made by rules alone: a model for moving
 lessons to free a period was weighed and left out on 21 November 2026,
