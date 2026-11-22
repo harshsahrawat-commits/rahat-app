@@ -162,7 +162,10 @@ by the school (Ritu Sharma)", and a reason the school gave later "Reason given
 later by the school (Ritu Sharma)", never their words. The page reaches the
 records only through `/api/parent/children/[studentId]/leaves` (read and
 tell), `…/leaves/[leaveId]/back` (take back) and `…/leaves/[leaveId]/reason`
-(give the reason), the contract the phone apps will reuse.
+(give the reason), the contract the phone apps will reuse. While the parent
+chooses the days, the form says what the leave would do to the child's
+attendance rule and names any test inside it, only words that never stop the
+telling ([attendance rules](attendance-rules.md), "What the family sees").
 
 **The school.** On the child's record, "Leave"
 (`app/[school]/students/[studentId]/ChildLeaves.tsx`) shows the same list to

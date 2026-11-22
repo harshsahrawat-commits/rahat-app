@@ -67,11 +67,17 @@ type Props = {
   onGiveReason: (leaveId: string, given: ReasonInput) => Promise<TellAnswer>;
   /** Called after a telling or a taking back went through, to read the leaves again. */
   onChanged: () => void;
+  /**
+   * Lines the form shows under the days chosen: on the family's side, what the
+   * leave would do to the child's attendance rule and any test inside it
+   * (app/parent/attendance-rule-view.ts). Only words; they never stop a telling.
+   */
+  about?: (startsOn: string, endsOn: string) => readonly string[];
 };
 
 const ROW = "flex flex-wrap items-start justify-between gap-x-8 gap-y-2 py-4";
 
-export default function LeavePanel({ reader, child, today, leaves, mayChange, ownChild = false, onTell, onTakeBack, onGiveReason, onChanged }: Props) {
+export default function LeavePanel({ reader, child, today, leaves, mayChange, ownChild = false, onTell, onTakeBack, onGiveReason, onChanged, about }: Props) {
   const words = reader === "family" ? W.parent : W.staff;
   const { standing, earlier } = leavesInOrder(leaves, today);
   const [telling, setTelling] = useState(false);
@@ -117,6 +123,7 @@ export default function LeavePanel({ reader, child, today, leaves, mayChange, ow
             child={child}
             today={today}
             onTell={onTell}
+            about={about}
             onCancel={() => setTelling(false)}
             onDone={(said) => {
               setTelling(false);
@@ -278,6 +285,7 @@ function TellForm({
   child,
   today,
   onTell,
+  about,
   onCancel,
   onDone,
 }: {
@@ -286,6 +294,7 @@ function TellForm({
   child: string;
   today: string;
   onTell: Props["onTell"];
+  about: Props["about"];
   onCancel: () => void;
   onDone: (said: string) => void;
 }) {
@@ -321,6 +330,7 @@ function TellForm({
   }
 
   const other = reason === "other";
+  const notes = about && isValidISODate(startsOn) && isValidISODate(endsOn) ? about(startsOn, endsOn) : [];
   return (
     <form noValidate onSubmit={(e) => void tell(e)} className="mt-5 flex max-w-[60rem] flex-col gap-5 rounded-md border border-edge bg-bg p-5">
       <div className="flex flex-wrap gap-x-8 gap-y-4">
@@ -359,6 +369,13 @@ function TellForm({
         />
       </div>
       <p className="-mt-3 text-[15px] text-muted">{W.oneDayHint}</p>
+      {notes.length > 0 ? (
+        <ul aria-live="polite" className="-mt-2 flex flex-col gap-1 text-[16px] leading-[1.55] text-text">
+          {notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : null}
       <ChoiceGroup
         name="child-leave-reason"
         legend={W.reason}

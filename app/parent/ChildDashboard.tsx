@@ -119,7 +119,7 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
                 <LeaveSection studentId={studentId} childName={firstName(record.value.fullName)} />
-                <AttendanceSection studentId={studentId} />
+                <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />
