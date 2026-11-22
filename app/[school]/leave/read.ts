@@ -24,6 +24,7 @@ import {
   isLeaveHalf,
   isLeaveSource,
   isLeaveState,
+  saidAhead,
   type LeaveBalance,
   type LeaveView,
 } from "@/lib/leave/view";
@@ -359,11 +360,12 @@ export async function readLeaveToEnd(
     readData(
       await supabase
         .from("staff_leaves")
-        .select(LEAVE_COLUMNS)
+        .select(`${LEAVE_COLUMNS}, ended_at`)
         .eq("school_id", schoolId)
         .eq("state", "approved")
         .neq("source", "emergency")
-        .is("back_on", null)
+        // Not back yet: a day back still to come (change_leave_last_day()) leaves it running, and theirs to end sooner.
+        .or(`back_on.is.null,back_on.gt.${today}`)
         .gte("ends_on", today)
         .in(
           "staff_id",
@@ -378,6 +380,9 @@ export async function readLeaveToEnd(
   const typeName = new Map(types.map((t) => [t.id, t.name] as const));
   const nameOf = new Map(approve.map((p) => [p.id, p.name] as const));
   return rows.flatMap((r) => {
+    // "Back today" said once the school day had begun names tomorrow as her day back: she is back, and nothing is left to end.
+    // An approver may not read her absence, so the leave's own row tells it apart from a last day named ahead.
+    if (r.back_on !== null && !saidAhead(r.back_on, r.ended_at)) return [];
     const v = leaveView(r, (id) => typeName.get(id) ?? "Leave", () => null);
     return v ? [{ ...v, name: nameOf.get(r.staff_id) ?? "A member of staff" }] : [];
   });
@@ -430,17 +435,21 @@ const MINE_COLUMNS = `${LEAVE_COLUMNS}, absence_id`;
 
 /**
  * Her leave running today whose absence has ended although the leave did
- * not: "I'm back today" on its last day once the school day had begun keeps
- * the day counted and ends only the absence (leave_back_today()). By her
- * own staff row, as staff_absences' row rule lets her read her own.
+ * not: "I'm back today" once the school day had begun keeps the day counted
+ * and ends the absence (leave_back_today()), on its last day leaving the
+ * leave as it was and otherwise naming tomorrow as her day back, which reads
+ * like a last day named ahead (change_leave_last_day()) but for the absence.
+ * By her own staff row, as staff_absences' row rule lets her read her own.
  */
 async function saidBackToday(
   actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">,
   rows: readonly (LeaveRow & { absence_id: string | null })[],
   today: string,
 ): Promise<Set<string>> {
+  // Still running by its own row: no day back, or one still to come (said after the school day began, she is back tomorrow).
   const running = rows.filter(
-    (r) => r.state === "approved" && r.back_on === null && r.absence_id !== null && r.starts_on <= today && today <= r.ends_on,
+    (r) =>
+      r.state === "approved" && (r.back_on === null || r.back_on > today) && r.absence_id !== null && r.starts_on <= today && today <= r.ends_on,
   );
   if (running.length === 0) return new Set();
   const ended = new Set(

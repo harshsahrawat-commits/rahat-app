@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { addDays } from "@/lib/calendar/days";
 import {
   applyWindow,
   balanceInWords,
   datesInWords,
   dayInWords,
   inPageOrder,
+  lastDayChoices,
   leaveAction,
   leaveStatus,
+  saidAhead,
   waitingInWords,
   type LeaveBalance,
   type LeaveView,
@@ -30,6 +33,55 @@ const leave = (o: Partial<LeaveView> = {}): LeaveView => ({
   appliedAt: "2026-11-17T04:00:00Z",
   decidedAt: null,
   ...o,
+});
+
+describe("Change last day", () => {
+  const approved = (o: Partial<LeaveView> = {}) => leave({ state: "approved", startsOn: "2026-11-10", endsOn: "2026-11-30", ...o });
+
+  it("offers today, or its first day when later, up to the day before its last", () => {
+    expect(lastDayChoices(approved(), TODAY)).toEqual({ from: TODAY, to: "2026-11-29" });
+    expect(lastDayChoices(approved({ startsOn: "2026-11-20" }), TODAY)).toEqual({ from: "2026-11-20", to: "2026-11-29" });
+    // Brought forward once already: only an earlier day still.
+    expect(lastDayChoices(approved({ backOn: "2026-11-25" }), TODAY)).toEqual({ from: TODAY, to: "2026-11-23" });
+  });
+
+  it("offers nothing when no day is left to give up, nor for an emergency, an application or a leave she is back from", () => {
+    expect(lastDayChoices(approved({ endsOn: TODAY }), TODAY)).toBeNull();
+    expect(lastDayChoices(approved({ startsOn: "2026-11-20", endsOn: "2026-11-20" }), TODAY)).toBeNull();
+    expect(lastDayChoices(approved({ backOn: "2026-11-18" }), TODAY)).toBeNull();
+    expect(lastDayChoices(approved({ backOn: "2026-11-15" }), TODAY)).toBeNull();
+    expect(lastDayChoices(approved({ source: "emergency" }), TODAY)).toBeNull();
+    expect(lastDayChoices(approved({ saidBackToday: true }), TODAY)).toBeNull();
+    expect(lastDayChoices(leave({ endsOn: "2026-11-30" }), TODAY)).toBeNull();
+  });
+
+  it("keeps a leave running, with its buttons, until the day she is back", () => {
+    expect(leaveAction(approved({ backOn: "2026-11-25" }), TODAY)).toBe("back");
+    expect(leaveAction(approved({ startsOn: "2026-11-20", backOn: "2026-11-25" }), TODAY)).toBe("cancel");
+    expect(leaveAction(approved({ backOn: TODAY }), TODAY)).toBeNull();
+    // It names her last day of leave, never the day after, which may be one the school is closed.
+    expect(leaveStatus(approved({ backOn: "2026-11-25" }), TODAY)).toBe("Ends early: last day Tuesday 24 November");
+  });
+
+  it("ends, with every button gone, once she said she is back today after the school day began", () => {
+    // leave_back_today() then names tomorrow as her day back, like a last day named ahead; only her absence tells them apart.
+    const back = approved({ backOn: addDays(TODAY, 1), saidBackToday: true });
+    expect(leaveAction(back, TODAY)).toBeNull();
+    expect(lastDayChoices(back, TODAY)).toBeNull();
+    expect(leaveStatus(back, TODAY)).toBe("Back today, after the school day began, so today still counts");
+  });
+
+  it("tells a last day named ahead of time from being back that day, by the leave's own row", () => {
+    // Said on Wednesday 20 January for Friday 12 February.
+    expect(saidAhead("2027-02-13", "2027-01-20T10:00:00+05:30")).toBe(true);
+    // "Back today" at 11 am names tomorrow; before the first period, today.
+    expect(saidAhead("2026-11-21", "2026-11-20T11:00:00+05:30")).toBe(false);
+    expect(saidAhead("2026-11-20", "2026-11-20T07:30:00+05:30")).toBe(false);
+    // The day is India's: 11:30 pm in India on the 20th is still the 20th.
+    expect(saidAhead("2026-11-21", "2026-11-20T18:00:00Z")).toBe(false);
+    expect(saidAhead("2026-11-22", "2026-11-20T18:00:00Z")).toBe(true);
+    expect(saidAhead(null, null)).toBe(false);
+  });
 });
 
 describe("a leave's dates in words", () => {
@@ -79,7 +131,7 @@ describe("where a leave stands", () => {
     );
     expect(leaveStatus(leave({ state: "approved", source: "recorded", decidedBy: "Mrs Verma" }), TODAY)).toBe("Recorded by Mrs Verma");
     expect(leaveStatus(leave({ state: "declined", decidedBy: "Mrs Verma" }), TODAY)).toBe("Declined by Mrs Verma");
-    expect(leaveStatus(leave({ state: "approved", backOn: "2026-11-21" }), TODAY)).toBe("Back on Saturday 21 November");
+    expect(leaveStatus(leave({ state: "approved", startsOn: "2026-11-10", backOn: "2026-11-16" }), TODAY)).toBe("Back on Monday 16 November");
     expect(leaveStatus(leave({ state: "withdrawn" }), TODAY)).toBe("Taken back");
     expect(leaveStatus(leave({ state: "cancelled" }), TODAY)).toBe("Cancelled");
   });

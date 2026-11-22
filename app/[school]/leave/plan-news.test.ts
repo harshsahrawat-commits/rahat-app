@@ -75,7 +75,7 @@ describe("Apply's news", () => {
     const since = "2027-01-14T00:00:00+05:30";
     expect(planNews("dps", ENDED, "rao", since)).toEqual([
       {
-        key: "leave-plan-ended:c2",
+        key: "leave-plan-ended:c2:2027-02-15",
         what: "From Monday 15 February Mrs Sharma takes English, 3-B again",
         detail: "Mrs Sharma's leave ends earlier than planned.",
         arrivedAt: BACK_AT,
@@ -84,19 +84,19 @@ describe("Apply's news", () => {
       },
     ]);
     expect(planNews("dps", ENDED, "gupta", since).map((i) => [i.key, i.what])).toEqual([
-      ["leave-plan-ended:c3", "From Monday 15 February Mrs Sharma is Class teacher of 3-A again"],
+      ["leave-plan-ended:c3:2027-02-15", "From Monday 15 February Mrs Sharma is Class teacher of 3-A again"],
     ]);
     // While Apply's own line is still kept, it names the colleague's new last day.
     expect(planNews("dps", ENDED, "rao", SINCE).map((i) => [i.key, i.detail])).toEqual([
       ["leave-plan:c2", "Until Sunday 14 February · applied by Mr Verma"],
-      ["leave-plan-ended:c2", "Mrs Sharma's leave ends earlier than planned."],
+      ["leave-plan-ended:c2:2027-02-15", "Mrs Sharma's leave ends earlier than planned."],
     ]);
   });
 
   it("tells her once what comes back to her and from which day", () => {
     expect(planNews("dps", ENDED, "sharma", "2027-01-14T00:00:00+05:30")).toEqual([
       {
-        key: "leave-plan-back:c1",
+        key: "leave-plan-back:c1:2027-02-15",
         what: "Your classes come back to you",
         detail: "English, 3-B from Monday 15 February · English, 4-A from Monday 15 February · Class teacher of 3-A from Monday 15 February",
         arrivedAt: BACK_AT,
@@ -109,13 +109,13 @@ describe("Apply's news", () => {
   it("takes back the line that said a colleague would take a class, when her leave is cancelled before it starts", () => {
     const cancelled = ROWS.map((r) => ({ ...r, endedOn: r.fromOn, endedAt: "2026-11-25T10:00:00+05:30" }));
     expect(planNews("dps", cancelled, "rao", SINCE).map((i) => [i.key, i.what])).toEqual([
-      ["leave-plan-ended:c2", "You won't take English, 3-B after all: Mrs Sharma keeps it"],
+      ["leave-plan-ended:c2:2026-12-01", "You won't take English, 3-B after all: Mrs Sharma keeps it"],
     ]);
     expect(planNews("dps", cancelled, "gupta", SINCE).map((i) => [i.key, i.what])).toEqual([
-      ["leave-plan-ended:c3", "You won't stand in as Class teacher of 3-A after all: Mrs Sharma stays"],
+      ["leave-plan-ended:c3:2026-12-01", "You won't stand in as Class teacher of 3-A after all: Mrs Sharma stays"],
     ]);
     expect(planNews("dps", cancelled, "sharma", SINCE).map((i) => [i.key, i.what, i.detail])).toEqual([
-      ["leave-plan-back:c1", "Your classes stay with you", "English, 3-B stays with you · English, 4-A stays with you · You stay Class teacher of 3-A"],
+      ["leave-plan-back:c1:2026-12-01", "Your classes stay with you", "English, 3-B stays with you · English, 4-A stays with you · You stay Class teacher of 3-A"],
     ]);
   });
 });

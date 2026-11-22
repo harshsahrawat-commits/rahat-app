@@ -45,7 +45,7 @@ describe("her own leave news", () => {
     const back = row({ startsOn: "2026-11-16", backOn: "2026-11-18", decidedAt: "2026-10-01T06:00:00Z", ...byApprover });
     expect(myLeaveNews("dev-school", [back], SINCE)).toEqual([
       {
-        key: "leave-ended:l1:back",
+        key: "leave-ended:l1:back:2026-11-18",
         what: "Your leave now ends early: you are back on Wednesday 18 November",
         detail: "Casual leave, 16 to 21 November · Mrs Verma",
         arrivedAt: "2026-11-18T03:00:00Z",
@@ -53,6 +53,12 @@ describe("her own leave news", () => {
         action: "Open Leave",
       },
     ]);
+    // Her last day named ahead of time by her approver: told with the last day, since the day after may be one the school is closed.
+    const ahead = row({ startsOn: "2026-11-16", endsOn: "2026-12-18", backOn: "2026-12-05", decidedAt: "2026-10-01T06:00:00Z", ...byApprover });
+    expect(myLeaveNews("dev-school", [ahead], SINCE)[0]).toMatchObject({
+      key: "leave-ended:l1:back:2026-12-05",
+      what: "Your leave now ends early: its last day is Friday 4 December",
+    });
     // What she ended herself, a sick day's leave, and an ending before the news began are no news to her.
     const old = { decidedAt: "2026-10-01T06:00:00Z" };
     expect(myLeaveNews("dev-school", [row({ state: "cancelled", ...old, endedBy: "her", endedAt: "2026-11-18T03:00:00Z" })], SINCE)).toEqual([]);
@@ -110,9 +116,19 @@ describe("her approvers' leave news", () => {
     });
     const back = row({ startsOn: "2026-11-16", backOn: "2026-11-18", endedBy: "her", endedAt: "2026-11-17T03:00:00Z" });
     expect(approverLeaveNews("dev-school", [back], SINCE)[0]).toMatchObject({
-      key: "leave-back:l1",
+      key: "leave-back:l1:2026-11-18",
       what: "Mrs Sharma is back from leave on Wednesday 18 November",
       detail: "Casual leave, 16 to 21 November",
+    });
+    // She names an earlier last day ahead of time, then an earlier one still: each is news, by its last day.
+    const ahead = row({ startsOn: "2026-11-16", endsOn: "2026-12-18", backOn: "2026-12-05", endedBy: "her", endedAt: "2026-11-17T03:00:00Z" });
+    expect(approverLeaveNews("dev-school", [ahead], SINCE)[0]).toMatchObject({
+      key: "leave-back:l1:2026-12-05",
+      what: "Mrs Sharma's leave now ends early, on Friday 4 December",
+    });
+    expect(approverLeaveNews("dev-school", [{ ...ahead, backOn: "2026-11-28" }], SINCE)[0]).toMatchObject({
+      key: "leave-back:l1:2026-11-28",
+      what: "Mrs Sharma's leave now ends early, on Friday 27 November",
     });
     expect(approverLeaveNews("dev-school", [row({ state: "cancelled", endedBy: "vp", endedAt: "2026-11-17T03:00:00Z" })], SINCE)).toEqual([]);
     expect(approverLeaveNews("dev-school", [row({ state: "withdrawn", decidedAt: null, endedBy: "her", endedAt: "2026-11-17T03:00:00Z" })], SINCE)).toEqual([]);

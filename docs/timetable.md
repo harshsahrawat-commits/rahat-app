@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-22 at d265ba6
+verified: 2026-11-22 at 0b09086
 ---
 # The timetable and cover
 
@@ -257,7 +257,11 @@ reason from a short list (unwell, family emergency, personal, training, school
 duty, other);
 whether she said so herself (`self`), an in-charge did (`in_charge`) or her
 approved leave made it (`leave`, which may run up to a year; `docs/leave.md`);
-and, when she is back, `withdrawn_at` and `withdrawn_by`. Nothing is deleted.
+and, when she is back, `withdrawn_at` and `withdrawn_by`; and, for a leave
+whose last day she brought forward ahead of time, the last day it first had,
+when and by whom (`ends_on_was`, `shortened_at`, `shortened_by`, since
+`20261122020000`; `docs/leave.md`, `change_leave_last_day()`). Nothing is
+deleted.
 
 Since `20261117060000` an absence she or an in-charge reports for the same
 day, unless it is for training or school duty, becomes leave by itself
