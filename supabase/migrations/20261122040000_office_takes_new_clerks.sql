@@ -30,7 +30,10 @@
 -- rule reads, and the database writes that line itself, in the same
 -- transaction as the delete (department_member_removed_line below), so the
 -- rule never rests on a ledger write the app makes afterwards and may lose
--- (lib/events.ts is best-effort by design). An admin keeps their own
+-- (lib/events.ts is best-effort by design). Only the database writes that
+-- line: the API's roles may still write any other line to the ledger, but
+-- not this one (department_member_removed_line_guard below), so no member of
+-- staff can write one to keep a colleague out. An admin keeps their own
 -- rule. While the Office is still off,
 -- office_takes_its_people() takes everyone who admits children when the
 -- first admin arrives, as before. Then a one-time catch-up does the same for
@@ -130,6 +133,19 @@ create or replace function public.staff_kind_clerks_join_office() returns trigge
 declare
   v_staff uuid;
 begin
+  -- Every department the loop will lock, the Office and each person's own, is
+  -- locked here first in one order, as office_takes_new_clerks() and
+  -- staff_left_ends_departments() lock them: one call per person, each in id
+  -- order, would hold the Office while asking for a lower one.
+  perform 1 from public.departments d
+  where (d.school_id = new.school_id and d.built_in_key = 'office' and d.is_on)
+     or d.id in (
+       select m.department_id from public.department_members m
+       join public.staff st on st.id = m.staff_id
+       where st.kind_id = new.id and st.school_id = new.school_id
+     )
+  order by d.id
+  for no key update;
   for v_staff in
     select st.id from public.staff st where st.kind_id = new.id and st.school_id = new.school_id
   loop
@@ -175,6 +191,31 @@ revoke execute on function public.department_member_removed_line() from public, 
 create or replace trigger department_members_removed_line
   after delete on public.department_members
   for each row execute function public.department_member_removed_line();
+
+-- Only the database writes a removal's line. events_member_insert lets any
+-- member of staff add a line to the ledger through the API, and a line of
+-- this kind written there would keep a colleague out of the Office for good.
+-- The line above is written inside department_member_removed_line(), a
+-- security definer function, so the statement runs as the function's owner
+-- and not as one of the API's roles; nothing in the app writes this kind of
+-- line any more (removeDepartmentMember stopped). Callable by no one: a
+-- trigger.
+create or replace function public.department_member_removed_line_guard() returns trigger
+  language plpgsql set search_path = '' as $$
+begin
+  if new.action = 'department.member_removed'
+     and current_user in ('anon', 'authenticated', 'service_role') then
+    raise exception 'only the database records that a place in a department was removed'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.department_member_removed_line_guard() from public, anon, authenticated, service_role;
+create trigger department_member_removed_line_guard
+  before insert on public.events
+  for each row when (new.action = 'department.member_removed')
+  execute function public.department_member_removed_line_guard();
 
 -- The catch-up: staff already on a kind that admits children, never in the
 -- Office, in a school whose Office is on.

@@ -64,8 +64,12 @@ Remove on the Departments page deletes the row, so the rule reads the
 removal's `department.member_removed` line in the events ledger, and the
 database writes that line itself in the same transaction, with who removed
 it (`department_member_removed_line()`), rather than the page writing it
-afterwards on a best-effort basis. A place that goes with its school, its
-department or its person leaves no line. The migration that brought this in
+afterwards on a best-effort basis. Only the database writes that kind of
+line: any member of staff may add other lines to the ledger, but one of
+this kind written through the API is refused
+(`department_member_removed_line_guard`), so nobody can write one to keep a
+colleague out. A place that goes with its school, its department or its
+person leaves no line. The migration that brought this in
 (20261122040000) also put in the Office everyone already on such a kind who
 had never had a place in it.
 

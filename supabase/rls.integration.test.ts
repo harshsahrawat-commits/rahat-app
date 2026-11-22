@@ -26125,6 +26125,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         await setKind(w.acc2, office);
         expect(await placesOf(w.acc2)).toHaveLength(1);
+        // Only the database writes that line: a member of staff cannot write one through the API to keep a colleague
+        // out (the reviewer's case on #959), while any other line still goes in, and the colleague joins with their kind.
+        const target = await insId(
+          "insert into staff (school_id, full_name, role, kind_id) values ($1, 'Kept Out', 'teacher', $2) returning id",
+          [S3, teacher],
+        );
+        await as(ACC);
+        const forged = await attempt(
+          "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'department_member', gen_random_uuid(), 'department.member_removed', jsonb_build_object('departmentId', $2::uuid, 'staffId', $3::uuid))",
+          [S3, w.office, target],
+        );
+        expect([forged?.code, forged?.message]).toEqual(["42501", "only the database records that a place in a department was removed"]);
+        expect(
+          await attempt(
+            "insert into events (school_id, entity_type, entity_id, action, payload) values ($1, 'department_member', gen_random_uuid(), 'department.member_added', '{}'::jsonb)",
+            [S3],
+          ),
+        ).toBeNull();
+        await as(null);
+        expect((await removedLines(target)).rows).toEqual([]);
+        await setKind(target, office);
+        expect(await placesOf(target)).toEqual([{ valid_from: today, valid_to: null }]);
 
         // Someone added before their joining day, and someone whose last day is already set, both join today.
         const later = await insId(
@@ -27258,6 +27280,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "department_member_removed_line()",
         "staff_clerk_joins_office()",
         "staff_kind_clerks_join_office()",
+        "department_member_removed_line_guard()",
       ];
       const can = async (role: string, fn: string) =>
         one(

@@ -10540,6 +10540,7 @@ export type Database = {
       // Kept by hand as nullable: a mark the Rahat team or the sample data
       // wrote has no marked_at (migration 20261029120000).
       office_takes_its_people: { Args: { p_staff: string; s: string }; Returns: undefined }
+      office_takes_new_clerks: { Args: { p_staff: string; s: string }; Returns: undefined }
       parent_child_attendance: {
         Args: { stu: string }
         Returns: {

@@ -16,12 +16,17 @@
 -- (department_member_removed_line() and its trigger) stays: the Departments
 -- page no longer writes that line itself (app/actions/setup-departments.ts,
 -- removeDepartmentMember), so dropping it would leave a removal unrecorded.
+-- Its guard (department_member_removed_line_guard), which kept the API from
+-- writing such a line only so that the joining rule could trust it, goes
+-- with that rule.
 --
 -- HOW TO USE IT: no application code needs the joining triggers, so copy
 -- this file to a new timestamped migration and promote it like any other.
 
 set lock_timeout = '10s';
 
+drop trigger department_member_removed_line_guard on public.events;
+drop function public.department_member_removed_line_guard();
 drop trigger staff_kinds_clerks_join_office on public.staff_kinds;
 drop trigger staff_clerk_joins_office_update on public.staff;
 drop trigger staff_clerk_joins_office_insert on public.staff;
