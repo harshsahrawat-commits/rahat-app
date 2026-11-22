@@ -3,13 +3,35 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { countsOn, firstEmptyDay, headDays, headshipOn, jobHoldersOn, OFFICE_KEY, officeInWords, officeStartingSentence, PRESET_DEPARTMENTS, PRESET_DEPARTMENT_JOBS, staffsOn, subjectDepartments, type MembershipDays } from "./departments";
+import { PERMISSION_CODES } from "@/lib/permissions/catalogue";
+import {
+  countsOn,
+  DEPARTMENT_ACCESS,
+  departmentAccess,
+  firstEmptyDay,
+  headDays,
+  headshipOn,
+  jobHoldersOn,
+  OFFICE_KEY,
+  officeInWords,
+  officeStartingSentence,
+  PRESET_DEPARTMENTS,
+  PRESET_DEPARTMENT_JOBS,
+  staffsOn,
+  subjectDepartments,
+  type MembershipDays,
+} from "./departments";
 
 const MIGRATION = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261120220000_departments.sql"),
   "utf8",
 );
 const SEED = MIGRATION.match(/function public\.seed_default_departments[\s\S]*?\n\$\$;/)?.[0] ?? "";
+const ACCESS_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261122070000_departments_carry_access.sql"),
+  "utf8",
+);
+const ACCESS_CODE = ACCESS_MIGRATION.match(/function public\.department_access_code[\s\S]*?\n\$\$;/)?.[0] ?? "";
 
 describe("the preset departments", () => {
   it("match the departments the migration seeds into every school, row for row", () => {
@@ -159,5 +181,30 @@ describe("the Office in words", () => {
     expect(officeInWords("Front desk")).toBe("Front desk");
     expect(officeStartingSentence("Office")).toBe("The Office");
     expect(officeStartingSentence("front desk")).toBe("Front desk");
+  });
+});
+
+describe("the access a department carries (D5)", () => {
+  it("matches department_access_code() in the migration, key for key", () => {
+    const rows = [...ACCESS_CODE.matchAll(/when '([a-z_]+)' then '([a-z_.]+)'/g)].map(([, key, code]) => [key, code]);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(Object.fromEntries(rows)).toEqual(DEPARTMENT_ACCESS);
+  });
+
+  it("is carried only by Rahat's own departments, each code one the catalogue knows, and never by the Office", () => {
+    for (const [key, code] of Object.entries(DEPARTMENT_ACCESS)) {
+      expect(PRESET_DEPARTMENTS.map((d) => d.key), key).toContain(key);
+      expect(PERMISSION_CODES, code).toContain(code);
+    }
+    expect(departmentAccess(OFFICE_KEY)).toBeNull();
+  });
+
+  it("is Finance's salaries and Medical's health information, and nothing for a department of the school's own", () => {
+    expect(departmentAccess("finance")).toBe("pay.manage");
+    expect(departmentAccess("medical")).toBe("health.manage");
+    expect(departmentAccess("sports")).toBeNull();
+    expect(departmentAccess(null)).toBeNull();
+    // A key is matched as it is, not through the object's own properties.
+    expect(departmentAccess("toString")).toBeNull();
   });
 });

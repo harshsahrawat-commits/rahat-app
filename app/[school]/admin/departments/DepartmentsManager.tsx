@@ -6,7 +6,10 @@
  * says whether the department is on, and while it is off where its work
  * goes; lists who is in it with their dates, the head and their named jobs;
  * puts someone in it; switches it on or off; renames it; and keeps its named
- * jobs. Below the cards the admin adds a department of the school's own.
+ * jobs. On Finance and Medical it says what being in it lets a person see,
+ * before the admin puts someone in, and lets the admin untick that for one
+ * person (D5). Below the cards the admin adds a department of the school's
+ * own.
  *
  * The database decides every rule (migrations 20261120220000 and
  * 20261121180000): a department that is on always has someone in it who can
@@ -29,6 +32,7 @@ import {
   removeDepartmentMember,
   renameDepartmentJob,
   retireDepartmentJob,
+  setDepartmentAccess,
   setDepartmentHead,
   switchDepartmentOff,
   switchDepartmentOn,
@@ -156,6 +160,7 @@ function DepartmentCard({
         <p className="text-[15px] text-muted">{copy.work.officeNote(d.name)}</p>
       ) : null}
       {d.isOn ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.reads(d.name, isOffice)}</p> : null}
+      {d.access ? <p className="text-[15px] leading-[1.5] text-muted">{copy.work.access(d.name, d.access, d.isOn)}</p> : null}
 
       {renaming ? (
         <RenameForm
@@ -247,7 +252,7 @@ function headAhead(m: DepartmentMemberView, today: string): boolean {
   return m.head !== null && (m.head.to === null || m.head.to >= today);
 }
 
-function memberParts(copy: DepartmentsCopy, m: DepartmentMemberView, today: string): string[] {
+function memberParts(copy: DepartmentsCopy, d: DepartmentView, m: DepartmentMemberView, today: string): string[] {
   const words = copy.member;
   const dates =
     m.to !== null ? words.until(day(m.from), day(m.to)) : m.from > today ? words.from(day(m.from)) : words.since(day(m.from));
@@ -265,6 +270,9 @@ function memberParts(copy: DepartmentsCopy, m: DepartmentMemberView, today: stri
     ...(m.joinedOn !== null && m.joinedOn > today ? [words.joins(day(m.joinedOn))] : []),
     ...(m.leftOn !== null && m.leftOn >= today ? [words.leaves(day(m.leftOn))] : []),
     ...(m.signsIn ? [] : [words.noSignIn]),
+    // What the place lets them see (D5): only said when it is not what the card says for everyone.
+    ...(d.access !== null && m.signsIn && !m.carriesAccess ? [words.noAccess(d.name, d.access)] : []),
+    ...(d.access !== null && m.signsIn && m.accessTaken ? [words.accessTaken(d.access)] : []),
     ...m.jobs.map((j) => j.name),
   ];
 }
@@ -290,6 +298,10 @@ function MemberRow({
   const words = copy.member;
   const head = useSetupAction();
   const remove = useSetupAction();
+  const access = useSetupAction();
+  // The box shows what was asked for while the save and the page's redraw are on their way, so a tick or an untick
+  // answers at once; a refusal puts it back to what the database holds, with the reason beneath.
+  const [askedAccess, setAskedAccess] = useState(m.carriesAccess);
   const heads = headAhead(m, today);
   const unheld = d.jobs.filter((j) => !m.jobs.some((held) => held.id === j.id));
 
@@ -299,10 +311,26 @@ function MemberRow({
         <span className="font-medium">{m.name}</span>
         <span className="text-muted">
           {" · "}
-          <Parts parts={memberParts(copy, m, today)} />
+          <Parts parts={memberParts(copy, d, m, today)} />
         </span>
       </p>
       <div className="flex flex-wrap items-center gap-x-3">
+        {d.access !== null && m.signsIn ? (
+          <AccessBox
+            label={words.access(d.access)}
+            ariaLabel={words.accessAria(m.name, d.name, d.access)}
+            checked={access.pending ? askedAccess : m.carriesAccess}
+            pending={access.pending}
+            onChange={() => {
+              const code = d.access!;
+              const carries = !m.carriesAccess;
+              setAskedAccess(carries);
+              access.run(() => setDepartmentAccess(school, m.id, carries), {
+                onDone: () => onDone((carries ? words.accessOn : words.accessOff)(m.name, d.name, code)),
+              });
+            }}
+          />
+        ) : null}
         {heads || canBeHead ? (
           <TextButton
             type="button"
@@ -349,7 +377,43 @@ function MemberRow({
         ))}
       </div>
       <FormMessage error={head.error} />
+      <FormMessage error={access.error} />
     </div>
+  );
+}
+
+/**
+ * The checkbox for the access a place carries (D5), saved as it is pressed:
+ * ticked while being in the department lets the member see what it carries.
+ * While it saves, it keeps its state and ignores presses.
+ */
+function AccessBox({
+  label,
+  ariaLabel,
+  checked,
+  pending,
+  onChange,
+}: {
+  label: string;
+  ariaLabel: string;
+  checked: boolean;
+  pending: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[15px] text-text">
+      <input
+        type="checkbox"
+        checked={checked}
+        aria-label={ariaLabel}
+        aria-readonly={pending || undefined}
+        onChange={() => {
+          if (!pending) onChange();
+        }}
+        className="h-4 w-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+      />
+      {label}
+    </label>
   );
 }
 
@@ -440,6 +504,13 @@ function AddMemberForm({
       </div>
       {chosenPerson !== undefined && !chosenPerson.signsIn ? (
         <p className="text-[15px] leading-[1.5] text-muted">{words.noSignInNote(chosenPerson.name, d.name)}</p>
+      ) : null}
+      {chosenPerson !== undefined && chosenPerson.signsIn && d.access !== null ? (
+        <p className="text-[15px] leading-[1.5] text-muted">
+          {chosenPerson.takenAway.includes(d.access)
+            ? words.accessTakenNote(chosenPerson.name, d.name, d.access)
+            : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn)}
+        </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <SecondaryButton type="submit" busy={action.pending}>

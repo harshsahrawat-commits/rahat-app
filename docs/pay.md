@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-20 at 91b9cd2
+verified: 2026-11-22 at 9f2b60e
 ---
 # Salaries
 
@@ -58,6 +58,14 @@ every payslip. Someone added ahead of their joining day holds it from that
 day, not before. The Accounts kind's description says it looks after
 salaries, so an admin placing a fee clerk on it knows.
 
+Being in Finance gives it too, since D5 of the departments (migration
+`20261122070000`; [departments](departments.md), "Being in a department
+carries its access"): Ms Kapoor, a teacher who sits in Finance, looks after
+salaries while Finance is switched on and her place covers the day, unless
+the admin unticks it for her on the Departments page. Unticking takes only
+what Finance gave: a kind's tick or an ability given on the Staff page
+stays, and one taken away there still wins over Finance.
+
 ## The records
 
 Migration `20261115220000_salaries.sql` holds two tables, both written only
@@ -97,9 +105,9 @@ at most 40 lines, each label 1 to 60 characters.
 | Who | Reads |
 | --- | --- |
 | Every employee, while on the staff | Their own payslips, every version (`payslips`' rule, through `my_staff_ids()`) |
-| Whoever looks after salaries | Every payslip and every save of the school (`schools_i_pay()`) |
-| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount |
-| The admin, other staff, parents, another school | Nothing but their own (the admin's and other staff's own payslips) |
+| Whoever looks after salaries, by their kind, an ability or a place in Finance | Every payslip and every save of the school (`schools_i_pay()`) |
+| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above) |
+| The admin, other staff, parents, another school | Nothing but their own (the admin's and other staff's own payslips), unless the admin or a member of staff has a place in Finance (the row above) |
 
 A leaver can no longer sign in, so reads nothing; Accounts still sees their
 months. "On the staff that month" counts everyone whose joining and leaving

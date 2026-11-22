@@ -3,8 +3,8 @@
 /**
  * School set-up › Departments (docs/departments.md; the groundwork plan, D2):
  * the admin adds and renames departments, switches them on and off with
- * where their work goes, puts people in them with dates, names a head, and
- * gives named jobs.
+ * where their work goes, puts people in them with dates, names a head,
+ * gives named jobs, and unticks a department's access for one person (D5).
  *
  * Every action re-checks who is asking (gateAdmin, which re-reads the user
  * with supabase.auth.getUser()) and writes through the admin's own Supabase
@@ -29,7 +29,7 @@ import { todayInIndia } from "@/app/[school]/admin/subjects/logic";
 import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { dayInWords } from "@/lib/school/dates";
-import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, headshipOn, OFFICE_KEY } from "@/lib/school/departments";
+import { DEPARTMENT_JOB_MAX, DEPARTMENT_NAME_MAX, DEPARTMENT_PURPOSE_MAX, departmentAccess, headshipOn, OFFICE_KEY } from "@/lib/school/departments";
 import { isUuid } from "@/lib/school/sessions";
 import { emptyDepartmentOf, setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
@@ -153,6 +153,7 @@ type Member = {
   isHead: boolean;
   headFrom: string | null;
   headTo: string | null;
+  carriesAccess: boolean;
 };
 
 /** One place in a department, or a refusal saying why not. */
@@ -160,7 +161,7 @@ async function readMember(actor: AdminActor, memberId: string): Promise<{ ok: tr
   if (!isUuid(memberId ?? "")) return { ok: false, error: E.gone };
   const res = await actor.supabase
     .from("department_members")
-    .select("id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to")
+    .select("id, department_id, staff_id, valid_from, valid_to, is_head, head_from, head_to, carries_access")
     .eq("school_id", actor.schoolId)
     .eq("id", memberId)
     .maybeSingle();
@@ -178,6 +179,7 @@ async function readMember(actor: AdminActor, memberId: string): Promise<{ ok: tr
       isHead: m.is_head,
       headFrom: m.head_from,
       headTo: m.head_to,
+      carriesAccess: m.carries_access,
     },
   };
 }
@@ -534,6 +536,50 @@ export async function setDepartmentHead(slug: string, memberId: string, isHead: 
       headTo: change.head_to,
       ...(m.isHead ? { before: { headFrom: m.headFrom, headTo: m.headTo } } : {}),
     },
+  });
+  return done();
+}
+
+/**
+ * Ticks or unticks the access a place in Finance or Medical carries (D5;
+ * migration 20261122070000): unticked, the member still receives the
+ * department's work, but being in it no longer lets them see every
+ * employee's salary, or every child's health information (the owner, 20
+ * November 2026: "Ms Kapoor joins Finance for fee receipts but should not
+ * see salaries"). What their kind of account allows, and what the Staff page
+ * gives or takes away, stays as it is. A department that carries no access
+ * has nothing to untick.
+ */
+export async function setDepartmentAccess(slug: string, memberId: string, carries: boolean): Promise<SetupResult> {
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+  const found = await readMember(actor, memberId);
+  if (!found.ok) return found;
+  const m = found.member;
+  const department = await readDepartment(actor, m.departmentId);
+  if (!department.ok) return department;
+  if (departmentAccess(department.department.builtInKey) === null) return { ok: false, error: E.noAccess };
+  const want = Boolean(carries);
+  if (m.carriesAccess === want) return done();
+
+  const row = await actor.supabase
+    .from("department_members")
+    .update({ carries_access: want })
+    .eq("school_id", actor.schoolId)
+    .eq("id", m.id)
+    .select("id")
+    .maybeSingle();
+  if (row.error) return writeRefusal(row.error, "department access");
+  if (!row.data) return { ok: false, error: E.gone };
+
+  await recordEvent(actor.supabase, {
+    schoolId: actor.schoolId,
+    actorId: actor.staffId,
+    entityType: "department_member",
+    entityId: m.id,
+    action: "department.access_set",
+    payload: { departmentId: m.departmentId, staffId: m.staffId, carriesAccess: want },
   });
   return done();
 }
