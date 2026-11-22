@@ -89,7 +89,8 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   is read, so a holiday added to the calendar changes it at once.
 - **Bands**: below the line; "close" when the child meets it but can miss only
   the rule's close days or fewer; otherwise met. **Once the rule's day has
-  passed** the figure stops moving and only met or below remain. The
+  passed** the figure stops moving and only met or below remain, except for
+  a child with no day marked at all, who gets no verdict. The
   register's seven-day window means the 1 January figure can still be
   corrected until 7 January, CBSE's deadline for shortage cases, and never
   after.
@@ -122,7 +123,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 
 | Pull request | What | State |
 | --- | --- | --- |
-| 1 | The records and their reverse (migration `20261122090000_attendance_rules.sql`), the counting library, School set-up › Attendance rules | Built |
+| 1 | The records and their reverse (migration `20261122100000_attendance_rules.sql`), the counting library, School set-up › Attendance rules | Built |
 | 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | To come |
 | 3 | The school: Your Class and the children's list, the Class teacher's item and letter, the principal's and admin's tile and list, the line on "Attendance this term", the list after the rule's day | To come |
 | 4 | The Rahat bar's answers, staff and parent | To come |

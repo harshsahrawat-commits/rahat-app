@@ -86,6 +86,11 @@ describe("where a child stands", () => {
     expect(standingOf(days(75, 25), RULE, "2027-01-01", 0).final).toBe(false);
     // A short child is "below" after the day even with few marks.
     expect(standingOf(days(2, 3), RULE, "2027-01-02", 0).band).toBe("below");
+    // A child with no day marked at all gets no verdict, even after the day.
+    const none = standingOf(days(0), RULE, "2027-01-02", 0);
+    expect(none.band).toBe("early");
+    expect(none.meets).toBe(false);
+    expect(none.percent).toBeNull();
   });
 
   it("the stricter of two rules' bands", () => {
@@ -126,13 +131,15 @@ describe("what a leave does", () => {
   it("its school days on or before the rule's day are days away", () => {
     const s = standingOf(days(80, 20), RULE, "2026-11-20", 20);
     expect(s.canMiss).toBe(10);
-    expect(leaveEffect(s, RULE, ["2026-11-20", "2026-11-21", "2026-11-23"], "2026-11-20")).toEqual({ days: 3, canMissAfter: 7 });
+    expect(leaveEffect(s, RULE, ["2026-11-20", "2026-11-21", "2026-11-23"], "2026-11-20", false)).toEqual({ days: 3, canMissAfter: 7 });
+    // Today already has a mark: only the days after it are still to come.
+    expect(leaveEffect(s, RULE, ["2026-11-20", "2026-11-21"], "2026-11-20", true)).toEqual({ days: 1, canMissAfter: 9 });
     // A leave after the rule's day, or already over, changes nothing under it.
-    expect(leaveEffect(s, RULE, ["2027-01-04"], "2026-11-20")).toBeNull();
-    expect(leaveEffect(s, RULE, ["2026-11-19"], "2026-11-20")).toBeNull();
+    expect(leaveEffect(s, RULE, ["2027-01-04"], "2026-11-20", false)).toBeNull();
+    expect(leaveEffect(s, RULE, ["2026-11-19"], "2026-11-20", false)).toBeNull();
     // A leave that would take the child out of reach.
-    expect(leaveEffect(s, RULE, Array.from({ length: 12 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`), "2026-11-20")?.canMissAfter).toBe(-2);
+    expect(leaveEffect(s, RULE, Array.from({ length: 12 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`), "2026-11-20", false)?.canMissAfter).toBe(-2);
     // Nothing once the rule's day has passed.
-    expect(leaveEffect(standingOf(days(80, 20), RULE, "2027-01-02", 0), RULE, ["2027-01-04"], "2027-01-02")).toBeNull();
+    expect(leaveEffect(standingOf(days(80, 20), RULE, "2027-01-02", 0), RULE, ["2027-01-04"], "2027-01-02", false)).toBeNull();
   });
 });

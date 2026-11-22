@@ -7056,6 +7056,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(restrict).toEqual([
           "admission_applications",
           "attendance",
+          // A warning the school gave a family about the child's attendance (20261122100000).
+          "attendance_warnings",
           "enrollments",
           "issued_documents",
           "marks",
@@ -28470,7 +28472,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("attendance rules (20261122090000)", () => {
+  describe("attendance rules (20261122100000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const todayIs = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
     const staffOf = (uid: string, school = S1) =>

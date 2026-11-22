@@ -17,9 +17,9 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
   const kindName = { board: "Board's rule", school: "school's own rule" } as const;
   return {
     title: "Attendance rules",
-    intro: `The least attendance a ${t.Class} needs in a school year, set by your board or by your school, such as 75% for ${t.Classes} 10 and 12 to sit the Board exams. Each family sees where their child stands against it, the Class teacher hears when a child comes close, and once the rule's day has passed the principal gets the list of children below it. A rule never stops a leave or a mark.`,
+    intro: `The least attendance a ${t.Class} needs in a school year, set by your board or by your school, such as 75% for ${t.Classes} 10 and 12 to sit the Board exams. A rule never stops a leave or a mark.`,
     countNote:
-      "Rahat counts the days in school out of the days the register was taken, from the start of the school year to the rule's day. Every day away counts as away, approved and medical leave included; medical days are listed apart, as the evidence a Board asks for.",
+      "Rahat will count each child's days in school out of the days the register was taken, from the start of the school year to the rule's day, every day away counted as away, approved and medical leave included. Showing that to families, Class teachers and the principal comes next; for now Rahat keeps the rules you set here.",
     sessionLabel: "Session",
     currentMark: "(current)",
     noSession: {
@@ -70,7 +70,7 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       untilHint: (from: string, to: string) =>
         `The day attendance is counted up to, such as 1 January for CBSE, between ${from} and ${to}. Leave it empty to count the whole school year.`,
       close: "Close",
-      closeHint: `A child who can miss only this many school days or fewer before that day, and still meet the rule, is close, and their Class teacher hears about it. From 0 to ${CLOSE_DAYS_MOST}.`,
+      closeHint: `A child who can miss only this many school days or fewer before that day, and still meet the rule, is close to it. From 0 to ${CLOSE_DAYS_MOST}.`,
       closeSuffix: "school days",
       source: "Where it comes from",
       sourceHint: "So anyone can check it: the Board's circular, or your school's rulebook.",
@@ -85,7 +85,7 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
       label: "Remove",
       ariaLabel: (kind: "board" | "school", className: string) => `Remove the ${kindName[kind]} for ${className}`,
       question: (kind: "board" | "school", className: string) =>
-        `Remove the ${kindName[kind]} for ${className}? Families and staff stop seeing it. Warnings already sent to families stay on record.`,
+        `Remove the ${kindName[kind]} for ${className}? Rahat keeps it on record as removed.`,
       confirm: "Remove rule",
       removing: "Removing…",
       cancel: "Cancel",

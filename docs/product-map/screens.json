@@ -4260,15 +4260,15 @@
    "area": "School set-up",
    "purpose": "Set the least attendance each Class needs in a school year, the board's rule (75% for Classes 10 and 12 under CBSE) and the school's own, with the day it is counted up to; Rahat proposes CBSE's rule and last year's rules, and nothing changes until the admin saves.",
    "shows": [
-    "Heading 'Attendance rules' and an intro: the least attendance a Class needs in a school year, set by the board or the school, such as 75% for Classes 10 and 12; families see where their child stands, the Class teacher hears when a child comes close, the principal gets the list after the rule's day, and a rule never stops a leave or a mark",
-    "A muted line on how Rahat counts: days in school out of the days the register was taken, from the start of the school year to the rule's day, every day away counted as away and medical days listed apart",
+    "Heading 'Attendance rules' and an intro: the least attendance a Class needs in a school year, set by the board or the school, such as 75% for Classes 10 and 12 to sit the Board exams; a rule never stops a leave or a mark",
+    "A muted line: Rahat will count each child's days in school out of the days the register was taken, up to the rule's day, every day away counted as away; showing that to families, Class teachers and the principal comes next, and for now Rahat keeps the rules set here",
     "The sessions as pills when the school has more than one, the current one marked '(current)'; the page shows the current session unless another is chosen",
     "With no session: 'Add your academic session first: a rule is for one school year.' and 'Session and terms'; with no Classes: 'Add your Classes first: a rule is for one Class.' and 'Classes and Sections'",
     "One row for each Class in the school's order, with 'Board's rule' and 'School's own rule' side by side: '75%, counted up to 1 January 2027' (or 'the last day of the school year'), 'close at 5 school days left to miss' and 'From: CBSE circular of 4 August 2025', or 'None'",
     "At a school whose board says CBSE, for Classes numbered 10 and 12 with no Board's rule: 'CBSE asks for 75% in Classes 10 and 12, counted up to 1 January 2027. Nothing changes until you save it.' with 'Use CBSE's rule'; where last school year had a rule and this one has none: 'Last school year: 80%.' with 'Use it again'",
     "'Set the Board's rule' or 'Add a rule of your own' (or Change and Remove for a rule there) opens a form under the row: Least attendance (%), Counted up to (optional, inside the school year), Close (school days, 5 to start) and Where it comes from (optional), with 'Save rule' and Cancel",
     "Plain-words refusals beside the field at fault: no or not a whole percentage, a day outside the school year, close outside 0 to 60, a source over 200 letters, 'The Board's rule for Classes 10 and 12 is never under 75%.', 'Your own rule adds to the Board's 75%, so make it higher than 75%.' and 'Your own rule for this Class is 80%, and it must stay higher than the Board's. Change or remove it first.'",
-    "Remove asks first: 'Remove the Board's rule for Class X? Families and staff stop seeing it. Warnings already sent to families stay on record.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
+    "Remove asks first: 'Remove the Board's rule for Class X? Rahat keeps it on record as removed.' with 'Remove rule' and Cancel; after a save or removal, 'Rule saved for Class X.' or 'Rule removed for Class X.' above the list"
    ],
    "actions": [
     {

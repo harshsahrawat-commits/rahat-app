@@ -1,4 +1,4 @@
--- Reverse of migration 20261122090000_attendance_rules.sql: Rahat no longer
+-- Reverse of migration 20261122100000_attendance_rules.sql: Rahat no longer
 -- holds attendance rules for each Class, or the warnings sent to families.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes

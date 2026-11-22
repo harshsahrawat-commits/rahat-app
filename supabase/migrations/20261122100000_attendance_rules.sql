@@ -83,10 +83,10 @@
 -- attendance_warning_request, attendance_warning_words.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Two new tables that app never reads and
--- eight new functions it never calls. Nothing existing is changed or taken
+-- seven new functions it never calls. Nothing existing is changed or taken
 -- away.
 --
--- REVERSE: supabase/reverse/20261122090000_attendance_rules.sql.
+-- REVERSE: supabase/reverse/20261122100000_attendance_rules.sql.
 
 set lock_timeout = '10s';
 
@@ -347,7 +347,13 @@ begin
       using errcode = 'check_violation', hint = 'attendance_rule_unknown';
   end if;
   v_staff := public.my_staff_id(v_school);
-  update public.attendance_rules r set removed_at = now(), removed_by = v_staff where r.id = p_rule;
+  update public.attendance_rules r set removed_at = now(), removed_by = v_staff
+   where r.id = p_rule and r.removed_at is null;
+  -- Removed by another tab between the read above and this update.
+  if not found then
+    raise exception 'no such rule'
+      using errcode = 'check_violation', hint = 'attendance_rule_unknown';
+  end if;
   insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
   values (v_school, v_staff, 'academic_session', v_session, 'attendance_rule.removed',
           jsonb_build_object('rule_id', p_rule));

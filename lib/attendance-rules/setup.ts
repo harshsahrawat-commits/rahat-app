@@ -2,7 +2,7 @@
  * The admin's attendance rules, as School set-up checks and proposes them
  * (docs/attendance-rules.md; the owner's answers of 22 November 2026; F4 of
  * docs/school-configuration-model.md). The database checks the same again in
- * save_attendance_rule() (migration 20261122090000); this is what lets the
+ * save_attendance_rule() (migration 20261122100000); this is what lets the
  * form say what is wrong before a round trip, and it is where the proposals
  * come from.
  *

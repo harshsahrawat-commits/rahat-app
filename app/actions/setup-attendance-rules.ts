@@ -8,7 +8,7 @@
  * Every action re-checks who is asking (gateAdmin, which re-reads the user)
  * and writes through the admin's own Supabase session, so the database
  * decides again: save_attendance_rule() and remove_attendance_rule()
- * (migration 20261122090000) admit only the admin, refuse a board's rule
+ * (migration 20261122100000) admit only the admin, refuse a board's rule
  * under 75% for Classes 10 and 12 and a school's own rule that is not
  * stricter than the board's, mark the rule replaced as removed, and write the
  * ledger's line themselves. The form's own check (lib/attendance-rules/
@@ -171,7 +171,10 @@ export async function removeAttendanceRule(slug: string, ruleId: string): Promis
   const { actor } = gate;
   const res = await actor.supabase.rpc("remove_attendance_rule", { p_rule: ruleId });
   if (res.error) {
-    if (res.error.hint === "attendance_rule_unknown") return { ok: false, error: E.gone };
+    // Gone already, or removed by another tab a moment ago.
+    if (res.error.hint === "attendance_rule_unknown" || res.error.hint === "attendance_rule_row_fixed") {
+      return { ok: false, error: E.gone };
+    }
     return failed("remove_attendance_rule", res.error);
   }
   return done();

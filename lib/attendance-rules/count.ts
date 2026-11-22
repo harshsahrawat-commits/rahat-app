@@ -16,7 +16,9 @@
  * After that a child under the line is "below"; one who meets it but can miss
  * only `closeDays` school days or fewer before the rule's day is "close"; the
  * rest "meet" it. Once the rule's day has passed the number stops moving and
- * only "met" or "below" remain ("final").
+ * only "met" or "below" remain ("final"), except for a child with no day
+ * marked at all, who stays "early": Rahat cannot say (F4, "cannot
+ * determine").
  *
  * "CAN STILL MISS" counts the school days still to come for the child's Class
  * up to the rule's day, by the school's calendar, and assumes the register is
@@ -138,7 +140,8 @@ export function standingOf(counts: DayCounts, rule: Pick<AttendanceRule, "minPer
   const remaining = final ? 0 : Math.max(0, toCome);
   const canMiss = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent);
   let band: Band;
-  if (final) band = meets ? "met" : "below";
+  if (marked === 0) band = "early";
+  else if (final) band = meets ? "met" : "below";
   else if (marked < EARLY_DAYS) band = "early";
   else if (!meets) band = "below";
   else if ((canMiss ?? 0) <= rule.closeDays) band = "close";
@@ -178,16 +181,19 @@ export function countsFromDays(days: readonly AttendanceDay[], yearStarts: strin
 /**
  * What a leave does to the days a child can still miss: the leave's school
  * days that fall on or before the rule's day, and still to come, are days
- * away. Null when none of the leave's days count under this rule.
+ * away. Today is still to come only while the child has no mark today, as in
+ * schoolDaysToCome. Null when none of the leave's days count under this rule.
  */
 export function leaveEffect(
   standing: Standing,
   rule: Pick<AttendanceRule, "countedUntil">,
   leaveSchoolDays: readonly string[],
   today: string,
+  markedToday: boolean,
 ): { days: number; canMissAfter: number } | null {
   if (standing.final || standing.canMiss === null) return null;
-  const days = leaveSchoolDays.filter((d) => d >= today && d <= rule.countedUntil).length;
+  const first = markedToday ? addDays(today, 1) : today;
+  const days = leaveSchoolDays.filter((d) => d >= first && d <= rule.countedUntil).length;
   if (days === 0) return null;
   return { days, canMissAfter: standing.canMiss - days };
 }
