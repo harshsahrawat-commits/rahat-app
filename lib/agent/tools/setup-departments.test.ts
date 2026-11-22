@@ -206,12 +206,7 @@ describe("change_department_member", () => {
     expect(gap.card).toBeUndefined();
     expect((gap.output as { notProposed: string }).notProposed).toContain("Finance would have nobody in it who can sign in from");
     const covered = await tool("change_department_member").run(member({ do: "end", person: "Kapoor", on: "2026-12-05" }), undefined);
-    expect(covered.card).toMatchObject({ tool: "end_department_member", cannotUndo: true, proposal: { memberId: KAPOOR.id, on: "2026-12-05", from: "2026-04-01", until: null, head: true, headNever: null, jobs: ["Payslips"] } });
-    // A headship that ends before the last day doesn't end with the place; one due after it never begins.
-    const ended = { ...PAGE, departments: [OFFICE, { ...FINANCE, members: [{ ...KAPOOR, head: { from: "2026-04-01", to: "2026-11-30" } }, RAO] }, MEDICAL, LIBRARY] };
-    expect((await tool("change_department_member", true, reads(ended)).run(member({ do: "end", person: "Kapoor", on: "2026-12-31" }), undefined)).card?.proposal).toMatchObject({ head: false, headNever: null });
-    const later = { ...PAGE, departments: [OFFICE, { ...FINANCE, members: [{ ...KAPOOR, isHead: false, head: { from: "2027-01-01", to: null } }, RAO] }, MEDICAL, LIBRARY] };
-    expect((await tool("change_department_member", true, reads(later)).run(member({ do: "end", person: "Kapoor", on: "2026-12-31" }), undefined)).card?.proposal).toMatchObject({ head: false, headNever: "2027-01-01" });
+    expect(covered.card).toMatchObject({ tool: "end_department_member", cannotUndo: true, proposal: { memberId: KAPOOR.id, on: "2026-12-05", from: "2026-04-01", until: null, headship: { from: "2026-04-01", to: null }, jobs: ["Payslips"] } });
     expect((await tool("change_department_member").run(member({ do: "remove", person: "Kapoor" }), undefined)).output).toEqual({
       notProposed: "Their place began before today, so it stays on record: end it instead.",
     });

@@ -238,15 +238,21 @@ export const MemberEnd = z
     on: Day,
     /** The last day it had before, still ahead; null when it had none. */
     until: Day.nullable(),
-    /** Head on the last day: their headship ends with the place. */
-    head: z.boolean(),
-    /** The first day of a headship due after the last day, which then never begins; null when none. */
-    headNever: Day.nullable(),
+    /** Their days as its head when the card was made; null when they hold none. Read against the last day, which Edit may change. */
+    headship: z.object({ from: Day, to: Day.nullable() }).nullable(),
     /** The named jobs they hold in it, which they stop holding then. */
     jobs: z.array(Job).max(20),
   })
   .refine((m) => m.on >= m.from, { message: "a place cannot end before it began" });
 export type MemberEnd = z.infer<typeof MemberEnd>;
+
+/** A headship still running on the last day ends with the place; one due after it never begins; one already over is not mentioned. */
+function headshipLines(m: MemberEnd): string[] {
+  const h = m.headship;
+  if (h === null) return [];
+  if (h.from > m.on) return [`Their time as its head, due from ${formatDate(h.from)}, never begins.`];
+  return h.to === null || h.to > m.on ? ["Their time as its head ends with it."] : [];
+}
 
 export const endDepartmentMemberChange: ChangeSpec<MemberEnd> = {
   tool: END_DEPARTMENT_MEMBER_TOOL,
@@ -256,8 +262,7 @@ export const endDepartmentMemberChange: ChangeSpec<MemberEnd> = {
     `${m.person} leaves ${m.department} after ${formatDate(m.on)}`,
     `They have been in it since ${formatDate(m.from)}.`,
     ...(m.until ? [wasDue(m.until)] : []),
-    ...(m.head ? ["Their time as its head ends with it."] : []),
-    ...(m.headNever ? [`Their time as its head, due from ${formatDate(m.headNever)}, never begins.`] : []),
+    ...headshipLines(m),
     ...(m.jobs.length > 0 ? [`They stop holding ${andWords(m.jobs)} then.`] : []),
     DEPARTMENT_LINES.endedStays,
   ],

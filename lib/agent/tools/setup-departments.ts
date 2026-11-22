@@ -492,10 +492,8 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
         if (when < m.from) return not(E.endBeforeStart, "Before it began");
         const empty = emptyAfter(d, m, when);
         if (empty !== null) return not(emptyRefusal(d, empty), "Would leave it empty");
-        // A headship still running on the last day ends with the place; one due after it never begins.
-        const head = m.head !== null && m.head.from <= when && (m.head.to === null || m.head.to > when);
-        const headNever = m.head !== null && m.head.from > when ? m.head.from : null;
-        const c = MemberEnd.safeParse({ memberId: m.id, department: d.name, person: m.name, from: m.from, on: when, until: m.to, head, headNever, jobs: m.jobs.map((j) => j.name) });
+        // The headship's days go on the card, which reads them against the last day as Edit leaves it.
+        const c = MemberEnd.safeParse({ memberId: m.id, department: d.name, person: m.name, from: m.from, on: when, until: m.to, headship: m.head, jobs: m.jobs.map((j) => j.name) });
         if (!c.success) return not("This could not be put on a card.", "Nothing to propose");
         return card(END_DEPARTMENT_MEMBER_TOOL, SETUP_DEPARTMENT_TITLES.endMember(m.name, d.name), c.data, true, `end ${m.name}'s place in ${d.name}`);
       }

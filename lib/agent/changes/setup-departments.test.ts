@@ -36,7 +36,7 @@ const JOB = uid(50);
 const EDIT: DepartmentEdit = { departmentId: FINANCE, name: "Accounts", purpose: "Fees and salaries", rahat: true, before: { name: "Finance", purpose: "Fees, salaries and payslips" } };
 const OFF: DepartmentSwitchOff = { departmentId: FINANCE, name: "Finance", wasOn: true, toId: OFFICE, to: "the Office", access: "pay.manage" };
 const ADD: MemberAdd = { departmentId: FINANCE, department: "Finance", office: false, isOn: true, access: "pay.manage", staffId: uid(204), person: "Sunita Teacher", signsIn: true, accessTaken: false, from: TODAY, today: TODAY, undo: true };
-const END: MemberEnd = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", from: "2026-04-01", on: "2026-12-05", until: null, head: true, headNever: null, jobs: ["Payslips"] };
+const END: MemberEnd = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", from: "2026-04-01", on: "2026-12-05", until: null, headship: { from: "2026-04-01", to: null }, jobs: ["Payslips"] };
 const HEAD: HeadSet = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", make: true, from: TODAY, endsOn: null };
 const ACCESS: AccessSet = { memberId: PLACE, department: "Finance", person: "Neha Kapoor", code: "pay.manage", carries: false };
 const GIVE: JobGive = { memberId: PLACE, jobId: JOB, department: "Finance", job: "Payslips", person: "Tarun Rao", from: "2026-12-01", today: TODAY, payslips: true };
@@ -120,12 +120,16 @@ describe("School set-up's cards for departments", () => {
       "They stop holding Payslips then.",
       "If it was a mistake, put them in it again from the next day.",
     ]);
-    expect(endDepartmentMemberChange.lines({ ...END, head: false, headNever: "2027-01-01", jobs: [] })).toEqual([
+    expect(endDepartmentMemberChange.lines({ ...END, headship: { from: "2027-01-01", to: null }, jobs: [] })).toEqual([
       "Neha Kapoor leaves Finance after 5 Dec 2026",
       "They have been in it since 1 Apr 2026.",
       "Their time as its head, due from 1 Jan 2027, never begins.",
       "If it was a mistake, put them in it again from the next day.",
     ]);
+    // Read against the last day as Edit leaves it: a headship that ends first is not mentioned, and one an earlier day now comes before never begins.
+    expect(endDepartmentMemberChange.lines({ ...END, headship: { from: "2026-04-01", to: "2026-11-30" } })).not.toContain("Their time as its head ends with it.");
+    const edited = editedVersion(endDepartmentMemberChange, { ...END, headship: { from: "2026-12-01", to: null } }, { on: "2026-11-25" });
+    expect(endDepartmentMemberChange.lines(edited as MemberEnd)).toContain("Their time as its head, due from 1 Dec 2026, never begins.");
     expect(endDepartmentMemberChange.schema.safeParse({ ...END, on: "2026-03-31" }).success).toBe(false);
     expect(removeDepartmentMemberChange.lines({ memberId: PLACE, department: "Finance", person: "Tarun Rao", from: "2026-12-01", to: null, head: true, jobs: ["Payslips"] })).toEqual([
       "Remove Tarun Rao from Finance",
