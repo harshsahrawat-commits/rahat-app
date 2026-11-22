@@ -32,6 +32,7 @@ export const NOTICE_AUDIENCES = [
   "staff",
   "staff_classes",
   "staff_subject",
+  "staff_department",
 ] as const;
 
 export type NoticeAudience = (typeof NOTICE_AUDIENCES)[number];
@@ -104,6 +105,8 @@ export function audienceLabel(audience: NoticeAudience, labels: readonly string[
       return `Teachers of ${names}`;
     case "staff_subject":
       return `${names} teachers`;
+    case "staff_department":
+      return names;
     default:
       return `Parents of ${names}`;
   }
@@ -258,6 +261,7 @@ export function noticesCopy(terms: Terms) {
       staff: "All staff",
       staff_classes: `Teachers of some ${terms.Classes}`,
       staff_subject: "Teachers of a subject",
+      staff_department: "A department",
     } satisfies Record<NoticeAudience, string>,
     groups: { parents: "Parents", staff: "Staff" },
     /** The label of the second question, once a kind is chosen. */
@@ -268,12 +272,14 @@ export function noticesCopy(terms: Terms) {
       child: "Which child?",
       staff_classes: `Which ${terms.Classes}?`,
       staff_subject: "Which subject?",
+      staff_department: "Which department?",
     } satisfies Partial<Record<NoticeAudience, string>>,
     whichHint: {
       classes: `Choose one or more. Each of their ${terms.Sections} is included.`,
       staff_classes: `Choose one or more. Their teachers and Class teachers are included.`,
       group: "Its children's parents, not everyone in its " + terms.Sections + ".",
       staff_subject: "Everyone who teaches it this year.",
+      staff_department: "Everyone in it today.",
     } satisfies Partial<Record<NoticeAudience, string>>,
     choose: "Choose…",
     form: {
@@ -405,9 +411,11 @@ export function noticesCopy(terms: Terms) {
             ? `Choose at least one ${terms.Class}.`
             : audience === "staff_subject"
               ? "Choose the subject."
-              : audience === "group"
-                ? "Choose the teaching group."
-                : `Choose the ${terms.Section}.`,
+              : audience === "staff_department"
+                ? "Choose the department."
+                : audience === "group"
+                  ? "Choose the teaching group."
+                  : `Choose the ${terms.Section}.`,
       gone: "That group isn't one you can write to any more. Reload the page and choose again.",
       title: "Give it a title.",
       titleTooLong: `Keep the title to ${NOTICE_LIMITS.title} characters.`,
