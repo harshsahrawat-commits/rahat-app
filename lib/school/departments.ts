@@ -81,6 +81,35 @@ export const PRESET_DEPARTMENT_JOBS: readonly PresetDepartmentJob[] = [
   { department: "finance", key: "payslips", name: "Payslips" },
 ];
 
+// ─── the access a department carries (D5) ───────────────────────────────────
+
+/** A permission code a department of Rahat's carries for its members. */
+export type DepartmentAccessCode = "pay.manage" | "health.manage";
+
+/**
+ * The access each of Rahat's own departments carries, by its key, so a
+ * renamed one keeps it (the owner, 20 November 2026, decision 5 of the
+ * groundwork plan): being in Finance lets a person look after salaries,
+ * being in Medical lets them see and record every child's health
+ * information, both for the whole school, while the department is switched
+ * on and unless the admin unticks it for that person
+ * (department_members.carries_access). Every other department, the Office
+ * included, carries none beyond reading its messages. The database keeps
+ * the same list (department_access_code() in
+ * supabase/migrations/20261122070000_departments_carry_access.sql); a test
+ * keeps the two equal.
+ */
+export const DEPARTMENT_ACCESS: Readonly<Record<string, DepartmentAccessCode>> = {
+  finance: "pay.manage",
+  medical: "health.manage",
+};
+
+/** The access a department carries for its members, by its key; null for one that carries none. */
+export function departmentAccess(key: string | null | undefined): DepartmentAccessCode | null {
+  if (key === null || key === undefined) return null;
+  return Object.hasOwn(DEPARTMENT_ACCESS, key) ? DEPARTMENT_ACCESS[key]! : null;
+}
+
 // ─── who is in a department on a day (School set-up › Departments, D2) ──────
 
 /** The longest name and purpose the database takes (departments_name_check, departments_purpose_check). */

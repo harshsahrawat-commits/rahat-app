@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
+purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, and what is still to build
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at 2cf267d
+verified: 2026-11-22 at 9f2b60e
 ---
 # Departments
 
@@ -17,9 +17,9 @@ is built.
 ## What is built: the records (D1)
 
 Migration `20261120220000_departments.sql`. Requests reach a department since
-D3 (below), and being in one lets a person read its requests; no other access
-follows membership yet (D5). The admin keeps departments on School set-up's
-Departments page (D2, below).
+D3 (below), and being in one lets a person read its requests; since D5 being
+in Finance or Medical also carries that department's access (below). The
+admin keeps departments on School set-up's Departments page (D2, below).
 
 ### The starting list
 
@@ -206,7 +206,7 @@ for it, who is its head. Someone whose last day has passed is not listed.
 | Record | Reads | Writes |
 | --- | --- | --- |
 | `departments` | Every member of the school's staff | The admin: adds one (off), renames, switches on and off, says where its work goes. Nobody deletes one; Rahat's key is never the admin's to set |
-| `department_members` | Every member of the school's staff | The admin: adds, sets dates and the head's days, removes |
+| `department_members` | Every member of the school's staff | The admin: adds, sets dates and the head's days, unticks or ticks the place's access (D5), removes |
 | `department_jobs` | Every member of the school's staff | The admin: adds a job of the school's own, renames, retires |
 | `department_member_jobs` | Every member of the school's staff | The admin: gives a job and takes it back |
 | `subject_department_staff()` | Every member of the school's staff | Nobody: it is worked out |
@@ -271,8 +271,9 @@ decide and their hints come back as words (`writeRefusal`).
 Each switched-on department's card says what being in it lets a person read
 (#932, since D4): "Everyone in Finance reads the messages sent to Finance.
 The admin reads them too.", and on the Office's card "Everyone in the Office
-reads the messages sent to the office, families' messages included." No
-other access follows membership until D5, which adds its own line.
+reads the messages sent to the office, families' messages included."
+Finance's and Medical's cards add what being in them lets a person see, and
+each member's row there has the box that unticks it for them (D5, below).
 
 ### The heads-up when one is down to one person
 
@@ -508,9 +509,82 @@ promise write-once otherwise: it may be cleared only on a department's row
 and only when its maker is no longer the one handling it. The migration also
 clears, once, any open promise already left behind by an earlier hand-over.
 
+## What is built: being in a department carries its access (D5)
+
+Migration `20261122070000_departments_carry_access.sql`. Ms Kapoor teaches
+Class 8 and sits in Finance, where she holds Payslips: being in Finance lets
+her see every employee's salary and record each month's, as the Accounts kind
+does, so she can answer the salary questions that reach her. The owner
+decided this on 20 November 2026 (decision 5 of the groundwork plan), with
+one exception the admin can make for one person: "Ms Kapoor joins Finance for
+fee receipts but should not see salaries" (answer (a)).
+
+- **What each department carries.** By Rahat's key, so a renamed one keeps
+  it (`department_access_code()`; `DEPARTMENT_ACCESS` in
+  `lib/school/departments.ts`, kept equal by a test): Finance "Look after
+  salaries" (`pay.manage`), Medical "See and record children's health
+  information" (`health.manage`), both for the whole school. Every other
+  department, the Office and the school's own included, carries nothing
+  beyond reading its messages.
+- **When it counts.** A place that covers today, in a department that is
+  switched on, of someone who has joined and not left
+  (`department_gives()`). A place from tomorrow gives nothing yet, and a
+  department that is off gives nothing, since it does no work of its own
+  while another takes it.
+- **How the access rule reads it.** The rule's list of what the admin gave a
+  person or took away (`my_abilities()`) also lists what a department gives
+  them, as given for the whole school. Every reader of that list follows:
+  `has_ability()` and `my_codes()`, so the side menu offers Salaries;
+  `children_in_scope()`, `codes_for_child()` and `codes_for_section()`, so a
+  child's page shows the health panel; `schools_i_pay()`, so payslips and the
+  month's saves open; and `pay_office_today()`, so `pay_contact()` can name a
+  Finance member.
+- **The untick.** Each place has `carries_access`, true unless the admin
+  unticks it. Unticked, the member still gets the department's work but not
+  its records. Only what the department gave goes: a kind of account keeps
+  granting what it grants (an Accounts clerk unticked in Finance still looks
+  after salaries), and an ability the admin gave on the Staff page stays.
+- **Taken away still wins.** An ability the admin took away for the whole
+  school on the Staff page is read first, as before, so a member whose
+  "Look after salaries" was taken away there does not get it from Finance.
+- **Anyone in it, the admin and the principal included.** A place counts
+  whoever holds it: a principal in Finance sees names and amounts, and an
+  admin who puts themselves in Finance looks after salaries like anyone in
+  it. That is in line with the owner's rule that the admin can see anything
+  inside the school (21 November 2026); the sweep that gives the admin
+  everything without a place is later work.
+
+**On the Departments page.** Finance's and Medical's cards say, after the
+line on their messages: "Being in Finance also lets a person see and record
+every employee's salary, unless you untick it for them below." (Medical: "see
+and record every child's health information"); while the department is off:
+"Once Finance is switched on, being in it lets a person…". Before the admin
+puts someone in, under the picker: "Joining Finance lets Ms Kapoor see and
+record every employee's salary." (or "Once Finance is switched on…"), for
+someone who can sign in; for someone the Staff page took that access away
+from: "Joining Finance won't let Ms Kapoor see and record every employee's
+salary: that was taken away on their Staff page." The groundwork plan's line
+said "see every employee's salary"; the page adds "and record", because a
+place in Finance lets a person record each month's pay too. Each member's row who can sign in has a box, "Sees salaries" or
+"Sees health information", ticked while their place carries it, saved as it
+is pressed (`setDepartmentAccess()` in `app/actions/setup-departments.ts`,
+which writes `department.access_set` to the events ledger). Unticked, the
+row says "no salaries through Finance"; when the Staff page took the same
+access away from them, the row says "salaries taken away on their Staff
+page".
+
+Only the admin ticks or unticks a place: the column is written under the
+members' rules, which only the admin passes. The tests are in
+`supabase/rls.integration.test.ts`, "being in Finance or Medical carries its
+access (20261122070000)", and the way back is
+`supabase/reverse/20261122070000_departments_carry_access.sql`.
+
+The admin reads every child's health information and no payslip, as before,
+unless they are in Medical or Finance; the owner's wider rule for the admin
+(21 November 2026) is later work.
+
 ## Still to build
 
-In the plan's order: access by membership
-(D5), salary questions
+In the plan's order: salary questions
 to Finance (D6), a staff notice to a department and the principal's tile
 (D7) and the Rahat bar (D8).

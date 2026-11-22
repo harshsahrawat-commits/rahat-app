@@ -30,6 +30,7 @@ import {
   giveDepartmentJob,
   removeDepartmentMember,
   retireDepartmentJob,
+  setDepartmentAccess,
   setDepartmentHead,
   switchDepartmentOff,
   switchDepartmentOn,
@@ -83,6 +84,7 @@ const member = (over: object = {}) => ({
     is_head: false,
     head_from: null,
     head_to: null,
+    carries_access: true,
     ...over,
   },
 });
@@ -111,6 +113,7 @@ describe("the checks that come first", () => {
     mockGateAdmin.mockResolvedValue({ ok: false, error: NOT_ADMIN });
     expect(await switchDepartmentOn("sunrise", HR)).toEqual({ ok: false, error: NOT_ADMIN });
     expect(await setDepartmentHead("sunrise", MEMBER, true)).toEqual({ ok: false, error: NOT_ADMIN });
+    expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: false, error: NOT_ADMIN });
     expect(supabase.calls).toEqual([]);
   });
 
@@ -334,6 +337,40 @@ describe("who is in a department", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("unticks and ticks again the access a place in Finance carries, records it, and does nothing twice (D5)", async () => {
+    // A department that carries no access (HR, the Office) has nothing to untick.
+    const hr = setup({ "department_members.select": member({ department_id: HR }) });
+    expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: false, error: E.noAccess });
+    expect(callsOf(hr, "department_members", "update")).toEqual([]);
+
+    const unticked = setup({ "department_members.select": member(), "department_members.update": { data: { id: MEMBER } } });
+    expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: true });
+    expect(callsOf(unticked, "department_members", "update")[0]!.args[0]).toEqual({ carries_access: false });
+    expect(mockRecordEvent).toHaveBeenCalledWith(
+      unticked,
+      expect.objectContaining({
+        action: "department.access_set",
+        entityId: MEMBER,
+        payload: { departmentId: FINANCE, staffId: PERSON, carriesAccess: false },
+      }),
+    );
+
+    const ticked = setup({ "department_members.select": member({ carries_access: false }), "department_members.update": { data: { id: MEMBER } } });
+    expect(await setDepartmentAccess("sunrise", MEMBER, true)).toEqual({ ok: true });
+    expect(callsOf(ticked, "department_members", "update")[0]!.args[0]).toEqual({ carries_access: true });
+
+    // Already as asked: nothing is written and nothing recorded.
+    vi.clearAllMocks();
+    const same = setup({ "department_members.select": member() });
+    expect(await setDepartmentAccess("sunrise", MEMBER, true)).toEqual({ ok: true });
+    expect(callsOf(same, "department_members", "update")).toEqual([]);
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+
+    // A place that went in the meantime is gone, never a quiet success.
+    setup({ "department_members.select": member(), "department_members.update": { data: null } });
+    expect(await setDepartmentAccess("sunrise", MEMBER, false)).toEqual({ ok: false, error: E.gone });
   });
 });
 

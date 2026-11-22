@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-20 at 15f7f72
+verified: 2026-11-22 at 9f2b60e
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -104,7 +104,12 @@ counsellor is a mandatory specialist, bye-laws 2.4.12).
 One list for every school, part of the product (`lib/permissions/catalogue.ts`; the database
 knows the same codes, `permission_code_is_known`). **Every tick is in force** since the access
 rebuild (#64, #186): the database decides who sees and changes attendance, tests, marks and
-health from them, and the screens ask the database which codes a person holds.
+health from them, and the screens ask the database which codes a person holds. A person holds
+a code by their kind, by an ability the admin gives them, by a responsibility, or, since D5 of
+the departments, by a place in a department that carries it: Finance `pay.manage`, Medical
+`health.manage`, for the whole school, unless the admin unticks it for that person
+(`department_gives()`, migration `20261122070000`; [departments](departments.md)). An ability
+taken away for the whole school still wins over all of them.
 
 | Code | Plain words | Notes |
 | --- | --- | --- |
