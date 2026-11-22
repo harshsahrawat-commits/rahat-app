@@ -1,8 +1,8 @@
 ---
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
-read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
+read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-23 at 0b465b9
+verified: 2026-11-23 at cfaeee0
 ---
 # Attendance rules for each Class
 
@@ -328,6 +328,32 @@ download. The Board's own form comes later, as its own small flow.
 - A warning never changes and is never deleted; the ledger has
   `attendance_rule.warned` on the child, without the message's words.
 
+## The Rahat bar
+
+- **Staff ask `attendance_rules`** (`lib/agent/tools/attendance-rules.ts`):
+  "Who in 10-A is below 75%?", "Where does Aarav stand?", "Can Aarav take
+  three days off next week?" and "How many children are below the line?". A
+  child's or a Section's answer is the Class teacher's read
+  (`readSectionRules()`), the school's answer the principal's
+  (`readSchoolRules()`), both under the person's own sign-in, so the bar says
+  what Your Class and Classes › Attendance rules say. Only the Sections whose
+  register the person reads are answered (`sections_in_scope()`, the admin
+  every one); another is said to be one they don't read, never shown empty.
+- **A leave being thought of** is counted as the family's leave form counts it
+  (`leaveLines()`): its school days still to come by the calendar of the
+  child's Class, a day a leave already told covers not counted again, no
+  verdict while too few days are marked, and a leave after the last day the
+  rules count up to said not to count under them. Rahat only informs.
+- **Parents ask `child_attendance_rules`** (`lib/agent/tools/parent-rules.ts`),
+  through the reads the child's page makes: each rule and where the child
+  stands, in the page's words (`ruleLines()`); with a leave's days, what it
+  would do and any test inside it, with buttons to the child's attendance and
+  leave, where telling the school stays the family's own press.
+- **A missed test** is the school's own rule, kept in its rulebook (the
+  owner's answer 5a). Rahat is not given the rulebook yet (capability 6, A12),
+  so the parent's answer says the Class teacher can say; once the rulebook
+  reaches the bar, the answer comes from it, and still on no screen.
+
 ## Built so far, and what comes next
 
 | Pull request | What | State |
@@ -337,7 +363,7 @@ download. The Board's own form comes later, as its own small flow.
 | 3, part 1 | The Class teacher: Your Class and the children's list, her item in "Waiting for you", the letter Rahat drafts and the warning it keeps | Built |
 | 3, part 2 | The principal and the admin: the home page's tile, the list by Class, Section and child, the rules on "Attendance this term" | Built |
 | 3, part 3 | The Board's shortage list on the day after the rule's day (2 January for CBSE's), with the medical days, the leaves told and the warnings kept, to download | Built |
-| 4 | The Rahat bar's answers, staff and parent | To come |
+| 4 | The Rahat bar's answers, staff and parent | Built |
 
 The readings taken, each the owner's to change: a school's own marks such as
 half day or late (#88) stay later, and each will say how it counts when it

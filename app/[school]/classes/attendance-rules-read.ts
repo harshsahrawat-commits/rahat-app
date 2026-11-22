@@ -37,13 +37,16 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { isThePrincipal } from "../cover/month-read";
 
+/** Who reads the rules: the person's own sign-in, the school, and their role (the admin reads every Section). The Rahat bar passes these too. */
+export type RulesReader = Pick<StaffActor, "supabase" | "schoolId" | "role">;
+
 /**
  * The Sections whose register the person reads, as attendance_read decides: "all" for the admin, otherwise
  * those in their reach to see or to take the register. A day's substitution in a register is left out: it
  * opens one day's register, not the school year a rule counts over. Places are read school-wide and the
  * register is not, so a rule counted in a Section outside these would show every child with no days.
  */
-export async function registersRead(actor: StaffActor): Promise<"all" | ReadonlySet<string>> {
+export async function registersRead(actor: RulesReader): Promise<"all" | ReadonlySet<string>> {
   const { supabase, schoolId } = actor;
   const [admin, sees, marks] = await Promise.all([
     isAdminRole(actor.role) ? Promise.resolve(true) : supabase.rpc("schools_i_admin").then((r) => (readData(r) ?? []).includes(schoolId)),
@@ -55,7 +58,7 @@ export async function registersRead(actor: StaffActor): Promise<"all" | Readonly
 }
 
 /** The school's rules this year with every counted child's standing; null when the school has no current school year. */
-export async function readSchoolRules(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null> {
+export async function readSchoolRules(actor: RulesReader, today: string, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null> {
   const { supabase, schoolId } = actor;
   const school = readData(await supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle());
   const sessionId = school?.current_session_id ?? null;
@@ -164,7 +167,7 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
  * reads, each with its label: every one for the admin, and for anyone else the
  * Sections the register's own rule lets them see or mark (registersRead()).
  */
-async function readableSections(actor: StaffActor, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
+async function readableSections(actor: RulesReader, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
   const { supabase, schoolId } = actor;
   const [sectionsRead, reads] = await Promise.all([
     supabase

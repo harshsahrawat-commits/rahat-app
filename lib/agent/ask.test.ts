@@ -24,6 +24,7 @@ describe("a parent asking Rahat", () => {
     expect(found.tools.map((t) => t.name)).toEqual([
       "add_note_to_diary",
       "child_attendance",
+      "child_attendance_rules",
       "child_details",
       "child_documents",
       "child_leave",

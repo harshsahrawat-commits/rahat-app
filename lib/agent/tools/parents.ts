@@ -25,6 +25,9 @@
  * school calendar), made from the record, never from the model's words
  * (./shape.ts, PageLink).
  *
+ * Where a child stands against the attendance rules of their Class, and what
+ * a leave being thought of would do to it, is read in ./parent-rules.ts.
+ *
  * The reads are handed in, so the tests run without a database.
  */
 
@@ -53,6 +56,7 @@ import { notSetUpNote } from "./calendar";
 import { findChild, type Found } from "./parent-child";
 import { parentMessageTools, REAL_FAMILY_REQUEST_READS, type FamilyRequestReads } from "./parent-messages";
 import { parentKeptTools, REAL_KEPT_READS, type KeptReads } from "./parent-kept";
+import { parentRuleTools, REAL_PARENT_RULE_READS, type ParentRuleReads } from "./parent-rules";
 import type { ServerSupabase } from "./context";
 import type { AnyRahatTool, PageLink, RahatTool } from "./shape";
 
@@ -286,6 +290,7 @@ export function parentTools(
   reads: ParentReads = REAL_PARENT_READS,
   requestReads: FamilyRequestReads = REAL_FAMILY_REQUEST_READS,
   keptReads: KeptReads = REAL_KEPT_READS,
+  ruleReads: ParentRuleReads = REAL_PARENT_RULE_READS,
 ): AnyRahatTool[] {
   /** The child the model named, or the output that asks which. */
   async function child(asked: string | null): Promise<Found> {
@@ -749,5 +754,5 @@ export function parentTools(
     },
   };
 
-  return [addNote, details, attendance, calendar, documents, leave, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return [addNote, details, attendance, calendar, documents, leave, notices, guide, notes, remarks, results, ...parentMessageTools(ctx, requestReads), ...parentKeptTools(ctx, keptReads), ...parentRuleTools(ctx, ruleReads)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
