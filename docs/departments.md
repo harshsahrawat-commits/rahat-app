@@ -2,7 +2,7 @@
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at cc410ac
+verified: 2026-11-22 at d265ba6
 ---
 # Departments
 
@@ -37,15 +37,41 @@ All nine start switched off, except the Office.
 
 The Office is switched on from the school's first admin and is never switched
 off (hint `office_stays_on`). While it is still off, the Office takes in every
-admin and whoever admits children that day (`pupils.admit`, read the way
-`request_office_today()` reads it), and switches itself on. Once it is on,
+admin and whoever admits children that day (`pupils.admit` on their kind or
+given to them, and not taken away from them for the whole school), and
+switches itself on. Once it is on,
 only the person who has just become an admin joins it
 (`office_takes_its_people(school, person)`, called by the triggers on
 `staff`), so a clerk the admin took out of the Office is not put back the next
 time someone becomes an admin. A person becomes an admin when their kind of
-account changes, so the trigger watches the row, not the `role` column. A
-clerk who joins the school after its admin is not put in the Office by a
-trigger: the admin puts them in it on the Departments page.
+account changes, so the trigger watches the row, not the `role` column.
+
+Once the Office is on, someone added to the staff on a kind that admits
+children, or whose kind changes to one, joins it from that day, with no
+last day on the place, as a place the admin adds by default; like anyone,
+they count in it only from their joining day to their last day, so the place
+follows those days when the admin corrects them
+(`office_takes_new_clerks(school, person)`, called by the
+`staff_clerk_joins_office` triggers; the owner, 21 November 2026, #929), so a
+clerk added after the admin reads the office's messages at once. The kind is
+what counts: `pupils.admit` among its codes, and not taken away from them for
+the whole school today; an ability the admin gives one person moves nobody,
+an admin keeps the rule above, and someone who has left does not join. The
+admin may take them out, and someone taken out stays out whatever happens
+to their kind later: anyone who has ever had a place in the Office is not
+added again, and nor is someone whose place was removed before it began.
+Remove on the Departments page deletes the row, so the rule reads the
+removal's `department.member_removed` line in the events ledger, and the
+database writes that line itself in the same transaction, with who removed
+it (`department_member_removed_line()`), rather than the page writing it
+afterwards on a best-effort basis. Only the database writes that kind of
+line: any member of staff may add other lines to the ledger, but one of
+this kind written through the API is refused
+(`department_member_removed_line_guard`), so nobody can write one to keep a
+colleague out. A place that goes with its school, its department or its
+person leaves no line. The migration that brought this in
+(20261122040000) also put in the Office everyone already on such a kind who
+had never had a place in it.
 
 "The office" as a shared inbox is this department since D3: whoever is in
 it today and on Rahat reads the office's requests, and the admin

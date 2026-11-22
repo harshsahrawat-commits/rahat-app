@@ -275,7 +275,8 @@ describe("who is in a department", () => {
     });
     expect(await removeDepartmentMember("sunrise", MEMBER)).toEqual({ ok: true });
     expect(callsOf(supabase, "department_members", "delete")).toHaveLength(1);
-    expect(mockRecordEvent).toHaveBeenCalledWith(supabase, expect.objectContaining({ action: "department.member_removed" }));
+    // The database writes the removal's ledger line itself (migration 20261122040000), so the action writes none.
+    expect(mockRecordEvent).not.toHaveBeenCalledWith(supabase, expect.objectContaining({ action: "department.member_removed" }));
   });
 
   it("names a head from today with days of their own, ends a headship on yesterday keeping its record, and does nothing twice", async () => {

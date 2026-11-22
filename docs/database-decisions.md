@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-10-26 at ca75158
+verified: 2026-11-22 at d265ba6
 ---
 
 # Database decisions
@@ -53,7 +53,14 @@ store, and a full event-stream stack, were rejected.
 - **The ledger is append-only for the app.** The triggers `events_no_update`
   and `events_no_delete` refuse every change and deletion, for every role
   (`20260628130000`). Signed-in people can add rows but not read them back
-  (`20260801220000`), and nothing in the product reads the ledger. There is no
+  (`20260801220000`), with one exception: a `department.member_removed` line,
+  which only the database writes (`department_member_removed_line_guard`,
+  `20261122040000`). The product reads the ledger only inside the database,
+  in three rules: taking back a fresh mark (`20261104210000`) and taking the
+  register on a substitution (`20261111020000`) look for an
+  `attendance.superseded` line, and someone taken out of the Office stays out
+  of its automatic joining while their removal's line stands
+  (`20261122040000`). There is no
   hash chain over it; `20260628130000` cites this decision for leaving one out.
   The database owner's TRUNCATE is not blocked: the approved wipe of test-era
   data (`scripts/wipe-school-data.mjs`, #8) emptied production's ledger with it
