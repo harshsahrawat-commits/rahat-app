@@ -75,9 +75,9 @@ export default async function MessagesPage({
   const views = INBOX_VIEWS.filter((v) => v !== "open" || heads);
   const asksFor = inbox ? inboxView(asked.view) : "all";
   const view: InboxView = views.includes(asksFor) ? asksFor : "all";
-  // The open departments' messages are read by themselves, so the newest 200 of the whole list
-  // never hide one that has waited long: "Nobody handling yet", its count and "Everything open".
-  const open = inbox ? await readRequests(actor.supabase, [actor.schoolId], { staffId: actor.staffId, childIds: new Set() }, { openOnly: true }) : [];
+  // The list reads up to 200 open messages apart from the closed ones (readRequests, #949), so the
+  // closed ones never hide one that has waited long: "Nobody handling yet", its count and "Everything open".
+  const open = inbox ? requests.filter((r) => r.state === "open") : [];
   const shown = inView(view === "waiting" || view === "open" ? open : requests, view, actor.staffId, runs);
   const names = await readNames(actor, shown, myDepartments);
   const now = Date.now();

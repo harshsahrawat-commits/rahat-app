@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
 import {
   readConversation,
   readConfirmedParentUsers,
@@ -9,6 +9,7 @@ import {
   readRequestPeople,
   readRequests,
   readRequestsAbout,
+  REQUEST_LIST_LIMIT,
   sideOf,
   withDepartments,
   type RequestPerson,
@@ -20,6 +21,9 @@ import {
  * read thrown rather than shown as an empty list. Who reads what is the
  * database's, proven in the tenant-isolation suite.
  */
+
+/** Whether a read of `requests` asked for the open ones only (as against the rest, `neq`). */
+const openRead = (chain: CallRecord[]) => chain.some((c) => c.method === "eq" && c.args[0] === "state" && c.args[1] === "open");
 
 const SCHOOL = "s1";
 const ME = "staff-me";
@@ -86,7 +90,8 @@ describe("reading the list", () => {
     const db = createMockSupabase({
       user: { id: "u" },
       responses: {
-        "requests.select": { data: [row("r1", { state: "done" }), row("r2", { asker_staff_id: ME }), row("r3")] },
+        "requests.select": (chain) =>
+          openRead(chain) ? { data: [row("r2", { asker_staff_id: ME }), row("r3")] } : { data: [row("r1", { state: "done" })] },
         "request_recipients.select": { data: [recipient("r1"), recipient("r2", { staff_id: "staff-other", name: "Anil Rao", label: null }), recipient("r3")] },
       },
     });
@@ -97,7 +102,7 @@ describe("reading the list", () => {
       ["r1", "done", "recipient", "Ritu Sharma"],
     ]);
     const recipients = db.callsFor("request_recipients");
-    expect(recipients).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r1", "r2", "r3"]] }));
+    expect(recipients).toContainEqual(expect.objectContaining({ method: "in", args: ["request_id", ["r2", "r3", "r1"]] }));
     expect(recipients).toContainEqual(expect.objectContaining({ method: "eq", args: ["current", true] }));
   });
 
@@ -107,7 +112,51 @@ describe("reading the list", () => {
     expect(db.calls).toEqual([]);
     await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() }, { openOnly: true });
     expect(db.callsFor("requests")).toContainEqual(expect.objectContaining({ method: "eq", args: ["state", "open"] }));
+    expect(db.callsFor("requests").some((c) => c.method === "neq")).toBe(false);
     expect(db.callsFor("request_recipients")).toEqual([]);
+  });
+
+  it("reads the open ones apart from the closed ones, so a busy school's closed ones never push an old open one out (#949)", async () => {
+    // A busy office: 3 open conversations older than 200 closed ones. Read newest first in one go, the 3
+    // would fall outside the 200; read apart, they are all there, and so are the 200 newest closed ones.
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) =>
+          openRead(chain)
+            ? { data: ["o1", "o2", "o3"].map((id) => row(id, { last_message_at: "2026-10-01T04:00:00Z" })) }
+            : { data: Array.from({ length: REQUEST_LIST_LIMIT }, (_, i) => row(`c${i}`, { state: "done" })) },
+        "request_recipients.select": { data: [] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.slice(0, 3).map((r) => [r.id, r.state])).toEqual([
+      ["o1", "open"],
+      ["o2", "open"],
+      ["o3", "open"],
+    ]);
+    expect(list).toHaveLength(REQUEST_LIST_LIMIT + 3);
+    const requests = db.callsFor("requests");
+    expect(requests.filter((c) => c.method === "limit").map((c) => c.args[0])).toEqual([REQUEST_LIST_LIMIT, REQUEST_LIST_LIMIT]);
+    expect(requests).toContainEqual(expect.objectContaining({ method: "neq", args: ["state", "open"] }));
+    // 203 conversations: their recipients are asked for in two batches, never more than 200 ids in one address.
+    const batches = db.callsFor("request_recipients").filter((c) => c.method === "in").map((c) => (c.args[1] as string[]).length);
+    expect(batches).toEqual([REQUEST_LIST_LIMIT, 3]);
+  });
+
+  it("shows once, closed, a conversation that closed between the two reads", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) => (openRead(chain) ? { data: [row("r1"), row("r2")] } : { data: [row("r2", { state: "done" })] }),
+        "request_recipients.select": { data: [] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() });
+    expect(list.map((r) => [r.id, r.state])).toEqual([
+      ["r1", "open"],
+      ["r2", "done"],
+    ]);
   });
 
   it("throws on a failed read, never an empty list", async () => {

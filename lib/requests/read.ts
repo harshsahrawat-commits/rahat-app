@@ -223,23 +223,21 @@ export function toSummary(row: RequestRow, recipient: RecipientRow | null, me: M
   };
 }
 
-/** How many conversations a list reads at most: the newest first. */
+/** How many conversations one read of a list takes at most, the newest first: once for the open ones, once for the rest. */
 export const REQUEST_LIST_LIMIT = 200;
 
-/** The rows read, each with its current recipient beside it, open ones first, then as read (newest first). */
+/**
+ * The rows read, each with its current recipient beside it, open ones first, then as read (newest first).
+ * The recipients are asked for in batches of REQUEST_LIST_LIMIT ids, as one request names every id in its address.
+ */
 async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<RequestSummary[]> {
   if (rows.length === 0) return [];
-  const recipients =
-    readData(
-      await db
-        .from("request_recipients")
-        .select(RECIPIENT_COLUMNS)
-        .in(
-          "request_id",
-          rows.map((r) => r.id),
-        )
-        .eq("current", true),
-    ) ?? [];
+  const batches: string[][] = [];
+  for (let i = 0; i < rows.length; i += REQUEST_LIST_LIMIT) batches.push(rows.slice(i, i + REQUEST_LIST_LIMIT).map((r) => r.id));
+  const read = await Promise.all(
+    batches.map(async (ids) => readData(await db.from("request_recipients").select(RECIPIENT_COLUMNS).in("request_id", ids).eq("current", true)) ?? []),
+  );
+  const recipients = read.flat();
   const current = new Map(recipients.map((r) => [r.request_id, r]));
   const list = rows.map((r) => toSummary(r, current.get(r.id) ?? null, me));
   return [...list.filter((r) => r.state === "open"), ...list.filter((r) => r.state !== "open")];
@@ -248,13 +246,29 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
 /**
  * The person's conversations at the given schools, open ones first, then
  * the newest; `openOnly` for the lists that need only those still open.
+ *
+ * The open ones and the rest are read apart, each up to REQUEST_LIST_LIMIT,
+ * newest first. The admin and the office read every department's
+ * conversations, families' included, so at a busy school one read of the
+ * newest 200 could be nearly all closed, and an open message older than all
+ * of them would not be read: it would wait for nobody on the home page, in
+ * the bell or in the Rahat bar, and drop out of the count of messages nobody
+ * is handling (#949). Read apart, up to 200 open ones are always there, and
+ * the newest closed ones still feed "For your information".
  */
 export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean } = {}): Promise<RequestSummary[]> {
   if (schoolIds.length === 0) return [];
-  let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]);
-  if (opts.openOnly) query = query.eq("state", "open");
-  const rows = readData(await query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT)) ?? [];
-  return withRecipients(db, rows, me);
+  const newest = (open: boolean) => {
+    let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]);
+    query = open ? query.eq("state", "open") : query.neq("state", "open");
+    return query.order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT);
+  };
+  const [open, rest] = await Promise.all([newest(true), opts.openOnly ? null : newest(false)]);
+  const openRows = readData(open) ?? [];
+  const closedRows = rest ? (readData(rest) ?? []) : [];
+  // One that closed between the two reads comes back from both; its closed copy is the newer, as nothing reopens.
+  const closed = new Set(closedRows.map((r) => r.id));
+  return withRecipients(db, [...openRows.filter((r) => !closed.has(r.id)), ...closedRows], me);
 }
 
 /**
