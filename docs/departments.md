@@ -2,7 +2,7 @@
 purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, and what is still to build
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at 0b3558d
+verified: 2026-11-22 at 2cf267d
 ---
 # Departments
 
@@ -445,9 +445,11 @@ person it went to (Hand to, below).
   waiting first, each with how long it has waited since it reached the
   department ("Waiting 3 days", "Waiting 5 hours", "Waiting under an
   hour"). Someone who heads nothing never sees the tab, and
-  "?view=open" opens All for them. It reads the open messages by
-  themselves, so the newest 200 of the whole list never hide one that has
-  waited long; "Nobody handling yet" and its count do the same.
+  "?view=open" opens All for them. Every list reads the open messages
+  apart from the closed ones, the newest 200 of each (`readRequests()`,
+  #949), so closed ones never hide one that has waited long, here, in
+  "Nobody handling yet" and its count, on the home page and in the Rahat
+  bar.
 - **Hand to** (`HandingControls`, `handRequest()`): on a department's open
   message, its head and the admin choose someone in the department today
   and on Rahat (`readDepartmentPeopleToday()`, by

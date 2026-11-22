@@ -17,7 +17,7 @@
 
 import { todayInIndia } from "@/lib/attendance/register";
 import { isDepartmentKind, isDepartmentRequest } from "@/lib/requests/messages";
-import { readMyDepartments, type MyDepartment, type RequestSummary } from "@/lib/requests/read";
+import { idBatches, readMyDepartments, type MyDepartment, type RequestSummary } from "@/lib/requests/read";
 import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -52,13 +52,19 @@ export async function readNames(
         .filter((id): id is string => id !== null && id !== actor.staffId),
     ),
   ];
+  // A list of conversations can name a few hundred children (#949), and one read names each id in its
+  // address, so the children and the staff are read in batches (idBatches).
   const [children, staff, departments] = await Promise.all([
-    childIds.length > 0
-      ? actor.supabase.from("students").select("id, full_name").eq("school_id", actor.schoolId).in("id", childIds)
-      : Promise.resolve(null),
-    staffIds.length > 0
-      ? actor.supabase.from("staff").select("id, full_name").eq("school_id", actor.schoolId).in("id", staffIds)
-      : Promise.resolve(null),
+    Promise.all(
+      idBatches(childIds).map(async (ids) =>
+        readData(await actor.supabase.from("students").select("id, full_name").eq("school_id", actor.schoolId).in("id", ids)) ?? [],
+      ),
+    ).then((pieces) => pieces.flat()),
+    Promise.all(
+      idBatches(staffIds).map(async (ids) =>
+        readData(await actor.supabase.from("staff").select("id, full_name").eq("school_id", actor.schoolId).in("id", ids)) ?? [],
+      ),
+    ).then((pieces) => pieces.flat()),
     myDepartments
       ? Promise.resolve(myDepartments)
       : requests.some(isDepartmentRequest)
@@ -66,10 +72,8 @@ export async function readNames(
         : Promise.resolve(new Map<string, MyDepartment>()),
   ]);
   return {
-    children: new Map((children ? (readData(children) ?? []) : []).map((s) => [s.id, s.full_name])),
-    staff: new Map(
-      (staff ? (readData(staff) ?? []) : []).filter((s) => s.full_name && s.full_name.trim()).map((s) => [s.id, s.full_name!.trim()]),
-    ),
+    children: new Map(children.map((s) => [s.id, s.full_name])),
+    staff: new Map(staff.filter((s) => s.full_name && s.full_name.trim()).map((s) => [s.id, s.full_name!.trim()])),
     myDepartments: departments,
   };
 }

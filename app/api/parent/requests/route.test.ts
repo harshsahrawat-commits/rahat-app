@@ -51,8 +51,9 @@ describe("GET /api/parent/requests", () => {
   it("reads the family's conversations at their children's schools, the family's side on each", async () => {
     const supabase = signedIn({
       ...FAMILY,
-      "requests.select": {
-        data: [
+      // The list reads the open conversations first, then the rest (#949): this one is open.
+      "requests.select": (chain) => ({
+        data: !chain.some((c) => c.method === "eq" && c.args[0] === "state") ? [] : [
           {
             id: REQUEST,
             school_id: SCHOOL,
@@ -78,7 +79,7 @@ describe("GET /api/parent/requests", () => {
             decline_words: null,
           },
         ],
-      },
+      }),
       "request_recipients.select": { data: [{ request_id: REQUEST, kind: "staff", staff_id: TEACHER, student_id: null, name: "Ritu Sharma", label: "Class teacher of 3-A", claimed_by: null, accepted_at: null, first_reply_at: null, reached_at: "2026-11-09T04:00:00Z" }] },
     });
     const res = await GET(get());

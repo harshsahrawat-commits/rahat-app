@@ -19434,7 +19434,7 @@
     }
    ],
    "differences": "Each person sees only the conversations they are a side of. Someone in a department also sees the messages sent to it, and the admin every department's, with the 'Nobody handling yet' and 'You're handling' tabs and who is handling each. Only a department's head today and the admin have 'Everything open', for the departments they run.",
-   "asBuilt": "The list is read through the person's own client (lib/requests/read.ts, readRequests), open ones first, at most the newest 200; 'Your turn' is the rule of Waiting for you (lib/requests/news.ts). The departments the person is in today are read with them (readMyDepartments); the children's names and the names of whoever is handling a department's message are read by id (app/[school]/messages/names.ts). The words and rules are lib/requests/messages.ts."
+   "asBuilt": "The list is read through the person's own client (lib/requests/read.ts, readRequests), open ones first: the newest 200 open ones and the newest 200 of the rest, read apart (#949); 'Your turn' is the rule of Waiting for you (lib/requests/news.ts). The departments the person is in today are read with them (readMyDepartments); the children's names and the names of whoever is handling a department's message are read by id (app/[school]/messages/names.ts). The words and rules are lib/requests/messages.ts."
   },
   {
    "route": "/[school]/messages/[requestId]",
