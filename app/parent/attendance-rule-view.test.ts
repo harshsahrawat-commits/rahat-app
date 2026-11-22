@@ -48,6 +48,14 @@ describe("ruleLines", () => {
     expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40)).standing).toBe(
       "Aarav is at 70%, under the line. Being in school on all but 5 of the 40 school days left up to 1 January 2027 brings Aarav back to it.",
     );
+    // The same with 3 of the 40 days on a leave already told: 5 less 3, so 2 of the 37 other days.
+    expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40, board, TODAY, 3)).standing).toBe(
+      "Aarav is at 70%, under the line. Being in school on all but 2 of the 37 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 3 school days of leave already told.",
+    );
+    // 5 told: none to spare, every one of the 35 other days.
+    expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40, board, TODAY, 5)).standing).toBe(
+      "Aarav is at 70%, under the line. Being in school on every one of the 35 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 5 school days of leave already told.",
+    );
     // 60 of 100, 10 to come: cannot reach it.
     expect(ruleLines("Aarav", withStanding({ present: 60, absent: 40 }, 10)).standing).toBe(
       "Aarav is at 60%, under the line, and can no longer reach it by 1 January 2027. Speak to the Class teacher about it.",

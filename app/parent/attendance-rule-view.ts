@@ -38,12 +38,15 @@ export const RULE_WORDS = {
     canMiss === 0
       ? `${child} is at ${percent}% and can miss no more school days up to ${until} and still meet it.`
       : `${child} is at ${percent}% and can miss only ${more(canMiss)} up to ${until} and still meet it.`,
-  belowCanReach: (child: string, percent: number, canMiss: number, toCome: number, until: string) =>
-    toCome === 1
-      ? `${child} is at ${percent}%, under the line. Being in school on the one school day left up to ${until} brings ${child} back to it.`
+  /** `left` is the school days still to come that no leave already told covers ("other" when one does). */
+  belowCanReach: (child: string, percent: number, canMiss: number, left: number, until: string, other: boolean) => {
+    const kind = other ? "other school" : "school";
+    return left === 1
+      ? `${child} is at ${percent}%, under the line. Being in school on the one ${kind} day left up to ${until} brings ${child} back to it.`
       : canMiss === 0
-        ? `${child} is at ${percent}%, under the line. Being in school on every one of the ${days(toCome)} left up to ${until} brings ${child} back to it.`
-        : `${child} is at ${percent}%, under the line. Being in school on all but ${canMiss} of the ${days(toCome)} left up to ${until} brings ${child} back to it.`,
+        ? `${child} is at ${percent}%, under the line. Being in school on every one of the ${left} ${kind} days left up to ${until} brings ${child} back to it.`
+        : `${child} is at ${percent}%, under the line. Being in school on all but ${canMiss} of the ${left} ${kind} days left up to ${until} brings ${child} back to it.`;
+  },
   belowCannot: (child: string, percent: number, until: string) =>
     `${child} is at ${percent}%, under the line, and can no longer reach it by ${until}. Speak to the Class teacher about it.`,
   finalMet: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, meeting it.`,
@@ -94,7 +97,9 @@ export function ruleLines(child: string, rule: ChildRule): RuleLines {
   else if (s.band === "early") standing = W.early(child, percent);
   else if (s.band === "below")
     standing =
-      (s.canMiss ?? -1) >= 0 ? W.belowCanReach(child, percent, s.canMiss ?? 0, s.toCome, until) : W.belowCannot(child, percent, until);
+      (s.canMiss ?? -1) >= 0
+        ? W.belowCanReach(child, percent, s.canMiss ?? 0, s.toCome - rule.toldAhead, until, rule.toldAhead > 0)
+        : W.belowCannot(child, percent, until);
   else if (s.band === "close") standing = W.close(child, percent, Math.max(0, s.canMiss ?? 0), until);
   else standing = W.met(child, percent, Math.max(0, s.canMiss ?? 0), until);
   if (!s.final && s.marked > 0 && s.band !== "early" && rule.toldAhead > 0) standing = `${standing} ${W.told(rule.toldAhead)}`;
