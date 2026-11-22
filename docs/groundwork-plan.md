@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-22 at 9f2b60e
+verified: 2026-11-22 at b87769c
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -219,11 +219,11 @@ request that touches who can see what is sensitive under
 | D3 | Work reaches a department: a request addressed to a department, who is handling it (no button: the first to open or answer), hand on and back to the others; the upkeep on the clock when whoever is handling one leaves the department or is away past its day; the counts the principal's tile reads; the admin reading every department's requests; only someone who can sign in keeping a department staffed (#901). The office's conversations move under the Office department, written so the deployed app keeps working while the code catches up | Change 2 |
 | D4 | Messages for departments, in two pull requests. Part one: the items nobody is handling yet and the person's own, for each department a person is in, "Ms Kapoor is handling this", and departments in the picker (built: [departments](departments.md)). Part two: the head's list with how long each item has waited, "Hand to" and "Back to the others" (built: [departments](departments.md)) | No |
 | D5 | Membership carries access: the access rule reads department membership for Finance and Medical, with the per-member switch for a school that wants otherwise, and the Departments page's plain-words access line ("Joining Finance lets Ms Kapoor see every employee's salary."), moved here from D2 so the page never says what membership does before it does it (built: [departments](departments.md), "Being in a department carries its access") | Change 3 |
-| D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person stay with them; `pay_contact()` is no longer called (dropped in a later release). Fixes #860 | No |
+| D6 | Salary questions go to Finance: "I have not received it" reaches the Payslips person, then the rest of Finance; requests already open with one person stay with them; `pay_contact()` is no longer called (dropped in a later release). Fixes #860. As built, `pay_contact()` stays as a guard for while Finance is off; the owner wants no school to go live with nobody to handle finance, so onboarding makes sure Finance is on (22 November 2026; decision 19 of [capability 6's plan](adapting-plan.md)) (built: [departments](departments.md), "Salary questions go to Finance"); only while someone in Finance besides the asker can see payslips, which the self-check found D5 made necessary | Change 3b: `pay_finance_route()` (`20261122080000`), where a salary question goes |
 | D7 | A staff notice sent to a department, with the notice form's "A department", moved here from D3; and the principal's "Departments" tile | Change 4: a notice's audience can be a department |
 | D8 | The Rahat bar: the admin sets up departments by card; anyone asks "who handles payslips?"; then the finish: `docs/departments.md` as built, the lines this makes untrue in [requests](communication.md), [salaries](pay.md), [staff kinds](staff-kinds.md) and [the school model](school-architecture.md), and a walkthrough as the admin, a Finance member, a teacher and the principal on the Mac | No |
 
-Eight pull requests and five database changes.
+Eight pull requests and six database changes.
 
 ## 3. Re-checking what depends on a change
 
@@ -328,8 +328,9 @@ change takes its own turn in the queue.
 
 The two pieces share no files, so they run in the two lanes side by side:
 departments in one, the re-check layer in the other. The database changes
-queue in this order: D1, D2, C1, D3, D5, D7. C3 uses D3 and comes after it.
-Thirteen pull requests and six database changes in all. One issue goes in ahead of
+queue in this order: D1, D2, C1, D3, D5, D6, D7 (D6's small change was found
+while building it). C3 uses D3 and comes after it.
+Thirteen pull requests and seven database changes in all. One issue goes in ahead of
 them, in the first database turn (the build plan, decision 18): #310, where a
 member of staff can still read a parent's link to a child after the parent
 has denied it ("this is not my child"). It is a fix to one table rule, which

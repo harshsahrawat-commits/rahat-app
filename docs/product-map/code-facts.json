@@ -51212,7 +51212,7 @@
      "kind": "assign",
      "written": "/${school}/messages/${encodeURIComponent(result.requestId)}?sent=1",
      "pattern": "/*/messages/*",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:66",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:70",
      "from": "screen",
      "targets": [
       "/[school]/messages/[requestId]",
@@ -51807,17 +51807,17 @@
    "actions": [
     {
      "action": "pay-ask.sayPayNotReceived",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:23",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:26",
      "from": "screen"
     },
     {
      "action": "pay-ask.whomToAskAboutPay",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:23",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:26",
      "from": "screen"
     },
     {
      "action": "pay-ask.PayContact",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:23",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:26",
      "from": "screen"
     },
     {

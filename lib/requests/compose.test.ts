@@ -47,6 +47,7 @@ describe("checking a request", () => {
         toKind: "staff",
         toStaffId: STAFF,
         toDepartmentId: null,
+        toJob: null,
         title: "Hindi test",
         body: "Which chapters?",
         aboutStudentId: CHILD,
@@ -84,6 +85,20 @@ describe("checking a request", () => {
     expect(checkRequest({ ...toFinance, toStaffId: STAFF }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
     expect(checkRequest({ ...base, toKind: "office", toStaffId: null, toDepartmentId: DEPT }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
     expect(checkRequest({ ...toFinance, aboutStudentId: CHILD }, "parent", TODAY)).toMatchObject({ ok: false, field: "to" });
+  });
+
+  it("names a job only inside a department, and only one of Rahat's own (D6)", () => {
+    const DEPT = "33333333-3333-4333-8333-333333333333";
+    const toPayslips = { ...base, toKind: "department", toStaffId: null, toDepartmentId: DEPT, toJob: "payslips" };
+    const checked = checkRequest(toPayslips, "staff", TODAY);
+    expect(checked).toMatchObject({ ok: true, request: { toDepartmentId: DEPT, toJob: "payslips" } });
+    expect(checked.ok && sendArgs("school", "key", "staff", checked.request)).toMatchObject({ p_to_department_id: DEPT, p_to_job: "payslips" });
+    // No job, no p_to_job.
+    const plain = checkRequest({ ...toPayslips, toJob: undefined }, "staff", TODAY);
+    expect(plain.ok && "p_to_job" in sendArgs("school", "key", "staff", plain.request)).toBe(false);
+    // A job the school typed is a label, never a route; and a job needs a department.
+    expect(checkRequest({ ...toPayslips, toJob: "Fee receipts" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
+    expect(checkRequest({ ...base, toJob: "payslips" }, "staff", TODAY)).toMatchObject({ ok: false, field: "to" });
   });
 
   it("writes to a family only about its child", () => {

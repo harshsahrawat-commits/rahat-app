@@ -7,17 +7,33 @@
  * not reached them, and it reaches that person as something to do in
  * Messages, tracked like any other request (docs/communication.md).
  *
- * Two steps, so the person sees the name before anything is sent:
- *   - whomToAskAboutPay names the person pay_contact() gives for the month:
- *     whoever recorded the payslip in force, if they still look after
- *     salaries; else whoever recorded the school's latest save; else anyone
- *     who does. Never the person themselves; nobody when no one on Rahat
- *     looks after salaries.
- *   - sayPayNotReceived asks pay_contact() again and sends to whomever it
- *     names now, through send_request(). A staff id from the screen is never
- *     trusted as the recipient: it only says whom the person saw, and when
- *     that is no longer who looks after salaries, nothing is sent and the
- *     screen shows the new name for Send to go again.
+ * Since D6 (docs/groundwork-plan.md, section 2) it goes to Finance while
+ * the school has Finance switched on and someone in it today besides the
+ * person looks after salaries (pay_finance_route(), migration
+ * 20261122080000): a Finance place can carry no salaries since D5, and a
+ * salary question must reach someone who can see payslips (decision 19 of
+ * docs/adapting-plan.md). It goes to whoever holds Finance's Payslips job
+ * first, when exactly one holder is at work that day and they can see
+ * payslips, and otherwise to everyone in Finance (send_request()'s p_to_job,
+ * migration 20261121180000). Inside Finance, someone who leaves or is away
+ * hands it back to the others (requests_upkeep()), so a salary question no
+ * longer moves to the admissions office when the one person it went to
+ * leaves (#860). Otherwise it goes to one person, as before, only as a
+ * guard: the owner wants no school to go live with nobody to handle
+ * finance, so onboarding makes sure Finance is on (22 November 2026). That
+ * person is whom
+ * pay_contact() gives for the month, whoever recorded the payslip in
+ * force, if they still look after salaries; else whoever recorded the
+ * school's latest save; else anyone who does. Never the person themselves;
+ * nobody when no one on Rahat looks after salaries.
+ *
+ * Two steps, so the person sees where it goes before anything is sent:
+ *   - whomToAskAboutPay names Finance, or that person.
+ *   - sayPayNotReceived works it out again and sends there, through
+ *     send_request(). What the screen showed is never trusted as the
+ *     recipient: it only says where the person saw it would go, and when
+ *     that has changed, nothing is sent and the screen shows the new one for
+ *     Send to go again.
  *
  * Only a month the person has a payslip for, read by their own staff row
  * (lib/pay/reads.ts), never by the database's rule alone, which lets whoever
@@ -38,6 +54,7 @@ import { monthOf } from "@/lib/pay/salaries";
 import { PAY_WORDS } from "@/lib/pay/words";
 import { checkRequest, refusalFor, sendArgs } from "@/lib/requests/compose";
 import { isUuid } from "@/lib/school/sessions";
+import { PAYSLIPS_JOB_KEY } from "@/lib/school/departments";
 import { staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 
 const words = PAY_WORDS.notReceived;
@@ -45,7 +62,11 @@ const words = PAY_WORDS.notReceived;
 /** The most a person adds beneath Rahat's words, inside a message's 2,000 characters. */
 const NOTE_MOST = 1500;
 
-export type PayContact = { staffId: string; name: string };
+/**
+ * Where "I have not received it" goes: Finance, by the school's name for it
+ * (D6), or one person who looks after salaries while Finance is off.
+ */
+export type PayContact = { kind: "department" | "staff"; id: string; name: string };
 
 export type WhomResult = { ok: true; contact: PayContact | null } | { ok: false; error: string };
 
@@ -80,16 +101,38 @@ async function ownMonth(slug: string, monthSlugWord: unknown): Promise<Checked> 
   }
 }
 
-/** Whom pay_contact() names for the month now: a person, null for nobody, or a failure. */
-async function contactFor(actor: StaffActor, month: string): Promise<{ ok: true; contact: PayContact | null } | { ok: false }> {
+/**
+ * Where it goes now: Finance while it is on and someone in it today besides
+ * the person looks after salaries (pay_finance_route()), with whether its
+ * Payslips holder may have it first; otherwise whom pay_contact() names for
+ * the month; null for nobody, or a failure.
+ */
+async function contactFor(
+  actor: StaffActor,
+  month: string,
+): Promise<{ ok: true; contact: PayContact | null; toPayslips: boolean } | { ok: false }> {
+  const finance = await actor.supabase.rpc("pay_finance_route", { p_school: actor.schoolId });
+  if (finance.error) {
+    console.error("[pay-ask] pay_finance_route failed:", finance.error);
+    return { ok: false };
+  }
+  const route = Array.isArray(finance.data) ? finance.data[0] : null;
+  if (route && isUuid(route.department_id)) {
+    return {
+      ok: true,
+      contact: { kind: "department", id: route.department_id, name: route.name?.trim() || words.finance },
+      toPayslips: route.to_payslips === true,
+    };
+  }
+
   const { data, error } = await actor.supabase.rpc("pay_contact", { p_school: actor.schoolId, p_month: month });
   if (error) {
     console.error("[pay-ask] pay_contact failed:", error);
     return { ok: false };
   }
   const row = Array.isArray(data) ? data[0] : null;
-  if (!row || !isUuid(row.staff_id)) return { ok: true, contact: null };
-  return { ok: true, contact: { staffId: row.staff_id, name: row.full_name?.trim() || words.someone } };
+  if (!row || !isUuid(row.staff_id)) return { ok: true, contact: null, toPayslips: false };
+  return { ok: true, contact: { kind: "staff", id: row.staff_id, name: row.full_name?.trim() || words.someone }, toPayslips: false };
 }
 
 /** Whom "I have not received it" would reach for this month, before anything is sent. */
@@ -102,9 +145,21 @@ export async function whomToAskAboutPay(slug: string, monthSlugWord: string): Pr
 }
 
 /**
- * Sends "I have not received it" for the month to whoever looks after
- * salaries, as something to do, when they are still the person the screen
- * showed (`shownTo`).
+ * Where the screen said it would go, as "department:<id>" or "staff:<id>";
+ * a bare id is a person, as a page opened before D6 sends it.
+ */
+function shownRoute(shownTo: string): { kind: PayContact["kind"]; id: string } | null {
+  const parts = shownTo.split(":");
+  if (parts.length === 1) return isUuid(parts[0]) ? { kind: "staff", id: parts[0] } : null;
+  const [kind, id] = parts;
+  if (parts.length !== 2 || (kind !== "department" && kind !== "staff") || !isUuid(id)) return null;
+  return { kind, id };
+}
+
+/**
+ * Sends "I have not received it" for the month to Finance or to whoever
+ * looks after salaries, as something to do, when that is still where the
+ * screen showed it would go (`shownTo`, "department:<id>" or "staff:<id>").
  */
 export async function sayPayNotReceived(
   slug: string,
@@ -113,7 +168,8 @@ export async function sayPayNotReceived(
   shownTo: string,
   note: string,
 ): Promise<NotReceivedResult> {
-  if (!isUuid(requestKey) || !isUuid(shownTo) || typeof note !== "string") return { ok: false, error: words.tryAgain };
+  const shown = typeof shownTo === "string" ? shownRoute(shownTo) : null;
+  if (!isUuid(requestKey) || !shown || typeof note !== "string") return { ok: false, error: words.tryAgain };
   const added = note.trim();
   if (added.length > NOTE_MOST) return { ok: false, error: words.noteLong(NOTE_MOST) };
 
@@ -123,15 +179,18 @@ export async function sayPayNotReceived(
   const found = await contactFor(actor, month);
   if (!found.ok) return { ok: false, error: words.tryAgain };
   if (!found.contact) return { ok: false, error: words.nobody };
-  if (found.contact.staffId !== shownTo) return { ok: false, error: words.changed(found.contact.name), contact: found.contact };
+  const to = found.contact;
+  if (to.kind !== shown.kind || to.id !== shown.id) return { ok: false, error: words.changed(to.name), contact: to };
 
   const label = monthWords(month);
   const opening = paidOn ? words.bodyPaid(label, dayWords(paidOn)) : words.bodyNotPaid(label);
   const checked = checkRequest(
     {
       kind: "task",
-      toKind: "staff",
-      toStaffId: found.contact.staffId,
+      // To Finance, its Payslips holder first when they can see payslips (D6); else to the one person.
+      ...(to.kind === "department"
+        ? { toKind: "department", toStaffId: null, toDepartmentId: to.id, ...(found.toPayslips ? { toJob: PAYSLIPS_JOB_KEY } : {}) }
+        : { toKind: "staff", toStaffId: to.id }),
       title: words.title(label),
       body: added ? `${opening}\n\n${added}` : opening,
     },
@@ -145,7 +204,15 @@ export async function sayPayNotReceived(
     p_drafted: false,
   });
   if (error) {
-    if (error.hint === "request_out_of_reach") return { ok: false, error: words.outOfReach(found.contact.name) };
+    if (error.hint === "request_out_of_reach") return { ok: false, error: words.outOfReach(to.name) };
+    // Finance's last other member left between the screen and Send: it goes elsewhere now, so show where.
+    if (error.hint === "request_nobody" && to.kind === "department") {
+      const now = await contactFor(actor, month);
+      if (now.ok && now.contact && (now.contact.kind !== to.kind || now.contact.id !== to.id)) {
+        return { ok: false, error: words.changed(now.contact.name), contact: now.contact };
+      }
+      return { ok: false, error: now.ok && !now.contact ? words.nobody : words.tryAgain };
+    }
     if (error.hint === "request_not_staff" || error.code === "42501") return { ok: false, error: words.notStaff };
     const said = refusalFor(error.hint);
     if (said) return { ok: false, error: said.error };

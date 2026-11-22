@@ -26413,6 +26413,97 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("a salary question goes to Finance only while someone there can see payslips (20261122080000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    const finance = () => insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S1]);
+    const putIn = async (department: string, uid: string) =>
+      insId(
+        `insert into department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, ${TODAY}) returning id`,
+        [S1, department, await staffOf(uid)],
+      );
+    /** Finance's Payslips job, from the starting list or made here. */
+    const payslipsJob = async (department: string) => {
+      const found = await client.query<{ id: string }>("select id from department_jobs where department_id = $1 and built_in_key = 'payslips'", [department]);
+      if (found.rows[0]) return found.rows[0].id;
+      return insId("insert into department_jobs (school_id, department_id, built_in_key, name) values ($1, $2, 'payslips', 'Payslips') returning id", [S1, department]);
+    };
+    /** What pay_finance_route() gives the signed-in person in school 1. */
+    const route = async () =>
+      (await client.query<{ department_id: string; name: string; to_payslips: boolean }>("select * from pay_finance_route($1)", [S1])).rows;
+    const tick = (member: string, carries: boolean) => client.query("update department_members set carries_access = $2 where id = $1", [member, carries]);
+
+    it("offers Finance only while it is on and someone in it besides the asker looks after salaries, and its Payslips holder only when they can see payslips", async () => {
+      await inTx(async (as) => {
+        const fin = await finance();
+        const name = one(await client.query<{ name: string }>("select name from departments where id = $1", [fin])).name;
+        const sec = await putIn(fin, TSEC);
+        const off = await putIn(fin, OFF);
+        // Finance is off: nothing, so the question goes to the one person pay_contact() names.
+        await as(TPRI);
+        expect(await route()).toEqual([]);
+
+        await as(null);
+        await client.query("update departments set is_on = true where id = $1", [fin]);
+        await as(TPRI);
+        expect(await route()).toEqual([{ department_id: fin, name, to_payslips: true }]);
+        // Asking from inside Finance, the others count, never the asker.
+        await as(TSEC);
+        expect(await route()).toEqual([{ department_id: fin, name, to_payslips: true }]);
+
+        // Both places unticked: nobody in Finance can see payslips, so nothing.
+        await as(null);
+        await tick(sec, false);
+        await tick(off, false);
+        await as(TPRI);
+        expect(await route()).toEqual([]);
+        // One ticked again: Finance is offered, but not to her, the one who can see payslips.
+        await as(null);
+        await tick(sec, true);
+        await as(TPRI);
+        expect(await route()).toHaveLength(1);
+        await as(TSEC);
+        expect(await route()).toEqual([]);
+        // Salaries taken away on the Staff page win over her ticked place.
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'pay.manage', false, 'school', ${TODAY})`,
+          [S1, await staffOf(TSEC)],
+        );
+        await as(TPRI);
+        expect(await route()).toEqual([]);
+        await as(null);
+        await client.query("delete from staff_abilities where school_id = $1 and staff_id = $2 and code = 'pay.manage'", [S1, await staffOf(TSEC)]);
+
+        // The office holds Payslips with its place unticked: Finance is offered (she can see payslips), the job is not.
+        const job = await payslipsJob(fin);
+        await client.query("insert into department_member_jobs (school_id, member_id, job_id) values ($1, $2, $3)", [S1, off, job]);
+        await as(TPRI);
+        expect(await route()).toEqual([{ department_id: fin, name, to_payslips: false }]);
+        await as(null);
+        await tick(off, true);
+        await as(TPRI);
+        expect(await route()).toEqual([{ department_id: fin, name, to_payslips: true }]);
+      });
+    });
+
+    it("gives nothing to a parent or another school's staff, and the signed-out may not call it", async () => {
+      await inTx(async (as) => {
+        const fin = await finance();
+        await putIn(fin, TSEC);
+        await client.query("update departments set is_on = true where id = $1", [fin]);
+        for (const uid of [GPAR, P2]) {
+          await as(uid);
+          expect(await route(), uid).toEqual([]);
+        }
+        await as(null);
+        expect(
+          one(await client.query<{ a: boolean; s: boolean }>("select has_function_privilege('anon', 'public.pay_finance_route(uuid)', 'execute') as a, has_function_privilege('authenticated', 'public.pay_finance_route(uuid)', 'execute') as s")),
+        ).toEqual({ a: false, s: true });
+      });
+    });
+  });
+
   describe("work reaches a department (20261121180000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const S4 = "51c00000-0000-0000-0000-0000000000d3"; // a school of this section's own, made inside each case

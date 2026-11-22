@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-21 at d7d22aa
+verified: 2026-11-22 at b87769c
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -75,6 +75,7 @@ not reopened.
 | 16 | A photo can be uploaded in place of a digital file: a paper rota, a register, a circular | "instead of uploading digital files, someone clicking a photo and then uploading that photo inside Rahat, and then we extract the relevant details." Agreed in the chat: Rahat shows the owner what it read with the unsure parts marked, and the photo stays in the case file |
 | 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
 | 18 | The case file stays the Rahat team's alone, also now that the admin is the all-powerful user of each school (21 November 2026): the admin, like the principal, reads the plan and the rulebook with no names, never who said what | 21 November 2026, 20:16 UTC: "yes to both your recommendations (option A for both questions)", answering whether the admin reads the case file, with the recommendation that the case file is Rahat's own record about the school and not part of the school's Rahat |
+| 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips (D6 of [the groundwork plan](groundwork-plan.md)) | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
 
 ## 3. What this changes in earlier decisions
 
@@ -283,7 +284,10 @@ document the heads can read in ten minutes:
 
 - **What Rahat will set up**, in the school's own words: its departments and
   who is in each, its Classes and Sections, who teaches what, its calendar,
-  its settings. Anything that changes who can see what is listed line by line
+  its settings. Finance is always among them, switched on with at least one
+  person in it who can sign in (decision 19); when week one's answers name
+  nobody who handles salaries and fees, that is one of the questions asked,
+  and the plan does not go to the heads without it. Anything that changes who can see what is listed line by line
   in plain words ("Mr Verma in Accounts will be able to see every employee's
   payslip").
 - **How this school does things**: the procedures Rahat has written down.
@@ -310,8 +314,9 @@ and the records through the import functions the loader uses, all inside that
 one school. The whole plan goes in as one batch with before and after kept, so
 it can be **put back** as one step; today's 30-minute Undo on a card is not
 enough for this. Then code counts: do the Sections, staff and children in
-Rahat match the school's own lists, and does every Section have a Class
-teacher. A model never applies a change and never touches the database.
+Rahat match the school's own lists, does every Section have a Class
+teacher, and is Finance switched on with someone in it who can sign in
+(decision 19). A model never applies a change and never touches the database.
 
 ### 5.6 Rahat as a colleague
 
@@ -468,7 +473,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
-| A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists | Change 4 |
+| A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |

@@ -10,11 +10,14 @@
  * opens by a plain page load (a router.push could stall, #252), saying whom
  * it went to (?sent=1), as the New message form does.
  *
- * The request key is made once per person it goes to and kept while the page
+ * Since D6 it goes to Finance while the school has it switched on, and to one
+ * person who looks after salaries otherwise; the screen names whichever.
+ *
+ * The request key is made once per place it goes to and kept while the page
  * is open (through Cancel too), so a second press, or a retry after an answer
- * that never came, sends one request. When whoever looks after salaries
- * changed after the name was shown, nothing is sent: the new name takes its
- * place, with a new key, and Send goes again.
+ * that never came, sends one request. When where it goes changed after it was
+ * shown, nothing is sent: the new one takes its place, with a new key, and
+ * Send goes again.
  */
 
 import { useRef, useState, useTransition } from "react";
@@ -33,10 +36,10 @@ export default function NotReceived({ school, month }: { school: string; month: 
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // The key for the person it goes to; a different person is a different request.
-  const key = useRef<{ staffId: string; key: string } | null>(null);
-  const keyFor = (staffId: string) => {
-    if (key.current?.staffId !== staffId) key.current = { staffId, key: crypto.randomUUID() };
+  // The key for where it goes ("department:<id>" or "staff:<id>"); somewhere else is a different request.
+  const key = useRef<{ route: string; key: string } | null>(null);
+  const keyFor = (route: string) => {
+    if (key.current?.route !== route) key.current = { route, key: crypto.randomUUID() };
     return key.current.key;
   };
 
@@ -58,15 +61,16 @@ export default function NotReceived({ school, month }: { school: string; month: 
 
   function send(contact: PayContact) {
     setError(null);
-    const requestKey = keyFor(contact.staffId);
+    const route = `${contact.kind}:${contact.id}`;
+    const requestKey = keyFor(route);
     startTransition(async () => {
       try {
-        const result = await sayPayNotReceived(school, month, requestKey, contact.staffId, note);
+        const result = await sayPayNotReceived(school, month, requestKey, route, note);
         if (result.ok) {
           window.location.assign(`/${school}/messages/${encodeURIComponent(result.requestId)}?sent=1`);
           return;
         }
-        // Someone else looks after salaries now: their name, and Send again.
+        // It goes somewhere else now: its name, and Send again.
         if (result.contact) setStep({ at: "ready", contact: result.contact });
         setError(result.error);
       } catch {
@@ -111,7 +115,9 @@ export default function NotReceived({ school, month }: { school: string; month: 
             send(step.contact);
           }}
         >
-          <p className={`text-[18px] leading-[1.55] text-text ${PROSE}`}>{words.goesTo(step.contact.name)}</p>
+          <p className={`text-[18px] leading-[1.55] text-text ${PROSE}`}>
+            {step.contact.kind === "department" ? words.goesToDepartment(step.contact.name) : words.goesTo(step.contact.name)}
+          </p>
           <TextAreaField
             id="not-received-note"
             label={words.noteLabel}

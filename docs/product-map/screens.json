@@ -2157,7 +2157,7 @@
     "A month recorded only by a tick, with no lines: 'The accounts office recorded this month without a payslip's lines, so there is only what is shown above.'",
     "'Download as PDF' ('Preparing the PDF…' while it is made), with any refusal in words under it; then 'Recorded on Rahat on 2 November 2026.'",
     "Under the payslip, 'If this salary has not reached you' and 'Tell whoever looks after salaries at your school, here on Rahat. Their answer comes to you in Messages.', with the button 'I have not received it' ('Finding who looks after salaries…' while it asks)",
-    "Once pressed: 'This goes to Arun Mehta, who looks after salaries at your school. You'll see their answer in Messages.', a box 'Anything to add (optional)' ('For example, if your bank account changed.'), then 'Send' ('Sending…') and 'Cancel'. When nobody else at the school looks after salaries on Rahat: 'Nobody else at your school looks after salaries on Rahat yet, so this can't be sent here. Ask the accounts office in person.', with 'Close'"
+    "Once pressed, while the school has Finance switched on with someone in it besides the person who can see payslips: 'This goes to Finance, who look after salaries at your school. You'll see their answer in Messages.' (by the school's name for Finance); otherwise 'This goes to Arun Mehta, who looks after salaries at your school. You'll see their answer in Messages.'; then a box 'Anything to add (optional)' ('For example, if your bank account changed.'), then 'Send' ('Sending…') and 'Cancel'. When nobody else at the school looks after salaries on Rahat: 'Nobody else at your school looks after salaries on Rahat yet, so this can't be sent here. Ask the accounts office in person.', with 'Close'"
    ],
    "actions": [
     {
@@ -2168,9 +2168,9 @@
     },
     {
      "label": "I have not received it, then Send",
-     "does": "Sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.'",
-     "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_contact(), send_request()",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:125"
+     "does": "While the school has Finance switched on with someone in it besides the person who can see payslips, sends it to Finance with Rahat's named job 'payslips' (the one Payslips holder at work that day has it at once when they can see payslips, otherwise whoever in Finance opens it first; docs/departments.md, D6). Otherwise sends whoever looks after salaries (pay_contact(): who recorded this month's payslip in force if they still look after salaries, else who recorded the school's latest save, else anyone who does; never the person) something to do in Messages, titled 'October 2026 salary not received', with 'My payslip for October 2026 on Rahat says it was paid on 1 November 2026, but I have not received it.' (or '... says it is not paid yet ...') and anything added beneath, then opens the conversation. If whoever looks after salaries changed after the name was shown, nothing is sent: 'Whoever looks after salaries has changed: this now goes to Meena Joshi. Press Send again to send it to them.' (or the department's name, either way round)",
+     "calls": "whomToAskAboutPay, then sayPayNotReceived (app/actions/pay-ask.ts): pay_finance_route(), else pay_contact(); send_request() with p_to_job 'payslips' for Finance when its holder can see payslips",
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:131"
     }
    ],
    "leadsTo": [
@@ -2184,7 +2184,7 @@
      "label": "Send (I have not received it)",
      "to": "/[school]/messages/[requestId]",
      "when": "the request was sent: the conversation opens, saying whom it went to",
-     "at": "app/[school]/pay/[month]/NotReceived.tsx:66"
+     "at": "app/[school]/pay/[month]/NotReceived.tsx:70"
     }
    ],
    "access": [
