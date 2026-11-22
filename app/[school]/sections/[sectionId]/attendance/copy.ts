@@ -74,6 +74,22 @@ export const ATTENDANCE_COPY = {
     cleared: "Note removed.",
   },
 
+  /**
+   * A child whose family told the school they are away on the day
+   * (docs/children-leave.md, "The register"). The register offers Approved
+   * leave; nothing is saved until the teacher saves it.
+   */
+  leave: {
+    /** Beside the child's name. */
+    told: "On leave: the school was told",
+    /** Above the rows, for the children on leave and not marked yet. */
+    offer: (names: string, count: number, today: boolean) =>
+      `${names} ${count === 1 ? "is" : "are"} on leave ${today ? "today" : "on this day"}, as the school was told. Approved leave is ready for you to save.`,
+    save: (names: string, count: number) => (count <= 3 ? `Save Approved leave for ${names}` : `Save Approved leave for these ${count} children`),
+    /** On the row of a child marked absent on a day of their leave. */
+    change: (today: boolean) => (today ? "Change today's mark to Approved leave" : "Change the mark to Approved leave"),
+  },
+
   /** Speaking the register (voice V5; SpeakRegister.tsx). Rahat never answers aloud: these are written beside the register. */
   speak: {
     button: "Speak the register",
@@ -98,6 +114,10 @@ export const ATTENDANCE_COPY = {
     notTakenBack: (name: string, why: string) => `Couldn't take back ${name}'s mark. ${why}`,
     /** A first mark changed since it was spoken (a tap, a note): the database keeps it. */
     changedSince: "It was changed since. Tap the right mark instead.",
+    /** Under the hint: the children the school was told are on leave, and how to say it. */
+    onLeave: (names: string, first: string) => `On leave, as the school was told: ${names}. Say "${first} on leave" to save it.`,
+    /** After "absent" is spoken for a child on leave: the mark is saved as said, and this offers the other. */
+    toldOnLeave: (name: string) => `The school was told ${name} is on leave. Say "${name} on leave" to change the mark.`,
   },
 
   refusals: {

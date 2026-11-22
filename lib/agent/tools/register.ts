@@ -20,6 +20,12 @@
  * principal or the office (#718, registers_i_cover(), migration
  * 20261111020000), so the bar marks it and reads it for today alone (#735).
  *
+ * A day's read also names the children the school was told are on leave
+ * that day ("Who is away in 3-A today?"; docs/children-leave.md): who, never
+ * why, as section_children_on_leave() answers whoever may open that day's
+ * register. The register may not show it yet, since nobody marks a child's
+ * leave but the teacher.
+ *
  * The reads are handed in, so the tests run without a database.
  */
 
@@ -78,6 +84,8 @@ export type RegisterReads = {
   roster(ctx: StaffToolContext, sectionId: string, from: string, to: string): Promise<RosterChild[]>;
   /** The Section's marks from..to. */
   marks(ctx: StaffToolContext, sectionId: string, from: string, to: string): Promise<DayMark[]>;
+  /** The children of the Section the school was told are on leave on the day, by id (section_children_on_leave: who, never why). */
+  toldOnLeave(ctx: StaffToolContext, sectionId: string, day: string): Promise<string[]>;
   /** The whole school on one day: who is placed where, and every mark. */
   schoolDay(ctx: StaffToolContext, day: string): Promise<{ placed: { sectionId: string; studentId: string }[]; marks: { sectionId: string; studentId: string; status: AttendanceStatus }[] }>;
 };
@@ -133,6 +141,10 @@ export const REAL_REGISTER_READS: RegisterReads = {
         .range(a, b),
     );
     return rows.flatMap((r) => (isAttendanceStatus(r.status) ? [{ studentId: r.student_id, day: r.day, status: r.status }] : []));
+  },
+
+  async toldOnLeave(ctx, sectionId, day) {
+    return (readData(await ctx.db.rpc("section_children_on_leave", { p_section: sectionId, p_day: day })) ?? []).map((r) => r.student_id);
   },
 
   async schoolDay(ctx, day) {
@@ -271,7 +283,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
     name: "section_attendance",
     does: "read",
     description:
-      `One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: whether each child is present, absent or on leave, or not marked yet, with the day's totals. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken (over ${TAKEN_ON_SPAN} days or fewer, also which days). Give a child (name, roll number or admission number) to read that child only.`,
+      `One Section's attendance register over one day or a stretch of days (from and to the same day for one day). For one day: whether each child is present, absent or on leave, or not marked yet, with the day's totals, and toldOnLeave, the children whose family told the school ahead (or that morning) that they are away that day and whom the register has not marked present, which answers "Who is away today?" even before the register is marked; why they are away is on each child's own page, under Leave, for those who may read it. For a stretch: each child's days present, absent and on leave, with the dates they were absent or on leave, and how many days the register was taken (over ${TAKEN_ON_SPAN} days or fewer, also which days). Give a child (name, roll number or admission number) to read that child only.`,
     input: z.object({
       section: z.string().trim().min(1).max(40).describe('The Section\'s label as the school writes it, such as "4-A"'),
       from: z.iso.date().describe("The first day, YYYY-MM-DD"),
@@ -298,6 +310,7 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
       const mine = new Set(roster.map((c) => c.id));
 
       if (from === upTo) {
+        const told = new Set(await reads.toldOnLeave(ctx, where.section.id, from));
         const statusOf = new Map(marks.map((m) => [m.studentId, m.status] as const));
         const counts = countDay(roster.map((c) => statusOf.get(c.id) ?? null));
         return {
@@ -306,6 +319,9 @@ export function registerTools(ctx: StaffToolContext, reads: RegisterReads = REAL
             day: from,
             totals: { present: counts.present, absent: counts.absent, onLeave: counts.onLeave, notMarkedYet: counts.notMarked, children: counts.total },
             children: roster.map((c) => ({ name: c.name, rollNo: c.rollNo, attendance: statusOf.has(c.id) ? STATUS_WORDS[statusOf.get(c.id)!] : "Not marked yet" })),
+            // Told by the family (or recorded for a parent who phoned), and not marked present: a child who came
+            // in after all is not away, so the answer to "Who is away today?" never names them.
+            toldOnLeave: roster.filter((c) => told.has(c.id) && statusOf.get(c.id) !== "present").map((c) => c.name),
           },
           line: `${label} on ${from}: ${counts.absent} absent, ${counts.notMarked} not marked`,
         };

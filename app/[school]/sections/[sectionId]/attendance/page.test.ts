@@ -66,6 +66,28 @@ describe("the owner's decisions of 1 October 2026", () => {
   });
 });
 
+describe("a child's leave on the register (docs/children-leave.md)", () => {
+  it("reads who is on leave from section_children_on_leave(), which says who and never why", () => {
+    const src = code(PAGE);
+    expect(src).toMatch(/rpc\("section_children_on_leave", \{ p_section: sectionId, p_day: day \}\)/);
+    expect(src).not.toMatch(/student_leaves/);
+  });
+
+  it("saves and changes a leave mark only on the person's press, through the save a tap uses", () => {
+    const src = code(REGISTER);
+    // The two ways Approved leave is saved for a child on leave: the button above the rows, and the row's own.
+    expect(src).toMatch(/for \(const r of children\) void save\(r\.studentId, "approved_leave"\);/);
+    expect(src).toMatch(/mark\("approved_leave"\);/);
+    // Each of those buttons leaves the page as it is pressed, so it first sends the keyboard to the child's own button (#121).
+    expect(src.match(/document\.getElementById\(markButtonId\([^)]*"approved_leave"\)\)\?\.focus\(\);/g)).toHaveLength(2);
+    // Nothing is offered to save on a day the school is closed.
+    expect(src).toMatch(/leaveToSave\(rows, schoolOpen\)/);
+    expect(code(PAGE)).toMatch(/schoolOpen=\{!closedToday\}/);
+    // Nothing saves it as the register opens.
+    expect(src).not.toMatch(/useEffect\([^)]*approved_leave/);
+  });
+});
+
 describe("keeping the keyboard's place (#121)", () => {
   it("a saving button ignores presses instead of being disabled", () => {
     const src = code(REGISTER);

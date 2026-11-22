@@ -33,6 +33,12 @@
  * marked yet, the person asks one colleague to take the register through
  * Rahat (lib/requests/cover.ts); Rahat closes the request once it is taken.
  *
+ * A child's leave (docs/children-leave.md, "The register"): the children the
+ * school was told are away on the day shown (section_children_on_leave(),
+ * which says who and never why) have "Approved leave" ready on the register
+ * for the person to save, and "Change today's mark to Approved leave" when
+ * they were already marked absent. Rahat saves or changes no mark by itself.
+ *
  * Below the register, the person's own conversations about this register on
  * the day shown, or about one of its children that day (requests, R6), when
  * there is one; each opens in Messages.
@@ -167,7 +173,7 @@ export default async function AttendancePage({
   const day = typeof asked === "string" && days.includes(asked) ? asked : (days[0] ?? null);
   const activeToday = `valid_to.is.null,valid_to.gte.${today}`;
 
-  const [calendars, classTeachers, places, marks, coversALesson] = await Promise.all([
+  const [calendars, classTeachers, places, marks, coversALesson, away] = await Promise.all([
     schoolCalendars(schoolId),
     supabase
       .from("responsibility_assignments")
@@ -197,7 +203,10 @@ export default async function AttendancePage({
       : null,
     // Which words say why it is open: a lesson they cover in it today, or else their "I'll do it" on a cover request.
     covering ? coversALessonIn(actor, sectionId, today) : false,
+    // The children the school was told are on leave that day: who, never why.
+    day ? supabase.rpc("section_children_on_leave", { p_section: sectionId, p_day: day }) : null,
   ]);
+  const onLeave = new Set((away ? (readData(away) ?? []) : []).map((r) => r.student_id));
 
   const teacherNames = (readData(classTeachers) ?? [])
     .map((r) => r.staff?.full_name)
@@ -217,6 +226,7 @@ export default async function AttendancePage({
         note: mark?.notes ?? null,
         markedBy: mark?.marker?.full_name ?? null,
         markedAt: mark?.marked_at ?? null,
+        onLeave: onLeave.has(p.student_id),
       };
     })
     .sort(compareRoll);
@@ -306,6 +316,8 @@ export default async function AttendancePage({
             sectionId={sectionId}
             sectionLabel={label}
             day={day}
+            today={today}
+            schoolOpen={!closedToday}
             myName={actor.fullName ?? ""}
             rows={rows}
             voiceSchoolId={speechIsOn() ? actor.schoolId : null}

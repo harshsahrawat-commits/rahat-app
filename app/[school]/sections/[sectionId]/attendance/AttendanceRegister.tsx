@@ -24,6 +24,17 @@
  * changed the row since; a status it already holds is not saved again; and
  * "undo" reads from it what the child had before a spoken status, never from a
  * row still showing a status on its way.
+ *
+ * A CHILD ON LEAVE (docs/children-leave.md, "The register"). A child whose
+ * family told the school they are away on the day has "Approved leave"
+ * ready: the button is outlined on their row, and one button above the rows
+ * saves it for every such child not marked yet. A child already marked
+ * absent gets "Change today's mark to Approved leave" on their row. Each goes
+ * through the same `save` a tap uses; Rahat saves or changes no mark by
+ * itself, and a child marked present stays present. On a day the school is
+ * closed (a Sunday inside a leave) nothing is offered for a child not marked
+ * yet. Both buttons leave the page as they are pressed, so each first sends
+ * the keyboard to the child's own Approved leave button (#121).
  */
 
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -35,7 +46,8 @@ import {
   namesList,
   type AttendanceStatus,
 } from "@/lib/attendance/register";
-import { PrimaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
+import { leaveOffer, leaveToSave, namesOnRegister } from "@/lib/children-leave/on-register";
 import { ATTENDANCE_COPY as COPY } from "./copy";
 import SpeakRegister, { type Saved, type Undone } from "./SpeakRegister";
 
@@ -48,6 +60,8 @@ export type RegisterRow = {
   /** Who last set the mark, and when; null for a mark nobody signed in made. */
   markedBy: string | null;
   markedAt: string | null;
+  /** The school was told the child is on leave this day (who, never why). */
+  onLeave: boolean;
 };
 
 /** A child's mark as the register holds it: the status and who set it when. */
@@ -60,6 +74,10 @@ type Props = {
   sectionId: string;
   sectionLabel: string;
   day: string;
+  /** Today in India, as the server says it, for "today's mark". */
+  today: string;
+  /** Whether the school is open for this Section's Class on the day, by its calendar: a closed day offers no leave to save. */
+  schoolOpen: boolean;
   /** The signed-in teacher, shown as the marker of what they tap. */
   myName: string;
   rows: RegisterRow[];
@@ -67,7 +85,7 @@ type Props = {
   voiceSchoolId: string | null;
 };
 
-export default function AttendanceRegister({ slug, sectionId, sectionLabel, day, myName, rows: initial, voiceSchoolId }: Props) {
+export default function AttendanceRegister({ slug, sectionId, sectionLabel, day, today, schoolOpen, myName, rows: initial, voiceSchoolId }: Props) {
   const [rows, setRows] = useState(initial);
   /** The rows as they stand this moment: a spoken piece can arrive before React draws the last change. */
   const rowsNow = useRef(initial);
@@ -205,6 +223,9 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
   }
 
   const counts = countDay(rows.map((r) => r.status));
+  // The children on leave and not marked yet: Approved leave is ready for the person to save.
+  const toSave = leaveToSave(rows, schoolOpen);
+  const toSaveNames = namesList(namesOnRegister(toSave, rows));
   // The people who took this day, earliest first.
   const markers = [...rows]
     .filter((r) => r.markedBy && r.markedAt)
@@ -231,7 +252,24 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
             <p className="mt-1 text-muted text-[15px]">{COPY.notTakenYet}</p>
           ) : null}
 
-          {voiceSchoolId ? <SpeakRegister schoolId={voiceSchoolId} rows={rows} currentRows={() => rowsNow.current} save={save} restore={restore} /> : null}
+          {toSave.length > 0 ? (
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border bg-sheet px-4 py-3 lg:px-5">
+              <p className="max-w-[70ch] text-[16px] leading-[1.5] text-text">{COPY.leave.offer(toSaveNames, toSave.length, day === today)}</p>
+              <SecondaryButton
+                type="button"
+                onClick={() => {
+                  const children = leaveToSave(rowsNow.current, schoolOpen);
+                  // This button goes once they are saved: the keyboard moves to the first child's own button first.
+                  if (children[0]) document.getElementById(markButtonId(children[0].studentId, "approved_leave"))?.focus();
+                  for (const r of children) void save(r.studentId, "approved_leave");
+                }}
+              >
+                {COPY.leave.save(toSaveNames, toSave.length)}
+              </SecondaryButton>
+            </div>
+          ) : null}
+
+          {voiceSchoolId ? <SpeakRegister schoolId={voiceSchoolId} schoolOpen={schoolOpen} rows={rows} currentRows={() => rowsNow.current} save={save} restore={restore} /> : null}
 
           <ol className="mt-6 divide-y divide-border border border-border rounded-md bg-bg">
             {rows.map((row) => (
@@ -241,6 +279,8 @@ export default function AttendanceRegister({ slug, sectionId, sectionLabel, day,
                 slug={slug}
                 sectionId={sectionId}
                 day={day}
+                isToday={day === today}
+                schoolOpen={schoolOpen}
                 saving={saving.has(row.studentId)}
                 error={errors[row.studentId] ?? null}
                 onMark={(status) => void save(row.studentId, status)}
@@ -259,6 +299,8 @@ function Row({
   slug,
   sectionId,
   day,
+  isToday,
+  schoolOpen,
   saving,
   error,
   onMark,
@@ -268,12 +310,15 @@ function Row({
   slug: string;
   sectionId: string;
   day: string;
+  isToday: boolean;
+  schoolOpen: boolean;
   saving: boolean;
   error: string | null;
   onMark: (status: AttendanceStatus) => void;
   onChange: (studentId: string, change: Partial<RegisterRow>) => void;
 }) {
   const pending = saving;
+  const offer = leaveOffer(row.onLeave, row.status, schoolOpen);
 
   function mark(next: AttendanceStatus) {
     if (pending || next === row.status) return;
@@ -287,6 +332,26 @@ function Row({
       <span className="text-muted text-[15px] tabular-nums pt-0.5 lg:pt-0">{row.rollNo ?? COPY.noRoll}</span>
       <div className="min-w-0">
         <Note row={row} slug={slug} sectionId={sectionId} day={day} onChange={onChange} />
+        {row.onLeave ? (
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-[15px] text-muted">{COPY.leave.told}</p>
+            {offer === "change" ? (
+              <TextButton
+                type="button"
+                aria-disabled={pending || undefined}
+                onClick={() => {
+                  if (pending) return;
+                  // This button goes as the mark changes: the keyboard moves to the row's own button first.
+                  document.getElementById(markButtonId(row.studentId, "approved_leave"))?.focus();
+                  mark("approved_leave");
+                }}
+                className="text-[15px] min-h-[36px]"
+              >
+                {COPY.leave.change(isToday)}
+              </TextButton>
+            ) : null}
+          </div>
+        ) : null}
         {error ? (
           <p role="alert" className="mt-1 text-[15px] text-primary-hover">
             {error}
@@ -303,12 +368,17 @@ function Row({
           return (
             <button
               key={status}
+              id={markButtonId(row.studentId, status)}
               type="button"
               aria-pressed={on}
               aria-disabled={pending || undefined}
               onClick={() => mark(status)}
               className={`min-h-[44px] min-w-[52px] px-3 rounded-md border text-[15px] font-medium transition-colors cursor-pointer aria-disabled:cursor-wait focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-                on ? onStyle(status) : "bg-bg text-text border-edge hover:border-muted"
+                on
+                  ? onStyle(status)
+                  : offer === "save" && status === "approved_leave"
+                    ? "bg-bg text-primary-hover border-primary border-dashed hover:border-solid"
+                    : "bg-bg text-text border-edge hover:border-muted"
               }`}
             >
               <span className="sm:hidden" aria-hidden="true">
@@ -323,6 +393,9 @@ function Row({
     </li>
   );
 }
+
+/** A child's status button, by its id: where the keyboard goes when a leave button above it is pressed and leaves the page. */
+const markButtonId = (studentId: string, status: AttendanceStatus) => `mark-${studentId}-${status}`;
 
 /** Present is the quiet default; an absence or a leave stands out, as on the
  * parents' register (app/parent/AttendanceSection.tsx). */

@@ -20,12 +20,20 @@
  *
  * Rahat never talks back (answer 2a): what it heard and did is written in
  * the list, newest first.
+ *
+ * A child the school was told is on leave (docs/children-leave.md, "The
+ * register") is named under the hint with how to say it ("Aarav on leave").
+ * "Aarav absent" is still saved as said, since Rahat never changes a mark by
+ * itself; the list then says the school was told, and how to change it.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SpeakButton from "@/components/speech/SpeakButton";
 import { useSpeak } from "@/components/speech/useSpeak";
 import type { AttendanceStatus } from "@/lib/attendance/register";
+import { namesList } from "@/lib/attendance/register";
+import { leaveOffer, leaveToSave, namesOnRegister } from "@/lib/children-leave/on-register";
+import { firstNameOf } from "@/lib/requests/absence";
 import { NEW_REGISTER_VOICE, hearOnRegister, notSavedOnRegister, pickedOnRegister, type RegisterVoice } from "@/lib/speech/speak-register";
 import type { RegisterChild } from "@/lib/speech/spoken-register";
 import type { RegisterRow } from "./AttendanceRegister";
@@ -59,6 +67,8 @@ export type Undone = { outcome: "taken_back" | "unchanged" | "not_saved" } | { o
 
 type Props = {
   schoolId: string;
+  /** Whether the school is open on the day: a closed day names no child on leave to save. */
+  schoolOpen: boolean;
   /** The rows to draw (the names on the choice buttons, and the names sent with each piece). */
   rows: RegisterRow[];
   /** The rows as they stand this moment, for reading words: two pieces can be answered before React draws the first. */
@@ -77,7 +87,7 @@ function childrenOf(rows: RegisterRow[]): RegisterChild[] {
   return rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo }));
 }
 
-export default function SpeakRegister({ schoolId, rows, currentRows, save, restore }: Props) {
+export default function SpeakRegister({ schoolId, schoolOpen, rows, currentRows, save, restore }: Props) {
   const [lines, setLines] = useState<Line[]>([]);
   /** The list as it stands now, for the words of the next piece, which can come before React draws the last. */
   const linesNow = useRef<Line[]>([]);
@@ -111,6 +121,12 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
       void saving.then((answer) => {
         entry.answer = answer;
         const { error } = answer;
+        // Saved as said; a child the school was told is on leave gets the other mark offered, never made. Not when
+        // she has since undone it or said another status: the row no longer shows the absence to change.
+        const now = currentRows().find((r) => r.studentId === studentId);
+        if (!error && spoken.current.includes(entry) && now && leaveOffer(now.onLeave, now.status) === "change" && status === "absent") {
+          add({ tone: "info", text: S.toldOnLeave(firstNameOf(name) || name) });
+        }
         if (!error) return;
         // Not yet taken back by "undo": forget it, and its place in the dictation. A child's spoken statuses and
         // the dictation's groups naming the child are in the same order, so it is the group as far from the end.
@@ -199,9 +215,13 @@ export default function SpeakRegister({ schoolId, rows, currentRows, save, resto
     saveSpoken(studentId, line.ask.status);
   }
 
+  // The children on leave and not marked yet, by first name (the whole name when two share it), with the first as the example to say.
+  const away = namesOnRegister(leaveToSave(rows, schoolOpen), rows);
+
   return (
     <div className="mt-6 rounded-md border border-border bg-sheet px-4 py-4 lg:px-5">
       <SpeakButton speak={speak} label={S.button} hint={S.hint} />
+      {away.length > 0 ? <p className="mt-2 text-[15px] text-muted">{S.onLeave(namesList(away), away[0]!)}</p> : null}
       {lines.length > 0 || heard ? (
         <div className="mt-4">
           <h3 className="text-[15px] font-medium text-muted">{S.recent}</h3>

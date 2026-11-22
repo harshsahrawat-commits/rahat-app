@@ -50,5 +50,10 @@ describe("the test's teacher's news of a child on leave", () => {
     expect(testLeaveItems("sunrise", [waiting])).toMatchObject([
       { detail: "Reason not given yet: Fever since last night, will confirm later · Away 21 November" },
     ]);
+    // Once the reason comes with words of its own, both sets of words stay, set apart.
+    const given = { ...waiting, reason: "unwell", reasonNote: "Doctor's note received", reasonGivenAt: "2026-11-21T05:00:00Z" };
+    expect(testLeaveItems("sunrise", [given])).toMatchObject([
+      { detail: "Unwell: Fever since last night, will confirm later; Doctor's note received · Away 21 November" },
+    ]);
   });
 });

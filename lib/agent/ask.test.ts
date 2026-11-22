@@ -26,6 +26,7 @@ describe("a parent asking Rahat", () => {
       "child_attendance",
       "child_details",
       "child_documents",
+      "child_leave",
       "child_remarks",
       "child_results",
       "family_calendar",

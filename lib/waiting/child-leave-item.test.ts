@@ -107,6 +107,45 @@ describe("the Class teacher's news of a child's leave", () => {
     expect(childLeaveItems("sunrise", [{ ...given, reasonGivenByMe: true }], SINCE).map((i) => i.key)).toEqual(["child-leave:l1:told"]);
   });
 
+  it("opens the register when the child is marked absent on a day of the leave: the teacher changes today's mark there", () => {
+    const today = "2026-11-20";
+    const absent = new Map([["c1", "sec-4a"]]);
+    expect(childLeaveItems("sunrise", [leave()], SINCE, { today, absent })[0]).toMatchObject({
+      // A key of its own for the day, so a teacher who cleared the telling's news still sees it.
+      key: "child-leave:l1:absent:2026-11-20",
+      what: "Sunita Mehta says Aarav will be away 20 to 22 November",
+      href: "/sunrise/sections/sec-4a/attendance",
+      action: "Change today's mark to Approved leave",
+    });
+    // Not marked absent, a day before the leave, or a leave taken back: the item opens the leave as before.
+    const plain = { href: "/sunrise/students/c1#leave", action: "See the leave" };
+    expect(childLeaveItems("sunrise", [leave()], SINCE, { today, absent: new Map() })[0]).toMatchObject({ ...plain, key: "child-leave:l1:told" });
+    expect(childLeaveItems("sunrise", [leave()], SINCE, { today: "2026-11-19", absent })[0]).toMatchObject(plain);
+    const gone = leave({ withdrawnAt: "2026-11-20T04:00:00Z", takenBackSource: "family", takenBackByName: "Sunita Mehta" });
+    expect(childLeaveItems("sunrise", [gone], SINCE, { today, absent }).map((i) => i.action)).toEqual(["See the leave", "See the leave"]);
+    // Told long before the 30 days began, the absence on a leave day still asks for the change.
+    const early = leave({ toldAt: "2026-09-01T10:00:00Z" });
+    expect(childLeaveItems("sunrise", [early], SINCE, { today, absent: new Map() })).toEqual([]);
+    expect(childLeaveItems("sunrise", [early], SINCE, { today, absent }).map((i) => [i.key, i.action])).toEqual([
+      ["child-leave:l1:absent:2026-11-20", "Change today's mark to Approved leave"],
+    ]);
+  });
+
+  it("shows her own recording only while the register still marks the child absent today: the mark waits for her", () => {
+    const mine = leave({ source: "school", toldByName: "Ritu Sharma", toldByMe: true, note: "Mother phoned" });
+    expect(childLeaveItems("sunrise", [mine], SINCE, { today: "2026-11-20", absent: new Map() })).toEqual([]);
+    expect(childLeaveItems("sunrise", [mine], SINCE, { today: "2026-11-20", absent: new Map([["c1", "sec-4a"]]) })).toEqual([
+      {
+        key: "child-leave:l1:absent:2026-11-20",
+        what: "You recorded that Aarav will be away 20 to 22 November",
+        detail: "Aarav is marked absent today.",
+        arrivedAt: "2026-11-19T13:00:00Z",
+        href: "/sunrise/sections/sec-4a/attendance",
+        action: "Change today's mark to Approved leave",
+      },
+    ]);
+  });
+
   it("leaves out what happened before the 30 days began", () => {
     const old = leave({ toldAt: "2026-10-01T05:00:00Z" });
     expect(childLeaveItems("sunrise", [old], SINCE)).toEqual([]);
