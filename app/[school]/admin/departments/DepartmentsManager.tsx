@@ -376,7 +376,8 @@ function MemberRow({
           <TakeBackJob key={j.id} school={school} copy={copy} member={m} job={j} onDone={onDone} />
         ))}
       </div>
-      <FormMessage error={head.error ?? access.error} />
+      <FormMessage error={head.error} />
+      <FormMessage error={access.error} />
     </div>
   );
 }
@@ -505,7 +506,11 @@ function AddMemberForm({
         <p className="text-[15px] leading-[1.5] text-muted">{words.noSignInNote(chosenPerson.name, d.name)}</p>
       ) : null}
       {chosenPerson !== undefined && chosenPerson.signsIn && d.access !== null ? (
-        <p className="text-[15px] leading-[1.5] text-muted">{words.accessNote(chosenPerson.name, d.name, d.access, d.isOn)}</p>
+        <p className="text-[15px] leading-[1.5] text-muted">
+          {chosenPerson.takenAway.includes(d.access)
+            ? words.accessTakenNote(chosenPerson.name, d.name, d.access)
+            : words.accessNote(chosenPerson.name, d.name, d.access, d.isOn)}
+        </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <SecondaryButton type="submit" busy={action.pending}>

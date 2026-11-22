@@ -106,8 +106,8 @@ at most 40 lines, each label 1 to 60 characters.
 | --- | --- |
 | Every employee, while on the staff | Their own payslips, every version (`payslips`' rule, through `my_staff_ids()`) |
 | Whoever looks after salaries, by their kind, an ability or a place in Finance | Every payslip and every save of the school (`schools_i_pay()`) |
-| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount |
-| The admin, other staff, parents, another school | Nothing but their own (the admin's and other staff's own payslips) |
+| The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above) |
+| The admin, other staff, parents, another school | Nothing but their own (the admin's and other staff's own payslips), unless the admin or a member of staff has a place in Finance (the row above) |
 
 A leaver can no longer sign in, so reads nothing; Accounts still sees their
 months. "On the staff that month" counts everyone whose joining and leaving

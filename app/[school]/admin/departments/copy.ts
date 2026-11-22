@@ -8,7 +8,7 @@
  *
  * Nothing here promises what is not built yet. Being in a department lets a
  * person read the messages sent to it (D4), and since D5 being in Finance or
- * Medical also lets them see every employee's salary, or see and record
+ * Medical also lets them see and record every employee's salary, or
  * every child's health information, unless the admin unticks it for them
  * (department_access_code(), migration 20261122070000); the page says both,
  * and nothing more.
@@ -28,9 +28,9 @@ import { DEFAULT_TERMS, type Terms } from "@/lib/terms";
 
 export type DepartmentsCopy = ReturnType<typeof departmentsCopy>;
 
-/** What a department's access lets a person do, in the middle of a sentence ("…lets Ms Kapoor see every employee's salary"). */
+/** What a department's access lets a person do, in the middle of a sentence ("…lets Ms Kapoor see and record every employee's salary"). */
 const ACCESS_LETS: Record<DepartmentAccessCode, string> = {
-  "pay.manage": "see every employee's salary",
+  "pay.manage": "see and record every employee's salary",
   "health.manage": "see and record every child's health information",
 };
 
@@ -143,6 +143,9 @@ export function departmentsCopy(t: Terms = DEFAULT_TERMS) {
         isOn
           ? `Joining ${department} lets ${name} ${ACCESS_LETS[code]}.`
           : `Once ${department} is switched on, being in it lets ${name} ${ACCESS_LETS[code]}.`,
+      /** The same, for someone the Staff page took that access away from, which wins over the department. */
+      accessTakenNote: (name: string, department: string, code: DepartmentAccessCode) =>
+        `Joining ${department} won't let ${name} ${ACCESS_LETS[code]}: that was taken away on their Staff page.`,
     },
 
     switching: {

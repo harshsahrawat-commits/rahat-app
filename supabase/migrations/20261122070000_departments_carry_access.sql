@@ -47,8 +47,11 @@
 -- nobody loses access on the day this lands, and unticking a place takes
 -- away only what the department gave. A department that is off gives
 -- nothing: it does no work of its own while another takes it. The admin
--- reads every child's health information and no payslip, as before; the
--- owner's wider rule for the admin (21 November 2026) is later work.
+-- reads every child's health information and no payslip, as before, unless
+-- they put themselves in Finance, which gives them salaries like anyone in
+-- it (in line with the owner's wider rule that the admin can see anything
+-- in the school, 21 November 2026, whose sweep is later work). The
+-- principal, too, sees names and amounts only through a place in Finance.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. One new column with a default, which
 -- the deployed app neither reads nor writes (it names the columns it

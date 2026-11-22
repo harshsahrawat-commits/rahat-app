@@ -87,8 +87,12 @@ export type DepartmentView = {
   access: DepartmentAccessCode | null;
 };
 
-/** A member of staff who can be put in a department: still at the school today. */
-export type StaffChoice = { id: string; name: string; signsIn: boolean };
+/**
+ * A member of staff who can be put in a department: still at the school
+ * today, with the department access the Staff page took away from them
+ * (staff_abilities, given false), which a place would not give back.
+ */
+export type StaffChoice = { id: string; name: string; signsIn: boolean; takenAway: DepartmentAccessCode[] };
 
 /** A subject department: whoever teaches the subject today, and its heads (who may teach none of it); a subject may have more than one. */
 export type SubjectDepartmentView = { subjectId: string; subject: string; members: string[]; heads: string[] };
@@ -146,7 +150,14 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
     ]),
   );
 
-  const taken = new Set((readData(takenRes) ?? []).map((a) => `${a.staff_id}:${a.code}`));
+  const takenRows = readData(takenRes) ?? [];
+  const taken = new Set(takenRows.map((a) => `${a.staff_id}:${a.code}`));
+  const takenFrom = new Map<string, DepartmentAccessCode[]>();
+  for (const a of takenRows) {
+    const code = a.code as DepartmentAccessCode;
+    const codes = takenFrom.get(a.staff_id) ?? [];
+    if (!codes.includes(code)) takenFrom.set(a.staff_id, [...codes, code]);
+  }
   const departmentRows = readData(departmentsRes) ?? [];
   const accessOf = new Map(departmentRows.map((d) => [d.id, departmentAccess(d.built_in_key)] as const));
 
@@ -224,7 +235,7 @@ export async function readDepartmentsPage(supabase: ServerSupabase, schoolId: st
 
   const staff = [...people.entries()]
     .filter(([, p]) => p.leftOn === null || p.leftOn >= today)
-    .map(([id, p]) => ({ id, name: p.name, signsIn: p.signsIn }))
+    .map(([id, p]) => ({ id, name: p.name, signsIn: p.signsIn, takenAway: takenFrom.get(id) ?? [] }))
     .sort(byName);
 
   const subjectName = new Map((readData(subjectsRes) ?? []).map((s) => [s.id, s.name] as const));

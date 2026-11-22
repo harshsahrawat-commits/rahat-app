@@ -547,15 +547,25 @@ fee receipts but should not see salaries" (answer (a)).
 - **Taken away still wins.** An ability the admin took away for the whole
   school on the Staff page is read first, as before, so a member whose
   "Look after salaries" was taken away there does not get it from Finance.
+- **Anyone in it, the admin and the principal included.** A place counts
+  whoever holds it: a principal in Finance sees names and amounts, and an
+  admin who puts themselves in Finance looks after salaries like anyone in
+  it. That is in line with the owner's rule that the admin can see anything
+  inside the school (21 November 2026); the sweep that gives the admin
+  everything without a place is later work.
 
 **On the Departments page.** Finance's and Medical's cards say, after the
-line on their messages: "Being in Finance also lets a person see every
-employee's salary, unless you untick it for them below." (Medical: "see and
-record every child's health information"); while the department is off:
+line on their messages: "Being in Finance also lets a person see and record
+every employee's salary, unless you untick it for them below." (Medical: "see
+and record every child's health information"); while the department is off:
 "Once Finance is switched on, being in it lets a person…". Before the admin
-puts someone in, under the picker: "Joining Finance lets Ms Kapoor see every
-employee's salary." (or "Once Finance is switched on…"), for someone who can
-sign in. Each member's row who can sign in has a box, "Sees salaries" or
+puts someone in, under the picker: "Joining Finance lets Ms Kapoor see and
+record every employee's salary." (or "Once Finance is switched on…"), for
+someone who can sign in; for someone the Staff page took that access away
+from: "Joining Finance won't let Ms Kapoor see and record every employee's
+salary: that was taken away on their Staff page." The groundwork plan's line
+said "see every employee's salary"; the page adds "and record", because a
+place in Finance lets a person record each month's pay too. Each member's row who can sign in has a box, "Sees salaries" or
 "Sees health information", ticked while their place carries it, saved as it
 is pressed (`setDepartmentAccess()` in `app/actions/setup-departments.ts`,
 which writes `department.access_set` to the events ledger). Unticked, the
