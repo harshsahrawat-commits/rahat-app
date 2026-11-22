@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); or building anything that sends work or a notice to a team
+purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, and what is still to build
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at 9f2b60e
+verified: 2026-11-22 at 1944e45
 ---
 # Departments
 
@@ -584,8 +584,103 @@ The admin reads every child's health information and no payslip, as before,
 unless they are in Medical or Finance; the owner's wider rule for the admin
 (21 November 2026) is later work.
 
+## What is built: salary questions go to Finance (D6)
+
+Migration `20261122080000_pay_goes_to_finance.sql`. Mrs Sharma presses "I
+have not received it" under her October payslip. While the school has
+Finance switched on and someone in it today besides her looks after
+salaries, it goes to Finance, the department, by the school's name for it
+("This goes to Accounts office, who look after salaries at your school."),
+with Rahat's named job "payslips": Ms Kapoor, who holds Finance's Payslips
+job, has it already when she is the one holder at work that day and can see
+payslips; otherwise it waits for everyone in Finance, and whoever opens it
+first is handling it. If Ms Kapoor leaves Finance or is away past its day, it
+goes back to the others in Finance, not to the admissions office (#860). If
+the admin switches Finance off while it is open, it moves to the department
+that takes Finance's work, the Office unless they chose another, like any
+other request (#971).
+
+A place in Finance whose salaries the admin unticked, or took away on the
+Staff page (D5), does not count: the owner wants a salary question always to
+reach someone who can see payslips (decision 19 of
+[capability 6's plan](adapting-plan.md)). `pay_finance_route(school)` says
+where it goes, for the school's own staff: Finance, by its name, while it is
+on and someone in it today besides the asker is among those who look after
+salaries (`pay_office_today()`); and `to_payslips`, whether every Payslips
+holder `send_request()` could hand it to today can see payslips. It gives
+back nothing else, never who looks after salaries.
+
+Otherwise, while Finance is off or has nobody besides the person asking who
+can see payslips, it goes to one person who looks after salaries, as before
+(`pay_contact()`). That is
+only a guard: the owner wants no school to go live with nobody to handle
+finance, so onboarding makes sure Finance is switched on with someone in it
+who can sign in (22 November 2026; decision 19 of
+[capability 6's plan](adapting-plan.md)). Requests already
+open with one person stay with them. `app/actions/pay-ask.ts` decides,
+through `pay_finance_route()`; the request names the job through `toJob` in
+`lib/requests/compose.ts` (`send_request()`'s `p_to_job`, migration
+`20261121180000`). [Salaries](pay.md), "I have not received it", has the
+screen's words. The tests are in `supabase/rls.integration.test.ts`, "a
+salary question goes to Finance only while someone there can see payslips
+(20261122080000)", and the way back is
+`supabase/reverse/20261122080000_pay_goes_to_finance.sql`.
+
+## What is built: a notice to a department, and the principal's tile (D7)
+
+**A staff notice to a department.** The principal writes "Salary slips change
+in December" to Finance. Write a notice offers "A department" among the staff
+groups, then "Which department?" (Everyone in it today.), and the notice
+reaches everyone in Finance that day: their places cover today, they can sign
+in, and they have joined and not yet left (`department_people_today()`). The
+sender is never their own recipient, as with every notice. Migration
+`20261122090000_notice_to_a_department.sql`:
+
+- `notices.audience` may be `staff_department`, and `notices.department_id`
+  keeps which department (null for every other audience). The words the
+  people reached see are the department's name on the day, in
+  `audience_label`, so a later rename leaves a sent notice as it was.
+  `notices_guard()` lets `department_id` go empty, as the other references
+  do, so removing a department one day empties it (the foreign key's
+  `set null`) and the notice keeps its words; it never changes to another.
+- `notice_audiences()` offers a department that is switched on and has
+  someone in it on Rahat today besides the person. It offers every such
+  department to whoever leads all staff (the admin, and the Principal kind
+  when not an in-charge of only some Classes, `notice_leads_all_staff()`),
+  and its own department to a head whose place and headship both cover
+  today. Nobody else is offered one: a plain member, a clerk or a teacher
+  writes to a department through Messages instead (D3).
+- `audience_staff()` reads a department as everyone in it today,
+  `notice_audience_label()` names it, and `notice_people()`, `send_notice()`,
+  `send_notice_carrying()` (a Rahat document as its template) and
+  `remind_notice()` treat it as any staff group.
+- Meetings are unchanged: `meeting_audiences()` keeps only the families'
+  audiences of that list, so a meeting cannot yet invite a department.
+
+The app: `lib/notices/compose.ts` (the audience, its words and its label),
+the form (`app/[school]/notices/new/NoticeForm.tsx`), a sent notice's own
+page and "Withdraw and correct" (`app/[school]/notices/read.ts`, which reads
+the department back, so the corrected notice starts with it chosen), the reminder count (`lib/notices/reminder.ts`), a template
+(`lib/documents/notice-templates.ts`), and the Rahat bar's `draft_notice`
+(`lib/agent/tools/notices.ts`), which offers the departments the person may
+write to by name. The tests are in `supabase/rls.integration.test.ts`, "a
+staff notice to a department (20261122090000)", and the way back is
+`supabase/reverse/20261122090000_notice_to_a_department.sql`.
+
+**The principal's tile.** Under "Your school at a glance" on the home page,
+the principal sees "Departments": how many messages are open in all the
+departments together, large, and one line for each switched-on department,
+in the school's order: "Office: 3 open, the oldest for 2 days", "Finance: 1
+open, since today", "Library: nothing open". Whole days are counted in
+India's time from when the oldest open message reached the department.
+Numbers only: no name and no word of any message, and nothing from a
+department reaches the principal item by item. The counts come from
+`department_work_counts()` (D3), which answers only the admin and the
+Principal kind; the tile is the principal's, as the database counts them
+(`schools_i_principal()`), like the other tiles. A failed read says so on
+the tile. The code is `lib/school/departments-tile.ts`, with its tests beside
+it, and `app/[school]/page.tsx`.
+
 ## Still to build
 
-In the plan's order: salary questions
-to Finance (D6), a staff notice to a department and the principal's tile
-(D7) and the Rahat bar (D8).
+In the plan's order: the Rahat bar (D8).

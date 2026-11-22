@@ -91,7 +91,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, asks_reply, reminded_at",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, department_id, asks_reply, reminded_at",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -127,7 +127,9 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
             ? one(n.student_id)
             : audience === "staff_subject"
               ? one(n.subject_id)
-              : [];
+              : audience === "staff_department"
+                ? one(n.department_id)
+                : [];
   return {
     id: n.id,
     audience,

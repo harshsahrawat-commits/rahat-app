@@ -5213,6 +5213,7 @@ export type Database = {
           audience_label: string
           body: string
           class_level_ids: string[] | null
+          department_id: string | null
           due_on: string | null
           id: string
           lead_days: number | null
@@ -5246,6 +5247,7 @@ export type Database = {
           audience_label: string
           body?: string
           class_level_ids?: string[] | null
+          department_id?: string | null
           due_on?: string | null
           id?: string
           lead_days?: number | null
@@ -5279,6 +5281,7 @@ export type Database = {
           audience_label?: string
           body?: string
           class_level_ids?: string[] | null
+          department_id?: string | null
           due_on?: string | null
           id?: string
           lead_days?: number | null
@@ -5307,6 +5310,13 @@ export type Database = {
           withdrawn_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notices_department_fkey"
+            columns: ["department_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "notices_school_id_fkey"
             columns: ["school_id"]
@@ -11208,6 +11218,10 @@ export type Database = {
       pay_contact: {
         Args: { p_month: string; p_school: string }
         Returns: { full_name: string | null; staff_id: string }[]
+      }
+      pay_finance_route: {
+        Args: { p_school: string }
+        Returns: { department_id: string; name: string; to_payslips: boolean }[]
       }
       pay_lines_are_valid: { Args: { p: Json }; Returns: boolean }
       pay_month_counts: {
