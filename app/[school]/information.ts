@@ -84,7 +84,8 @@ import { myEmergencyNews } from "./leave/emergencies";
 import { approverLeaveNews, myLeaveNews } from "./leave/info-items";
 import { readLeaveNews } from "./leave/read";
 import { planNews } from "./leave/plan-news";
-import { readPlanNews } from "./leave/plan-read";
+import { readPlanNews, readShortenedIArrange } from "./leave/plan-read";
+import { shortenedNews } from "./leave/shortened-news";
 import { schoolCalendars } from "./calendar-reads";
 import { readStaffMeetings } from "./calendar/meeting-reads";
 import { staffRequestNews } from "./requests-reads";
@@ -111,7 +112,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -136,6 +137,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     staffCoverNews(slug),
     readLeaveNews(actor, since, today),
     readPlanNews(actor, since),
+    readShortenedIArrange(actor, since, today),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
@@ -161,6 +163,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...myEmergencyNews(slug, leave.emergencies, since),
     ...approverLeaveNews(slug, leave.theirs, since),
     ...planNews(slug, handedOver, actor.staffId, since),
+    ...shortenedNews(slug, shortened, leave.theirs),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

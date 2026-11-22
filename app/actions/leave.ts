@@ -9,7 +9,8 @@
  * Each action re-reads who is asking (staffForAction, which asks Supabase
  * Auth again) and writes through the person's own session to the database's
  * functions (migration 20261117060000): apply_leave(), withdraw_leave(),
- * decide_leave(), cancel_leave() and leave_back_today(). Those functions hold
+ * decide_leave(), cancel_leave() and leave_back_today(), and
+ * change_leave_last_day() (migration 20261122020000). Those functions hold
  * every rule that may never be broken (who approves whose leave, the dates,
  * no day counted twice) and check them again inside the save, so the page
  * only ever proposes. She applies for herself by her own staff row, never
@@ -162,6 +163,23 @@ export async function leaveBackToday(slug: string, leaveId: string): Promise<Lea
   if (!g.ok) return g;
   const { error } = await g.actor.supabase.rpc("leave_back_today", { p_leave: leaveId });
   if (error) return refused(error, "back", "leave_back_today");
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * "Change last day": an approved leave ends on an earlier day, said ahead of time by her or whoever approves her
+ * leave (change_leave_last_day(), migration 20261122020000). That one change shortens the leave and its absence,
+ * calls off the substitutions after it and gives back what Apply handed over; everyone concerned reads it in
+ * "For your information".
+ */
+export async function changeLeaveLastDay(slug: string, leaveId: string, lastOn: string): Promise<LeaveResult> {
+  if (!isUuid(leaveId)) return { ok: false, error: E.stale };
+  if (!isDay(lastOn)) return { ok: false, error: E.lastDayWhich };
+  const g = await gate(slug);
+  if (!g.ok) return g;
+  const { error } = await g.actor.supabase.rpc("change_leave_last_day", { p_leave: leaveId, p_last_on: lastOn });
+  if (error) return refused(error, "lastDay", "change_leave_last_day");
   refresh();
   return { ok: true };
 }

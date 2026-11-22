@@ -8,15 +8,19 @@
  * while one runs (lib/leave/view.ts, leaveAction). On its last day "I'm
  * back" may leave that day counted (the school day had begun), so its words
  * there speak only of the covers called off. A sick day's leave ends
- * only when she says she can come after all, on her home page.
+ * only when she says she can come after all, on her home page. An approved
+ * leave with a day still to give up also carries "Change last day", which
+ * opens ./LastDayForm.tsx under its row: she reports back ahead of time.
  */
 
+import { useState } from "react";
 import { cancelLeave, leaveBackToday, withdrawLeave } from "@/app/actions/leave";
-import { datesInWords, leaveAction, leaveStatus, type LeaveView } from "@/lib/leave/view";
+import { datesInWords, lastDayChoices, lastDayOf, leaveAction, leaveStatus, type LeaveView } from "@/lib/leave/view";
 import { SecondaryButton } from "../admin/ui/buttons";
 import { FormMessage } from "../admin/ui/fields";
 import { useCoverAction } from "../cover/voice";
 import { LEAVE_COPY } from "./copy";
+import LastDayForm from "./LastDayForm";
 
 const M = LEAVE_COPY.mine;
 
@@ -35,6 +39,8 @@ function Row({ slug, today, leave }: { slug: string; today: string; leave: Leave
   const action = useCoverAction();
   const when = datesInWords(leave.startsOn, leave.endsOn, leave.half);
   const button = leaveAction(leave, today);
+  const choices = lastDayChoices(leave, today);
+  const [changing, setChanging] = useState(false);
   return (
     <li className="grid gap-x-6 gap-y-2 px-5 py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
       <div className="min-w-0">
@@ -49,10 +55,15 @@ function Row({ slug, today, leave }: { slug: string; today: string; leave: Leave
           <p className="mt-0.5 text-[15px] leading-[1.45] text-muted">{M.sickDayHint}</p>
         ) : null}
       </div>
-      {button ? (
+      {button || choices ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 md:justify-end">
           <FormMessage error={action.error} done={action.done} />
-          {button === "withdraw" ? (
+          {choices && !changing ? (
+            <SecondaryButton type="button" aria-label={M.lastDay.openAria(when)} onClick={() => setChanging(true)}>
+              {M.lastDay.open}
+            </SecondaryButton>
+          ) : null}
+          {button === null ? null : button === "withdraw" ? (
             <SecondaryButton
               type="button"
               busy={action.pending}
@@ -75,12 +86,15 @@ function Row({ slug, today, leave }: { slug: string; today: string; leave: Leave
               type="button"
               busy={action.pending}
               aria-label={M.backAria(when)}
-              onClick={() => action.run(() => leaveBackToday(slug, leave.id), { doneMessage: leave.endsOn === today ? M.backDoneLastDay : M.backDone, aloud: true })}
+              onClick={() => action.run(() => leaveBackToday(slug, leave.id), { doneMessage: lastDayOf(leave) === today ? M.backDoneLastDay : M.backDone, aloud: true })}
             >
               {M.back}
             </SecondaryButton>
           )}
         </div>
+      ) : null}
+      {choices && changing ? (
+        <LastDayForm slug={slug} leaveId={leave.id} choices={choices} words={M.lastDay} action={action} onClose={() => setChanging(false)} />
       ) : null}
     </li>
   );

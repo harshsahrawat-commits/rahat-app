@@ -7880,12 +7880,15 @@ export type Database = {
         Row: {
           created_at: string
           ends_on: string
+          ends_on_was: string | null
           id: string
           period_ids: string[] | null
           reason: string | null
           reported_by: string
           request_key: string
           school_id: string
+          shortened_at: string | null
+          shortened_by: string | null
           source: string
           staff_id: string
           starts_on: string
@@ -7895,12 +7898,15 @@ export type Database = {
         Insert: {
           created_at?: string
           ends_on: string
+          ends_on_was?: string | null
           id?: string
           period_ids?: string[] | null
           reason?: string | null
           reported_by: string
           request_key: string
           school_id: string
+          shortened_at?: string | null
+          shortened_by?: string | null
           source: string
           staff_id: string
           starts_on: string
@@ -7910,12 +7916,15 @@ export type Database = {
         Update: {
           created_at?: string
           ends_on?: string
+          ends_on_was?: string | null
           id?: string
           period_ids?: string[] | null
           reason?: string | null
           reported_by?: string
           request_key?: string
           school_id?: string
+          shortened_at?: string | null
+          shortened_by?: string | null
           source?: string
           staff_id?: string
           starts_on?: string
@@ -7936,6 +7945,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schools"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_absences_shortened_by_fkey"
+            columns: ["shortened_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
           },
           {
             foreignKeyName: "staff_absences_staff_id_school_id_fkey"
@@ -9693,6 +9709,7 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      change_leave_last_day: { Args: { p_last_on: string; p_leave: string }; Returns: undefined }
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
       change_layout_draft: {

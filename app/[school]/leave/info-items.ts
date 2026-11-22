@@ -4,7 +4,8 @@
  *   - for her: the answer to her application ("Your leave is approved: 20 to
  *     21 November", or declined with the reason), leave an approver
  *     recorded for her, and her leave cancelled or ended early by her
- *     approver;
+ *     approver ("you are back on" the day, or, for a last day named ahead of
+ *     time, "its last day is" the day);
  *   - for whoever approves her leave: each same-day absence's leave, which
  *     counts at once ("Mrs Sharma is away at short notice: Tuesday 17
  *     November", "Counts as Casual leave"; whether it stays paid is theirs to
@@ -18,7 +19,8 @@
  * Pure: no Supabase, no React.
  */
 
-import { datesInWords, dayInWords, type LeaveHalf, type LeaveSource, type LeaveState } from "@/lib/leave/view";
+import { addDays } from "@/lib/calendar/days";
+import { datesInWords, dayInWords, saidAhead, type LeaveHalf, type LeaveSource, type LeaveState } from "@/lib/leave/view";
 import type { InfoItem } from "@/lib/waiting/information";
 import { LEAVE_COPY } from "./copy";
 
@@ -67,8 +69,9 @@ export function myLeaveNews(slug: string, rows: readonly LeaveNewsRow[], since: 
     }
     if (byOther && l.state === "approved" && l.backOn !== null) {
       items.push({
-        key: `leave-ended:${l.id}:back`,
-        what: I.backForYou(dayInWords(l.backOn)),
+        // Keyed by the day, so a last day brought forward a second time is news again.
+        key: `leave-ended:${l.id}:back:${l.backOn}`,
+        what: saidAhead(l.backOn, l.endedAt) ? I.lastDayForYou(dayInWords(addDays(l.backOn, -1))) : I.backForYou(dayInWords(l.backOn)),
         detail: I.byWhom(`${l.typeName}, ${when}`, l.enderName),
         arrivedAt: l.endedAt!,
         href,
@@ -110,7 +113,14 @@ export function approverLeaveNews(slug: string, rows: readonly LeaveNewsRow[], s
       items.push({ key: `leave-cancelled:${l.id}`, what: I.cancelled(l.name, when), detail: l.typeName, arrivedAt: l.endedAt!, href, action: I.action });
     }
     if (byHer && l.state === "approved" && l.backOn !== null) {
-      items.push({ key: `leave-back:${l.id}`, what: I.backEarly(l.name, dayInWords(l.backOn)), detail: `${l.typeName}, ${when}`, arrivedAt: l.endedAt!, href, action: I.action });
+      items.push({
+        key: `leave-back:${l.id}:${l.backOn}`,
+        what: saidAhead(l.backOn, l.endedAt) ? I.lastDayEarly(l.name, dayInWords(addDays(l.backOn, -1))) : I.backEarly(l.name, dayInWords(l.backOn)),
+        detail: `${l.typeName}, ${when}`,
+        arrivedAt: l.endedAt!,
+        href,
+        action: I.action,
+      });
     }
     return items;
   });
