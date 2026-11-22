@@ -8,7 +8,10 @@
  * that has begun is a tap away (?term=).
  *
  * Counted as the report card counts it (section-parts.ts): one answer a day,
- * a leave a day not present. Only the principal and the admin reach it
+ * a leave a day not present. When the Class has attendance rules this school
+ * year, each one's line and how the Section's children stand against it come
+ * first, counted over the year as Your Class counts them, with "Below" or
+ * "Close" beside a child's name (docs/attendance-rules.md). Only the principal and the admin reach it
  * (seesClasses); a Section that isn't the school's, or a mistyped address, is
  * "not found". Every read goes through the person's own sign-in, and one
  * that fails reaches the "couldn't load" screen (#75). Plain links (#252).
@@ -25,6 +28,13 @@ import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
 import { readSectionView, seesClasses } from "../../../read";
 import { lowestFirst, readTermAttendance } from "../../../section-parts";
+import { schoolCalendars } from "../../../../calendar-reads";
+import { readSectionRules } from "../../../../your-class/attendance-rules-read";
+import type { Band } from "@/lib/attendance-rules/count";
+import { SCHOOL_RULE_WORDS } from "@/lib/attendance-rules/school";
+import type { SectionRule } from "@/lib/attendance-rules/section";
+import { STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
+import { dayInWords } from "@/lib/school/dates";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
   const { school, sectionId } = await params;
@@ -37,6 +47,36 @@ export async function generateMetadata({ params }: { params: Promise<{ school: s
 }
 
 const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight";
+const RULES = STAFF_RULE_WORDS;
+const TERM_RULES = SCHOOL_RULE_WORDS.termPage;
+const BAND_ORDER: Record<Band, number> = { below: 0, close: 1, early: 2, met: 3 };
+
+type Worst = { band: Band; percent: number | null };
+
+/** Each child's worst band under the Class's rules, with their figure over the school year under that rule. */
+function worstBands(rules: readonly SectionRule[]): Map<string, Worst> {
+  const worst = new Map<string, Worst>();
+  for (const rule of rules) {
+    for (const c of rule.children) {
+      const was = worst.get(c.studentId);
+      if (was === undefined || BAND_ORDER[c.standing.band] < BAND_ORDER[was.band]) worst.set(c.studentId, { band: c.standing.band, percent: c.standing.percent });
+    }
+  }
+  return worst;
+}
+
+/**
+ * Below or close to the line of one of the Class's attendance rules, beside a child's name, with the
+ * year's figure: a child with a full term can be under a line the year's earlier absences decide.
+ */
+function RuleTag({ worst }: { worst: Worst | undefined }) {
+  if (worst?.band !== "close" && worst?.band !== "below") return null;
+  return (
+    <span className={`ml-2 text-[14px] font-medium tabular-nums ${worst.band === "below" ? "text-error" : "text-primary-hover"}`}>
+      {TERM_RULES.tag(RULES.band[worst.band], worst.percent ?? 0)}
+    </span>
+  );
+}
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
 
 /** A row of choices as plain links, the one shown in bold and not a link. */
@@ -88,7 +128,20 @@ export default async function SectionTermAttendancePage({
   const view = await readSectionView(actor, sectionId, today);
   if (!view) notFound();
   const askedTerm = one(query.term);
-  const t = await readTermAttendance(actor, view, today, askedTerm && isUuid(askedTerm) ? askedTerm.toLowerCase() : null);
+  const [t, ruled] = await Promise.all([
+    readTermAttendance(actor, view, today, askedTerm && isUuid(askedTerm) ? askedTerm.toLowerCase() : null),
+    // The Class's attendance rules this school year, counted for this Section as Your Class counts them. A failed
+    // read is said in their box, and the term's table still opens.
+    schoolCalendars(actor.schoolId)
+      .then((calendars) => readSectionRules(actor, sectionId, today, calendars))
+      .catch((error: unknown) => {
+        console.error("[term attendance] couldn't read the attendance rules:", error);
+        return "failed" as const;
+      }),
+  ]);
+  const rulesFailed = ruled === "failed";
+  const rules = ruled === "failed" ? [] : (ruled?.rules ?? []);
+  const worst = worstBands(rules);
   const lowest = one(query.order) === "lowest";
   const rows = lowest ? lowestFirst(t.children) : t.children;
   const base = `/${school}/classes/sections/${sectionId}/term-attendance`;
@@ -120,6 +173,38 @@ export default async function SectionTermAttendancePage({
         <>
           <p className="mt-2 text-[18px] text-text tabular-nums">{COPY.termSummary(t.percent, t.days)}</p>
           <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{COPY.termDates(t.term, t.until)}</p>
+          {rulesFailed ? (
+            <p role="alert" className="mt-6 max-w-[64rem] rounded-md border border-border bg-surface px-5 py-4 text-[15px] text-error">
+              {TERM_RULES.failed}
+            </p>
+          ) : null}
+          {rules.length > 0 ? (
+            <section aria-labelledby="attendance-rules" className="mt-6 max-w-[64rem] rounded-md border border-border bg-surface px-5 py-4">
+              <h2 id="attendance-rules" className="text-[18px] font-semibold text-text">
+                {TERM_RULES.heading}
+              </h2>
+              <ul className="mt-1 space-y-2">
+                {rules.map((rule) => (
+                  <li key={rule.id}>
+                    <p className="text-[16px] text-text">{RULES.rule(RULES.kinds[rule.setBy], rule.minPercent, dayInWords(rule.countedUntil) ?? rule.countedUntil)}</p>
+                    <p className="text-[16px] text-text tabular-nums">
+                      {rule.children.length === 0
+                        ? RULES.noChildren
+                        : rule.counts.below + rule.counts.close + rule.counts.early === 0
+                          ? RULES.everyoneMeets
+                          : RULES.summary(rule.counts)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[15px] text-muted">
+                {TERM_RULES.note}{" "}
+                <a href={`/${school}/classes/attendance-rules`} className="text-primary underline-offset-4 hover:underline">
+                  {TERM_RULES.all}
+                </a>
+              </p>
+            </section>
+          ) : null}
           <div className="mt-6 flex flex-col gap-2">
             {t.terms.length > 1 ? (
               <Choices
@@ -170,6 +255,7 @@ export default async function SectionTermAttendancePage({
                       <a href={`/${school}/students/${c.studentId}`} className="text-primary underline-offset-4 hover:underline">
                         {c.name}
                       </a>
+                      <RuleTag worst={worst.get(c.studentId)} />
                     </td>
                     <td className={`${CELL} text-right`}>{c.days > 0 ? c.present : COPY.dash}</td>
                     <td className={`${CELL} text-right ${c.absent > 0 ? "font-semibold" : ""}`}>{c.days > 0 ? c.absent : COPY.dash}</td>

@@ -1,0 +1,58 @@
+/**
+ * The principal's and the admin's read of the school's attendance rules: a
+ * warning kept under an earlier save of a rule still counts for the rule in
+ * force, as on Your Class (docs/attendance-rules.md, "A warning outlives a
+ * saved rule").
+ */
+import { describe, expect, it } from "vitest";
+import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
+import { readSchoolRules } from "./attendance-rules-read";
+
+const BOARD = { id: "board-now", class_level_id: "cl-10", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null, removed_at: null };
+
+function admin() {
+  const supabase = createMockSupabase({
+    user: { id: "u" },
+    responses: {
+      "schools.select": { data: { current_session_id: "ses" } },
+      "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" } },
+      "attendance_rules.select": {
+        data: [
+          { ...BOARD, id: "board-before", removed_at: "2026-12-01T05:00:00Z" },
+          BOARD,
+          { ...BOARD, id: "school-gone", set_by: "school", min_percent: 85, removed_at: "2026-11-01T05:00:00Z" },
+        ],
+      },
+      "class_levels.select": { data: [{ id: "cl-10", name: "Class 10", sort_order: 10, standard_level: 10 }] },
+      "sections.select": { data: [{ id: "s10a", name: "A", class_level_id: "cl-10", class_levels: { name: "Class 10", short_name: "10" } }] },
+      "rpc.attendance_rule_counts.select": { data: [{ student_id: "aarav", section_id: "s10a", present: 76, absent: 24, approved_leave: 0, medical_leave: 0 }] },
+      "students.select": { data: [{ id: "aarav", full_name: "Aarav Sharma" }] },
+      "enrollments.select": { data: [{ id: "e1", student_id: "aarav", section_id: "s10a" }] },
+      "attendance_warnings.select": (chain: CallRecord[]) => {
+        const asked = chain.find((c) => c.method === "in" && c.args[0] === "rule_id")?.args[1] as string[];
+        const kept = [
+          { id: "w1", rule_id: "board-before", student_id: "aarav", band: "close", sent_at: "2026-11-20T06:00:00Z" },
+          { id: "w2", rule_id: "school-gone", student_id: "aarav", band: "below", sent_at: "2026-10-20T06:00:00Z" },
+        ];
+        return { data: kept.filter((w) => asked.includes(w.rule_id)) };
+      },
+    },
+  });
+  // attendance_rule_counts() is paged like a table read (.order().range()), so the mock answers it as one.
+  supabase.rpc = ((fn: string) => supabase.from(`rpc.${fn}`)) as never;
+  return { supabase, actor: { supabase, schoolId: "sch", role: "admin" } as never };
+}
+
+describe("readSchoolRules", () => {
+  it("counts a warning kept under an earlier save of the same kind of rule for the rule in force", async () => {
+    const { supabase, actor } = admin();
+    const read = await readSchoolRules(actor, "2026-12-02", []);
+
+    const rules = read?.classes[0].rules ?? [];
+    expect(rules.map((r) => r.id)).toEqual(["board-now"]);
+    expect(rules[0].sections[0].children[0].warned).toEqual({ band: "close", on: "2026-11-20" });
+    // A removed rule of a kind with no rule in force is not asked about.
+    const asked = supabase.callsFor("attendance_warnings").find((c) => c.method === "in" && c.args[0] === "rule_id");
+    expect(asked?.args[1]).toEqual(["board-before", "board-now"]);
+  });
+});

@@ -1,6 +1,6 @@
 ---
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
-read_when: Changing attendance_rules, attendance_warnings, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
+read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
 verified: 2026-11-23 at 53bf4b2
 ---
@@ -197,16 +197,53 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   count (`app/[school]/your-class/attendance-rules-read.ts`). Once the rule's
   day has passed, it is asked for the whole Class and the count is of the
   children placed in the Class on that day, each listed in the Section they
-  are in today: a child who moved Section
-  after the rule's day is with their Class teacher today, who is the one who
-  can warn the family, and a child who joined the Class after it is not
-  counted under the rule.
+  are in today: a child who moved Section after the rule's day is with their
+  Class teacher today, who is the one who can warn the family, and a child
+  who joined the Class after it is not counted under the rule.
 - **A warning outlives a saved rule.** Every save makes a new row, so a
   warning kept under an earlier row of the same kind, for the same Class and
   school year, still counts for the rule in force: correcting a rule's source
   or making it stricter never asks again about a family already warned at
   that band. A family warned "close" is still asked about again once the
   child falls below.
+
+## What the principal and the admin see
+
+- **On the home page**, under "Your school at a glance", the "Attendance
+  rules" tile while any Class has a rule this school year: how many children
+  are below a line, large ("4 below"), how many are close ("9 close to the
+  line"), and one line for each Class with either ("Class 10: 3 below, 5
+  close"), each child counted once at the worst of their Class's rules, with
+  "See the list". The principal of the whole school has it beside the other
+  tiles; the admin has it too, the one tile on their home
+  (`readRulesTile` in `app/[school]/classes/attendance-rules-read.ts`, words
+  in `lib/attendance-rules/school.ts`).
+- **The list** (`/[school]/classes/attendance-rules`, under Classes): each
+  Class with a rule in the school's order, each of its rules (the Board's
+  first, with where it comes from), and each Section with its counts and its
+  children below or close, as Your Class shows them: the figure, the warning
+  kept, and "Write to the family", which opens the same letter. Each Section
+  links to its "Attendance this term". Only the Sections whose register the
+  person reads are counted (the admin reads every one; a principal in charge
+  of only some Classes reads theirs): each rule is counted once by
+  `attendance_rule_counts()` and only those Sections' children are kept, so a
+  child is never shown with no days because their days could not be read,
+  and a rule of a Class none of whose Sections the person reads is still
+  listed, with no child under it. A rule whose day has passed counts the
+  children placed on that day, in the Section they were in then, so a child
+  who moved since is counted once, where the register had them; such a child
+  is marked "No longer in 10-B: moved Section or left the school after 1
+  January 2027." and has no letter there, since the letter counts a child
+  where they are today: their Class teacher today has them, with the letter,
+  on Your Class.
+- **On a Section's "Attendance this term"**, when the Class has a rule, a box
+  under the term's dates with each rule's line and how the Section's children
+  stand against it, "Counted over the school year up to each rule's day, not
+  over this term.", and "See every Class"; in the table, "Below, 69% this
+  school year" or "Close, 86% this school year" beside a child's name, since a
+  child with a full term can still be under a line the year's earlier
+  absences decide. A read of the rules that fails is said in the box's
+  place, and the term's table still opens.
 
 ## Who sees what
 
@@ -238,7 +275,8 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 | 1 | The records and their reverse (migration `20261122100000_attendance_rules.sql`), the counting library, School set-up › Attendance rules | Built |
 | 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | Built |
 | 3, part 1 | The Class teacher: Your Class and the children's list, her item in "Waiting for you", the letter Rahat drafts and the warning it keeps | Built |
-| 3, part 2 | The principal and the admin: the tile and list, the line on "Attendance this term", the list after the rule's day to download | To come |
+| 3, part 2 | The principal and the admin: the home page's tile, the list by Class, Section and child, the rules on "Attendance this term" | Built |
+| 3, part 3 | The Board's shortage list on the day after the rule's day (2 January for CBSE's), with the medical days, the leaves told and the warnings kept, to download | To come |
 | 4 | The Rahat bar's answers, staff and parent | To come |
 
 The readings taken, each the owner's to change: a school's own marks such as
