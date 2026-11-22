@@ -116,6 +116,21 @@ export const EXAMPLE_DOCUMENT_CANDIDATES = [
 ] as const;
 
 /**
+ * The model that reads a school's own document or photo into findings for its
+ * onboarding case file (lib/adapting/document-reader.ts): the staff handbook,
+ * a circular, a rota, a page of a register. Opus 5.5 at low, as the plan
+ * proposes (docs/adapting-plan.md, section 7), because it reads the school's
+ * own report card and other documents faithfully from a PDF or a phone photo
+ * (EXAMPLE_DOCUMENT_MODEL above). A proposal until the rehearsal on NextGen's
+ * documents (the plan's A8) settles it with the owner; no paid reading has
+ * run on it yet.
+ */
+export const CASE_DOCUMENT_MODEL: string = EXAMPLE_DOCUMENT_MODEL;
+
+/** Sent with CASE_DOCUMENT_MODEL: the documents' effort, until the rehearsal measures it. */
+export const CASE_DOCUMENT_EFFORT = EXAMPLE_DOCUMENT_EFFORT;
+
+/**
  * The model that reads a school's letterhead from a picture of its own paper
  * ("Read it from your paper", lib/documents/letterhead-reader.ts): the name
  * and up to three lines, the nearest of three layouts and four fonts, and a
