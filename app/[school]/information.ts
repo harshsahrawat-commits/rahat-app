@@ -51,7 +51,15 @@
  * what Apply on the plan for a long leave handed over: a colleague's class or
  * Class teacher post given to the person for her leave, and, for her, who
  * takes what (./leave/plan-news.ts, read in ./leave/plan-read.ts by the
- * person's own staff row). Remarks add theirs in a later pull request. The items the person cleared
+ * person's own staff row), and, for a Class teacher, the leave a child of
+ * her class will be away on: a parent telling the school, the office or the
+ * admin recording it for a parent who phoned, the reason when it comes
+ * later, a leave taken back and a child back sooner
+ * (lib/waiting/child-leave-item.ts, read in lib/children-leave/read.ts for
+ * the children she is Class teacher of today; docs/children-leave.md), and,
+ * for a teacher, each child on leave on the day of one of their tests, with
+ * the reason and the teller's words (lib/waiting/test-leave-item.ts, read in
+ * lib/children-leave/read.ts). Remarks add theirs in a later pull request. The items the person cleared
  * are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
@@ -93,6 +101,9 @@ import { readPublishedForMyClass } from "./marks/waiting-reads";
 import { readAskedReplies, staffNotices } from "./notices/received";
 import { myIssueRequests } from "./workspace/request-reads";
 import { staffCoverNews } from "./cover/news-reads";
+import { readMyClassLeaves, readMyTestsChildrenOnLeave } from "@/lib/children-leave/read";
+import { childLeaveItems } from "@/lib/waiting/child-leave-item";
+import { testLeaveItems } from "@/lib/waiting/test-leave-item";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -112,7 +123,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -138,6 +149,10 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     readLeaveNews(actor, since, today),
     readPlanNews(actor, since),
     readShortenedIArrange(actor, since, today),
+    // A leave over before the 30 days began is left out unless something happened to it since.
+    readMyClassLeaves(supabase, { schoolId, userId: actor.userId, from: today, since }).then(readData),
+    // Every test of the person's groups from today on that a child's leave falls on; each leaves once its test is past.
+    readMyTestsChildrenOnLeave(supabase, { schoolId, from: today }).then(readData),
   ]);
   const newSince = readData(visit) ?? null;
   const items = [
@@ -164,6 +179,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...approverLeaveNews(slug, leave.theirs, since),
     ...planNews(slug, handedOver, actor.staffId, since),
     ...shortenedNews(slug, shortened, leave.theirs),
+    ...childLeaveItems(slug, classLeaves ?? [], since),
+    ...testLeaveItems(slug, testLeaves ?? []),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

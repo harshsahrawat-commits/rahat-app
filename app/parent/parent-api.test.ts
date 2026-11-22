@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FAMILY_READ,
   UNREACHABLE,
+  fetchChildLeaves,
+  giveChildLeaveReason,
+  takeBackChildLeave,
+  tellChildLeave,
   clearListItem,
   confirmChild,
   denyInvitation,
@@ -410,5 +414,50 @@ describe("the parent's signature photo (the signing tail's S6)", () => {
     expect(await keepSignaturePhoto({ schoolId: SCHOOL, fileId: "f1", type: "image/jpeg" })).toEqual({ ok: false, error: "That file isn't a PNG or JPEG photo." });
     expect(calls[1]!.url).toBe("/api/parent/signature");
     expect(lastInit().method).toBe("POST");
+  });
+});
+
+describe("a child's leave (docs/children-leave.md)", () => {
+  it("asks the child's leaves and hands on today with them", async () => {
+    const leave = { id: "l1", startsOn: "2026-11-20", endsOn: "2026-11-22" };
+    respond({ ok: true, today: "2026-11-19", leaves: [leave] });
+    expect(await fetchChildLeaves("c 1")).toEqual({ ok: true, value: { today: "2026-11-19", leaves: [leave] } });
+    expect(calls[0]!.url).toBe("/api/parent/children/c%201/leaves");
+    expect(lastInit().cache).toBe("no-store");
+  });
+
+  it("posts a telling, uncached and with the cookie, and hands back a refusal with the field it is about", async () => {
+    const telling = { requestKey: "k1", startsOn: "2026-11-20", endsOn: "2026-11-22", reason: "other", words: "" };
+    respond({ ok: true, id: "l1" });
+    expect(await tellChildLeave("c1", telling)).toEqual({ ok: true, id: "l1" });
+    expect(calls[0]!.url).toBe("/api/parent/children/c1/leaves");
+    expect(lastInit().method).toBe("POST");
+    expect(lastInit().cache).toBe("no-store");
+    expect(lastInit().credentials).toBe("same-origin");
+    expect(JSON.parse(String(lastInit().body))).toEqual(telling);
+
+    respond({ ok: false, error: "Say why, in up to 500 characters.", field: "words" }, 400);
+    expect(await tellChildLeave("c1", telling)).toEqual({ ok: false, error: "Say why, in up to 500 characters.", field: "words" });
+    globalThis.fetch = vi.fn(() => Promise.reject(new Error("offline"))) as never;
+    expect(await tellChildLeave("c1", telling)).toEqual({ ok: false, error: UNREACHABLE, field: null });
+  });
+
+  it("posts a taking back, with the day the child is back from when there is one", async () => {
+    respond({ ok: true });
+    expect(await takeBackChildLeave("c1", "l1")).toEqual({ ok: true, value: null });
+    expect(calls[0]!.url).toBe("/api/parent/children/c1/leaves/l1/back");
+    expect(JSON.parse(String(lastInit().body))).toEqual({});
+    await takeBackChildLeave("c1", "l1", "2026-11-22");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ backOn: "2026-11-22" });
+  });
+
+  it("posts a reason given later, and hands back a refusal with the field it is about", async () => {
+    respond({ ok: true, id: "l1" });
+    expect(await giveChildLeaveReason("c1", "l 1", { reason: "unwell", words: "Fever" })).toEqual({ ok: true, id: "l1" });
+    expect(calls[0]!.url).toBe("/api/parent/children/c1/leaves/l%201/reason");
+    expect(lastInit().method).toBe("POST");
+    expect(JSON.parse(String(lastInit().body))).toEqual({ reason: "unwell", words: "Fever" });
+    respond({ ok: false, error: "The school already has the reason for Aarav's leave.", field: null }, 409);
+    expect(await giveChildLeaveReason("c1", "l1", { reason: "unwell", words: "" })).toEqual({ ok: false, error: "The school already has the reason for Aarav's leave.", field: null });
   });
 });
