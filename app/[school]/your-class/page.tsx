@@ -5,7 +5,9 @@
  * their class to ensure every student is taken care of, performance is going
  * well, and children are disciplined").
  *
- * Today it holds today's attendance with the way into the register, the
+ * Today it holds today's attendance with the way into the register and,
+ * under it, "Away today": the children a leave their family told the school
+ * about keeps away, each with the reason (docs/children-leave.md), the
  * children, each opening their page, how far the remarks for the next
  * parent-teacher meeting have got, with the way into the Class's remarks and
  * Share (step 1's remarks flow), and the Section's results: every subject's
@@ -44,6 +46,8 @@ import { REMARKS_COPY } from "../remarks/copy";
 import { readSectionRemarkCounts, writesRemarks } from "../remarks/read";
 import { YOUR_CLASS_COPY as COPY } from "./copy";
 import { readMyClassSections } from "./read";
+import { readMyClassLeaves } from "@/lib/children-leave/read";
+import { awayToday } from "@/lib/waiting/child-leave-item";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -98,7 +102,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, familyNotices] = await Promise.all([
+  const [placesRes, marksRes, results, familyNotices, leaves] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -109,6 +113,8 @@ export default async function YourClassPage({
     supabase.from("attendance").select("student_id, status").eq("school_id", schoolId).eq("section_id", chosen.id).eq("day", today),
     readSectionResults(actor, chosen.id),
     readClassFamilyNotices(actor, chosen.id),
+    // The leaves that keep a child of the person's classes away today (docs/children-leave.md).
+    readMyClassLeaves(supabase, { schoolId, userId: actor.userId, from: today, since: `${today}T00:00:00+05:30` }).then(readData),
   ]);
   const children = (readData(placesRes) ?? [])
     .map((p) => ({ studentId: p.student_id, name: p.students?.full_name ?? "", rollNo: p.roll_no }))
@@ -127,6 +133,7 @@ export default async function YourClassPage({
     }),
   );
   const register = `/${school}/sections/${chosen.id}/attendance`;
+  const away = awayToday(leaves ?? [], children, today);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -136,6 +143,20 @@ export default async function YourClassPage({
         <section aria-label={COPY.today}>
           <h2 className={H2}>{COPY.today}</h2>
           <p className="mt-3 text-text text-[18px] tabular-nums">{COPY.todayCounts(counts)}</p>
+          {away.length > 0 ? (
+            <p className="mt-2 text-text text-[18px] leading-[1.5]">
+              {COPY.awayToday}{" "}
+              {away.map((a, i) => (
+                <span key={a.studentId}>
+                  {i > 0 ? ", " : ""}
+                  <Link href={`/${school}/students/${a.studentId}#leave`} className="underline decoration-muted/40 underline-offset-4 hover:decoration-muted">
+                    {a.name}
+                  </Link>{" "}
+                  ({a.reason})
+                </span>
+              ))}
+            </p>
+          ) : null}
           {children.length > 0 ? (
             <Link
               href={register}

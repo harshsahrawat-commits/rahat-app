@@ -1,0 +1,117 @@
+/**
+ * A child's leave in the Class teacher's "For your information"
+ * (./information.ts; docs/children-leave.md): "Sunita Mehta says Aarav will
+ * be away 20 to 22 November", with the reason and the family's words, when a
+ * parent tells the school; the same when the office or the admin recorded it
+ * for a parent who phoned; "the reason will follow" for a leave told on its
+ * first day without one, and the reason when it comes ("Sunita Mehta gave the
+ * reason for Aarav's leave of 20 November"); then a leave taken back, and a
+ * child back sooner than first told. What the Class teacher did herself is
+ * no news to her.
+ * Each stays 30 days from when it happened, or until cleared, and opens the
+ * leave on the child's page.
+ *
+ * Only the child's Class teacher is told (lib/children-leave/read.ts,
+ * readMyClassLeaves); the principal, the office and the admin read every
+ * leave on the child's page without an item for each.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import { addDays } from "@/lib/attendance/register";
+import { REASON_WORDS, leaveDays, reasonWords, type ChildLeave } from "@/lib/children-leave/leave";
+import { firstNameOf } from "@/lib/requests/absence";
+import { dayNoYearInWords } from "@/lib/school/dates";
+import type { InfoItem } from "./information";
+
+/** A leave of a child in the person's class, as the news reads it. */
+export type LeaveNews = ChildLeave & { studentId: string; childName: string; takenBackByMe: boolean; reasonGivenByMe: boolean };
+
+export const CHILD_LEAVE_NEWS = {
+  says: (who: string, child: string, days: string) => `${who} says ${child} will be away ${days}`,
+  recorded: (who: string, child: string, days: string) => `${who} recorded that ${child} will be away ${days}`,
+  tookBack: (who: string, child: string, days: string) => `${who} took back ${child}'s leave of ${days}`,
+  isBack: (who: string, child: string, day: string) => `${who} says ${child} is back from ${day}`,
+  gaveReason: (who: string, child: string, days: string) => `${who} gave the reason for ${child}'s leave of ${days}`,
+  /** A leave told on its first day without its reason. */
+  reasonFollows: "The reason will follow",
+  wasToBeAway: (days: string) => `Was to be away ${days}`,
+  theFamily: "The family",
+  theSchool: "The school",
+  action: "See the leave",
+} as const;
+
+const N = CHILD_LEAVE_NEWS;
+const withWords = (reason: string, words: string | null) => (words ? `${reason}: ${words}` : reason);
+const after = (at: string | null, since: string): at is string => at !== null && Date.parse(at) >= Date.parse(since);
+
+/**
+ * The items for the leaves of the person's class. What she told or took
+ * back herself is left out, by her sign-in and never her name: a colleague
+ * of the same name taking a leave back is still news to her.
+ */
+export function childLeaveItems(slug: string, leaves: readonly LeaveNews[], since: string): InfoItem[] {
+  return leaves.flatMap((l): InfoItem[] => {
+    const child = firstNameOf(l.childName) || "a child";
+    const href = `/${slug}/students/${l.studentId}#leave`;
+    const base = { href, action: N.action };
+    const items: InfoItem[] = [];
+    if (after(l.toldAt, since) && !l.toldByMe) {
+      // The days as first told, so the item reads the same after the child came back early.
+      const days = leaveDays(l.startsOn, l.endsOnWas ?? l.endsOn);
+      const who = l.toldByName.trim() || (l.source === "family" ? N.theFamily : N.theSchool);
+      items.push({
+        ...base,
+        key: `child-leave:${l.id}:told`,
+        what: (l.source === "family" ? N.says : N.recorded)(who, child, days),
+        // As it was told: a reason that came later has an item of its own.
+        detail: withWords(l.reason === null || l.reasonGivenAt !== null ? N.reasonFollows : REASON_WORDS[l.reason], l.note),
+        arrivedAt: l.toldAt,
+      });
+    }
+    if (l.reason !== null && after(l.reasonGivenAt, since) && !l.reasonGivenByMe) {
+      const who = l.reasonGivenByName?.trim() || (l.reasonGivenSource === "school" ? N.theSchool : N.theFamily);
+      items.push({
+        ...base,
+        key: `child-leave:${l.id}:reason`,
+        what: N.gaveReason(who, child, leaveDays(l.startsOn, l.endsOnWas ?? l.endsOn)),
+        detail: withWords(REASON_WORDS[l.reason], l.reasonNote),
+        arrivedAt: l.reasonGivenAt,
+      });
+    }
+    const mine = l.takenBackByMe;
+    const who = l.takenBackByName?.trim() || (l.takenBackSource === "school" ? N.theSchool : N.theFamily);
+    if (after(l.withdrawnAt, since) && !mine) {
+      items.push({
+        ...base,
+        key: `child-leave:${l.id}:withdrawn`,
+        what: N.tookBack(who, child, leaveDays(l.startsOn, l.endsOnWas ?? l.endsOn)),
+        detail: null,
+        arrivedAt: l.withdrawnAt,
+      });
+    } else if (l.withdrawnAt === null && l.endsOnWas !== null && after(l.shortenedAt, since) && !mine) {
+      const back = addDays(l.endsOn, 1);
+      items.push({
+        ...base,
+        // The day as well as the leave: back sooner still is new news.
+        key: `child-leave:${l.id}:back:${back}`,
+        what: N.isBack(who, child, dayNoYearInWords(back) ?? back),
+        detail: N.wasToBeAway(leaveDays(l.startsOn, l.endsOnWas)),
+        arrivedAt: l.shortenedAt,
+      });
+    }
+    return items;
+  });
+}
+
+/** "Away today" on Your Class: the children of the Section a leave keeps away on the day, by name, with the reason or "reason not given yet". */
+export function awayToday<T extends Pick<ChildLeave, "startsOn" | "endsOn" | "withdrawnAt" | "reason"> & { studentId: string }>(
+  leaves: readonly T[],
+  children: readonly { studentId: string; name: string }[],
+  day: string,
+): { studentId: string; name: string; reason: string }[] {
+  return children.flatMap((c) => {
+    const leave = leaves.find((l) => l.studentId === c.studentId && l.withdrawnAt === null && l.startsOn <= day && day <= l.endsOn);
+    return leave ? [{ studentId: c.studentId, name: firstNameOf(c.name), reason: reasonWords(leave.reason).toLowerCase() }] : [];
+  });
+}

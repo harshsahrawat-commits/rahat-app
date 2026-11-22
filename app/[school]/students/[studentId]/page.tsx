@@ -38,6 +38,8 @@ import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import EnteredInError from "./EnteredInError";
+import ChildLeaves from "./ChildLeaves";
+import { readChildLeaves, readMayRecordLeave } from "@/lib/children-leave/read";
 import { ERROR_COPY } from "./copy";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
@@ -107,6 +109,12 @@ export const metadata = { title: "Student — Rahat" };
  * Aarav" for whoever the details rule reaches for the child, which opens New
  * message about the child (ChildConversations.tsx).
  *
+ * Leave (docs/children-leave.md): the leaves the child's family told the
+ * school about, for the child's Class teacher, the principal, the office and
+ * the admin, as the table rule answers them; the Class teacher, the office
+ * and the admin also record one for a parent who phoned and take one back
+ * (ChildLeaves.tsx). The part is left out for everyone else.
+ *
  * Leaving the school (the documents' signing tail, S3): whoever admits
  * children records the last day and the reason, and once recorded, the
  * office and whoever may issue for the child make the transfer certificate
@@ -174,7 +182,7 @@ export default async function StudentRecordPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry] = await Promise.all([
+  const [settings, codes, record, place, results, remarks, issued, conversations, leaving, entry, childLeaves, mayRecordLeave, ownChild] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     codesForChild(actor, studentId),
     supabase.rpc("child_record", { p_student: studentId }),
@@ -198,6 +206,12 @@ export default async function StudentRecordPage({
     readLeaving(supabase, { schoolId, studentId }),
     // Whether that admission can still be taken back as entered in error, or was (#575).
     readAdmissionEntry(supabase, { schoolId, studentId }),
+    // The child's leaves, for whoever may read them; anyone else is answered none (docs/children-leave.md).
+    readChildLeaves(supabase, { schoolId, userId: actor.userId, studentId }).then(readData),
+    // And whether the person records one: the child's Class teacher today, the office or the admin.
+    readMayRecordLeave(supabase, { schoolId, studentId }).then(readData),
+    // And whether the child is the person's own: a parent's telling is saved as the family's, from this page too.
+    supabase.rpc("is_guardian_of", { s: schoolId, stu: studentId }).then(readData),
   ]);
   const placeNow = readData(place);
   // One row for a member of staff of the child's school (the page found the child, so they are).
@@ -252,6 +266,10 @@ export default async function StudentRecordPage({
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
+  // Leave: recording is for a child on the roll; the part shows to whoever records or has a leave to read.
+  const leaves = childLeaves ?? [];
+  const recordsLeave = mayRecordLeave === true && !student.archived_at;
+  const leaveShown = recordsLeave || leaves.length > 0;
 
   // Memory (the memory plan, pull request 6). Whoever the details rule
   // reaches writes notes about the child, reads the notes on record and the
@@ -439,6 +457,10 @@ export default async function StudentRecordPage({
             today={today}
             mayWrite={mayWriteAbout}
           />
+        ) : null}
+
+        {leaveShown ? (
+          <ChildLeaves school={school} studentId={studentId} first={first} today={today} leaves={leaves} mayRecord={recordsLeave} ownChild={ownChild === true} />
         ) : null}
 
         {!takenBack && (mayRecordLeaving || leaving?.leftOn) ? (
