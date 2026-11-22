@@ -17,7 +17,8 @@ const words = MESSAGES_WORDS;
  * the child's page, the register day), so a row reads the same everywhere.
  *
  * `showChild` leaves out "About Aarav Mehta" on the child's own page, where
- * every row is about the same child. A plain link, not Next.js's Link, which
+ * every row is about the same child. `waited` says how long a department's
+ * open message has waited, on a head's "Everything open". A plain link, not Next.js's Link, which
  * can stall on a long page (#252). Server-rendered.
  */
 export default function ConversationRow({
@@ -27,6 +28,7 @@ export default function ConversationRow({
   today,
   names,
   showChild = true,
+  waited = null,
 }: {
   r: RequestSummary;
   school: string;
@@ -34,6 +36,7 @@ export default function ConversationRow({
   today: string;
   names: ConversationNames;
   showChild?: boolean;
+  waited?: string | null;
 }) {
   const child = showChild ? childOf(r) : null;
   const childName = child ? names.children.get(child) : undefined;
@@ -64,6 +67,7 @@ export default function ConversationRow({
           ) : r.state !== "open" ? (
             <span className="rounded-md border border-edge px-2 py-0.5 font-medium text-muted">{words.states[r.state]}</span>
           ) : null}
+          {waited ? <span className="font-medium text-text">{waited}</span> : null}
           {held ? <span className="text-muted">{held}</span> : null}
           <span className="text-text">{sentInWords(r.lastMessageAt)}</span>
         </div>

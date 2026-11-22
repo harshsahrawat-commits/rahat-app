@@ -26270,6 +26270,65 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a hand-over waits for its person until they write: the head's or a colleague's line leaves it, any other change of who has it ends it (20261121211000)", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await add(w.finance, w.aru);
+        await client.query("update department_members set is_head = true, head_from = valid_from where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        const HAND = "select hand_request($1, $2)";
+        const WRITE = "select reply_to_request($1, gen_random_uuid(), $2, null, false)";
+        const handOf = (request: string) =>
+          rowOf<{ claimed_by: string | null; stands: boolean; with_claim: boolean | null }>(
+            "select claimed_by, handed_at is not null as stands, handed_at = claimed_at as with_claim from request_recipients where request_id = $1 and current",
+            [request],
+          );
+        await as(TCH);
+        const request = (await sendTo(w.finance, { kind: "question" })).request_id;
+        // Ms Kapoor, the head, opens it and answers: hers, and no hand-over.
+        await as(KAP);
+        await client.query(CLAIM, [request]);
+        expect(await hintFrom(WRITE, [request, "We are looking into it."])).toBe("no error");
+        expect(await handOf(request)).toEqual({ claimed_by: w.kap, stands: false, with_claim: null });
+        // She hands it to Mr Arun after the department's last word: it stands, with his claim.
+        expect(await hintFrom(HAND, [request, w.aru])).toBe("no error");
+        expect(await handOf(request)).toEqual({ claimed_by: w.aru, stands: true, with_claim: true });
+        // Her line just after, and the teacher's, leave it standing.
+        expect(await hintFrom(WRITE, [request, "Mr Arun will take this from here."])).toBe("no error");
+        await as(TCH);
+        expect(await hintFrom(WRITE, [request, "Thank you."])).toBe("no error");
+        expect((await handOf(request)).stands).toBe(true);
+        // His own line ends it; it stays his.
+        await as(ARU);
+        expect(await hintFrom(WRITE, [request, "It goes with this month's pay."])).toBe("no error");
+        expect(await handOf(request)).toEqual({ claimed_by: w.aru, stands: false, with_claim: null });
+        // The admin hands it to Ms Kapoor, and Ms Kapoor lets it go: no hand-over stands with nobody handling it.
+        await as(A1);
+        expect(await hintFrom(HAND, [request, w.kap])).toBe("no error");
+        expect((await handOf(request)).stands).toBe(true);
+        await as(KAP);
+        expect(await hintFrom("select release_request($1)", [request])).toBe("no error");
+        expect(await handOf(request)).toEqual({ claimed_by: null, stands: false, with_claim: null });
+        // Mr Arun opens it again: his, with no hand-over.
+        await as(ARU);
+        await client.query(CLAIM, [request]);
+        expect(await handOf(request)).toEqual({ claimed_by: w.aru, stands: false, with_claim: null });
+        // Handed to Ms Kapoor, then she leaves Finance: the clock frees it, and the hand-over goes with it.
+        await as(A1);
+        expect(await hintFrom(HAND, [request, w.kap])).toBe("no error");
+        await as(null);
+        await client.query("update department_members set is_head = false, head_from = null where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await client.query("delete from department_members where department_id = $1 and staff_id = $2", [w.finance, w.kap]);
+        await upkeep();
+        expect(await handOf(request)).toEqual({ claimed_by: null, stands: false, with_claim: null });
+        // A hand-over is never kept apart from the claim it came with, and no role writes it.
+        await client.query("update request_recipients set claimed_by = $2, claimed_at = now() - interval '1 hour' where request_id = $1 and current", [request, w.aru]);
+        expect((await attempt("update request_recipients set handed_at = now() where request_id = $1 and current", [request]))?.code).toBe("23514");
+        for (const role of ["authenticated", "service_role", "anon"]) {
+          expect(one(await client.query<{ ok: boolean }>("select has_column_privilege($1, 'public.request_recipients', 'handed_at', 'update') as ok", [role])).ok, role).toBe(false);
+        }
+      });
+    });
+
     it("a clerk whose own child is at the school never handles her family's question to the office, nor is it handed to her", async () => {
       await inTx(async (as) => {
         const w = await school();
@@ -27052,6 +27111,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "seed_default_departments(uuid)",
         "office_takes_its_people(uuid,uuid)",
         "staff_admin_joins_office()",
+        // A hand-over that stands until its person writes (20261121211000).
+        "request_recipients_hand_stands()",
+        "request_messages_hand_answered()",
       ];
       const can = async (role: string, fn: string) =>
         one(
