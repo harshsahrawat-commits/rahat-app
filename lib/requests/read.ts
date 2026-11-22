@@ -231,8 +231,8 @@ export const REQUEST_LIST_LIMIT = 200;
 
 /**
  * How many ids one read names at most. A read puts every id of `.in()` in its address, and an address of
- * about 205 ids is refused ("URI too long": #442, #456), so a list of conversations, which can name up
- * to 400 (#949), is read about in batches of this many, Rahat's usual 50.
+ * about 205 ids is refused ("URI too long": #442, #456), so a list of conversations, which names every
+ * open one however many (#960) and up to 200 closed ones, is read about in batches of this many, Rahat's usual 50.
  */
 export const IDS_PER_READ = 50;
 
