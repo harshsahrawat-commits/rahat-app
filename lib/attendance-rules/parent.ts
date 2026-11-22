@@ -35,7 +35,12 @@ export type ParentRuleRow = {
 export type ChildRule = AttendanceRule & {
   className: string;
   standing: Standing;
+  /** The school days still to come before the rule's day that a leave already told takes the child away on. */
+  toldAhead: number;
 };
+
+/** A leave of the child's as the family reads it: its days, and whether it was taken back. */
+export type ToldLeave = { startsOn: string; endsOn: string; withdrawnAt: string | null };
 
 export type ChildRules = {
   today: string;
@@ -46,6 +51,8 @@ export type ChildRules = {
    * the school calendar: what a leave's days are counted against.
    */
   openDays: string[];
+  /** Those of them, still to come, that a leave already told takes the child away on. */
+  toldDays: string[];
   rules: ChildRule[];
 };
 
@@ -54,16 +61,21 @@ const isKind = (value: string): value is RuleKind => value === "board" || value 
 /**
  * The child's rules of the school year that holds today, the board's first,
  * each with the child's standing. A rule of a year that has ended or not yet
- * begun is left out: the page speaks of this year.
+ * begun is left out: the page speaks of this year. The school days a leave
+ * already told takes the child away on come off what the child can still
+ * miss, since they are days away already (today only while it has no mark).
  */
 export function childRules(
   rows: readonly ParentRuleRow[],
   days: readonly AttendanceDay[],
   places: readonly ChildPlace[],
   today: string,
+  leaves: readonly ToldLeave[] = [],
 ): ChildRules {
   const markedToday = days.some((d) => d.day === today);
   const open = (day: string) => childDay(places, day)?.open === true;
+  const first = markedToday ? addDays(today, 1) : today;
+  const told = (day: string) => day >= first && leaves.some((l) => l.withdrawnAt === null && l.startsOn <= day && day <= l.endsOn);
   const current = rows
     .filter((r) => isKind(r.set_by) && r.session_starts <= today && today <= r.session_ends)
     .sort((a, b) => (a.set_by === b.set_by ? 0 : a.set_by === "board" ? -1 : 1));
@@ -79,8 +91,10 @@ export function childRules(
     };
     const until = today < r.counted_until ? today : r.counted_until;
     const counts = countsFromDays(days, r.session_starts, until);
-    const toCome = schoolDaysToCome((day) => day >= r.session_starts && open(day), today, r.counted_until, markedToday);
-    return { ...rule, className: r.class_name, standing: standingOf(counts, rule, today, toCome) };
+    const inYear = (day: string) => day >= r.session_starts && open(day);
+    const toCome = schoolDaysToCome(inYear, today, r.counted_until, markedToday);
+    const toldAhead = schoolDaysToCome((day) => inYear(day) && told(day), today, r.counted_until, markedToday);
+    return { ...rule, className: r.class_name, standing: standingOf(counts, rule, today, toCome, toldAhead), toldAhead };
   });
 
   const last = rules.reduce<string | null>((m, r) => (m === null || r.countedUntil > m ? r.countedUntil : m), null);
@@ -90,5 +104,5 @@ export function childRules(
       if (open(day)) openDays.push(day);
     }
   }
-  return { today, markedToday, openDays, rules };
+  return { today, markedToday, openDays, toldDays: openDays.filter(told), rules };
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchChild } from "./parent-api";
+import { fetchAttendanceRules, fetchChild } from "./parent-api";
+import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildRecord, Loaded } from "./parent-view";
 import { useFamily } from "./FamilyGate";
 import { PARENT_COPY } from "./copy";
@@ -72,6 +73,27 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
     };
   }, [studentId]);
 
+  // The child's attendance rules, read once for the page: the register shows where the child stands and the
+  // leave form counts a leave against them. Read again after a leave is told or taken back (docs/attendance-rules.md).
+  const [rules, setRules] = useState<Loaded<ChildRules> | null>(null);
+  const readRules = useCallback(() => fetchAttendanceRules(studentId), [studentId]);
+  useEffect(() => {
+    let live = true;
+    setRules(null);
+    void readRules().then((next) => {
+      if (live) setRules(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [readRules]);
+  const rereadRules = useCallback(() => {
+    // A failed second read keeps what is on screen.
+    void readRules().then((next) => {
+      if (next.ok) setRules(next);
+    });
+  }, [readRules]);
+
   const listRow = family.children.find((child) => child.id === studentId);
   const { lists } = useParentLists();
   const today = lists?.ok ? (lists.value.children.find((c) => c.studentId === studentId)?.today ?? null) : null;
@@ -118,8 +140,8 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
             <div className="mt-10 sm:mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-16 2xl:grid-cols-[minmax(0,1fr)_360px] 2xl:gap-24">
               <div className="min-w-0 space-y-14">
                 <FamilyLists studentId={studentId} />
-                <LeaveSection studentId={studentId} childName={firstName(record.value.fullName)} />
-                <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} />
+                <LeaveSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} onToldChanged={rereadRules} />
+                <AttendanceSection studentId={studentId} childName={firstName(record.value.fullName)} rules={rules} />
                 <ResultsSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <RemarksSection studentId={studentId} childName={firstName(record.value.fullName)} />
                 <DocumentsSection studentId={studentId} childName={firstName(record.value.fullName)} />

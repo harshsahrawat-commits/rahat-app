@@ -90,8 +90,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   the rule's day, by the school calendar (from tomorrow, and today too while
   the child has no mark today), assuming the register is taken on each. With
   P present of M marked and R to come, the child can miss k and still meet a
-  line of m% while 100 (P + R − k) ≥ m (M + R). It is worked out each time it
-  is read, so a holiday added to the calendar changes it at once.
+  line of m% while 100 (P + R − k) ≥ m (M + R). The school days still to come
+  that a leave already told covers come off k, since they are days away
+  already. It is worked out each time it is read, so a holiday added to the
+  calendar, or a leave told or taken back, changes it at once.
 - **Bands**: below the line; "close" when the child meets it but can miss only
   the rule's close days or fewer; otherwise met. **Once the rule's day has
   passed** the figure stops moving and only met or below remain, except for
@@ -108,7 +110,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   counted up to 1 January 2027", then where the child stands ("Aarav is at 83%
   and can miss 6 more school days up to 1 January 2027 and still meet it",
   close or under the line in the warning colour, no verdict before 10 days are
-  marked, the final figure once the day has passed), every kind of day away
+  marked, the final figure once the day has passed, and "That counts the 3
+  school days of leave already told" when a leave told ahead takes some of
+  the days still to come), every kind of day away
   with the medical days apart, and where the rule comes from
   (`app/parent/AttendanceSection.tsx`, words and choices in
   `app/parent/attendance-rule-view.ts`). A Class with no rule shows nothing.
@@ -116,17 +120,20 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   would leave the child able to miss under each rule ("This leave is 4 school
   days counted under the Board's rule: Aarav could then miss 2 more school
   days up to 1 January 2027 and still meet it", or that it would put the line
-  out of reach), and the tests that fall inside it ("A test falls inside this
+  out of reach; a day a leave already told covers is not counted again, and
+  no verdict is given before the page gives one), and the tests that fall
+  inside it ("A test falls inside this
   leave: Mathematics, Unit test 2, on Friday, 27 November 2026"). Only words:
   nothing stops the telling (`LeavePanel`'s `about`, given by
   `app/parent/LeaveSection.tsx`). What the school does about a missed test
   stays in its rulebook (the owner's answer 5a).
 - **Through the parent's endpoints only**, the contract the phone apps reuse:
   `/api/parent/children/[studentId]/attendance-rules` counts the child's
-  standing from the parent's own reads of the rules, the register and the
-  calendar with `lib/attendance-rules/parent.ts`, and gives the school days
-  still to come that a leave is counted against; `…/tests` gives the child's
-  tests from today on.
+  standing from the parent's own reads of the rules, the register, the
+  calendar and the child's leaves with `lib/attendance-rules/parent.ts`, and
+  gives the school days still to come that a leave is counted against; `…/tests`
+  gives the child's tests from today on. The child's page reads the rules once
+  for both sections and again after a leave is told or taken back.
 
 ## Who sees what
 

@@ -54,6 +54,8 @@ export const RULE_WORDS = {
   approvedLeave: (n: number) => `${n} on leave`,
   medicalLeave: (n: number) => `${n} on medical leave`,
   source: (words: string) => `From: ${words}`,
+  /** After "can miss", when a leave already told takes the child away on days still to come. */
+  told: (n: number) => `That counts the ${days(n)} of leave already told.`,
   leave: {
     fits: (n: number, kind: string, child: string, canMiss: number, until: string) =>
       canMiss === 0
@@ -95,6 +97,7 @@ export function ruleLines(child: string, rule: ChildRule): RuleLines {
       (s.canMiss ?? -1) >= 0 ? W.belowCanReach(child, percent, s.canMiss ?? 0, s.toCome, until) : W.belowCannot(child, percent, until);
   else if (s.band === "close") standing = W.close(child, percent, Math.max(0, s.canMiss ?? 0), until);
   else standing = W.met(child, percent, Math.max(0, s.canMiss ?? 0), until);
+  if (!s.final && s.marked > 0 && s.band !== "early" && rule.toldAhead > 0) standing = `${standing} ${W.told(rule.toldAhead)}`;
 
   const parts = [
     s.absent > 0 ? W.absent(s.absent) : null,
@@ -115,7 +118,9 @@ export function ruleLines(child: string, rule: ChildRule): RuleLines {
  * What the leave form says under the days a family has chosen: for each rule
  * the leave's school days count under, what they would leave the child able
  * to miss; then any test inside the leave. Nothing for days that are not a
- * leave yet (empty, or the last before the first).
+ * leave yet (empty, or the last before the first), and no verdict on a rule
+ * the page gives none for yet (fewer than 10 days marked). A day a leave
+ * already told covers is away already, so it is not counted again.
  */
 export function leaveLines(
   child: string,
@@ -127,8 +132,10 @@ export function leaveLines(
   if (!startsOn || !endsOn || endsOn < startsOn) return [];
   const lines: string[] = [];
   if (context) {
-    const leaveDays = context.openDays.filter((d) => d >= startsOn && d <= endsOn);
+    const told = new Set(context.toldDays);
+    const leaveDays = context.openDays.filter((d) => d >= startsOn && d <= endsOn && !told.has(d));
     for (const rule of context.rules) {
+      if (rule.standing.band === "early") continue;
       const effect = leaveEffect(rule.standing, rule, leaveDays, context.today, context.markedToday);
       if (!effect) continue;
       const kind = W.kindsInline[rule.setBy];

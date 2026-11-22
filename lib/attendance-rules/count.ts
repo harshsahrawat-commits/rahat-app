@@ -82,8 +82,9 @@ export type Standing = {
   /** School days still to come before the rule's day (0 once final). */
   toCome: number;
   /**
-   * How many of those the child can miss and still meet the line; negative
-   * when even a full attendance from now on cannot reach it. Null once final.
+   * How many of those the child can miss and still meet the line, after the
+   * days of a leave already told; negative when even being in school on
+   * every other day cannot reach it. Null once final.
    */
   canMiss: number | null;
 };
@@ -132,13 +133,23 @@ export function schoolDaysToCome(
   return n;
 }
 
-/** Where a child stands against a rule, today. */
-export function standingOf(counts: DayCounts, rule: Pick<AttendanceRule, "minPercent" | "countedUntil" | "closeDays">, today: string, toCome: number): Standing {
+/**
+ * Where a child stands against a rule, today. `toldAhead` is the school days
+ * still to come that a leave already told takes the child away on: they are
+ * days away already counted, so "can still miss" is what is left after them.
+ */
+export function standingOf(
+  counts: DayCounts,
+  rule: Pick<AttendanceRule, "minPercent" | "countedUntil" | "closeDays">,
+  today: string,
+  toCome: number,
+  toldAhead = 0,
+): Standing {
   const marked = markedOf(counts);
   const final = today > rule.countedUntil;
   const meets = meetsLine(counts.present, marked, rule.minPercent);
   const remaining = final ? 0 : Math.max(0, toCome);
-  const canMiss = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent);
+  const canMiss = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent) - Math.min(Math.max(0, toldAhead), remaining);
   let band: Band;
   if (marked === 0) band = "early";
   else if (final) band = meets ? "met" : "below";

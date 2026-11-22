@@ -1,3 +1,4 @@
+// Tests the family's view of a child's attendance rules: this year's rules, the standing, the days to come.
 import { describe, expect, it } from "vitest";
 import type { ChildPlace } from "@/lib/calendar/parent";
 import type { AttendanceDay } from "@/lib/parent/attendance";
@@ -84,7 +85,27 @@ describe("childRules", () => {
   });
 
   it("gives nothing for a child with no rule this year", () => {
-    expect(childRules([], days, [place], TODAY)).toEqual({ today: TODAY, markedToday: false, openDays: [], rules: [] });
+    expect(childRules([], days, [place], TODAY)).toEqual({ today: TODAY, markedToday: false, openDays: [], toldDays: [], rules: [] });
+  });
+
+  it("takes the school days of a leave already told off what the child can still miss, not one taken back", () => {
+    const leaves = [
+      // Tuesday 24 to Thursday 26 November: 3 school days away already.
+      { startsOn: "2026-11-24", endsOn: "2026-11-26", withdrawnAt: null },
+      // Taken back: not counted.
+      { startsOn: "2026-11-27", endsOn: "2026-11-27", withdrawnAt: "2026-11-20T10:00:00Z" },
+      // Over: before today, already in the register.
+      { startsOn: "2026-11-02", endsOn: "2026-11-03", withdrawnAt: null },
+    ];
+    const rules = childRules([row({ close_days: 0 })], days, [place], TODAY, leaves);
+    expect(rules.rules[0]!.toldAhead).toBe(3);
+    // 2 more, less the 3 told: none left, and 1 short.
+    expect(rules.rules[0]!.standing).toMatchObject({ band: "close", toCome: 6, canMiss: -1 });
+    expect(rules.toldDays).toEqual(["2026-11-24", "2026-11-25", "2026-11-26"]);
+    // A leave told for today counts while today has no mark, not once it has one.
+    const today = [{ startsOn: TODAY, endsOn: TODAY, withdrawnAt: null }];
+    expect(childRules([row({})], days, [place], TODAY, today).rules[0]!.toldAhead).toBe(1);
+    expect(childRules([row({})], [...days, { day: TODAY, status: "present" }], [place], TODAY, today).rules[0]!.toldAhead).toBe(0);
   });
 
   it("counts no school day before the rule's school year begins", () => {

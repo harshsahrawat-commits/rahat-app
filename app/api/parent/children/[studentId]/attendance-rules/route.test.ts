@@ -1,3 +1,4 @@
+// Tests the family's read of their child's attendance rules: the count, the 404s and the failed reads.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
@@ -79,6 +80,8 @@ describe("GET /api/parent/children/[studentId]/attendance-rules", () => {
         ],
       },
       "rpc.parent_child_calendar": { data: [place] },
+      // Wednesday 25 November, told ahead: one school day away already.
+      "rpc.parent_child_leaves": { data: [{ id: "l1", starts_on: "2026-11-25", ends_on: "2026-11-25", withdrawn_at: null }] },
     });
     const res = await GET(req(), params(STUDENT));
     expect(res.status).toBe(200);
@@ -95,10 +98,12 @@ describe("GET /api/parent/children/[studentId]/attendance-rules", () => {
       minPercent: 75,
       countedUntil: "2026-11-28",
       source: "CBSE circular of 4 August 2025",
-      standing: { band: "close", percent: 83, marked: 12, medicalLeave: 1, toCome: 6, canMiss: 2 },
+      standing: { band: "close", percent: 83, marked: 12, medicalLeave: 1, toCome: 6, canMiss: 1 },
+      toldAhead: 1,
     });
+    expect(body.rules.toldDays).toEqual(["2026-11-25"]);
     // Each read goes through the gated function, for this child.
-    for (const fn of ["parent_child_attendance_rules", "parent_child_attendance", "parent_child_calendar"]) {
+    for (const fn of ["parent_child_attendance_rules", "parent_child_attendance", "parent_child_calendar", "parent_child_leaves"]) {
       expect(supabase.callsFor(`rpc.${fn}`).map((c) => c.args[0])).toEqual([{ stu: STUDENT }]);
     }
   });
@@ -106,7 +111,7 @@ describe("GET /api/parent/children/[studentId]/attendance-rules", () => {
   it("is a 200 with no rules for a child whose Class has none", async () => {
     signedIn({ "students.select": { data: { id: STUDENT } } });
     const res = await GET(req(), params(STUDENT));
-    expect(await res.json()).toEqual({ ok: true, rules: { today: "2026-11-23", markedToday: false, openDays: [], rules: [] } });
+    expect(await res.json()).toEqual({ ok: true, rules: { today: "2026-11-23", markedToday: false, openDays: [], toldDays: [], rules: [] } });
   });
 
   it("404s for a child who is not the caller's, and for a made-up id, in the same words", async () => {
@@ -119,7 +124,7 @@ describe("GET /api/parent/children/[studentId]/attendance-rules", () => {
   });
 
   it("is a 502, never an empty answer, when any read fails", async () => {
-    for (const broken of ["students.select", "rpc.parent_child_attendance_rules", "rpc.parent_child_attendance", "rpc.parent_child_calendar"]) {
+    for (const broken of ["students.select", "rpc.parent_child_attendance_rules", "rpc.parent_child_attendance", "rpc.parent_child_calendar", "rpc.parent_child_leaves"]) {
       signedIn({ "students.select": { data: { id: STUDENT } }, [broken]: { data: null, error: { message: "down" } } });
       const res = await GET(req(), params(STUDENT));
       expect(res.status, broken).toBe(502);

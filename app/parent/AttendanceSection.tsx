@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { fetchAttendance, fetchAttendanceRules } from "./parent-api";
+import { fetchAttendance } from "./parent-api";
 import { RULE_WORDS, ruleLines } from "./attendance-rule-view";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import {
@@ -42,7 +42,16 @@ const WEEKDAYS = [
  * CHANGING THE YEAR DOES NOT BLANK THE SECTION. The register already on screen
  * stays until the new one arrives, the same rule the home keeps on a refresh.
  */
-export default function AttendanceSection({ studentId, childName }: { studentId: string; childName: string }) {
+export default function AttendanceSection({
+  studentId,
+  childName,
+  rules,
+}: {
+  studentId: string;
+  childName: string;
+  /** The child's attendance rules, read once for the page (ChildDashboard.tsx); null while loading. */
+  rules: Loaded<ChildRules> | null;
+}) {
   const [year, setYear] = useState<string | null>(null);
   const [result, setResult] = useState<Loaded<ChildAttendance> | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -89,7 +98,7 @@ export default function AttendanceSection({ studentId, childName }: { studentId:
         ) : null}
       </div>
 
-      <AttendanceRules studentId={studentId} childName={childName} />
+      <AttendanceRules rules={rules} childName={childName} />
 
       {result === null ? (
         <p role="status" aria-live="polite" className="mt-5 text-muted text-[18px]">
@@ -111,18 +120,7 @@ export default function AttendanceSection({ studentId, childName }: { studentId:
  * Nothing at all for a Class with no rule; a read that failed says so in the
  * endpoint's words rather than passing for "no rule".
  */
-function AttendanceRules({ studentId, childName }: { studentId: string; childName: string }) {
-  const [rules, setRules] = useState<Loaded<ChildRules> | null>(null);
-  useEffect(() => {
-    let live = true;
-    void fetchAttendanceRules(studentId).then((next) => {
-      if (live) setRules(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [studentId]);
-
+function AttendanceRules({ rules, childName }: { rules: Loaded<ChildRules> | null; childName: string }) {
   if (rules === null) return null;
   if (!rules.ok) return <p className="mt-5 text-muted text-[15px] leading-[1.6]">{rules.error}</p>;
   if (rules.value.rules.length === 0) return null;

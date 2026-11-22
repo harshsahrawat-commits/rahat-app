@@ -1,3 +1,4 @@
+// The family's read of their child's tests from today on, for the leave form (docs/attendance-rules.md).
 import { NextResponse } from "next/server";
 import { todayInIndia } from "@/lib/attendance/register";
 import { createRateLimiter } from "@/lib/rate-limit";

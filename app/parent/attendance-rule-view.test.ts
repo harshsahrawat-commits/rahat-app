@@ -1,3 +1,4 @@
+// Tests what the family reads about an attendance rule, on the child's page and on the leave form.
 import { describe, expect, it } from "vitest";
 import { standingOf, type AttendanceRule } from "@/lib/attendance-rules/count";
 import type { ChildRule, ChildRules } from "@/lib/attendance-rules/parent";
@@ -19,9 +20,10 @@ function withStanding(
   toCome: number,
   rule: AttendanceRule = board,
   today = TODAY,
+  toldAhead = 0,
 ): ChildRule {
   const c = { absent: 0, approvedLeave: 0, medicalLeave: 0, ...counts };
-  return { ...rule, className: "Class X", standing: standingOf(c, rule, today, toCome) };
+  return { ...rule, className: "Class X", standing: standingOf(c, rule, today, toCome, toldAhead), toldAhead };
 }
 
 describe("ruleLines", () => {
@@ -66,6 +68,15 @@ describe("ruleLines", () => {
     );
   });
 
+  it("counts a leave already told against what the child can still miss, and says so", () => {
+    // 90 of 100, 30 to come, 22 more; 4 of them already told as leave: 18 more.
+    expect(ruleLines("Aarav", withStanding({ present: 90, absent: 10 }, 30, board, TODAY, 4)).standing).toBe(
+      "Aarav is at 90% and can miss 18 more school days up to 1 January 2027 and still meet it. That counts the 4 school days of leave already told.",
+    );
+    // No word of it before a verdict, or once the day has passed.
+    expect(ruleLines("Aarav", withStanding({ present: 4, absent: 1 }, 30, board, TODAY, 4)).standing).not.toMatch(/already told/);
+  });
+
   it("leaves out the days away and the source when there are none", () => {
     const lines = ruleLines("Aarav", withStanding({ present: 20 }, 30, { ...board, setBy: "school", source: null }));
     expect(lines.rule).toBe("The school's own rule for Class X: at least 75% attendance, counted up to 1 January 2027.");
@@ -78,7 +89,7 @@ describe("leaveLines", () => {
   const openDays = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"];
   const rule = withStanding({ present: 78, absent: 22 }, 11, { ...board, countedUntil: "2026-12-04" });
   // 100 (89) - 75 (111) = 575, so 5 more.
-  const context: ChildRules = { today: TODAY, markedToday: false, openDays, rules: [rule] };
+  const context: ChildRules = { today: TODAY, markedToday: false, openDays, toldDays: [], rules: [rule] };
 
   it("says what the leave's school days leave the child able to miss", () => {
     // Thursday 26 to Monday 30 November: Thursday, Friday, Saturday and Monday, Sunday not a school day.
@@ -106,6 +117,24 @@ describe("leaveLines", () => {
     expect(leaveLines("Aarav", context, [], "", "")).toEqual([]);
     // Today is still to come only while the child has no mark today.
     expect(leaveLines("Aarav", { ...context, markedToday: true }, [], TODAY, TODAY)).toEqual([]);
+  });
+
+  it("does not count again a day a leave already told covers", () => {
+    // 4 days told for 30 November to 3 December: 5 - 4 = 1 more to begin with.
+    const told: ChildRules = {
+      ...context,
+      toldDays: ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03"],
+      rules: [withStanding({ present: 78, absent: 22 }, 11, { ...board, countedUntil: "2026-12-04" }, TODAY, 4)],
+    };
+    // 27 November to 1 December: only Friday and Saturday are new days away.
+    expect(leaveLines("Aarav", told, [], "2026-11-27", "2026-12-01")).toEqual([
+      "This leave is 2 school days counted under the Board's rule: it would leave Aarav unable to reach 75% by 4 December 2026.",
+    ]);
+  });
+
+  it("gives no verdict on the form while the page gives none", () => {
+    const early: ChildRules = { ...context, rules: [withStanding({ present: 1, absent: 3 }, 11, { ...board, countedUntil: "2026-12-04" })] };
+    expect(leaveLines("Aarav", early, [], "2026-11-26", "2026-11-27")).toEqual([]);
   });
 
   it("names the tests that fall inside the leave, with or without a rule", () => {

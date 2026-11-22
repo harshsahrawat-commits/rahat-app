@@ -1,3 +1,4 @@
+// Tests the family's read of their child's tests from today on.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
