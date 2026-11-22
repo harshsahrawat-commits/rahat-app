@@ -21,7 +21,7 @@ import type { StepCode, StepDate } from "@/lib/admissions/entry-scheme-rules";
 import { todayInIndia } from "@/lib/attendance/register";
 import { readSchoolCalendars } from "@/lib/calendar/read";
 import { conversationsToPrepare, PREPARED_REPLY_TOOL } from "@/lib/requests/prepared";
-import { readRequests } from "@/lib/requests/read";
+import { idBatches, readRequests } from "@/lib/requests/read";
 import { readData } from "@/lib/supabase/read-guard";
 import { queryWindowEnd, type QueryRound } from "@/lib/waiting/admissions-items";
 import type { PrepareDeps } from "./prepare";
@@ -47,19 +47,24 @@ export function realPrepareDeps(who: Who, mode: "on_arrival" | "while_away" = "o
       return conversationsToPrepare(requests, asker.staffId, todayInIndia());
     },
     async replyCards(requestIds) {
-      if (requestIds.length === 0) return new Map();
-      const rows =
-        readData(
-          await db
-            .from("rahat_cards")
-            .select("proposal, created_at")
-            .eq("school_id", asker.schoolId)
-            .eq("side", "staff")
-            .eq("tool", PREPARED_REPLY_TOOL)
-            .eq("status", "waiting")
-            .gt("expires_at", new Date().toISOString())
-            .in("proposal->>requestId", [...requestIds]),
-        ) ?? [];
+      // Every open conversation waiting on the person is named (#960), in batches so no address grows too long.
+      const rows: { proposal: unknown; created_at: string }[] = [];
+      const now = new Date().toISOString();
+      for (const batch of idBatches(requestIds)) {
+        const page =
+          readData(
+            await db
+              .from("rahat_cards")
+              .select("proposal, created_at")
+              .eq("school_id", asker.schoolId)
+              .eq("side", "staff")
+              .eq("tool", PREPARED_REPLY_TOOL)
+              .eq("status", "waiting")
+              .gt("expires_at", now)
+              .in("proposal->>requestId", batch),
+          ) ?? [];
+        rows.push(...page);
+      }
       const newest = new Map<string, string>();
       for (const r of rows) {
         const id = (r.proposal as Record<string, unknown> | null)?.requestId;
@@ -70,9 +75,13 @@ export function realPrepareDeps(who: Who, mode: "on_arrival" | "while_away" = "o
       return newest;
     },
     async started(keys) {
-      if (keys.length === 0) return new Set();
-      const rows = readData(await db.from("rahat_runs").select("request_key").eq("school_id", asker.schoolId).in("request_key", [...keys])) ?? [];
-      return new Set(rows.map((r) => r.request_key));
+      // A key per waiting conversation, in batches like the cards above.
+      const found = new Set<string>();
+      for (const batch of idBatches(keys)) {
+        const rows = readData(await db.from("rahat_runs").select("request_key").eq("school_id", asker.schoolId).in("request_key", batch)) ?? [];
+        for (const r of rows) found.add(r.request_key);
+      }
+      return found;
     },
     async run({ requestKey, words, title, note }) {
       let runId: string | null = null;

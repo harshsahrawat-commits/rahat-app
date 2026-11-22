@@ -145,6 +145,51 @@ describe("reading the list", () => {
     expect(batches).toEqual([IDS_PER_READ, IDS_PER_READ, IDS_PER_READ, IDS_PER_READ, 3]);
   });
 
+  it("reads every open conversation, however many, a page at a time by id, and lists them newest first (#960)", async () => {
+    // A school that let 450 messages pile up: o000 is the oldest, o449 the newest.
+    const open = Array.from({ length: 450 }, (_, i) => {
+      const n = String(i).padStart(3, "0");
+      return row(`o${n}`, { last_message_at: new Date(Date.UTC(2026, 9, 1) + i * 60_000).toISOString() });
+    });
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        // As the database pages them: by id, after the last id of the page before, at most `limit` rows.
+        "requests.select": (chain) => {
+          if (!openRead(chain)) return { data: [] };
+          const after = chain.find((c) => c.method === "gt")?.args[1] as string | undefined;
+          const limit = chain.find((c) => c.method === "limit")!.args[0] as number;
+          return { data: open.filter((r) => after === undefined || r.id > after).slice(0, limit) };
+        },
+        "request_recipients.select": { data: [] },
+      },
+    });
+    const list = await readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() }, { openOnly: true });
+    expect(list).toHaveLength(450);
+    expect(list[0]!.id).toBe("o449");
+    expect(list[449]!.id).toBe("o000");
+    const reads = db.callsFor("requests");
+    expect(reads.filter((c) => c.method === "order").map((c) => c.args[0])).toEqual(["id", "id", "id"]);
+    expect(reads.filter((c) => c.method === "gt").map((c) => c.args)).toEqual([
+      ["id", "o199"],
+      ["id", "o399"],
+    ]);
+  });
+
+  it("throws when a later page of the open ones fails, never a list cut short", async () => {
+    const db = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "requests.select": (chain) =>
+          chain.some((c) => c.method === "gt")
+            ? { data: null, error: { message: "page two failed" } }
+            : { data: openRead(chain) ? Array.from({ length: REQUEST_LIST_LIMIT }, (_, i) => row(`o${String(i).padStart(3, "0")}`)) : [] },
+        "request_recipients.select": { data: [] },
+      },
+    });
+    await expect(readRequests(db as never, [SCHOOL], { staffId: ME, childIds: new Set() })).rejects.toThrow(/page two failed/);
+  });
+
   it("shows once, closed, a conversation that closed between the two reads", async () => {
     const db = createMockSupabase({
       user: { id: "u" },
