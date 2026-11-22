@@ -10561,7 +10561,6 @@ export type Database = {
       // has left it, gives no id (migration 20261003120000).
       my_staff_id: { Args: { s: string }; Returns: string | null }
       my_staff_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
-      // Called only inside the access rule's functions (no grant to anyone).
       // Kept by hand as nullable: a leave told on its day may have no reason
       // or words yet.
       my_tests_children_on_leave: {
@@ -10585,6 +10584,7 @@ export type Database = {
           told_by_name: string
         }[]
       }
+      // Called only inside the access rule's functions (no grant to anyone).
       my_staffing: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -27379,7 +27379,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             and not exists (select 1 from department_members m where m.department_id = d.id and m.staff_id = st.id)`,
         [S1, OFF],
       );
+      // A leave sits inside one school year the school has set up: whatever today is, one holds today and the
+      // 120 days after it, so the cases below never hang on the calendar date they run on.
+      await client.query(
+        `insert into academic_sessions (school_id, name, starts_on, ends_on)
+         select $1, 'Leave cases', d, d + 364
+           from (select greatest(coalesce(max(ends_on) + 1, ${TODAY}), ${TODAY} - 30) as d
+                   from academic_sessions where school_id = $1) x
+          where not exists (
+            select 1 from academic_sessions
+             where school_id = $1 and archived_at is null and starts_on <= ${TODAY} and ends_on >= ${TODAY} + 120)`,
+        [S1],
+      );
     }
+    /** On the owner connection: the last day of the school year that holds a day. */
+    const yearEnd = async (day: string) =>
+      one(
+        await client.query<{ e: string }>(
+          `select ends_on::text as e from academic_sessions
+            where school_id = $1 and archived_at is null and starts_on <= $2::date and ends_on >= $2::date`,
+          [S1, day],
+        ),
+      ).e;
 
     const TELL = "select tell_child_leave($1, $2, $3::date, $4::date, $5, $6, $7) as id";
     type Form = { reason?: string | null; note?: string | null; key?: string | null; school?: string };
@@ -27634,15 +27655,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         await people();
         const today = await todayIs();
+        const lastDay = await yearEnd(addDays(today, 60));
         await as(GPAR);
         // From today on, ending on or after its first day.
         expect(await tellHint(s.stuPriA, addDays(today, -1), today)).toBe("child_leave_when");
         expect(await tellHint(s.stuPriA, addDays(today, 2), addDays(today, 1))).toBe("child_leave_when");
         expect(await tellHint(s.stuPriA, null, today)).toBe("child_leave_when");
         // Rahat sets no limit of its own on how far ahead or how long, but a leave sits inside one school year the
-        // school has set up (the fixture's 2026-27 ends on 31 March 2027).
-        expect(await tellHint(s.stuPriA, addDays(today, 80), "2027-04-01")).toBe("child_leave_year");
-        expect(await tellHint(s.stuPriA, "2027-04-01", "2027-04-02")).toBe("child_leave_year");
+        // school has set up: not across the end of one, and not in a year it has not set up.
+        expect(await tellHint(s.stuPriA, addDays(today, 60), addDays(lastDay, 1))).toBe("child_leave_year");
+        expect(await tellHint(s.stuPriA, "2099-06-01", "2099-06-02")).toBe("child_leave_year");
         // Told ahead, a leave needs its reason; only one starting today may come without it (the case below).
         expect(await tellHint(s.stuPriA, addDays(today, 1), addDays(today, 1), { reason: null })).toBe("child_leave_reason");
         expect(await tellHint(s.stuPriA, addDays(today, 1), addDays(today, 1), { reason: "  " })).toBe("child_leave_reason");
@@ -27652,9 +27674,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await tellHint(s.stuPriA, today, today, { key: null })).toBe("child_leave_key");
         // Far ahead and long: up to the school year's last day.
         const key = randomUUID();
-        const far = await tell(s.stuPriA, addDays(today, 60), "2027-03-31", { key, note: "x".repeat(500) });
+        const far = await tell(s.stuPriA, addDays(today, 60), lastDay, { key, note: "x".repeat(500) });
         // A second press finds the same leave; the same key never makes another child's.
-        expect(await tell(s.stuPriA, addDays(today, 60), "2027-03-31", { key })).toBe(far);
+        expect(await tell(s.stuPriA, addDays(today, 60), lastDay, { key })).toBe(far);
         await as(GPAR2);
         expect(await tellHint(s.stuPriB, today, today, { key })).toBe("child_leave_key");
         // Never on top of another leave of the child; beside it is fine, and so is another child on the same days.
