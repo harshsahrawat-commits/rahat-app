@@ -27604,18 +27604,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             and not exists (select 1 from department_members m where m.department_id = d.id and m.staff_id = st.id)`,
         [S1, OFF],
       );
-      // A leave sits inside one school year the school has set up: whatever today is, one holds today and the
-      // 120 days after it, so the cases below never hang on the calendar date they run on.
-      await client.query(
-        `insert into academic_sessions (school_id, name, starts_on, ends_on)
-         select $1, 'Leave cases', d, d + 364
-           from (select greatest(coalesce(max(ends_on) + 1, ${TODAY}), ${TODAY} - 30) as d
-                   from academic_sessions where school_id = $1) x
-          where not exists (
-            select 1 from academic_sessions
-             where school_id = $1 and archived_at is null and starts_on <= ${TODAY} and ends_on >= ${TODAY} + 120)`,
-        [S1],
-      );
+      // A leave sits inside one school year the school has set up. Whatever day the suite runs on, in both
+      // schools the current year, which holds the suite's children, groups and tests, reaches 120 days ahead (no
+      // case here goes further), and a later year that would overlap it starts after it; so no case hangs on the
+      // calendar date. Triggers are off for these writes only, since the overlap check would refuse the stretch
+      // before the next year moves, and the case's transaction rolls all of it back.
+      await client.query("set local session_replication_role = replica");
+      for (const school of [S1, S2]) {
+        await client.query(
+          `update academic_sessions a set ends_on = ${TODAY} + 120
+             from schools s
+            where s.id = $1 and a.id = s.current_session_id and a.ends_on < ${TODAY} + 120`,
+          [school],
+        );
+        await client.query(
+          `update academic_sessions a set starts_on = ${TODAY} + 121, ends_on = greatest(a.ends_on, ${TODAY} + 122)
+             from schools s join academic_sessions cur on cur.id = s.current_session_id
+            where s.id = $1 and a.school_id = $1 and a.id <> cur.id
+              and a.starts_on <= ${TODAY} + 120 and a.ends_on >= cur.starts_on`,
+          [school],
+        );
+      }
+      await client.query("set local session_replication_role = origin");
     }
     /** On the owner connection: the last day of the school year that holds a day. */
     const yearEnd = async (day: string) =>
