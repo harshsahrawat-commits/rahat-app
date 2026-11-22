@@ -27053,6 +27053,312 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await applyPlan(p.absence, group)).toBe(1);
       });
     });
+
+    // A leave that ends early gives back what Apply handed over (20261122010000).
+    type ChangeRow = { kind: string; lessons: number; assignments: number; post: boolean; ended_on: string | null; ended_by: string | null };
+    const record = async () =>
+      (
+        await client.query<ChangeRow>(
+          `select kind, cardinality(lesson_ids) as lessons, cardinality(assignment_ids) as assignments, post_id is not null as post,
+                  ended_on::text, ended_by from leave_plan_changes order by kind`,
+        )
+      ).rows;
+    const classTeachers = async () =>
+      (
+        await client.query<{ staff_id: string; valid_from: string; valid_to: string | null }>(
+          `select staff_id, valid_from::text, valid_to::text from responsibility_assignments
+            where section_id = $1 and code = 'class_teacher' order by valid_from`,
+          [s.secPriA],
+        )
+      ).rows;
+    const assignedTo = async (staff: string) =>
+      (
+        await client.query<{ valid_from: string; valid_to: string | null }>(
+          "select valid_from::text, valid_to::text from teaching_assignments where staff_id = $1 and teaching_group_id = $2 order by valid_from",
+          [staff, s.grpPriA],
+        )
+      ).rows;
+    const leaveOf = (absence: string) => insId("select id from staff_leaves where absence_id = $1", [absence]);
+
+    it("a leave cancelled before it starts gives everything Apply handed over back to her, and what never began leaves no trace with the colleague", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        expect(await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }])).toBe(2);
+        await as(null);
+        // Apply records exactly what it made: the colleague's two lessons and the assignment it added, and the stand-in's post.
+        expect(await record()).toEqual([
+          { kind: "class_teacher", lessons: 0, assignments: 0, post: true, ended_on: null, ended_by: null },
+          { kind: "group", lessons: 2, assignments: 1, post: false, ended_on: null, ended_by: null },
+        ]);
+
+        await as(TPRI);
+        await client.query("select cancel_leave($1)", [await leaveOf(p.absence)]);
+        await as(null);
+        // Every lesson of the class is hers again, in three pieces as Apply cut them, with its room.
+        const before = addDays(p.from, -1);
+        const after = addDays(p.to, 1);
+        const mine = await lessonsOf(s.grpPriA);
+        expect(mine.every((r) => r.staff_id === p.tpri)).toBe(true);
+        for (const [period, room] of [[p.p1, p.room], [p.p2, null]] as const) {
+          expect(mine.filter((r) => r.period_id === period).map((r) => [r.room_id, r.valid_from, r.valid_to]), period).toEqual([
+            [room, "2026-04-01", before],
+            [room, p.from, p.to],
+            [room, after, null],
+          ]);
+        }
+        // The colleague's assignment and the stand-in's post never began, so they are gone; the post is hers throughout.
+        expect(await assignedTo(p.rel)).toEqual([]);
+        expect(await classTeachers()).toEqual([
+          { staff_id: p.tpri, valid_from: "2026-04-01", valid_to: before },
+          { staff_id: p.tpri, valid_from: p.from, valid_to: p.to },
+          { staff_id: p.tpri, valid_from: after, valid_to: null },
+        ]);
+        // On record: ended on its first day, by her.
+        expect(await record()).toEqual([
+          { kind: "class_teacher", lessons: 0, assignments: 0, post: true, ended_on: p.from, ended_by: p.tpri },
+          { kind: "group", lessons: 2, assignments: 1, post: false, ended_on: p.from, ended_by: p.tpri },
+        ]);
+        // Nobody calls it but the trigger.
+        for (const uid of [ADM, ARR, TPRI, P1]) {
+          await as(uid);
+          expect((await attempt("select leave_plan_end($1, $2::date, $3)", [p.absence, p.from, p.tpri]))?.code, uid).toBe("42501");
+        }
+      });
+    });
+
+    it("back in the middle of her leave: the colleague's lessons, assignment and post end the day before, hers run from that day, and a substitution arranged for the colleague's lesson then is called off", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        await as(null);
+        // Ten days on: her leave began ten days ago and the colleagues took over five days ago. The guards
+        // refuse days already taught, so the dates are moved with the triggers off.
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        const began = addDays(today, -5);
+        const beforeBegan = addDays(began, -1);
+        await client.query("set local session_replication_role = replica");
+        await client.query("update staff_leaves set starts_on = $2 where absence_id = $1", [p.absence, addDays(today, -10)]);
+        await client.query("update staff_absences set starts_on = $2 where id = $1", [p.absence, addDays(today, -10)]);
+        await client.query("update leave_plan_changes set from_on = $1", [began]);
+        await client.query("update lessons set valid_to = $2 where teaching_group_id = $1 and valid_to = $3", [s.grpPriA, beforeBegan, addDays(p.from, -1)]);
+        await client.query("update lessons set valid_from = $2 where teaching_group_id = $1 and valid_from = $3", [s.grpPriA, began, p.from]);
+        await client.query("update teaching_assignments set valid_from = $2 where staff_id = $1 and valid_from = $3", [p.rel, began, p.from]);
+        await client.query("update responsibility_assignments set valid_to = $2 where section_id = $1 and valid_to = $3", [s.secPriA, beforeBegan, addDays(p.from, -1)]);
+        await client.query("update responsibility_assignments set valid_from = $2 where section_id = $1 and valid_from = $3", [s.secPriA, began, p.from]);
+        await client.query("set local session_replication_role = origin");
+        // The colleague is away on a day still to come, and the in-charge arranged a substitute for the class.
+        const relLesson = await insId("select id from lessons where teaching_group_id = $1 and staff_id = $2 and period_id = $3", [s.grpPriA, p.rel, p.p1]);
+        await client.query(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, reason, source, reported_by, request_key)
+           values ($1, $2, $3, $3, 'training', 'in_charge', $4, gen_random_uuid())`,
+          [S1, p.rel, p.d, p.arr],
+        );
+        await as(ARR);
+        const cover = one(
+          await client.query<{ id: string }>("select confirm_cover($1, $2::jsonb) as id", [
+            S1,
+            JSON.stringify([{ lesson: relLesson, on_date: p.d, kind: "substitute", staff: p.sub }]),
+          ]),
+        ).id;
+
+        // Her approver says she is back today: before the first period, today is hers; after it, tomorrow.
+        await as(VP);
+        await client.query("select leave_back_today($1)", [await leaveOf(p.absence)]);
+        await as(null);
+        const back = one(await client.query<{ d: string }>("select back_on::text as d from staff_leaves where absence_id = $1", [p.absence])).d;
+        expect([today, addDays(today, 1)]).toContain(back);
+        const dayBefore = addDays(back, -1);
+        const after = addDays(p.to, 1);
+        const mine = await lessonsOf(s.grpPriA);
+        for (const [period, room] of [[p.p1, p.room], [p.p2, null]] as const) {
+          expect(mine.filter((r) => r.period_id === period).map((r) => [r.staff_id, r.room_id, r.valid_from, r.valid_to]), period).toEqual([
+            [p.tpri, room, "2026-04-01", beforeBegan],
+            [p.rel, room, began, dayBefore],
+            [p.tpri, room, back, p.to],
+            [p.tpri, room, after, null],
+          ]);
+        }
+        expect(await assignedTo(p.rel)).toEqual([{ valid_from: began, valid_to: dayBefore }]);
+        expect(await classTeachers()).toEqual([
+          { staff_id: p.tpri, valid_from: "2026-04-01", valid_to: beforeBegan },
+          { staff_id: p.sub, valid_from: began, valid_to: dayBefore },
+          { staff_id: p.tpri, valid_from: back, valid_to: p.to },
+          { staff_id: p.tpri, valid_from: after, valid_to: null },
+        ]);
+        // The substitution for the colleague's lesson is called off, saying her own teacher is back; whoever said so is named.
+        expect(one(await client.query("select cancelled_why, cancelled_by from substitutions where id = $1", [cover]))).toEqual({
+          cancelled_why: "plan_ended",
+          cancelled_by: p.vp,
+        });
+        expect((await record()).map((r) => [r.kind, r.ended_on, r.ended_by])).toEqual([
+          ["class_teacher", back, p.vp],
+          ["group", back, p.vp],
+        ]);
+      });
+    });
+
+    it("her return is never refused: a class the timetable as it stands cannot give back stays with the colleague and on record as not ended, and the rest still comes back", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        await as(null);
+        // Meanwhile the admin gave her another class in Period 1 for those days: she cannot also take English 3-A back then.
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+           select school_id, session_id, period_id, weekday, $2, $3, $4, $5 from lessons where id = $1`,
+          [p.lTpri1, s.grpPriB, p.tpri, p.from, p.to],
+        );
+        await as(TPRI);
+        await client.query("select cancel_leave($1)", [await leaveOf(p.absence)]);
+        await as(null);
+        expect(one(await client.query("select state from staff_leaves where absence_id = $1", [p.absence]))).toEqual({ state: "cancelled" });
+        // The whole class stays with the colleague, both periods, with their assignment; the Class teacher post is hers again.
+        expect((await lessonsOf(s.grpPriA)).filter((r) => r.staff_id === p.rel).map((r) => [r.valid_from, r.valid_to])).toEqual([
+          [p.from, p.to],
+          [p.from, p.to],
+        ]);
+        expect(await assignedTo(p.rel)).toEqual([{ valid_from: p.from, valid_to: p.to }]);
+        expect((await classTeachers()).every((r) => r.staff_id === p.tpri)).toBe(true);
+        expect((await record()).map((r) => [r.kind, r.ended_on])).toEqual([
+          ["class_teacher", p.from],
+          ["group", null],
+        ]);
+      });
+    });
+
+    it("back sooner than was said before: what was given back from a later day comes back from the earlier one too", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        await as(null);
+        // First her leave is to end ten days early, then a week earlier still (leave_plan_end() as its callers run it).
+        const later = addDays(p.to, -9);
+        const sooner = addDays(later, -7);
+        const END = "select leave_plan_end($1, $2::date, $3)";
+        await client.query(END, [p.absence, later, p.vp]);
+        expect((await record()).map((r) => r.ended_on)).toEqual([later, later]);
+        await client.query(END, [p.absence, sooner, p.tpri]);
+        // Saying the later day again changes nothing.
+        await client.query(END, [p.absence, later, p.vp]);
+        expect((await record()).map((r) => [r.ended_on, r.ended_by])).toEqual([
+          [sooner, p.tpri],
+          [sooner, p.tpri],
+        ]);
+        const mine = await lessonsOf(s.grpPriA);
+        for (const period of [p.p1, p.p2]) {
+          expect(mine.filter((r) => r.period_id === period && r.valid_from >= p.from).map((r) => [r.staff_id, r.valid_from, r.valid_to]), period).toEqual([
+            [p.rel, p.from, addDays(sooner, -1)],
+            [p.tpri, sooner, addDays(later, -1)],
+            [p.tpri, later, p.to],
+            [p.tpri, addDays(p.to, 1), null],
+          ]);
+        }
+        expect(await assignedTo(p.rel)).toEqual([{ valid_from: p.from, valid_to: addDays(sooner, -1) }]);
+        expect((await classTeachers()).filter((r) => r.valid_from >= p.from).map((r) => [r.staff_id, r.valid_from, r.valid_to])).toEqual([
+          [p.sub, p.from, addDays(sooner, -1)],
+          [p.tpri, sooner, addDays(later, -1)],
+          [p.tpri, later, p.to],
+          [p.tpri, addDays(p.to, 1), null],
+        ]);
+      });
+    });
+
+    it("what the admin changed meanwhile: a lesson given a new room comes back with it, and a class or post given to someone else stays there and is not ended on record", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        await as(null);
+        // As School set-up changes a lesson's room: the colleague's Period 1 lesson ends and another begins, in Room 14.
+        const room14 = await insId("insert into rooms (school_id, name) values ($1, 'Room 14') returning id", [S1]);
+        const mid = addDays(p.from, 7);
+        await client.query("set local session_replication_role = replica");
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
+           select school_id, session_id, period_id, weekday, teaching_group_id, staff_id, $4, $5, valid_to from lessons
+            where teaching_group_id = $1 and staff_id = $2 and period_id = $3`,
+          [s.grpPriA, p.rel, p.p1, room14, mid],
+        );
+        await client.query("update lessons set valid_to = $4 where teaching_group_id = $1 and staff_id = $2 and period_id = $3 and valid_from = $5", [
+          s.grpPriA,
+          p.rel,
+          p.p1,
+          addDays(mid, -1),
+          p.from,
+        ]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        await client.query("select cancel_leave($1)", [await leaveOf(p.absence)]);
+        await as(null);
+        const mine = await lessonsOf(s.grpPriA);
+        expect(mine.every((r) => r.staff_id === p.tpri)).toBe(true);
+        expect(mine.filter((r) => r.period_id === p.p1 && r.valid_from >= p.from && r.valid_from <= p.to).map((r) => [r.room_id, r.valid_from, r.valid_to])).toEqual([
+          [p.room, p.from, addDays(mid, -1)],
+          [room14, mid, p.to],
+        ]);
+        expect((await record()).map((r) => [r.kind, r.ended_on])).toEqual([
+          ["class_teacher", p.from],
+          ["group", p.from],
+        ]);
+      });
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        await as(null);
+        // The admin gave the whole class to a third teacher for those days, and named another stand-in for the post.
+        const third = await staffOf(TSEC);
+        await client.query("set local session_replication_role = replica");
+        await client.query("update lessons set staff_id = $3 where teaching_group_id = $1 and staff_id = $2", [s.grpPriA, p.rel, third]);
+        await client.query("update responsibility_assignments set staff_id = $3 where section_id = $1 and code = 'class_teacher' and staff_id = $2", [s.secPriA, p.sub, third]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        await client.query("select cancel_leave($1)", [await leaveOf(p.absence)]);
+        await as(null);
+        expect(one(await client.query("select state from staff_leaves where absence_id = $1", [p.absence]))).toEqual({ state: "cancelled" });
+        // Nothing came back, so nothing is on record as ended, and the colleague's assignment is left as it was.
+        expect((await lessonsOf(s.grpPriA)).filter((r) => r.staff_id === third).map((r) => [r.valid_from, r.valid_to])).toEqual([
+          [p.from, p.to],
+          [p.from, p.to],
+        ]);
+        expect((await classTeachers()).map((r) => [r.staff_id === third, r.valid_from])).toContainEqual([true, p.from]);
+        expect(await assignedTo(p.rel)).toEqual([{ valid_from: p.from, valid_to: p.to }]);
+        expect((await record()).map((r) => [r.kind, r.ended_on])).toEqual([
+          ["class_teacher", null],
+          ["group", null],
+        ]);
+      });
+    });
+
+    it("nothing comes back to someone whose last day at the school falls before the handed-over days end: her classes stay with the colleagues, and her leave still ends", async () => {
+      await inTx(async (as) => {
+        const p = await plan(as);
+        await as(ARR);
+        await applyPlan(p.absence, [{ group: s.grpPriA, staff: p.rel }], [{ section: s.secPriA, staff: p.sub }]);
+        await as(null);
+        // She is leaving the school during what was to be her leave (the row alone: the admin's own action also ends her posts).
+        await client.query("set local session_replication_role = replica");
+        await client.query("update staff set left_on = $2 where id = $1", [p.tpri, addDays(p.from, 10)]);
+        await client.query("set local session_replication_role = origin");
+        await as(TPRI);
+        await client.query("select cancel_leave($1)", [await leaveOf(p.absence)]);
+        await as(null);
+        expect(one(await client.query("select state from staff_leaves where absence_id = $1", [p.absence]))).toEqual({ state: "cancelled" });
+        expect((await lessonsOf(s.grpPriA)).filter((r) => r.staff_id === p.rel).map((r) => [r.valid_from, r.valid_to])).toEqual([
+          [p.from, p.to],
+          [p.from, p.to],
+        ]);
+        expect((await classTeachers()).filter((r) => r.staff_id === p.sub).map((r) => [r.valid_from, r.valid_to])).toEqual([[p.from, p.to]]);
+        expect((await record()).map((r) => [r.kind, r.ended_on])).toEqual([
+          ["class_teacher", null],
+          ["group", null],
+        ]);
+      });
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
@@ -27261,6 +27567,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "leave_end_check(uuid,uuid)",
         // A freed paid day goes to a later emergency (20261121210000).
         "leave_give_freed_sick_days(uuid,uuid,date,uuid)",
+        "leave_plan_end(uuid,date,uuid)",
         // Departments (20261120220000): the never-empty rules, the starting list and the Office's people.
         "department_first_empty_day(uuid)",
         "department_must_stay_staffed(uuid)",

@@ -14,6 +14,8 @@ const row = (over: Partial<PlanNewsRow> & Pick<PlanNewsRow, "id" | "kind" | "lab
   appliedBy: "verma",
   appliedByName: "Mr Verma",
   appliedAt: AT,
+  endedOn: null,
+  endedAt: null,
   ...over,
 });
 const ROWS = [
@@ -63,5 +65,57 @@ describe("Apply's news", () => {
   it("says nothing to anyone else, nor about a press older than the list keeps", () => {
     expect(planNews("dps", ROWS, "verma", SINCE)).toEqual([]);
     expect(planNews("dps", ROWS, "rao", "2026-11-22T00:00:00+05:30")).toEqual([]);
+  });
+
+  // She comes back on Monday 15 February: leave_plan_end() gives everything back from that day.
+  const BACK_AT = "2027-02-12T16:00:00+05:30";
+  const ENDED = ROWS.map((r) => ({ ...r, endedOn: "2027-02-15", endedAt: BACK_AT }));
+
+  it("tells each colleague from which day the class or post is hers again, months after Apply", () => {
+    const since = "2027-01-14T00:00:00+05:30";
+    expect(planNews("dps", ENDED, "rao", since)).toEqual([
+      {
+        key: "leave-plan-ended:c2",
+        what: "From Monday 15 February Mrs Sharma takes English, 3-B again",
+        detail: "Mrs Sharma's leave ends earlier than planned.",
+        arrivedAt: BACK_AT,
+        href: "/dps/calendar",
+        action: "See your calendar",
+      },
+    ]);
+    expect(planNews("dps", ENDED, "gupta", since).map((i) => [i.key, i.what])).toEqual([
+      ["leave-plan-ended:c3", "From Monday 15 February Mrs Sharma is Class teacher of 3-A again"],
+    ]);
+    // While Apply's own line is still kept, it names the colleague's new last day.
+    expect(planNews("dps", ENDED, "rao", SINCE).map((i) => [i.key, i.detail])).toEqual([
+      ["leave-plan:c2", "Until Sunday 14 February · applied by Mr Verma"],
+      ["leave-plan-ended:c2", "Mrs Sharma's leave ends earlier than planned."],
+    ]);
+  });
+
+  it("tells her once what comes back to her and from which day", () => {
+    expect(planNews("dps", ENDED, "sharma", "2027-01-14T00:00:00+05:30")).toEqual([
+      {
+        key: "leave-plan-back:c1",
+        what: "Your classes come back to you",
+        detail: "English, 3-B from Monday 15 February · English, 4-A from Monday 15 February · Class teacher of 3-A from Monday 15 February",
+        arrivedAt: BACK_AT,
+        href: "/dps/calendar",
+        action: "See your calendar",
+      },
+    ]);
+  });
+
+  it("takes back the line that said a colleague would take a class, when her leave is cancelled before it starts", () => {
+    const cancelled = ROWS.map((r) => ({ ...r, endedOn: r.fromOn, endedAt: "2026-11-25T10:00:00+05:30" }));
+    expect(planNews("dps", cancelled, "rao", SINCE).map((i) => [i.key, i.what])).toEqual([
+      ["leave-plan-ended:c2", "You won't take English, 3-B after all: Mrs Sharma keeps it"],
+    ]);
+    expect(planNews("dps", cancelled, "gupta", SINCE).map((i) => [i.key, i.what])).toEqual([
+      ["leave-plan-ended:c3", "You won't stand in as Class teacher of 3-A after all: Mrs Sharma stays"],
+    ]);
+    expect(planNews("dps", cancelled, "sharma", SINCE).map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["leave-plan-back:c1", "Your classes stay with you", "English, 3-B stays with you · English, 4-A stays with you · You stay Class teacher of 3-A"],
+    ]);
   });
 });
