@@ -8561,6 +8561,119 @@ export type Database = {
           },
         ]
       }
+      student_leaves: {
+        Row: {
+          ends_on: string
+          ends_on_was: string | null
+          id: string
+          note: string | null
+          reason: string | null
+          reason_given_at: string | null
+          reason_given_by_name: string | null
+          reason_given_by_user_id: string | null
+          reason_given_source: string | null
+          reason_note: string | null
+          request_key: string
+          school_id: string
+          shortened_at: string | null
+          source: string
+          starts_on: string
+          student_id: string
+          taken_back_by_name: string | null
+          taken_back_by_user_id: string | null
+          taken_back_source: string | null
+          told_at: string
+          told_by_guardian_id: string | null
+          told_by_name: string
+          told_by_staff_id: string | null
+          told_by_user_id: string | null
+          withdrawn_at: string | null
+        }
+        Insert: {
+          ends_on: string
+          ends_on_was?: string | null
+          id?: string
+          note?: string | null
+          reason?: string | null
+          reason_given_at?: string | null
+          reason_given_by_name?: string | null
+          reason_given_by_user_id?: string | null
+          reason_given_source?: string | null
+          reason_note?: string | null
+          request_key: string
+          school_id: string
+          shortened_at?: string | null
+          source: string
+          starts_on: string
+          student_id: string
+          taken_back_by_name?: string | null
+          taken_back_by_user_id?: string | null
+          taken_back_source?: string | null
+          told_at?: string
+          told_by_guardian_id?: string | null
+          told_by_name: string
+          told_by_staff_id?: string | null
+          told_by_user_id?: string | null
+          withdrawn_at?: string | null
+        }
+        Update: {
+          ends_on?: string
+          ends_on_was?: string | null
+          id?: string
+          note?: string | null
+          reason?: string | null
+          reason_given_at?: string | null
+          reason_given_by_name?: string | null
+          reason_given_by_user_id?: string | null
+          reason_given_source?: string | null
+          reason_note?: string | null
+          request_key?: string
+          school_id?: string
+          shortened_at?: string | null
+          source?: string
+          starts_on?: string
+          student_id?: string
+          taken_back_by_name?: string | null
+          taken_back_by_user_id?: string | null
+          taken_back_source?: string | null
+          told_at?: string
+          told_by_guardian_id?: string | null
+          told_by_name?: string
+          told_by_staff_id?: string | null
+          told_by_user_id?: string | null
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_leaves_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_leaves_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_leaves_told_by_guardian_id_school_id_fkey"
+            columns: ["told_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_leaves_told_by_staff_id_school_id_fkey"
+            columns: ["told_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       students: {
         Row: {
           admission_no: string | null
@@ -9657,6 +9770,17 @@ export type Database = {
           original_name: string
         }[]
       }
+      child_leave_i_record: { Args: { p_student: string; s: string }; Returns: boolean }
+      // Called only inside tell_child_leave(), give_child_leave_reason() and withdraw_child_leave() (no grant to anyone).
+      child_leave_teller: {
+        Args: { p_student: string; s: string }
+        Returns: {
+          guardian_id: string | null
+          name: string
+          source: string
+          staff_id: string | null
+        }[]
+      }
       child_never_placed: { Args: { p_student: string }; Returns: boolean }
       child_signed_copies: {
         Args: { p_student: string }
@@ -9687,6 +9811,7 @@ export type Database = {
       }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
+      children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
       // Kept by hand: a notice's text can be empty and the reminder not yet
       // sent; Postgres records no nullability for a RETURNS TABLE column.
@@ -10019,6 +10144,10 @@ export type Database = {
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
+      give_child_leave_reason: {
+        Args: { p_leave: string; p_note?: string | null; p_reason: string }
+        Returns: undefined
+      }
       give_notice_file: {
         Args: { p_file: string; p_notice: string; p_student: string }
         Returns: string
@@ -10432,6 +10561,29 @@ export type Database = {
       // has left it, gives no id (migration 20261003120000).
       my_staff_id: { Args: { s: string }; Returns: string | null }
       my_staff_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // Kept by hand as nullable: a leave told on its day may have no reason
+      // or words yet.
+      my_tests_children_on_leave: {
+        Args: { p_from: string }
+        Returns: {
+          assessment_id: string
+          conducted_on: string
+          ends_on: string
+          leave_id: string
+          note: string | null
+          reason: string | null
+          reason_given_at: string | null
+          reason_given_by_name: string | null
+          reason_note: string | null
+          source: string
+          starts_on: string
+          student_id: string
+          teaching_group_id: string
+          test_name: string
+          told_at: string
+          told_by_name: string
+        }[]
+      }
       // Called only inside the access rule's functions (no grant to anyone).
       my_staffing: {
         Args: Record<PropertyKey, never>
@@ -10653,6 +10805,33 @@ export type Database = {
           storage_path: string
           term: string | null
           title: string
+        }[]
+      }
+      // Kept by hand: the family's words are empty when none were written or the
+      // school recorded the leave, and the taking back is empty until someone
+      // takes it back; Postgres records no nullability for a RETURNS TABLE column.
+      // Kept by hand as nullable: a leave told on its day may have no reason yet.
+      parent_child_leaves: {
+        Args: { stu: string }
+        Returns: {
+          ends_on: string
+          ends_on_was: string | null
+          id: string
+          note: string | null
+          reason: string | null
+          reason_given_at: string | null
+          reason_given_by_name: string | null
+          reason_given_source: string | null
+          reason_note: string | null
+          shortened_at: string | null
+          source: string
+          starts_on: string
+          taken_back_by_name: string | null
+          taken_back_source: string | null
+          told_at: string
+          told_by_me: boolean
+          told_by_name: string
+          withdrawn_at: string | null
         }[]
       }
       // Kept by hand: a test can have no part of assessment and no date, and
@@ -11295,12 +11474,17 @@ export type Database = {
       schools_i_hold: { Args: { p_code: string }; Returns: string[] }
       schools_i_pay: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_i_principal: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_read_child_leaves: { Args: Record<PropertyKey, never>; Returns: string[] }
       school_setting_is_valid: { Args: { setting: string; value: Json }; Returns: boolean }
       school_slides_template: {
         Args: { p_school_id: string }
         Returns: { body: Json; document_id: string; title: string }[]
       }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
+      section_children_on_leave: {
+        Args: { p_day: string; p_section: string }
+        Returns: { student_id: string }[]
+      }
       section_label: {
         Args: { class_name: string; class_short_name: string; section_name: string }
         Returns: string
@@ -11702,6 +11886,19 @@ export type Database = {
         Returns: undefined
       }
       teaches_group: { Args: { g: string }; Returns: boolean }
+      // Kept by hand: the words are optional.
+      tell_child_leave: {
+        Args: {
+          p_ends: string
+          p_key: string
+          p_note: string | null
+          p_reason: string | null
+          p_school: string
+          p_starts: string
+          p_student: string
+        }
+        Returns: string
+      }
       // Rahat's server only (granted to service_role alone).
       tell_parent_direct_open: { Args: { s: string }; Returns: boolean }
       // Rahat's server only (granted to service_role alone).
@@ -11750,6 +11947,7 @@ export type Database = {
         }[]
       }
       withdraw_absence: { Args: { p_absence: string }; Returns: undefined }
+      withdraw_child_leave: { Args: { p_back_on?: string; p_leave: string }; Returns: undefined }
       withdraw_leave: { Args: { p_leave: string }; Returns: undefined }
       withdraw_notice: { Args: { p_notice_id: string }; Returns: undefined }
       withdraw_request: { Args: { p_request_id: string }; Returns: undefined }
