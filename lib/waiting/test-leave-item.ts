@@ -55,7 +55,7 @@ const N = TEST_LEAVE_NEWS;
  */
 function reasonLine(t: TestLeave): string {
   const reason = t.reason === null ? N.reasonLater : isLeaveReason(t.reason) ? REASON_WORDS[t.reason] : REASON_WORDS.other;
-  const words = [t.note, t.reasonNote].filter((w): w is string => !!w && w.trim() !== "").join(" ");
+  const words = [t.note, t.reasonNote].filter((w): w is string => !!w && w.trim() !== "").join("; ");
   return words ? `${reason}: ${words}` : reason;
 }
 
