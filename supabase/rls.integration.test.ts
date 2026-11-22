@@ -28561,6 +28561,137 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("a staff notice to a department (20261122090000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const S7 = "51c00000-0000-0000-0000-0000000000d7"; // a school of this section's own, made inside each case
+    const A7 = "00000000-d7d7-d7d7-d7d7-000000000001"; // its admin
+    const PR7 = "00000000-d7d7-d7d7-d7d7-000000000002"; // its principal
+    const CL7 = "00000000-d7d7-d7d7-d7d7-000000000003"; // its office clerk, in the Office
+    const KA7 = "00000000-d7d7-d7d7-d7d7-000000000004"; // Ms Kapoor, in Finance
+    const AR7 = "00000000-d7d7-d7d7-d7d7-000000000005"; // Mr Arun, Finance's head
+    const TC7 = "00000000-d7d7-d7d7-d7d7-000000000006"; // a teacher in no department
+
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S7]);
+    const dept = (key: string) => insId("select id from departments where school_id = $1 and built_in_key = $2", [S7, key]);
+    type World = { kap: string; aru: string; clk: string; office: string; finance: string; hr: string };
+    /** On the owner connection inside inTx: the school, Finance switched on with Ms Kapoor and Mr Arun (its head), the clerk in the Office. */
+    async function school(): Promise<World> {
+      await client.query("insert into schools (id, slug, name) values ($1, 'notice-departments', 'Notice School')", [S7]);
+      await addStaff(A7, S7, "admin", "d7adm");
+      await addStaff(PR7, S7, "principal", "d7pri");
+      await addStaff(CL7, S7, "office", "d7clk");
+      await addStaff(KA7, S7, "teacher", "d7kap");
+      await addStaff(AR7, S7, "teacher", "d7aru");
+      await addStaff(TC7, S7, "teacher", "d7tch");
+      const w: World = {
+        kap: await staffOf(KA7),
+        aru: await staffOf(AR7),
+        clk: await staffOf(CL7),
+        office: await dept("office"),
+        finance: await dept("finance"),
+        hr: await dept("hr"),
+      };
+      await client.query("insert into department_members (school_id, department_id, staff_id) values ($1, $2, $3)", [S7, w.finance, w.kap]);
+      await client.query(`insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, true, ${TODAY})`, [S7, w.finance, w.aru]);
+      await client.query("update departments set is_on = true where id = $1", [w.finance]);
+      return w;
+    }
+    const offered = async () =>
+      (await client.query<{ target_id: string; label: string }>("select target_id, label from notice_audiences($1) where audience = 'staff_department' order by sort_order, label", [S7])).rows;
+    type Sent = { notice_id: string; recipient_count: number; no_sign_in_count: number };
+    const SEND = "select * from send_notice($1, gen_random_uuid(), 'staff_department', $2::uuid[], 'Salary slips change in December', 'The new format starts with December''s slips.', $3::date, null, false, false)";
+    const send = async (targets: string[], due: string | null = null) => one(await client.query<Sent>(SEND, [S7, targets, due]));
+    const reachedStaff = async (notice: string) =>
+      (await client.query<{ staff_id: string }>("select staff_id from notice_recipients where notice_id = $1 order by staff_id", [notice])).rows.map((r) => r.staff_id);
+
+    it("offers a switched-on department with someone in it to whoever leads all staff and to its own head, and to nobody else", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // The admin and the principal: the Office (the clerk) and Finance; HR is off.
+        for (const uid of [A7, PR7]) {
+          await as(uid);
+          expect((await offered()).map((o) => o.target_id).sort(), uid).toEqual([w.office, w.finance].sort());
+        }
+        expect((await offered()).find((o) => o.target_id === w.finance)?.label).toBe("Finance");
+        // Finance's head: Finance alone. A plain member, the clerk and a teacher: none.
+        await as(AR7);
+        expect(await offered()).toEqual([{ target_id: w.finance, label: "Finance" }]);
+        for (const uid of [KA7, CL7, TC7, P1]) {
+          await as(uid);
+          expect(await offered(), uid).toEqual([]);
+        }
+        // With Ms Kapoor out of Finance, Mr Arun is alone in it: nobody else for him to write to there,
+        // while the principal still may.
+        await as(null);
+        await client.query("delete from department_members where staff_id = $1", [w.kap]);
+        await as(AR7);
+        expect(await offered()).toEqual([]);
+        await as(PR7);
+        expect((await offered()).map((o) => o.target_id).sort()).toEqual([w.office, w.finance].sort());
+      });
+    });
+
+    it("sends to everyone in the department today, keeps which department it went to, and refuses one out of reach", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(PR7);
+        const sent = await send([w.finance]);
+        expect(sent.recipient_count).toBe(2);
+        await as(null);
+        expect(await reachedStaff(sent.notice_id)).toEqual([w.kap, w.aru].sort());
+        expect(
+          one(await client.query<{ audience: string; department_id: string; audience_label: string; subject_id: string | null }>(
+            "select audience, department_id, audience_label, subject_id from notices where id = $1",
+            [sent.notice_id],
+          )),
+        ).toEqual({ audience: "staff_department", department_id: w.finance, audience_label: "Finance", subject_id: null });
+        // How many it would reach, said before Send.
+        await as(PR7);
+        expect(one(await client.query<{ recipient_count: number }>("select recipient_count from notice_reach($1, 'staff_department', $2::uuid[])", [S7, [w.finance]])).recipient_count).toBe(2);
+        // Its head sends to Finance: Ms Kapoor alone, never the sender.
+        await as(AR7);
+        const fromHead = await send([w.finance]);
+        await as(null);
+        expect(await reachedStaff(fromHead.notice_id)).toEqual([w.kap]);
+        // A teacher, a department switched off, two departments at once, or another school's: refused.
+        await as(TC7);
+        expect(await hintFrom(SEND, [S7, [w.finance], null])).toBe("notice_out_of_reach");
+        await as(PR7);
+        expect(await hintFrom(SEND, [S7, [w.hr], null])).toBe("notice_out_of_reach");
+        expect(await hintFrom(SEND, [S7, [w.finance, w.office], null])).toBe("notice_out_of_reach");
+        expect(await hintFrom(SEND, [S7, [], null])).toBe("notice_out_of_reach");
+        await as(P1);
+        expect(await hintFrom(SEND, [S7, [w.finance], null])).toBe("notice_not_staff");
+        // The department's name on the day stays on the notice after a rename.
+        await as(null);
+        await client.query("update departments set name = 'Accounts' where id = $1", [w.finance]);
+        expect(one(await client.query<{ audience_label: string }>("select audience_label from notices where id = $1", [sent.notice_id])).audience_label).toBe("Finance");
+        await as(PR7);
+        const renamed = await send([w.finance]);
+        await as(null);
+        expect(one(await client.query<{ audience_label: string }>("select audience_label from notices where id = $1", [renamed.notice_id])).audience_label).toBe("Accounts");
+        // A notice's department may go empty, as removing the department does
+        // (the foreign key's set null), keeping its words; it never changes to another.
+        await as(null);
+        expect(await hintFrom("update notices set department_id = $2 where id = $1", [renamed.notice_id, w.office])).toBe("notice_as_sent");
+        await client.query("update notices set department_id = null where id = $1", [sent.notice_id]);
+        expect(
+          one(await client.query<{ department_id: string | null; audience_label: string }>("select department_id, audience_label from notices where id = $1", [sent.notice_id])),
+        ).toEqual({ department_id: null, audience_label: "Finance" });
+      });
+    });
+
+    it("reminds a department's notice as any notice to staff", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(PR7);
+        const due = one(await client.query<{ d: string }>(`select (${TODAY} + 3)::text as d`)).d;
+        const sent = await send([w.finance], due);
+        expect(one(await client.query<{ n: number }>("select remind_notice($1) as n", [sent.notice_id])).n).toBe(2);
+      });
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

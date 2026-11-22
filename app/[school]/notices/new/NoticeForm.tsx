@@ -354,8 +354,12 @@ export default function NoticeForm({
           {kind && targetsFor(kind.audience) === "one" && kind.audience !== "child" ? (
             <SelectField
               id="notice-targets"
-              label={copy.which[kind.audience as "section" | "group" | "staff_subject"]}
-              hint={kind.audience === "group" || kind.audience === "staff_subject" ? copy.whichHint[kind.audience] : undefined}
+              label={copy.which[kind.audience as "section" | "group" | "staff_subject" | "staff_department"]}
+              hint={
+                kind.audience === "group" || kind.audience === "staff_subject" || kind.audience === "staff_department"
+                  ? copy.whichHint[kind.audience]
+                  : undefined
+              }
               error={errorFor("targets")}
               value={targets[0] ?? ""}
               onChange={(e) => {

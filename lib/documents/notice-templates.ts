@@ -39,7 +39,7 @@ export async function readAttachableTemplates(db: Db, w: { schoolId: string; use
 export type TemplateCarry = { templateId: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const STAFF_AUDIENCES = new Set(["staff", "staff_classes", "staff_subject"]);
+export const STAFF_AUDIENCES = new Set(["staff", "staff_classes", "staff_subject", "staff_department"]);
 
 export type TemplateRefusal = "template" | "toStaff" | "needsDeadline";
 

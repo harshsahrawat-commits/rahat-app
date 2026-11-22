@@ -66,11 +66,12 @@ describe("the audiences a person is offered", () => {
 
   it("knows which audiences reach parents, and how many choices each takes", () => {
     expect(["school", "classes", "section", "group", "child"].every((a) => isNoticeAudience(a) && reachesParents(a))).toBe(true);
-    expect(["staff", "staff_classes", "staff_subject"].some((a) => isNoticeAudience(a) && reachesParents(a))).toBe(false);
+    expect(["staff", "staff_classes", "staff_subject", "staff_department"].some((a) => isNoticeAudience(a) && reachesParents(a))).toBe(false);
     expect(isNoticeAudience("everyone")).toBe(false);
     expect(targetsFor("school")).toBe("none");
     expect(targetsFor("staff_classes")).toBe("many");
     expect(targetsFor("child")).toBe("one");
+    expect(targetsFor("staff_department")).toBe("one");
   });
 
   it("names the audience as the database does", () => {
@@ -81,6 +82,7 @@ describe("the audiences a person is offered", () => {
     expect(audienceLabel("staff", [])).toBe("All staff");
     expect(audienceLabel("staff_classes", ["Class VI"])).toBe("Teachers of Class VI");
     expect(audienceLabel("staff_subject", ["English"])).toBe("English teachers");
+    expect(audienceLabel("staff_department", ["Finance"])).toBe("Finance");
   });
 });
 

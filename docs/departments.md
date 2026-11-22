@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, departments in the Rahat bar, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
+purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is still to build
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at 1944e45
+verified: 2026-11-22 at 51c8ade
 ---
 # Departments
 
@@ -627,6 +627,61 @@ salary question goes to Finance only while someone there can see payslips
 (20261122080000)", and the way back is
 `supabase/reverse/20261122080000_pay_goes_to_finance.sql`.
 
+## What is built: a notice to a department, and the principal's tile (D7)
+
+**A staff notice to a department.** The principal writes "Salary slips change
+in December" to Finance. Write a notice offers "A department" among the staff
+groups, then "Which department?" (Everyone in it today.), and the notice
+reaches everyone in Finance that day: their places cover today, they can sign
+in, and they have joined and not yet left (`department_people_today()`). The
+sender is never their own recipient, as with every notice. Migration
+`20261122090000_notice_to_a_department.sql`:
+
+- `notices.audience` may be `staff_department`, and `notices.department_id`
+  keeps which department (null for every other audience). The words the
+  people reached see are the department's name on the day, in
+  `audience_label`, so a later rename leaves a sent notice as it was.
+  `notices_guard()` lets `department_id` go empty, as the other references
+  do, so removing a department one day empties it (the foreign key's
+  `set null`) and the notice keeps its words; it never changes to another.
+- `notice_audiences()` offers a department that is switched on and has
+  someone in it on Rahat today besides the person. It offers every such
+  department to whoever leads all staff (the admin, and the Principal kind
+  when not an in-charge of only some Classes, `notice_leads_all_staff()`),
+  and its own department to a head whose place and headship both cover
+  today. Nobody else is offered one: a plain member, a clerk or a teacher
+  writes to a department through Messages instead (D3).
+- `audience_staff()` reads a department as everyone in it today,
+  `notice_audience_label()` names it, and `notice_people()`, `send_notice()`,
+  `send_notice_carrying()` (a Rahat document as its template) and
+  `remind_notice()` treat it as any staff group.
+- Meetings are unchanged: `meeting_audiences()` keeps only the families'
+  audiences of that list, so a meeting cannot yet invite a department.
+
+The app: `lib/notices/compose.ts` (the audience, its words and its label),
+the form (`app/[school]/notices/new/NoticeForm.tsx`), a sent notice's own
+page and "Withdraw and correct" (`app/[school]/notices/read.ts`, which reads
+the department back, so the corrected notice starts with it chosen), the reminder count (`lib/notices/reminder.ts`), a template
+(`lib/documents/notice-templates.ts`), and the Rahat bar's `draft_notice`
+(`lib/agent/tools/notices.ts`), which offers the departments the person may
+write to by name. The tests are in `supabase/rls.integration.test.ts`, "a
+staff notice to a department (20261122090000)", and the way back is
+`supabase/reverse/20261122090000_notice_to_a_department.sql`.
+
+**The principal's tile.** Under "Your school at a glance" on the home page,
+the principal sees "Departments": how many messages are open in all the
+departments together, large, and one line for each switched-on department,
+in the school's order: "Office: 3 open, the oldest for 2 days", "Finance: 1
+open, since today", "Library: nothing open". Whole days are counted in
+India's time from when the oldest open message reached the department.
+Numbers only: no name and no word of any message, and nothing from a
+department reaches the principal item by item. The counts come from
+`department_work_counts()` (D3), which answers only the admin and the
+Principal kind; the tile is the principal's, as the database counts them
+(`schools_i_principal()`), like the other tiles. A failed read says so on
+the tile. The code is `lib/school/departments-tile.ts`, with its tests beside
+it, and `app/[school]/page.tsx`.
+
 ## What is built: departments in the Rahat bar (D8, part one)
 
 "Who handles payslips?" is answered for every member of staff
@@ -674,7 +729,6 @@ handling it. The tests are `lib/agent/tools/setup-departments.test.ts`,
 
 ## Still to build
 
-In the plan's order: a staff notice to a department and the principal's tile
-(D7), and the rest of D8: the living documents of the flows that plug in
-brought up to date, and a walkthrough as the admin, a Finance member, a
-teacher and the principal.
+In the plan's order: the rest of D8, the living documents of the flows that
+plug in brought up to date and a walkthrough as the admin, a Finance member,
+a teacher and the principal.
