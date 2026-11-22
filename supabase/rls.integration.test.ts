@@ -27243,7 +27243,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       starts_on: string;
       ends_on: string;
       ends_on_was: string | null;
-      reason: string;
+      reason: string | null;
       note: string | null;
       source: string;
       told_by_name: string;
@@ -27481,22 +27481,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await people();
         const today = await todayIs();
         await as(GPAR);
-        // From today to 60 days ahead, at most 30 days long.
+        // From today on, ending on or after its first day.
         expect(await tellHint(s.stuPriA, addDays(today, -1), today)).toBe("child_leave_when");
-        expect(await tellHint(s.stuPriA, addDays(today, 61), addDays(today, 61))).toBe("child_leave_when");
         expect(await tellHint(s.stuPriA, addDays(today, 2), addDays(today, 1))).toBe("child_leave_when");
-        expect(await tellHint(s.stuPriA, today, addDays(today, 30))).toBe("child_leave_when");
         expect(await tellHint(s.stuPriA, null, today)).toBe("child_leave_when");
+        // Rahat sets no limit of its own on how far ahead or how long, but a leave sits inside one school year the
+        // school has set up (the fixture's 2026-27 ends on 31 March 2027).
+        expect(await tellHint(s.stuPriA, addDays(today, 80), "2027-04-01")).toBe("child_leave_year");
+        expect(await tellHint(s.stuPriA, "2027-04-01", "2027-04-02")).toBe("child_leave_year");
+        // Told ahead, a leave needs its reason; only one starting today may come without it (the case below).
+        expect(await tellHint(s.stuPriA, addDays(today, 1), addDays(today, 1), { reason: null })).toBe("child_leave_reason");
+        expect(await tellHint(s.stuPriA, addDays(today, 1), addDays(today, 1), { reason: "  " })).toBe("child_leave_reason");
         expect(await tellHint(s.stuPriA, today, today, { reason: "holiday" })).toBe("child_leave_reason");
-        expect(await tellHint(s.stuPriA, today, today, { reason: null })).toBe("child_leave_reason");
         expect(await tellHint(s.stuPriA, today, today, { note: "x".repeat(501) })).toBe("child_leave_note");
         expect(await tellHint(s.stuPriA, today, today, { reason: "other", note: "   " })).toBe("child_leave_say_why");
         expect(await tellHint(s.stuPriA, today, today, { key: null })).toBe("child_leave_key");
-        // The longest and the furthest a leave may be.
+        // Far ahead and long: up to the school year's last day.
         const key = randomUUID();
-        const far = await tell(s.stuPriA, addDays(today, 60), addDays(today, 89), { key, note: "x".repeat(500) });
+        const far = await tell(s.stuPriA, addDays(today, 60), "2027-03-31", { key, note: "x".repeat(500) });
         // A second press finds the same leave; the same key never makes another child's.
-        expect(await tell(s.stuPriA, addDays(today, 60), addDays(today, 89), { key })).toBe(far);
+        expect(await tell(s.stuPriA, addDays(today, 60), "2027-03-31", { key })).toBe(far);
         await as(GPAR2);
         expect(await tellHint(s.stuPriB, today, today, { key })).toBe("child_leave_key");
         // Never on top of another leave of the child; beside it is fine, and so is another child on the same days.
@@ -27614,6 +27618,166 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a leave told on its first day may give its reason later, once, by either side", async () => {
+      const GIVE = "select give_child_leave_reason($1, $2, $3)";
+      const give = (leave: string, reason: string | null, note: string | null = null) => client.query(GIVE, [leave, reason, note]);
+      const giveHint = (leave: string, reason: string | null, note: string | null = null) => hintFrom(GIVE, [leave, reason, note]);
+      type Given = {
+        reason: string | null;
+        reason_note: string | null;
+        reason_given_source: string | null;
+        reason_given_by_name: string | null;
+        given: boolean;
+      };
+      const given = async (id: string) =>
+        one(
+          await client.query<Given>(
+            `select reason, reason_note, reason_given_source, reason_given_by_name, reason_given_at is not null as given
+               from student_leaves where id = $1`,
+            [id],
+          ),
+        );
+      const parentSees = async (child: string, id: string) =>
+        (
+          await client.query<{ reason: string | null; reason_note: string | null; reason_given_source: string | null; reason_given_by_name: string | null }>(
+            "select reason, reason_note, reason_given_source, reason_given_by_name from parent_child_leaves($1) where id = $2",
+            [child, id],
+          )
+        ).rows;
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        // Aarav is unwell this morning: his mother tells the school now and the reason later.
+        await as(GPAR);
+        const first = await tell(s.stuPriA, today, today, { reason: null });
+        // Taken back whole, it needs no reason.
+        await takeBack(first);
+        expect(await giveHint(first, "unwell")).toBe("child_leave_taken_back");
+        const id = await tell(s.stuPriA, today, addDays(today, 1), { reason: null });
+        await as(null);
+        expect(await given(id)).toEqual({ reason: null, reason_note: null, reason_given_source: null, reason_given_by_name: null, given: false });
+        // Nobody but the family and the school's recorders gives it, and they hear the same as for a leave not there.
+        for (const uid of [TSEC, P1, GPAR2, P2]) {
+          await as(uid);
+          expect(await giveHint(id, "unwell"), uid).toBe("child_leave_unknown");
+        }
+        expect(await giveHint(randomUUID(), "unwell")).toBe("child_leave_unknown");
+        // One of the four reasons; "Other" needs a few words; at most 500 characters.
+        await as(GPAR);
+        expect(await giveHint(id, null)).toBe("child_leave_reason");
+        expect(await giveHint(id, "holiday")).toBe("child_leave_reason");
+        expect(await giveHint(id, "other", "  ")).toBe("child_leave_say_why");
+        expect(await giveHint(id, "unwell", "x".repeat(501))).toBe("child_leave_note");
+        await give(id, "unwell", "  Fever since last night ");
+        // A second press with the same reason changes nothing; a different one is refused, from either side.
+        await give(id, "unwell", "Fever since last night");
+        expect(await giveHint(id, "family")).toBe("child_leave_reason_given");
+        await as(TPRI);
+        expect(await giveHint(id, "family")).toBe("child_leave_reason_given");
+        await as(null);
+        expect(await given(id)).toEqual({
+          reason: "unwell",
+          reason_note: "Fever since last night",
+          reason_given_source: "family",
+          reason_given_by_name: "Parent",
+          given: true,
+        });
+        await as(GPAR);
+        expect(await parentSees(s.stuPriA, id)).toEqual([
+          { reason: "unwell", reason_note: "Fever since last night", reason_given_source: "family", reason_given_by_name: "Parent" },
+        ]);
+        await as(null);
+        // The ledger says a reason came and which, never the words.
+        expect((await ledger(id)).map((e) => [e.action, e.payload.reason, e.payload.note, e.payload.reason_note])).toEqual([
+          ["student_leave.told", null, undefined, undefined],
+          ["student_leave.reason_given", "unwell", undefined, undefined],
+        ]);
+
+        // A leave told with its reason already has it.
+        await as(GPAR);
+        const withReason = await tell(s.stuPriA, addDays(today, 3), addDays(today, 3));
+        expect(await giveHint(withReason, "unwell")).toBe("child_leave_reason_given");
+
+        // The school records a phoned-in leave on its day, and gives the reason when the family sends word: the
+        // family reads the reason and who gave it, never the words the member of staff wrote.
+        await as(OFF);
+        const phoned = await tell(s.stuPriB, today, today, { reason: null });
+        await as(ADM);
+        await give(phoned, "family", "Grandmother in hospital, said on the phone");
+        await as(null);
+        const admName = one(await client.query<{ n: string }>("select full_name as n from staff where user_id = $1 and school_id = $2", [ADM, S1])).n;
+        await as(GPAR2);
+        expect(await parentSees(s.stuPriB, phoned)).toEqual([
+          { reason: "family", reason_note: null, reason_given_source: "school", reason_given_by_name: admName },
+        ]);
+
+        // Nobody writes around the rule: told ahead with no reason is refused by the table itself.
+        await as(null);
+        expect(
+          (
+            await attempt(
+              `insert into student_leaves (school_id, student_id, starts_on, ends_on, source, told_by_name, request_key)
+               values ($1, $2, ${TODAY} + 5, ${TODAY} + 5, 'family', 'Someone', gen_random_uuid())`,
+              [S1, s.stuPriA],
+            )
+          )?.message,
+        ).toMatch(/student_leaves_reason_ahead_check/);
+      });
+    });
+
+    it("a test's teacher reads the leaves that fall on the day of their group's test, with the words", async () => {
+      const forMyTests = async (from: string) =>
+        (
+          await client.query<{ assessment_id: string; student_id: string; leave_id: string; reason: string | null; note: string | null; test_name: string; conducted_on: string }>(
+            "select assessment_id, student_id, leave_id, reason, note, test_name, conducted_on::text from my_tests_children_on_leave($1::date)",
+            [from],
+          )
+        ).rows;
+      await inTx(async (as) => {
+        await people();
+        const today = await todayIs();
+        // TPRI teaches 3-A's English: a unit test in three days, another in ten, and one archived.
+        const test = (name: string, day: string) =>
+          insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, $3, 25, $4::date) returning id`,
+            [S1, s.grpPriA, name, day],
+          );
+        const unit = await test("Unit test 3", addDays(today, 3));
+        await test("Unit test 4", addDays(today, 10));
+        const gone = await test("Old plan", addDays(today, 3));
+        await client.query("update assessments set archived_at = now() where id = $1", [gone]);
+        // Aarav's mother tells the school he is away for the first test.
+        await as(GPAR);
+        const id = await tell(s.stuPriA, addDays(today, 2), addDays(today, 4), { reason: "unwell", note: "Viral fever, doctor says rest" });
+        // His English teacher reads it with the words; the test's day and name come with it.
+        await as(TPRI);
+        expect(await forMyTests(today)).toEqual([
+          {
+            assessment_id: unit,
+            student_id: s.stuPriA,
+            leave_id: id,
+            reason: "unwell",
+            note: "Viral fever, doctor says rest",
+            test_name: "Unit test 3",
+            conducted_on: addDays(today, 3),
+          },
+        ]);
+        // Tests before the day asked from are left out.
+        expect(await forMyTests(addDays(today, 4))).toEqual([]);
+        // Nobody who does not teach the group: another teacher, the child's parent, someone of another school.
+        for (const uid of [TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await forMyTests(today), uid).toEqual([]);
+        }
+        // A leave taken back is no longer there.
+        await as(GPAR);
+        await takeBack(id);
+        await as(TPRI);
+        expect(await forMyTests(today)).toEqual([]);
+      });
+    });
+
     it("whoever opens a Section's register learns who is on leave that day, and nothing else", async () => {
       await inTx(async (as) => {
         await people();
@@ -27650,7 +27814,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("nobody writes a leave except through the two functions, and a leave is never deleted", async () => {
+    it("nobody writes a leave except through its functions, and a leave is never deleted", async () => {
       await inTx(async (as) => {
         await people();
         const today = await todayIs();
@@ -27684,9 +27848,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       for (const fn of [
         "tell_child_leave(uuid,uuid,date,date,text,text,uuid)",
+        "give_child_leave_reason(uuid,text,text)",
         "withdraw_child_leave(uuid,date)",
         "parent_child_leaves(uuid)",
         "section_children_on_leave(uuid,date)",
+        "my_tests_children_on_leave(date)",
         "child_leave_i_record(uuid,uuid)",
         "schools_i_read_child_leaves()",
         "children_i_read_leave_of()",

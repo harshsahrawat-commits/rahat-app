@@ -8551,7 +8551,12 @@ export type Database = {
           ends_on_was: string | null
           id: string
           note: string | null
-          reason: string
+          reason: string | null
+          reason_given_at: string | null
+          reason_given_by_name: string | null
+          reason_given_by_user_id: string | null
+          reason_given_source: string | null
+          reason_note: string | null
           request_key: string
           school_id: string
           shortened_at: string | null
@@ -8573,7 +8578,12 @@ export type Database = {
           ends_on_was?: string | null
           id?: string
           note?: string | null
-          reason: string
+          reason?: string | null
+          reason_given_at?: string | null
+          reason_given_by_name?: string | null
+          reason_given_by_user_id?: string | null
+          reason_given_source?: string | null
+          reason_note?: string | null
           request_key: string
           school_id: string
           shortened_at?: string | null
@@ -8595,7 +8605,12 @@ export type Database = {
           ends_on_was?: string | null
           id?: string
           note?: string | null
-          reason?: string
+          reason?: string | null
+          reason_given_at?: string | null
+          reason_given_by_name?: string | null
+          reason_given_by_user_id?: string | null
+          reason_given_source?: string | null
+          reason_note?: string | null
           request_key?: string
           school_id?: string
           shortened_at?: string | null
@@ -9739,7 +9754,7 @@ export type Database = {
         }[]
       }
       child_leave_i_record: { Args: { p_student: string; s: string }; Returns: boolean }
-      // Called only inside tell_child_leave() and withdraw_child_leave() (no grant to anyone).
+      // Called only inside tell_child_leave(), give_child_leave_reason() and withdraw_child_leave() (no grant to anyone).
       child_leave_teller: {
         Args: { p_student: string; s: string }
         Returns: {
@@ -10112,6 +10127,10 @@ export type Database = {
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }
+      give_child_leave_reason: {
+        Args: { p_leave: string; p_note?: string | null; p_reason: string }
+        Returns: undefined
+      }
       give_notice_file: {
         Args: { p_file: string; p_notice: string; p_student: string }
         Returns: string
@@ -10526,6 +10545,29 @@ export type Database = {
       my_staff_id: { Args: { s: string }; Returns: string | null }
       my_staff_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Called only inside the access rule's functions (no grant to anyone).
+      // Kept by hand as nullable: a leave told on its day may have no reason
+      // or words yet.
+      my_tests_children_on_leave: {
+        Args: { p_from: string }
+        Returns: {
+          assessment_id: string
+          conducted_on: string
+          ends_on: string
+          leave_id: string
+          note: string | null
+          reason: string | null
+          reason_given_at: string | null
+          reason_given_by_name: string | null
+          reason_note: string | null
+          source: string
+          starts_on: string
+          student_id: string
+          teaching_group_id: string
+          test_name: string
+          told_at: string
+          told_by_name: string
+        }[]
+      }
       my_staffing: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10750,6 +10792,7 @@ export type Database = {
       // Kept by hand: the family's words are empty when none were written or the
       // school recorded the leave, and the taking back is empty until someone
       // takes it back; Postgres records no nullability for a RETURNS TABLE column.
+      // Kept by hand as nullable: a leave told on its day may have no reason yet.
       parent_child_leaves: {
         Args: { stu: string }
         Returns: {
@@ -10757,7 +10800,11 @@ export type Database = {
           ends_on_was: string | null
           id: string
           note: string | null
-          reason: string
+          reason: string | null
+          reason_given_at: string | null
+          reason_given_by_name: string | null
+          reason_given_source: string | null
+          reason_note: string | null
           shortened_at: string | null
           source: string
           starts_on: string
@@ -11827,7 +11874,7 @@ export type Database = {
           p_ends: string
           p_key: string
           p_note: string | null
-          p_reason: string
+          p_reason: string | null
           p_school: string
           p_starts: string
           p_student: string
