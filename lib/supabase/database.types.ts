@@ -5045,6 +5045,7 @@ export type Database = {
           audience_label: string
           body: string
           class_level_ids: string[] | null
+          department_id: string | null
           due_on: string | null
           id: string
           lead_days: number | null
@@ -5078,6 +5079,7 @@ export type Database = {
           audience_label: string
           body?: string
           class_level_ids?: string[] | null
+          department_id?: string | null
           due_on?: string | null
           id?: string
           lead_days?: number | null
@@ -5111,6 +5113,7 @@ export type Database = {
           audience_label?: string
           body?: string
           class_level_ids?: string[] | null
+          department_id?: string | null
           due_on?: string | null
           id?: string
           lead_days?: number | null
@@ -5139,6 +5142,13 @@ export type Database = {
           withdrawn_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notices_department_fkey"
+            columns: ["department_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "notices_school_id_fkey"
             columns: ["school_id"]

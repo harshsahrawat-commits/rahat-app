@@ -72,7 +72,7 @@ export const REMINDER_REFUSALS: Readonly<Record<string, string>> = {
   notice_none_on_rahat: REMINDER_WORDS.errors.noneOnRahat,
 };
 
-const TO_STAFF: ReadonlySet<string> = new Set(["staff", "staff_classes", "staff_subject"]);
+const TO_STAFF: ReadonlySet<string> = new Set(["staff", "staff_classes", "staff_subject", "staff_department"]);
 const TO_PARENTS: ReadonlySet<string> = new Set(["school", "classes", "section", "group", "child"]);
 
 /** Whether a notice went to parents (a family's item) rather than to staff. */

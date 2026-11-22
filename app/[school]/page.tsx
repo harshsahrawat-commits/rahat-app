@@ -33,12 +33,14 @@
  *     sent to School set-up instead (#404);
  *   - for the principal only, "Your school at a glance" above the rest: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today three tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     Today four tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
  *     docs/timetable.md; the owner's decision 8a of 15 November 2026), and
- *     "On leave today" (./leave-news.ts; docs/leave.md).
+ *     "On leave today" (./leave-news.ts; docs/leave.md), and "Departments",
+ *     each department's open messages and how long the oldest has waited
+ *     (lib/school/departments-tile.ts; docs/departments.md).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -102,6 +104,7 @@ import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
 import { readCoversTile, type CoversTile } from "./cover/month-read";
+import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from "@/lib/school/departments-tile";
 import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 
 type ClassNames = { name: string; short_name: string } | null;
@@ -133,7 +136,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -185,6 +188,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       .eq("staff_id", actor.staffId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
+    // The principal's "Departments" tile: each department's open count and
+    // its oldest's wait, numbers only (docs/departments.md); null for everyone else.
+    readDepartmentsTile(actor),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -285,7 +291,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {payTile || coversTile || leave.tile ? (
+      {payTile || coversTile || leave.tile || departmentsTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
@@ -294,6 +300,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
+            {departmentsTile ? <DepartmentsTileCard tile={departmentsTile} now={drawnAt} /> : null}
           </ul>
         </section>
       ) : null}
@@ -536,6 +543,35 @@ function LeaveTileCard({ tile }: { tile: LeaveTile }) {
         {t.line}
       </p>
       {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The principal's "Departments" tile: how many messages are open in all the
+ * departments large, and one line for each department with its open count and
+ * how long the oldest has waited; numbers only (lib/school/departments-tile.ts).
+ * A failed read says so in place of a number.
+ */
+function DepartmentsTileCard({ tile, now }: { tile: DepartmentsTile; now: number }) {
+  const t = departmentsTileWords(tile, now);
+  return (
+    <li className="rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{t.label}</p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.lines.length > 0 ? (
+        <ul className="mt-2 space-y-1">
+          {/* By position: two departments whose names could not be read say the same words. */}
+          {t.lines.map((line, i) => (
+            <li key={`${i}:${line}`} className="text-[15px] leading-[1.5] text-muted">
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </li>
   );
 }
