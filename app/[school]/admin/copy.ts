@@ -79,6 +79,12 @@ export function setUpAreas(t: Terms): readonly SetUpArea[] {
       ready: true,
     },
     {
+      slug: "attendance",
+      title: "Attendance rules",
+      summary: `The least attendance a ${t.Class} needs in a school year, set by your board or by your school, such as 75% for ${t.Classes} 10 and 12.`,
+      ready: true,
+    },
+    {
       slug: "settings",
       title: "Settings",
       summary: "Your school's name, board and UDISE code, its words for Class and Section, and its pass mark.",
@@ -150,6 +156,10 @@ export const ADMIN_COPY = {
       leaveKinds: (n: number) => (n === 1 ? "1 kind of leave" : `${n} kinds of leave`),
       leaveApprovers: (n: number) =>
         n === 0 ? "the principal approves all leave" : n === 1 ? "1 Leave approver" : `${n} Leave approvers`,
+      attendanceRules: (t: Terms, n: number, total: number, session: string) =>
+        n === 0
+          ? `No attendance rules for ${session} yet`
+          : `${n} of ${total} ${total === 1 ? t.Class : t.Classes} ${n === 1 ? "has" : "have"} a rule for ${session}`,
       words: (t: Terms) => `Words: ${t.Class} and ${t.Section}`,
       passMark: (n: number | null) => (n === null ? "Pass mark not set" : `Pass mark ${n}%`),
       letterhead: (layout: string) => `Letterhead: ${layout}`,

@@ -7056,6 +7056,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(restrict).toEqual([
           "admission_applications",
           "attendance",
+          // A warning the school gave a family about the child's attendance (20261122100000).
+          "attendance_warnings",
           "enrollments",
           "issued_documents",
           "marks",
@@ -28557,6 +28559,404 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
       for (const role of ["anon", "service_role"]) {
         expect(one(await client.query<{ ok: boolean }>("select has_table_privilege($1, 'public.student_leaves', 'select') as ok", [role])).ok, role).toBe(false);
+      }
+    });
+  });
+
+  describe("attendance rules (20261122100000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const todayIs = async () => one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+    const staffOf = (uid: string, school = S1) =>
+      insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
+
+    /** On the owner connection inside inTx: TPRI is 3-A's Class teacher. */
+    async function classTeacher(): Promise<void> {
+      await client.query("delete from responsibility_assignments where section_id = $1 and code in ('class_teacher', 'co_class_teacher')", [
+        s.secPriA,
+      ]);
+      await client.query(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, $2, 'class_teacher', $3, '2026-04-01')`,
+        [S1, await staffOf(TPRI), s.secPriA],
+      );
+    }
+
+    const SAVE = "select save_attendance_rule($1, $2, $3, $4, $5::date, $6, $7) as id";
+    type Rule = { setBy?: string | null; min?: number | null; until?: string | null; close?: number | null; source?: string | null; session?: string };
+    const saveArgs = (level: string, o: Rule) => [
+      o.session ?? s.sess1, level, o.setBy === undefined ? "board" : o.setBy, o.min === undefined ? 75 : o.min,
+      o.until === undefined ? "2027-01-01" : o.until, o.close === undefined ? null : o.close, o.source === undefined ? "CBSE circular of 4 August 2025" : o.source,
+    ];
+    const save = async (level: string, o: Rule = {}) => one(await client.query<{ id: string }>(SAVE, saveArgs(level, o))).id;
+    const saveHint = (level: string, o: Rule = {}) => hintFrom(SAVE, saveArgs(level, o));
+    const rulesSeen = async () =>
+      (await client.query<{ id: string }>("select id from attendance_rules where removed_at is null order by id")).rows.map((r) => r.id);
+    const parentRules = async (child: string) =>
+      (
+        await client.query<{ rule_id: string; set_by: string; min_percent: number; counted_until: string; class_name: string; close_days: number }>(
+          "select rule_id, set_by, min_percent, counted_until::text, class_name, close_days from parent_child_attendance_rules($1)",
+          [child],
+        )
+      ).rows;
+    const counts = async (rule: string, section: string | null = null) =>
+      (
+        await client.query<{ student_id: string; section_id: string; present: number; absent: number; approved_leave: number; medical_leave: number }>(
+          "select student_id, section_id, present, absent, approved_leave, medical_leave from attendance_rule_counts($1, $2) order by student_id",
+          [rule, section],
+        )
+      ).rows;
+    /** On the owner connection: a mark for a child on a day. */
+    const mark = (section: string, child: string, day: string, status: string) =>
+      client.query("insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, $4, $5)", [
+        S1,
+        section,
+        child,
+        day,
+        status,
+      ]);
+
+    it("the admin sets a Class's rule, every member of staff reads it, and a parent reads only their own child's Class's", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const id = await save(s.lvl3, { setBy: "board", min: 75, until: "2027-01-01", close: 4 });
+        // Every member of the school's staff reads the rules; another school's principal does not.
+        for (const who of [ADM, P1, TPRI, TSEC, OFF, CNS]) {
+          await as(who);
+          expect(await rulesSeen(), who).toEqual([id]);
+        }
+        await as(P2);
+        expect(await rulesSeen()).toEqual([]);
+        // A parent reads the table not at all, and the rule of their own child's Class through the function.
+        await as(GPAR);
+        expect(await rulesSeen()).toEqual([]);
+        expect(await parentRules(s.stuPriA)).toEqual([
+          { rule_id: id, set_by: "board", min_percent: 75, counted_until: "2027-01-01", class_name: "Class III", close_days: 4 },
+        ]);
+        // Not a child in a Class with no rule, not another family's child, not an unconfirmed link, not the other school.
+        await as(GPAR3);
+        expect(await parentRules(s.stuSec)).toEqual([]);
+        await as(GPAR2);
+        expect(await parentRules(s.stuPriA)).toEqual([]);
+        expect(await parentRules(s.stuS2)).toEqual([]);
+        // 3-B is Class III too: its family reads the same rule.
+        expect((await parentRules(s.stuPriB)).map((r) => r.rule_id)).toEqual([id]);
+        // A rule with no day of its own is counted to the year's last day.
+        await as(ADM);
+        const own = await save(s.lvl3, { setBy: "school", min: 80, until: null, source: null });
+        await as(GPAR);
+        expect((await parentRules(s.stuPriA)).map((r) => [r.set_by, r.counted_until])).toEqual([
+          ["board", "2027-01-01"],
+          ["school", "2027-03-31"],
+        ]);
+        // The ledger holds each saving, with the admin as its actor.
+        await as(null);
+        const lines = (
+          await client.query<{ action: string; payload: Record<string, unknown>; actor_id: string }>(
+            "select action, payload, actor_id from events where entity_type = 'academic_session' and entity_id = $1 and action like 'attendance_rule.%' order by id",
+            [s.sess1],
+          )
+        ).rows;
+        expect(lines.map((l) => [l.action, l.payload.rule_id, l.actor_id])).toEqual([
+          ["attendance_rule.saved", id, await staffOf(ADM)],
+          ["attendance_rule.saved", own, await staffOf(ADM)],
+        ]);
+      });
+    });
+
+    it("a child moved to another Class during the year is under the rules of the Class they are in on each rule's day, for the family and the school alike", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const three = await save(s.lvl3, { setBy: "school", min: 85, until: null, source: null });
+        const seven = await save(s.lvl7, { setBy: "board", min: 75, until: null });
+        // stuPriA moves from 3-A to 7-A on 16 May.
+        await as(null);
+        await client.query("update enrollments set valid_to = '2026-05-15', status = 'section_changed' where student_id = $1 and valid_to is null", [
+          s.stuPriA,
+        ]);
+        await client.query(
+          "insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) values ($1, $2, $3, $4, $5, '2026-05-16')",
+          [S1, s.stuPriA, s.admPriA, s.secSec, s.sess1],
+        );
+        await as(GPAR);
+        expect((await parentRules(s.stuPriA)).map((r) => [r.rule_id, r.class_name])).toEqual([[seven, "Class VII"]]);
+        await as(ADM);
+        expect((await counts(seven)).map((r) => r.student_id)).toContain(s.stuPriA);
+        expect((await counts(three)).map((r) => r.student_id)).not.toContain(s.stuPriA);
+        // Class III's rule counted up to 1 May, before the move: the child was in Class III that day, so it is theirs too.
+        const threeMay = await save(s.lvl3, { setBy: "school", min: 85, until: "2026-05-01", source: null });
+        await as(GPAR);
+        expect((await parentRules(s.stuPriA)).map((r) => [r.rule_id, r.class_name])).toEqual([
+          [seven, "Class VII"],
+          [threeMay, "Class III"],
+        ]);
+        await as(ADM);
+        expect((await counts(threeMay)).map((r) => r.student_id)).toContain(s.stuPriA);
+      });
+    });
+
+    it("only the admin sets or takes away a rule, and a change is a new rule with the old one kept", async () => {
+      await inTx(async (as) => {
+        for (const who of [P1, TPRI, OFF, CNS, GPAR, P2]) {
+          await as(who);
+          expect(await saveHint(s.lvl3), who).toBe("attendance_rule_not_allowed");
+        }
+        await as(ADM);
+        const first = await save(s.lvl3, { min: 75 });
+        const second = await save(s.lvl3, { min: 78 });
+        expect(await rulesSeen()).toEqual([second]);
+        await as(null);
+        expect(
+          one(await client.query<{ removed: boolean }>("select removed_at is not null and removed_by is not null as removed from attendance_rules where id = $1", [first])).removed,
+        ).toBe(true);
+        // Nobody changes a rule, the owner connection included; it is only marked removed, once.
+        expect(await hintFrom("update attendance_rules set min_percent = 60 where id = $1", [second])).toBe("attendance_rule_row_fixed");
+        expect(await hintFrom("update attendance_rules set removed_at = now() + interval '1 day' where id = $1", [first])).toBe(
+          "attendance_rule_row_fixed",
+        );
+        // Taking a rule away: the admin's alone, and once.
+        for (const who of [P1, TPRI]) {
+          await as(who);
+          expect(await hintFrom("select remove_attendance_rule($1)", [second]), who).toBe("attendance_rule_unknown");
+        }
+        await as(ADM);
+        await client.query("select remove_attendance_rule($1)", [second]);
+        expect(await rulesSeen()).toEqual([]);
+        expect(await hintFrom("select remove_attendance_rule($1)", [second])).toBe("attendance_rule_unknown");
+        // Nobody signed in writes the table directly.
+        expect((await attempt("insert into attendance_rules (school_id, session_id, class_level_id, set_by, min_percent) values ($1, $2, $3, 'school', 50)", [S1, s.sess1, s.lvl3]))?.code).toBe("42501");
+      });
+    });
+
+    it("a rule is checked: the Board's line for Classes 10 and 12, a school's own stricter than the board's, a day inside the year", async () => {
+      await inTx(async (as) => {
+        const ten = await insClassLevel(S1, "Class X", "10", 10);
+        await as(ADM);
+        expect(await saveHint(ten, { min: 74 })).toBe("attendance_rule_board_floor");
+        // Another Class's board rule may be lower, and a school's own rule for Class 10 is not the Board's.
+        await save(s.lvl3, { min: 60 });
+        const board = await save(ten, { min: 75 });
+        expect(await saveHint(ten, { setBy: "school", min: 75 })).toBe("attendance_rule_not_stricter");
+        await save(ten, { setBy: "school", min: 80 });
+        expect(await saveHint(ten, { setBy: "board", min: 80 })).toBe("attendance_rule_school_lower");
+        expect(await saveHint(ten, { setBy: "board", min: 85 })).toBe("attendance_rule_school_lower");
+        expect(await rulesSeen()).toContain(board);
+        // The fields.
+        expect(await saveHint(s.lvl7, { setBy: "class" })).toBe("attendance_rule_kind");
+        expect(await saveHint(s.lvl7, { setBy: null })).toBe("attendance_rule_kind");
+        expect(await saveHint(s.lvl7, { min: 0 })).toBe("attendance_rule_percent");
+        expect(await saveHint(s.lvl7, { min: 101 })).toBe("attendance_rule_percent");
+        expect(await saveHint(s.lvl7, { min: null })).toBe("attendance_rule_percent");
+        expect(await saveHint(s.lvl7, { until: "2026-03-31" })).toBe("attendance_rule_until");
+        expect(await saveHint(s.lvl7, { until: "2027-04-01" })).toBe("attendance_rule_until");
+        expect(await saveHint(s.lvl7, { close: 61 })).toBe("attendance_rule_close");
+        expect(await saveHint(s.lvl7, { close: -1 })).toBe("attendance_rule_close");
+        expect(await saveHint(s.lvl7, { source: "x".repeat(201) })).toBe("attendance_rule_source");
+        // Another school's Class, and a Class that does not exist.
+        expect(await saveHint(s.lvlS2)).toBe("attendance_rule_class");
+        expect(await saveHint(randomUUID())).toBe("attendance_rule_class");
+        // The year's own first and last day are inside it, and "close" defaults to five school days.
+        const edge = await save(s.lvl7, { until: "2027-03-31", close: null, source: "  Our own rule  " });
+        await as(null);
+        expect(
+          one(await client.query<{ close_days: number; source: string }>("select close_days, source from attendance_rules where id = $1", [edge])),
+        ).toEqual({ close_days: 5, source: "Our own rule" });
+      });
+    });
+
+    it("each child's days under a rule, read through the register's own rule", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        // The seed's mark of 1 May is present; four more for 3-A's child and one for 3-B's.
+        await mark(s.secPriA, s.stuPriA, "2026-05-04", "absent");
+        await mark(s.secPriA, s.stuPriA, "2026-05-05", "approved_leave");
+        await mark(s.secPriA, s.stuPriA, "2026-05-06", "medical_leave");
+        await mark(s.secPriA, s.stuPriA, "2026-05-07", "present");
+        await mark(s.secPriB, s.stuPriB, "2026-05-04", "absent");
+        // A mark after the rule's day is not counted.
+        await mark(s.secPriA, s.stuPriA, "2026-06-02", "absent");
+        await as(ADM);
+        const rule = await save(s.lvl3, { until: "2026-06-01" });
+        const later = await save(s.lvl3, { setBy: "school", min: 90, until: null });
+        const priA = { student_id: s.stuPriA, section_id: s.secPriA, present: 2, absent: 1, approved_leave: 1, medical_leave: 1 };
+        const priB = { student_id: s.stuPriB, section_id: s.secPriB, present: 1, absent: 1, approved_leave: 0, medical_leave: 0 };
+        const both = [priA, priB].sort((a, b) => a.student_id.localeCompare(b.student_id));
+        for (const who of [ADM, P1, TPRI, CNS]) {
+          await as(who);
+          expect(await counts(rule), who).toEqual(both);
+        }
+        // One Section, and a rule counted to the year's end (today, so far) takes the June mark too.
+        await as(P1);
+        expect(await counts(rule, s.secPriB)).toEqual([priB]);
+        expect((await counts(later, s.secPriA))[0]?.absent).toBe(today >= "2026-06-02" ? 2 : 1);
+        // Nobody outside the school, and no parent, reads a child's days this way.
+        for (const who of [P2, GPAR]) {
+          await as(who);
+          expect(await counts(rule), who).toEqual([]);
+        }
+        // A rule taken away counts nothing.
+        await as(ADM);
+        await client.query("select remove_attendance_rule($1)", [rule]);
+        expect(await counts(rule)).toEqual([]);
+      });
+    });
+
+    it("the Class teacher, the principal or the admin records that a family was warned; the child's days come from the register", async () => {
+      await inTx(async (as) => {
+        await classTeacher();
+        await mark(s.secPriA, s.stuPriA, "2026-05-04", "absent");
+        await as(ADM);
+        const rule = await save(s.lvl3, { until: null });
+        const RECORD = "select record_attendance_warning($1, $2, $3, $4, $5) as id";
+        const record = async (child: string, band: string, request: string | null, words: string | null) =>
+          one(await client.query<{ id: string }>(RECORD, [rule, child, band, request, words])).id;
+        const recordHint = (child: string, band: string | null, request: string | null, words: string | null, r = rule) =>
+          hintFrom(RECORD, [r, child, band, request, words]);
+        const warnings = async () =>
+          (await client.query<{ id: string }>("select id from attendance_warnings order by id")).rows.map((r) => r.id);
+
+        // 3-A's Class teacher, in words.
+        await as(TPRI);
+        const told = await record(s.stuPriA, "close", null, "  Phoned Mrs Mehta on 20 November  ");
+        // Not 3-B's child, whose Class teacher she is not; nor may another teacher, the office or a parent.
+        expect(await recordHint(s.stuPriB, "close", null, "Phoned")).toBe("attendance_warning_not_allowed");
+        for (const who of [TSEC, OFF, CNS, GPAR]) {
+          await as(who);
+          expect(await recordHint(s.stuPriA, "close", null, "Phoned"), who).toMatch(/attendance_warning_not_allowed|attendance_rule_unknown/);
+        }
+        // The principal and the admin may, for any child of the Class; not for a child of another Class.
+        await as(P1);
+        const below = await record(s.stuPriB, "below", null, "Letter sent by post");
+        expect(await recordHint(s.stuSec, "below", null, "Letter")).toBe("attendance_warning_child");
+        // The fields.
+        expect(await recordHint(s.stuPriA, "far", null, "x")).toBe("attendance_warning_band");
+        expect(await recordHint(s.stuPriA, null, null, "x")).toBe("attendance_warning_band");
+        expect(await recordHint(s.stuPriA, "close", null, null)).toBe("attendance_warning_how");
+        expect(await recordHint(s.stuPriA, "close", null, "   ")).toBe("attendance_warning_how");
+        expect(await recordHint(s.stuPriA, "close", null, "x".repeat(301))).toBe("attendance_warning_words");
+        expect(await recordHint(s.stuPriA, "close", null, "x", randomUUID())).toBe("attendance_rule_unknown");
+
+        // Through a message: one the person sent this child's family about the child.
+        await as(null);
+        const request = async (sender: string, about: string) => {
+          const id = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_staff_id, sent_by, asker_name, kind, title, about_student_id, expires_on)
+             values ($1, gen_random_uuid(), 'staff', $2, $3, 'Teacher', 'question', 'Aarav''s attendance', $4, ${TODAY} + 7) returning id`,
+            [S1, await staffOf(sender), sender, about],
+          );
+          await client.query(
+            `insert into request_recipients (request_id, school_id, kind, student_id, via, name)
+             values ($1, $2, 'family', $3, 'family', 'Family')`,
+            [id, S1, about],
+          );
+          return id;
+        };
+        const mine = await request(TPRI, s.stuPriA);
+        const others = await request(P1, s.stuPriA);
+        const aboutB = await request(TPRI, s.stuPriB);
+        await as(TPRI);
+        const sent = await record(s.stuPriA, "below", mine, null);
+        // A second press with the same message finds the same warning.
+        expect(await record(s.stuPriA, "below", mine, null)).toBe(sent);
+        expect(await recordHint(s.stuPriA, "below", others, null)).toBe("attendance_warning_request");
+        expect(await recordHint(s.stuPriA, "below", randomUUID(), null)).toBe("attendance_warning_request");
+        expect(await recordHint(s.stuPriA, "below", mine, "and words")).toBe("attendance_warning_how");
+        await as(P1);
+        expect(await recordHint(s.stuPriB, "below", aboutB, null)).toBe("attendance_warning_request");
+
+        // Who reads the warnings: the Class teacher her own child's, the principal and the admin all; nobody else.
+        await as(TPRI);
+        expect(await warnings()).toEqual([told, sent].sort());
+        for (const who of [P1, ADM]) {
+          await as(who);
+          expect(await warnings(), who).toEqual([told, below, sent].sort());
+        }
+        for (const who of [TSEC, OFF, CNS, GPAR, P2]) {
+          await as(who);
+          expect(await warnings(), who).toEqual([]);
+        }
+        // The days are the register's (1 May present, 4 May absent), and the words are trimmed.
+        await as(null);
+        expect(
+          one(
+            await client.query<{ present_days: number; marked_days: number; told_another_way: string; sent_by_name: string; band: string }>(
+              "select present_days, marked_days, told_another_way, sent_by_name, band from attendance_warnings where id = $1",
+              [told],
+            ),
+          ),
+        ).toEqual({ present_days: 1, marked_days: 2, told_another_way: "Phoned Mrs Mehta on 20 November", sent_by_name: "tpri", band: "close" });
+        // The ledger line carries no words.
+        const line = one(
+          await client.query<{ payload: Record<string, unknown> }>(
+            "select payload from events where entity_type = 'student' and action = 'attendance_rule.warned' and payload->>'warning_id' = $1",
+            [told],
+          ),
+        ).payload;
+        expect(line).toEqual({ warning_id: told, rule_id: rule, band: "close", present_days: 1, marked_days: 2, request_id: null, told_another_way: true });
+        // A warning never changes, and nobody signed in writes the table directly.
+        expect(await hintFrom("update attendance_warnings set band = 'below' where id = $1", [told])).toBe("attendance_rule_row_fixed");
+        await as(ADM);
+        expect(
+          (await attempt("insert into attendance_warnings (school_id, rule_id, student_id, band, present_days, marked_days, told_another_way, sent_by_name) values ($1, $2, $3, 'close', 1, 1, 'x', 'x')", [S1, rule, s.stuPriA]))?.code,
+        ).toBe("42501");
+      });
+    });
+
+    it("a parent reads their own child's tests from today on, never a mark, and no other child's", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        await client.query("insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Unit test 3', 25, $3)", [
+          S1,
+          s.grpPriA,
+          addDays(today, 3),
+        ]);
+        await client.query("insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Unit test 3', 25, $3)", [
+          S1,
+          s.grpPriB,
+          addDays(today, 3),
+        ]);
+        const tests = async (child: string, from: string | null) =>
+          (
+            await client.query<{ conducted_on: string; test_name: string; subject_name: string }>(
+              "select conducted_on::text, test_name, subject_name from parent_child_tests($1, $2::date)",
+              [child, from],
+            )
+          ).rows;
+        await as(GPAR);
+        expect(await tests(s.stuPriA, today)).toEqual([{ conducted_on: addDays(today, 3), test_name: "Unit test 3", subject_name: "English" }]);
+        // Never a test already held, even when asked from an earlier day; the seed's test of 1 May stays out.
+        expect(await tests(s.stuPriA, "2026-04-01")).toEqual([{ conducted_on: addDays(today, 3), test_name: "Unit test 3", subject_name: "English" }]);
+        expect(await tests(s.stuPriA, addDays(today, 4))).toEqual([]);
+        // Not another family's child, not an unconfirmed link, not the other school.
+        expect(await tests(s.stuPriB, today)).toEqual([]);
+        await as(GPAR3);
+        expect(await tests(s.stuSec, today)).toEqual([]);
+        await as(GPAR2);
+        expect(await tests(s.stuPriB, null)).toEqual([{ conducted_on: addDays(today, 3), test_name: "Unit test 3", subject_name: "English" }]);
+        expect(await tests(s.stuPriA, null)).toEqual([]);
+      });
+    });
+
+    it("the functions: the taps and the reads for signed-in people, the guard for nobody", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of [
+        "save_attendance_rule(uuid,uuid,text,integer,date,integer,text)",
+        "remove_attendance_rule(uuid)",
+        "record_attendance_warning(uuid,uuid,text,uuid,text)",
+        "attendance_rule_counts(uuid,uuid)",
+        "parent_child_attendance_rules(uuid)",
+        "parent_child_tests(uuid,date)",
+      ]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const role of ["authenticated", "anon"]) {
+        expect(await can(role, "attendance_rule_row_guard()"), role).toBe(false);
+      }
+      for (const table of ["attendance_rules", "attendance_warnings"]) {
+        for (const role of ["anon", "service_role"]) {
+          expect(one(await client.query<{ ok: boolean }>("select has_table_privilege($1, $2, 'select') as ok", [role, `public.${table}`])).ok, `${role} ${table}`).toBe(false);
+        }
       }
     });
   });

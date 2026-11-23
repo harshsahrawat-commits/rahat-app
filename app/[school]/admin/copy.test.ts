@@ -18,6 +18,7 @@ import { leaveSetupCopy } from "./leave/copy";
 import { welcomeGuideCopy } from "./guide/copy";
 import { documentsCopy } from "./documents/copy";
 import { departmentsCopy } from "./departments/copy";
+import { attendanceRulesCopy } from "./attendance/copy";
 
 /**
  * Every word School set-up can show, checked for Rahat's voice and for the
@@ -44,6 +45,7 @@ const AREA_COPY: Record<string, (t: Terms) => unknown> = {
   teaching: teachingCopy,
   timetable: timetableCopy,
   leave: leaveSetupCopy,
+  attendance: attendanceRulesCopy,
   settings: settingsCopy,
   documents: documentsCopy,
   guide: welcomeGuideCopy,
@@ -214,6 +216,7 @@ describe("the set-up areas", () => {
       "Who teaches what",
       "Timetable",
       "Leave",
+      "Attendance rules",
       "Settings",
       "Documents",
       "Welcome guide",
@@ -237,6 +240,7 @@ describe("the set-up areas", () => {
       "teaching",
       "timetable",
       "leave",
+      "attendance",
       "settings",
       "documents",
       "guide",
