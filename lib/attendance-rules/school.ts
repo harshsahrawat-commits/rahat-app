@@ -57,6 +57,15 @@ export type ClassUnderRules = {
   classLevelId: string;
   className: string;
   boardExam: boolean;
+  /**
+   * How many of the Class's Sections the person reads the register of. A rule
+   * lists only the Sections with a child counted under it, so a Class whose
+   * Sections the person doesn't read and a Class with no child counted yet
+   * both list none; this tells them apart.
+   */
+  sectionsRead: number;
+  /** How many Sections the Class has this school year, read or not: none tells a Class with no Section from one not read. */
+  sectionsThisYear: number;
   rules: RuleAcrossClass[];
   /** Each child of the Class once, at the worst band any of its rules gives them. */
   counts: Record<Band, number>;
@@ -96,6 +105,8 @@ export function schoolRules(input: {
   sessionEnds: string;
   classes: readonly SchoolClass[];
   sections: readonly SchoolSection[];
+  /** How many Sections each Class has this school year, whether the person reads them or not; a Class not here has none. */
+  sectionsPerClass: ReadonlyMap<string, number>;
   rules: readonly SchoolRuleRow[];
   counts: ReadonlyMap<string, readonly SchoolCountRow[]>;
   names: ReadonlyMap<string, string>;
@@ -158,6 +169,8 @@ export function schoolRules(input: {
           classLevelId: klass.id,
           className: klass.name,
           boardExam: klass.boardExam,
+          sectionsRead: sections.length,
+          sectionsThisYear: Math.max(input.sectionsPerClass.get(klass.id) ?? 0, sections.length),
           rules,
           counts: worstCounts(rules.flatMap((r) => r.sections.flatMap((s) => s.children))),
         },

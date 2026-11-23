@@ -92,6 +92,7 @@ describe("the parent's tools", () => {
     expect(names).toEqual([
       "add_note_to_diary",
       "child_attendance",
+      "child_attendance_rules",
       "child_details",
       "child_documents",
       "child_leave",

@@ -1,7 +1,8 @@
 /**
  * A Section's children against the attendance rules of its Class this school
- * year, for the Class teacher's Your Class and "Waiting for you"
- * (docs/attendance-rules.md; the owner's answer 2a of 22 November 2026).
+ * year, for the Class teacher's Your Class and "Waiting for you", and for
+ * the Rahat bar (docs/attendance-rules.md; the owner's answer 2a of 22
+ * November 2026).
  *
  * The days come from attendance_rule_counts(), run as the person, so the
  * register's own read rule decides which marks count. Until the rule's day it
@@ -34,13 +35,15 @@ import { readData } from "@/lib/supabase/read-guard";
 export type SectionRules = {
   label: string;
   className: string;
+  /** The Section's Class, whose calendar says which days are school days for it. */
+  classLevelId: string;
   /** Whether the Class sits the Board exams (Class 10 or 12, by its number). */
   boardExam: boolean;
   rules: SectionRule[];
 };
 
 export async function readSectionRules(
-  actor: StaffActor,
+  actor: Pick<StaffActor, "supabase" | "schoolId">,
   sectionId: string,
   today: string,
   calendars: readonly DatedCalendar[],
@@ -56,7 +59,7 @@ export async function readSectionRules(
   );
   if (!section?.class_levels || !section.academic_sessions) return null;
   const label = sectionLabel({ name: section.class_levels.name, shortName: section.class_levels.short_name }, section.name);
-  const base = { label, className: section.class_levels.name, boardExam: sitsBoardExam(section.class_levels.standard_level) };
+  const base = { label, className: section.class_levels.name, classLevelId: section.class_level_id, boardExam: sitsBoardExam(section.class_levels.standard_level) };
 
   // Every row of the Class's rules this school year, the replaced and removed ones too, for the warnings
   // kept under them; the rules in force are the ones not removed.

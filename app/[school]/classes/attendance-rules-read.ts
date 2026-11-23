@@ -37,13 +37,16 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { isThePrincipal } from "../cover/month-read";
 
+/** Who reads the rules: the person's own sign-in, the school, and their role (the admin reads every Section). The Rahat bar passes these too. */
+export type RulesReader = Pick<StaffActor, "supabase" | "schoolId" | "role">;
+
 /**
  * The Sections whose register the person reads, as attendance_read decides: "all" for the admin, otherwise
  * those in their reach to see or to take the register. A day's substitution in a register is left out: it
  * opens one day's register, not the school year a rule counts over. Places are read school-wide and the
  * register is not, so a rule counted in a Section outside these would show every child with no days.
  */
-export async function registersRead(actor: StaffActor): Promise<"all" | ReadonlySet<string>> {
+export async function registersRead(actor: RulesReader): Promise<"all" | ReadonlySet<string>> {
   const { supabase, schoolId } = actor;
   const [admin, sees, marks] = await Promise.all([
     isAdminRole(actor.role) ? Promise.resolve(true) : supabase.rpc("schools_i_admin").then((r) => (readData(r) ?? []).includes(schoolId)),
@@ -55,7 +58,7 @@ export async function registersRead(actor: StaffActor): Promise<"all" | Readonly
 }
 
 /** The school's rules this year with every counted child's standing; null when the school has no current school year. */
-export async function readSchoolRules(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null> {
+export async function readSchoolRules(actor: RulesReader, today: string, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null> {
   const { supabase, schoolId } = actor;
   const school = readData(await supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle());
   const sessionId = school?.current_session_id ?? null;
@@ -82,9 +85,9 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
   const ruleNow = new Map(allRows.flatMap((r) => (inForce.has(kindOf(r)) ? [[r.id, inForce.get(kindOf(r))!] as const] : [])));
   const classIds = [...new Set(rules.map((r) => r.class_level_id))];
 
-  const [levelsRead, sections] = await Promise.all([
+  const [levelsRead, { read: sections, perClass }] = await Promise.all([
     supabase.from("class_levels").select("id, name, sort_order, standard_level").eq("school_id", schoolId).in("id", classIds),
-    readableSections(actor, sessionId, classIds),
+    sectionsOfClasses(actor, sessionId, classIds),
   ]);
   const readable = new Set(sections.map((s) => s.id));
 
@@ -144,6 +147,7 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
     sessionEnds: session.ends_on,
     classes: (readData(levelsRead) ?? []).map((l) => ({ id: l.id, name: l.name, sortOrder: l.sort_order, boardExam: sitsBoardExam(l.standard_level) })),
     sections,
+    sectionsPerClass: perClass,
     rules,
     counts,
     names: new Map(names.map((n) => [n.id, n.full_name] as const)),
@@ -163,8 +167,15 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
  * The Sections of these Classes this school year whose register the person
  * reads, each with its label: every one for the admin, and for anyone else the
  * Sections the register's own rule lets them see or mark (registersRead()).
+ * Beside them, how many Sections each Class has this year, read or not (every
+ * member of staff reads the Sections themselves), so a Class with no Section
+ * is told apart from a Class whose Sections the person doesn't read.
  */
-async function readableSections(actor: StaffActor, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
+async function sectionsOfClasses(
+  actor: RulesReader,
+  sessionId: string,
+  classIds: readonly string[],
+): Promise<{ read: SchoolSection[]; perClass: ReadonlyMap<string, number> }> {
   const { supabase, schoolId } = actor;
   const [sectionsRead, reads] = await Promise.all([
     supabase
@@ -175,13 +186,22 @@ async function readableSections(actor: StaffActor, sessionId: string, classIds: 
       .in("class_level_id", [...classIds]),
     registersRead(actor),
   ]);
-  return (readData(sectionsRead) ?? [])
+  const all = readData(sectionsRead) ?? [];
+  const perClass = new Map<string, number>();
+  for (const s of all) perClass.set(s.class_level_id, (perClass.get(s.class_level_id) ?? 0) + 1);
+  const read = all
     .filter((s) => reads === "all" || reads.has(s.id))
     .map((s) => ({
       id: s.id,
       classLevelId: s.class_level_id,
       label: s.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : (s.name ?? ""),
     }));
+  return { read, perClass };
+}
+
+/** The Sections of these Classes this school year whose register the person reads (sectionsOfClasses()). */
+async function readableSections(actor: RulesReader, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
+  return (await sectionsOfClasses(actor, sessionId, classIds)).read;
 }
 
 /**
@@ -309,6 +329,18 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
   });
 }
 
+/** Who asks whose leaves and warnings they read: their staff row and its role, besides the sign-in and the school. */
+export type EvidenceReader = Pick<StaffActor, "supabase" | "schoolId" | "staffId" | "role">;
+
+/** Whose leaves and warnings the person reads: everyone's (the "All" flags), or else the children in `children`. */
+export type EvidenceReach = { leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> };
+
+/** Whether the person reads this child's leaves, and their warnings. */
+export const readsEvidenceOf = (reach: EvidenceReach, studentId: string) => ({
+  leaves: reach.leavesAll || reach.children.has(studentId),
+  warnings: reach.warningsAll || reach.children.has(studentId),
+});
+
 /**
  * Whose leaves and warnings the person reads among these children, as student_leaves_staff_read and
  * attendance_warnings_staff_read decide: every child's for the admin and the principal of the whole school (and
@@ -317,11 +349,7 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
  * only, never by reading every child the person leads: a read stops at 1,000 rows with no error, and a child cut
  * from it would read as not shown.
  */
-async function evidenceReach(
-  actor: StaffActor,
-  children: readonly string[],
-  today: string,
-): Promise<{ leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> }> {
+export async function evidenceReach(actor: EvidenceReader, children: readonly string[], today: string): Promise<EvidenceReach> {
   const { supabase, schoolId, staffId } = actor;
   if (isAdminRole(actor.role)) return { leavesAll: true, warningsAll: true, children: new Set() };
   const [leaveSchools, adminOf, leads] = await Promise.all([
