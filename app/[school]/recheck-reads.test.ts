@@ -5,16 +5,18 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * The reads behind the re-check of everything dated (./recheck-reads.ts),
  * with Supabase mocked: who is asked about an exam week's "Marks due by"
  * (the admin, the principal, the examination in-charge today, as
- * set_exam_marks_due() allows), and that the calendar's history is read
- * only for someone a card could be for. Which rows each person reads is
+ * set_exam_marks_due() allows), the Classes a sender's notice reached, and
+ * that the calendar's history is read only for someone a card or a note
+ * could be for. Which rows each person reads is
  * the database's, tested in the RLS suite.
  */
 
 const { mockMeetings } = vi.hoisted(() => ({ mockMeetings: vi.fn() }));
 vi.mock("./calendar/meeting-reads", () => ({ readStaffMeetings: mockMeetings }));
-vi.mock("./marks/read", () => ({ describeGroups: vi.fn(async () => []) }));
+const { mockGroups } = vi.hoisted(() => ({ mockGroups: vi.fn() }));
+vi.mock("./marks/read", () => ({ describeGroups: mockGroups }));
 
-import { readDatedRecheckCards, setsExamMarksDue } from "./recheck-reads";
+import { readDatedRecheckCards, readNoticeNotes, readSentDeadlines, setsExamMarksDue } from "./recheck-reads";
 import type { StaffActor } from "@/lib/school/staff-actor";
 
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
@@ -29,6 +31,7 @@ function actor(role: string, responses: MockResponses = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockMeetings.mockResolvedValue([]);
+  mockGroups.mockResolvedValue([]);
 });
 
 describe("who is asked about an exam week's Marks due by", () => {
@@ -71,5 +74,65 @@ describe("the cards worked out for a person", () => {
     const { me, supabase } = actor("principal", { "rpc.groups_i_mark": { data: [] }, "calendar_days.select": { data: [] }, "calendar_weeks.select": { data: [] }, "academic_sessions.select": { data: [] } });
     expect(await readDatedRecheckCards(me, TODAY, [], new Date("2026-11-23T05:00:00Z"))).toEqual({ meetings: [], tests: [], exams: [] });
     expect(supabase.callsFor("calendar_days").find((c) => c.method === "in")!.args).toEqual(["kind", ["closed", "open", "exam"]]);
+  });
+});
+
+describe("the notices a sender's notes are worked out from", () => {
+  const row = (over: Record<string, unknown>) => ({
+    id: "n1",
+    title: "Science fair consent",
+    audience: "school",
+    audience_label: "All parents",
+    due_on: "2026-11-27",
+    sent_at: "2026-11-02T06:00:00Z",
+    class_level_ids: null,
+    section_id: null,
+    teaching_group_id: null,
+    student_id: null,
+    ...over,
+  });
+
+  it("reads only their own notices, not withdrawn, with a deadline from today", async () => {
+    const { me, supabase } = actor("teacher", { "notices.select": { data: [] } });
+    expect(await readSentDeadlines(me, TODAY)).toEqual([]);
+    const chain = supabase.callsFor("notices");
+    expect(chain.find((c) => c.method === "or")!.args).toEqual(["sender_user_id.eq.u1,sender_staff_id.eq.s1"]);
+    expect(chain.find((c) => c.method === "is")!.args).toEqual(["withdrawn_at", null]);
+    expect(chain.find((c) => c.method === "gte")!.args).toEqual(["due_on", TODAY]);
+    expect(supabase.callsFor("calendar_days")).toHaveLength(0);
+    expect(await readNoticeNotes(me, TODAY, new Date("2026-11-23T05:00:00Z"))).toEqual([]);
+    expect(supabase.callsFor("calendar_days")).toHaveLength(0);
+  });
+
+  it("finds the Classes each reached: named, its Section's, its group's, its child's today, or the school's as a whole for staff, the teachers of a Class among them", async () => {
+    mockGroups.mockResolvedValue([{ id: "g1", classLevelIds: ["c7", "c8"] }]);
+    const { me } = actor("teacher", {
+      "notices.select": {
+        data: [
+          row({ id: "school" }),
+          row({ id: "staff", audience: "staff_department" }),
+          row({ id: "teachers", audience: "staff_classes", class_level_ids: ["c8"] }),
+          row({ id: "classes", audience: "classes", class_level_ids: ["c4", "c5"] }),
+          row({ id: "section", audience: "section", section_id: "sec-4a" }),
+          row({ id: "group", audience: "group", teaching_group_id: "g1" }),
+          row({ id: "child", audience: "child", student_id: "kid" }),
+          row({ id: "gone", audience: "child", student_id: "left" }),
+        ],
+      },
+      "enrollments.select": { data: [{ student_id: "kid", section_id: "sec-6b" }] },
+      "sections.select": { data: [{ id: "sec-4a", class_level_id: "c4" }, { id: "sec-6b", class_level_id: "c6" }] },
+    });
+    const found = await readSentDeadlines(me, TODAY);
+    expect(Object.fromEntries(found.map((n) => [n.noticeId, n.classLevelIds]))).toEqual({
+      school: null,
+      staff: null,
+      teachers: null,
+      classes: ["c4", "c5"],
+      section: ["c4"],
+      group: ["c7", "c8"],
+      child: ["c6"],
+      gone: null,
+    });
+    expect(found[0]).toEqual({ noticeId: "school", title: "Science fair consent", audienceLabel: "All parents", dueOn: "2026-11-27", sentAt: "2026-11-02T06:00:00Z", classLevelIds: null });
   });
 });

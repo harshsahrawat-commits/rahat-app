@@ -11,17 +11,34 @@
  *   - whether they may set an exam week's "Marks due by": the admin, the
  *     principal, or the examination in-charge today, as
  *     set_exam_marks_due() allows (their own responsibility rows);
- *   - the calendar as it stands and its history (lib/recheck/history-read.ts);
+ *   - the notices they sent, not withdrawn, with a deadline still to come,
+ *     and the Classes each reached, for the note to their sender in "For
+ *     your information" (./information.ts);
+ *   - the calendar as it stands and its history (lib/recheck/history-read.ts),
+ *     read once per request for both lists;
  *   - which of the cards they kept: their own rows of cleared_items, read by
  *     the cards' keys.
  * A failed read throws (readData), so a card is never dropped because a read
  * went wrong.
  */
 
+import { cache } from "react";
 import { readData } from "@/lib/supabase/read-guard";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import type { DatedCalendar } from "@/lib/calendar/days";
-import { examCards, meetingCards, testCards, type ExamCard, type MeetingCard, type TestCard, type UpcomingTest } from "@/lib/recheck/dated-cards";
+import {
+  examCards,
+  meetingCards,
+  noticeNotes,
+  testCards,
+  type ExamCard,
+  type MeetingCard,
+  type NoticeNote,
+  type SentDeadline,
+  type TestCard,
+  type UpcomingTest,
+} from "@/lib/recheck/dated-cards";
+import type { NoticeAudience } from "@/lib/notices/compose";
 import { isAdminRole, roleSatisfies } from "@/lib/roles";
 import { readCalendarHistory } from "@/lib/recheck/history-read";
 import { readStaffMeetings } from "./calendar/meeting-reads";
@@ -30,6 +47,9 @@ import { describeGroups } from "./marks/read";
 export type DatedRecheckCards = { meetings: MeetingCard[]; tests: TestCard[]; exams: ExamCard[] };
 
 const NONE_KEPT: ReadonlySet<string> = new Set();
+
+/** The calendar's history, read once per request: "Waiting for you" and "For your information" both need it. */
+const historyOf = cache((supabase: StaffActor["supabase"], schoolId: string) => readCalendarHistory(supabase, schoolId));
 
 /** Card keys a read of cleared_items. */
 const KEYS_PER_READ = 50;
@@ -114,11 +134,96 @@ export async function readDatedRecheckCards(actor: StaffActor, today: string, ca
   const own = meetings.filter((m) => m.mine);
   // Most people have none of these, and then the calendar's history is not read.
   if (own.length === 0 && tests.length === 0 && !setsMarksDue) return { meetings: [], tests: [], exams: [] };
-  const history = await readCalendarHistory(actor.supabase, actor.schoolId);
+  const history = await historyOf(actor.supabase, actor.schoolId);
   return {
     meetings: meetingCards(own, history, today, now, NONE_KEPT),
     tests: testCards(tests, calendars, history, today, now, NONE_KEPT),
     // Only the admin keeps the school calendar, where a date with none to propose is changed.
     exams: setsMarksDue ? examCards(history, calendars, today, now, NONE_KEPT, isAdminRole(actor.role)) : [],
   };
+}
+
+/**
+ * The audiences asked about by the school's own calendar: every family, and
+ * staff, the teachers of a Class included, since a day closed for a Class's
+ * children is still a working day for its teachers.
+ */
+const WHOLE_SCHOOL: ReadonlySet<NoticeAudience> = new Set(["school", "staff", "staff_classes", "staff_subject", "staff_department"]);
+
+/**
+ * The notices the person sent, by their account or their staff record (a
+ * notice loaded from the school's history, #443), not withdrawn, with a
+ * deadline from today on, and the Classes each reached: the Classes whose
+ * families it names, or the Class of its Section, of its group's Sections,
+ * or of its child's Section today. When those cannot be read (a group closed
+ * since, a child no longer placed), it counts as the school's as a whole.
+ */
+export async function readSentDeadlines(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId" | "userId">, today: string): Promise<SentDeadline[]> {
+  const { supabase, schoolId } = actor;
+  const rows =
+    readData(
+      await supabase
+        .from("notices")
+        .select("id, title, audience, audience_label, due_on, sent_at, class_level_ids, section_id, teaching_group_id, student_id")
+        .eq("school_id", schoolId)
+        .or(`sender_user_id.eq.${actor.userId},sender_staff_id.eq.${actor.staffId}`)
+        .is("withdrawn_at", null)
+        .gte("due_on", today),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const sectionIds = new Set(rows.flatMap((r) => (r.audience === "section" && r.section_id ? [r.section_id] : [])));
+  const groupIds = [...new Set(rows.flatMap((r) => (r.audience === "group" && r.teaching_group_id ? [r.teaching_group_id] : [])))];
+  const childIds = [...new Set(rows.flatMap((r) => (r.audience === "child" && r.student_id ? [r.student_id] : [])))];
+  // Each child's Section today.
+  const placed =
+    childIds.length === 0
+      ? []
+      : (readData(
+          await supabase
+            .from("enrollments")
+            .select("student_id, section_id")
+            .eq("school_id", schoolId)
+            .in("student_id", childIds)
+            .lte("valid_from", today)
+            .or(`valid_to.is.null,valid_to.gte.${today}`),
+        ) ?? []);
+  for (const p of placed) sectionIds.add(p.section_id);
+  const [sections, groups] = await Promise.all([
+    sectionIds.size === 0
+      ? []
+      : (readData(await supabase.from("sections").select("id, class_level_id").eq("school_id", schoolId).in("id", [...sectionIds])) ?? []),
+    describeGroups(actor, groupIds),
+  ]);
+  const classOfSection = new Map(sections.map((x) => [x.id, x.class_level_id] as const));
+  const classesOfGroup = new Map(groups.map((g) => [g.id, g.classLevelIds] as const));
+  const classesOfChild = new Map<string, string[]>();
+  for (const p of placed) {
+    const c = classOfSection.get(p.section_id);
+    if (c) classesOfChild.set(p.student_id, [...(classesOfChild.get(p.student_id) ?? []), c]);
+  }
+  const known = (ids: readonly string[] | undefined): readonly string[] | null => (ids && ids.length > 0 ? ids : null);
+  return rows.flatMap((r) => {
+    if (r.due_on === null) return [];
+    const audience = r.audience as NoticeAudience;
+    const classLevelIds = WHOLE_SCHOOL.has(audience)
+      ? null
+      : audience === "classes"
+        ? known(r.class_level_ids ?? undefined)
+        : audience === "section"
+          ? known(r.section_id && classOfSection.get(r.section_id) ? [classOfSection.get(r.section_id)!] : undefined)
+          : audience === "group"
+            ? known(r.teaching_group_id ? classesOfGroup.get(r.teaching_group_id) : undefined)
+            : audience === "child"
+              ? known(r.student_id ? classesOfChild.get(r.student_id) : undefined)
+              : null;
+    return [{ noticeId: r.id, title: r.title, audienceLabel: r.audience_label, dueOn: r.due_on, sentAt: r.sent_at, classLevelIds }];
+  });
+}
+
+/** The notes to the person, as the sender of a notice whose deadline the calendar closed since it was sent. */
+export async function readNoticeNotes(actor: StaffActor, today: string, now: Date): Promise<NoticeNote[]> {
+  const notices = await readSentDeadlines(actor, today);
+  // Most people sent none, and then the calendar's history is not read.
+  if (notices.length === 0) return [];
+  return noticeNotes(notices, await historyOf(actor.supabase, actor.schoolId), today, now);
 }

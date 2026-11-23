@@ -1,8 +1,8 @@
 ---
-purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
+purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, and a note to a notice's sender when its deadline closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), or the calendar's triggers; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-23 at 8c07c51
+verified: 2026-11-23 at 53bf4b2
 ---
 
 # The re-check
@@ -54,6 +54,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | A meeting or class | A calendar day | Ask its organiser: Cancel that day | `meetingCards()` (`lib/recheck/dated-cards.ts`) |
 | A test | A calendar day | Ask the teachers who keep its marks: Move it | `testCards()` (`lib/recheck/dated-cards.ts`) |
 | An exam week's "Marks due by" | A calendar day | Ask the examination in-charge, the principal and the admin: Move it | `examCards()` (`lib/recheck/dated-cards.ts`) |
+| A notice's deadline | A calendar day | Note to its sender, in "For your information" | `noticeNotes()` (`lib/recheck/dated-cards.ts`) |
 | Covers counted this month | A calendar day | Recount | `coversTaught()` (`lib/timetable/cover-count.ts`) |
 | The bell's two school days | A calendar day | Recount | `inSchoolDays()` (`lib/waiting/items.ts`) |
 | A member of staff's leave days | A calendar day | Recount: a leave of a type counted on school days counts only the days the school is open, read at each count (a type counted on every day does not follow the calendar) | `leave_counted_days()` with `school_open_on()` (migration `20261117060000`; [Leave](leave.md)) |
@@ -292,6 +293,33 @@ date can be changed only on the school calendar, which the admin keeps, so
 that card goes to the admin alone, whose Change the date opens School
 set-up's calendar.
 
+**A notice's deadline** (`noticeNotes()`): a notice the person sent, by
+their account or their staff record, not withdrawn, whose deadline is still
+to come and falls on a day the calendar closed, for every Class it reached,
+after it was sent. A notice is never changed, so nothing is asked: its
+sender gets a note in "For your information", tagged "From Rahat":
+
+> **From Rahat** The calendar now closes Friday 27 November, the deadline of Science fair consent
+> Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.
+> [Open the notice]
+
+The Classes it reached are those whose families it names, its Section's
+Class, its group's, or its child's Section's today (`readSentDeadlines()`,
+`app/[school]/recheck-reads.ts`). A notice to every family or to staff (the
+teachers of a Class too, who still work on a day closed for its children),
+one whose group closed or whose child is no longer placed, and one whose
+deadline falls in the next session, when its children are in other Classes,
+ask the school's own calendar. The note's key names the closure
+(`recheck:notice:<id>:<rule>:<moment>`), so clearing it holds for that
+closure only, and like every item it stays 30 days from the closure while
+the deadline is still to come.
+
+**A reminder is not registered.** A reminder is the person's own and goes
+off at its own time, whether the school is open or not
+(`lib/reminders/view.ts`), so a day the calendar closes gets its owner no
+note: the owner's choice on 23 November 2026, in place of the note to a
+reminder's owner the plan listed on 20 November.
+
 **Answering** (`answerDatedRecheck()`, `app/actions/recheck-dated.ts`, under
 the person's own sign-in). The card is worked out again before anything
 changes, so a closure taken back, a meeting changed or a test moved since
@@ -310,8 +338,9 @@ page and the admin's page and in the bell (`WaitingItem.datedRecheck`).
 
 ## Still to build
 
-The rest of the plan's section 3.5: the rest of what is dated against a
-calendar change (a notice's deadline and its bring-back, and a reminder,
-each a note to its owner), a person's change against what stands on them (C3, which is also where
+The rest of the plan's section 3.5: a notice's bring-back once the clock
+sends it two school days before the deadline (not built yet; [the build
+plan](build-plan.md), the school calendar's row), a person's change against
+what stands on them (C3, which is also where
 #921 belongs), a Section or a child's change (C4), and the table of cases
 with each flow's document brought level (C5).
