@@ -577,18 +577,19 @@ anyone nobody holds it for. Rahat only builds in the responsibility it needs to 
 itself: Class teacher (the co-class teacher went with #198).
 
 A responsibility is given to a named person. A **department** is a team the
-admin sets up (Finance, the Office, Medical), which work reaches as a
-whole. The admin keeps them on School set-up's Departments page or by card in
-the Rahat bar, with dated members, a head and named jobs such as Finance's
-Payslips, and a switched-on department is never left with nobody in it. A
-request reaches one as a whole and whoever opens it first is handling it; a
-place in Finance carries "Look after salaries" and a place in Medical "See
-and record children's health information", for the whole school, unless the
-admin unticks it for that person; "I have not received it" on a payslip goes
-to Finance; a staff notice can go to one; and the principal sees how many
-messages each has open. All of it is in `docs/departments.md`. "Head of
-department" above stays a responsibility for a subject, and a subject's
-department is worked out from it and from who teaches the subject.
+admin sets up (Finance, the Office, Medical), which work reaches as a whole.
+The admin keeps them on School set-up's Departments page or by card in the
+Rahat bar, with dated members, a head and named jobs such as Finance's
+Payslips, and a switched-on department is never left with nobody in it who
+can sign in. A request reaches one as a whole and whoever opens it first is
+handling it; a place in Finance carries "Look after salaries" and a place in
+Medical "See and record children's health information", for the whole school,
+while the department is switched on, unless the admin unticks it for that
+person or took the ability away on the Staff page; "I have not received it"
+on a payslip goes to Finance; a staff notice can go to one; and the principal
+sees how many messages each has open. All of it is in `docs/departments.md`.
+"Head of department" above stays a responsibility for a subject, and a
+subject's department is worked out from it and from who teaches the subject.
 
 ## 8. Time and events
 

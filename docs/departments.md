@@ -12,7 +12,8 @@ she walks to the accounts window and whoever is free helps her. A department
 is that window. The owner decided what a department is on 20 November 2026;
 the decisions and the whole design are in
 [the groundwork plan](groundwork-plan.md), section 2. This document says what
-is built, D1 to D8, and, at the end, what is not built yet.
+is built, D1 to D8 apart from D8's walkthrough, and, at the end, what is not
+built yet.
 
 ## What is built: the records (D1)
 
