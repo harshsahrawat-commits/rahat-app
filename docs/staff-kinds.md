@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-23 at 8c07c51
+verified: 2026-11-23 at 53bf4b2
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
