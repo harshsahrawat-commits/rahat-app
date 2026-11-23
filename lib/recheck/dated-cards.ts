@@ -22,7 +22,14 @@
  *     Move writes the week again with the next school day within a month and
  *     the 90 days its marks may be due in (set_exam_marks_due()).
  *
- * A card the person kept (its key in cleared_items) is left out.
+ *   - noticeNotes: a notice the person sent, not withdrawn, whose deadline
+ *     is still to come and falls on a day the calendar closed, for every
+ *     Class it reached, after it was sent. A notice is never changed, so
+ *     this is a note in "For your information", not a card: the sender can
+ *     withdraw it and send it again with another date.
+ *
+ * A card the person kept (its key in cleared_items) is left out; a note they
+ * cleared is left out by "For your information" itself.
  *
  * Pure: no Supabase, no React.
  */
@@ -211,4 +218,44 @@ export function examCards(
     cards.push({ key, examId: first.id, dayId: week.id, sessionId: week.sessionId, ruleId: closure.ruleId, name: week.name, due, moveTo, closure });
   }
   return cards;
+}
+
+/** A notice the person sent, not withdrawn, with a deadline still to come, as app/[school]/recheck-reads.ts reads it. */
+export type SentDeadline = {
+  noticeId: string;
+  title: string;
+  /** Who it went to, in the words they saw: "Parents of 8-B". */
+  audienceLabel: string;
+  dueOn: string;
+  sentAt: string;
+  /** The Classes it reached; null for the school as a whole (every family, or staff). */
+  classLevelIds: readonly string[] | null;
+};
+
+export type NoticeNote = {
+  /** recheck:notice:<notice>:<rule>:<moment>, so clearing it holds only for this closure. */
+  key: string;
+  noticeId: string;
+  title: string;
+  audienceLabel: string;
+  due: string;
+  closure: Closure;
+};
+
+export function noticeNotes(notices: readonly SentDeadline[], history: CalendarHistory, today: string, now: Date): NoticeNote[] {
+  const notes: NoticeNote[] = [];
+  for (const n of notices) {
+    if (n.dueOn < today) continue;
+    const closure = closedAfter(history, n.dueOn, n.classLevelIds, n.sentAt, now);
+    if (!closure) continue;
+    notes.push({
+      key: `recheck:notice:${n.noticeId}:${closure.ruleId}:${Date.parse(closure.since)}`,
+      noticeId: n.noticeId,
+      title: n.title,
+      audienceLabel: n.audienceLabel,
+      due: n.dueOn,
+      closure,
+    });
+  }
+  return notes;
 }

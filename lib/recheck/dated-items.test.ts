@@ -2,8 +2,8 @@
 // their words, their day, where they lead and the buttons they carry.
 import { describe, expect, it } from "vitest";
 import { answersInPlace } from "@/lib/waiting/items";
-import type { ExamCard, MeetingCard, TestCard } from "./dated-cards";
-import { examRecheckItem, meetingRecheckItem, testRecheckItem } from "./dated-items";
+import type { ExamCard, MeetingCard, NoticeNote, TestCard } from "./dated-cards";
+import { examRecheckItem, meetingRecheckItem, noticeNoteItem, testRecheckItem } from "./dated-items";
 
 const CLOSURE = { ruleId: "break", since: "2026-11-20T20:00:00Z", why: "Winter break" };
 
@@ -93,5 +93,18 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     const open = examRecheckItem("sunrise", { ...exam, moveTo: null }, true);
     expect(open).toMatchObject({ what: "Change the date the marks of Half-yearly exams are due?", href: "/sunrise/admin/calendar?session=s1", action: "Change the date" });
     expect(open.datedRecheck?.step).toBe("open");
+  });
+
+  it("tells a notice's sender in For your information, from the moment the calendar closed the day", () => {
+    const note: NoticeNote = { key: "recheck:notice:n1:break:1", noticeId: "n1", title: "Science fair consent", audienceLabel: "Parents of 4-A", due: "2026-11-27", closure: CLOSURE };
+    expect(noticeNoteItem("sunrise", note)).toEqual({
+      key: "recheck:notice:n1:break:1",
+      what: "The calendar now closes Friday 27 November, the deadline of Science fair consent",
+      detail: "Winter break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.",
+      arrivedAt: "2026-11-20T20:00:00Z",
+      href: "/sunrise/notices/n1",
+      action: "Open the notice",
+      fromRahat: true,
+    });
   });
 });

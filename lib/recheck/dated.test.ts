@@ -2,12 +2,12 @@
 // whether that came after the arrangement (lib/recheck/dated.ts), and the
 // cards for a meeting and a test (lib/recheck/dated-cards.ts), as a table of
 // cases: the calendar's history, an arrangement, the expected outcome; and an
-// exam week's "Marks due by".
+// exam week's "Marks due by", and the note to a notice's sender.
 import { describe, expect, it } from "vitest";
 import type { DatedCalendar } from "@/lib/calendar/days";
 import type { MeetingSeries } from "@/lib/my-calendar/meetings";
 import { calendarAt, closedAfter, datedKey, nextOpenDay, openForAny, type CalendarHistory, type HistoryDay, type HistoryWeek } from "./dated";
-import { MOVE_WITHIN_DAYS, examCards, meetingCards, testCards, type UpcomingTest } from "./dated-cards";
+import { MOVE_WITHIN_DAYS, examCards, meetingCards, noticeNotes, testCards, type SentDeadline, type UpcomingTest } from "./dated-cards";
 
 const SESSION = { id: "s1", startsOn: "2026-04-01", endsOn: "2027-03-31" };
 const C4 = "class-4";
@@ -369,5 +369,33 @@ describe("an exam week's Marks due by on a day the calendar later closes", () =>
     // Ending 31 August, its marks may be due up to 29 November; 28 November is a Saturday off and the 29th a Sunday.
     const late = setUp([exam({ id: "exam-1", startsOn: "2026-08-24", endsOn: "2026-08-31" }), day({ id: "diwali" })]);
     expect(examCards(late.history, late.calendars, TODAY, NOW, new Set(), true)).toEqual([expect.objectContaining({ moveTo: null })]);
+  });
+});
+
+function notice(over: Partial<SentDeadline> = {}): SentDeadline {
+  return { noticeId: "n1", title: "Science fair consent", audienceLabel: "Parents of 4-A", dueOn: "2026-11-27", sentAt: MEETING_SET_UP, classLevelIds: [C4], ...over };
+}
+
+describe("a notice's deadline on a day the calendar later closes", () => {
+  const { history } = setUp([day({ id: "diwali" })]);
+
+  it("tells the sender, once for each closure", () => {
+    expect(noticeNotes([notice()], history, TODAY, NOW)).toEqual([
+      { key: `recheck:notice:n1:diwali:${Date.parse(AFTER)}`, noticeId: "n1", title: "Science fair consent", audienceLabel: "Parents of 4-A", due: "2026-11-27", closure: { ruleId: "diwali", since: at(AFTER), why: "Diwali break" } },
+    ]);
+  });
+
+  it.each([
+    ["a notice sent after the closure", notice({ sentAt: "2026-11-21T06:00:00Z" })],
+    ["a deadline already past", notice({ dueOn: "2026-11-20" })],
+    ["a notice to the whole school, on a day closed for Class 4 alone", notice({ classLevelIds: null })],
+    ["a notice to Classes 4 and 5, on a day closed for Class 4 alone", notice({ classLevelIds: [C4, C5] })],
+  ])("says nothing for %s", (_, n) => {
+    const partial = setUp([day({ id: "diwali", wholeSchool: false, classLevelIds: [C4] })]);
+    expect(noticeNotes([n], partial.history, TODAY, NOW)).toEqual([]);
+  });
+
+  it("tells the sender of a notice to the whole school when the day closes for all of it", () => {
+    expect(noticeNotes([notice({ classLevelIds: null, audienceLabel: "All parents" })], history, TODAY, NOW).map((n) => n.noticeId)).toEqual(["n1"]);
   });
 });

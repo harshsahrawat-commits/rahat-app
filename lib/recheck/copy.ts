@@ -2,7 +2,8 @@
  * The words of the cards Rahat raises because the school calendar closed a
  * day something was arranged for (docs/recheck.md, "Everything else dated"):
  * a meeting or class on My calendar, a test, and an exam week's "Marks due
- * by". Each card names the change
+ * by"; and the note to a notice's sender when its deadline closes. Each card
+ * names the change
  * and the step proposed, with Keep beside it, and is tagged "From Rahat".
  * Plain apostrophes, sentence case, no exclamation marks. The cover's own
  * cards keep their words in app/[school]/cover/copy.ts.
@@ -54,6 +55,12 @@ export const DATED_COPY = {
     /** No school day comes soon enough to propose one: the admin changes it on the school calendar. */
     whatNoDay: (name: string) => `Change the date the marks of ${name} are due?`,
     detail: (due: string, why: string) => `The calendar now closes ${dayNamed(due)}, the day they are due (${why}). Tests of that week with no date of their own stay due that day until it is changed.`,
+  },
+  /** A note in "For your information" for a notice's sender: notices are never changed, so nothing is asked. */
+  notice: {
+    what: (title: string, due: string) => `The calendar now closes ${dayNamed(due)}, the deadline of ${title}`,
+    detail: (audience: string, why: string) => `${why} · ${audience} still see that deadline. To give another, use Withdraw and correct on the notice.`,
+    action: "Open the notice",
   },
   action: { cancel_days: { one: "Cancel that day", many: "Cancel those days" }, move: "Move it", open: "Change the date" },
   keep: { meeting: "Keep it", test: "Keep the date", exam: "Keep the date" },

@@ -62,6 +62,19 @@ describe("the re-check registry", () => {
     }
   });
 
+  it("gives every note a finder that exists, an owner and its words, and nothing to answer", () => {
+    const notes = RECHECKS.filter((x) => x.answer === "note");
+    expect(notes.map((r) => r.flow)).toEqual(["notice"]);
+    for (const r of notes) {
+      const finder = r.finder.match(/^([A-Za-z]+)\(\)/)?.[1] ?? "";
+      expect(typeof (datedCards as Record<string, unknown>)[finder]).toBe("function");
+      expect(r.owner).toBeTruthy();
+      expect(r.steps).toBeUndefined();
+      expect(r.record).toBeUndefined();
+      expect(DATED_COPY[r.flow as "notice"].action).toBeTruthy();
+    }
+  });
+
   it("asks whoever arranges a cover when its day closes, and only recounts what Rahat counts", () => {
     expect(recheckFor("cover", "day")).toMatchObject({ answer: "ask", steps: { proposed: "call_off", reverse: "put_back" } });
     expect(RECHECKS.filter((r) => r.answer === "recount").every((r) => r.owner === null && r.steps === undefined)).toBe(true);

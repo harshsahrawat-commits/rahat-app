@@ -97,6 +97,14 @@ export const RECHECKS: readonly RecheckEntry[] = [
     finder: "examCards(), lib/recheck/dated-cards.ts: exam weeks whose Marks due by is still to come, on a day the calendar closed for every Class of the week after the date was set",
   },
   {
+    // A notice is never changed: its sender can withdraw it and send it again, so they are told, not asked.
+    flow: "notice",
+    change: "day",
+    answer: "note",
+    owner: "the notice's sender",
+    finder: "noticeNotes(), lib/recheck/dated-cards.ts: their notices, not withdrawn, whose deadline is still to come on a day the calendar closed for every Class they reached after they were sent; a note in For your information",
+  },
+  {
     flow: "covers counted this month",
     change: "day",
     answer: "recount",
