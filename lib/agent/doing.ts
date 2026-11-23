@@ -131,6 +131,14 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     const when = day ? dayInWords(day, t) : null;
     return `Reading the whole school's attendance${when ? ` for ${when}` : ""}…`;
   },
+  // ── Attendance rules (tools/attendance-rules.ts) ─────────────────────────
+  attendance_rules: (i, t) => {
+    const child = value(i, "child");
+    const section = value(i, "section");
+    const leave = span(i, "from", "to", t);
+    if (child) return `Counting ${whose(child)} attendance against the rules${leave ? `, with a leave${leave}` : ""}…`;
+    return section ? `Counting ${whose(section)} children against the attendance rules…` : "Counting the children against the attendance rules…";
+  },
   mark_register: (i, t) => {
     const section = value(i, "section");
     const day = value(i, "day");
@@ -283,6 +291,10 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
     return `Reading ${child ? whose(child) : "your child's"}${subject ? ` ${subject}` : ""} results…`;
   },
   child_attendance: (i, t) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} attendance${span(i, "from", "to", t)}…`,
+  child_attendance_rules: (i, t) => {
+    const leave = span(i, "from", "to", t);
+    return `Counting ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} attendance against the rules${leave ? `, with a leave${leave}` : ""}…`;
+  },
   child_details: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} details…`,
   child_documents: (i) => `Reading ${value(i, "child") ? whose(value(i, "child")!) : "your child's"} documents from the school…`,
   child_leave: (i) => `Reading the leave the school holds for ${value(i, "child") ?? "your child"}…`,

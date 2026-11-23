@@ -36,6 +36,11 @@ const DAY = "2026-11-06";
 export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   admission_questions: [{}],
   application: [{ application: "Vihaan Mehta" }, { application: "ADM-5EED-0001" }],
+  attendance_rules: [
+    { section: null, child: null, from: null, to: null },
+    { section: "4-A", child: null, from: null, to: null },
+    { section: null, child: "Aarav", from: null, to: null },
+  ],
   applications: [{ status: null, className: null, search: null }, { status: "waiting_list", className: null, search: null }],
   entry_claims: [{ session: null, className: null, application: null, status: null }],
   entry_level: [{ session: null }],
