@@ -12,32 +12,37 @@
  * Keep is a row of cleared_items, under the card's key.
  *
  * WHEN A CLOSURE COUNTS. Only a change made after the arrangement asks
- * anything: a meeting set up on a day the calendar already closed was set up
- * knowingly (the form names the closed day beside it), so it raises no card.
- * A change is the calendar day that closes the date now (a holiday or
- * break) or, for a Saturday, the week that has it off. A day the admin wrote
- * again (renamed, its Classes or dates changed) names the one it replaces,
- * and a week follows the week before it, so the closure dates from the
- * first of an unbroken line of rules that closed the same date: renaming
- * "Diwali break" neither asks again nor forgets a Keep. A Sunday, and a day
- * of a session with no calendar, are closed by no change.
+ * anything: a day the calendar already closed when the arrangement was made
+ * was chosen knowingly (the meeting form names the closed day beside it), so
+ * it raises no card, whatever rule closes it later. A calendar row is never
+ * changed, only added or marked removed (calendar_row_guard(), migration
+ * 20261030140000), so the calendar as it stood at any moment can be read
+ * back from its history: the date was open then, for at least one of the
+ * Classes, and is closed now for all of them. The closure dates from the
+ * moment it last went from open to closed, and its rule is the one that
+ * closed it at that moment. A day the admin writes again (renamed, its
+ * Classes or dates changed) is removed and replaced in one step, so the date
+ * never opens in between: renaming "Diwali break" neither asks again nor
+ * forgets a Keep. A Sunday, and a day of no session, are closed by no change.
  *
  * Pure: no Supabase, no React.
  */
 
-import { saturdayOfMonth, saturdayOpen, schoolDayIn, type DatedCalendar, type DayKind, type Saturdays } from "@/lib/calendar/days";
+import { addDays, schoolDay, schoolDayIn, type CalendarDay, type DatedCalendar, type DayAnswer, type DayKind, type Saturdays, type SessionCalendar } from "@/lib/calendar/days";
 import { closedWhy } from "@/lib/calendar/words";
 
-/** Every closed and open day the school ever saved, removed ones included, so a rule written again can be followed back. */
+/** Every closed and open day the school ever saved, removed ones included. */
 export type HistoryDay = {
   id: string;
-  replacesId: string | null;
+  sessionId: string;
   kind: DayKind;
+  name: string;
   startsOn: string;
   endsOn: string;
   wholeSchool: boolean;
   classLevelIds: readonly string[];
   createdAt: string;
+  removedAt: string | null;
 };
 
 /** Every week the school ever saved, removed ones included. */
@@ -53,103 +58,120 @@ export type HistoryWeek = {
 
 export type CalendarHistory = {
   sessions: readonly { id: string; startsOn: string; endsOn: string }[];
-  days: ReadonlyMap<string, HistoryDay>;
+  days: readonly HistoryDay[];
   weeks: readonly HistoryWeek[];
 };
 
-export const NO_HISTORY: CalendarHistory = { sessions: [], days: new Map(), weeks: [] };
+export const NO_HISTORY: CalendarHistory = { sessions: [], days: [], weeks: [] };
 
 /** A change of the calendar that closes a date. */
 export type Closure = {
-  /** The first rule of the line that closes it now: a calendar day's id, or "week:" and a week's id. Part of a card's key. */
+  /** The rule that closed it when it last went from open to closed: a calendar day's id, or "week:" and a week's id. Part of a card's key. */
   ruleId: string;
-  /** When that line began, an ISO time. */
+  /** When it went from open to closed, an ISO time. */
   since: string;
-  /** Why, as the calendar says it: "Diwali break", "Second Saturday". */
+  /** Why, as the calendar says it now: "Diwali break", "Second Saturday". */
   why: string;
 };
 
-/** Whether a calendar day covers a date for a Class (none: only a whole-school day reaches the school as a whole). */
-function covers(d: Pick<HistoryDay, "startsOn" | "endsOn" | "wholeSchool" | "classLevelIds">, day: string, classLevelId: string | null): boolean {
-  return d.startsOn <= day && day <= d.endsOn && (d.wholeSchool || (classLevelId !== null && d.classLevelIds.includes(classLevelId)));
+/** Whether a row stood at a moment: saved by then and not yet removed. */
+function stoodAt(row: { createdAt: string; removedAt: string | null }, at: number): boolean {
+  return Date.parse(row.createdAt) <= at && (row.removedAt === null || Date.parse(row.removedAt) > at);
 }
 
-/** A closed day followed back through the days it replaced while each also closed the date. */
-function dayLine(history: CalendarHistory, id: string, createdAt: string, day: string, classLevelId: string | null): { ruleId: string; since: string } {
-  let ruleId = id;
-  let since = createdAt;
-  const seen = new Set<string>([id]);
-  for (let prev = history.days.get(id)?.replacesId ?? null; prev !== null && !seen.has(prev); ) {
-    seen.add(prev);
-    const p = history.days.get(prev);
-    if (!p || p.kind !== "closed" || !covers(p, day, classLevelId)) break;
-    ruleId = p.id;
-    since = p.createdAt;
-    prev = p.replacesId;
+/** A session's calendar as it stood at a moment (a time in milliseconds). */
+export function calendarAt(history: CalendarHistory, sessionId: string, at: number): SessionCalendar {
+  let saturdays: Saturdays | null = null;
+  const classSaturdays = new Map<string, Saturdays>();
+  for (const w of history.weeks) {
+    if (w.sessionId !== sessionId || !stoodAt(w, at)) continue;
+    if (w.classLevelId === null) saturdays = w.saturdays;
+    else classSaturdays.set(w.classLevelId, w.saturdays);
   }
-  return { ruleId, since };
+  const days: CalendarDay[] = history.days
+    .filter((d) => d.sessionId === sessionId && stoodAt(d, at))
+    .map((d) => ({
+      id: d.id,
+      kind: d.kind,
+      name: d.name,
+      startsOn: d.startsOn,
+      endsOn: d.endsOn,
+      wholeSchool: d.wholeSchool,
+      classLevelIds: d.classLevelIds,
+      marksDueOn: null,
+      createdAt: d.createdAt,
+    }));
+  return { saturdays, classSaturdays, days };
 }
 
-/**
- * The week that has a Saturday off now, followed back through the weeks
- * before it of the same session and scope while each also had it off. Null
- * when the history does not hold the week (it was read before it was saved).
- */
-function weekLine(history: CalendarHistory, day: string, classLevelId: string | null): { ruleId: string; since: string } | null {
-  const session = history.sessions.find((s) => s.startsOn <= day && day <= s.endsOn);
-  if (!session) return null;
-  const n = saturdayOfMonth(day);
-  const scoped = (cls: string | null) =>
-    history.weeks.filter((w) => w.sessionId === session.id && w.classLevelId === cls).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+/** The rule behind a closed answer, with when it was saved; null for a Sunday or a day of no calendar. */
+function ruleOf(history: CalendarHistory, sessionId: string, at: number, answer: DayAnswer, classLevelId: string | null): { ruleId: string; savedAt: number } | null {
+  if (answer.open) return null;
+  if (answer.why === "day") return { ruleId: answer.day.id, savedAt: Date.parse(answer.day.createdAt) };
+  if (answer.why !== "saturday_off") return null;
   // The Class's own week decides while it has one; the school's otherwise.
-  const own = classLevelId !== null ? scoped(classLevelId) : [];
-  const line = own.length > 0 && own[0]!.removedAt === null ? own : scoped(null);
-  if (line.length === 0 || line[0]!.removedAt !== null) return null;
-  let first = line[0]!;
-  for (const w of line.slice(1)) {
-    if (saturdayOpen(w.saturdays, n)) break;
-    first = w;
-  }
-  return { ruleId: `week:${first.id}`, since: first.createdAt };
-}
-
-/** Why one Class (none: the school as a whole) is closed on a date, and since when; "open" on a school day. */
-function closedFor(calendars: readonly DatedCalendar[], history: CalendarHistory, day: string, classLevelId: string | null): Closure | "open" | "always" {
-  const answer = schoolDayIn(calendars, day, classLevelId);
-  if (answer.open) return "open";
-  const why = closedWhy(answer) ?? "";
-  if (answer.why === "day") return { ...dayLine(history, answer.day.id, answer.day.createdAt, day, classLevelId), why };
-  if (answer.why === "saturday_off") {
-    const line = weekLine(history, day, classLevelId);
-    return line ? { ...line, why } : "always";
-  }
-  return "always";
+  const standing = (cls: string | null) => history.weeks.find((w) => w.sessionId === sessionId && w.classLevelId === cls && stoodAt(w, at));
+  const week = (classLevelId !== null ? standing(classLevelId) : undefined) ?? standing(null);
+  return week ? { ruleId: `week:${week.id}`, savedAt: Date.parse(week.createdAt) } : null;
 }
 
 /**
  * The change that closed a date for every one of these Classes (none, or an
- * empty list: the school as a whole), when it came after `arrangedAt`, an
- * ISO time; null while any of them is open that day, or when the date was
- * closed already when the arrangement was made. When the Classes are closed
- * by different rules, the newest names the change.
+ * empty list: the school as a whole), when the date was still open for at
+ * least one of them at `arrangedAt`, an ISO time; null while any of them is
+ * open now, or when the date was closed for all of them already when the
+ * arrangement was made. When the Classes' rules differ at the moment it
+ * closed, the newest names the change.
  */
-export function closedAfter(
-  calendars: readonly DatedCalendar[],
-  history: CalendarHistory,
-  day: string,
-  classLevelIds: readonly string[] | null,
-  arrangedAt: string,
-): Closure | null {
+export function closedAfter(history: CalendarHistory, day: string, classLevelIds: readonly string[] | null, arrangedAt: string, now: Date): Closure | null {
+  const session = history.sessions.find((s) => s.startsOn <= day && day <= s.endsOn);
+  if (!session) return null;
   const classes: (string | null)[] = classLevelIds && classLevelIds.length > 0 ? [...new Set(classLevelIds)] : [null];
-  let newest: Closure | null = null;
-  for (const c of classes) {
-    const answer = closedFor(calendars, history, day, c);
-    if (answer === "open") return null;
-    if (answer === "always") continue;
-    if (newest === null || Date.parse(answer.since) > Date.parse(newest.since)) newest = answer;
+  const from = Date.parse(arrangedAt);
+  const until = now.getTime();
+  if (!(from < until)) return null;
+  const answersAt = (at: number) => {
+    const calendar = calendarAt(history, session.id, at);
+    return classes.map((c) => schoolDay(calendar, day, c));
+  };
+  const closedAt = (at: number) => answersAt(at).every((a) => !a.open);
+  if (closedAt(from) || !closedAt(until)) return null;
+
+  // The moments in between when this session's calendar changed for the date.
+  const moments = new Set<number>();
+  const note = (iso: string | null) => {
+    if (iso === null) return;
+    const t = Date.parse(iso);
+    if (t > from && t <= until) moments.add(t);
+  };
+  for (const w of history.weeks) {
+    if (w.sessionId !== session.id) continue;
+    note(w.createdAt);
+    note(w.removedAt);
   }
-  if (newest === null || Date.parse(newest.since) <= Date.parse(arrangedAt)) return null;
-  return newest;
+  for (const d of history.days) {
+    if (d.sessionId !== session.id || d.startsOn > day || d.endsOn < day) continue;
+    note(d.createdAt);
+    note(d.removedAt);
+  }
+  let since: number | null = null;
+  let closed = false;
+  for (const t of [...moments].sort((a, b) => a - b)) {
+    const shut = closedAt(t);
+    if (shut && !closed) since = t;
+    closed = shut;
+  }
+  if (since === null) return null;
+
+  const then = answersAt(since);
+  let chosen: { ruleId: string; savedAt: number; index: number } | null = null;
+  for (let index = 0; index < then.length; index++) {
+    const rule = ruleOf(history, session.id, since, then[index]!, classes[index]!);
+    if (!rule) continue;
+    if (chosen === null || rule.savedAt > chosen.savedAt || (rule.savedAt === chosen.savedAt && rule.ruleId > chosen.ruleId)) chosen = { ...rule, index };
+  }
+  if (chosen === null) return null;
+  return { ruleId: chosen.ruleId, since: new Date(since).toISOString(), why: closedWhy(answersAt(until)[chosen.index]!) ?? "" };
 }
 
 /** Whether a date is a school day for at least one of these Classes (none: the school as a whole). */
@@ -158,23 +180,12 @@ export function openForAny(calendars: readonly DatedCalendar[], day: string, cla
   return classes.some((c) => schoolDayIn(calendars, day, c).open);
 }
 
-/** How far a search for the next school day goes: a year. */
-const SEARCH_DAYS = 366;
-
-/** The first day after a date that is a school day for at least one of these Classes; null when none comes within a year. */
-export function nextOpenDay(calendars: readonly DatedCalendar[], after: string, classLevelIds: readonly string[] | null): string | null {
-  let d = after;
-  for (let i = 0; i < SEARCH_DAYS; i++) {
-    d = nextDate(d);
+/** The first day after `after`, up to `until` itself, that is a school day for at least one of these Classes; null when none comes. */
+export function nextOpenDay(calendars: readonly DatedCalendar[], after: string, classLevelIds: readonly string[] | null, until: string): string | null {
+  for (let d = addDays(after, 1); d <= until; d = addDays(d, 1)) {
     if (openForAny(calendars, d, classLevelIds)) return d;
   }
   return null;
-}
-
-function nextDate(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
 }
 
 /** The flows whose cards are worked out here. */

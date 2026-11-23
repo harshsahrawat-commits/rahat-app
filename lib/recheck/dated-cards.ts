@@ -16,14 +16,14 @@
  *   - testCards: a test of a group the person keeps the marks of, not yet
  *     held or published, on a day the calendar closed for every Class of the
  *     group after the test was added. Move puts it on the next school day of
- *     the group.
+ *     the group within a month and the test's session.
  *
  * A card the person kept (its key in cleared_items) is left out.
  *
  * Pure: no Supabase, no React.
  */
 
-import type { DatedCalendar } from "@/lib/calendar/days";
+import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import { dayCancelled, dayTimes, lastDay, meetingDays, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { closedAfter, datedKey, nextOpenDay, type CalendarHistory, type Closure } from "./dated";
 
@@ -40,14 +40,19 @@ export type MeetingCard = {
   closure: Closure;
 };
 
-/** When the person last set the meeting: set up, or changed since. */
+/**
+ * When the person last set the meeting: set up, or changed since. Any change
+ * counts, its words or link included, because the form it is changed on
+ * names every closed day of the meeting beside the dates
+ * (app/[school]/calendar/meeting/MeetingForm.tsx), so a meeting saved with a
+ * closed day in it is kept on that day knowingly.
+ */
 function arrangedAt(m: Pick<MeetingSeries, "invitedAt" | "changedAt">): string {
   return m.changedAt !== null && Date.parse(m.changedAt) > Date.parse(m.invitedAt) ? m.changedAt : m.invitedAt;
 }
 
 export function meetingCards(
   meetings: readonly MeetingSeries[],
-  calendars: readonly DatedCalendar[],
   history: CalendarHistory,
   today: string,
   now: Date,
@@ -60,7 +65,7 @@ export function meetingCards(
     const byRule = new Map<string, MeetingCard>();
     for (const day of meetingDays(m, today, lastDay(m))) {
       if (dayTimes(m, day).start.getTime() <= now.getTime() || dayCancelled(m, day) !== null) continue;
-      const closure = closedAfter(calendars, history, day, null, since);
+      const closure = closedAfter(history, day, null, since, now);
       if (!closure) continue;
       const known = byRule.get(closure.ruleId);
       if (known) known.days.push(day);
@@ -81,7 +86,14 @@ export type UpcomingTest = {
   marksDueOn: string | null;
   /** The Classes of the group's Sections. */
   classLevelIds: readonly string[];
-  /** When it was added, an ISO time. */
+  /**
+   * When it was added, an ISO time. A test's row keeps no time for when its
+   * date was last set, and the time of its last save moves with any change
+   * (its name, its maximum), which would take away a card still standing for
+   * a closed day. So a test moved onto a day closed after it was added is
+   * asked about too: the test's form names no closed day, so the teacher has
+   * not been told.
+   */
   addedAt: string;
 };
 
@@ -92,33 +104,32 @@ export type TestCard = {
   name: string;
   groupLabel: string;
   on: string;
-  /** The next school day of the group within MOVE_WITHIN_DAYS; null when none comes, and the card asks for a date. */
+  /** The next school day of the group within MOVE_WITHIN_DAYS and the test's session; null when none comes, and the card asks for a date. */
   moveTo: string | null;
   /** Its "Marks due by" after the move: kept, or cleared when it would fall before the new day (then a week after the test, as the form reads an empty one). */
   marksDueAfter: string | null;
   closure: Closure;
 };
 
-function daysFrom(a: string, b: string): number {
-  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-}
-
 export function testCards(
   tests: readonly UpcomingTest[],
   calendars: readonly DatedCalendar[],
   history: CalendarHistory,
   today: string,
+  now: Date,
   kept: ReadonlySet<string>,
 ): TestCard[] {
   const cards: TestCard[] = [];
   for (const t of tests) {
     if (t.conductedOn < today) continue;
-    const closure = closedAfter(calendars, history, t.conductedOn, t.classLevelIds, t.addedAt);
+    const closure = closedAfter(history, t.conductedOn, t.classLevelIds, t.addedAt, now);
     if (!closure) continue;
     const key = datedKey("test", t.testId, closure.ruleId);
     if (kept.has(key)) continue;
-    const next = nextOpenDay(calendars, t.conductedOn, t.classLevelIds);
-    const moveTo = next !== null && daysFrom(t.conductedOn, next) <= MOVE_WITHIN_DAYS ? next : null;
+    // A test stays in its session (the database refuses a date outside it).
+    const session = calendars.find((c) => c.startsOn <= t.conductedOn && t.conductedOn <= c.endsOn);
+    const within = addDays(t.conductedOn, MOVE_WITHIN_DAYS);
+    const moveTo = session ? nextOpenDay(calendars, t.conductedOn, t.classLevelIds, session.endsOn < within ? session.endsOn : within) : null;
     const marksDueAfter = moveTo !== null && t.marksDueOn !== null && t.marksDueOn < moveTo ? null : t.marksDueOn;
     cards.push({ key, testId: t.testId, ruleId: closure.ruleId, name: t.name, groupLabel: t.groupLabel, on: t.conductedOn, moveTo, marksDueAfter, closure });
   }

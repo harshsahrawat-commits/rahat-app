@@ -107,6 +107,15 @@ describe("answerDatedRecheck", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
+  it("records the days cancelled before a refusal, which stay cancelled", async () => {
+    const supabase = setup({
+      "rpc.cancel_meeting_day": (chain) =>
+        JSON.stringify(chain).includes("2026-12-05") ? { error: { code: "XX000", message: "lost the connection" } } : { data: null },
+    });
+    expect(await answerDatedRecheck("sunrise", { flow: "meeting", ref: MEETING, rule: RULE }, "step")).toEqual({ ok: false, error: expect.any(String) });
+    expect(supabase.callsFor("events").find((c) => c.method === "insert")!.args[0]).toMatchObject({ action: "recheck.meeting_cancelled", payload: { rule: RULE, days: ["2026-11-28"] } });
+  });
+
   it("moves a test to the proposed day while it is still on the closed day and not published", async () => {
     const supabase = setup({ "assessments.update": { data: [{ id: TEST }] } });
     expect(await answerDatedRecheck("sunrise", { flow: "test", ref: TEST, rule: RULE }, "step")).toEqual({ ok: true });

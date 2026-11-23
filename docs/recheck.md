@@ -211,19 +211,25 @@ opens again, the meeting or test moves, or the day passes. Keep is a row of
 card's key, `recheck:<flow>:<id>:<rule>`.
 
 **When a closure counts** (`closedAfter()`, `lib/recheck/dated.ts`). Only a
-change made after the arrangement asks anything: a meeting set up, or
-changed, on a day the calendar already closed was set up knowingly (the form
-names the closed day beside it), and a test added on such a day likewise. The
-change is the calendar day that closes the date now, or for a Saturday the
-week that has it off. A day the admin writes again (renamed, its Classes or
-dates changed) names the one it replaces, and a week follows the week before
-it, so the closure dates from the first of an unbroken line of rules that
-closed that date: renaming "Diwali break" neither asks again nor forgets a
-Keep, and the rule's id in the key is that first one. For this the history
-of the calendar is read, removed rows included
-(`lib/recheck/history-read.ts`); the school's staff read the whole calendar.
-A Sunday, and a day of a session with no calendar, are closed by no change.
-A later closure (another holiday, or one removed and added again) is a new
+change made after the arrangement asks anything: a day the calendar already
+closed when the meeting was set up or last changed was chosen knowingly (the
+meeting form names every closed day of the meeting beside the dates, so any
+save of it counts, its words included), and a test added on such a day
+likewise. A calendar row is never changed, only added or marked removed
+(`calendar_row_guard()`), so the calendar as it stood at any moment is read
+back from its history, removed rows included
+(`lib/recheck/history-read.ts`, a page of 1,000 rows at a time); the
+school's staff read the whole calendar. A card stands when the date was open
+then, for at least one of the Classes, and is closed now for all of them,
+whatever closed it: a holiday or break, a week that has the Saturday off, a
+Class's own week removed so the school's closes the Saturday, or a working
+day taken away. The closure dates from the moment the date last went from
+open to closed, and the rule in the key is the one that closed it at that
+moment. A day the admin writes again (renamed, its Classes or dates changed)
+is removed and replaced in one step, so the date never opens in between:
+renaming "Diwali break" neither asks again nor forgets a Keep. A Sunday, and
+a day of no session, are closed by no change. A later closure (another
+holiday after the day opened again, or one removed and added again) is a new
 card even after a Keep.
 
 **A meeting or class** (`meetingCards()`): one the person set up, on days
@@ -238,9 +244,14 @@ nobody answered and offers nothing back.
 
 **A test** (`testCards()`): one of a group the person keeps the marks of
 (`groups_i_mark()`), not yet held or published, on a day the calendar closed
-for every Class of the group's Sections. Move it puts it on the group's next
-school day, when one comes within 30 days, keeping its "Marks due by" unless
-that would fall before the new day (then it is cleared, which reads as a
+for every Class of the group's Sections. A test dates from when it was
+added: its row keeps no time for when its date was last set, and the time of
+its last save moves with any change, which would take away a card still
+standing. So a test moved onto a day closed since it was added is asked
+about too; the test's form names no closed day. Move it puts it on the
+group's next school day, when one comes within 30 days and before its
+session ends, keeping its "Marks due by" unless that would fall before the
+new day (then it is cleared, which reads as a
 week after the test, as the form reads an empty one). With no school day
 that close, the card's button is Change the date, which opens the test.
 Every teacher of the group sees the card; one moving the test takes it away

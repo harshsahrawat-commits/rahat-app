@@ -93,24 +93,30 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
   }
 
   if (meeting) {
+    const cancelled: string[] = [];
+    let refused: { hint: string } | null = null;
     for (const day of meeting.days) {
       const { error } = await actor.supabase.rpc("cancel_meeting_day", { p_meeting_id: meeting.meetingId, p_on: day });
       if (error) {
         if (!error.hint) console.error("[recheck-dated] cancel_meeting_day failed:", error.code, error.message);
-        // Days cancelled before the refusal stay cancelled; the page redraws with what is left.
-        revalidatePath("/[school]", "layout");
-        return { ok: false, error: error.hint ? W.changed : W.failed };
+        refused = { hint: error.hint ?? "" };
+        break;
       }
+      cancelled.push(day);
     }
-    await recordEvent(actor.supabase, {
-      schoolId: actor.schoolId,
-      actorId: actor.staffId,
-      entityType: "meeting",
-      entityId: meeting.meetingId,
-      action: "recheck.meeting_cancelled",
-      payload: { rule: card.rule, days: meeting.days },
-    });
+    // Days cancelled before a refusal stay cancelled, so the ledger names them too; the page redraws with what is left.
+    if (cancelled.length > 0) {
+      await recordEvent(actor.supabase, {
+        schoolId: actor.schoolId,
+        actorId: actor.staffId,
+        entityType: "meeting",
+        entityId: meeting.meetingId,
+        action: "recheck.meeting_cancelled",
+        payload: { rule: card.rule, days: cancelled },
+      });
+    }
     revalidatePath("/[school]", "layout");
+    if (refused) return { ok: false, error: refused.hint ? W.changed : W.failed };
     return { ok: true };
   }
 

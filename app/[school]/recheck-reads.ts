@@ -27,6 +27,9 @@ export type DatedRecheckCards = { meetings: MeetingCard[]; tests: TestCard[] };
 
 const NONE_KEPT: ReadonlySet<string> = new Set();
 
+/** Card keys a read of cleared_items. */
+const KEYS_PER_READ = 50;
+
 /** The person's tests not yet held or published, of the groups they keep the marks of. */
 export async function readUpcomingTests(actor: Pick<StaffActor, "supabase" | "schoolId">, today: string): Promise<UpcomingTest[]> {
   const { supabase, schoolId } = actor;
@@ -59,9 +62,20 @@ export async function readUpcomingTests(actor: Pick<StaffActor, "supabase" | "sc
  * among the keys, read by key, so the read stays as small as the cards.
  */
 export async function readKeptAmong(actor: Pick<StaffActor, "supabase" | "schoolId">, keys: readonly string[]): Promise<Set<string>> {
-  if (keys.length === 0) return new Set();
-  const rows = readData(await actor.supabase.from("cleared_items").select("item_key").eq("school_id", actor.schoolId).in("item_key", [...keys])) ?? [];
-  return new Set(rows.map((r) => r.item_key));
+  const kept = new Set<string>();
+  // A few keys a read, so the address never grows too long (as ./information.ts reads its keys).
+  for (let i = 0; i < keys.length; i += KEYS_PER_READ) {
+    const rows =
+      readData(
+        await actor.supabase
+          .from("cleared_items")
+          .select("item_key")
+          .eq("school_id", actor.schoolId)
+          .in("item_key", keys.slice(i, i + KEYS_PER_READ)),
+      ) ?? [];
+    for (const r of rows) kept.add(r.item_key);
+  }
+  return kept;
 }
 
 /**
@@ -76,7 +90,7 @@ export async function readDatedRecheckCards(actor: StaffActor, today: string, ca
   if (own.length === 0 && tests.length === 0) return { meetings: [], tests: [] };
   const history = await readCalendarHistory(actor.supabase, actor.schoolId);
   return {
-    meetings: meetingCards(own, calendars, history, today, now, NONE_KEPT),
-    tests: testCards(tests, calendars, history, today, NONE_KEPT),
+    meetings: meetingCards(own, history, today, now, NONE_KEPT),
+    tests: testCards(tests, calendars, history, today, now, NONE_KEPT),
   };
 }
