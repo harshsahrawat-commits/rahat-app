@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, and, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), or the person's page in School set-up; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-23 at b2051fc
+verified: 2026-11-23 at 201e61c
 ---
 
 # The re-check
@@ -321,9 +321,11 @@ ask the school's own calendar. The note's key names the closure
 closure only, and like every item it stays 30 days from the closure while
 the deadline is still to come.
 
-**A reminder is not registered.** A reminder is the person's own and goes
-off at its own time, whether the school is open or not (`lib/reminders/view.ts`,
-the owner, 6 November 2026), so nothing it holds stands on the calendar.
+**A reminder is not registered yet.** The plan lists a note to a
+reminder's owner when its day closes. A reminder is the person's own and
+goes off at its own time, whether the school is open or not
+(`lib/reminders/view.ts`), so whether it should get a note is put to the
+owner; until the owner answers, it stays under "Still to build".
 
 **Answering** (`answerDatedRecheck()`, `app/actions/recheck-dated.ts`, under
 the person's own sign-in). The card is worked out again before anything
@@ -426,7 +428,8 @@ holds it on the day.
 
 ## Still to build
 
-The rest of the plan's section 3.5: a notice's bring-back once the clock
+The rest of the plan's section 3.5: a note to a reminder's owner when its
+day closes, if the owner wants one (above), a notice's bring-back once the clock
 sends it two school days before the deadline (not built yet; [the build
 plan](build-plan.md), the school calendar's row), a Section or a child's
 change (C4), and the table of cases with each flow's document brought level
