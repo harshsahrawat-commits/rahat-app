@@ -127,6 +127,19 @@ describe("leaveLines", () => {
     ]);
   });
 
+  it("says a child well above the line still meets it when the leave takes every school day left", () => {
+    // 95 of 100 with the last 2 school days, 3 and 4 December, to come: a leave for both takes every day left.
+    const ample: ChildRules = {
+      ...context,
+      today: "2026-12-03",
+      openDays: ["2026-12-03", "2026-12-04"],
+      rules: [withStanding({ present: 95, absent: 5 }, 2, { ...board, countedUntil: "2026-12-04" }, "2026-12-03")],
+    };
+    expect(leaveLines("Aarav", ample, [], "2026-12-03", "2026-12-04")).toEqual([
+      "This leave is 2 school days counted under the Board's rule: Aarav would still meet it, with no other school days left up to 4 December 2026.",
+    ]);
+  });
+
   it("warns when the leave would put the line out of reach, and when it already is", () => {
     expect(leaveLines("Aarav", context, [], "2026-11-23", "2026-11-30")).toEqual([
       "This leave is 7 school days counted under the Board's rule: it would leave Aarav unable to reach 75% by 4 December 2026.",

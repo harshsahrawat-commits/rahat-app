@@ -118,10 +118,10 @@ export async function sendAttendanceLetter(
   return { ok: true, requestId };
 }
 
-/** Keeps a warning given another way: a phone call, a meeting, a letter by post, in the person's words. */
 /** How long after a warning is kept a second press in the same words is taken as the same press. */
 const SAME_PRESS_MS = 10 * 60_000;
 
+/** Keeps a warning given another way: a phone call, a meeting, a letter by post, in the person's words. */
 export async function recordToldAnotherWay(
   slug: string,
   input: { ruleId: string; studentId: string; band: "close" | "below"; words: string },

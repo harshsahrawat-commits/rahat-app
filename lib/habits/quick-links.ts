@@ -228,6 +228,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/your-class/report-cards": "Report cards",
   "/report-cards": "Report cards to issue",
   "/classes": "Classes",
+  "/classes/attendance-rules": "Attendance rules",
   "/students": "Students",
   "/students/admit": "Admit a child",
   "/marks": "Marks",

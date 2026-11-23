@@ -31,16 +31,19 @@
  *     hold today, the subjects they teach with their Sections among them, so
  *     they can ask the admin to put right anything missing; the admin is
  *     sent to School set-up instead (#404);
- *   - for the principal only, "Your school at a glance" above the rest: the
+ *   - for the principal, "Your school at a glance" above the rest: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today four tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     Today five tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
  *     docs/timetable.md; the owner's decision 8a of 15 November 2026), and
  *     "On leave today" (./leave-news.ts; docs/leave.md), and "Departments",
  *     each department's open messages and how long the oldest has waited
- *     (lib/school/departments-tile.ts; docs/departments.md).
+ *     (lib/school/departments-tile.ts; docs/departments.md), and "Attendance
+ *     rules", "4 below, 9 close to the line", opening the list Class by
+ *     Class (./classes/attendance-rules-read.ts; docs/attendance-rules.md),
+ *     which the admin has too.
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -105,6 +108,8 @@ import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
 import { readCoversTile, type CoversTile } from "./cover/month-read";
+import { readRulesTile } from "./classes/attendance-rules-read";
+import { rulesTileWords, SCHOOL_RULE_WORDS, type RulesTile } from "@/lib/attendance-rules/school";
 import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from "@/lib/school/departments-tile";
 import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 
@@ -137,7 +142,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -192,6 +197,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // The principal's "Departments" tile: each department's open count and
     // its oldest's wait, numbers only (docs/departments.md); null for everyone else.
     readDepartmentsTile(actor),
+    // The "Attendance rules" tile for the principal and the admin: the children below a
+    // Class's line or close to it (docs/attendance-rules.md); null for everyone else.
+    readRulesTile(actor, today, () => schoolCalendars(schoolId)),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -292,7 +300,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {payTile || coversTile || leave.tile || departmentsTile ? (
+      {payTile || coversTile || leave.tile || departmentsTile || rulesTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
@@ -302,6 +310,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
             {departmentsTile ? <DepartmentsTileCard tile={departmentsTile} now={drawnAt} /> : null}
+            {rulesTile ? <RulesTileCard tile={rulesTile} school={school} /> : null}
           </ul>
         </section>
       ) : null}
@@ -575,6 +584,42 @@ function DepartmentsTileCard({ tile, now }: { tile: DepartmentsTile; now: number
           ))}
         </ul>
       ) : null}
+    </li>
+  );
+}
+
+/**
+ * The "Attendance rules" tile of the principal and the admin: how many
+ * children are below a Class's line, large, how many are close to one, each
+ * Class that has either, and the way to the list (docs/attendance-rules.md).
+ * A failed count says so in place of a number.
+ */
+function RulesTileCard({ tile, school }: { tile: RulesTile; school: string }) {
+  const t = rulesTileWords(tile);
+  return (
+    <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{t.label}</p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.details.length > 0 ? (
+        <ul className="mt-2 space-y-1">
+          {t.details.map((line) => (
+            <li key={line} className="text-[15px] leading-[1.5] text-muted tabular-nums">
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {t.failed ? null : (
+        <a
+          href={`/${school}/classes/attendance-rules`}
+          className="mt-2 inline-flex min-h-[44px] items-center self-start text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+        >
+          {SCHOOL_RULE_WORDS.tile.see}
+        </a>
+      )}
     </li>
   );
 }
