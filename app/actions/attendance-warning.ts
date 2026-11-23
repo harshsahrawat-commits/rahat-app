@@ -119,6 +119,9 @@ export async function sendAttendanceLetter(
 }
 
 /** Keeps a warning given another way: a phone call, a meeting, a letter by post, in the person's words. */
+/** How long after a warning is kept a second press in the same words is taken as the same press. */
+const SAME_PRESS_MS = 10 * 60_000;
+
 export async function recordToldAnotherWay(
   slug: string,
   input: { ruleId: string; studentId: string; band: "close" | "below"; words: string },
@@ -135,7 +138,8 @@ export async function recordToldAnotherWay(
   const { supabase, schoolId, userId } = gate.actor;
   // A warning is kept for good, and record_attendance_warning() knows a repeat only by its message. So
   // a second press after a lost answer ("Try again") must not keep the same words twice: the same
-  // person's warning for this rule and child, at this band, in these words, is the one already kept.
+  // person's warning for this rule and child, at this band, in these words, kept in the last few
+  // minutes, is the one already kept. A warning in the same words weeks later is a new one.
   const already = await supabase
     .from("attendance_warnings")
     .select("id")
@@ -145,6 +149,7 @@ export async function recordToldAnotherWay(
     .eq("band", input.band)
     .eq("sent_by_user_id", userId)
     .eq("told_another_way", said)
+    .gte("sent_at", new Date(Date.now() - SAME_PRESS_MS).toISOString())
     .limit(1);
   if (already.error) {
     console.error("[attendance-warning] reading the warnings kept failed:", already.error);

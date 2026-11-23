@@ -95,7 +95,14 @@ export async function readSectionRules(
     Promise.all(
       rules.map(async (r) => {
         const final = today > (r.counted_until ?? sessionEnds);
-        const rows = readData(await supabase.rpc("attendance_rule_counts", final ? { p_rule: r.id } : { p_rule: r.id, p_section: sectionId })) ?? [];
+        // The whole Class's rows are narrowed to this Section's children by the server, so a large Class is
+        // never cut at the API's thousand rows.
+        const rows =
+          readData(
+            await (final
+              ? supabase.rpc("attendance_rule_counts", { p_rule: r.id }).in("student_id", ids)
+              : supabase.rpc("attendance_rule_counts", { p_rule: r.id, p_section: sectionId })),
+          ) ?? [];
         return [r.id, final ? rows.filter((row) => here.has(row.student_id)) : rows] as const;
       }),
     ),

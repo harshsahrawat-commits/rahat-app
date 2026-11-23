@@ -14,7 +14,8 @@
  * THE BANDS. Until EARLY_DAYS days are marked, Rahat gives the count and no
  * verdict ("early"): two absences in the first week are not a child at risk.
  * After that a child under the line is "below"; one who meets it but can miss
- * only `closeDays` school days or fewer before the rule's day is "close"; the
+ * only `closeDays` school days or fewer before the rule's day, while more
+ * school days than that are left that no leave told covers, is "close"; the
  * rest "meet" it. Once the rule's day has passed the number stops moving and
  * only "met" or "below" remain ("final"), except for a child with no day
  * marked at all, who stays "early": Rahat cannot say (F4, "cannot
@@ -24,7 +25,8 @@
  * up to the rule's day, by the school's calendar, and assumes the register is
  * taken on each: if Aarav has been present on P of M marked days and R school
  * days remain, he can miss k of them and still meet a line of m% while
- * 100 (P + R - k) >= m (M + R). Worked out each time it is read, so a holiday
+ * 100 (P + R - k) >= m (M + R), and never more than the R days, less those a
+ * leave already told covers. Worked out each time it is read, so a holiday
  * added to the calendar changes it at once.
  *
  * Integers throughout: 74.6% is under 75%, and the percentage shown is

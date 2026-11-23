@@ -56,6 +56,11 @@ describe("STAFF_RULE_WORDS.child", () => {
     expect(line(standing({ band: "below", percent: 74, canMiss: 0, toCome: 1, meets: false }))).toBe("74%, can still reach it by being in school on the 1 school day left");
     expect(line(standing({ band: "below", percent: 83, canMiss: 0, toCome: 34, meets: false }))).toBe("83%, can still reach it by being in school on all 34 school days left");
     expect(line(standing({ band: "below", percent: 60, canMiss: -12, meets: false }))).toBe("60%, can no longer reach it");
+    // Meeting the line with no school day left before the rule's day, or none besides a leave already told.
+    expect(line(standing({ band: "met", percent: 95, canMiss: 0, toCome: 0 }))).toBe("95%, meets it with no school days left");
+    expect(line(standing({ band: "met", percent: 95, canMiss: 0, toCome: 2 }), 2)).toBe(
+      "95%, meets it with no other school days left, after 2 school days of leave already told",
+    );
   });
 
   it("names the days left besides a leave already told, and says what the child can miss after it", () => {

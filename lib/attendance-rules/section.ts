@@ -55,8 +55,8 @@ export type ChildUnderRule = SectionChild & {
 export type SectionRule = AttendanceRule & {
   className: string;
   /**
-   * Every child placed in the Section (once the rule's day has passed, those placed in it on that day),
-   * the ones needing care first: below, then close, then the rest by name.
+   * Every child placed in the Section (once the rule's day has passed, those of them placed in the Class
+   * on that day), the ones needing care first: below, then close, then the rest by name.
    */
   children: ChildUnderRule[];
   counts: Record<Band, number>;

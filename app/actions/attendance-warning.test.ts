@@ -168,6 +168,27 @@ describe("keeping a warning given another way", () => {
         ["told_another_way", "Phoned Aarav's mother on 23 November."],
       ]),
     );
+    // Only a warning kept in the last few minutes is the same press.
+    const since = supabase.callsFor("attendance_warnings").find((c) => c.method === "gte")?.args;
+    expect(since?.[0]).toBe("sent_at");
+    const ago = Date.now() - Date.parse(since?.[1] as string);
+    expect(ago).toBeGreaterThanOrEqual(10 * 60_000);
+    expect(ago).toBeLessThan(11 * 60_000);
+  });
+
+  it("keeps a warning in the same words given again weeks later as a new one", async () => {
+    // The same person kept "Phoned Aarav's mother on 23 November." three weeks ago: the read asks only
+    // for the last few minutes, so it finds nothing and the new warning is kept.
+    const weeksAgo = new Date(Date.now() - 21 * 24 * 3_600_000).toISOString();
+    const supabase = asStaff({
+      "attendance_warnings.select": (chain) => {
+        const since = chain.find((c) => c.method === "gte" && c.args[0] === "sent_at")?.args[1] as string | undefined;
+        return { data: since === undefined || weeksAgo >= since ? [{ id: "w-old" }] : [] };
+      },
+      "rpc.record_attendance_warning": { data: "w-3" },
+    });
+    expect(await recordToldAnotherWay("sunrise", told)).toEqual({ ok: true, requestId: null });
+    expect(supabase.callsFor("rpc.record_attendance_warning")).toHaveLength(1);
   });
 
   it("keeps it only once: a second press after a lost answer finds the warning already kept", async () => {

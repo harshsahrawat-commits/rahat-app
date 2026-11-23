@@ -103,8 +103,8 @@ describe("sectionRules", () => {
 });
 
 describe("sectionRules once the rule's day has passed", () => {
-  it("counts only the children placed in the Section on that day: one who came after is counted where they were", () => {
-    // The rule was counted up to Saturday 21 November; Meera came to the Section after it and has no count here.
+  it("counts only the children of the Section who were placed in the Class on that day", () => {
+    // The rule was counted up to Saturday 21 November; Meera joined the Class after it and has no count.
     const [rule] = sectionRules({ ...base, rules: [{ ...board, counted_until: "2026-11-21" }], counts: new Map([["r-board", [count("aarav", 60, 40), count("diya", 76, 24)]]]) });
     expect(rule!.children.map((c) => [c.studentId, c.standing.band, c.standing.final])).toEqual([
       ["aarav", "below", true],

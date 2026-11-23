@@ -22,33 +22,41 @@ const days = (present: number, absent: number) => ({ present, absent, approved_l
 
 function actorWith(responses: MockResponses) {
   const supabase = createMockSupabase({ user: { id: "u" }, responses: { "sections.select": { data: SECTION_ROW }, ...responses } });
-  return { supabase, actor: { supabase, schoolId: "sch" } as never };
+  // attendance_rule_counts() is narrowed like a table read (.in()), so the mock answers it as one, keeping its arguments.
+  const rpcArgs: unknown[] = [];
+  supabase.rpc = ((fn: string, args: unknown) => {
+    rpcArgs.push(args);
+    return supabase.from(`rpc.${fn}`);
+  }) as never;
+  return { supabase, rpcArgs, actor: { supabase, schoolId: "sch" } as never };
 }
 
 describe("readSectionRules", () => {
   it("once the rule's day has passed, counts the children of today's Section who were in the Class that day", async () => {
-    const { supabase, actor } = actorWith({
+    const { supabase, rpcArgs, actor } = actorWith({
       "attendance_rules.select": { data: [BOARD] },
       // Today 10-B holds Aarav, moved from 10-A after the rule's day, and Riya, who joined the Class after it.
       "enrollments.select": { data: [{ student_id: "aarav", students: { full_name: "Aarav Sharma" } }, { student_id: "riya", students: { full_name: "Riya Patel" } }] },
       // The whole Class on the rule's day: Aarav (then in 10-A) and Kabir, who is in 10-A still.
-      "rpc.attendance_rule_counts": { data: [{ student_id: "aarav", ...days(70, 30) }, { student_id: "kabir", ...days(90, 10) }] },
+      "rpc.attendance_rule_counts.select": { data: [{ student_id: "aarav", ...days(70, 30) }, { student_id: "kabir", ...days(90, 10) }] },
     });
     const read = await readSectionRules(actor, SECTION, "2027-01-10", []);
 
-    expect(supabase.callsFor("rpc.attendance_rule_counts")[0].args[0]).toEqual({ p_rule: "rule-now" });
+    expect(rpcArgs[0]).toEqual({ p_rule: "rule-now" });
+    // Narrowed to this Section's children today on the server.
+    expect(supabase.callsFor("rpc.attendance_rule_counts").find((c) => c.method === "in")?.args).toEqual(["student_id", ["aarav", "riya"]]);
     expect(read?.rules[0].children.map((c) => [c.studentId, c.standing.band])).toEqual([["aarav", "below"]]);
   });
 
   it("before the rule's day, asks for this Section only", async () => {
-    const { supabase, actor } = actorWith({
+    const { rpcArgs, actor } = actorWith({
       "attendance_rules.select": { data: [BOARD] },
       "enrollments.select": { data: [{ student_id: "aarav", students: { full_name: "Aarav Sharma" } }] },
-      "rpc.attendance_rule_counts": { data: [{ student_id: "aarav", ...days(80, 20) }] },
+      "rpc.attendance_rule_counts.select": { data: [{ student_id: "aarav", ...days(80, 20) }] },
     });
     await readSectionRules(actor, SECTION, "2026-12-01", []);
 
-    expect(supabase.callsFor("rpc.attendance_rule_counts")[0].args[0]).toEqual({ p_rule: "rule-now", p_section: SECTION });
+    expect(rpcArgs[0]).toEqual({ p_rule: "rule-now", p_section: SECTION });
   });
 
   it("counts a warning kept under an earlier save of the same kind of rule for the rule in force", async () => {
@@ -61,7 +69,7 @@ describe("readSectionRules", () => {
         ],
       },
       "enrollments.select": { data: [{ student_id: "aarav", students: { full_name: "Aarav Sharma" } }] },
-      "rpc.attendance_rule_counts": { data: [{ student_id: "aarav", ...days(76, 24) }] },
+      "rpc.attendance_rule_counts.select": { data: [{ student_id: "aarav", ...days(76, 24) }] },
       "attendance_warnings.select": (chain: CallRecord[]) => {
         const asked = chain.find((c) => c.method === "in" && c.args[0] === "rule_id")?.args[1] as string[];
         const kept = [

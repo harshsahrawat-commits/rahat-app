@@ -67,6 +67,8 @@ export const STAFF_RULE_WORDS = {
     // Meeting the line today, but a leave already told takes more days than
     // the child has to spare: the line can no longer be met.
     if ((s.canMiss ?? 0) < 0) return `${p}, can no longer meet it${after}`;
+    // Meeting the line with "can miss" at 0 is no school day left before the rule's day (./count.ts).
+    if (s.canMiss === 0 && s.band === "met") return `${p}, meets it with no ${told > 0 ? "other " : ""}school days left${after}`;
     return s.canMiss === 0 ? `${p}, can miss no more school days${after}` : `${p}, can miss ${more(s.canMiss ?? 0)}${after}`;
   },
   warned: (band: "close" | "below", on: string) => (band === "below" ? `Family warned on ${on}, below the line` : `Family warned on ${on}, close`),
