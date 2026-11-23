@@ -40,14 +40,17 @@ export const REPLY_NEEDS_MAX = 300;
 
 export const MessageDraft = z
   .object({
-    // The bar writes to a colleague, the office or a family; writing to
-    // another department from the bar comes with D8 (docs/groundwork-plan.md).
-    toKind: z.enum(["staff", "office", "family"]),
-    /** The colleague it goes to; null for the office and a family. */
+    // A colleague, the office, a family, or one of the school's other
+    // departments (Finance, Medical), as the New message picker offers them
+    // (the groundwork plan's D8).
+    toKind: z.enum(["staff", "office", "family", "department"]),
+    /** The colleague it goes to; null for the office, a department and a family. */
     toStaffId: z.guid().nullable(),
-    /** Whom it reaches, as the address book names them: "Ritu Sharma", "The office", "Aarav Test's parents". */
+    /** The department it goes to; absent on cards made before the bar wrote to one. */
+    toDepartmentId: z.guid().nullish(),
+    /** Whom it reaches, as the address book names them: "Ritu Sharma", "The office", "Finance", "Aarav Test's parents". */
     to: z.string().trim().min(1).max(200),
-    /** "Class teacher of 4-A"; null when the address book gives none. */
+    /** "Class teacher of 4-A"; null when the address book gives none, and for a department. */
     toLabel: z.string().trim().min(1).max(200).nullable(),
     kind: z.enum(REQUEST_KINDS),
     title: oneLine,
@@ -58,6 +61,7 @@ export const MessageDraft = z
     neededBy: z.iso.date().nullable(),
   })
   .refine((m) => (m.toKind === "staff") === (m.toStaffId !== null), { message: "a colleague is named by their staff id, and only a colleague" })
+  .refine((m) => (m.toKind === "department") === (m.toDepartmentId != null), { message: "a department is named by its id, and only a department" })
   .refine((m) => m.toKind !== "family" || m.aboutStudentId !== null, { message: "a family is written to about its child" })
   .refine((m) => (m.aboutStudentId === null) === (m.aboutName === null), { message: "the child comes with their name" });
 export type MessageDraft = z.infer<typeof MessageDraft>;
@@ -111,6 +115,8 @@ function toLine(m: Pick<MessageDraft, "toKind" | "to" | "toLabel">): string {
 
 export const MESSAGE_WORDS = {
   cannotUndo: "Once it is sent, it can't be called back. While it is open, you can take it back in Messages.",
+  /** Under a department on the card, as the New message picker says it. */
+  department: (name: string) => `Everyone in ${name} can read it; whoever opens it first is handling it.`,
   task: "Something to do: they can say they'll do it, or decline with a reason.",
 } as const;
 
@@ -120,6 +126,7 @@ export const messageChange: ChangeSpec<MessageDraft> = {
   schema: MessageDraft,
   lines: (m) => [
     toLine(m),
+    ...(m.toKind === "department" ? [MESSAGE_WORDS.department(m.to)] : []),
     ...(m.aboutName && m.toKind !== "family" ? [MESSAGES_WORDS.about(m.aboutName)] : []),
     m.title,
     m.body,

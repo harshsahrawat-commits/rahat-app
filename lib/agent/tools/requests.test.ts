@@ -26,6 +26,10 @@ const ANIL_P = person({ staffId: ANIL, name: "Anil Verma", label: "Co-Class teac
 const MEERA_P = person({ staffId: MEERA, name: "Meera Iyer", label: "Hindi teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
 const FAMILY_P = person({ kind: "family", studentId: AARAV, name: "Aarav Mehta's parents", via: "family", sortOrder: 0 });
 const PRINCIPAL_P = person({ staffId: uid(5), name: "Priya Iyer", label: "Principal" });
+const FINANCE = uid(40);
+const MEDICAL = uid(41);
+const FINANCE_P = person({ kind: "department", departmentId: FINANCE, name: "Finance", label: "Salaries, fees and payslips", via: "department", sortOrder: 3 });
+const MEDICAL_P = person({ kind: "department", departmentId: MEDICAL, name: "Medical", label: null, via: "department", sortOrder: 3 });
 
 const summary = (over: Partial<RequestSummary> = {}): RequestSummary =>
   ({
@@ -105,6 +109,18 @@ describe("whom the words name", () => {
     expect(pickPerson(all, "the principal", null)).toEqual({ kind: "one", person: PRINCIPAL_P });
   });
 
+  it("finds a department by its name, a renamed one before the office, and never by what it is for (D8)", () => {
+    const book = [OFFICE, FINANCE_P, MEDICAL_P, RITU_P, MEERA_P];
+    expect(pickPerson(book, "Finance", null)).toEqual({ kind: "one", person: FINANCE_P });
+    expect(pickPerson(book, "the finance department", null)).toEqual({ kind: "one", person: FINANCE_P });
+    expect(pickPerson(book, "medical team", null)).toEqual({ kind: "one", person: MEDICAL_P });
+    const accounts = { ...FINANCE_P, name: "Accounts office" };
+    expect(pickPerson([OFFICE, accounts], "the accounts office", null)).toEqual({ kind: "one", person: accounts });
+    expect(pickPerson([OFFICE, accounts], "the office", null)).toEqual({ kind: "one", person: OFFICE });
+    expect(pickPerson(book, "payslips", null)).toEqual({ kind: "none" });
+    expect(pickPerson(book, "Me", null)).toEqual({ kind: "several", people: [MEDICAL_P, MEERA_P] });
+  });
+
   it("answers several or none rather than guess", () => {
     expect(pickPerson(all, "Iyer", null)).toEqual({ kind: "several", people: [MEERA_P, PRINCIPAL_P] });
     expect(pickPerson(all, "Mr Kapoor", null)).toEqual({ kind: "none" });
@@ -157,6 +173,22 @@ describe("draft_message", () => {
     expect(named.card?.proposal).toMatchObject({ aboutStudentId: uid(11) });
     const nobody = await tool("draft_message", reads({ children: vi.fn(async () => []) })).run({ ...ASK, about: "Zoya" }, undefined);
     expect(nobody.output).toEqual({ notProposed: `No child within this person's reach matches "Zoya".` });
+  });
+
+  it("writes to one of the school's departments by its id, as the New message picker offers them (D8)", async () => {
+    const r = reads({ writeToDepartments: vi.fn(async () => [FINANCE_P, MEDICAL_P]) });
+    const done = await tool("draft_message", r).run({ ...ASK, to: "Finance", title: "October salary", body: "My October salary hasn't come in. Could you check?" }, undefined);
+    expect(r.writeToDepartments).toHaveBeenCalledWith(ctx);
+    expect(done.card).toEqual({
+      tool: "draft_message",
+      title: "Send this to Finance?",
+      cannotUndo: true,
+      proposal: { toKind: "department", toStaffId: null, toDepartmentId: FINANCE, to: "Finance", toLabel: null, kind: "question", title: "October salary", body: "My October salary hasn't come in. Could you check?", aboutStudentId: null, aboutName: null, neededBy: null },
+    });
+    expect(done.output).toEqual({ waiting: CARD_WAITING, to: "Finance (a department: Salaries, fees and payslips)" });
+    // Whom it may write to lists the departments right after the office.
+    const none = await tool("draft_message", r).run({ ...ASK, to: "Mr Kapoor" }, undefined);
+    expect((none.output as { people: string[] }).people.slice(0, 3)).toEqual(["The office", "Finance (a department: Salaries, fees and payslips)", "Medical (a department)"]);
   });
 
   it("refuses a day that has passed, and says when there's nobody to write to", async () => {
