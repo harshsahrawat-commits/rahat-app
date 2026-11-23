@@ -33,13 +33,14 @@
 --      where it ran before, but never past the new last day; a teaching
 --      group closed since stops it there. One changed since (its last day
 --      moved, or it is gone) stays as it is: that was someone's own choice.
---      A class someone else was given after the last day ended it stays
---      ended (a stand-in given it before, for a leave planned ahead, does
---      not count), and so does one the school's rules now refuse (the
---      Section has another Class teacher, the person was put back in the
---      department by hand); a department place whose headship someone else
---      holds now comes back without it. Every check the guards make is
---      made; a refusal never refuses the save of the last day itself.
+--      A class someone else began teaching after it ended stays ended (a
+--      stand-in a long-leave plan gave the class to, for the days of that
+--      leave, does not count), and so does one the school's rules now
+--      refuse (the Section has another Class teacher, the person was put
+--      back in the department by hand); a department place whose headship
+--      someone else holds now comes back without it. Every check the
+--      guards make is made; a refusal never refuses the save of the last
+--      day itself.
 --   §4 staff_leaving_stands(): for the school's admin, what stands on a
 --      person after their last day, each with who takes it on.
 --
@@ -308,20 +309,27 @@ begin
       update public.staff_leaving_ends set left_on = new.left_on where id = v_e.id;
       continue;
     end if;
-    -- A class someone else was given after the last day ended it, from a
+    -- A class someone else begins teaching after the day it ended, on a
     -- day it would come back for: they took it over, so it stays ended. A
     -- colleague who taught the group beside them all along does not count,
-    -- and neither does one given the class before the last day ended it: a
-    -- stand-in for a leave planned ahead (apply_long_leave_plan()) holds
-    -- the class for the days of the leave only, so keeping the class ended
-    -- for them would leave it with nobody once the leave is over.
+    -- and neither does a stand-in for a long leave, whenever the leave was
+    -- planned and whoever's leave it is: an assignment a leave plan made
+    -- (apply_long_leave_plan() keeps its id in leave_plan_changes) holds
+    -- the class for the days of that leave only, so keeping the class
+    -- ended for it would leave the class with nobody once the leave is
+    -- over.
     if v_e.kind = 'teaching' and exists (
       select 1 from public.teaching_assignments ta
         join public.teaching_assignments o
           on o.teaching_group_id = ta.teaching_group_id and o.school_id = ta.school_id
        where ta.id = v_e.row_id and o.staff_id <> ta.staff_id
          and o.valid_from > v_now and (v_to is null or o.valid_from <= v_to)
-         and o.created_at > v_e.created_at
+         and not exists (
+           select 1 from public.leave_plan_changes c
+            where c.school_id = o.school_id and c.kind = 'group'
+              and c.teaching_group_id = o.teaching_group_id and c.staff_id = o.staff_id
+              and o.id = any (c.assignment_ids)
+         )
     ) then
       update public.staff_leaving_ends
          set open = false, last_change = 'taken', left_on = new.left_on, changed_at = now()

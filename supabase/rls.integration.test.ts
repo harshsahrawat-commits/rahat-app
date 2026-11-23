@@ -29265,11 +29265,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { last_change: "partly_back", head_stays_ended: false },
           { last_change: "partly_back", head_stays_ended: true },
         ]);
-        // ACC takes English 3-A over from day 25, given it after the last day ended it (a later moment than the
-        // record's: inside one transaction now() stands still, so the row carries the clock's own time). Clearing
-        // the day leaves TPRI's teaching where it is.
+        // ACC takes English 3-A over from day 25: clearing the day leaves TPRI's teaching where it is.
         await client.query(
-          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, created_at) values ($1, $2, $3, $4, clock_timestamp())",
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4)",
           [S1, w.acc, s.grpPriA, d25],
         );
         await setLeft(w.tpri, null);
@@ -29283,28 +29281,127 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a stand-in given the class before the last day ended it, for a leave planned ahead, is not someone who took it over", async () => {
+    /**
+     * On the owner connection: the rows Apply on a long-leave plan writes when ACC stands in for English 3-A from
+     * `from` to `to` during the leave of `away` (apply_long_leave_plan()): the leave's absence, ACC's assignment
+     * for those days and the plan's row naming it. The assignment carries the clock's own time, so it is made
+     * later than anything the case did before it, even inside one transaction. Ends as the admin.
+     */
+    async function standsIn(as: (uid: string | null) => Promise<void>, w: World, away: string, from: string, to: string) {
+      await as(null);
+      const absence = await insId(
+        `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+         values ($1, $2, $3, $4, 'leave', $2, gen_random_uuid()) returning id`,
+        [S1, away, from, to],
+      );
+      const ta = await insId(
+        `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to, created_at)
+         values ($1, $2, $3, $4, $5, clock_timestamp()) returning id`,
+        [S1, w.acc, s.grpPriA, from, to],
+      );
+      await client.query(
+        `insert into leave_plan_changes (school_id, absence_id, leave_staff_id, kind, teaching_group_id, staff_id, from_on, to_on, applied_by, assignment_ids)
+         values ($1, $2, $3, 'group', $4, $5, $6, $7, $8, $9)`,
+        [S1, absence, away, s.grpPriA, w.acc, from, to, await staffOf(ADM), [ta]],
+      );
+      await as(ADM);
+    }
+    const teaching = async () => ({
+      valid_to: await validTo("teaching_assignments", s.taPri),
+      ...one(await client.query<{ open: boolean; last_change: string }>("select open, last_change from staff_leaving_ends where row_id = $1", [s.taPri])),
+    });
+
+    it("the stand-in a long-leave plan gave the class to is not someone who took it over: Apply itself, before the wrong last day", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const [d9, d10, d30] = [await day(9), await day(10), await day(30)];
+        // TPRI teaches English 3-A in Period 1 on Mondays, and her leave from day 10 to day 30 is approved.
+        const period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+          [S1, s.sess1],
+        );
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, '2026-04-01')`,
+          [S1, s.sess1, period, s.grpPriA, w.tpri],
+        );
+        const absence = await insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+           values ($1, $2, $3, $4, 'leave', $2, gen_random_uuid()) returning id`,
+          [S1, w.tpri, d10, d30],
+        );
+        await as(ADM);
+        // The admin applies its plan: ACC stands in for English 3-A, beside TPRI's own open assignment.
+        await client.query("select apply_long_leave_plan($1, $2::jsonb, '[]'::jsonb)", [absence, JSON.stringify([{ group: s.grpPriA, staff: w.acc }])]);
+        expect(
+          one(
+            await client.query(
+              `select ta.valid_from::text, ta.valid_to::text from leave_plan_changes c
+                 join teaching_assignments ta on ta.id = any (c.assignment_ids)
+                where c.absence_id = $1 and ta.staff_id = $2`,
+              [absence, w.acc],
+            ),
+          ),
+        ).toEqual({ valid_from: d10, valid_to: d30 });
+        // The admin types day 9 as TPRI's last day by mistake, then clears it: the class is hers again with no
+        // end, where keeping it ended would leave it with nobody after day 30.
+        await setLeft(w.tpri, d9);
+        expect(await teaching()).toEqual({ valid_to: d9, open: true, last_change: "ended" });
+        await setLeft(w.tpri, null);
+        expect(await teaching()).toEqual({ valid_to: null, open: false, last_change: "back" });
+      });
+    });
+
+    it("nor is a stand-in arranged after the last day was typed, or for the leave of a colleague who teaches the group too; anyone else who begins after the ended day took it over", async () => {
+      // A last day already on record when the leave is planned; the day moves to before the leave by mistake, and back.
+      await inTx(async (as) => {
+        const w = await world();
+        const [d9, d10, d20, d30] = [await day(9), await day(10), await day(20), await day(30)];
+        await as(ADM);
+        await setLeft(w.tpri, d30);
+        await standsIn(as, w, w.tpri, d10, d20);
+        await setLeft(w.tpri, d9);
+        expect(await teaching()).toEqual({ valid_to: d9, open: true, last_change: "ended" });
+        await setLeft(w.tpri, d30);
+        expect(await teaching()).toEqual({ valid_to: d30, open: true, last_change: "partly_back" });
+      });
+      // The plan is applied between the wrong day and its correction.
       await inTx(async (as) => {
         const w = await world();
         const [d9, d10, d30] = [await day(9), await day(10), await day(30)];
         await as(ADM);
-        // TPRI's leave from day 10 to day 30 was planned yesterday: ACC stands in for English 3-A on those days,
-        // beside TPRI's own open assignment (the row apply_long_leave_plan() adds for a stand-in).
-        await client.query(
-          `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to, created_at)
-           values ($1, $2, $3, $4, $5, now() - interval '1 day')`,
-          [S1, w.acc, s.grpPriA, d10, d30],
-        );
-        // The admin types day 9 as TPRI's last day by mistake, then clears it.
         await setLeft(w.tpri, d9);
-        expect(await validTo("teaching_assignments", s.taPri)).toBe(d9);
+        await standsIn(as, w, w.tpri, d10, d30);
         await setLeft(w.tpri, null);
-        // The class is TPRI's again with no end: after the leave nobody else would hold it.
-        expect(await validTo("teaching_assignments", s.taPri)).toBeNull();
-        expect(one(await client.query("select open, last_change from staff_leaving_ends where row_id = $1", [s.taPri]))).toEqual({
-          open: false,
-          last_change: "back",
-        });
+        expect(await teaching()).toEqual({ valid_to: null, open: false, last_change: "back" });
+      });
+      // TSEC teaches English 3-A beside TPRI; ACC stands in for TSEC's leave, arranged after TPRI's wrong day.
+      await inTx(async (as) => {
+        const w = await world();
+        const [d9, d10, d30] = [await day(9), await day(10), await day(30)];
+        await as(ADM);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+          [S1, w.tsec, s.grpPriA],
+        );
+        await setLeft(w.tpri, d9);
+        await standsIn(as, w, w.tsec, d10, d30);
+        await setLeft(w.tpri, null);
+        expect(await teaching()).toEqual({ valid_to: null, open: false, last_change: "back" });
+      });
+      // The same days with no plan behind them: ACC was given the class from day 10 before the wrong day was
+      // typed, as its next teacher. Whichever was typed first, that is a takeover, and the class stays ended.
+      await inTx(async (as) => {
+        const w = await world();
+        const [d9, d10] = [await day(9), await day(10)];
+        await as(ADM);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4)",
+          [S1, w.acc, s.grpPriA, d10],
+        );
+        await setLeft(w.tpri, d9);
+        await setLeft(w.tpri, null);
+        expect(await teaching()).toEqual({ valid_to: d9, open: false, last_change: "taken" });
       });
     });
 
