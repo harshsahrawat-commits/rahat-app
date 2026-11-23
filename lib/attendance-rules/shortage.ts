@@ -59,9 +59,11 @@ export type ShortageChild = {
   leaves: ShortageLeave[];
   warnings: ShortageWarning[];
   /**
-   * The person cannot read this child's leaves, or warnings: an in-charge of some Classes reads them only for a
-   * child placed in those Classes today, and the list places a child where the register had them on the rule's
-   * day. Said in place of "None", which would tell the Board the family told nothing or the school warned nobody.
+   * The person cannot read this child's leaves, or warnings: outside the admin and the principal of the whole
+   * school, they are read only for a child placed today in the person's own Section or the Classes they are in
+   * charge of, while the list holds every child of the Sections whose register the person reads, where the
+   * register had them on the rule's day. Said in place of "None", which would tell the Board the family told
+   * nothing or the school warned nobody.
    */
   leavesHidden: boolean;
   warningsHidden: boolean;
@@ -191,7 +193,7 @@ export const SHORTAGE_WORDS = {
   inSchool: (present: number, marked: number) => `${present} of ${marked}`,
   none: "None",
   /** In place of the leaves or the warnings of a child the person cannot read them for. */
-  hidden: "Not shown to you: this child is no longer placed in your Classes. The principal or the admin sees them.",
+  hidden: "Not shown to you. The principal or the admin sees them.",
   leave: (l: ShortageLeave) => {
     const reason = l.reason && isLeaveReason(l.reason) ? REASON_WORDS[l.reason] : "No reason given";
     // The year always, since the school year crosses two and the file goes outside the school.

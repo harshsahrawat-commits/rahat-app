@@ -282,12 +282,14 @@ download. The Board's own form comes later, as its own small flow.
   rule included, each with its day, its line ("under 75%", "close to 80%"),
   whether it was a letter in Rahat or how the family was told another way,
   and who warned them. A child counted
-  with no day marked is named apart, since Rahat can't say. A principal in
-  charge of some Classes reads a child's leaves and warnings only while the
-  child is placed in those Classes (`children_i_read_leave_of()`), so for a
-  child who has since left them, both say "Not shown to you: this child is
-  no longer placed in your Classes. The principal or the admin sees them."
-  on the page and in the file, rather than "None".
+  with no day marked is named apart, since Rahat can't say. Outside the admin
+  and the principal of the whole school, a child's leaves and warnings are
+  read only while the child is placed in the person's own Section or in the
+  Classes they are in charge of (`children_i_read_leave_of()`, asked about the
+  children under the line alone), so for a child who has since left them, or
+  in a Class whose register alone the person reads, both say "Not shown to
+  you. The principal or the admin sees them." on the page and in the file,
+  rather than "None".
 - **The register stays open for seven days**, so until 7 January the page says
   the register for these days can still be corrected, and the list always
   follows the register as it stands.

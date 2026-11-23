@@ -291,10 +291,10 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
     ),
   ]);
   // A child whose leaves or warnings the person cannot read comes back with none, so it is said, not "None".
-  const reach = await evidenceReach(actor);
+  const reach = await evidenceReach(actor, below, today);
   const hiddenOf = (all: boolean, rows: readonly { student_id: string }[]) => {
     if (all) return new Set<string>();
-    // A row read proves the child readable, should the list of children read be cut short.
+    // A row read proves the child readable.
     const seen = new Set(rows.map((r) => r.student_id));
     return new Set(below.filter((id) => !reach.children.has(id) && !seen.has(id)));
   };
@@ -310,13 +310,19 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
 }
 
 /**
- * Whose leaves and warnings the person reads, as student_leaves_staff_read and attendance_warnings_staff_read
- * decide: every child's for the admin and the principal of the whole school (and leaves for the Office),
- * otherwise only the children children_i_read_leave_of() gives: those of their own Section, and of the Classes
- * an in-charge has, placed there today.
+ * Whose leaves and warnings the person reads among these children, as student_leaves_staff_read and
+ * attendance_warnings_staff_read decide: every child's for the admin and the principal of the whole school (and
+ * leaves for the Office); otherwise those children_i_read_leave_of() gives, a child placed today in a Section the
+ * person is Class teacher of or, for a principal, in a Class they are in charge of. Asked about these children
+ * only, never by reading every child the person leads: a read stops at 1,000 rows with no error, and a child cut
+ * from it would read as not shown.
  */
-async function evidenceReach(actor: StaffActor): Promise<{ leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> }> {
-  const { supabase, schoolId } = actor;
+async function evidenceReach(
+  actor: StaffActor,
+  children: readonly string[],
+  today: string,
+): Promise<{ leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> }> {
+  const { supabase, schoolId, staffId } = actor;
   if (isAdminRole(actor.role)) return { leavesAll: true, warningsAll: true, children: new Set() };
   const [leaveSchools, adminOf, leads] = await Promise.all([
     supabase.rpc("schools_i_read_child_leaves"),
@@ -326,6 +332,42 @@ async function evidenceReach(actor: StaffActor): Promise<{ leavesAll: boolean; w
   const leavesAll = (readData(leaveSchools) ?? []).includes(schoolId);
   const warningsAll = (readData(adminOf) ?? []).includes(schoolId) || (readData(leads) ?? []).includes(schoolId);
   if (leavesAll && warningsAll) return { leavesAll, warningsAll, children: new Set() };
-  const children = readData(await supabase.rpc("children_i_read_leave_of")) ?? [];
-  return { leavesAll, warningsAll, children: new Set(children) };
+  const [teaches, inCharge] = await Promise.all([
+    supabase
+      .from("responsibility_assignments")
+      .select("section_id")
+      .eq("school_id", schoolId)
+      .eq("staff_id", staffId)
+      .eq("code", "class_teacher")
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
+    // Only a principal's in-charge reaches the children of a Class (children_i_read_leave_of()).
+    actor.role === "principal"
+      ? supabase
+          .from("responsibility_assignments")
+          .select("class_level_ids")
+          .eq("school_id", schoolId)
+          .eq("staff_id", staffId)
+          .eq("code", "in_charge")
+          .lte("valid_from", today)
+          .or(`valid_to.is.null,valid_to.gte.${today}`)
+      : null,
+  ]);
+  const sections = new Set((readData(teaches) ?? []).flatMap((r) => (r.section_id ? [r.section_id] : [])));
+  const classes = new Set(inCharge ? (readData(inCharge) ?? []).flatMap((r) => r.class_level_ids ?? []) : []);
+  if (sections.size === 0 && classes.size === 0) return { leavesAll, warningsAll, children: new Set() };
+  // Where each child is placed today; every member of staff reads places (enrollments_read).
+  const places = await forChildren(children, (piece, from, to) =>
+    supabase
+      .from("enrollments")
+      .select("student_id, section_id, sections(class_level_id)")
+      .eq("school_id", schoolId)
+      .in("student_id", piece)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .order("id")
+      .range(from, to),
+  );
+  const reached = places.filter((p) => sections.has(p.section_id) || (p.sections !== null && classes.has(p.sections.class_level_id)));
+  return { leavesAll, warningsAll, children: new Set(reached.map((p) => p.student_id)) };
 }

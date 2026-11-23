@@ -178,7 +178,7 @@ describe("the shortage list's words and file", () => {
     const lines = shortageCsv(list).slice(1).split("\r\n");
     expect(lines[1]!.endsWith(`,${W.hidden},${W.hidden}`)).toBe(true);
     expect(lines[2]!.endsWith(`,${W.hidden},"1 December 2026, under 75%, a letter in Rahat (Asha Verma)"`)).toBe(true);
-    expect(W.hidden).toBe("Not shown to you: this child is no longer placed in your Classes. The principal or the admin sees them.");
+    expect(W.hidden).toBe("Not shown to you. The principal or the admin sees them.");
   });
 
   it("names the file after the Class and the day", () => {

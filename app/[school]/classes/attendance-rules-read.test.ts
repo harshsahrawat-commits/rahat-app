@@ -97,23 +97,35 @@ describe("readShortageList", () => {
         "rpc.schools_i_principal.select": { data: [] },
         "rpc.schools_i_read_child_leaves.select": { data: [] },
         "rpc.sections_in_scope.select": { data: ["s10a"] },
-        // Aarav left the in-charge's Classes after the rule's day; Diya is still in 10-A.
-        "rpc.children_i_read_leave_of.select": { data: ["diya"] },
+        "responsibility_assignments.select": (chain: CallRecord[]) =>
+          chain.some((c) => c.method === "eq" && c.args[0] === "code" && c.args[1] === "in_charge") ? { data: [{ class_level_ids: ["cl-9", "cl-10"] }] } : { data: [] },
+        // Aarav left the in-charge's Classes after the rule's day; Diya is still in 10-A, with no leave or warning.
+        "enrollments.select": {
+          data: [
+            { student_id: "aarav", section_id: "s11b", sections: { class_level_id: "cl-11" } },
+            { student_id: "diya", section_id: "s10a", sections: { class_level_id: "cl-10" } },
+          ],
+        },
         "rpc.attendance_rule_counts.select": {
           data: [
             { student_id: "aarav", section_id: "s10a", present: 60, absent: 40, approved_leave: 0, medical_leave: 0 },
             { student_id: "diya", section_id: "s10a", present: 70, absent: 30, approved_leave: 0, medical_leave: 0 },
+            { student_id: "ravi", section_id: "s10a", present: 90, absent: 10, approved_leave: 0, medical_leave: 0 },
           ],
         },
-        "students.select": { data: [{ id: "aarav", full_name: "Aarav Sharma", admission_no: null }, { id: "diya", full_name: "Diya Rao", admission_no: null }] },
-        "student_leaves.select": {
-          data: [{ id: "l1", student_id: "diya", starts_on: "2026-11-10", ends_on: "2026-11-11", reason: "unwell", note: null, reason_note: null, withdrawn_at: null }],
+        "students.select": {
+          data: [
+            { id: "aarav", full_name: "Aarav Sharma", admission_no: null },
+            { id: "diya", full_name: "Diya Rao", admission_no: null },
+            { id: "ravi", full_name: "Ravi Iyer", admission_no: null },
+          ],
         },
+        "student_leaves.select": { data: [] },
         "attendance_warnings.select": { data: [] },
       },
     });
     supabase.rpc = ((fn: string) => supabase.from(`rpc.${fn}`)) as never;
-    const actor = { supabase, schoolId: "sch", role: "principal" } as never;
+    const actor = { supabase, schoolId: "sch", staffId: "bose", role: "principal" } as never;
 
     const list = await readShortageList(actor, "0b465b98-0000-4000-8000-000000000001", "2027-01-10");
 
@@ -121,5 +133,10 @@ describe("readShortageList", () => {
       ["aarav", true, true],
       ["diya", false, false],
     ]);
+    // Asked about the children under the line alone, never by reading every child she leads: a read stops at 1,000 rows.
+    expect(supabase.callsFor("rpc.children_i_read_leave_of")).toEqual([]);
+    const asked = supabase.callsFor("enrollments").filter((c) => c.method === "in").map((c) => c.args);
+    expect(asked).toEqual([["student_id", ["aarav", "diya"]]]);
+    expect(supabase.callsFor("responsibility_assignments").filter((c) => c.method === "eq" && c.args[0] === "staff_id").map((c) => c.args[1])).toEqual(["bose", "bose"]);
   });
 });
