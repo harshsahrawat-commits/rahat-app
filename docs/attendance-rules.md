@@ -243,7 +243,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   school year" or "Close, 86% this school year" beside a child's name, since a
   child with a full term can still be under a line the year's earlier
   absences decide. A read of the rules that fails is said in the box's
-  place, and the term's table still opens.
+  place, and the term's table still opens. The box and the tags are shown
+  only to a person who reads the Section's register, as the list counts
+  (`registersRead()`): a principal in charge of other Classes opening this
+  Section would otherwise be told every child has too few days marked.
 
 ## Who sees what
 

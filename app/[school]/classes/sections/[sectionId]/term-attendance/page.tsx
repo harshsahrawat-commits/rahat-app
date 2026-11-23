@@ -11,7 +11,9 @@
  * a leave a day not present. When the Class has attendance rules this school
  * year, each one's line and how the Section's children stand against it come
  * first, counted over the year as Your Class counts them, with "Below" or
- * "Close" beside a child's name (docs/attendance-rules.md). Only the principal and the admin reach it
+ * "Close" beside a child's name (docs/attendance-rules.md), for a person who
+ * reads this Section's register (registersRead()): a principal in charge of
+ * other Classes is not shown every child with no days. Only the principal and the admin reach it
  * (seesClasses); a Section that isn't the school's, or a mistyped address, is
  * "not found". Every read goes through the person's own sign-in, and one
  * that fails reaches the "couldn't load" screen (#75). Plain links (#252).
@@ -27,6 +29,7 @@ import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
 import { readSectionView, seesClasses } from "../../../read";
+import { registersRead } from "../../../attendance-rules-read";
 import { lowestFirst, readTermAttendance } from "../../../section-parts";
 import { schoolCalendars } from "../../../../calendar-reads";
 import { readSectionRules } from "../../../../your-class/attendance-rules-read";
@@ -130,10 +133,11 @@ export default async function SectionTermAttendancePage({
   const askedTerm = one(query.term);
   const [t, ruled] = await Promise.all([
     readTermAttendance(actor, view, today, askedTerm && isUuid(askedTerm) ? askedTerm.toLowerCase() : null),
-    // The Class's attendance rules this school year, counted for this Section as Your Class counts them. A failed
-    // read is said in their box, and the term's table still opens.
-    schoolCalendars(actor.schoolId)
-      .then((calendars) => readSectionRules(actor, sectionId, today, calendars))
+    // The Class's attendance rules this school year, counted for this Section as Your Class counts them, when the
+    // person reads its register; otherwise the box is left out, since every child would come back with no days.
+    // A failed read is said in their box, and the term's table still opens.
+    Promise.all([schoolCalendars(actor.schoolId), registersRead(actor)])
+      .then(([calendars, reads]) => (reads === "all" || reads.has(sectionId) ? readSectionRules(actor, sectionId, today, calendars) : null))
       .catch((error: unknown) => {
         console.error("[term attendance] couldn't read the attendance rules:", error);
         return "failed" as const;

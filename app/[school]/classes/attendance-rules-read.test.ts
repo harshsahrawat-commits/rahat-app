@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readSchoolRules } from "./attendance-rules-read";
+import { readSchoolRules, registersRead } from "./attendance-rules-read";
 
 const BOARD = { id: "board-now", class_level_id: "cl-10", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null, removed_at: null };
 
@@ -54,5 +54,29 @@ describe("readSchoolRules", () => {
     // A removed rule of a kind with no rule in force is not asked about.
     const asked = supabase.callsFor("attendance_warnings").find((c) => c.method === "in" && c.args[0] === "rule_id");
     expect(asked?.args[1]).toEqual(["board-before", "board-now"]);
+  });
+});
+
+describe("registersRead", () => {
+  it("gives the admin every Section", async () => {
+    const { actor } = admin();
+    expect(await registersRead(actor)).toBe("all");
+  });
+
+  it("gives a principal in charge of some Classes only the Sections whose register they may see or take", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "rpc.schools_i_admin": { data: [] },
+        "rpc.sections_in_scope": { data: ["s1a"] },
+      },
+    });
+    const actor = { supabase, schoolId: "sch", role: "principal" } as never;
+
+    const reads = await registersRead(actor);
+
+    expect(reads).not.toBe("all");
+    expect(reads === "all" ? [] : [...reads]).toEqual(["s1a"]);
+    expect(supabase.callsFor("rpc.sections_in_scope").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
   });
 });

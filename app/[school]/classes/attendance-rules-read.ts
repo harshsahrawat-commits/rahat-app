@@ -6,7 +6,8 @@
  *
  * Only the Sections whose register the person reads are counted: the admin
  * reads every one, and a principal in charge of some Classes only theirs, as
- * the register's own rule decides (attendance_read; sections_in_scope()). So
+ * the register's own rule decides (attendance_read; sections_in_scope();
+ * registersRead(), which a Section's "Attendance this term" asks too). So
  * a child is never shown with no days because their days could not be read
  * (the reviewer's note on #975): each rule is counted once by
  * attendance_rule_counts(), run as the person, and only the rows of those
@@ -29,6 +30,23 @@ import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { isThePrincipal } from "../cover/month-read";
+
+/**
+ * The Sections whose register the person reads, as attendance_read decides: "all" for the admin, otherwise
+ * those in their reach to see or to take the register. A day's substitution in a register is left out: it
+ * opens one day's register, not the school year a rule counts over. Places are read school-wide and the
+ * register is not, so a rule counted in a Section outside these would show every child with no days.
+ */
+export async function registersRead(actor: StaffActor): Promise<"all" | ReadonlySet<string>> {
+  const { supabase, schoolId } = actor;
+  const [admin, sees, marks] = await Promise.all([
+    isAdminRole(actor.role) ? Promise.resolve(true) : supabase.rpc("schools_i_admin").then((r) => (readData(r) ?? []).includes(schoolId)),
+    supabase.rpc("sections_in_scope", { p_code: "attendance.see" }),
+    supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+  ]);
+  if (admin) return "all";
+  return new Set([...(readData(sees) ?? []), ...(readData(marks) ?? [])]);
+}
 
 /** The school's rules this year with every counted child's standing; null when the school has no current school year. */
 export async function readSchoolRules(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null> {
@@ -58,7 +76,7 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
   const ruleNow = new Map(allRows.flatMap((r) => (inForce.has(kindOf(r)) ? [[r.id, inForce.get(kindOf(r))!] as const] : [])));
   const classIds = [...new Set(rules.map((r) => r.class_level_id))];
 
-  const [levelsRead, sectionsRead, admin, sees, marks] = await Promise.all([
+  const [levelsRead, sectionsRead, reads] = await Promise.all([
     supabase.from("class_levels").select("id, name, sort_order, standard_level").eq("school_id", schoolId).in("id", classIds),
     supabase
       .from("sections")
@@ -66,13 +84,10 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
       .eq("school_id", schoolId)
       .eq("session_id", sessionId)
       .in("class_level_id", classIds),
-    isAdminRole(actor.role) ? Promise.resolve(true) : supabase.rpc("schools_i_admin").then((r) => (readData(r) ?? []).includes(schoolId)),
-    supabase.rpc("sections_in_scope", { p_code: "attendance.see" }),
-    supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+    registersRead(actor),
   ]);
-  const reads = new Set([...(readData(sees) ?? []), ...(readData(marks) ?? [])]);
   const sections = (readData(sectionsRead) ?? [])
-    .filter((s) => admin || reads.has(s.id))
+    .filter((s) => reads === "all" || reads.has(s.id))
     .map((s) => ({
       id: s.id,
       classLevelId: s.class_level_id,

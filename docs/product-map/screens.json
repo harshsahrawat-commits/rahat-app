@@ -12084,7 +12084,7 @@
    "purpose": "The whole of the 'Attendance this term' card on a Section's page in Classes (the owner, 3 November 2026: 'click on it and view the entire thing inside'), read-only: how the Section stands over the term, then every child placed in it today with their days present, absent and on leave and their attendance, by roll number or lowest first, so the principal finds the children missing school. Counted as the report card counts it: one answer a day, a day on leave a day not present, and a child's marks wherever the register was taken. When the Class has attendance rules, each rule's line and how the Section stands against it come first, with 'Below' or 'Close' beside a child's name (docs/attendance-rules.md).",
    "shows": [
     "The trail 'Classes › Class 4 › 4-A › Attendance this term', the heading 'Attendance in 4-A, Term II', '94% present, over the 38 days the register was taken.' and 'Term II: 1 October to 3 November 2026, so far.' ('The register has nothing for this term yet.' before the first mark)",
-    "When the Class has attendance rules this school year, a box 'Attendance rules' under the dates: each rule's line, such as 'The Board's rule: at least 75%, counted up to 1 January 2027.', and how the Section's children placed today stand against it, '2 below the line, 3 close to it, 30 meet it.' ('Every child meets it.', 'No child is counted under it here yet.'), then 'Counted over the school year up to each rule's day, not over this term.' and 'See every Class'. In the table, 'Below, 69% this school year' in red or 'Close, 86% this school year' beside the name of a child below or close to the line of one of the rules, the stricter one when two; a read of the rules that failed, 'Couldn't read the Class's attendance rules for this Section. Reload the page to try again.' in red in its place, with the table still shown",
+    "When the Class has attendance rules this school year, a box 'Attendance rules' under the dates: each rule's line, such as 'The Board's rule: at least 75%, counted up to 1 January 2027.', and how the Section's children placed today stand against it, '2 below the line, 3 close to it, 30 meet it.' ('Every child meets it.', 'No child is counted under it here yet.'), then 'Counted over the school year up to each rule's day, not over this term.' and 'See every Class'. In the table, 'Below, 69% this school year' in red or 'Close, 86% this school year' beside the name of a child below or close to the line of one of the rules, the stricter one when two; a read of the rules that failed, 'Couldn't read the Class's attendance rules for this Section. Reload the page to try again.' in red in its place, with the table still shown. The box and the tags are only for someone who reads this Section's register: the admin, or a principal whose Classes include it; a principal in charge of other Classes sees the table alone",
     "'Term' with each term of the Section's session that has begun, the one shown in bold, when more than one has begun; the term today falls in comes first, or the one just over between two terms",
     "'Order': 'By roll number' or 'Lowest attendance first' (a child with no marked day last)",
     "A table of Roll, Name, Present, Absent (in bold when any), On leave, Days marked and Attendance ('94%'), a dash for a child with no marked day, and 'A day on leave counts as a day not present, as on the report card. Each name opens the child's page.'",
@@ -12117,19 +12117,19 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:255"
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:259"
     },
     {
      "label": "See every Class (the 'Attendance rules' box)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The Class has an attendance rule this school year",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:202"
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:206"
     },
     {
      "label": "[a term, or an order]",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": "More than one term has begun, for the terms",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:93",
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:96",
      "toNote": "the same page with ?term= and ?order=lowest"
     },
     {
@@ -12180,7 +12180,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:128",
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:131",
      "text": "const view = await readSectionView(actor, sectionId, today);"
     },
     {
@@ -12192,7 +12192,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:114",
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:117",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
