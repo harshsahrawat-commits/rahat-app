@@ -355,7 +355,11 @@ download. The Board's own form comes later, as its own small flow.
   register the person reads are answered (`sections_in_scope()`, the admin
   every one); another is said to be one they don't read, never shown empty,
   and in the school's answer a Class none of whose Sections they read is said
-  to be one, apart from a Class with no Section this school year.
+  to be one, apart from a Class with no Section this school year. The
+  school's answer, each Class's and each rule's say how many children are
+  counted and how many of them have too few days marked for a verdict ("Every
+  child counted has enough days marked for a verdict."), so the bar repeats
+  those numbers rather than working them out.
 - **Whether the family was warned, and the leave they told,** are read under
   the person's sign-in too, and fewer people read those than read a register:
   the child's Class teacher or in-charge, the principal and the admin (the
@@ -375,8 +379,11 @@ download. The Board's own form comes later, as its own small flow.
 - **Parents ask `child_attendance_rules`** (`lib/agent/tools/parent-rules.ts`),
   through the reads the child's page makes: each rule and where the child
   stands, in the page's words (`ruleLines()`); with a leave's days, what it
-  would do and any test inside it, with buttons to the child's attendance and
-  leave, where telling the school stays the family's own press.
+  would do, how many school days still to come it holds, and any test inside
+  it, with buttons to the child's attendance and leave, where telling the
+  school stays the family's own press. Asked about a number of days ("three
+  days off next week"), the bar takes that many first school days of the
+  week, says which it took and counts them, rather than asking for the days.
 - **A missed test** is the school's own rule, kept in its rulebook (the
   owner's answer 5a). Rahat is not given the rulebook yet (capability 6, A12),
   so the parent's answer says the Class teacher can say; once the rulebook

@@ -154,6 +154,13 @@ export const RULE_TOOL_WORDS = {
   leaveAfter: (until: string) => `This leave falls after ${until}, the last day any of the rules is counted up to, so it doesn't count under them.`,
   leaveNoVerdict: `Too few days are marked for a verdict yet: Rahat gives one once ${EARLY_DAYS} days are marked.`,
   leaveOnly: "Rahat only informs: a leave is never stopped by a rule.",
+  allHaveVerdict: "Every child counted has enough days marked for a verdict.",
+  someEarly: (n: number, total: number) =>
+    n === total
+      ? total === 1
+        ? "The 1 child counted has too few days marked for a verdict yet."
+        : `None of the ${total} children counted has enough days marked for a verdict yet.`
+      : `${n} of the ${total} children counted ${n === 1 ? "has" : "have"} too few days marked for a verdict yet.`,
 };
 const T = RULE_TOOL_WORDS;
 
@@ -192,6 +199,18 @@ function standingOut(child: ChildUnderRule, sees: Sees) {
 
 /** The same, named: one child among a Section's. */
 const childUnder = (child: ChildUnderRule, reach: EvidenceReach) => ({ name: child.name, ...standingOut(child, readsEvidenceOf(reach, child.studentId)) });
+
+/**
+ * How many children a count holds, and how many of them have too few days
+ * marked for a verdict, both said outright, so the bar never works out either
+ * from the rule that a child with too few days gets none (#998). Nothing when
+ * no child is counted: summaryOf() says so.
+ */
+const countedOf = (counts: Record<Band, number>) => {
+  const total = counts.below + counts.close + counts.met + counts.early;
+  if (total === 0) return {};
+  return { childrenCounted: total, verdicts: counts.early === 0 ? T.allHaveVerdict : T.someEarly(counts.early, total) };
+};
 
 /** "2 below the line, 1 close to it, 30 meet it." */
 const summaryOf = (counts: Record<Band, number>) => {
@@ -287,7 +306,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
     name: ATTENDANCE_RULES_TOOL,
     does: "read",
     description:
-      "The attendance rules of each Class this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, and the school's own) and where children stand against them, counted from the register as every screen counts them: every day away counts as away, leave included, with the medical-leave days apart. Give a child (name or admission number; add their Section when two children share the name) for that child: their figure under each rule, the school days they can still miss and still meet it, and whether the family was warned. Add the first and last day of a leave being thought of (\"Can Aarav take three days off next week?\") to also say what that leave would do to each rule; a rule only informs and never stops a leave. Give a Section alone for its children, those under the line and close to it named. Give neither for the whole school, Class by Class, in the Sections whose register the person reads. Children with too few days marked get no verdict yet.",
+      "The attendance rules of each Class this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, and the school's own) and where children stand against them, counted from the register as every screen counts them: every day away counts as away, leave included, with the medical-leave days apart. Give a child (name or admission number; add their Section when two children share the name) for that child: their figure under each rule, the school days they can still miss and still meet it, and whether the family was warned. Add the first and last day of a leave being thought of (\"Can Aarav take three days off next week?\") to also say what that leave would do to each rule; a rule only informs and never stops a leave. Give a Section alone for its children, those under the line and close to it named. Give neither for the whole school, Class by Class, in the Sections whose register the person reads. Children with too few days marked get no verdict yet; each answer says how many children it counts and how many of them have too few days marked, so say those numbers as given and never work them out.",
     input: z.object({
       section: z.string().trim().min(1).max(40).nullable().describe('A Section\'s label as the school writes it, such as "10-A"; null for the whole school, or for a child found by name'),
       child: z.string().trim().min(1).max(80).nullable().describe("One child, by name or admission number; null for a Section or the whole school"),
@@ -410,6 +429,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
           ...(readsAny ? {} : { note: T.noSectionRead }),
           // Each child once, at the worst band any rule gives them.
           school: summaryOf(school.counts),
+          ...countedOf(school.counts),
           classes: school.classes.map((k) => {
             if (k.sectionsRead === 0) {
               return {
@@ -421,6 +441,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
             return {
               className: k.className,
               children: summaryOf(k.counts),
+              ...countedOf(k.counts),
               rules: k.rules.map((r) => {
                 const below = named("below", r);
                 const close = named("close", r);
@@ -428,6 +449,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
                   rule: ruleLine(r),
                   ...(r.source ? { source: r.source } : {}),
                   summary: summaryOf(r.counts),
+                  ...countedOf(r.counts),
                   sections: r.sections.map((s) => ({ section: s.label, summary: summaryOf(s.counts) })),
                   belowTheLine: below.list,
                   ...(below.more > 0 ? { moreBelow: `${below.more} more below the line; ask for one Section to read them.` } : {}),

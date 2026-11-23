@@ -101,7 +101,7 @@ export function parentRuleTools(ctx: ParentToolContext, reads: ParentRuleReads =
     name: CHILD_RULES_TOOL,
     does: "read",
     description:
-      "One of the parent's children's attendance rules this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, or the school's own) and where the child stands against each, as the child's page shows it: the child's figure, how many more school days they can miss and still meet it, and the days away of each kind, since every day away counts, leave included. Give the first and last day of a leave the family is thinking of (\"Can Aarav miss next week?\") to also say what it would do to each rule and name any test that falls inside it. What the school does about a missed test is its own rule, which Rahat has not been given: then say the Class teacher can say. A rule only informs; telling the school of a leave is the family's own press on the child's page, under Leave.",
+      "One of the parent's children's attendance rules this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, or the school's own) and where the child stands against each, as the child's page shows it: the child's figure, how many more school days they can miss and still meet it, and the days away of each kind, since every day away counts, leave included. Give the first and last day of a leave the family is thinking of (\"Can Aarav miss next week?\") to also say what it would do to each rule and name any test that falls inside it. When the parent gives a number of days rather than the days themselves (\"Can Aarav take three days off next week?\"), don't ask which days: take that many first school days of the week they name, Monday on, as the leave (when the answer counts fewer school days still to come than they named, a holiday fell inside, so ask again a day longer), say which days you took and how many school days they are, and offer to look at other days. What the school does about a missed test is its own rule, which Rahat has not been given: then say the Class teacher can say. A rule only informs; telling the school of a leave is the family's own press on the child's page, under Leave.",
     input: z.object({
       child: CHILD,
       from: z.iso.date().nullable().describe("The first day of a leave being thought of, YYYY-MM-DD; null for none"),
@@ -137,6 +137,8 @@ export function parentRuleTools(ctx: ParentToolContext, reads: ParentRuleReads =
         const why = newDays.length > 0 ? W.noVerdict : to! > last ? W.after(inWords(last)) : W.noDays(name);
         thisLeave = {
           days: from === to ? inWords(from!) : `${inWords(from!)} to ${inWords(to!)}`,
+          // As the staff's answer gives it, so the bar can say how many school days it weighed (#998).
+          schoolDaysStillToCome: newDays.length,
           whatItDoes: rules.rules.length === 0 ? [] : ruleWords.length > 0 ? ruleWords : [why],
           ...(inside.length > 0 ? { testsInside: lines[lines.length - 1], missedTest: W.missedTest } : {}),
           note: W.only,
