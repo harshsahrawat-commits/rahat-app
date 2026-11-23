@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers, the person's own leave), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-11-21 at 2cee477
+verified: 2026-11-23 at 51c8ade
 ---
 # My calendar
 
@@ -57,7 +57,7 @@ A member of staff's own meeting or class: a name, a note, a pasted joining link 
 | `parent_meetings()` | A parent's, one row for each child of theirs a meeting invites |
 | `meeting_audiences()`, `meeting_reach()` | The form's groups, and "Reaches 12 families" before Add |
 
-Each meeting comes back once, with its days off and the answers, and the screens work out its days, as `lib/my-calendar/times.ts` does for reminders. A holiday does not cancel a class: the screens show the closed day beside it, and the organiser cancels that day. When the organiser leaves, their meetings stop after their last day (`organiser_left_on`). Changing a weekly class's time changes its earlier days on the calendar too; the database keeps one set of times for the whole series.
+Each meeting comes back once, with its days off and the answers, and the screens work out its days, as `lib/my-calendar/times.ts` does for reminders. A holiday does not cancel a class: the screens show the closed day beside it, and the organiser cancels that day. When the admin closes a day after the meeting was set up, the organiser also gets a card from Rahat in "Waiting for you", "Cancel Olympiad Maths class on Saturday 28 November?", with Cancel that day and Keep it ([the re-check](recheck.md#everything-else-dated)). When the organiser leaves, their meetings stop after their last day (`organiser_left_on`). Changing a weekly class's time changes its earlier days on the calendar too; the database keeps one set of times for the whole series.
 
 ## Adding to it by hand (pull request 3)
 

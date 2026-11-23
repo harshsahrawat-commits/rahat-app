@@ -106,7 +106,8 @@ export default function WaitingCard({
 
 /**
  * The same item in the bell's list: the whole row opens it, and "I know" sits beside an item that has one. A card
- * from Rahat's re-check has two longer answers ("Keep the substitution", "Call off"), so they sit under its words:
+ * from Rahat's re-check has two longer answers ("Keep the substitution", "Call off"; "Keep it", "Cancel that day"),
+ * so they sit under its words:
  * beside them, the panel's width left the words one to a line.
  */
 export function WaitingRow({
@@ -120,7 +121,7 @@ export function WaitingRow({
   onOpen?: () => void;
   clear?: React.ReactNode;
 }) {
-  const under = Boolean(item.recheck);
+  const under = Boolean(item.recheck || item.datedRecheck);
   return (
     <li className={under ? "flex flex-col" : "flex items-start gap-1"}>
       <Link

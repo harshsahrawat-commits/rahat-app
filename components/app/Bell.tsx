@@ -38,6 +38,7 @@ import ClearButton from "./ClearButton";
 import PromiseDoneButton from "./PromiseDoneButton";
 import ReminderButtons from "./ReminderButtons";
 import RecheckButtons from "./RecheckButtons";
+import DatedRecheckButtons from "./DatedRecheckButtons";
 import QuietLine from "./QuietLine";
 
 export type BellList = { today: string; items: WaitingItem[] };
@@ -97,6 +98,8 @@ export default function Bell({
       <ReminderButtons school={school} reminderId={item.reminder} what={item.what} look="quiet" />
     ) : school && "recheck" in item && item.recheck ? (
       <RecheckButtons school={school} card={item.recheck.card} step={item.recheck.step} what={item.what} look="quiet" />
+    ) : school && "datedRecheck" in item && item.datedRecheck ? (
+      <DatedRecheckButtons school={school} card={item.datedRecheck} what={item.what} href={item.href} look="quiet" />
     ) : school ? (
       <ClearButton school={school} itemKey={item.key} what={item.what} />
     ) : null;

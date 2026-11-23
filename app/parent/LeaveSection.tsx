@@ -5,7 +5,9 @@ import LeavePanel from "@/components/children-leave/LeavePanel";
 import { CHILD_LEAVE_WORDS } from "@/lib/children-leave/leave";
 import type { ChildLeave } from "@/lib/children-leave/leave";
 import { PROSE } from "@/lib/page-frame";
-import { fetchChildLeaves, giveChildLeaveReason, takeBackChildLeave, tellChildLeave } from "./parent-api";
+import { fetchChildLeaves, fetchChildTests, giveChildLeaveReason, takeBackChildLeave, tellChildLeave } from "./parent-api";
+import { leaveLines, type ChildTest } from "./attendance-rule-view";
+import type { ChildRules } from "@/lib/attendance-rules/parent";
 import { useParentLists } from "./ParentLists";
 import type { Loaded } from "./parent-view";
 import { PARENT_COPY } from "./copy";
@@ -27,9 +29,35 @@ const words = CHILD_LEAVE_WORDS.parent;
  * then too, since "Tell the school why Aarav is away" comes and goes with a
  * leave's reason.
  */
-export default function LeaveSection({ studentId, childName }: { studentId: string; childName: string }) {
+export default function LeaveSection({
+  studentId,
+  childName,
+  rules,
+  onToldChanged,
+}: {
+  studentId: string;
+  childName: string;
+  /** The child's attendance rules, read once for the page (ChildDashboard.tsx): what the form counts a leave against. */
+  rules: Loaded<ChildRules> | null;
+  /** Called after a telling or a taking back, so the page reads the rules again: a leave told changes what the child can miss. */
+  onToldChanged: () => void;
+}) {
   const [result, setResult] = useState<Loaded<{ today: string; leaves: ChildLeave[] }> | null>(null);
   const { reread } = useParentLists();
+
+  // The tests inside a leave, for the form (docs/attendance-rules.md). A read that fails only leaves
+  // their line off the form: the telling never waits on it.
+  const [tests, setTests] = useState<ChildTest[]>([]);
+  useEffect(() => {
+    let live = true;
+    setTests([]);
+    void fetchChildTests(studentId).then((next) => {
+      if (live && next.ok) setTests(next.value);
+    });
+    return () => {
+      live = false;
+    };
+  }, [studentId]);
 
   const read = useCallback(() => fetchChildLeaves(studentId), [studentId]);
   useEffect(() => {
@@ -68,12 +96,14 @@ export default function LeaveSection({ studentId, childName }: { studentId: stri
             return answer.ok ? { ok: true } : answer;
           }}
           onGiveReason={(leaveId, given) => giveChildLeaveReason(studentId, leaveId, given)}
+          about={(startsOn, endsOn) => leaveLines(childName, rules?.ok ? rules.value : null, tests, startsOn, endsOn)}
           onChanged={() => {
             // A failed second read keeps what is on screen: the telling itself went through.
             void read().then((next) => {
               if (next.ok) setResult(next);
             });
             reread();
+            onToldChanged();
           }}
         />
       )}

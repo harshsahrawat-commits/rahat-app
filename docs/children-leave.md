@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-11-22 at ec9021e
+verified: 2026-11-23 at 591b2b7
 ---
 # Children's leave
 
@@ -162,7 +162,10 @@ by the school (Ritu Sharma)", and a reason the school gave later "Reason given
 later by the school (Ritu Sharma)", never their words. The page reaches the
 records only through `/api/parent/children/[studentId]/leaves` (read and
 tell), `…/leaves/[leaveId]/back` (take back) and `…/leaves/[leaveId]/reason`
-(give the reason), the contract the phone apps will reuse.
+(give the reason), the contract the phone apps will reuse. While the parent
+chooses the days, the form says what the leave would do to the child's
+attendance rule and names any test inside it, only words that never stop the
+telling ([attendance rules](attendance-rules.md), "What the family sees").
 
 **The school.** On the child's record, "Leave"
 (`app/[school]/students/[studentId]/ChildLeaves.tsx`) shows the same list to
