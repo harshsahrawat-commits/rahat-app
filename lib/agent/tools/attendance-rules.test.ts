@@ -66,6 +66,7 @@ function school(): SchoolRules {
     sessionEnds: "2027-03-31",
     classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }],
     sections: [{ id: "s10a", classLevelId: "c10", label: "10-A" }],
+    sectionsPerClass: new Map([["c10", 2]]),
     rules: [{ ...rows[0]!, class_level_id: "c10" }],
     counts: new Map([["r-board", COUNTS.map((c) => ({ ...c, section_id: "s10a" }))]]),
     names: new Map(CHILDREN.map((c) => [c.studentId, c.name])),
@@ -327,7 +328,7 @@ describe("attendance_rules for the whole school", () => {
   });
 
   it("says when the person reads no Section's register, when no Class has a rule, and when there is no school year", async () => {
-    const none = schoolRules({ ...{ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [], rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY } });
+    const none = schoolRules({ ...{ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [], sectionsPerClass: new Map([["c10", 2]]), rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY } });
     expect(out(await ask({}, reads({ school: vi.fn(async () => none) }))).note).toBe(T.noSectionRead);
     expect(out(await ask({}, reads({ school: vi.fn(async () => ({ classes: [], counts: { below: 0, close: 0, early: 0, met: 0 } })) })))).toEqual({ noRule: T.noRules });
     expect(out(await ask({}, reads({ school: vi.fn(async () => null) })))).toEqual({ notRead: T.noYear });
@@ -343,6 +344,10 @@ describe("attendance_rules for the whole school", () => {
         { id: "c10", name: "Class 10", sortOrder: 10, boardExam: true },
       ],
       sections: [{ id: "s8a", classLevelId: "c8", label: "8-A" }],
+      sectionsPerClass: new Map([
+        ["c8", 1],
+        ["c10", 2],
+      ]),
       rules: [
         { ...rows[1]!, id: "r-8", class_level_id: "c8" },
         { ...rows[0]!, class_level_id: "c10" },
@@ -364,13 +369,47 @@ describe("attendance_rules for the whole school", () => {
 
   it("tells the admin of a school with no child placed yet that none is counted, never that she reads no Section", async () => {
     // Sections set up, no child placed: the rule counts nobody, though the admin reads every Section.
-    const empty = schoolRules({ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [{ id: "s10a", classLevelId: "c10", label: "10-A" }], rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY });
+    const empty = schoolRules({ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [{ id: "s10a", classLevelId: "c10", label: "10-A" }], sectionsPerClass: new Map([["c10", 1]]), rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY });
     const answer = out(await ask({}, reads({ access: vi.fn(async () => "all" as const), school: vi.fn(async () => empty) })));
     expect(answer.note).toBeUndefined();
     expect(answer.classes[0].children).toBe("No child is counted under it here yet.");
     // A Class with no Section at all, for the admin: said so.
-    const bare = schoolRules({ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [], rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY });
+    const bare = schoolRules({ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [], sectionsPerClass: new Map(), rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY });
     expect(out(await ask({}, reads({ access: vi.fn(async () => "all" as const), school: vi.fn(async () => bare) }))).classes[0].noSection).toBe(T.noSection("Class 10"));
+  });
+
+  it("tells the principal, or anyone, that a Class with no Section this school year has none, never that they don't see it", async () => {
+    // Class 12 has the Board's rule and no Section this year; the principal reads 10-A by a list of Sections, not "all".
+    const twelve = schoolRules({
+      sessionStarts: "2026-04-01",
+      sessionEnds: "2027-03-31",
+      classes: [
+        { id: "c10", name: "Class 10", sortOrder: 10, boardExam: true },
+        { id: "c12", name: "Class 12", sortOrder: 12, boardExam: true },
+      ],
+      sections: [{ id: "s10a", classLevelId: "c10", label: "10-A" }],
+      sectionsPerClass: new Map([["c10", 1]]),
+      rules: [
+        { ...rows[0]!, class_level_id: "c10" },
+        { ...rows[0]!, id: "r-12", class_level_id: "c12" },
+      ],
+      counts: new Map([["r-board", COUNTS.map((c) => ({ ...c, section_id: "s10a" }))]]),
+      names: new Map(CHILDREN.map((c) => [c.studentId, c.name])),
+      open: (_klass, day) => open(day),
+      markedToday: new Set(),
+      placedToday: new Set(),
+      leaves: [],
+      warnings: [],
+      today: TODAY,
+    });
+    const answer = out(await ask({}, reads({ school: vi.fn(async () => twelve) })));
+    expect(answer.note).toBeUndefined();
+    expect(answer.classes[1]).toEqual({ className: "Class 12", rules: ["The Board's rule: at least 75%, counted up to 1 January 2027."], noSection: T.noSection("Class 12") });
+    // Only Classes with no Section: nothing is hidden from the person, so no note says they read none.
+    const onlyBare = schoolRules({ ...{ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c12", name: "Class 12", sortOrder: 12, boardExam: true }], sections: [], sectionsPerClass: new Map(), rules: [{ ...rows[0]!, class_level_id: "c12" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY } });
+    const bareAnswer = out(await ask({}, reads({ school: vi.fn(async () => onlyBare) })));
+    expect(bareAnswer.note).toBeUndefined();
+    expect(bareAnswer.classes[0].noSection).toBe(T.noSection("Class 12"));
   });
 });
 

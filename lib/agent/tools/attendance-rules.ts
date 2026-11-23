@@ -386,9 +386,9 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
       const school = await reads.school(ctx, await days());
       if (!school) return { output: { notRead: T.noYear }, line: "No school year" };
       if (school.classes.length === 0) return { output: { noRule: T.noRules }, line: "No rules this year" };
-      // Whether the person reads a Class is told by its Sections they read, not by the Sections with a child counted.
-      const everySection = (await reach()) === "all";
-      const readsAny = everySection || school.classes.some((k) => k.sectionsRead > 0);
+      // Whether the person reads a Class is told by its Sections they read, not by the Sections with a child
+      // counted; a Class with no Section this year is said to have none, whoever asks.
+      const readsAny = school.classes.some((k) => k.sectionsRead > 0) || school.classes.every((k) => k.sectionsThisYear === 0);
       type Across = SchoolRules["classes"][number]["rules"][number];
       const inBand = (band: Band, r: Across) => r.sections.flatMap((s) => s.children.filter((c) => c.standing.band === band).map((c) => ({ c, section: s.label })));
       const shown = school.classes.flatMap((k) => k.rules.flatMap((r) => [...inBand("below", r).slice(0, NAMES_SHOWN), ...inBand("close", r).slice(0, NAMES_SHOWN)]));
@@ -410,7 +410,11 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
           school: summaryOf(school.counts),
           classes: school.classes.map((k) => {
             if (k.sectionsRead === 0) {
-              return { className: k.className, rules: k.rules.map(ruleLine), ...(everySection ? { noSection: T.noSection(k.className) } : { notRead: T.classNotRead(k.className) }) };
+              return {
+                className: k.className,
+                rules: k.rules.map(ruleLine),
+                ...(k.sectionsThisYear === 0 ? { noSection: T.noSection(k.className) } : { notRead: T.classNotRead(k.className) }),
+              };
             }
             return {
               className: k.className,

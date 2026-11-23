@@ -85,9 +85,9 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
   const ruleNow = new Map(allRows.flatMap((r) => (inForce.has(kindOf(r)) ? [[r.id, inForce.get(kindOf(r))!] as const] : [])));
   const classIds = [...new Set(rules.map((r) => r.class_level_id))];
 
-  const [levelsRead, sections] = await Promise.all([
+  const [levelsRead, { read: sections, perClass }] = await Promise.all([
     supabase.from("class_levels").select("id, name, sort_order, standard_level").eq("school_id", schoolId).in("id", classIds),
-    readableSections(actor, sessionId, classIds),
+    sectionsOfClasses(actor, sessionId, classIds),
   ]);
   const readable = new Set(sections.map((s) => s.id));
 
@@ -147,6 +147,7 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
     sessionEnds: session.ends_on,
     classes: (readData(levelsRead) ?? []).map((l) => ({ id: l.id, name: l.name, sortOrder: l.sort_order, boardExam: sitsBoardExam(l.standard_level) })),
     sections,
+    sectionsPerClass: perClass,
     rules,
     counts,
     names: new Map(names.map((n) => [n.id, n.full_name] as const)),
@@ -166,8 +167,15 @@ export async function readSchoolRules(actor: RulesReader, today: string, calenda
  * The Sections of these Classes this school year whose register the person
  * reads, each with its label: every one for the admin, and for anyone else the
  * Sections the register's own rule lets them see or mark (registersRead()).
+ * Beside them, how many Sections each Class has this year, read or not (every
+ * member of staff reads the Sections themselves), so a Class with no Section
+ * is told apart from a Class whose Sections the person doesn't read.
  */
-async function readableSections(actor: RulesReader, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
+async function sectionsOfClasses(
+  actor: RulesReader,
+  sessionId: string,
+  classIds: readonly string[],
+): Promise<{ read: SchoolSection[]; perClass: ReadonlyMap<string, number> }> {
   const { supabase, schoolId } = actor;
   const [sectionsRead, reads] = await Promise.all([
     supabase
@@ -178,13 +186,22 @@ async function readableSections(actor: RulesReader, sessionId: string, classIds:
       .in("class_level_id", [...classIds]),
     registersRead(actor),
   ]);
-  return (readData(sectionsRead) ?? [])
+  const all = readData(sectionsRead) ?? [];
+  const perClass = new Map<string, number>();
+  for (const s of all) perClass.set(s.class_level_id, (perClass.get(s.class_level_id) ?? 0) + 1);
+  const read = all
     .filter((s) => reads === "all" || reads.has(s.id))
     .map((s) => ({
       id: s.id,
       classLevelId: s.class_level_id,
       label: s.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : (s.name ?? ""),
     }));
+  return { read, perClass };
+}
+
+/** The Sections of these Classes this school year whose register the person reads (sectionsOfClasses()). */
+async function readableSections(actor: RulesReader, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
+  return (await sectionsOfClasses(actor, sessionId, classIds)).read;
 }
 
 /**
