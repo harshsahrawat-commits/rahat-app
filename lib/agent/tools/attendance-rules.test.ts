@@ -128,7 +128,8 @@ describe("attendance_rules for one child", () => {
         daysMarked: 100,
         inSchool: 75,
         absent: 25,
-        onLeave: 0,
+        daysAway: 25,
+        leaveNotMedical: 0,
         medicalLeave: 0,
         canStillMiss: 8,
         familyWarned: "Not warned yet",
@@ -140,7 +141,8 @@ describe("attendance_rules for one child", () => {
         daysMarked: 100,
         inSchool: 75,
         absent: 25,
-        onLeave: 0,
+        daysAway: 25,
+        leaveNotMedical: 0,
         medicalLeave: 0,
         canStillMiss: 2,
         familyWarned: "Not warned yet",
@@ -154,6 +156,10 @@ describe("attendance_rules for one child", () => {
     const answer = out(await ask({ child: "Aarav", section: "10-A" }, r));
     expect(answer.rules[0].familyWarned).toBe("Family warned on 20 November 2026, below the line");
     expect(answer.rules[0].medicalLeave).toBe(5);
+    // The medical days are apart from the leave, and the days away add up to the days not in school.
+    const days = answer.rules[0];
+    expect(days.daysAway).toBe(days.absent + days.leaveNotMedical + days.medicalLeave);
+    expect(days.daysAway).toBe(days.daysMarked - days.inSchool);
     expect(answer.rules[1].familyWarned).toBe("Not warned yet");
   });
 

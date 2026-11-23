@@ -171,8 +171,10 @@ function standingOut(child: ChildUnderRule, sees: Sees) {
     standing: W.child(s, child.toldAhead),
     daysMarked: s.marked,
     inSchool: s.present,
+    // The days away, each kind apart and their sum, so a model never reads the medical days as inside the leave.
+    daysAway: s.absent + s.approvedLeave + s.medicalLeave,
     absent: s.absent,
-    onLeave: s.approvedLeave,
+    leaveNotMedical: s.approvedLeave,
     medicalLeave: s.medicalLeave,
     // Below zero, no number of days in school brings the child back to the line by the rule's day; meeting
     // the line with 0 to miss is no school day left before it (lib/attendance-rules/count.ts).
