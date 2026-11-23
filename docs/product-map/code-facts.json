@@ -32605,6 +32605,11 @@
      "from": "screen"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:320",
+     "from": "screen"
+    },
+    {
      "gate": "notFound",
      "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:57",
      "from": "screen"
@@ -33337,6 +33342,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:196",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:320",
      "from": "screen"
     },
     {
@@ -41938,6 +41948,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:196",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:320",
      "from": "screen"
     },
     {
@@ -56103,6 +56118,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/classes/attendance-rules-read.ts:196",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:320",
      "from": "screen"
     },
     {

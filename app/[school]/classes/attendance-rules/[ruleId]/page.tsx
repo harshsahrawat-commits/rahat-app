@@ -151,8 +151,8 @@ export default async function ShortageListPage({ params }: { params: Params }) {
                       <tr>
                         <td colSpan={8} className="px-4 pb-4 pt-0">
                           <div className="grid grid-cols-1 gap-x-10 gap-y-3 text-[15px] lg:grid-cols-2">
-                            <Evidence label={W.cols.told} items={c.leaves.map(W.leave)} none={W.none} />
-                            <Evidence label={W.cols.warned} items={c.warnings.map(W.warning)} none={W.none} />
+                            <Evidence label={W.cols.told} items={c.leaves.map(W.leave)} none={c.leavesHidden ? W.hidden : W.none} />
+                            <Evidence label={W.cols.warned} items={c.warnings.map(W.warning)} none={c.warningsHidden ? W.hidden : W.none} />
                           </div>
                         </td>
                       </tr>

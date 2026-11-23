@@ -166,6 +166,21 @@ describe("the shortage list's words and file", () => {
     expect(lines[2]!.startsWith("\"'=Diya, Test\",,10-B,70,100,70%,30,0,0,,")).toBe(true);
   });
 
+  it("says a child's leaves or warnings are not shown to the person, in place of none, on the list and in the file", () => {
+    const list = shortageList({
+      ...base,
+      warnings: [warning("diya", "below", "2026-12-01T06:00:00Z")],
+      // Aarav has since left the in-charge's Classes: neither is readable. Diya's warnings were read.
+      hidden: { leaves: new Set(["aarav", "diya"]), warnings: new Set(["aarav"]) },
+    });
+    const [aarav, diya] = list.below;
+    expect([aarav!.leavesHidden, aarav!.warningsHidden, diya!.leavesHidden, diya!.warningsHidden]).toEqual([true, true, true, false]);
+    const lines = shortageCsv(list).slice(1).split("\r\n");
+    expect(lines[1]!.endsWith(`,${W.hidden},${W.hidden}`)).toBe(true);
+    expect(lines[2]!.endsWith(`,${W.hidden},"1 December 2026, under 75%, a letter in Rahat (Asha Verma)"`)).toBe(true);
+    expect(W.hidden).toBe("Not shown to you: this child is no longer placed in your Classes. The principal or the admin sees them.");
+  });
+
   it("names the file after the Class and the day", () => {
     expect(W.fileName("Class 10", "1 January 2027")).toBe("Shortage list, Class 10, 1 January 2027.csv");
   });

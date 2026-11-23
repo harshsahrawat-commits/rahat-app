@@ -290,6 +290,14 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
         .range(from, to),
     ),
   ]);
+  // A child whose leaves or warnings the person cannot read comes back with none, so it is said, not "None".
+  const reach = await evidenceReach(actor);
+  const hiddenOf = (all: boolean, rows: readonly { student_id: string }[]) => {
+    if (all) return new Set<string>();
+    // A row read proves the child readable, should the list of children read be cut short.
+    const seen = new Set(rows.map((r) => r.student_id));
+    return new Set(below.filter((id) => !reach.children.has(id) && !seen.has(id)));
+  };
   return shortageList({
     ...named,
     leaves,
@@ -297,5 +305,27 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
       const percent = percentOf.get(w.rule_id);
       return percent === undefined ? [] : [{ ...w, min_percent: percent }];
     }),
+    hidden: { leaves: hiddenOf(reach.leavesAll, leaves), warnings: hiddenOf(reach.warningsAll, warnings) },
   });
+}
+
+/**
+ * Whose leaves and warnings the person reads, as student_leaves_staff_read and attendance_warnings_staff_read
+ * decide: every child's for the admin and the principal of the whole school (and leaves for the Office),
+ * otherwise only the children children_i_read_leave_of() gives: those of their own Section, and of the Classes
+ * an in-charge has, placed there today.
+ */
+async function evidenceReach(actor: StaffActor): Promise<{ leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> }> {
+  const { supabase, schoolId } = actor;
+  if (isAdminRole(actor.role)) return { leavesAll: true, warningsAll: true, children: new Set() };
+  const [leaveSchools, adminOf, leads] = await Promise.all([
+    supabase.rpc("schools_i_read_child_leaves"),
+    supabase.rpc("schools_i_admin"),
+    supabase.rpc("schools_i_principal"),
+  ]);
+  const leavesAll = (readData(leaveSchools) ?? []).includes(schoolId);
+  const warningsAll = (readData(adminOf) ?? []).includes(schoolId) || (readData(leads) ?? []).includes(schoolId);
+  if (leavesAll && warningsAll) return { leavesAll, warningsAll, children: new Set() };
+  const children = readData(await supabase.rpc("children_i_read_leave_of")) ?? [];
+  return { leavesAll, warningsAll, children: new Set(children) };
 }

@@ -58,6 +58,13 @@ export type ShortageChild = {
   standing: Standing;
   leaves: ShortageLeave[];
   warnings: ShortageWarning[];
+  /**
+   * The person cannot read this child's leaves, or warnings: an in-charge of some Classes reads them only for a
+   * child placed in those Classes today, and the list places a child where the register had them on the rule's
+   * day. Said in place of "None", which would tell the Board the family told nothing or the school warned nobody.
+   */
+  leavesHidden: boolean;
+  warningsHidden: boolean;
 };
 
 export type ShortageList = {
@@ -93,6 +100,8 @@ export function shortageList(input: {
   students: ReadonlyMap<string, { name: string; admissionNo: string | null }>;
   leaves: readonly ShortageLeaveRow[];
   warnings: readonly ShortageWarningRow[];
+  /** The children whose leaves, and whose warnings, the person cannot read. */
+  hidden?: { leaves: ReadonlySet<string>; warnings: ReadonlySet<string> };
 }): ShortageList {
   const { rule, today } = input;
   const final = today > rule.countedUntil;
@@ -145,6 +154,8 @@ export function shortageList(input: {
           words: w.told_another_way,
           by: w.sent_by_name,
         })),
+      leavesHidden: input.hidden?.leaves.has(c.student_id) ?? false,
+      warningsHidden: input.hidden?.warnings.has(c.student_id) ?? false,
     });
   }
   return { ...base, below: below.sort(order), noDays: noDays.sort(order) };
@@ -179,6 +190,8 @@ export const SHORTAGE_WORDS = {
   },
   inSchool: (present: number, marked: number) => `${present} of ${marked}`,
   none: "None",
+  /** In place of the leaves or the warnings of a child the person cannot read them for. */
+  hidden: "Not shown to you: this child is no longer placed in your Classes. The principal or the admin sees them.",
   leave: (l: ShortageLeave) => {
     const reason = l.reason && isLeaveReason(l.reason) ? REASON_WORDS[l.reason] : "No reason given";
     // The year always, since the school year crosses two and the file goes outside the school.
@@ -220,8 +233,8 @@ export function shortageCsv(list: ShortageList): string {
     c.standing.absent,
     c.standing.approvedLeave,
     c.standing.medicalLeave,
-    c.leaves.map(W.leave).join("; "),
-    c.warnings.map(W.warning).join("; "),
+    c.leavesHidden ? W.hidden : c.leaves.map(W.leave).join("; "),
+    c.warningsHidden ? W.hidden : c.warnings.map(W.warning).join("; "),
   ]);
   return UTF8_BOM + [header, ...rows].map((r) => r.map((v) => escapeCSVField(v)).join(",")).join("\r\n") + "\r\n";
 }

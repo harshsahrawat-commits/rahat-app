@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readSchoolRules, registersRead } from "./attendance-rules-read";
+import { readSchoolRules, readShortageList, registersRead } from "./attendance-rules-read";
 
 const BOARD = { id: "board-now", class_level_id: "cl-10", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null, removed_at: null };
 
@@ -78,5 +78,48 @@ describe("registersRead", () => {
     expect(reads).not.toBe("all");
     expect(reads === "all" ? [] : [...reads]).toEqual(["s1a"]);
     expect(supabase.callsFor("rpc.sections_in_scope").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
+  });
+});
+
+describe("readShortageList", () => {
+  it("says which children's leaves and warnings an in-charge cannot read, rather than that there are none", async () => {
+    const RULE = { id: "board-now", class_level_id: "cl-10", session_id: "ses", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null };
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "attendance_rules.select": (chain: CallRecord[]) =>
+          chain.some((c) => c.method === "maybeSingle") ? { data: RULE } : { data: [{ id: "board-now", min_percent: 75 }] },
+        "academic_sessions.select": { data: { starts_on: "2026-04-01", ends_on: "2027-03-31" } },
+        "class_levels.select": { data: { name: "Class 10" } },
+        "sections.select": { data: [{ id: "s10a", name: "A", class_level_id: "cl-10", class_levels: { name: "Class 10", short_name: "10" } }] },
+        // In charge of Classes 9 and 10: reads 10-A's register, but not the school's leaves or warnings.
+        "rpc.schools_i_admin.select": { data: [] },
+        "rpc.schools_i_principal.select": { data: [] },
+        "rpc.schools_i_read_child_leaves.select": { data: [] },
+        "rpc.sections_in_scope.select": { data: ["s10a"] },
+        // Aarav left the in-charge's Classes after the rule's day; Diya is still in 10-A.
+        "rpc.children_i_read_leave_of.select": { data: ["diya"] },
+        "rpc.attendance_rule_counts.select": {
+          data: [
+            { student_id: "aarav", section_id: "s10a", present: 60, absent: 40, approved_leave: 0, medical_leave: 0 },
+            { student_id: "diya", section_id: "s10a", present: 70, absent: 30, approved_leave: 0, medical_leave: 0 },
+          ],
+        },
+        "students.select": { data: [{ id: "aarav", full_name: "Aarav Sharma", admission_no: null }, { id: "diya", full_name: "Diya Rao", admission_no: null }] },
+        "student_leaves.select": {
+          data: [{ id: "l1", student_id: "diya", starts_on: "2026-11-10", ends_on: "2026-11-11", reason: "unwell", note: null, reason_note: null, withdrawn_at: null }],
+        },
+        "attendance_warnings.select": { data: [] },
+      },
+    });
+    supabase.rpc = ((fn: string) => supabase.from(`rpc.${fn}`)) as never;
+    const actor = { supabase, schoolId: "sch", role: "principal" } as never;
+
+    const list = await readShortageList(actor, "0b465b98-0000-4000-8000-000000000001", "2027-01-10");
+
+    expect(list?.below.map((c) => [c.studentId, c.leavesHidden, c.warningsHidden])).toEqual([
+      ["aarav", true, true],
+      ["diya", false, false],
+    ]);
   });
 });
