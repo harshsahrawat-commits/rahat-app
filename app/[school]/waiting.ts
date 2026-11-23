@@ -48,6 +48,11 @@
  *   - the person's meetings and classes today, theirs and those that invite
  *     them, until each ends, unless they said they can't come (the My
  *     calendar plan, pull request 5; read in ./meeting-slots.ts);
+ *   - the cards Rahat worked out because the calendar closed a day the
+ *     person arranged something for: a meeting or class they set up, and a
+ *     test of a group they keep the marks of, until they answer, or what
+ *     raised it no longer holds (lib/recheck/dated-items.ts, read in
+ *     ./recheck-reads.ts; docs/recheck.md, "Everything else dated");
  *   - for whoever arranges cover, each day from today on with a period in
  *     their Sections still needing cover, until each is covered or over
  *     (./cover/waiting-item.ts, read in ./cover/read.ts; the timetable flow,
@@ -143,6 +148,8 @@ import { readCoverNeeds } from "./cover/read";
 import { coverWaitingItems } from "./cover/waiting-item";
 import { readRecheckCards } from "./cover/recheck-read";
 import { recheckWaitingItems } from "./cover/recheck-items";
+import { readDatedRecheckCards, readKeptAmong } from "./recheck-reads";
+import { meetingRecheckItem, testRecheckItem } from "@/lib/recheck/dated-items";
 import { staffCoverNews } from "./cover/news-reads";
 import { emergencyWaitingItems } from "./leave/emergencies";
 import { readEmergenciesToDecide } from "./leave/emergency-read";
@@ -167,7 +174,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, ruleWarnings] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
     can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
@@ -200,6 +207,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       return [...leaveWaitingItems(slug, waiting), ...emergencyWaitingItems(slug, emergencies)];
     }),
     recheckItems(actor, slug, today),
+    datedRecheckItems(actor, slug, today, calendars),
     attendanceRuleWarnings(actor, slug, today, calendars),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
@@ -220,7 +228,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
   const fromConversations = prepared.conversations;
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...ruleWarnings],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
@@ -308,6 +316,21 @@ async function recheckItems(actor: StaffActor, slug: string, today: string): Pro
   if (cards.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);
   return recheckWaitingItems(slug, cards, today, terms);
+}
+
+/**
+ * The cards Rahat worked out because the calendar closed a day something
+ * else the person arranged stands on (docs/recheck.md, "Everything else
+ * dated"): a meeting or class they set up, and a test of a group they keep
+ * the marks of. Those they kept are left out.
+ */
+async function datedRecheckItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
+  const cards = await readDatedRecheckCards(actor, today, calendars, new Date());
+  const kept = await readKeptAmong(actor, [...cards.meetings, ...cards.tests].map((c) => c.key));
+  return [
+    ...cards.meetings.filter((c) => !kept.has(c.key)).map((c) => meetingRecheckItem(slug, c, today)),
+    ...cards.tests.filter((c) => !kept.has(c.key)).map((c) => testRecheckItem(slug, c)),
+  ];
 }
 
 /** The gaps in the school's set-up, in the school's own words for Class and Section. */

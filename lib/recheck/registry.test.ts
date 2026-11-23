@@ -1,12 +1,15 @@
-// Holds the re-check registry to what the database can raise: every "ask"
-// row's change and steps are ones recheck_cards accepts, its finder is a
-// function the migration defines, and the Cover page has words for its
-// buttons.
+// Holds the re-check registry to what can be raised: every "ask" row whose
+// cards the database keeps has a change and steps recheck_cards accepts, a
+// finder the migration defines and the Cover page's words for its buttons;
+// every row worked out as it is read has a finder lib/recheck/dated-cards.ts
+// exports and the words of lib/recheck/copy.ts for its buttons.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { coverCopy } from "@/app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import { DATED_COPY } from "./copy";
+import * as datedCards from "./dated-cards";
 import { RECHECKS, recheckFor } from "./registry";
 
 const MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations/20261121150000_recheck_covers_on_closed_days.sql"), "utf8");
@@ -21,22 +24,39 @@ describe("the re-check registry", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("gives every card it asks for a change and steps recheck_cards accepts, and the Cover page words for them", () => {
+  it("says where every card it asks for lives", () => {
+    for (const r of RECHECKS.filter((x) => x.answer === "ask")) expect(["cards", "worked_out"]).toContain(r.record);
+  });
+
+  it("gives every card the database keeps a change and steps recheck_cards accepts, and the Cover page words for them", () => {
     const changes = listIn("recheck_cards_change_kind_check");
     const steps = listIn("recheck_cards_step_check");
     const words = coverCopy(DEFAULT_TERMS).recheck;
     expect(changes).toEqual(["day"]);
     expect(steps).toEqual(["call_off", "put_back"]);
-    for (const r of RECHECKS.filter((x) => x.answer === "ask")) {
+    for (const r of RECHECKS.filter((x) => x.answer === "ask" && x.record === "cards")) {
       expect(changes).toContain(r.change);
       expect(r.owner).toBeTruthy();
       for (const step of [r.steps!.proposed, r.steps!.reverse].filter((s) => s !== null)) {
         expect(steps).toContain(step);
-        expect(words.action[step]).toBeTruthy();
-        expect(words.keep[step]).toBeTruthy();
+        expect(words.action[step as "call_off" | "put_back"]).toBeTruthy();
+        expect(words.keep[step as "call_off" | "put_back"]).toBeTruthy();
       }
       const finder = r.finder.match(/^([a-z_]+)\(\)/)?.[1];
       expect(MIGRATION).toContain(`create or replace function public.${finder}(`);
+    }
+  });
+
+  it("gives every card worked out as it is read a finder that exists, a Keep and words for its step, and no reverse", () => {
+    const worked = RECHECKS.filter((x) => x.answer === "ask" && x.record === "worked_out");
+    expect(worked.map((r) => r.flow)).toEqual(["meeting", "test"]);
+    for (const r of worked) {
+      const finder = r.finder.match(/^([A-Za-z]+)\(\)/)?.[1] ?? "";
+      expect(typeof (datedCards as Record<string, unknown>)[finder]).toBe("function");
+      expect(r.owner).toBeTruthy();
+      expect(r.steps!.reverse).toBeNull();
+      expect(DATED_COPY.keep[r.flow as "meeting" | "test"]).toBeTruthy();
+      expect(DATED_COPY.action[r.steps!.proposed as "cancel_days" | "move"]).toBeTruthy();
     }
   });
 

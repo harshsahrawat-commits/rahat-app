@@ -1014,8 +1014,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -1335,7 +1347,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -1464,22 +1476,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -1532,6 +1544,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -1657,8 +1679,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -1978,7 +2012,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -2182,22 +2216,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -2250,6 +2284,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -2377,8 +2421,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -2698,7 +2754,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -2902,22 +2958,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -2975,6 +3031,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -3112,8 +3178,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -3433,7 +3511,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -3637,22 +3715,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -3740,6 +3818,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -3887,8 +3975,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -4208,7 +4308,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -4427,22 +4527,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -4520,6 +4620,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -4664,8 +4774,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -4985,7 +5107,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -5194,22 +5316,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -5282,6 +5404,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -5422,8 +5554,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -5743,7 +5887,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -5947,22 +6091,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -6080,6 +6224,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -6232,8 +6386,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -6553,7 +6719,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -6757,22 +6923,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -6870,6 +7036,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -7020,8 +7196,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -7341,7 +7529,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -7560,22 +7748,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -7708,6 +7896,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -7858,8 +8056,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -8179,7 +8389,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -8408,22 +8618,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -8559,6 +8769,16 @@
      "from": "layout"
     },
     {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
      "from": "layout"
@@ -8677,8 +8897,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -8998,7 +9230,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -9202,22 +9434,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -9280,6 +9512,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -9421,8 +9663,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -9742,7 +9996,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -9946,22 +10200,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -10042,6 +10296,16 @@
      "from": "layout"
     },
     {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
      "from": "layout"
@@ -10108,7 +10372,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:307",
+     "at": "app/[school]/admin/page.tsx:310",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -10129,6 +10393,18 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "app/[school]/admin/page.tsx:287",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${slug}/me/habits",
      "pattern": "/*/me/habits",
      "at": "components/app/HabitsNotice.tsx:30",
@@ -10146,7 +10422,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "screen"
     },
     {
@@ -10199,8 +10475,14 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
      "from": "layout"
     },
     {
@@ -10567,12 +10849,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:64",
+     "at": "app/[school]/admin/page.tsx:65",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:51",
+     "at": "app/[school]/admin/page.tsx:52",
      "from": "screen"
     },
     {
@@ -10642,22 +10924,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "screen"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "screen"
     },
     {
@@ -10772,6 +11054,16 @@
     }
    ],
    "actions": [
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "screen"
+    },
     {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
@@ -10900,8 +11192,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -11221,7 +11525,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -11425,22 +11729,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -11528,6 +11832,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -11643,8 +11957,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -11964,7 +12290,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -12168,22 +12494,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -12266,6 +12592,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -12411,8 +12747,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -12732,7 +13080,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -12951,22 +13299,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -13064,6 +13412,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -13231,8 +13589,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -13552,7 +13922,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -13756,22 +14126,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -13947,6 +14317,16 @@
      "from": "layout"
     },
     {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
      "from": "layout"
@@ -14102,8 +14482,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -14423,7 +14815,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -14642,22 +15034,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -14715,6 +15107,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -14866,8 +15268,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -15187,7 +15601,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -15391,22 +15805,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -15479,6 +15893,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -15645,8 +16069,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -15966,7 +16402,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -16170,22 +16606,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -16263,6 +16699,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -16424,8 +16870,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -16745,7 +17203,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -16949,22 +17407,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -17067,6 +17525,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -17208,8 +17676,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -17529,7 +18009,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -17753,22 +18233,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -17831,6 +18311,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -17982,8 +18472,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -18303,7 +18805,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -18522,22 +19024,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -18590,6 +19092,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -18769,8 +19281,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -19080,7 +19604,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -19239,22 +19763,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -19317,6 +19841,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -19507,8 +20041,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -19818,7 +20364,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -19987,22 +20533,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -20125,6 +20671,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -20283,8 +20839,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -20594,7 +21162,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -20748,22 +21316,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -20816,6 +21384,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -20962,8 +21540,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -21273,7 +21863,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -21427,22 +22017,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -21495,6 +22085,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -21624,8 +22224,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -21935,7 +22547,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -22099,22 +22711,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -22162,6 +22774,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -22285,8 +22907,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -22596,7 +23230,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -22760,22 +23394,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -22818,6 +23452,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -22974,8 +23618,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -23285,7 +23941,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -23439,22 +24095,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -23527,6 +24183,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -23690,8 +24356,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -24001,7 +24679,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -24160,22 +24838,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -24238,6 +24916,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -24384,8 +25072,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -24695,7 +25395,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -24849,22 +25549,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -24912,6 +25612,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -25082,8 +25792,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -25393,7 +26115,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -25552,22 +26274,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -25610,6 +26332,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -25738,8 +26470,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -26049,7 +26793,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -26208,22 +26952,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -26266,6 +27010,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -26419,8 +27173,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -26730,7 +27496,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -26889,22 +27655,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -26982,6 +27748,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -27119,8 +27895,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -27440,7 +28228,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -27589,22 +28377,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -27662,6 +28450,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -27813,8 +28611,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -28134,7 +28944,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -28273,22 +29083,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -28346,6 +29156,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -28527,7 +29347,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "screen"
     },
     {
@@ -28574,8 +29394,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -28972,22 +29804,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "screen"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "screen"
     },
     {
@@ -29120,6 +29952,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -29260,8 +30102,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -29581,7 +30435,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     }
    ],
@@ -29698,22 +30552,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -29761,6 +30615,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -29890,8 +30754,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -30211,7 +31087,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -30370,22 +31246,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -30428,6 +31304,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -30546,8 +31432,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -30867,7 +31765,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -31016,22 +31914,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -31074,6 +31972,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -31204,8 +32112,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -31525,7 +32445,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -31684,22 +32604,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -31742,6 +32662,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -31877,8 +32807,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -32198,7 +33140,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -32362,22 +33304,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -32420,6 +33362,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -32555,8 +33507,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -32876,7 +33840,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -33040,22 +34004,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -33098,6 +34062,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -33223,8 +34197,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -33544,7 +34530,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -33703,22 +34689,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -33761,6 +34747,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -33886,8 +34882,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -34207,7 +35215,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -34366,22 +35374,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -34424,6 +35432,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -34549,8 +35567,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -34870,7 +35900,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -35029,22 +36059,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -35087,6 +36117,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -35213,8 +36253,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -35534,7 +36586,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -35693,22 +36745,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -35751,6 +36803,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -35961,8 +37023,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -36282,7 +37356,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -36451,22 +37525,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -36499,6 +37573,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -36630,8 +37714,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -36951,7 +38047,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -37110,22 +38206,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -37168,6 +38264,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -37292,8 +38398,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -37613,7 +38731,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -37777,22 +38895,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -37835,6 +38953,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -37966,8 +39094,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -38287,7 +39427,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -38446,22 +39586,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -38504,6 +39644,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -38652,8 +39802,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -38973,7 +40135,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -39117,22 +40279,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -39180,6 +40342,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -39298,8 +40470,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -39619,7 +40803,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -39758,22 +40942,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -39846,6 +41030,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -39974,8 +41168,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -40295,7 +41501,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -40434,22 +41640,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -40547,6 +41753,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -40665,8 +41881,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -40986,7 +42214,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -41125,22 +42353,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -41193,6 +42421,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -41331,8 +42569,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -41652,7 +42902,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -41791,22 +43041,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -41869,6 +43119,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -42017,8 +43277,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -42338,7 +43610,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -42487,22 +43759,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -42550,6 +43822,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -42679,8 +43961,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -43000,7 +44294,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -43144,22 +44438,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -43202,6 +44496,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -43320,8 +44624,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -43641,7 +44957,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -43780,22 +45096,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -43878,6 +45194,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -43997,8 +45323,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -44318,7 +45656,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -44457,22 +45795,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -44520,6 +45858,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -44686,8 +46034,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -45007,7 +46367,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -45146,22 +46506,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -45244,6 +46604,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -45386,8 +46756,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -45707,7 +47089,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -45856,22 +47238,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -45992,6 +47374,16 @@
      "from": "layout"
     },
     {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
      "from": "layout"
@@ -46108,8 +47500,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -46429,7 +47833,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -46593,22 +47997,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -46756,6 +48160,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -46956,8 +48370,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -47277,7 +48703,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -47446,22 +48872,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -47564,6 +48990,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -47803,8 +49239,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -48124,7 +49572,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -48263,22 +49711,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -48331,6 +49779,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -48468,8 +49926,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -48789,7 +50259,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -48933,22 +50403,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -48996,6 +50466,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -49220,8 +50700,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -49541,7 +51033,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -49690,22 +51182,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -49768,6 +51260,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -49926,8 +51428,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -50237,7 +51751,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -50386,22 +51900,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -50454,6 +51968,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -50594,8 +52118,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -50905,7 +52441,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -51054,22 +52590,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -51112,6 +52648,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -51205,7 +52751,7 @@
      "kind": "link",
      "written": "/${school}/chats?view=done",
      "pattern": "/*/chats",
-     "at": "app/[school]/page.tsx:285",
+     "at": "app/[school]/page.tsx:286",
      "from": "screen",
      "targets": [
       "/[school]/chats",
@@ -51216,7 +52762,7 @@
      "kind": "link",
      "written": "/${school}/cover",
      "pattern": "/*/cover",
-     "at": "app/[school]/page.tsx:375",
+     "at": "app/[school]/page.tsx:378",
      "from": "screen",
      "targets": [
       "/[school]/cover"
@@ -51226,7 +52772,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/page.tsx:486",
+     "at": "app/[school]/page.tsx:489",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -51236,7 +52782,7 @@
      "kind": "link",
      "written": "/${school}/cover/month",
      "pattern": "/*/cover/month",
-     "at": "app/[school]/page.tsx:597",
+     "at": "app/[school]/page.tsx:600",
      "from": "screen",
      "targets": [
       "/[school]/cover/month"
@@ -51245,7 +52791,19 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/page.tsx:629",
+     "at": "app/[school]/page.tsx:336",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "app/[school]/page.tsx:632",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "screen"
     },
     {
@@ -51279,7 +52837,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "screen"
     },
     {
@@ -51326,8 +52884,14 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
      "from": "layout"
     },
     {
@@ -51682,27 +53246,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:128",
+     "at": "app/[school]/page.tsx:129",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/page.tsx:195",
+     "at": "app/[school]/page.tsx:196",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/page.tsx:127",
+     "at": "app/[school]/page.tsx:128",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/page.tsx:130",
+     "at": "app/[school]/page.tsx:131",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/page.tsx:138",
+     "at": "app/[school]/page.tsx:139",
      "from": "screen"
     },
     {
@@ -51737,22 +53301,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "screen"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "screen"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "screen"
     },
     {
@@ -51860,6 +53424,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "screen"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "screen"
     },
     {
@@ -52001,8 +53575,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -52322,7 +53908,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -52471,22 +54057,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -52549,6 +54135,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -52692,8 +54288,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -53013,7 +54621,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -53152,22 +54760,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -53215,6 +54823,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -53341,8 +54959,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -53662,7 +55292,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -53806,22 +55436,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -53879,6 +55509,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -54014,8 +55654,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -54335,7 +55987,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -54474,22 +56126,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -54537,6 +56189,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -54685,8 +56347,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -55006,7 +56680,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -55155,22 +56829,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -55218,6 +56892,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -55353,8 +57037,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -55674,7 +57370,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -55813,22 +57509,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -55881,6 +57577,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -56002,8 +57708,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -56323,7 +58041,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -56487,22 +58205,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -56555,6 +58273,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -56683,8 +58411,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -57004,7 +58744,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -57158,22 +58898,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -57206,6 +58946,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -57324,8 +59074,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -57645,7 +59407,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -57784,22 +59546,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -57847,6 +59609,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -57976,8 +59748,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -58297,7 +60081,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -58446,22 +60230,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -58534,6 +60318,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -58682,8 +60476,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -59003,7 +60809,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -59147,22 +60953,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -59210,6 +61016,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -59361,8 +61177,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -59672,7 +61500,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -59836,22 +61664,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -59909,6 +61737,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -60049,8 +61887,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -60370,7 +62220,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -60524,22 +62374,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -60607,6 +62457,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -60762,8 +62622,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -61073,7 +62945,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -61237,22 +63109,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -61310,6 +63182,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -61547,8 +63429,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -61868,7 +63762,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -62027,22 +63921,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -62185,6 +64079,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -62334,8 +64238,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -62645,7 +64561,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -62794,22 +64710,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -62872,6 +64788,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -62997,8 +64923,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -63318,7 +65256,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -63457,22 +65395,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -63520,6 +65458,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -63750,8 +65698,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -64071,7 +66031,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -64235,22 +66195,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -64486,6 +66446,16 @@
      "from": "layout"
     },
     {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
      "action": "memory.markCommitmentDone",
      "at": "components/app/PromiseDoneButton.tsx:16",
      "from": "layout"
@@ -64651,8 +66621,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -64972,7 +66954,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -65121,22 +67103,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -65249,6 +67231,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -65463,8 +67455,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -65784,7 +67788,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -65928,22 +67932,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -65991,6 +67995,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -66122,8 +68136,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -66443,7 +68469,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -66602,22 +68628,22 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:166",
-     "from": "layout"
-    },
-    {
-     "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:171",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
      "from": "layout"
     },
     {
+     "gate": "takesAttendance",
+     "at": "app/[school]/waiting.ts:178",
+     "from": "layout"
+    },
+    {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:174",
+     "at": "app/[school]/waiting.ts:180",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:181",
      "from": "layout"
     },
     {
@@ -66660,6 +68686,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -67012,7 +69048,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "screen"
     },
     {
@@ -67131,8 +69167,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -67209,6 +69257,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -67412,8 +69470,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -67455,7 +69525,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     }
    ],
@@ -67490,6 +69560,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -67577,7 +69657,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "screen"
     },
     {
@@ -67690,8 +69770,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -67756,6 +69848,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -67923,8 +70025,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -67966,7 +70080,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -68013,6 +70127,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -68180,8 +70304,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -68223,7 +70359,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -68270,6 +70406,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -68437,8 +70583,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -68480,7 +70638,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -68527,6 +70685,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -68706,8 +70874,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -68749,7 +70929,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -68796,6 +70976,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -68957,8 +71147,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -69000,7 +71202,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -69047,6 +71249,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -69218,8 +71430,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -69261,7 +71485,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -69308,6 +71532,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -69475,8 +71709,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -69518,7 +71764,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -69565,6 +71811,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -69729,8 +71985,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -69772,7 +72040,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "layout"
     },
     {
@@ -69839,6 +72107,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
@@ -69946,7 +72224,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "components/app/WaitingCard.tsx:127",
+     "at": "components/app/WaitingCard.tsx:128",
      "from": "screen"
     },
     {
@@ -70039,8 +72317,20 @@
     },
     {
      "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:102",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
      "computed": "home",
-     "at": "components/app/Bell.tsx:180",
+     "at": "components/app/Bell.tsx:183",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:67",
      "from": "layout"
     },
     {
@@ -70110,6 +72400,16 @@
     {
      "action": "cleared-items.clearItem",
      "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:19",
      "from": "layout"
     },
     {
