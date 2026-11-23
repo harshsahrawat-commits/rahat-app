@@ -97,7 +97,7 @@ describe("ruleLines", () => {
   it("says until when the register can still be corrected after the rule's day, so the family does not take the figure as closed (#996)", () => {
     const open = { ...withStanding({ present: 70, absent: 30 }, 0, board, "2027-01-03"), correctableUntil: "2027-01-07" };
     expect(ruleLines("Aarav", open).standing).toBe(
-      "Counted up to 1 January 2027, Aarav was at 70%, under the line. The register for those days can still be corrected until 7 January 2027, and the figure is final after that.",
+      "Counted up to 1 January 2027, Aarav was at 70%, under the line. The register for the last few days up to 1 January 2027 can still be corrected until 7 January 2027, and the figure is final after that.",
     );
     // Nothing to say of a figure with no day marked, or once the register is closed.
     expect(ruleLines("Aarav", { ...withStanding({ present: 0 }, 0, board, "2027-01-03"), correctableUntil: "2027-01-07" }).standing).toBe(

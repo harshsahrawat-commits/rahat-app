@@ -168,7 +168,9 @@ export const SHORTAGE_WORDS = {
   tabTitle: (className: string) => `Shortage list, ${className} — Rahat`,
   heading: (className: string, percent: number, until: string) => `${className}: under ${percent}% on ${until}`,
   notYet: (day: string) => `The list is made once the rule's day has passed, on ${day}.`,
-  correctable: (until: string) => `The register for these days can still be corrected until ${until}. The list follows the register as it stands.`,
+  /** Each day stays open for a week (lib/attendance/register.ts), so only the last few days up to the rule's day can still change. */
+  correctable: (day: string, until: string) =>
+    `The register for the last few days up to ${day} can still be corrected until ${until}. The list follows the register as it stands.`,
   /**
    * Above the table: the leaves and warnings listed are those up to the rule's day, as the Board's case needs,
    * so a warning kept later, which Classes › Attendance rules shows, is not among them.

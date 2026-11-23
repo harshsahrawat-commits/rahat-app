@@ -92,7 +92,7 @@ export default async function ShortageListPage({ params }: { params: Params }) {
       ) : (
         <>
           {list.correctableUntil ? (
-            <p className={`mt-6 rounded-md border border-border bg-primary-tint px-4 py-3 text-[16px] text-text ${PROSE}`}>{W.correctable(inWords(list.correctableUntil))}</p>
+            <p className={`mt-6 rounded-md border border-border bg-primary-tint px-4 py-3 text-[16px] text-text ${PROSE}`}>{W.correctable(until, inWords(list.correctableUntil))}</p>
           ) : null}
           <p className="mt-6 text-[18px] text-text tabular-nums">{W.summary(list.below.length, list.counted, rule.minPercent, until)}</p>
           {list.below.length > 0 ? (

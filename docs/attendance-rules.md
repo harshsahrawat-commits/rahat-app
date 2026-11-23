@@ -118,10 +118,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   close or under the line in the warning colour, "and meets it, with no
   school days left up to 1 January 2027" once no school day is left to miss,
   no verdict before 10 days are marked, the final figure once the day has
-  passed (with "The register for those days can still be corrected until 7
-  January 2027, and the figure is final after that." for the week the
-  register stays open, so the figure is not taken as closed while it can
-  still change), and "That counts the 3
+  passed (with "The register for the last few days up to 1 January 2027 can
+  still be corrected until 7 January 2027, and the figure is final after
+  that." for the week the register stays open, so the figure is not taken as
+  closed while it can still change), and "That counts the 3
   school days of leave already told" when a leave told ahead takes some of
   the days still to come; when such a leave takes more days than the child
   has to spare, the page says the line can no longer be met, as the leave
@@ -162,8 +162,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   told" when a leave told ahead takes more days than the child has to
   spare), the warning already kept ("Family warned on 20 November 2026,
   close"), and "Write to the family", whose name for a screen reader says
-  which rule the letter is about ("Write to Aarav Sharma's family about the
-  Board's rule"), since a child under two rules has one for each. The
+  which rule the letter is about ("Write to the family of Aarav Sharma about
+  the Board's rule", starting with the button's own words for a person who
+  clicks by voice), since a child under two rules has one for each. The
   children's list marks a child close
   or below beside the name, by the stricter of the Class's rules
   (`app/[school]/your-class/page.tsx`, words in
@@ -304,9 +305,9 @@ download. The Board's own form comes later, as its own small flow.
   in a Class whose register alone the person reads, both say "Not shown to
   you. The principal or the admin sees them." on the page and in the file,
   rather than "None".
-- **The register stays open for seven days**, so until 7 January the page says
-  the register for these days can still be corrected, and the list always
-  follows the register as it stands.
+- **Each day of the register stays open for seven days**, so until 7 January
+  the page says the register for the last few days up to 1 January 2027 can
+  still be corrected, and the list always follows the register as it stands.
 - **Download the list** saves "Shortage list, Class 10, 1 January 2027.csv":
   one row a child with the page's columns, the days in school and the days
   marked in columns of their own, the leaves and the warnings each in one

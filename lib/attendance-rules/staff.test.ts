@@ -87,8 +87,10 @@ describe("STAFF_RULE_WORDS.child", () => {
 
 describe("STAFF_RULE_WORDS.writeLabel", () => {
   it("names the rule, so a child under two rules has two letter links a screen reader tells apart (#997)", () => {
-    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board")).toBe("Write to Aarav Sharma's family about the Board's rule");
-    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "school")).toBe("Write to Aarav Sharma's family about the school's own rule");
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board")).toBe("Write to the family of Aarav Sharma about the Board's rule");
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "school")).toBe("Write to the family of Aarav Sharma about the school's own rule");
+    // It starts with the button's own words, for a person who clicks by voice.
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board").startsWith(STAFF_RULE_WORDS.write)).toBe(true);
   });
 });
 

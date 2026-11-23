@@ -73,8 +73,11 @@ export const STAFF_RULE_WORDS = {
   },
   warned: (band: "close" | "below", on: string) => (band === "below" ? `Family warned on ${on}, below the line` : `Family warned on ${on}, close`),
   write: "Write to the family",
-  /** Names the rule, since a child under two rules has a letter for each and a screen reader hears only this. */
-  writeLabel: (name: string, kind: RuleKind) => `Write to ${name}'s family about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
+  /**
+   * Names the child and the rule, since a child under two rules has a letter for each and a screen reader hears only
+   * this; it starts with the button's own words, so a person who clicks by voice can say what they see.
+   */
+  writeLabel: (name: string, kind: RuleKind) => `Write to the family of ${name} about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
   item: {
     close: (name: string, kind: string, percent: number) => `${name} is close to ${kind} ${percent}%`,
     below: (name: string, kind: string, percent: number) => `${name} is under ${kind} ${percent}%`,
