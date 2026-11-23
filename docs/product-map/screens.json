@@ -11673,7 +11673,7 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "A child under the line",
-     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:139"
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:141"
     },
     {
      "label": "Go to your home",

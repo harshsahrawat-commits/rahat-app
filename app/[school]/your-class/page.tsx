@@ -287,7 +287,7 @@ function AttendanceRules({ school, label, rules }: { school: string; label: stri
                       </div>
                       <Link
                         href={letterHref(school, c.studentId, rule.id)}
-                        aria-label={RULES.writeLabel(c.name)}
+                        aria-label={RULES.writeLabel(c.name, rule.setBy)}
                         className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-4 py-2 text-[16px] font-medium text-text hover:border-muted"
                       >
                         {RULES.write}

@@ -85,6 +85,13 @@ describe("STAFF_RULE_WORDS.child", () => {
   });
 });
 
+describe("STAFF_RULE_WORDS.writeLabel", () => {
+  it("names the rule, so a child under two rules has two letter links a screen reader tells apart (#997)", () => {
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "board")).toBe("Write to Aarav Sharma's family about the Board's rule");
+    expect(STAFF_RULE_WORDS.writeLabel("Aarav Sharma", "school")).toBe("Write to Aarav Sharma's family about the school's own rule");
+  });
+});
+
 describe("attendanceRuleItems", () => {
   it("gives one item for each child who needs a warning, by the child's first name and the rule, and none for the rest", () => {
     const items = attendanceRuleItems(
@@ -205,6 +212,9 @@ describe("draftLetter", () => {
       signOff: [],
     }).body;
     expect(after).toContain("up to 5 December 2026.");
+    // The day has passed: the figure is the one on that day, never "can no longer reach it by" a day gone by (#996).
+    expect(after).toContain("Aarav was under it on 5 December 2026, the day it is counted up to. Please speak to me about it.");
+    expect(after).not.toContain("can no longer reach");
     expect(after.endsWith("has to be away.")).toBe(true);
   });
 });

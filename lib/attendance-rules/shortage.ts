@@ -9,19 +9,18 @@
  * shortage case to the Board needs; Rahat does not send it to the Board or
  * fill the Board's form, which come later as their own small flow.
  *
- * The register stays open for corrections for seven days (CHANGEABLE_DAYS),
+ * The register stays open for corrections for seven days (correctableUntil() in ./count.ts),
  * so for a week after the rule's day the list says it can still change, and
  * it always follows the register as it stands.
  *
  * Pure: no Supabase, no React.
  */
-import { CHANGEABLE_DAYS } from "@/lib/attendance/register";
 import { addDays } from "@/lib/calendar/days";
 import { escapeCSVField, UTF8_BOM } from "@/lib/csv";
 import { leaveDays, REASON_WORDS, isLeaveReason } from "@/lib/children-leave/leave";
 import { dayInWords } from "@/lib/school/dates";
 import type { InfoItem } from "@/lib/waiting/information";
-import { standingOf, type AttendanceRule, type Standing } from "./count";
+import { correctableUntil, standingOf, type AttendanceRule, type Standing } from "./count";
 import { dayInIndia } from "./section";
 import type { SchoolCountRow } from "./school";
 
@@ -107,14 +106,13 @@ export function shortageList(input: {
 }): ShortageList {
   const { rule, today } = input;
   const final = today > rule.countedUntil;
-  const lastChange = addDays(rule.countedUntil, CHANGEABLE_DAYS - 1);
   const counted = input.counts.filter((c) => input.sectionLabels.has(c.section_id));
   const base = {
     rule,
     className: input.className,
     final,
     readyOn: addDays(rule.countedUntil, 1),
-    correctableUntil: final && today <= lastChange ? lastChange : null,
+    correctableUntil: correctableUntil(rule.countedUntil, today),
     counted: counted.length,
   };
   if (!final) return { ...base, below: [], noDays: [] };
@@ -171,6 +169,11 @@ export const SHORTAGE_WORDS = {
   heading: (className: string, percent: number, until: string) => `${className}: under ${percent}% on ${until}`,
   notYet: (day: string) => `The list is made once the rule's day has passed, on ${day}.`,
   correctable: (until: string) => `The register for these days can still be corrected until ${until}. The list follows the register as it stands.`,
+  /**
+   * Above the table: the leaves and warnings listed are those up to the rule's day, as the Board's case needs,
+   * so a warning kept later, which Classes › Attendance rules shows, is not among them.
+   */
+  evidenceUpTo: (until: string) => `Leaves and warnings up to ${until}, the rule's day.`,
   summary: (below: number, counted: number, percent: number, until: string) =>
     counted === 0
       ? "No child is counted under it in a Section whose register you read."
