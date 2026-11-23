@@ -182,8 +182,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   warning against that message. One key is kept for the letter across edits,
   so a second press after a dropped answer returns the letter already sent.
   A family told another way is kept in a few words (up to 300 letters)
-  instead, and a family with nobody signed in to Rahat is told so after the
-  press, since the letter cannot reach them here
+  instead; the same person's warning for the same rule, child and band in
+  the same words within ten minutes is the same press, kept once, and the
+  same words later are a new warning. A family with nobody signed in to
+  Rahat is told so after the press, since the letter cannot reach them here
   (`app/actions/attendance-warning.ts`). The page is for the child's
   Class teacher, the principal and the admin; anyone else of the staff is
   told so (#228) and sees nothing of the child's days.

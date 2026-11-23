@@ -14,9 +14,9 @@
  * THE BANDS. Until EARLY_DAYS days are marked, Rahat gives the count and no
  * verdict ("early"): two absences in the first week are not a child at risk.
  * After that a child under the line is "below"; one who meets it but can miss
- * only `closeDays` school days or fewer before the rule's day, while more
- * school days than that are left that no leave told covers, is "close"; the
- * rest "meet" it. Once the rule's day has passed the number stops moving and
+ * only `closeDays` school days or fewer before the rule's day, and fewer than
+ * the school days left that no leave told covers, is "close"; the rest "meet"
+ * it. Once the rule's day has passed the number stops moving and
  * only "met" or "below" remain ("final"), except for a child with no day
  * marked at all, who stays "early": Rahat cannot say (F4, "cannot
  * determine").
