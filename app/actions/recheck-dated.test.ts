@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import type { MeetingCard, TestCard } from "@/lib/recheck/dated-cards";
+import type { ExamCard, MeetingCard, TestCard } from "@/lib/recheck/dated-cards";
 
 /**
  * Answering a card Rahat worked out because the calendar closed a day a
@@ -8,8 +8,9 @@ import type { MeetingCard, TestCard } from "@/lib/recheck/dated-cards";
  * card reads mocked: the checks before anything is read, that the card is
  * worked out again and nothing happens once it no longer stands, and what
  * Keep, Cancel and Move send under the person's own sign-in. Who may cancel
- * a meeting day or change a test is the database's (cancel_meeting_day(),
- * the assessments rule), tested in the RLS suite.
+ * a meeting day, change a test or set an exam week's "Marks due by" is the
+ * database's (cancel_meeting_day(), the assessments rule,
+ * set_exam_marks_due()), tested in the RLS suite.
  */
 
 const { mockStaffForAction, mockRevalidatePath, mockReadCards } = vi.hoisted(() => ({
@@ -29,9 +30,12 @@ const SCHOOL = "11111111-1111-4111-8111-111111111111";
 const MEETING = "22222222-2222-4222-8222-222222222222";
 const TEST = "33333333-3333-4333-8333-333333333333";
 const RULE = "44444444-4444-4444-8444-444444444444";
+const EXAM = "55555555-5555-4555-8555-555555555555";
+const EXAM_NOW = "66666666-6666-4666-8666-666666666666";
 const CLOSURE = { ruleId: RULE, since: "2026-11-20T06:00:00Z", why: "Diwali break" };
 const M_KEY = datedKey("meeting", MEETING, CLOSURE);
 const T_KEY = datedKey("test", TEST, CLOSURE, "2026-11-27");
+const E_KEY = datedKey("exam", EXAM, CLOSURE, "2026-11-27");
 const CHANGED = "This has changed since the page was drawn. Reload the page to see where things stand.";
 
 const meetingCard: MeetingCard = {
@@ -54,7 +58,21 @@ const testCard: TestCard = {
   closure: CLOSURE,
 };
 
-function setup(responses: MockResponses = {}, cards: { meetings: MeetingCard[]; tests: TestCard[] } = { meetings: [meetingCard], tests: [testCard] }) {
+const examCard: ExamCard = {
+  key: E_KEY,
+  examId: EXAM,
+  dayId: EXAM_NOW,
+  sessionId: "s1",
+  ruleId: RULE,
+  name: "Half-yearly exams",
+  due: "2026-11-27",
+  moveTo: "2026-11-30",
+  closure: CLOSURE,
+};
+
+type Cards = { meetings: MeetingCard[]; tests: TestCard[]; exams: ExamCard[] };
+
+function setup(responses: MockResponses = {}, cards: Cards = { meetings: [meetingCard], tests: [testCard], exams: [examCard] }) {
   const supabase = createMockSupabase({ user: { id: "u1" }, responses });
   mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s1", role: "teacher" } });
   mockReadCards.mockResolvedValue(cards);
@@ -76,16 +94,20 @@ describe("answerDatedRecheck", () => {
     expect(await answerDatedRecheck("sunrise", { flow: "meeting", ref: MEETING, key: datedKey("meeting", TEST, CLOSURE) }, "keep")).toMatchObject({ ok: false });
     expect(await answerDatedRecheck("sunrise", { flow: "meeting", ref: MEETING, key: datedKey("test", MEETING, CLOSURE, "2026-11-27") }, "keep")).toMatchObject({ ok: false });
     expect(await answerDatedRecheck("sunrise", { flow: "test", ref: TEST, key: datedKey("test", TEST, CLOSURE) }, "keep")).toMatchObject({ ok: false });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: datedKey("exam", EXAM, CLOSURE) }, "keep")).toMatchObject({ ok: false });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: T_KEY }, "keep")).toMatchObject({ ok: false });
     expect(mockStaffForAction).not.toHaveBeenCalled();
     expect(await answerDatedRecheck("sunrise", { flow: "meeting", ref: MEETING, key: M_KEY }, "delete" as "keep")).toMatchObject({ ok: false });
     expect(mockStaffForAction).not.toHaveBeenCalled();
   });
 
   it("changes nothing once the card no longer stands", async () => {
-    const supabase = setup({}, { meetings: [], tests: [] });
+    const supabase = setup({}, { meetings: [], tests: [], exams: [] });
     expect(await answerDatedRecheck("sunrise", { flow: "meeting", ref: MEETING, key: M_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
     expect(await answerDatedRecheck("sunrise", { flow: "test", ref: TEST, key: T_KEY }, "keep")).toEqual({ ok: false, error: CHANGED });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
     expect(supabase.callsFor("rpc.cancel_meeting_day")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.set_exam_marks_due")).toHaveLength(0);
     expect(supabase.callsFor("cleared_items")).toHaveLength(0);
   });
 
@@ -145,8 +167,40 @@ describe("answerDatedRecheck", () => {
     expect(await answerDatedRecheck("sunrise", { flow: "test", ref: TEST, key: T_KEY }, "step")).toEqual({ ok: false, error: "The test has to be held inside the class's session." });
     setup({ "assessments.update": { error: { code: "42501" } } });
     expect(await answerDatedRecheck("sunrise", { flow: "test", ref: TEST, key: T_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
-    const supabase = setup({}, { meetings: [], tests: [{ ...testCard, moveTo: null }] });
+    const supabase = setup({}, { meetings: [], tests: [{ ...testCard, moveTo: null }], exams: [] });
     expect(await answerDatedRecheck("sunrise", { flow: "test", ref: TEST, key: T_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
     expect(supabase.callsFor("assessments")).toHaveLength(0);
+  });
+
+  it("moves an exam week's Marks due by through set_exam_marks_due(), on the week as it stands", async () => {
+    const supabase = setup({ "rpc.set_exam_marks_due": { data: "77777777-7777-4777-8777-777777777777" } });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "step")).toEqual({ ok: true });
+    expect(supabase.callsFor("rpc.set_exam_marks_due").map((c) => c.args[0])).toEqual([{ p_day: EXAM_NOW, p_marks_due: "2026-11-30" }]);
+    expect(supabase.callsFor("events").find((c) => c.method === "insert")!.args[0]).toMatchObject({
+      action: "recheck.exam_marks_moved",
+      entity_type: "calendar_day",
+      entity_id: EXAM,
+      payload: { rule: RULE, day_id: "77777777-7777-4777-8777-777777777777", from: "2026-11-27", to: "2026-11-30" },
+    });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+  });
+
+  it("keeps an exam week's card under its key, naming the week as first saved", async () => {
+    const supabase = setup({ "cleared_items.insert": { data: null } });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "keep")).toEqual({ ok: true });
+    expect(supabase.callsFor("cleared_items").find((c) => c.method === "insert")!.args[0]).toEqual({ school_id: SCHOOL, item_key: E_KEY });
+    expect(supabase.callsFor("events").find((c) => c.method === "insert")!.args[0]).toMatchObject({ action: "recheck.kept", entity_type: "calendar_day", entity_id: EXAM });
+  });
+
+  it("refuses a Marks due by the database no longer lets the person move, or one with no day to propose", async () => {
+    for (const refusal of [{ code: "23514", hint: "calendar_day_unknown" }, { code: "42501", hint: "calendar_not_allowed" }]) {
+      setup({ "rpc.set_exam_marks_due": { error: refusal } });
+      expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
+    }
+    setup({ "rpc.set_exam_marks_due": { error: { code: "XX000", message: "lost the connection" } } });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "step")).toEqual({ ok: false, error: "Couldn't save that. Try again in a moment." });
+    const supabase = setup({}, { meetings: [], tests: [], exams: [{ ...examCard, moveTo: null }] });
+    expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
+    expect(supabase.callsFor("rpc.set_exam_marks_due")).toHaveLength(0);
   });
 });

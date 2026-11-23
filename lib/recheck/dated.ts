@@ -5,8 +5,7 @@
  *
  * C1's cards for covers are kept in recheck_cards and worked out by the
  * database. Everything else dated (a meeting, a test, an exam week's "Marks
- * due by", a notice's due day, a reminder) is worked out here, as it is
- * read, from the flow's own records and the calendar, so nothing keeps a
+ * due by") is worked out here, as it is read, from the flow's own records and the calendar, so nothing keeps a
  * second copy: a card stands while what raised it holds, and leaves by
  * itself when the day opens again, the arrangement moves, or the day passes.
  * Keep is a row of cleared_items, under the card's key.
@@ -31,7 +30,11 @@
 import { addDays, schoolDay, schoolDayIn, type CalendarDay, type DatedCalendar, type DayAnswer, type DayKind, type Saturdays, type SessionCalendar } from "@/lib/calendar/days";
 import { closedWhy } from "@/lib/calendar/words";
 
-/** Every closed and open day the school ever saved, removed ones included. */
+/**
+ * Every closed and open day and every exam week the school ever saved,
+ * removed ones included. Only a closed or open day changes whether the
+ * school is open; an exam week is read for its "Marks due by".
+ */
 export type HistoryDay = {
   id: string;
   sessionId: string;
@@ -41,9 +44,18 @@ export type HistoryDay = {
   endsOn: string;
   wholeSchool: boolean;
   classLevelIds: readonly string[];
+  /** An exam week's date for its marks. */
+  marksDueOn: string | null;
+  /** The row this one wrote again (renamed, its dates or its "Marks due by" changed), marked removed in the same step. */
+  replacesId: string | null;
   createdAt: string;
   removedAt: string | null;
 };
+
+/** Whether a calendar day changes whether the school is open: a holiday or break, or a working day. */
+function opensOrCloses(d: Pick<HistoryDay, "kind">): boolean {
+  return d.kind === "closed" || d.kind === "open";
+}
 
 /** Every week the school ever saved, removed ones included. */
 export type HistoryWeek = {
@@ -89,7 +101,7 @@ export function calendarAt(history: CalendarHistory, sessionId: string, at: numb
     else classSaturdays.set(w.classLevelId, w.saturdays);
   }
   const days: CalendarDay[] = history.days
-    .filter((d) => d.sessionId === sessionId && stoodAt(d, at))
+    .filter((d) => d.sessionId === sessionId && opensOrCloses(d) && stoodAt(d, at))
     .map((d) => ({
       id: d.id,
       kind: d.kind,
@@ -150,7 +162,7 @@ export function closedAfter(history: CalendarHistory, day: string, classLevelIds
     note(w.removedAt);
   }
   for (const d of history.days) {
-    if (d.sessionId !== session.id || d.startsOn > day || d.endsOn < day) continue;
+    if (d.sessionId !== session.id || !opensOrCloses(d) || d.startsOn > day || d.endsOn < day) continue;
     note(d.createdAt);
     note(d.removedAt);
   }
@@ -189,8 +201,11 @@ export function nextOpenDay(calendars: readonly DatedCalendar[], after: string, 
 }
 
 /** The flows whose cards are worked out here. */
-export const DATED_FLOWS = ["meeting", "test"] as const;
+export const DATED_FLOWS = ["meeting", "test", "exam"] as const;
 export type DatedFlow = (typeof DATED_FLOWS)[number];
+
+/** The flows whose card keys carry the arranged date: a test's day, an exam week's "Marks due by". */
+const KEYED_BY_DATE: ReadonlySet<DatedFlow> = new Set(["test", "exam"]);
 
 export function isDatedFlow(value: unknown): value is DatedFlow {
   return typeof value === "string" && (DATED_FLOWS as readonly string[]).includes(value);
@@ -199,22 +214,22 @@ export function isDatedFlow(value: unknown): value is DatedFlow {
 /**
  * A card's key, in "Waiting for you" and in cleared_items once it is kept:
  * the flow, the arrangement, the closure's rule and the moment it closed the
- * day (in milliseconds), and for a test its date. So a Keep holds only what
- * the card showed: a later closure, even by the same rule (a working day
- * inside a break taken away), or a test moved to another closed day, is a
- * new card; the same closure written again (a holiday renamed) keeps its
- * moment and is the same card.
+ * day (in milliseconds), and for a test or an exam week the date it stands
+ * on. So a Keep holds only what the card showed: a later closure, even by
+ * the same rule (a working day inside a break taken away), or a test moved
+ * to another closed day, is a new card; the same closure written again (a
+ * holiday renamed) keeps its moment and is the same card.
  */
 export function datedKey(flow: DatedFlow, ref: string, closure: Pick<Closure, "ruleId" | "since">, on?: string): string {
   return `recheck:${flow}:${ref}:${closure.ruleId}:${Date.parse(closure.since)}${on !== undefined ? `:${on}` : ""}`;
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const KEY = new RegExp(`^recheck:(meeting|test):(${UUID}):(?:week:)?${UUID}:\\d{1,15}(?::\\d{4}-\\d{2}-\\d{2})?$`);
+const KEY = new RegExp(`^recheck:(${DATED_FLOWS.join("|")}):(${UUID}):(?:week:)?${UUID}:\\d{1,15}(?::\\d{4}-\\d{2}-\\d{2})?$`);
 
 /** Whether a value is a card key of this flow and arrangement, as datedKey() writes it. */
 export function isDatedKey(value: unknown, flow: DatedFlow, ref: string): value is string {
   if (typeof value !== "string" || value.length > 200) return false;
   const m = KEY.exec(value);
-  return m !== null && m[1] === flow && m[2] === ref && (flow === "test") === /:\d{4}-\d{2}-\d{2}$/.test(value);
+  return m !== null && m[1] === flow && m[2] === ref && KEYED_BY_DATE.has(flow) === /:\d{4}-\d{2}-\d{2}$/.test(value);
 }

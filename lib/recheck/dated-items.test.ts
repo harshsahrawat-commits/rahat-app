@@ -2,8 +2,8 @@
 // their words, their day, where they lead and the buttons they carry.
 import { describe, expect, it } from "vitest";
 import { answersInPlace } from "@/lib/waiting/items";
-import type { MeetingCard, TestCard } from "./dated-cards";
-import { meetingRecheckItem, testRecheckItem } from "./dated-items";
+import type { ExamCard, MeetingCard, TestCard } from "./dated-cards";
+import { examRecheckItem, meetingRecheckItem, testRecheckItem } from "./dated-items";
 
 const CLOSURE = { ruleId: "break", since: "2026-11-20T20:00:00Z", why: "Winter break" };
 
@@ -17,6 +17,18 @@ const test: TestCard = {
   on: "2026-11-27",
   moveTo: "2026-11-30",
   marksDueAfter: null,
+  closure: CLOSURE,
+};
+
+const exam: ExamCard = {
+  key: "recheck:exam:e1:break",
+  examId: "e1",
+  dayId: "e2",
+  sessionId: "s1",
+  ruleId: "break",
+  name: "Half-yearly exams",
+  due: "2026-11-27",
+  moveTo: "2026-11-30",
   closure: CLOSURE,
 };
 
@@ -62,6 +74,24 @@ describe("the worked-out re-check cards in Waiting for you", () => {
     const open = testRecheckItem("sunrise", { ...test, moveTo: null });
     expect(open.what).toBe("Change the date of Unit test 2, Maths, 4-A?");
     expect(open.action).toBe("Change the date");
+    expect(open.datedRecheck?.step).toBe("open");
+  });
+
+  it("asks whoever sets an exam week's Marks due by to move it, the admin from School set-up and the rest from the School calendar", () => {
+    const item = examRecheckItem("sunrise", exam, false);
+    expect(item).toMatchObject({
+      key: "recheck:exam:e1:break",
+      what: "Make the marks of Half-yearly exams due by Monday 30 November?",
+      detail: "The calendar now closes Friday 27 November, the day they are due (Winter break). Tests of that week with no date of their own stay due that day until it is changed.",
+      dueOn: "2026-11-27",
+      href: "/sunrise/calendar?session=s1",
+      action: "Move it",
+      datedRecheck: { flow: "exam", ref: "e1", key: "recheck:exam:e1:break", step: "move", many: false },
+      fromRahat: true,
+    });
+    expect(answersInPlace(item)).toBe(true);
+    const open = examRecheckItem("sunrise", { ...exam, moveTo: null }, true);
+    expect(open).toMatchObject({ what: "Change the date the marks of Half-yearly exams are due?", href: "/sunrise/admin/calendar?session=s1", action: "Change the date" });
     expect(open.datedRecheck?.step).toBe("open");
   });
 });

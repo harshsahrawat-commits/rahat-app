@@ -8,6 +8,9 @@
  *     in ./calendar/meeting-reads.ts), of which only their own count;
  *   - the tests of the groups they keep the marks of (groups_i_mark()), not
  *     yet held or published, with each group's label and Classes;
+ *   - whether they may set an exam week's "Marks due by": the admin, the
+ *     principal, or the examination in-charge today, as
+ *     set_exam_marks_due() allows (their own responsibility rows);
  *   - the calendar as it stands and its history (lib/recheck/history-read.ts);
  *   - which of the cards they kept: their own rows of cleared_items, read by
  *     the cards' keys.
@@ -18,12 +21,13 @@
 import { readData } from "@/lib/supabase/read-guard";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import type { DatedCalendar } from "@/lib/calendar/days";
-import { meetingCards, testCards, type MeetingCard, type TestCard, type UpcomingTest } from "@/lib/recheck/dated-cards";
+import { examCards, meetingCards, testCards, type ExamCard, type MeetingCard, type TestCard, type UpcomingTest } from "@/lib/recheck/dated-cards";
+import { isAdminRole, roleSatisfies } from "@/lib/roles";
 import { readCalendarHistory } from "@/lib/recheck/history-read";
 import { readStaffMeetings } from "./calendar/meeting-reads";
 import { describeGroups } from "./marks/read";
 
-export type DatedRecheckCards = { meetings: MeetingCard[]; tests: TestCard[] };
+export type DatedRecheckCards = { meetings: MeetingCard[]; tests: TestCard[]; exams: ExamCard[] };
 
 const NONE_KEPT: ReadonlySet<string> = new Set();
 
@@ -58,6 +62,28 @@ export async function readUpcomingTests(actor: Pick<StaffActor, "supabase" | "sc
 }
 
 /**
+ * Whether the person may set an exam week's "Marks due by", as
+ * set_exam_marks_due() decides: the admin, the principal (has_role, which
+ * admits the admin too), or whoever is the examination in-charge today.
+ */
+export async function setsExamMarksDue(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId" | "role">, today: string): Promise<boolean> {
+  if (roleSatisfies(actor.role, ["principal"])) return true;
+  const rows =
+    readData(
+      await actor.supabase
+        .from("responsibility_assignments")
+        .select("id")
+        .eq("school_id", actor.schoolId)
+        .eq("staff_id", actor.staffId)
+        .eq("code", "examination_in_charge")
+        .lte("valid_from", today)
+        .or(`valid_to.is.null,valid_to.gte.${today}`)
+        .limit(1),
+    ) ?? [];
+  return rows.length > 0;
+}
+
+/**
  * Which of these cards the person kept: their own rows of cleared_items
  * among the keys, read by key, so the read stays as small as the cards.
  */
@@ -84,13 +110,15 @@ export async function readKeptAmong(actor: Pick<StaffActor, "supabase" | "school
  * buttons find a card kept in another tab, so Keep twice is no error.
  */
 export async function readDatedRecheckCards(actor: StaffActor, today: string, calendars: readonly DatedCalendar[], now: Date): Promise<DatedRecheckCards> {
-  const [meetings, tests] = await Promise.all([readStaffMeetings(actor), readUpcomingTests(actor, today)]);
+  const [meetings, tests, setsMarksDue] = await Promise.all([readStaffMeetings(actor), readUpcomingTests(actor, today), setsExamMarksDue(actor, today)]);
   const own = meetings.filter((m) => m.mine);
-  // Most people have neither, and then the calendar's history is not read.
-  if (own.length === 0 && tests.length === 0) return { meetings: [], tests: [] };
+  // Most people have none of these, and then the calendar's history is not read.
+  if (own.length === 0 && tests.length === 0 && !setsMarksDue) return { meetings: [], tests: [], exams: [] };
   const history = await readCalendarHistory(actor.supabase, actor.schoolId);
   return {
     meetings: meetingCards(own, history, today, now, NONE_KEPT),
     tests: testCards(tests, calendars, history, today, now, NONE_KEPT),
+    // Only the admin keeps the school calendar, where a date with none to propose is changed.
+    exams: setsMarksDue ? examCards(history, calendars, today, now, NONE_KEPT, isAdminRole(actor.role)) : [],
   };
 }
