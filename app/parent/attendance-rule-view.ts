@@ -49,6 +49,9 @@ export const RULE_WORDS = {
   },
   belowCannot: (child: string, percent: number, until: string) =>
     `${child} is at ${percent}%, under the line, and can no longer reach it by ${until}. Speak to the Class teacher about it.`,
+  /** Meeting the line today, but a leave already told takes away more school days than are left to spare. */
+  toldCannot: (child: string, percent: number, until: string) =>
+    `${child} is at ${percent}% today, but can no longer meet the line by ${until}, even in school on every other day left. Speak to the Class teacher about it.`,
   finalMet: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, meeting it.`,
   finalBelow: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, under the line.`,
   /** Every day away counts against the rule, leave included (the owner's answer 3a). */
@@ -100,8 +103,12 @@ export function ruleLines(child: string, rule: ChildRule): RuleLines {
       (s.canMiss ?? -1) >= 0
         ? W.belowCanReach(child, percent, s.canMiss ?? 0, s.toCome - rule.toldAhead, until, rule.toldAhead > 0)
         : W.belowCannot(child, percent, until);
-  else if (s.band === "close") standing = W.close(child, percent, Math.max(0, s.canMiss ?? 0), until);
-  else standing = W.met(child, percent, Math.max(0, s.canMiss ?? 0), until);
+  // A leave already told can take away more days than the child has to spare
+  // while the child still meets the line today: the leave form says the line
+  // can no longer be reached, so the page says so too.
+  else if ((s.canMiss ?? 0) < 0) standing = W.toldCannot(child, percent, until);
+  else if (s.band === "close") standing = W.close(child, percent, s.canMiss ?? 0, until);
+  else standing = W.met(child, percent, s.canMiss ?? 0, until);
   if (!s.final && s.marked > 0 && s.band !== "early" && rule.toldAhead > 0) standing = `${standing} ${W.told(rule.toldAhead)}`;
 
   const parts = [

@@ -56,6 +56,13 @@ describe("ruleLines", () => {
     expect(ruleLines("Aarav", withStanding({ present: 70, absent: 30 }, 40, board, TODAY, 5)).standing).toBe(
       "Aarav is at 70%, under the line. Being in school on every one of the 35 other school days left up to 1 January 2027 brings Aarav back to it. That counts the 5 school days of leave already told.",
     );
+    // 10 of 12 (83%), meeting a 75% line, 6 to come with 3 on a leave already told: even in school on
+    // the other 3 days Aarav ends at 13 of 18, 72%. Not "close": no longer able to meet it.
+    const told = ruleLines("Aarav", withStanding({ present: 10, absent: 2 }, 6, { ...board, closeDays: 2, countedUntil: "2026-11-28" }, TODAY, 3));
+    expect(told.standing).toBe(
+      "Aarav is at 83% today, but can no longer meet the line by 28 November 2026, even in school on every other day left. Speak to the Class teacher about it. That counts the 3 school days of leave already told.",
+    );
+    expect(told.needsCare).toBe(true);
     // 60 of 100, 10 to come: cannot reach it.
     expect(ruleLines("Aarav", withStanding({ present: 60, absent: 40 }, 10)).standing).toBe(
       "Aarav is at 60%, under the line, and can no longer reach it by 1 January 2027. Speak to the Class teacher about it.",

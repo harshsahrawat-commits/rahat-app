@@ -112,7 +112,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   close or under the line in the warning colour, no verdict before 10 days are
   marked, the final figure once the day has passed, and "That counts the 3
   school days of leave already told" when a leave told ahead takes some of
-  the days still to come), every kind of day away
+  the days still to come; when such a leave takes more days than the child
+  has to spare, the page says the line can no longer be met, as the leave
+  form does, even while the child meets it today), every kind of day away
   with the medical days apart, and where the rule comes from
   (`app/parent/AttendanceSection.tsx`, words and choices in
   `app/parent/attendance-rule-view.ts`). A Class with no rule shows nothing.
