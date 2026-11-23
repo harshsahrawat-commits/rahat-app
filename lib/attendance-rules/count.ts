@@ -14,7 +14,8 @@
  * THE BANDS. Until EARLY_DAYS days are marked, Rahat gives the count and no
  * verdict ("early"): two absences in the first week are not a child at risk.
  * After that a child under the line is "below"; one who meets it but can miss
- * only `closeDays` school days or fewer before the rule's day is "close"; the
+ * only `closeDays` school days or fewer before the rule's day, while more
+ * school days than that are left that no leave told covers, is "close"; the
  * rest "meet" it. Once the rule's day has passed the number stops moving and
  * only "met" or "below" remain ("final"), except for a child with no day
  * marked at all, who stays "early": Rahat cannot say (F4, "cannot
@@ -24,7 +25,8 @@
  * up to the rule's day, by the school's calendar, and assumes the register is
  * taken on each: if Aarav has been present on P of M marked days and R school
  * days remain, he can miss k of them and still meet a line of m% while
- * 100 (P + R - k) >= m (M + R). Worked out each time it is read, so a holiday
+ * 100 (P + R - k) >= m (M + R), and never more than the R days, less those a
+ * leave already told covers. Worked out each time it is read, so a holiday
  * added to the calendar changes it at once.
  *
  * Integers throughout: 74.6% is under 75%, and the percentage shown is
@@ -149,13 +151,20 @@ export function standingOf(
   const final = today > rule.countedUntil;
   const meets = meetsLine(counts.present, marked, rule.minPercent);
   const remaining = final ? 0 : Math.max(0, toCome);
-  const canMiss = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent) - Math.min(Math.max(0, toldAhead), remaining);
+  const told = Math.min(Math.max(0, toldAhead), remaining);
+  // The school days still to come that no leave already told covers: a child
+  // cannot miss more of them than there are, so "can still miss" never says
+  // more, and a child who could miss every one of them still meets the line
+  // whatever happens, so is never "close".
+  const free = remaining - told;
+  const margin = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent) - told;
+  const canMiss = margin === null ? null : Math.min(margin, free);
   let band: Band;
   if (marked === 0) band = "early";
   else if (final) band = meets ? "met" : "below";
   else if (marked < EARLY_DAYS) band = "early";
   else if (!meets) band = "below";
-  else if ((canMiss ?? 0) <= rule.closeDays) band = "close";
+  else if ((margin ?? 0) <= rule.closeDays && (margin ?? 0) < free) band = "close";
   else band = "met";
   return {
     band,

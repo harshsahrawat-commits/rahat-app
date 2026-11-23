@@ -39,6 +39,17 @@ describe("ruleLines", () => {
     });
   });
 
+  it("says the child meets it with no school day left, never that they can miss 0 more", () => {
+    // 95 of 100 on 28 December, no school day left before 1 January.
+    expect(ruleLines("Aarav", withStanding({ present: 95, absent: 5 }, 0, board, "2026-12-28")).standing).toBe(
+      "Aarav is at 95% and meets it, with no school days left up to 1 January 2027.",
+    );
+    // The two days left both on a leave already told.
+    expect(ruleLines("Aarav", withStanding({ present: 95, absent: 5 }, 2, board, "2026-12-28", 2)).standing).toBe(
+      "Aarav is at 95% and meets it, with no other school days left up to 1 January 2027. That counts the 2 school days of leave already told.",
+    );
+  });
+
   it("says when the child is close, under but able to reach it, or no longer able to", () => {
     // 78 of 100, 20 to come: 100 (98) - 75 (120) = 800, so 8; close at 10.
     const close = ruleLines("Aarav", withStanding({ present: 78, absent: 22 }, 20, { ...board, closeDays: 10 }));
