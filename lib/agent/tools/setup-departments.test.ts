@@ -135,7 +135,11 @@ describe("school_departments", () => {
 
   it("reads one person's departments, a subject department, and says which departments there are when a name fits none", async () => {
     const kapoor = (await tool("school_departments", false).run({ department: null, person: "Kapoor" }, undefined)).output;
-    expect(kapoor).toEqual({ person: "Neha Kapoor", workDepartments: ["Finance: head; Payslips"] });
+    expect(kapoor).toEqual({
+      person: "Neha Kapoor",
+      workDepartments: ["Finance: head; Payslips"],
+      beingInItLets: ["Finance: see and record every employee's salary, except for anyone the admin unticks it for; only the admin sees whose, so do not say whether a particular person in it has it"],
+    });
     const science = (await tool("school_departments", false).run({ department: "Science department", person: null }, undefined)).output;
     expect(science).toMatchObject({ subjectDepartment: "Science", heads: ["Priya Iyer"], teachingIt: ["Sunita Teacher"] });
     const none = (await tool("school_departments", false).run({ department: "Transport", person: null }, undefined)).output;

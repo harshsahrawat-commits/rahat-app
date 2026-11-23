@@ -190,6 +190,18 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
     return facts.length > 0 ? `${m.name} (${facts.join("; ")})` : m.name;
   }
 
+  /**
+   * What a place in Finance or Medical gives, in words for the model. Whose access is unticked is the
+   * admin's to read (placeFacts), so everyone else is told the exception without the names, and not to
+   * say whether a named person has it (the walkthrough of #976 heard "it lets both of them see
+   * salaries" from the principal's question).
+   */
+  function accessRule(d: DepartmentView, access: DepartmentAccessCode): string {
+    const when = d.isOn ? "" : ", once it is switched on";
+    const whose = ctx.who.admin ? " (shown on their place)" : "; only the admin sees whose, so do not say whether a particular person in it has it";
+    return `${ACCESS_WORDS[access]}${when}, except for anyone the admin unticks it for${whose}`;
+  }
+
   /** One work department, as the person may read it. */
   function departmentWords(page: DepartmentsPage, d: DepartmentView) {
     const shown = ctx.who.admin ? d.members : d.members.filter(placeHere);
@@ -202,10 +214,7 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       ...(d.isOn ? {} : { workGoesTo: goesTo(page, d) }),
       ...(d.isOn || shown.length > 0 ? { head: head ? head.name : "nobody", people: shown.length > 0 ? shown.map((m) => placeWords(d, m)) : ["nobody yet"] } : {}),
       ...(d.jobs.length > 0 ? { namedJobs: d.jobs.map((j) => `${j.name}: ${j.holders.length > 0 ? j.holders.join(", ") : "nobody holds it"}${j.rahat ? " (Rahat's own: work reaches its holder first)" : ""}`) } : {}),
-      // Whose access is unticked is the admin's to read (placeFacts), so everyone else is told the exception
-      // without the names, and not to say whether a named person has it (the walkthrough of #976 heard
-      // "it lets both of them see salaries" from the principal's question).
-      ...(d.access ? { beingInItLets: `${ACCESS_WORDS[d.access]}${d.isOn ? "" : ", once it is switched on"}, except for anyone the admin unticks it for${ctx.who.admin ? " (shown on their place)" : "; only the admin sees whose, so do not say whether a particular person in it has it"}` } : {}),
+      ...(d.access ? { beingInItLets: accessRule(d, d.access) } : {}),
       ...(ctx.who.admin && !d.isOn ? { switchOn: d.firstEmptyDay === null ? "can be switched on" : `nobody who can sign in is in it from ${day(d.firstEmptyDay)}: put someone in it for that day first` } : {}),
       ...(ctx.who.admin && d.earlier.length > 0 ? { earlierMembers: d.earlier.length } : {}),
     };
@@ -257,6 +266,8 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
           output: {
             person: p.name,
             workDepartments: theirs.length > 0 ? theirs.map(({ d, m }) => `${d.name}${d.isOn ? "" : " (switched off)"}: ${placeFacts(d, m).join("; ") || "member"}`) : ["none"],
+            // The same rule as the department's own answer, so "can she see salaries?" meets the exception too.
+            ...(theirs.some(({ d }) => d.access) ? { beingInItLets: theirs.flatMap(({ d }) => (d.access ? [`${d.name}: ${accessRule(d, d.access)}`] : [])) } : {}),
             ...(heads.length + teaches.length > 0 ? { subjectDepartments: [...heads, ...teaches.filter((s) => !heads.some((h) => h.startsWith(`${s} (`)))] } : {}),
           },
           line: `${p.name}: ${theirs.length} departments`,
