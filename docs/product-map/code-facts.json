@@ -66835,7 +66835,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:94",
+     "at": "app/parent/ChildDashboard.tsx:116",
      "from": "screen",
      "targets": [
       "/parent"
