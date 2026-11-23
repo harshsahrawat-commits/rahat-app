@@ -26,7 +26,7 @@ import {
   updateStaffMember,
 } from "@/app/actions/setup-staff";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
-import { leavingEnds } from "@/lib/school/still-running";
+import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -251,9 +251,10 @@ export function StaffRow({
             copy={copy}
             kinds={kinds}
             designations={designations}
-            onDone={(saved) => {
+            onDone={(saved, back) => {
               closeEdit();
-              onSaid(copy.list.saved(saved));
+              // What a later or cleared last day gave back, said with the save (#921).
+              onSaid(back ? `${copy.list.saved(saved)} ${back}` : copy.list.saved(saved));
             }}
             onCancel={closeEdit}
           />
@@ -325,7 +326,7 @@ function StaffEditForm({
   copy: StaffCopy;
   kinds: KindOption[];
   designations: DesignationOption[];
-  onDone: (savedName: string) => void;
+  onDone: (savedName: string, backWords: string | null) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(person.name);
@@ -380,7 +381,7 @@ function StaffEditForm({
         }
         return result;
       },
-      { onDone: () => onDone(typed) },
+      { onDone: (result) => onDone(typed, result.backWords) },
     );
   }
 
@@ -467,7 +468,13 @@ function StaffEditForm({
           onChange={(e) => setLeftOn(e.target.value)}
           readOnly={action.pending}
           error={errorFor("leftOn")}
-          after={leavingEnds(person.leftOn, leftOn || null) ? `${dayWithWeekday(leftOn) ?? leftOn}. ${copy.fields.leftEnds}` : dayWithWeekday(leftOn)}
+          after={
+            leavingEnds(person.leftOn, leftOn || null)
+              ? `${dayWithWeekday(leftOn) ?? leftOn}. ${copy.fields.leftEnds}`
+              : leavingGivesBack(person.leftOn, leftOn || null)
+                ? `${dayWithWeekday(leftOn) ?? copy.fields.noLastDay}. ${copy.fields.leftBack}`
+                : dayWithWeekday(leftOn)
+          }
           width={WIDTH.date}
           frameClassName="w-full sm:w-auto"
         />

@@ -1,8 +1,8 @@
 ---
-purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, and a note to a notice's sender when its deadline closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
-read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), or the calendar's triggers; or building a flow that arranges something for a day, a Section or a person
+purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, and, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
+read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), or the person's page in School set-up; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-23 at 53bf4b2
+verified: 2026-11-23 at cfaeee0
 ---
 
 # The re-check
@@ -32,7 +32,8 @@ a card is offered back:
 This is C1 of [the groundwork plan](groundwork-plan.md) (section 3), which
 holds the cases still to come. C2 adds the same card for a meeting or class,
 a test and an exam week's "Marks due by" ([Everything else
-dated](#everything-else-dated)).
+dated](#everything-else-dated)), and C3 a person's last day ([A person's last
+day](#a-persons-last-day)).
 
 ## The registry
 
@@ -59,6 +60,12 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | The bell's two school days | A calendar day | Recount | `inSchoolDays()` (`lib/waiting/items.ts`) |
 | A member of staff's leave days | A calendar day | Recount: a leave of a type counted on school days counts only the days the school is open, read at each count (a type counted on every day does not follow the calendar) | `leave_counted_days()` with `school_open_on()` (migration `20261117060000`; [Leave](leave.md)) |
 | A child's leave in the register | A calendar day | Recount: Approved leave is offered only on a school day for the Class, read each time the register opens | The register (`app/[school]/sections/[sectionId]/attendance/page.tsx`; [Children's leave](children-leave.md)) |
+| A substitution they are to take | A person's last day | Note to the admin on the person's page, with who arranges another | `staff_leaving_stands()` (migration `20261123120000`) |
+| A meeting or class they organise | A person's last day | Note to the admin: not held after it | `staff_leaving_stands()` |
+| A leave application waiting on them | A person's last day | Note to the admin, with who decides it after them | `staff_leaving_stands()` with `leave_approvers()` |
+| A request to them, or one they handle | A person's last day | Note to the admin, with where it goes | `staff_leaving_stands()` |
+| A department job or headship they hold | A person's last day | Note to the admin, with who holds it after them | `staff_leaving_stands()` |
+| What their last day ended | Their last day moved later or cleared | Given back up to the new day; the save tells the admin what came back | `staff_left_back()` with `staff_leaving_ends` |
 
 Each "ask" row says where its cards live: in `recheck_cards`, worked out by
 the database (a cover), or worked out from the flow's own records each time
@@ -336,11 +343,102 @@ week written again since is refused). Each answer is one `events` row
 `components/app/DatedRecheckButtons.tsx`, in "Waiting for you" on the home
 page and the admin's page and in the bell (`WaitingItem.datedRecheck`).
 
+## A person's last day
+
+C3 of the plan, with #921. On Monday the admin gives Mr Arun a last day,
+Monday 30 November. The moment it is saved, his page in School set-up
+(`app/[school]/admin/staff/[staffId]`) shows, under his details:
+
+> **Three things stand on Arun Mehta after Monday, 30 November 2026**
+> Each moves on by itself the day after their last day. Nothing needs doing
+> unless a line says so; moving the last day later, or clearing it, keeps
+> them with this person.
+> - Substitution: English for 3-A, Period 2, Wednesday, 2 December 2026.
+>   It needs another substitute: Ms Rao arranges one.
+> - Staff meeting, which they organise, next on Thursday, 3 December 2026,
+>   weekly until 25 March 2027. It is not held after their last day.
+> - Head of Finance. Finance has no head after their last day: name one on
+>   the Departments page.
+
+Nothing is called off, moved or sent because of the list: each thing already
+moves on by its own rule, and the list says where it goes and who takes it.
+The rules for who takes over live in the database, so the list is one read,
+`staff_leaving_stands(school, staff)` (migration `20261123120000`), which
+only the school's admin may call (`leaving_not_admin` otherwise). Its kinds,
+in the order the page shows them (`lib/school/leaving-stands.ts`, the words;
+`app/[school]/admin/staff/[staffId]/leaving-read.ts`, the names):
+
+- **A substitution** they are to take after the day (from today, once it has
+  passed): by someone who has left it covers nothing, so the lesson needs a
+  substitute again, and whoever arranges cover for its Sections that day
+  finds one (the Arrangement in-charge for the Class or the whole school who
+  can sign in, else the principal, never an in-charge of only some Classes,
+  as `sections_i_arrange()` decides; `cover_arrangers_on()`). With nobody to
+  arrange one, the line asks the admin to give someone Arrangement
+  in-charge.
+- **A meeting or class** they organise with a day still to come after it,
+  with its next such day and its last: it is not held after its organiser's
+  last day.
+- **A leave application** waiting on them: whoever approves that person's
+  leave the day after decides it (`leave_approvers()`), or the line asks the
+  admin to give someone Leave approver.
+- **A request** to them: Rahat's upkeep moves it to the new Class teacher or
+  teacher it came through, else the office (`requests_upkeep()`). **One they
+  are handling** for a department goes back to everyone in it.
+- **A named job** of a department they hold, with its other holders after
+  them, else its work reaches the department as a whole; **a headship**, with
+  who heads it after them, or the line asks the admin to name one.
+
+Leave, jobs and headships are listed only while the day is still to come or
+is today; after it they have already moved on.
+
+**Moving the day later, or clearing it, gives back what the day ended.** A
+last day ends, on that day, the person's teaching, responsibilities (Class
+teacher included) and department places (`staff_left_ends_assignments()`,
+`staff_left_ends_departments()`); each one is now recorded in
+`staff_leaving_ends` with where it ran before, so Rahat can tell what the
+last day ended from what the admin ended herself. When the day moves later
+or is cleared, `staff_left_back()` runs each recorded one again to where it
+ran before, never past the new last day (`partly_back`, kept open for a
+later move), and only to the day a teaching group closed since. One whose
+dates someone changed since stays as it is (`changed_since`); a class
+someone else began teaching after the day it ended, on a day it would come
+back for, stays ended, and so does one the school's rules now refuse, such
+as a Section with another Class teacher or a department they were put back
+in by hand (`taken`); and a department place whose headship someone else
+holds now comes back without it. Two colleagues do not count as having taken
+a class over: one who taught it beside the person all along, and a stand-in
+for a long leave, told by what it is and not by when it was arranged: an
+assignment a leave plan made (`apply_long_leave_plan()` keeps its id in
+`leave_plan_changes.assignment_ids`), whether the leave was planned before
+the last day was typed or after, and whether it is the person's own leave or
+that of a colleague who teaches the group with them. A stand-in holds the
+class only for the days of the leave, so a last day typed by mistake the day
+before the leave and cleared gives the class back, where keeping it ended
+would leave it with nobody once the leave is over. Every check the
+guards make is made, and a refusal never refuses the save of the day itself.
+Anything a last day ended before this migration was never recorded, so it
+stays ended.
+
+Before the save, the Staff page's "Left on" says so, and the save's message
+names what came back, what stays ended as someone else holds it, and what was
+left as it was changed after the day (`cameBackWords()`, from the records of
+that save: `staff_leaving_ends.changed_at` is the moment the person was
+saved). The Rahat bar's card for a later day says so too, and its Undo of a
+last day now gives back what that day ended (a card made before this change
+still refuses).
+
+The other changes to a person already follow live rules, so they need no
+row: an approved leave or a reported absence calls off the substitutions the
+person was to take in it (`substitute_away`, [the timetable](timetable.md)),
+and a responsibility handed over moves its cards and approvals to the new
+holder, because who arranges cover and who decides leave are read from who
+holds it on the day.
+
 ## Still to build
 
 The rest of the plan's section 3.5: a notice's bring-back once the clock
 sends it two school days before the deadline (not built yet; [the build
-plan](build-plan.md), the school calendar's row), a person's change against
-what stands on them (C3, which is also where
-#921 belongs), a Section or a child's change (C4), and the table of cases
-with each flow's document brought level (C5).
+plan](build-plan.md), the school calendar's row), a Section or a child's
+change (C4), and the table of cases with each flow's document brought level
+(C5).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endsAfter, endsAfterFilter, firstToStart, leavingEnds, runsOnOrAfter, runsOnOrAfterFilter } from "./still-running";
+import { endsAfter, endsAfterFilter, firstToStart, leavingEnds, leavingGivesBack, runsOnOrAfter, runsOnOrAfterFilter } from "./still-running";
 
 describe("when a dated row still counts as running (#647)", () => {
   it("runs on a day with no last day, or a last day on or after it", () => {
@@ -38,5 +38,14 @@ describe("when a dated row still counts as running (#647)", () => {
     expect(leavingEnds("2026-12-20", "2027-03-31")).toBe(false);
     expect(leavingEnds("2026-12-20", null)).toBe(false);
     expect(leavingEnds(null, null)).toBe(false);
+  });
+
+  it("says a last day gives back what it ended when it is moved later or cleared, as the database does (#921)", () => {
+    expect(leavingGivesBack("2026-12-20", "2027-03-31")).toBe(true);
+    expect(leavingGivesBack("2026-12-20", null)).toBe(true);
+    expect(leavingGivesBack("2026-12-20", "2026-12-20")).toBe(false);
+    expect(leavingGivesBack("2027-03-31", "2026-12-20")).toBe(false);
+    expect(leavingGivesBack(null, "2026-12-20")).toBe(false);
+    expect(leavingGivesBack(null, null)).toBe(false);
   });
 });

@@ -105,11 +105,11 @@ export const StaffEdit = z
   .refine((s) => (Object.keys(Details) as (keyof StaffDetails)[]).some((k) => s[k] !== s.before[k]), { message: "a change" });
 export type StaffEdit = z.infer<typeof StaffEdit>;
 
-/** What a last day set, or moved earlier, does besides (#323); the bar's Undo cannot bring it back. */
+/** What a last day set, or moved earlier, does besides (#323); moving the day later, clearing it or the bar's Undo gives it back (#921). */
 export const LEAVING_ENDS_LINE = "Their teaching, their responsibilities, Class teacher included, and their places in departments end on that day.";
 
-/** A last day moved later or cleared gives nothing back (#323). */
-export const LEAVING_KEPT_LINE = "Teaching, responsibilities and places in departments their last day already ended stay ended: give back what continues in School set-up.";
+/** A last day moved later or cleared gives back what it ended, up to the new day (#921). */
+export const LEAVING_KEPT_LINE = "What their last day ended comes back, up to the new day, unless it was changed since or someone else holds it now.";
 
 const dayWords = (d: string | null) => (d ? formatDate(d) : "none");
 

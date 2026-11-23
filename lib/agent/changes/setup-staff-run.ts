@@ -88,6 +88,7 @@ export const REAL_STAFF_NOW: SetupStaffNow = {
 export const SETUP_STAFF_WORDS = {
   welcomeSent: "Their welcome email has gone, so this can't be undone from here: remove them in School set-up if it was a mistake.",
   signedOut: "Signing out can't be undone: they sign in again with a new six-digit code.",
+  // A card approved before a last day taken back gave back what it ended (#921): its change was never recorded, so Undo stays away.
   leavingEnded:
     "Their last day ended their teaching, their responsibilities and their places in departments, so this can't be undone from here. Change the day on their page in School set-up, and give back what continues.",
 } as const;
@@ -134,18 +135,21 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
       async (s, ctx) => ({
         done: await actions.updateStaffMember(ctx.slug, s.staffId, { name: s.name, kindId: s.kindId, designationId: s.designationId, joinedOn: s.joinedOn, leftOn: s.leftOn }),
         before: saved(s.before),
-        // A last day set or moved earlier ended their teaching in the database (#323): nothing here gives it back.
-        after: () => ({ staffId: s.staffId, now: saved(s), before: saved(s.before), leavingEnded: leavingEnds(s.before.leftOn, s.leftOn) }),
+        // A last day set or moved earlier ended their teaching in the database (#323), and records what it ended, so
+        // putting the day back gives that back (staff_left_back(), migration 20261123120000; #921).
+        after: () => ({ staffId: s.staffId, now: saved(s), before: saved(s.before), leavingEnded: leavingEnds(s.before.leftOn, s.leftOn), givesBack: true }),
       }),
       SETUP_STAFF_SUMMARIES.editStaff,
       async (c, ctx) => {
-        if (c.undoWith?.leavingEnded === true) return { ok: false, words: SETUP_STAFF_WORDS.leavingEnded };
+        if (c.undoWith?.leavingEnded === true && c.undoWith?.givesBack !== true) return { ok: false, words: SETUP_STAFF_WORDS.leavingEnded };
         const id = str(c.undoWith?.staffId);
         const before = c.undoWith?.before as (StaffNow & { kindId: string }) | undefined;
         if (!id || !before) return { ok: false, words: SETUP_WORDS.lost };
         if (!same(await now.person(ctx.db, id), c.undoWith?.now)) return { ok: true, outcome: "changed_since" };
         const back = await actions.updateStaffMember(ctx.slug, id, before);
-        return back.ok ? { ok: true, outcome: "undone" } : undoRefused(back.error);
+        if (!back.ok) return undoRefused(back.error);
+        // Putting a last day back says what came back, and what stays ended, as the page's save does.
+        return back.backWords ? { ok: true, outcome: "undone", words: back.backWords } : { ok: true, outcome: "undone" };
       },
       async (s, ctx) => same(await now.person(ctx.db, s.staffId), saved(s.before)),
     ),

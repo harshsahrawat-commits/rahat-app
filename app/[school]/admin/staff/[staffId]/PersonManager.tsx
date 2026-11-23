@@ -22,6 +22,7 @@ import { assignResponsibility, endResponsibility } from "@/app/actions/setup-res
 import { assignTeacher, endAssignment } from "@/app/actions/setup-teaching";
 import { isWholeSchoolOnly } from "@/lib/permissions/catalogue";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
+import type { StandItem } from "@/lib/school/leaving-stands";
 import { isBuiltInResponsibility } from "@/lib/school/responsibilities";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../../copy";
@@ -36,6 +37,7 @@ import { staffCopy, type StaffCopy } from "../copy";
 import type { RolesContext } from "../roles-read";
 import { StaffRow, type DesignationOption, type KindOption, type StaffView } from "../StaffManager";
 import type { DutyItem, TeachingItem } from "../work-read";
+import LeavingStands from "./LeavingStands";
 
 export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
 
@@ -60,6 +62,7 @@ export default function PersonManager({
   abilities,
   abilityChoices,
   abilitiesOpen,
+  stands,
 }: {
   school: string;
   terms: Terms;
@@ -75,6 +78,8 @@ export default function PersonManager({
   abilities: AbilityView[];
   abilityChoices: { code: string; sentence: string }[];
   abilitiesOpen: boolean;
+  /** What stands on them after their last day (C3); empty with no last day. */
+  stands: StandItem[];
 }) {
   const copy = staffCopy(terms);
   const router = useRouter();
@@ -97,6 +102,7 @@ export default function PersonManager({
           onSaid={setAnnounce}
         />
       </section>
+      {person.leftOn ? <LeavingStands name={person.name} leftOn={person.leftOn} items={stands} /> : null}
 
       <div className="flex flex-col gap-10 @min-[44rem]:grid @min-[44rem]:grid-cols-2 @min-[44rem]:gap-x-16 @min-[44rem]:gap-y-10">
         <TeachingPart school={school} copy={copy} person={person} teaching={teaching} roles={roles} onSaid={setAnnounce} />

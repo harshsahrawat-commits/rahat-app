@@ -15,6 +15,7 @@ import { readResponsibilityKinds } from "../read";
 import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
+import { readLeavingStands } from "./leaving-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
 
 // One member of staff (#225, docs/staff-kinds.md section 8): their details,
@@ -78,9 +79,11 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const titles = readData(titlesRes) ?? [];
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
-  const [roles, work] = await Promise.all([
+  const [roles, work, stands] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
+    // What stands on them after their last day, once one is saved (C3).
+    person.left_on ? readLeavingStands(supabase, found.id, staffId) : [],
   ]);
   const mine = work.get(staffId) ?? { teaching: [], duties: [] };
 
@@ -169,6 +172,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         abilities={abilities}
         abilityChoices={abilityChoices}
         abilitiesOpen={abilitiesOpen}
+        stands={stands}
       />
     </div>
   );

@@ -18,13 +18,18 @@
  * registers the first: a cover on a day the calendar closes, whose cards the
  * database keeps (recheck_cards). C2 adds the rest of what is dated, whose
  * cards are worked out as they are read (lib/recheck/dated-cards.ts), with
- * Keep kept in cleared_items.
+ * Keep kept in cleared_items. C3 adds a person's last day: what stands on
+ * them after it, told to the admin on their page (staff_leaving_stands()),
+ * and what the day ended, given back when it moves later or is cleared.
  *
  * Pure: no Supabase, no React.
  */
 
-/** What changed: a day of the school calendar. A Section and a person come with C3 and C4. */
-export type RecheckChange = "day";
+/**
+ * What changed: a day of the school calendar, or a person's last day (C3).
+ * A Section or a child comes with C4.
+ */
+export type RecheckChange = "day" | "person";
 
 /**
  * The step a card proposes, and the reverse once the change is taken back:
@@ -131,6 +136,52 @@ export const RECHECKS: readonly RecheckEntry[] = [
     answer: "recount",
     owner: null,
     finder: "the register, app/[school]/sections/[sectionId]/attendance/page.tsx: Approved leave is offered only on a school day for the Class, read from the calendar each time it opens",
+  },
+  // A person's last day (C3, #921). Each thing moves on by itself the day
+  // after it, by the rule that already moves it, so the admin is told, on
+  // the person's page once the day is saved, where each goes and who takes it.
+  {
+    flow: "cover",
+    change: "person",
+    answer: "note",
+    owner: "the school's admin",
+    finder: "staff_leaving_stands(), migration 20261123120000: the substitutions they are to take after their last day, each with whoever arranges cover for its Section",
+  },
+  {
+    flow: "meeting",
+    change: "person",
+    answer: "note",
+    owner: "the school's admin",
+    finder: "staff_leaving_stands(), migration 20261123120000: the meetings and classes they organise still to be held after their last day, which are not held after it",
+  },
+  {
+    flow: "leave application",
+    change: "person",
+    answer: "note",
+    owner: "the school's admin",
+    finder: "staff_leaving_stands(), migration 20261123120000: the leave applications waiting on them to decide today, listed while their last day is today or still to come, each with who decides it the day after that day (leave_approvers())",
+  },
+  {
+    flow: "request",
+    change: "person",
+    answer: "note",
+    owner: "the school's admin",
+    finder: "staff_leaving_stands(), migration 20261123120000: the open requests to them, each with whom Rahat moves it to, and those they handle for a department, which go back to the department",
+  },
+  {
+    flow: "department work",
+    change: "person",
+    answer: "note",
+    owner: "the school's admin",
+    finder: "staff_leaving_stands(), migration 20261123120000: the named jobs and headships they hold past their last day, each with who holds it after them",
+  },
+  {
+    // Moving the day later, or clearing it, gives back what the day ended, never what the admin ended herself.
+    flow: "what a last day ended",
+    change: "person",
+    answer: "note",
+    owner: "the school's admin",
+    finder: "staff_left_back(), migration 20261123120000: the teaching, Class teacher posts, responsibilities and department places their last day ended (staff_leaving_ends), given back up to the new day unless changed since or held by someone else now; the save says what came back",
   },
 ];
 

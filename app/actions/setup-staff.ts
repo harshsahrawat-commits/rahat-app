@@ -24,6 +24,8 @@ import { revalidatePath } from "next/cache";
 import { gateAdmin } from "@/app/[school]/admin/action-gate";
 import { ADMIN_COPY } from "@/app/[school]/admin/copy";
 import { staffCopy } from "@/app/[school]/admin/staff/copy";
+import { readGivenBack } from "@/app/[school]/admin/staff/[staffId]/leaving-read";
+import { readResponsibilityKinds } from "@/app/[school]/admin/staff/read";
 import { resolveAccount } from "@/lib/auth/resolve-account";
 import { EMAIL_REGEX } from "@/lib/contact";
 import { sendStaffWelcome } from "@/lib/email/staff-welcome";
@@ -31,6 +33,7 @@ import { recordEvent } from "@/lib/events";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { dayInWords } from "@/lib/school/dates";
 import { OFFICE_KEY } from "@/lib/school/departments";
+import { cameBackWords } from "@/lib/school/leaving-stands";
 import { isUuid } from "@/lib/school/sessions";
 import { emptyDepartmentOf, setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
@@ -290,7 +293,29 @@ async function kindStopsSignIn(actor: AdminActor, staffId: string, kindId: strin
   return kindRes.data.no_sign_in && personRes.data.kind_id !== kindId;
 }
 
-export async function updateStaffMember(slug: string, staffId: string, input: StaffEdit): Promise<SetupResult> {
+/**
+ * A saved edit, with what it gave back when it moved the person's last day
+ * later or cleared it (cameBackWords(), lib/school/leaving-stands.ts; #921),
+ * or null when it gave back nothing.
+ */
+export type StaffEditResult = { ok: true; id: string; backWords: string | null } | Refusal;
+
+/**
+ * What the save at `at` gave back, or left ended, of what the person's last
+ * day had ended, in words. The save has happened by then, so a failed read
+ * only loses the sentence: it is logged and answers null.
+ */
+async function givenBack(actor: AdminActor, staffId: string, at: string): Promise<string | null> {
+  try {
+    const labels = new Map((await readResponsibilityKinds(actor.supabase, actor.schoolId)).map((k) => [k.code, k.label] as const));
+    return cameBackWords(await readGivenBack(actor.supabase, actor.schoolId, staffId, at, labels));
+  } catch (e) {
+    console.error("[setup-staff] what came back could not be read:", e);
+    return null;
+  }
+}
+
+export async function updateStaffMember(slug: string, staffId: string, input: StaffEdit): Promise<StaffEditResult> {
   const name = cleanName(input?.name);
   if (!name) return { ok: false, error: copy.errors.nameRequired, field: "name" };
   if (tooLong(name, FIELD_LIMITS.fullName)) return { ok: false, error: copy.errors.nameTooLong, field: "name" };
@@ -324,7 +349,7 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
     })
     .eq("id", staffId)
     .eq("school_id", actor.schoolId)
-    .select("id");
+    .select("id, updated_at");
   if (error) {
     // A department left with nobody: by the kind, when it is changed to one
     // with no sign-in (#901); otherwise by the last day, or, with no last day
@@ -343,7 +368,7 @@ export async function updateStaffMember(slug: string, staffId: string, input: St
     payload: { kind_id: input.kindId, designation_id: designationId, joined_on: joined.date, left_on: left.date },
   });
   revalidatePath("/[school]", "layout");
-  return { ok: true, id: staffId };
+  return { ok: true, id: staffId, backWords: await givenBack(actor, staffId, data[0].updated_at) };
 }
 
 /** Ends every session of a person of the admin's school. Returns how many ended. */

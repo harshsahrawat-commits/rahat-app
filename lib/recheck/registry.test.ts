@@ -14,6 +14,7 @@ import { DATED_FLOWS } from "./dated";
 import { RECHECKS, recheckFor } from "./registry";
 
 const MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations/20261121150000_recheck_covers_on_closed_days.sql"), "utf8");
+const LAST_DAY = readFileSync(path.join(__dirname, "../../supabase/migrations/20261123120000_last_day_gives_back.sql"), "utf8");
 const listIn = (constraint: string) => {
   const m = MIGRATION.match(new RegExp(`constraint ${constraint} check \\(([^\\n]+)\\)`));
   return [...(m?.[1] ?? "").matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
@@ -63,7 +64,7 @@ describe("the re-check registry", () => {
   });
 
   it("gives every note a finder that exists, an owner and its words, and nothing to answer", () => {
-    const notes = RECHECKS.filter((x) => x.answer === "note");
+    const notes = RECHECKS.filter((x) => x.answer === "note" && x.change === "day");
     expect(notes.map((r) => r.flow)).toEqual(["notice"]);
     for (const r of notes) {
       const finder = r.finder.match(/^([A-Za-z]+)\(\)/)?.[1] ?? "";
@@ -78,5 +79,17 @@ describe("the re-check registry", () => {
   it("asks whoever arranges a cover when its day closes, and only recounts what Rahat counts", () => {
     expect(recheckFor("cover", "day")).toMatchObject({ answer: "ask", steps: { proposed: "call_off", reverse: "put_back" } });
     expect(RECHECKS.filter((r) => r.answer === "recount").every((r) => r.owner === null && r.steps === undefined)).toBe(true);
+  });
+
+  it("tells the admin what stands on a person after their last day, and what came back, from the migration that reads it (#921)", () => {
+    const person = RECHECKS.filter((x) => x.change === "person");
+    expect(person.map((r) => r.flow)).toEqual(["cover", "meeting", "leave application", "request", "department work", "what a last day ended"]);
+    for (const r of person) {
+      expect(r.answer).toBe("note");
+      expect(r.owner).toBe("the school's admin");
+      expect(r.steps).toBeUndefined();
+      const finder = r.finder.match(/^([a-z_]+)\(\), migration 20261123120000/)?.[1] ?? "";
+      expect(LAST_DAY).toContain(`create or replace function public.${finder}(`);
+    }
   });
 });
