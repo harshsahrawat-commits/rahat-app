@@ -39,7 +39,7 @@ export function messageRuntime(actions: MessageActions = REAL): ChangeRuntime {
       const sent = await actions.send(
         ctx.slug,
         ctx.cardId,
-        { kind: m.kind, toKind: m.toKind, toStaffId: m.toStaffId, title: m.title, body: m.body, aboutStudentId: m.aboutStudentId, neededBy: m.neededBy },
+        { kind: m.kind, toKind: m.toKind, toStaffId: m.toStaffId, toDepartmentId: m.toDepartmentId ?? null, title: m.title, body: m.body, aboutStudentId: m.aboutStudentId, neededBy: m.neededBy },
         true,
       );
       if (!sent.ok) return { ok: false, reason: "refused", words: MESSAGE_RUN_WORDS.refused(sent.error) };

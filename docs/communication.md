@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-22 at ec9021e
+verified: 2026-11-23 at 0b465b9
 ---
 # Requests: people reach each other through Rahat
 
@@ -115,10 +115,11 @@ without asking"). Migration `20261110150000_requests.sql` holds four tables:
 `requests` (one conversation: the asking side, who pressed Send and their name
 that day, a question or something to do, its title, the child, Section or day
 it is about, a needed-by day, its state, a decline's reason, and the day it
-expires), `request_recipients` (the person it reached, one current row at a
-time, with any row it moved from and why; how they were found, a named person,
-a Section's Class teacher, a teaching group's teacher, the office or a family;
-the clerk who took an office request; "I'll do it"; and the first reply, for
+expires), `request_recipients` (the person or department it reached, one
+current row at a time, with any row it moved from and why; how they were found, a named person,
+a Section's Class teacher, a teaching group's teacher, the office, another
+department or a family; whoever is handling the office's or a department's
+request, and whether it was handed to them; "I'll do it"; and the first reply, for
 the counters), and `request_messages` (every message, its writer, the button
 pressed in place of words, whether it was Rahat's words the person approved,
 and Rahat's own lines), with `request_standing_answers` for section 4's kept
@@ -527,10 +528,15 @@ reads (look first); only for what the records don't hold, or for something to
 be done or told, does `draft_message` propose "Send this to the office?" with
 the words Rahat wrote in the person's voice, a title, a question or something
 to do, and any needed-by day. Whom it goes to is suggested from the person's
-words ("the office", "Mr Verma", "Aarav's Hindi teacher", "Aarav's parents")
-and matched only against the address book the database answers for them
-(`request_people()`), the Class teacher before a co-Class teacher; a name it
-doesn't hold is answered with the people who fit, and Rahat asks which.
+words ("the office", "Mr Verma", "Aarav's Hindi teacher", "Aarav's parents",
+"Finance") and matched only against the address book the database answers for
+them (`request_people()`, with the school's other departments from
+`request_departments()` right after the office, as New message offers them),
+the Class teacher before a co-Class teacher; a department is matched by its
+name, never by what it is for, and its whole name comes before "the office",
+so a school's "Accounts office" is that department (the groundwork plan's
+D8). A name it doesn't hold is answered with the people who fit, and Rahat
+asks which.
 `draft_reply` proposes "Reply to Ritu Sharma" on an open conversation. Approve
 sends through Messages' own `sendRequest()` and `replyToRequest()`, keyed by
 the card so a second press sends nothing, and marked as Rahat's words the
@@ -952,7 +958,7 @@ so; the code follows the later.
 | 6 | Groups | Derived from the school's structure; no hand-made chat rooms; an instruction is one-way with replies private to the sender, recipients hidden from one another, and a done report; a request that asks something back is one tracked item per recipient with "first reply counts" or "everyone must answer" declared up front; the admin decides who may start a message to each audience |
 | 7 | Who may instruct whom | Only down the school's authority: the principal kind to any staff, an in-charge to their Classes' teachers, a head of department or subject coordinator to their subject's teachers, the admin to all staff, a Class teacher to her Section's parents, the office to parents once those flows exist. Ordinary messages are free |
 | 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
-| 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks; the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
+| 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks (since D3 of the departments, a department's, the office's included, among everyone in it today); the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
 | 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders |
 | 12 | Read status | None, for anyone; the report shows sent and done |
