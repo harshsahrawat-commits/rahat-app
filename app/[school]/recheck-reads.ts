@@ -143,16 +143,20 @@ export async function readDatedRecheckCards(actor: StaffActor, today: string, ca
   };
 }
 
-/** The audiences that reach the school as a whole: every family, or staff. */
-const WHOLE_SCHOOL: ReadonlySet<NoticeAudience> = new Set(["school", "staff", "staff_subject", "staff_department"]);
+/**
+ * The audiences asked about by the school's own calendar: every family, and
+ * staff, the teachers of a Class included, since a day closed for a Class's
+ * children is still a working day for its teachers.
+ */
+const WHOLE_SCHOOL: ReadonlySet<NoticeAudience> = new Set(["school", "staff", "staff_classes", "staff_subject", "staff_department"]);
 
 /**
  * The notices the person sent, by their account or their staff record (a
  * notice loaded from the school's history, #443), not withdrawn, with a
- * deadline from today on, and the Classes each reached: those it names, or
- * the Class of its Section, of its group's Sections, or of its child's
- * Section today. When those cannot be read (a group closed since, a child no
- * longer placed), it counts as the school's as a whole.
+ * deadline from today on, and the Classes each reached: the Classes whose
+ * families it names, or the Class of its Section, of its group's Sections,
+ * or of its child's Section today. When those cannot be read (a group closed
+ * since, a child no longer placed), it counts as the school's as a whole.
  */
 export async function readSentDeadlines(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId" | "userId">, today: string): Promise<SentDeadline[]> {
   const { supabase, schoolId } = actor;
@@ -203,7 +207,7 @@ export async function readSentDeadlines(actor: Pick<StaffActor, "supabase" | "sc
     const audience = r.audience as NoticeAudience;
     const classLevelIds = WHOLE_SCHOOL.has(audience)
       ? null
-      : audience === "classes" || audience === "staff_classes"
+      : audience === "classes"
         ? known(r.class_level_ids ?? undefined)
         : audience === "section"
           ? known(r.section_id && classOfSection.get(r.section_id) ? [classOfSection.get(r.section_id)!] : undefined)

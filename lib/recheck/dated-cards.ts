@@ -34,6 +34,7 @@
  * Pure: no Supabase, no React.
  */
 
+import { istDayOf } from "@/lib/admissions/status-view";
 import { addDays, MARKS_DUE_WITHIN, type DatedCalendar } from "@/lib/calendar/days";
 import { dayCancelled, dayTimes, lastDay, meetingDays, type MeetingSeries } from "@/lib/my-calendar/meetings";
 import { closedAfter, datedKey, nextOpenDay, type CalendarHistory, type Closure, type HistoryDay } from "./dated";
@@ -242,11 +243,19 @@ export type NoticeNote = {
   closure: Closure;
 };
 
+/**
+ * The notes for a sender's notices. The Classes a notice reached hold while
+ * its deadline is in the session it was sent in; a deadline in the next
+ * session finds its children promoted to other Classes and Sections, so that
+ * deadline asks the school's own calendar.
+ */
 export function noticeNotes(notices: readonly SentDeadline[], history: CalendarHistory, today: string, now: Date): NoticeNote[] {
+  const sessionOf = (day: string) => history.sessions.find((s) => s.startsOn <= day && day <= s.endsOn)?.id ?? null;
   const notes: NoticeNote[] = [];
   for (const n of notices) {
     if (n.dueOn < today) continue;
-    const closure = closedAfter(history, n.dueOn, n.classLevelIds, n.sentAt, now);
+    const sameSession = sessionOf(n.dueOn) !== null && sessionOf(n.dueOn) === sessionOf(istDayOf(n.sentAt));
+    const closure = closedAfter(history, n.dueOn, sameSession ? n.classLevelIds : null, n.sentAt, now);
     if (!closure) continue;
     notes.push({
       key: `recheck:notice:${n.noticeId}:${closure.ruleId}:${Date.parse(closure.since)}`,

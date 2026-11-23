@@ -303,11 +303,13 @@ sender gets a note in "For your information", tagged "From Rahat":
 > Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.
 > [Open the notice]
 
-The Classes it reached are those it names (a Class's families, or a Class's
-teachers), its Section's Class, its group's, or its child's Section's today
-(`readSentDeadlines()`, `app/[school]/recheck-reads.ts`); a notice to every
-family or to staff, or one whose group closed or whose child is no longer
-placed, asks the school's own calendar. The note's key names the closure
+The Classes it reached are those whose families it names, its Section's
+Class, its group's, or its child's Section's today (`readSentDeadlines()`,
+`app/[school]/recheck-reads.ts`). A notice to every family or to staff (the
+teachers of a Class too, who still work on a day closed for its children),
+one whose group closed or whose child is no longer placed, and one whose
+deadline falls in the next session, when its children are in other Classes,
+ask the school's own calendar. The note's key names the closure
 (`recheck:notice:<id>:<rule>:<moment>`), so clearing it holds for that
 closure only, and like every item it stays 30 days from the closure while
 the deadline is still to come.

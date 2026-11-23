@@ -395,6 +395,21 @@ describe("a notice's deadline on a day the calendar later closes", () => {
     expect(noticeNotes([n], partial.history, TODAY, NOW)).toEqual([]);
   });
 
+  it("asks the school's own calendar for a deadline in the next session, when its families are in other Classes", () => {
+    const NEXT = { id: "s2", startsOn: "2027-04-01", endsOn: "2028-03-31" };
+    const later: CalendarHistory = {
+      sessions: [SESSION, NEXT],
+      weeks: [week({ id: "w1" }), week({ id: "w2", sessionId: NEXT.id, createdAt: "2027-03-01T06:00:00Z" })],
+      days: [day({ id: "c4-only", sessionId: NEXT.id, startsOn: "2027-04-06", endsOn: "2027-04-06", wholeSchool: false, classLevelIds: [C4], createdAt: "2027-04-01T06:00:00Z" })],
+    };
+    const now = new Date("2027-04-02T05:00:00Z");
+    const sentInMarch = notice({ dueOn: "2027-04-06", sentAt: "2027-03-25T06:00:00Z" });
+    // Promoted on 1 April, the families of Class 4 are no longer in it on the 6th.
+    expect(noticeNotes([sentInMarch], later, "2027-04-02", now)).toEqual([]);
+    const sentInApril = notice({ dueOn: "2027-04-06", sentAt: "2027-04-01T03:00:00Z" });
+    expect(noticeNotes([sentInApril], later, "2027-04-02", now).map((n) => n.closure.ruleId)).toEqual(["c4-only"]);
+  });
+
   it("tells the sender of a notice to the whole school when the day closes for all of it", () => {
     expect(noticeNotes([notice({ classLevelIds: null, audienceLabel: "All parents" })], history, TODAY, NOW).map((n) => n.noticeId)).toEqual(["n1"]);
   });
