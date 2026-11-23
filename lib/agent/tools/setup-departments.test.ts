@@ -105,7 +105,11 @@ describe("school_departments", () => {
     expect(finance.namedJobs).toEqual(["Payslips: Neha Kapoor (Rahat's own: work reaches its holder first)", "Fee receipts: nobody holds it"]);
     expect(finance).not.toHaveProperty("switchOn");
     expect(out.departments.find((d) => d.name === "Library")).toMatchObject({ on: false, workGoesTo: "Finance" });
-    expect(out.departments.find((d) => d.name === "Medical")).toMatchObject({ on: false, workGoesTo: "the Office", beingInItLets: "see and record every child's health information, once it is switched on" });
+    expect(out.departments.find((d) => d.name === "Medical")).toMatchObject({
+      on: false,
+      workGoesTo: "the Office",
+      beingInItLets: "see and record every child's health information, once it is switched on, except for anyone the admin unticks it for; only the admin sees whose, so do not say whether a particular person in it has it",
+    });
     expect(out.salaryQuestions).toContain("goes to Finance");
     expect(out.subjectDepartments).toEqual(["Science: head Priya Iyer"]);
     expect(done.line).toBe("2 of 4 departments on");
@@ -117,6 +121,7 @@ describe("school_departments", () => {
     expect(out.salaryQuestions).toContain("Payslips");
     const all = (await tool("school_departments").run({ department: null, person: null }, undefined)).output as { departments: Record<string, unknown>[] };
     expect(all.departments.find((d) => d.name === "Medical")?.switchOn).toContain("nobody who can sign in is in it from");
+    expect(all.departments.find((d) => d.name === "Finance")?.beingInItLets).toBe("see and record every employee's salary, except for anyone the admin unticks it for (shown on their place)");
   });
 
   it("says where a salary question goes while nobody else in Finance looks after salaries, and leaves the line out when that read fails", async () => {

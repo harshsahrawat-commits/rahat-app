@@ -695,7 +695,10 @@ it" acts on), and the subject departments with their heads. It reads the
 Departments page's own `readDepartmentsPage()` under the person's sign-in,
 which row-level security lets every member of the school's staff read; the
 admin also reads each place's days, who joins later, whose access is
-unticked, and what switching an off department on needs.
+unticked, and what switching an off department on needs. Everyone else is
+told that being in Finance or Medical gives its access except to anyone the
+admin unticks it for, without the names, so the bar does not say whether a
+particular member has it.
 
 The admin sets departments up by card, each the page's own action
 (`app/actions/setup-departments.ts`) once Approve is pressed:

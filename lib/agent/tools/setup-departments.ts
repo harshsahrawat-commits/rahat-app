@@ -202,7 +202,10 @@ export function setupDepartmentTools(ctx: StaffToolContext, reads: DepartmentRea
       ...(d.isOn ? {} : { workGoesTo: goesTo(page, d) }),
       ...(d.isOn || shown.length > 0 ? { head: head ? head.name : "nobody", people: shown.length > 0 ? shown.map((m) => placeWords(d, m)) : ["nobody yet"] } : {}),
       ...(d.jobs.length > 0 ? { namedJobs: d.jobs.map((j) => `${j.name}: ${j.holders.length > 0 ? j.holders.join(", ") : "nobody holds it"}${j.rahat ? " (Rahat's own: work reaches its holder first)" : ""}`) } : {}),
-      ...(d.access ? { beingInItLets: `${ACCESS_WORDS[d.access]}${d.isOn ? "" : ", once it is switched on"}` } : {}),
+      // Whose access is unticked is the admin's to read (placeFacts), so everyone else is told the exception
+      // without the names, and not to say whether a named person has it (the walkthrough of #976 heard
+      // "it lets both of them see salaries" from the principal's question).
+      ...(d.access ? { beingInItLets: `${ACCESS_WORDS[d.access]}${d.isOn ? "" : ", once it is switched on"}, except for anyone the admin unticks it for${ctx.who.admin ? " (shown on their place)" : "; only the admin sees whose, so do not say whether a particular person in it has it"}` } : {}),
       ...(ctx.who.admin && !d.isOn ? { switchOn: d.firstEmptyDay === null ? "can be switched on" : `nobody who can sign in is in it from ${day(d.firstEmptyDay)}: put someone in it for that day first` } : {}),
       ...(ctx.who.admin && d.earlier.length > 0 ? { earlierMembers: d.earlier.length } : {}),
     };
