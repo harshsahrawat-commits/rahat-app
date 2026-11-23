@@ -70,6 +70,9 @@ export const RULE_WORDS = {
       canMiss === 0
         ? `This leave is ${days(n)} counted under ${kind}: ${child} could then miss no more school days up to ${until} and still meet it.`
         : `This leave is ${days(n)} counted under ${kind}: ${child} could then miss ${more(canMiss)} up to ${until} and still meet it.`,
+    /** The leave takes every school day left up to the rule's day that a leave already told does not, and the child still meets it. */
+    fitsNoneLeft: (n: number, kind: string, child: string, until: string) =>
+      `This leave is ${days(n)} counted under ${kind}: ${child} would still meet it, with no other school days left up to ${until}.`,
     breaks: (n: number, kind: string, child: string, percent: number, until: string) =>
       `This leave is ${days(n)} counted under ${kind}: it would leave ${child} unable to reach ${percent}% by ${until}.`,
     alreadyShort: (n: number, kind: string, child: string, percent: number, until: string) =>
@@ -159,6 +162,10 @@ export function leaveLines(
       const until = inWords(rule.countedUntil);
       if ((rule.standing.canMiss ?? 0) < 0) lines.push(W.leave.alreadyShort(effect.days, kind, child, rule.minPercent, until));
       else if (effect.canMissAfter < 0) lines.push(W.leave.breaks(effect.days, kind, child, rule.minPercent, until));
+      // "Can miss" is capped at the days left (lib/attendance-rules/count.ts): 0 after a leave that takes every
+      // day left is no day left to miss, not a child on the edge.
+      else if (effect.canMissAfter === 0 && rule.standing.meets && rule.standing.toCome - rule.toldAhead - effect.days <= 0)
+        lines.push(W.leave.fitsNoneLeft(effect.days, kind, child, until));
       else lines.push(W.leave.fits(effect.days, kind, child, effect.canMissAfter, until));
     }
   }
