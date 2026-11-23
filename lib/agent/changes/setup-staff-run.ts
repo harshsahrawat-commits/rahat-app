@@ -147,7 +147,9 @@ export function setupStaffRuntimes(actions: SetupStaffActions = REAL, now: Setup
         if (!id || !before) return { ok: false, words: SETUP_WORDS.lost };
         if (!same(await now.person(ctx.db, id), c.undoWith?.now)) return { ok: true, outcome: "changed_since" };
         const back = await actions.updateStaffMember(ctx.slug, id, before);
-        return back.ok ? { ok: true, outcome: "undone" } : undoRefused(back.error);
+        if (!back.ok) return undoRefused(back.error);
+        // Putting a last day back says what came back, and what stays ended, as the page's save does.
+        return back.backWords ? { ok: true, outcome: "undone", words: back.backWords } : { ok: true, outcome: "undone" };
       },
       async (s, ctx) => same(await now.person(ctx.db, s.staffId), saved(s.before)),
     ),

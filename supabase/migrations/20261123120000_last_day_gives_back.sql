@@ -33,11 +33,12 @@
 --      where it ran before, but never past the new last day; a teaching
 --      group closed since stops it there. One changed since (its last day
 --      moved, or it is gone) stays as it is: that was someone's own choice.
---      One the school's rules now refuse (the Section has another Class
---      teacher, the person was put back in the department by hand) stays
---      ended, and a department place whose headship someone else holds now
---      comes back without it. Every check the guards make is made; a refusal
---      never refuses the save of the last day itself.
+--      A class someone else began teaching after it ended stays ended, and
+--      so does one the school's rules now refuse (the Section has another
+--      Class teacher, the person was put back in the department by hand); a
+--      department place whose headship someone else holds now comes back
+--      without it. Every check the guards make is made; a refusal never
+--      refuses the save of the last day itself.
 --   §4 staff_leaving_stands(): for the school's admin, what stands on a
 --      person after their last day, each with who takes it on.
 --
@@ -79,10 +80,12 @@ create table public.staff_leaving_ends (
   open boolean not null default true,
   -- What happened last: ended; back (in full); partly_back (up to a later
   -- last day, so still open); changed_since (its last day changed, or it is
-  -- gone); taken (the school's rules refuse it now).
+  -- gone); taken (someone else took the class over, or the school's rules
+  -- refuse it now).
   last_change text not null default 'ended',
-  -- A department place that came back while someone else heads the
-  -- department now: the place is back, its headship stayed ended.
+  -- A department place that came back, in the save of changed_at, while
+  -- someone else headed the department: the place is back, its headship
+  -- stayed ended.
   head_stays_ended boolean not null default false,
   changed_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -304,6 +307,21 @@ begin
       update public.staff_leaving_ends set left_on = new.left_on where id = v_e.id;
       continue;
     end if;
+    -- A class someone else began teaching after it ended, on a day it would
+    -- come back for: they took it over, so it stays ended. A colleague who
+    -- taught the group beside them all along does not count.
+    if v_e.kind = 'teaching' and exists (
+      select 1 from public.teaching_assignments ta
+        join public.teaching_assignments o
+          on o.teaching_group_id = ta.teaching_group_id and o.school_id = ta.school_id
+       where ta.id = v_e.row_id and o.staff_id <> ta.staff_id
+         and o.valid_from > v_now and (v_to is null or o.valid_from <= v_to)
+    ) then
+      update public.staff_leaving_ends
+         set open = false, last_change = 'taken', left_on = new.left_on, changed_at = now()
+       where id = v_e.id;
+      continue;
+    end if;
 
     begin
       if v_e.kind = 'responsibility' then
@@ -342,12 +360,12 @@ begin
     if v_change = 'partly_back' then
       update public.staff_leaving_ends
          set ended_to = v_to, left_on = new.left_on, last_change = 'partly_back',
-             head_stays_ended = head_stays_ended or v_head, changed_at = now()
+             head_stays_ended = v_head, changed_at = now()
        where id = v_e.id;
     else
       update public.staff_leaving_ends
          set open = false, left_on = new.left_on, last_change = v_change,
-             head_stays_ended = head_stays_ended or v_head, changed_at = now()
+             head_stays_ended = v_head, changed_at = now()
        where id = v_e.id;
     end if;
   end loop;
@@ -366,10 +384,13 @@ create trigger staff_left_back
 
 -- ─── §4 what stands on a person after their last day ────────────────────────
 
--- Who arranges a substitute for one Section on one day: the holders of
--- "Arrangement in-charge" for its Class (or the whole school) that day, else
--- the principal, as sections_i_arrange() decides for the signed-in person
--- (20261115060000, decision 3a). Called only by staff_leaving_stands().
+-- Who arranges a substitute for one Section on one day, as
+-- sections_i_arrange() decides it for the signed-in person (20261115060000,
+-- decision 3a): the holders of "Arrangement in-charge" for its Class (or the
+-- whole school) that day who can sign in, else, when nobody holds it, the
+-- principal: the Principal kind who can sign in and is not an in-charge of
+-- only some Classes (schools_i_principal()). Called only by
+-- staff_leaving_stands().
 create or replace function public.cover_arrangers_on(p_school uuid, p_section uuid, p_day date)
 returns setof uuid
 language sql stable security definer set search_path = '' as $$
@@ -377,7 +398,7 @@ language sql stable security definer set search_path = '' as $$
     select s.class_level_id from public.sections s where s.id = p_section and s.school_id = p_school
   ),
   held as (
-    select ra.staff_id
+    select ra.staff_id, st.user_id
       from public.responsibility_assignments ra
       join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
       cross join sec
@@ -386,12 +407,18 @@ language sql stable security definer set search_path = '' as $$
        and (st.left_on is null or st.left_on >= p_day)
        and (ra.class_level_ids is null or sec.class_level_id = any (ra.class_level_ids))
   )
-  select h.staff_id from held h
+  select h.staff_id from held h where h.user_id is not null
   union
   select st.id from public.staff st
    where not exists (select 1 from held)
-     and st.school_id = p_school and st.role = 'principal'
-     and (st.left_on is null or st.left_on >= p_day);
+     and st.school_id = p_school and st.role = 'principal' and st.user_id is not null
+     and (st.left_on is null or st.left_on >= p_day)
+     and not exists (
+       select 1 from public.responsibility_assignments r
+        where r.school_id = p_school and r.staff_id = st.id and r.code = 'in_charge'
+          and r.class_level_ids is not null
+          and r.valid_from <= p_day and (r.valid_to is null or r.valid_to >= p_day)
+     );
 $$;
 revoke execute on function public.cover_arrangers_on(uuid, uuid, date) from public, anon, authenticated, service_role;
 

@@ -150,6 +150,10 @@ describe("School set-up's cards for staff and post titles", () => {
     const asSooner = now({ person: vi.fn(async () => ({ ...AS_NOW, leftOn: "2026-12-20" })) });
     expect(await setupStaffRuntimes(a, asSooner).edit_staff_member!.undo({ after: soonerWith, undoWith: soonerWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
     expect(a.updateStaffMember).toHaveBeenLastCalledWith("dev-school", uid(51), { ...AS_NOW, leftOn: "2027-03-31" });
+    // The Undo says what came back and what stays ended, as the page's save does.
+    const words = "Given back: English (3-A), 3-A. Stays ended, as someone else holds it now: Class teacher, 3-A.";
+    vi.mocked(a.updateStaffMember).mockResolvedValueOnce({ ok: true, id: uid(51), backWords: words });
+    expect(await setupStaffRuntimes(a, asSooner).edit_staff_member!.undo({ after: soonerWith, undoWith: soonerWith }, CTX)).toEqual({ ok: true, outcome: "undone", words });
     // A card approved before a last day taken back gave anything back: its Undo stays away.
     const old = { ...(undoWith as Record<string, unknown>), givesBack: undefined };
     expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: old, undoWith: old }, CTX)).toEqual({ ok: false, words: SETUP_STAFF_WORDS.leavingEnded });

@@ -548,8 +548,9 @@ names and email addresses.
   who came back, gives back what the day ended, up to the new day (#921,
   migration `20261123120000`): each one it ended is recorded
   (`staff_leaving_ends`), so what the admin ended herself stays ended, and
-  so does one changed since or one the school's rules now refuse, such as a
-  Section that has another Class teacher now (`staff_left_back()`). The
+  so does one changed since, a class someone else has taken over, or one the
+  school's rules now refuse, such as a Section that has another Class
+  teacher now (`staff_left_back()`). The
   Staff page says so under "Left on" before the save and names what came
   back after it, the bar's card says so, and the bar's Undo of a last day
   gives back what it ended. Once a last day is saved, the person's page lists

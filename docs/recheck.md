@@ -369,10 +369,11 @@ in the order the page shows them (`lib/school/leaving-stands.ts`, the words;
 - **A substitution** they are to take after the day (from today, once it has
   passed): by someone who has left it covers nothing, so the lesson needs a
   substitute again, and whoever arranges cover for its Sections that day
-  finds one (the Arrangement in-charge for the Class or the whole school,
-  else the principal, as `sections_i_arrange()` decides; `cover_arrangers_on()`).
-  With nobody to arrange one, the line asks the admin to give someone
-  Arrangement in-charge.
+  finds one (the Arrangement in-charge for the Class or the whole school who
+  can sign in, else the principal, never an in-charge of only some Classes,
+  as `sections_i_arrange()` decides; `cover_arrangers_on()`). With nobody to
+  arrange one, the line asks the admin to give someone Arrangement
+  in-charge.
 - **A meeting or class** they organise with a day still to come after it,
   with its next such day and its last: it is not held after its organiser's
   last day.
@@ -398,10 +399,12 @@ last day ended from what the admin ended herself. When the day moves later
 or is cleared, `staff_left_back()` runs each recorded one again to where it
 ran before, never past the new last day (`partly_back`, kept open for a
 later move), and only to the day a teaching group closed since. One whose
-dates someone changed since stays as it is (`changed_since`); one the
+dates someone changed since stays as it is (`changed_since`); a class
+someone else began teaching after it ended stays ended, though a colleague
+who taught it beside them all along does not stop it, and so does one the
 school's rules now refuse, such as a Section with another Class teacher or a
-place given back by hand, stays ended (`taken`); and a department place whose
-headship someone else holds now comes back without it. Every check the
+department they were put back in by hand (`taken`); and a department place
+whose headship someone else holds now comes back without it. Every check the
 guards make is made, and a refusal never refuses the save of the day itself.
 Anything a last day ended before this migration was never recorded, so it
 stays ended.

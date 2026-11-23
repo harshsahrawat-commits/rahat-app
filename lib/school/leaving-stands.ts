@@ -118,13 +118,17 @@ export type BackItem = {
  */
 export function cameBackWords(items: readonly BackItem[]): string | null {
   const back = items.filter((i) => i.change === "back" || i.change === "partly_back");
-  const taken = items.filter((i) => i.change === "taken");
+  // A department place is refused only when the person is in that department
+  // again on those days, put back by hand: nobody else holds a place.
+  const taken = items.filter((i) => i.change === "taken" && !i.dept);
+  const placedAgain = items.filter((i) => i.change === "taken" && i.dept);
   const changed = items.filter((i) => i.change === "changed_since");
   const notHead = back.filter((i) => i.headStaysEnded && i.dept);
   const out: string[] = [];
   if (back.length > 0) out.push(`Given back: ${andNames(back.map((i) => i.label))}.`);
   for (const i of notHead) out.push(`Their place in ${i.dept} came back without the headship, as someone else heads ${i.dept} now.`);
   if (taken.length > 0) out.push(`Stays ended, as someone else holds it now: ${andNames(taken.map((i) => i.label))}.`);
+  for (const i of placedAgain) out.push(`Their old place in ${i.dept} stays ended, as they were put back in ${i.dept} after their last day.`);
   if (changed.length > 0) out.push(`Left as it was changed after their last day: ${andNames(changed.map((i) => i.label))}.`);
   return out.length > 0 ? out.join(" ") : null;
 }

@@ -93,6 +93,12 @@ describe("what a last day moved later or cleared gave back (#921)", () => {
     );
   });
 
+  it("says an old department place stays ended when they were put back in the department by hand", () => {
+    expect(cameBackWords([item("their place in Finance", "taken", { dept: "Finance" })])).toBe(
+      "Their old place in Finance stays ended, as they were put back in Finance after their last day.",
+    );
+  });
+
   it("says a department place came back without the headship when someone else heads it now", () => {
     expect(cameBackWords([item("their place in Finance", "back", { headStaysEnded: true, dept: "Finance" })])).toBe(
       "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now.",

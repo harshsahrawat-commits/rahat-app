@@ -29105,6 +29105,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const ACC = "00000000-c3c3-c3c3-c3c3-000000000001"; // a teacher in Finance beside TPRI
     const ARR = "00000000-c3c3-c3c3-c3c3-000000000002"; // a teacher, Arrangement in-charge for Class III
+    const INC = "00000000-c3c3-c3c3-c3c3-000000000003"; // the Principal kind, in charge of Class III only
     const staffOf = (uid: string, school = S1) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, school]);
     const day = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [n])).d;
     /** What TPRI's last day ended of the world's own rows (an earlier case may have left TPRI others). */
@@ -29243,6 +29244,43 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a class someone else took over stays ended, a colleague teaching beside them does not stop it, and a headship kept ended is told once", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const [d10, d11, d15, d20, d25] = [await day(10), await day(11), await day(15), await day(20), await day(25)];
+        await as(ADM);
+        // TSEC has taught English 3-A beside TPRI all along.
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+          [S1, w.tsec, s.grpPriA],
+        );
+        await setLeft(w.tpri, d10);
+        // ACC heads Finance from the day after, for five days.
+        await client.query("update department_members set is_head = true, head_from = $2, head_to = $3 where id = $1", [w.accPlace, d11, d15]);
+        const change = async (row: string) =>
+          one(await client.query("select last_change, head_stays_ended from staff_leaving_ends where row_id = $1", [row]));
+        await setLeft(w.tpri, d20);
+        expect(await validTo("teaching_assignments", s.taPri)).toBe(d20);
+        expect([await change(s.taPri), await change(w.place)]).toEqual([
+          { last_change: "partly_back", head_stays_ended: false },
+          { last_change: "partly_back", head_stays_ended: true },
+        ]);
+        // ACC takes English 3-A over from day 25: clearing the day leaves TPRI's teaching where it is.
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4)",
+          [S1, w.acc, s.grpPriA, d25],
+        );
+        await setLeft(w.tpri, null);
+        expect(await validTo("teaching_assignments", s.taPri)).toBe(d20);
+        expect(await validTo("department_members", w.place)).toBeNull();
+        // The headship stayed ended in the save before; this save says nothing of it again.
+        expect([await change(s.taPri), await change(w.place)]).toEqual([
+          { last_change: "taken", head_stays_ended: false },
+          { last_change: "back", head_stays_ended: false },
+        ]);
+      });
+    });
+
     it("what stands on a leaver after their last day, each with who takes it on, read by the admin alone", async () => {
       await inTx(async (as) => {
         const w = await world();
@@ -29349,6 +29387,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { item: "request", takers: [w.tsec], dept_id: null },
           { item: "job", takers: [w.acc], dept_id: w.finance },
         ]);
+        // With nobody holding Arrangement in-charge, the principal arranges, as sections_i_arrange() decides:
+        // not the Principal kind who is in charge of only some Classes.
+        await as(null);
+        await client.query("delete from responsibility_assignments where staff_id = $1 and code = 'arrangement_in_charge'", [arr]);
+        await addStaff(INC, S1, "principal", "c3inc");
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', $3, '2026-04-01')",
+          [S1, await staffOf(INC), [s.lvl3]],
+        );
+        await as(ADM);
+        expect(one(await client.query<{ takers: string[] }>("select takers from staff_leaving_stands($1, $2) where item = 'substitution'", [S1, w.tpri])).takers).toEqual([p1]);
 
         // The admin reads the record; nobody else does, and nobody writes it.
         expect((await client.query("select id from staff_leaving_ends where row_id = any($1::uuid[])", [[s.taPri, w.ct, w.approver, w.place]])).rowCount).toBe(4);

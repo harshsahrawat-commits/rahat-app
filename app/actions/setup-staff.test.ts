@@ -244,7 +244,7 @@ describe("updateStaffMember", () => {
       ok: true,
       id: PERSON,
       backWords:
-        "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now. Stays ended, as someone else holds it now: their place in the Office.",
+        "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now. Their old place in the Office stays ended, as they were put back in the Office after their last day.",
     });
     // Only the records the save itself changed: by the moment it saved the person.
     expect(callsOf(supabase, "staff_leaving_ends", "eq").map((c) => c.args)).toContainEqual(["changed_at", AT]);
