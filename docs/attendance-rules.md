@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-23 at 591b2b7
+verified: 2026-11-23 at 3aa8a51
 ---
 # Attendance rules for each Class
 
