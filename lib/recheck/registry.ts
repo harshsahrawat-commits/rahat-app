@@ -14,8 +14,11 @@
  * Each entry names its finder: where "what of mine stands on this change?"
  * is answered from the flow's own records, so nothing keeps a second copy.
  * A flow built later adds its rows here in the pull request that builds it,
- * and registry.test.ts holds every "ask" row to the cards the database can
- * raise. C1 registers the first: a cover on a day the calendar closes.
+ * and registry.test.ts holds every "ask" row to the cards it can raise. C1
+ * registers the first: a cover on a day the calendar closes, whose cards the
+ * database keeps (recheck_cards). C2 adds the rest of what is dated, whose
+ * cards are worked out as they are read (lib/recheck/dated-cards.ts), with
+ * Keep kept in cleared_items.
  *
  * Pure: no Supabase, no React.
  */
@@ -23,8 +26,19 @@
 /** What changed: a day of the school calendar. A Section and a person come with C3 and C4. */
 export type RecheckChange = "day";
 
-/** The step a card proposes, and the reverse once the change is taken back. */
-export type RecheckStep = "call_off" | "put_back";
+/**
+ * The step a card proposes, and the reverse once the change is taken back:
+ * a cover's (call_off, put_back), a meeting's (cancel_days) and a test's
+ * (move).
+ */
+export type RecheckStep = "call_off" | "put_back" | "cancel_days" | "move";
+
+/**
+ * Where an "ask" row's cards live: "cards", kept in recheck_cards and worked
+ * out by the database (C1); "worked_out", worked out from the flow's own
+ * records each time they are read, Keep kept in cleared_items (C2).
+ */
+export type RecheckRecord = "cards" | "worked_out";
 
 export type RecheckAnswer = "ask" | "note" | "recount";
 
@@ -35,6 +49,8 @@ export type RecheckEntry = {
   answer: RecheckAnswer;
   /** For "ask": the step proposed while the change holds, and the one offered once it is taken back. */
   steps?: { proposed: RecheckStep; reverse: RecheckStep | null };
+  /** For "ask": where its cards live. */
+  record?: RecheckRecord;
   /** For "ask" and "note": who is told. */
   owner: string | null;
   /** Where the flow's own records are read for what stands on the change. */
@@ -47,8 +63,28 @@ export const RECHECKS: readonly RecheckEntry[] = [
     change: "day",
     answer: "ask",
     steps: { proposed: "call_off", reverse: "put_back" },
+    record: "cards",
     owner: "whoever arranges cover for the lesson's Section (the Arrangement in-charge, or the principal)",
     finder: "recheck_covers(), migration 20261121150000, run when the calendar changes and hourly on Rahat's clock",
+  },
+  {
+    // A day cancelled is kept as a mark for good (meeting_days_off), so a closure taken back offers nothing back.
+    flow: "meeting",
+    change: "day",
+    answer: "ask",
+    steps: { proposed: "cancel_days", reverse: null },
+    record: "worked_out",
+    owner: "the meeting's organiser",
+    finder: "meetingCards(), lib/recheck/dated-cards.ts: their own meetings on days still to begin that the calendar closed for the whole school after they set it up",
+  },
+  {
+    flow: "test",
+    change: "day",
+    answer: "ask",
+    steps: { proposed: "move", reverse: null },
+    record: "worked_out",
+    owner: "the teachers who keep the test's marks (groups_i_mark())",
+    finder: "testCards(), lib/recheck/dated-cards.ts: tests not yet held or published on a day the calendar closed for every Class of the group after the test was added",
   },
   {
     flow: "covers counted this month",
