@@ -179,7 +179,8 @@ describe("the pages Quick links can name", () => {
     // theirs alone to hold it, and under Substitution it would show to whoever arranges substitutions, whom it turns away. A plan
     // for a long leave is one person's leave, named by the address's ?who= and ?from=, which a Quick link does not
     // keep; the Leave page lists them. The letter to a child's family about an attendance rule names the child and
-    // the rule (?rule=), and is reached from the Class teacher's item and Your Class.
+    // the rule (?rule=), and is reached from the Class teacher's item and Your Class. A Board rule's shortage list is
+    // made once a year for one rule, and is reached from "For your information" and from Attendance rules, which pins.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -187,6 +188,7 @@ describe("the pages Quick links can name", () => {
       "/admin/documents/report-cards/[stage]",
       "/admin/documents/school-documents/[layoutId]",
       "/calendar/meeting/[meetingId]",
+      "/classes/attendance-rules/[ruleId]",
       "/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
       "/classes/sections/[sectionId]/analytics/tests/[testId]",
       "/cover/month",

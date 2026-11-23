@@ -1,8 +1,8 @@
 ---
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
-read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
+read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-23 at 57a02d0
+verified: 2026-11-23 at 0b465b9
 ---
 # Attendance rules for each Class
 
@@ -248,6 +248,63 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   (`registersRead()`): a principal in charge of other Classes opening this
   Section would otherwise be told every child has too few days marked.
 
+## The shortage list
+
+The owner's answer 4a of 22 November 2026: on 2 January the principal gets
+the list of the children of Classes 10 and 12 under the Board's 75%, with
+their medical days, the reasons for their leaves and the warnings sent, to
+download. The Board's own form comes later, as its own small flow.
+
+- **Where.** `/[school]/classes/attendance-rules/[ruleId]`, for a Board rule
+  only (a rule of the school's own, or a removed one, is not found), reached
+  from "See the shortage list" under the rule's counts on the list once its
+  day has passed, and from "For your information": "Shortage list for Class
+  10: the children under the Board's 75% on 1 January 2027", with "See the
+  list", from midnight in India on the day after the rule's day (the school
+  year's last, for a rule that names none), for 30 days, for the admin and
+  the principal of the whole school, as the tile is; it is kept by the Class
+  and the day, so a change to the rule that keeps its day does not bring a
+  cleared item back
+  (`readShortageNews` in `app/[school]/classes/shortage-news.ts`). The
+  principal and the admin open it (seesClasses), and only the Sections whose
+  register the person reads are counted, as the list counts them.
+- **Before the day** it says "The list is made once the rule's day has
+  passed, on 2 January 2027." and counts nothing.
+- **From the day after**, the children counted under the rule who were under
+  the line on its day, by Section and then name, each in the Section the
+  register had them in on that day: the name, the admission number, the
+  Section, the days in school out of the days marked, the attendance, the
+  days absent, on leave and on medical leave, every day away counted as away;
+  the leaves the family told this school year up to the rule's day, none
+  taken back, each with its days and their year, its reason ("No reason
+  given" while none came) and the teller's words; and the warnings kept under
+  any of the Class's rules this school year up to the rule's day, a removed
+  rule included, each with its day, its line ("under 75%", "close to 80%"),
+  whether it was a letter in Rahat or how the family was told another way,
+  and who warned them. A child counted
+  with no day marked is named apart, since Rahat can't say. Outside the admin
+  and the principal of the whole school, a child's leaves and warnings are
+  read only while the child is placed in the person's own Section or in the
+  Classes they are in charge of (`children_i_read_leave_of()`, asked about the
+  children under the line alone), so for a child who has since left them, or
+  in a Class whose register alone the person reads, both say "Not shown to
+  you. The principal or the admin sees them." on the page and in the file,
+  rather than "None".
+- **The register stays open for seven days**, so until 7 January the page says
+  the register for these days can still be corrected, and the list always
+  follows the register as it stands.
+- **Download the list** saves "Shortage list, Class 10, 1 January 2027.csv":
+  one row a child with the page's columns, the days in school and the days
+  marked in columns of their own, the leaves and the warnings each in one
+  cell, the UTF-8 mark first so Excel on Windows reads Hindi names, and
+  the formula guard on every field (`shortageCsv` in
+  `lib/attendance-rules/shortage.ts`). It is made in the browser from the
+  list on the page, with no second read.
+- Rahat does not send the list to the Board, fill its form or work out
+  condonation; the list is the evidence a shortage case needs.
+  (`readShortageList` in `app/[school]/classes/attendance-rules-read.ts`;
+  the list, its words and the item in `lib/attendance-rules/shortage.ts`.)
+
 ## Who sees what
 
 | Who | What they read |
@@ -279,7 +336,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 | 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | Built |
 | 3, part 1 | The Class teacher: Your Class and the children's list, her item in "Waiting for you", the letter Rahat drafts and the warning it keeps | Built |
 | 3, part 2 | The principal and the admin: the home page's tile, the list by Class, Section and child, the rules on "Attendance this term" | Built |
-| 3, part 3 | The Board's shortage list on the day after the rule's day (2 January for CBSE's), with the medical days, the leaves told and the warnings kept, to download | To come |
+| 3, part 3 | The Board's shortage list on the day after the rule's day (2 January for CBSE's), with the medical days, the leaves told and the warnings kept, to download | Built |
 | 4 | The Rahat bar's answers, staff and parent | To come |
 
 The readings taken, each the owner's to change: a school's own marks such as

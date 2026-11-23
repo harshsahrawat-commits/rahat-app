@@ -17,16 +17,22 @@
  * kept under an earlier save of a rule counts for the rule in force, as on
  * Your Class. A failed read throws (readData; #75).
  *
+ * Also a Board rule's shortage list once its day has passed, with the leaves
+ * and warnings behind it (lib/attendance-rules/shortage.ts).
+ *
  * Server-only.
  */
 
 import type { DatedCalendar } from "@/lib/calendar/days";
 import { schoolDayIn } from "@/lib/calendar/days";
 import { forChildren } from "@/lib/documents/section-cards";
+import { ruleOf } from "@/lib/attendance-rules/section";
 import { sitsBoardExam } from "@/lib/attendance-rules/setup";
-import { placeKey, schoolRules, type RulesTile, type SchoolCountRow, type SchoolRules } from "@/lib/attendance-rules/school";
+import { shortageList, type ShortageList } from "@/lib/attendance-rules/shortage";
+import { placeKey, schoolRules, type RulesTile, type SchoolCountRow, type SchoolRules, type SchoolSection } from "@/lib/attendance-rules/school";
 import { isAdminRole } from "@/lib/roles";
 import { sectionLabel } from "@/lib/school/labels";
+import { isUuid } from "@/lib/school/sessions";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { isThePrincipal } from "../cover/month-read";
@@ -76,23 +82,10 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
   const ruleNow = new Map(allRows.flatMap((r) => (inForce.has(kindOf(r)) ? [[r.id, inForce.get(kindOf(r))!] as const] : [])));
   const classIds = [...new Set(rules.map((r) => r.class_level_id))];
 
-  const [levelsRead, sectionsRead, reads] = await Promise.all([
+  const [levelsRead, sections] = await Promise.all([
     supabase.from("class_levels").select("id, name, sort_order, standard_level").eq("school_id", schoolId).in("id", classIds),
-    supabase
-      .from("sections")
-      .select("id, name, class_level_id, class_levels(name, short_name)")
-      .eq("school_id", schoolId)
-      .eq("session_id", sessionId)
-      .in("class_level_id", classIds),
-    registersRead(actor),
+    readableSections(actor, sessionId, classIds),
   ]);
-  const sections = (readData(sectionsRead) ?? [])
-    .filter((s) => reads === "all" || reads.has(s.id))
-    .map((s) => ({
-      id: s.id,
-      classLevelId: s.class_level_id,
-      label: s.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : (s.name ?? ""),
-    }));
   const readable = new Set(sections.map((s) => s.id));
 
   // Each rule once, every child placed in its Class with the one Section counted for them (a child who moved on
@@ -167,6 +160,31 @@ export async function readSchoolRules(actor: StaffActor, today: string, calendar
 }
 
 /**
+ * The Sections of these Classes this school year whose register the person
+ * reads, each with its label: every one for the admin, and for anyone else the
+ * Sections the register's own rule lets them see or mark (registersRead()).
+ */
+async function readableSections(actor: StaffActor, sessionId: string, classIds: readonly string[]): Promise<SchoolSection[]> {
+  const { supabase, schoolId } = actor;
+  const [sectionsRead, reads] = await Promise.all([
+    supabase
+      .from("sections")
+      .select("id, name, class_level_id, class_levels(name, short_name)")
+      .eq("school_id", schoolId)
+      .eq("session_id", sessionId)
+      .in("class_level_id", [...classIds]),
+    registersRead(actor),
+  ]);
+  return (readData(sectionsRead) ?? [])
+    .filter((s) => reads === "all" || reads.has(s.id))
+    .map((s) => ({
+      id: s.id,
+      classLevelId: s.class_level_id,
+      label: s.class_levels ? sectionLabel({ name: s.class_levels.name, shortName: s.class_levels.short_name }, s.name) : (s.name ?? ""),
+    }));
+}
+
+/**
  * The home page's "Attendance rules" tile for the principal of the whole
  * school and the admin; null for everyone else, and while no Class has a
  * rule this year. A count that fails is said on the tile, and the home page
@@ -183,4 +201,173 @@ export async function readRulesTile(actor: StaffActor, today: string, calendars:
     console.error("[attendance rules tile] couldn't count the children under the rules:", error);
     return { failed: true };
   }
+}
+
+/**
+ * A Board rule's shortage list (docs/attendance-rules.md, "The shortage
+ * list"): the children of the Class under the line on the rule's day, in the
+ * Sections whose register the person reads, with their days, the leaves the
+ * family told this school year and the warnings kept under any rule of the
+ * Class, each up to the rule's day. Null when there is no such Board rule in the school. Before the rule's
+ * day it is empty and not final, and nothing is counted.
+ */
+export async function readShortageList(actor: StaffActor, ruleId: string, today: string): Promise<ShortageList | null> {
+  const { supabase, schoolId } = actor;
+  // A mistyped address is a page that doesn't exist, not a read that failed.
+  if (!isUuid(ruleId)) return null;
+  const rule = readData(
+    await supabase
+      .from("attendance_rules")
+      .select("id, class_level_id, session_id, set_by, min_percent, counted_until, close_days, source")
+      .eq("school_id", schoolId)
+      .eq("id", ruleId)
+      .is("removed_at", null)
+      .maybeSingle(),
+  );
+  if (!rule || rule.set_by !== "board") return null;
+  const [sessionRead, levelRead, sections] = await Promise.all([
+    supabase.from("academic_sessions").select("starts_on, ends_on").eq("school_id", schoolId).eq("id", rule.session_id).maybeSingle(),
+    supabase.from("class_levels").select("name").eq("school_id", schoolId).eq("id", rule.class_level_id).maybeSingle(),
+    readableSections(actor, rule.session_id, [rule.class_level_id]),
+  ]);
+  const session = readData(sessionRead);
+  const level = readData(levelRead);
+  const counting = session ? ruleOf(rule, session.ends_on) : null;
+  if (!session || !level || !counting) return null;
+  const sectionLabels = new Map(sections.map((s) => [s.id, s.label] as const));
+  const input = {
+    rule: counting,
+    className: level.name,
+    sessionStarts: session.starts_on,
+    today,
+    sectionLabels,
+    students: new Map<string, { name: string; admissionNo: string | null }>(),
+    leaves: [],
+    warnings: [],
+  };
+  if (today <= counting.countedUntil || sections.length === 0) return shortageList({ ...input, counts: [] });
+
+  // Each child counted once, in the Section the register had them in on the rule's day.
+  const counts = (
+    await forChildren([rule.id], (_, from, to) => supabase.rpc("attendance_rule_counts", { p_rule: rule.id }).order("student_id").range(from, to))
+  ).filter((c) => sectionLabels.has(c.section_id));
+  const ids = counts.map((c) => c.student_id);
+  const students = await forChildren(ids, (piece, from, to) =>
+    supabase.from("students").select("id, full_name, admission_no").eq("school_id", schoolId).in("id", piece).order("id").range(from, to),
+  );
+  const named = { ...input, counts, students: new Map(students.map((s) => [s.id, { name: s.full_name, admissionNo: s.admission_no }] as const)) };
+  // The evidence is read only for the children under the line.
+  const below = shortageList(named).below.map((c) => c.studentId);
+  if (below.length === 0) return shortageList(named);
+
+  // Every rule of the Class this school year, a removed one included: a warning given under it was still given.
+  const classRules =
+    readData(
+      await supabase.from("attendance_rules").select("id, min_percent").eq("school_id", schoolId).eq("session_id", rule.session_id).eq("class_level_id", rule.class_level_id),
+    ) ?? [];
+  const percentOf = new Map(classRules.map((r) => [r.id, r.min_percent] as const));
+  const [leaves, warnings] = await Promise.all([
+    forChildren(below, (piece, from, to) =>
+      supabase
+        .from("student_leaves")
+        .select("id, student_id, starts_on, ends_on, reason, note, reason_note, withdrawn_at")
+        .eq("school_id", schoolId)
+        .in("student_id", piece)
+        .is("withdrawn_at", null)
+        .lte("starts_on", counting.countedUntil)
+        .gte("ends_on", session.starts_on)
+        .order("id")
+        .range(from, to),
+    ),
+    forChildren(below, (piece, from, to) =>
+      supabase
+        .from("attendance_warnings")
+        .select("id, rule_id, student_id, band, sent_at, request_id, told_another_way, sent_by_name")
+        .eq("school_id", schoolId)
+        .in("rule_id", [...percentOf.keys()])
+        .in("student_id", piece)
+        .order("id")
+        .range(from, to),
+    ),
+  ]);
+  // A child whose leaves or warnings the person cannot read comes back with none, so it is said, not "None".
+  const reach = await evidenceReach(actor, below, today);
+  const hiddenOf = (all: boolean, rows: readonly { student_id: string }[]) => {
+    if (all) return new Set<string>();
+    // A row read proves the child readable.
+    const seen = new Set(rows.map((r) => r.student_id));
+    return new Set(below.filter((id) => !reach.children.has(id) && !seen.has(id)));
+  };
+  return shortageList({
+    ...named,
+    leaves,
+    warnings: warnings.flatMap((w) => {
+      const percent = percentOf.get(w.rule_id);
+      return percent === undefined ? [] : [{ ...w, min_percent: percent }];
+    }),
+    hidden: { leaves: hiddenOf(reach.leavesAll, leaves), warnings: hiddenOf(reach.warningsAll, warnings) },
+  });
+}
+
+/**
+ * Whose leaves and warnings the person reads among these children, as student_leaves_staff_read and
+ * attendance_warnings_staff_read decide: every child's for the admin and the principal of the whole school (and
+ * leaves for the Office); otherwise those children_i_read_leave_of() gives, a child placed today in a Section the
+ * person is Class teacher of or, for a principal, in a Class they are in charge of. Asked about these children
+ * only, never by reading every child the person leads: a read stops at 1,000 rows with no error, and a child cut
+ * from it would read as not shown.
+ */
+async function evidenceReach(
+  actor: StaffActor,
+  children: readonly string[],
+  today: string,
+): Promise<{ leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> }> {
+  const { supabase, schoolId, staffId } = actor;
+  if (isAdminRole(actor.role)) return { leavesAll: true, warningsAll: true, children: new Set() };
+  const [leaveSchools, adminOf, leads] = await Promise.all([
+    supabase.rpc("schools_i_read_child_leaves"),
+    supabase.rpc("schools_i_admin"),
+    supabase.rpc("schools_i_principal"),
+  ]);
+  const leavesAll = (readData(leaveSchools) ?? []).includes(schoolId);
+  const warningsAll = (readData(adminOf) ?? []).includes(schoolId) || (readData(leads) ?? []).includes(schoolId);
+  if (leavesAll && warningsAll) return { leavesAll, warningsAll, children: new Set() };
+  const [teaches, inCharge] = await Promise.all([
+    supabase
+      .from("responsibility_assignments")
+      .select("section_id")
+      .eq("school_id", schoolId)
+      .eq("staff_id", staffId)
+      .eq("code", "class_teacher")
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`),
+    // Only a principal's in-charge reaches the children of a Class (children_i_read_leave_of()).
+    actor.role === "principal"
+      ? supabase
+          .from("responsibility_assignments")
+          .select("class_level_ids")
+          .eq("school_id", schoolId)
+          .eq("staff_id", staffId)
+          .eq("code", "in_charge")
+          .lte("valid_from", today)
+          .or(`valid_to.is.null,valid_to.gte.${today}`)
+      : null,
+  ]);
+  const sections = new Set((readData(teaches) ?? []).flatMap((r) => (r.section_id ? [r.section_id] : [])));
+  const classes = new Set(inCharge ? (readData(inCharge) ?? []).flatMap((r) => r.class_level_ids ?? []) : []);
+  if (sections.size === 0 && classes.size === 0) return { leavesAll, warningsAll, children: new Set() };
+  // Where each child is placed today; every member of staff reads places (enrollments_read).
+  const places = await forChildren(children, (piece, from, to) =>
+    supabase
+      .from("enrollments")
+      .select("student_id, section_id, sections(class_level_id)")
+      .eq("school_id", schoolId)
+      .in("student_id", piece)
+      .lte("valid_from", today)
+      .or(`valid_to.is.null,valid_to.gte.${today}`)
+      .order("id")
+      .range(from, to),
+  );
+  const reached = places.filter((p) => sections.has(p.section_id) || (p.sections !== null && classes.has(p.sections.class_level_id)));
+  return { leavesAll, warningsAll, children: new Set(reached.map((p) => p.student_id)) };
 }
