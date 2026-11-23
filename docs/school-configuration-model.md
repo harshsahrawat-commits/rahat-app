@@ -2,7 +2,7 @@
 purpose: What CBSE requires of every school and what each school may choose, the basis for school settings in Rahat
 read_when: Adding a school setting, or a record whose rules come from CBSE
 kind: living
-verified: 2026-10-30 at f700510
+verified: 2026-11-22 at ec9021e
 ---
 # What a CBSE school can configure in Rahat
 
@@ -183,6 +183,16 @@ threshold and review boundary, not a shortcut formula that treats every calendar
 day as a school day or every leave status as present. S8 also forbids changing
 attendance records after submission of shortage cases: retain that submitted
 version and route any discovered mistake through the appropriate review process.
+
+What Rahat has built for F4 ([attendance rules](attendance-rules.md), the
+owner's answers of 22 November 2026): a rule for each Class and school year,
+the board's or the school's own, with its cutoff day; the denominator is the
+days the register was taken for the child, every day away counted as away and
+medical days kept apart as evidence; a board line under 75% for Classes 10 and
+12 is refused, and the text "CBSE" only proposes the Board's rule, which the
+admin saves; before 10 days are marked Rahat gives the count and no verdict.
+The shortage review, condonation and a submitted record are not built: the
+Board decides.
 
 F5 establishes information Rahat must account for, not permission to build payroll,
 accounting or government-portal submission in this session. A register can show

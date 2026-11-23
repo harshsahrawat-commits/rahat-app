@@ -1065,6 +1065,174 @@ export type Database = {
           },
         ]
       }
+      attendance_rules: {
+        Row: {
+          class_level_id: string
+          close_days: number
+          counted_until: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          min_percent: number
+          removed_at: string | null
+          removed_by: string | null
+          school_id: string
+          session_id: string
+          set_by: string
+          source: string | null
+        }
+        Insert: {
+          class_level_id: string
+          close_days?: number
+          counted_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          min_percent: number
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id: string
+          session_id: string
+          set_by: string
+          source?: string | null
+        }
+        Update: {
+          class_level_id?: string
+          close_days?: number
+          counted_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          min_percent?: number
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id?: string
+          session_id?: string
+          set_by?: string
+          source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_rules_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_rules_created_by_school_id_fkey"
+            columns: ["created_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_rules_removed_by_school_id_fkey"
+            columns: ["removed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_rules_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      attendance_warnings: {
+        Row: {
+          band: string
+          id: string
+          marked_days: number
+          present_days: number
+          request_id: string | null
+          rule_id: string
+          school_id: string
+          sent_at: string
+          sent_by_name: string
+          sent_by_staff_id: string | null
+          sent_by_user_id: string | null
+          student_id: string
+          told_another_way: string | null
+        }
+        Insert: {
+          band: string
+          id?: string
+          marked_days: number
+          present_days: number
+          request_id?: string | null
+          rule_id: string
+          school_id: string
+          sent_at?: string
+          sent_by_name: string
+          sent_by_staff_id?: string | null
+          sent_by_user_id?: string | null
+          student_id: string
+          told_another_way?: string | null
+        }
+        Update: {
+          band?: string
+          id?: string
+          marked_days?: number
+          present_days?: number
+          request_id?: string | null
+          rule_id?: string
+          school_id?: string
+          sent_at?: string
+          sent_by_name?: string
+          sent_by_staff_id?: string | null
+          sent_by_user_id?: string | null
+          student_id?: string
+          told_another_way?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_warnings_request_id_school_id_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_warnings_rule_id_school_id_fkey"
+            columns: ["rule_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_rules"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_warnings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_warnings_sent_by_staff_id_school_id_fkey"
+            columns: ["sent_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "attendance_warnings_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       calendar_announcements: {
         Row: {
           created_at: string
@@ -9698,6 +9866,18 @@ export type Database = {
         Args: { p_code_hash: string; p_question: string; p_reference: string; p_slug: string }
         Returns: string
       }
+      attendance_rule_counts: {
+        Args: { p_rule: string; p_section?: string }
+        Returns: {
+          absent: number
+          approved_leave: number
+          counted_until: string
+          medical_leave: number
+          present: number
+          section_id: string
+          student_id: string
+        }[]
+      }
       // Called only inside send_notice() (no grant to anyone).
       audience_children: { Args: { p_audience: string; p_targets: string[]; s: string }; Returns: string[] }
       // Called only inside send_notice() (no grant to anyone).
@@ -10767,6 +10947,23 @@ export type Database = {
           subject: string | null
         }[]
       }
+      // Kept by hand: a rule may name no source; Postgres records no
+      // nullability for a RETURNS TABLE column.
+      parent_child_attendance_rules: {
+        Args: { stu: string }
+        Returns: {
+          class_name: string
+          close_days: number
+          counted_until: string
+          min_percent: number
+          rule_id: string
+          session_ends: string
+          session_id: string
+          session_starts: string
+          set_by: string
+          source: string | null
+        }[]
+      }
       // Kept by hand: a 'place' row has no name, dates or Saturdays, a 'week'
       // row no name or dates, and a day no Saturdays; only a day has an id,
       // whole_school and created_at; place_to is empty for an open place.
@@ -10901,6 +11098,14 @@ export type Database = {
           subject: string
           term_name: string | null
           test_id: string
+          test_name: string
+        }[]
+      }
+      parent_child_tests: {
+        Args: { p_from: string; stu: string }
+        Returns: {
+          conducted_on: string
+          subject_name: string
           test_name: string
         }[]
       }
@@ -11177,6 +11382,18 @@ export type Database = {
         Args: { p_application_id: string; p_result: string }
         Returns: undefined
       }
+      // Kept by hand: a warning is a message (p_request) or words on how the
+      // family was told (p_told_another_way), so one of the two is null.
+      record_attendance_warning: {
+        Args: {
+          p_band: string
+          p_request: string | null
+          p_rule: string
+          p_student: string
+          p_told_another_way: string | null
+        }
+        Returns: string
+      }
       record_book_list: {
         Args: { p_class_level_id: string; p_list_id: string; p_school_id: string }
         Returns: number
@@ -11325,6 +11542,7 @@ export type Database = {
       }
       remember_choice: { Args: { p_control: string; p_school_id: string; p_value: Json }; Returns: undefined }
       remind_notice: { Args: { p_notice_id: string }; Returns: number }
+      remove_attendance_rule: { Args: { p_rule: string }; Returns: undefined }
       remove_calendar_day: { Args: { p_day: string }; Returns: undefined }
       remove_calendar_week: { Args: { p_week: string }; Returns: undefined }
       remove_from_recent: {
@@ -11444,6 +11662,20 @@ export type Database = {
       resolve_comment: { Args: { p_comment: string }; Returns: undefined }
       restore_document: { Args: { p_document: string }; Returns: undefined }
       result_sections_i_see: { Args: { p_school_id: string }; Returns: string[] }
+      // Kept by hand: the day counted up to, "close" and the source may be
+      // left empty (the school year's last day, 5 days, none).
+      save_attendance_rule: {
+        Args: {
+          p_class_level: string
+          p_close_days: number | null
+          p_counted_until: string | null
+          p_min_percent: number
+          p_session: string
+          p_set_by: string
+          p_source: string | null
+        }
+        Returns: string
+      }
       save_calendar_days: {
         Args: { p_days: Json; p_file?: string; p_session: string }
         Returns: string[]

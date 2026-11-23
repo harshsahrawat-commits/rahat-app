@@ -169,6 +169,7 @@ const SHORT = {
   "/[school]/admin/timetable/sections/[sectionId]": "A Section's week",
   "/[school]/admin/timetable/teachers/[staffId]": "A teacher's week",
   "/[school]/admin/leave": "Leave set-up",
+  "/[school]/admin/attendance": "Attendance rules",
   "/[school]/leave": "Leave",
   "/[school]/leave/plan": "Long leave plan",
 };
