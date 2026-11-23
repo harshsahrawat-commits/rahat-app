@@ -51,6 +51,14 @@ describe("the message card", () => {
     expect(messageChange.approve?.cannotUndo).toBe("Once it is sent, it can't be called back. While it is open, you can take it back in Messages.");
   });
 
+  it("goes to one of the school's departments by its id, saying everyone in it can read it (D8)", () => {
+    const finance = messageChange.schema.parse({ ...MESSAGE, toKind: "department", toStaffId: null, toDepartmentId: uid(30), to: "Finance", toLabel: null, kind: "question", neededBy: null });
+    expect(messageChange.lines(finance).slice(0, 2)).toEqual(["To Finance", "Everyone in Finance can read it; whoever opens it first is handling it."]);
+    expect(messageChange.approve?.label(finance)).toBe("Send to Finance now");
+    expect(messageChange.schema.safeParse({ ...MESSAGE, toKind: "department", toStaffId: null, to: "Finance" }).success).toBe(false);
+    expect(messageChange.schema.safeParse({ ...MESSAGE, toDepartmentId: uid(30) }).success).toBe(false);
+  });
+
   it("refuses a colleague without their id, a family without its child, and a title on two lines", () => {
     expect(messageChange.schema.safeParse({ ...MESSAGE, toStaffId: null }).success).toBe(false);
     expect(messageChange.schema.safeParse({ ...MESSAGE, toKind: "family", toStaffId: null }).success).toBe(false);
@@ -71,7 +79,7 @@ describe("Approve on a message", () => {
     expect(a.send).toHaveBeenCalledWith(
       "dev-school",
       CARD,
-      { kind: "task", toKind: "staff", toStaffId: uid(2), title: "Take 4-A's register", body: "I'm unwell today. Could you take 4-A's register?", aboutStudentId: null, neededBy: "2026-11-13" },
+      { kind: "task", toKind: "staff", toStaffId: uid(2), toDepartmentId: null, title: "Take 4-A's register", body: "I'm unwell today. Could you take 4-A's register?", aboutStudentId: null, neededBy: "2026-11-13" },
       true,
     );
     expect(done).toEqual({
@@ -81,6 +89,13 @@ describe("Approve on a message", () => {
       after: { requestId: uid(20), to: "Ritu Sharma", title: "Take 4-A's register" },
       undoWith: { requestId: uid(20) },
     });
+  });
+
+  it("sends a department's message to that department", async () => {
+    const a = actions();
+    const finance = { ...MESSAGE, toKind: "department", toStaffId: null, toDepartmentId: uid(30), to: "Finance", toLabel: null, kind: "question", neededBy: null };
+    expect((await messageRuntime(a).carryOut(finance, ctx)).ok).toBe(true);
+    expect(a.send.mock.calls[0]![2]).toMatchObject({ toKind: "department", toStaffId: null, toDepartmentId: uid(30) });
   });
 
   it("says the database's refusal in words, and has no Undo", async () => {

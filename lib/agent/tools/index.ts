@@ -76,7 +76,11 @@
  * (./cover.ts). Then leave (the leave flow's pull request 5): the person's
  * own days left and leave still to come, who is on leave (names and dates
  * only), and an application for leave by card, which a later day in "I
- * can't come" becomes (./leave.ts).
+ * can't come" becomes (./leave.ts). Then departments (the groundwork plan's
+ * D8): the school's departments, who is in each and who holds its named jobs
+ * ("who handles payslips?"), for everyone, and the admin's cards to add,
+ * rename and switch a department, put people in it, name its head and give
+ * its jobs (./setup-departments.ts).
  */
 
 import { calendarTools } from "./calendar";
@@ -89,6 +93,7 @@ import { officeTools } from "./office";
 import { registerTools } from "./register";
 import { setupTools } from "./setup";
 import { setupCalendarTools } from "./setup-calendar";
+import { setupDepartmentTools } from "./setup-departments";
 import { setupListTools } from "./setup-lists";
 import { setupKindTools } from "./setup-kinds";
 import { setupDutyTools } from "./setup-responsibilities";
@@ -115,7 +120,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...setupDepartmentTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);
