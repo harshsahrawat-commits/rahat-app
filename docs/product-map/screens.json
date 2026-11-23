@@ -3142,7 +3142,7 @@
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/admin/page.tsx:272",
+     "at": "app/[school]/admin/page.tsx:287",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
