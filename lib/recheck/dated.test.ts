@@ -1,12 +1,13 @@
 // The re-check of everything dated: when the calendar closed a day, and
 // whether that came after the arrangement (lib/recheck/dated.ts), and the
 // cards for a meeting and a test (lib/recheck/dated-cards.ts), as a table of
-// cases: the calendar's history, an arrangement, the expected outcome.
+// cases: the calendar's history, an arrangement, the expected outcome; and an
+// exam week's "Marks due by".
 import { describe, expect, it } from "vitest";
 import type { DatedCalendar } from "@/lib/calendar/days";
 import type { MeetingSeries } from "@/lib/my-calendar/meetings";
 import { calendarAt, closedAfter, datedKey, nextOpenDay, openForAny, type CalendarHistory, type HistoryDay, type HistoryWeek } from "./dated";
-import { MOVE_WITHIN_DAYS, meetingCards, testCards, type UpcomingTest } from "./dated-cards";
+import { MOVE_WITHIN_DAYS, examCards, meetingCards, testCards, type UpcomingTest } from "./dated-cards";
 
 const SESSION = { id: "s1", startsOn: "2026-04-01", endsOn: "2027-03-31" };
 const C4 = "class-4";
@@ -31,6 +32,8 @@ function day(over: Partial<HistoryDay> & { id: string }): HistoryDay {
     endsOn: "2026-11-27",
     wholeSchool: true,
     classLevelIds: [],
+    marksDueOn: null,
+    replacesId: null,
     createdAt: AFTER,
     removedAt: null,
     ...over,
@@ -309,5 +312,62 @@ describe("a test on a day the calendar later closes", () => {
     const card = testCards([test({ conductedOn: "2027-03-31", marksDueOn: null })], yearEnd.calendars, yearEnd.history, TODAY, NOW, new Set())[0];
     expect(card?.on).toBe("2027-03-31");
     expect(card?.moveTo).toBeNull();
+  });
+});
+
+/** The half-yearly exams of 16 to 21 November, their marks due on Friday 27 November, set on 1 October. */
+function exam(over: Partial<HistoryDay> & { id: string }): HistoryDay {
+  return day({ kind: "exam", name: "Half-yearly exams", startsOn: "2026-11-16", endsOn: "2026-11-21", marksDueOn: "2026-11-27", createdAt: BEFORE, ...over });
+}
+
+describe("an exam week's Marks due by on a day the calendar later closes", () => {
+  const DIWALI = { ruleId: "diwali", since: AFTER };
+  const { calendars, history } = setUp([exam({ id: "exam-1" }), day({ id: "diwali" })]);
+
+  it("proposes the next school day to whoever sets it", () => {
+    expect(examCards(history, calendars, TODAY, NOW, new Set(), false)).toEqual([
+      expect.objectContaining({ key: datedKey("exam", "exam-1", DIWALI, "2026-11-27"), examId: "exam-1", dayId: "exam-1", sessionId: SESSION.id, name: "Half-yearly exams", due: "2026-11-27", moveTo: "2026-11-30" }),
+    ]);
+  });
+
+  it("keeps the card and its key through the week written again with the same date, and Move writes the row as it stands", () => {
+    const renamed = setUp([
+      exam({ id: "exam-1", removedAt: "2026-11-22T06:00:00Z" }),
+      exam({ id: "exam-2", name: "Half-yearly examinations", replacesId: "exam-1", createdAt: "2026-11-22T06:00:00Z" }),
+      day({ id: "diwali" }),
+    ]);
+    expect(examCards(renamed.history, renamed.calendars, TODAY, NOW, new Set(), false)).toEqual([
+      expect.objectContaining({ key: datedKey("exam", "exam-1", DIWALI, "2026-11-27"), examId: "exam-1", dayId: "exam-2", name: "Half-yearly examinations" }),
+    ]);
+    expect(examCards(renamed.history, renamed.calendars, TODAY, NOW, new Set([datedKey("exam", "exam-1", DIWALI, "2026-11-27")]), false)).toEqual([]);
+  });
+
+  it.each([
+    ["a date set after the closure", [exam({ id: "exam-1", marksDueOn: "2026-11-26", removedAt: "2026-11-21T06:00:00Z" }), exam({ id: "exam-2", replacesId: "exam-1", createdAt: "2026-11-21T06:00:00Z" })]],
+    ["an exam week taken off the calendar", [exam({ id: "exam-1", removedAt: "2026-11-22T06:00:00Z" })]],
+    ["an exam week with no Marks due by", [exam({ id: "exam-1", marksDueOn: null })]],
+    ["a Marks due by already past", [exam({ id: "exam-1", startsOn: "2026-11-02", endsOn: "2026-11-07", marksDueOn: "2026-11-20" }), day({ id: "rain", name: "Heavy rain", startsOn: "2026-11-20", endsOn: "2026-11-20", createdAt: "2026-11-19T06:00:00Z" })]],
+    ["an exam week of the whole school, on a day closed for Class 4 alone", [exam({ id: "exam-1" })], { wholeSchool: false, classLevelIds: [C4] }],
+    ["an exam week of Classes 4 and 5, on a day closed for Class 4 alone", [exam({ id: "exam-1", wholeSchool: false, classLevelIds: [C4, C5] })], { wholeSchool: false, classLevelIds: [C4] }],
+  ] as [string, HistoryDay[], Partial<HistoryDay>?][])("raises nothing for %s", (_, weeks, diwali = {}) => {
+    const s = setUp([...weeks, day({ id: "diwali", ...diwali })]);
+    expect(examCards(s.history, s.calendars, TODAY, NOW, new Set(), true)).toEqual([]);
+  });
+
+  it("asks about an exam week of some Classes when the day is closed for each of them", () => {
+    const s = setUp([exam({ id: "exam-1", wholeSchool: false, classLevelIds: [C4] }), day({ id: "diwali", wholeSchool: false, classLevelIds: [C4] })]);
+    expect(examCards(s.history, s.calendars, TODAY, NOW, new Set(), false).map((c) => c.moveTo)).toEqual(["2026-11-30"]);
+  });
+
+  it("asks only the admin to change the date when no school day comes within a month", () => {
+    const long = setUp([exam({ id: "exam-1" }), day({ id: "summer", name: "Summer break", startsOn: "2026-11-27", endsOn: "2027-01-10" })]);
+    expect(examCards(long.history, long.calendars, TODAY, NOW, new Set(), false)).toEqual([]);
+    expect(examCards(long.history, long.calendars, TODAY, NOW, new Set(), true)).toEqual([expect.objectContaining({ due: "2026-11-27", moveTo: null })]);
+  });
+
+  it("never proposes a date more than 90 days after the exam week", () => {
+    // Ending 31 August, its marks may be due up to 29 November; 28 November is a Saturday off and the 29th a Sunday.
+    const late = setUp([exam({ id: "exam-1", startsOn: "2026-08-24", endsOn: "2026-08-31" }), day({ id: "diwali" })]);
+    expect(examCards(late.history, late.calendars, TODAY, NOW, new Set(), true)).toEqual([expect.objectContaining({ moveTo: null })]);
   });
 });
