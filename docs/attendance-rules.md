@@ -112,8 +112,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   this school year: "The Board's rule for Class X: at least 75% attendance,
   counted up to 1 January 2027", then where the child stands ("Aarav is at 83%
   and can miss 6 more school days up to 1 January 2027 and still meet it",
-  close or under the line in the warning colour, no verdict before 10 days are
-  marked, the final figure once the day has passed, and "That counts the 3
+  close or under the line in the warning colour, "and meets it, with no
+  school days left up to 1 January 2027" once no school day is left to miss,
+  no verdict before 10 days are marked, the final figure once the day has
+  passed, and "That counts the 3
   school days of leave already told" when a leave told ahead takes some of
   the days still to come; when such a leave takes more days than the child
   has to spare, the page says the line can no longer be met, as the leave
@@ -124,8 +126,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 - **On the leave form**, under the days chosen, what the leave's school days
   would leave the child able to miss under each rule ("This leave is 4 school
   days counted under the Board's rule: Aarav could then miss 2 more school
-  days up to 1 January 2027 and still meet it", or that it would put the line
-  out of reach; a day a leave already told covers is not counted again, and
+  days up to 1 January 2027 and still meet it", "Aarav would still meet it,
+  with no other school days left up to 1 January 2027" when the leave takes
+  every school day left, or that it would put the line out of reach; a day a
+  leave already told covers is not counted again, and
   no verdict is given before the page gives one), and the tests that fall
   inside it ("A test falls inside this
   leave: Mathematics, Unit test 2, on Friday, 27 November 2026"). Only words:
