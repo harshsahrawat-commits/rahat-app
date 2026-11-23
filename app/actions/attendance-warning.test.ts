@@ -37,7 +37,7 @@ const SENT = { data: [{ request_id: REQUEST, recipient_name: "Aarav's family", r
 
 function asStaff(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: "u" }, responses });
-  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "st", role: "teacher", codes: [] } });
+  mockStaffForAction.mockResolvedValue({ ok: true, actor: { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "st", userId: "u", role: "teacher", codes: [] } });
   return supabase;
 }
 
@@ -157,6 +157,29 @@ describe("keeping a warning given another way", () => {
       p_told_another_way: "Phoned Aarav's mother on 23 November.",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
+    // It first looked for the same warning kept by the same person, in the same words.
+    const looked = supabase.callsFor("attendance_warnings").filter((c) => c.method === "eq").map((c) => c.args);
+    expect(looked).toEqual(
+      expect.arrayContaining([
+        ["rule_id", RULE],
+        ["student_id", CHILD],
+        ["band", "below"],
+        ["sent_by_user_id", "u"],
+        ["told_another_way", "Phoned Aarav's mother on 23 November."],
+      ]),
+    );
+  });
+
+  it("keeps it only once: a second press after a lost answer finds the warning already kept", async () => {
+    const supabase = asStaff({ "attendance_warnings.select": { data: [{ id: "w-2" }] } });
+    expect(await recordToldAnotherWay("sunrise", told)).toEqual({ ok: true, requestId: null });
+    expect(supabase.callsFor("rpc.record_attendance_warning")).toHaveLength(0);
+  });
+
+  it("keeps nothing when it cannot read the warnings already kept", async () => {
+    const supabase = asStaff({ "attendance_warnings.select": { error: { code: "XX000", message: "boom" } } });
+    expect(await recordToldAnotherWay("sunrise", told)).toEqual({ ok: false, error: "Couldn't do that right now. Try again in a moment." });
+    expect(supabase.callsFor("rpc.record_attendance_warning")).toHaveLength(0);
   });
 
   it("asks for a few words, and no more than 300 letters", async () => {

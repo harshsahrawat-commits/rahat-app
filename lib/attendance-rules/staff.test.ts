@@ -75,6 +75,8 @@ describe("STAFF_RULE_WORDS.child", () => {
     expect(line(standing({ band: "early", marked: 4, percent: 75, canMiss: 3 }))).toBe("75% so far, 4 of 10 days marked");
     expect(line(standing({ band: "met", final: true, percent: 81, canMiss: null, toCome: 0 }))).toBe("81%, met");
     expect(line(standing({ band: "below", final: true, percent: 70, canMiss: null, toCome: 0, meets: false }))).toBe("70%, under the line");
+    // No day marked at all: still no verdict after the rule's day, never "0%, met".
+    expect(line(standing({ band: "early", final: true, marked: 0, present: 0, percent: null, canMiss: null, toCome: 0, meets: false }))).toBe("No days marked yet");
   });
 });
 

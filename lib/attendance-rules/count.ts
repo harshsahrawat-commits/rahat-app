@@ -149,13 +149,20 @@ export function standingOf(
   const final = today > rule.countedUntil;
   const meets = meetsLine(counts.present, marked, rule.minPercent);
   const remaining = final ? 0 : Math.max(0, toCome);
-  const canMiss = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent) - Math.min(Math.max(0, toldAhead), remaining);
+  const told = Math.min(Math.max(0, toldAhead), remaining);
+  // The school days still to come that no leave already told covers: a child
+  // cannot miss more of them than there are, so "can still miss" never says
+  // more, and a child who could miss every one of them still meets the line
+  // whatever happens, so is never "close".
+  const free = remaining - told;
+  const margin = final ? null : canMissOf(counts.present, marked, remaining, rule.minPercent) - told;
+  const canMiss = margin === null ? null : Math.min(margin, free);
   let band: Band;
   if (marked === 0) band = "early";
   else if (final) band = meets ? "met" : "below";
   else if (marked < EARLY_DAYS) band = "early";
   else if (!meets) band = "below";
-  else if ((canMiss ?? 0) <= rule.closeDays) band = "close";
+  else if ((margin ?? 0) <= rule.closeDays && (margin ?? 0) < free) band = "close";
   else band = "met";
   return {
     band,

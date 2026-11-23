@@ -62,7 +62,7 @@ export default async function AttendanceLetterPage({
   const place = readData(
     await actor.supabase
       .from("enrollments")
-      .select("section_id, students(full_name)")
+      .select("section_id, sections(class_level_id), students(full_name)")
       .eq("school_id", actor.schoolId)
       .eq("student_id", studentId)
       .lte("valid_from", today)
@@ -70,21 +70,35 @@ export default async function AttendanceLetterPage({
       .limit(1)
       .maybeSingle(),
   );
-  if (!place?.students) notFound();
+  if (!place?.students || !place.sections) notFound();
+  const classLevelId = place.sections.class_level_id;
   const name = place.students.full_name;
   const first = firstName(name);
 
   // Who may write it is who record_attendance_warning() lets keep the warning: the child's Class
-  // teacher, the principal (or a principal in charge of the child's Class: children_i_read_leave_of())
-  // and the admin.
+  // teacher, the principal, a Principal-kind in-charge of the child's Class (as
+  // children_i_read_leave_of() reads it) and the admin. The in-charge is asked about this one child's
+  // Class, never by reading every child they lead: a read stops at 1,000 rows.
   const [calendars, mine, leads, inCharge] = await Promise.all([
     schoolCalendars(actor.schoolId),
     readMyClassSections(actor),
     actor.supabase.rpc("schools_i_principal").then(readData),
-    actor.supabase.rpc("children_i_read_leave_of").then(readData),
+    actor.role === "principal"
+      ? actor.supabase
+          .from("responsibility_assignments")
+          .select("id")
+          .eq("school_id", actor.schoolId)
+          .eq("staff_id", actor.staffId)
+          .eq("code", "in_charge")
+          .contains("class_level_ids", [classLevelId])
+          .lte("valid_from", today)
+          .or(`valid_to.is.null,valid_to.gte.${today}`)
+          .limit(1)
+          .then(readData)
+      : Promise.resolve([]),
   ]);
   const classTeacher = mine.some((s) => s.id === place.section_id);
-  const mayWrite = classTeacher || isAdminRole(actor.role) || (leads ?? []).includes(actor.schoolId) || (inCharge ?? []).includes(studentId);
+  const mayWrite = classTeacher || isAdminRole(actor.role) || (leads ?? []).includes(actor.schoolId) || (inCharge ?? []).length > 0;
   if (!mayWrite) {
     const {
       data: { user },

@@ -11266,7 +11266,7 @@
      "label": "Back to Aarav Sharma",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:101"
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:115"
     },
     {
      "label": "Open the conversation",
@@ -11340,9 +11340,9 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "The school's admin, the principal (an account of the principal kind for the whole school: schools_i_principal(); or one in charge of the child's Class: children_i_read_leave_of()) and the child's Class teacher. The database decides again when the letter is kept (record_attendance_warning())",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:87",
-     "text": "const mayWrite = classTeacher || isAdminRole(actor.role) || (leads ?? []).includes(actor.schoolId) || (inCharge ?? []).includes(studentId);"
+     "note": "The school's admin, the principal (an account of the principal kind for the whole school: schools_i_principal(); or one in charge of the child's Class, read from responsibility_assignments as children_i_read_leave_of() reads it) and the child's Class teacher. The database decides again when the letter is kept (record_attendance_warning())",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:101",
+     "text": "const mayWrite = classTeacher || isAdminRole(actor.role) || (leads ?? []).includes(actor.schoolId) || (inCharge ?? []).length > 0;"
     },
     {
      "people": [
@@ -11353,7 +11353,7 @@
      ],
      "result": "refused",
      "note": "Staff who are not the child's Class teacher, the principal or the admin: 'This page is for the child's Class teacher, the principal and the admin.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). Nothing of the child's days is shown",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:93",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:107",
      "text": "return <RefusalView words={refusalWords({ why: \"warning_writers_only\" }, who)} />;"
     },
     {
@@ -11368,11 +11368,11 @@
      "result": "not-found",
      "note": "Only when the address names no child of this school with a place in a Section today, or is malformed: 'This page doesn't exist.'",
      "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:73",
-     "text": "if (!place?.students) notFound();"
+     "text": "if (!place?.students || !place.sections) notFound();"
     }
    ],
    "differences": "The child's Class teacher, the principal and the admin see the child's standing and the letter; the sign-off names the sender, with 'Class teacher, 10-A' for the Class teacher. Every other member of staff is told who the page is for. The side menu still differs by person.",
-   "asBuilt": "The school comes from the address, the rule from ?rule=. The child's standing is counted as on Your Class (lib/attendance-rules/section.ts), from attendance_rule_counts() run as the person with the child's Section named, so the register's own read rule decides which marks count. The letter is an ordinary message to the family about the child (send_request()), so the family reads and answers it in Messages; record_attendance_warning() then keeps the warning against that message, counting the child's days from the register itself. One key is kept for the letter across edits, so a second press after a dropped answer never sends twice. The page offers the letter again after a warning is kept, so a Class teacher can write once more."
+   "asBuilt": "The school comes from the address, the rule from ?rule=. The child's standing is counted as on Your Class (lib/attendance-rules/section.ts), from attendance_rule_counts() run as the person (with the child's Section named until the rule's day, for the whole Class after it), so the register's own read rule decides which marks count. The letter is an ordinary message to the family about the child (send_request()), so the family reads and answers it in Messages; record_attendance_warning() then keeps the warning against that message, counting the child's days from the register itself. One key is kept for the letter across edits, so a second press after a dropped answer never sends twice. The page offers the letter again after a warning is kept, so a Class teacher can write once more."
   },
   {
    "route": "/[school]/classes",

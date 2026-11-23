@@ -110,8 +110,9 @@ export function sectionRules(input: {
         source: r.source,
       };
       const countOf = new Map((input.counts.get(r.id) ?? []).map((c) => [c.student_id, c] as const));
-      // Once the rule's day has passed, the count is of the children placed in the Section on that
-      // day (attendance_rule_counts()); a child who came after it is counted in the Section they were in.
+      // Once the rule's day has passed, the counts are of the children placed in the Class on that day
+      // (attendance_rule_counts()), kept for the children in this Section today: a child who moved
+      // Section after it is counted here, and a child who joined the Class after it is not counted.
       const final = today > rule.countedUntil;
       const counted = final ? input.children.filter((child) => countOf.has(child.studentId)) : input.children;
       const children = counted.map((child): ChildUnderRule => {

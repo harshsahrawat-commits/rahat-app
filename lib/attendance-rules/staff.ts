@@ -51,8 +51,9 @@ export const STAFF_RULE_WORDS = {
    */
   child: (s: Standing, told = 0) => {
     const p = `${s.percent ?? 0}%`;
-    if (s.final) return s.band === "below" ? `${p}, under the line` : `${p}, met`;
+    // Before the final figure: a child with no day marked stays "too early to say" after the rule's day too.
     if (s.band === "early") return s.marked === 0 ? "No days marked yet" : `${p} so far, ${s.marked} of ${EARLY_DAYS} days marked`;
+    if (s.final) return s.band === "below" ? `${p}, under the line` : `${p}, met`;
     const leave = told > 0 ? `, besides ${days(told)} of leave already told` : "";
     if (s.band === "below") {
       if ((s.canMiss ?? -1) < 0) return `${p}, can no longer reach it`;

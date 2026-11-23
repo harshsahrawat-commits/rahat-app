@@ -62561,7 +62561,7 @@
      "kind": "link",
      "written": "/${school}/students/${studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:101",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:115",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -62984,7 +62984,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:87",
+     "at": "app/[school]/students/[studentId]/attendance-letter/page.tsx:101",
      "from": "screen"
     },
     {

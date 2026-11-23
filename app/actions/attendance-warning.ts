@@ -132,7 +132,29 @@ export async function recordToldAnotherWay(
 
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gate.refusal === "sign_in" ? words.signIn : gate.refusal === "not_staff" ? words.notStaff : words.tryAgain };
-  const kept = await gate.actor.supabase.rpc("record_attendance_warning", {
+  const { supabase, schoolId, userId } = gate.actor;
+  // A warning is kept for good, and record_attendance_warning() knows a repeat only by its message. So
+  // a second press after a lost answer ("Try again") must not keep the same words twice: the same
+  // person's warning for this rule and child, at this band, in these words, is the one already kept.
+  const already = await supabase
+    .from("attendance_warnings")
+    .select("id")
+    .eq("school_id", schoolId)
+    .eq("rule_id", input.ruleId)
+    .eq("student_id", input.studentId)
+    .eq("band", input.band)
+    .eq("sent_by_user_id", userId)
+    .eq("told_another_way", said)
+    .limit(1);
+  if (already.error) {
+    console.error("[attendance-warning] reading the warnings kept failed:", already.error);
+    return { ok: false, error: words.tryAgain };
+  }
+  if ((already.data ?? []).length > 0) {
+    revalidatePath("/[school]", "layout");
+    return { ok: true, requestId: null };
+  }
+  const kept = await supabase.rpc("record_attendance_warning", {
     p_rule: input.ruleId,
     p_student: input.studentId,
     p_band: input.band,

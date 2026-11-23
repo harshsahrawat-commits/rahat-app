@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-23 at 3aa8a51
+verified: 2026-11-23 at 8c07c51
 ---
 # Attendance rules for each Class
 
@@ -95,7 +95,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   already. It is worked out each time it is read, so a holiday added to the
   calendar, or a leave told or taken back, changes it at once.
 - **Bands**: below the line; "close" when the child meets it but can miss only
-  the rule's close days or fewer; otherwise met. **Once the rule's day has
+  the rule's close days or fewer, and fewer than the school days left (not
+  counting the days a leave already told covers); otherwise met. A child who
+  could miss every school day left and still meet the line is met, and "can
+  still miss" never names more days than are left. **Once the rule's day has
   passed** the figure stops moving and only met or below remain, except for
   a child with no day marked at all, who gets no verdict. The
   register's seven-day window means the 1 January figure can still be
@@ -181,13 +184,23 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   Class teacher, the principal and the admin; anyone else of the staff is
   told so (#228) and sees nothing of the child's days.
 - **Each child is counted by the one counting rule**, from
-  `attendance_rule_counts()` run as the person with the Section named, so the
-  register's own read rule decides which marks count and the other Sections'
-  children never come back with no days counted; the leaves told, the
-  warnings and the school calendar complete the count
-  (`app/[school]/your-class/attendance-rules-read.ts`). Once the rule's day
-  has passed, the count is of the children placed in the Section on that day,
-  so a child who came after it is counted in the Section they were in then.
+  `attendance_rule_counts()` run as the person, so the register's own read
+  rule decides which marks count. Until the rule's day it is asked with the
+  Section named, so the other Sections' children never come back with no days
+  counted; the leaves told, the warnings and the school calendar complete the
+  count (`app/[school]/your-class/attendance-rules-read.ts`). Once the rule's
+  day has passed, it is asked for the whole Class and the count is of the
+  children placed in the Class on that day, each listed in the Section they
+  are in today: a child who moved Section
+  after the rule's day is with their Class teacher today, who is the one who
+  can warn the family, and a child who joined the Class after it is not
+  counted under the rule.
+- **A warning outlives a saved rule.** Every save makes a new row, so a
+  warning kept under an earlier row of the same kind, for the same Class and
+  school year, still counts for the rule in force: correcting a rule's source
+  or making it stricter never asks again about a family already warned at
+  that band. A family warned "close" is still asked about again once the
+  child falls below.
 
 ## Who sees what
 
@@ -195,7 +208,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 | --- | --- |
 | Every member of the school's staff | The rules (`attendance_rules`) |
 | A confirmed parent | The rules their own child is under, those of the Class the child is in on each rule's last day counted, never who set them (`parent_child_attendance_rules()`), and their child's tests from today on, for the leave form (`parent_child_tests()`, never a mark) |
-| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides). Places are read school-wide and marks are not, so a Class teacher who reads one Section's register gets the Class's other Sections' children back with no days counted: Your Class and the letter pass her Section |
+| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides). Places are read school-wide and marks are not, so a Class teacher who reads one Section's register gets the Class's other Sections' children back with no days counted: Your Class and the letter pass her Section until the rule's day, and after it keep only the rows of her Section's children today |
 | The child's Class teacher, the principal and the admin | The warnings sent to the child's family (`attendance_warnings`, read as a child's leave is read) |
 
 ## The warnings
