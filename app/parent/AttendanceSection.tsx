@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchAttendance } from "./parent-api";
+import { RULE_WORDS, ruleLines } from "./attendance-rule-view";
+import type { ChildRules } from "@/lib/attendance-rules/parent";
 import {
   attendanceView,
   monthsShownFirst,
@@ -40,7 +42,16 @@ const WEEKDAYS = [
  * CHANGING THE YEAR DOES NOT BLANK THE SECTION. The register already on screen
  * stays until the new one arrives, the same rule the home keeps on a refresh.
  */
-export default function AttendanceSection({ studentId }: { studentId: string }) {
+export default function AttendanceSection({
+  studentId,
+  childName,
+  rules,
+}: {
+  studentId: string;
+  childName: string;
+  /** The child's attendance rules, read once for the page (ChildDashboard.tsx); null while loading. */
+  rules: Loaded<ChildRules> | null;
+}) {
   const [year, setYear] = useState<string | null>(null);
   const [result, setResult] = useState<Loaded<ChildAttendance> | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -87,6 +98,8 @@ export default function AttendanceSection({ studentId }: { studentId: string }) 
         ) : null}
       </div>
 
+      <AttendanceRules rules={rules} childName={childName} />
+
       {result === null ? (
         <p role="status" aria-live="polite" className="mt-5 text-muted text-[18px]">
           {PARENT_COPY.loading}
@@ -98,6 +111,33 @@ export default function AttendanceSection({ studentId }: { studentId: string }) 
         <Register attendance={result.value} showAll={showAll} onShowAll={() => setShowAll(true)} />
       )}
     </section>
+  );
+}
+
+/**
+ * The attendance rules of the child's Class this school year and where the
+ * child stands against each (the owner's answer 1a; attendance-rule-view.ts).
+ * Nothing at all for a Class with no rule; a read that failed says so in the
+ * endpoint's words rather than passing for "no rule".
+ */
+function AttendanceRules({ rules, childName }: { rules: Loaded<ChildRules> | null; childName: string }) {
+  if (rules === null) return null;
+  if (!rules.ok) return <p className="mt-5 text-muted text-[15px] leading-[1.6]">{rules.error}</p>;
+  if (rules.value.rules.length === 0) return null;
+  return (
+    <ul aria-label={RULE_WORDS.heading} className="mt-5 flex max-w-[60rem] flex-col gap-3">
+      {rules.value.rules.map((rule) => {
+        const lines = ruleLines(childName, rule);
+        return (
+          <li key={rule.id} className="rounded-md border border-border bg-bg px-5 py-4">
+            <p className="text-text text-[16px] font-semibold leading-[1.5]">{lines.rule}</p>
+            <p className={`mt-1 text-[18px] leading-[1.55] ${lines.needsCare ? "text-primary-hover" : "text-text"}`}>{lines.standing}</p>
+            {lines.away ? <p className="mt-1 text-muted text-[15px] leading-[1.55]">{lines.away}</p> : null}
+            {lines.source ? <p className="mt-1 text-muted text-[14px] leading-[1.5]">{lines.source}</p> : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

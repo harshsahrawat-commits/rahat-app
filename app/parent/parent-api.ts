@@ -8,6 +8,8 @@ import type { FamilyLists } from "@/lib/parent/waiting";
 import type { FamilyMessage } from "@/lib/requests/family-messages";
 import type { RequestPerson, RequestSummary } from "@/lib/requests/read";
 import type { ChildLeave } from "@/lib/children-leave/leave";
+import type { ChildRules } from "@/lib/attendance-rules/parent";
+import type { ChildTest } from "./attendance-rule-view";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
 import type { ChildRemarks } from "./remarks-view";
@@ -144,6 +146,23 @@ export function fetchAttendance(
     `/api/parent/children/${encodeURIComponent(studentId)}/attendance${query}`,
     (b) => b.attendance as ChildAttendance,
   );
+}
+
+/**
+ * The attendance rules of one child's Class this school year, where the child
+ * stands against each, and the school days still to come, which the leave
+ * form counts a leave against (docs/attendance-rules.md).
+ */
+export function fetchAttendanceRules(studentId: string): Promise<Loaded<ChildRules>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/attendance-rules`, (b) => b.rules as ChildRules);
+}
+
+/** One child's tests from today on, for the leave form to name a test inside a leave. Never a mark. */
+export function fetchChildTests(studentId: string): Promise<Loaded<ChildTest[]>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/tests`, (b) => {
+    const tests = (b.tests as { tests?: unknown } | undefined)?.tests;
+    return Array.isArray(tests) ? (tests as ChildTest[]) : [];
+  });
 }
 
 /** One child's results: every test the school has shared, in every session, newest first. */
