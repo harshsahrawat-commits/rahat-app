@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-23 at 57a02d0
+verified: 2026-11-23 at 0b465b9
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
