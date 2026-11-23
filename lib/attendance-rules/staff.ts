@@ -63,7 +63,10 @@ export const STAFF_RULE_WORDS = {
         : `${p}, can still reach it by missing no more than ${s.canMiss} of ${named} left${leave}`;
     }
     const after = told > 0 ? `, after ${days(told)} of leave already told` : "";
-    return (s.canMiss ?? 0) <= 0 ? `${p}, can miss no more school days${after}` : `${p}, can miss ${more(s.canMiss ?? 0)}${after}`;
+    // Meeting the line today, but a leave already told takes more days than
+    // the child has to spare: the line can no longer be met.
+    if ((s.canMiss ?? 0) < 0) return `${p}, can no longer meet it${after}`;
+    return s.canMiss === 0 ? `${p}, can miss no more school days${after}` : `${p}, can miss ${more(s.canMiss ?? 0)}${after}`;
   },
   warned: (band: "close" | "below", on: string) => (band === "below" ? `Family warned on ${on}, below the line` : `Family warned on ${on}, close`),
   write: "Write to the family",
@@ -71,6 +74,8 @@ export const STAFF_RULE_WORDS = {
   item: {
     close: (name: string, kind: string, percent: number) => `${name} is close to ${kind} ${percent}%`,
     below: (name: string, kind: string, percent: number) => `${name} is under ${kind} ${percent}%`,
+    /** Meeting it today, but a leave already told puts it out of reach. */
+    cannot: (name: string, kind: string, percent: number) => `${name} can no longer meet ${kind} ${percent}%`,
     detail: (label: string, s: Standing, told: number, until: string) =>
       `${label}: ${STAFF_RULE_WORDS.child(s, told)}, up to ${until}. The family has not been warned yet.`,
     action: "Write to the family",
@@ -92,7 +97,7 @@ export function attendanceRuleItems(slug: string, sectionLabel: string, rules: r
       const band = child.standing.band === "below" ? "below" : "close";
       items.push({
         key: `attendance-rule:${rule.id}:${child.studentId}:${band}`,
-        what: W.item[band](child.name, W.kindsInline[rule.setBy], rule.minPercent),
+        what: (band === "close" && (child.standing.canMiss ?? 0) < 0 ? W.item.cannot : W.item[band])(child.name, W.kindsInline[rule.setBy], rule.minPercent),
         detail: W.item.detail(sectionLabel, child.standing, child.toldAhead, inWords(rule.countedUntil)),
         dueOn: null,
         arrivedOn: today,
@@ -120,7 +125,7 @@ export const LETTER_WORDS = {
     `${kind} for ${className} asks for at least ${percent}% attendance, counted up to ${until}.`,
   boardExam: "A child under it may not be allowed to sit the Board exams.",
   close: (first: string, canMiss: number) =>
-    canMiss <= 0
+    canMiss === 0
       ? `${first} can miss no more school days up to then and still meet it.`
       : `${first} can miss only ${more(canMiss)} up to then and still meet it.`,
   /** `left` is the school days still to come that no leave already told covers ("other" when one does). */
@@ -131,6 +136,9 @@ export const LETTER_WORDS = {
       : `${first} is under it now. Being in school on all but ${canMiss} of the ${left} ${kind} days left up to then brings ${first} back to it.`;
   },
   belowCannot: (first: string, until: string) => `${first} is under it now and can no longer reach it by ${until}. Please speak to me about it.`,
+  /** Meeting it today, but a leave already told takes more school days than the child has to spare. */
+  toldCannot: (first: string, until: string) =>
+    `${first} meets it today, but can no longer meet it by ${until}, even in school on every other day left. Please speak to me about it.`,
   told: (n: number) => `This counts the ${days(n)} of leave already told.`,
   medical: (n: number) => (n === 1 ? "Of the days away, 1 was medical leave." : `Of the days away, ${n} were medical leave.`),
   ask: (first: string) => `Please make sure ${first} comes to school on every school day, and tell us through Rahat if ${first} has to be away.`,
@@ -161,7 +169,9 @@ export function draftLetter(input: {
       ? (s.canMiss ?? -1) >= 0
         ? L.belowCanReach(first, s.canMiss ?? 0, s.toCome - child.toldAhead, child.toldAhead > 0)
         : L.belowCannot(first, until)
-      : L.close(first, s.canMiss ?? 0);
+      : (s.canMiss ?? 0) < 0
+        ? L.toldCannot(first, until)
+        : L.close(first, s.canMiss ?? 0);
   const whereLine = [where, child.toldAhead > 0 ? L.told(child.toldAhead) : null, s.medicalLeave > 0 ? L.medical(s.medicalLeave) : null]
     .filter(Boolean)
     .join(" ");

@@ -48,8 +48,8 @@ describe("STAFF_RULE_WORDS.child", () => {
     expect(line(standing({ band: "met", percent: 80, canMiss: 8 }))).toBe("80%, can miss 8 more school days");
     expect(line(standing({ band: "close", percent: 76, canMiss: 1 }))).toBe("76%, can miss 1 more school day");
     expect(line(standing({ band: "close", percent: 75, canMiss: 0 }))).toBe("75%, can miss no more school days");
-    // A leave already told can take a close child below nothing left.
-    expect(line(standing({ band: "close", percent: 75, canMiss: -1 }))).toBe("75%, can miss no more school days");
+    // A leave already told can take more days than a child who meets the line has to spare.
+    expect(line(standing({ band: "close", percent: 75, canMiss: -1 }))).toBe("75%, can no longer meet it");
     expect(line(standing({ band: "below", percent: 74, canMiss: 2, toCome: 12, meets: false }))).toBe(
       "74%, can still reach it by missing no more than 2 of 12 school days left",
     );
@@ -67,7 +67,7 @@ describe("STAFF_RULE_WORDS.child", () => {
       "83%, can still reach it by being in school on all 31 other school days left, besides 3 school days of leave already told",
     );
     expect(line(standing({ band: "close", percent: 78, canMiss: 1 }), 2)).toBe("78%, can miss 1 more school day, after 2 school days of leave already told");
-    expect(line(standing({ band: "close", percent: 76, canMiss: -1 }), 4)).toBe("76%, can miss no more school days, after 4 school days of leave already told");
+    expect(line(standing({ band: "close", percent: 76, canMiss: -1 }), 4)).toBe("76%, can no longer meet it, after 4 school days of leave already told");
   });
 
   it("says too early to say with the days marked, and the final figure once the rule's day has passed", () => {
@@ -105,6 +105,16 @@ describe("attendanceRuleItems", () => {
       urgent: false,
     });
     expect(items[1]!.what).toBe("Kabir Rao is close to the Board's 75%");
+  });
+
+  it("says a child who meets the line today can no longer meet it when a leave already told takes more days than they have to spare", () => {
+    const told = child({ name: "Kabir Rao", toldAhead: 3, standing: standing({ band: "close", percent: 83, canMiss: -1 }), needsWarning: true });
+    const [item] = attendanceRuleItems("dev-school", "10-A", [rule([told])], TODAY);
+    expect(item).toMatchObject({
+      key: "attendance-rule:r-board:aarav:close",
+      what: "Kabir Rao can no longer meet the Board's 75%",
+      detail: "10-A: 83%, can no longer meet it, after 3 school days of leave already told, up to 5 December 2026. The family has not been warned yet.",
+    });
   });
 
   it("names the school's own rule as the school's", () => {
@@ -162,6 +172,13 @@ describe("draftLetter", () => {
     );
     const some = draft(child({ toldAhead: 2, standing: standing({ band: "below", meets: false, percent: 74, canMiss: 1, toCome: 12 }) })).body;
     expect(some).toContain("Being in school on all but 1 of the 10 other school days left up to then brings Aarav back to it.");
+  });
+
+  it("tells the family of a child who meets the line today that a leave already told puts it out of reach", () => {
+    const body = draft(child({ toldAhead: 3, standing: standing({ band: "close", percent: 83, canMiss: -1 }) })).body;
+    expect(body).toContain(
+      "Aarav meets it today, but can no longer meet it by 5 December 2026, even in school on every other day left. Please speak to me about it. This counts the 3 school days of leave already told.",
+    );
   });
 
   it("counts the leave already told and lists the medical leave apart", () => {

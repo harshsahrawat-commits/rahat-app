@@ -145,7 +145,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   and each child below or close, the ones needing care first, with the
   child's figure and what the child can still miss ("72%, can still reach it
   by missing no more than 2 of 30 school days left", "74%, can no longer reach
-  it"), the warning already kept ("Family warned on 20 November 2026,
+  it", or "83%, can no longer meet it, after 3 school days of leave already
+  told" when a leave told ahead takes more days than the child has to
+  spare), the warning already kept ("Family warned on 20 November 2026,
   close"), and "Write to the family". The children's list marks a child close
   or below beside the name, by the stricter of the Class's rules
   (`app/[school]/your-class/page.tsx`, words in
@@ -153,7 +155,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 - **In "Waiting for you"** (among the later work: it does not ring the bell), one item for each child of her
   Sections close to a rule's line or below it whose family has had no warning
   about that rule at that band or a worse one: "Aarav Sharma is close to the
-  Board's 75%", with the figure and "The family has not been warned yet.",
+  Board's 75%" (or "can no longer meet the Board's 75%" when a leave already
+  told puts it out of reach), with the figure and "The family has not been
+  warned yet.",
   opening the letter. It leaves once the warning is kept or the child is no
   longer close; a family warned "close" is asked about again once the child
   falls below, and a family warned "below" is not asked about again for that
