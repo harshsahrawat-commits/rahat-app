@@ -51,11 +51,20 @@ export function firstToStart<T extends { from: string }>(rows: readonly T[]): T 
 /**
  * Whether saving a person's last day at the school ends what they hold: a day
  * set where there was none, or moved earlier. The database then ends every
- * Class teacher post, other responsibility and teaching of theirs that runs
- * past it (staff_left_ends_assignments, #323). Moving the day later, or
- * clearing it, gives nothing back. The Staff page and the bar's card say so,
- * and the bar's Undo refuses a change that ended them.
+ * Class teacher post, other responsibility, teaching and department place of
+ * theirs that runs past it (staff_left_ends_assignments, #323), and records
+ * what it ended. The Staff page and the bar's card say so.
  */
 export function leavingEnds(was: string | null, now: string | null): boolean {
   return now !== null && (was === null || now < was);
+}
+
+/**
+ * Whether saving it gives back what an earlier last day ended: the day moved
+ * later, or cleared. The database stretches each one back to where it ran
+ * before, never past the new day, unless it was changed since or someone
+ * else holds it now (staff_left_back, migration 20261123120000; #921).
+ */
+export function leavingGivesBack(was: string | null, now: string | null): boolean {
+  return was !== null && (now === null || now > was);
 }

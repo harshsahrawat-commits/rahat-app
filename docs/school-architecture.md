@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-22 at ec9021e
+verified: 2026-11-23 at d97b4e0
 ---
 
 # How Rahat understands a school
@@ -545,11 +545,17 @@ names and email addresses.
   that day, or on its own first day when that is later. The database does it
   (`staff_left_ends_assignments`), so the Staff page, the Rahat bar and an
   import's catch-up all do. Moving the day later, or clearing it for someone
-  who came back, gives nothing back: the admin's set-up gaps show the Sections
-  and subjects left without anyone, and the admin gives back what continues.
-  The Staff page says so under "Left on" before the save, the bar's card says
-  so, and the bar's Undo cannot bring the ends back. School set-up offers only
-  staff with no last day for a Section or a group.
+  who came back, gives back what the day ended, up to the new day (#921,
+  migration `20261123120000`): each one it ended is recorded
+  (`staff_leaving_ends`), so what the admin ended herself stays ended, and
+  so does one changed since or one the school's rules now refuse, such as a
+  Section that has another Class teacher now (`staff_left_back()`). The
+  Staff page says so under "Left on" before the save and names what came
+  back after it, the bar's card says so, and the bar's Undo of a last day
+  gives back what it ended. Once a last day is saved, the person's page lists
+  what else stands on them after it, with who takes each (the re-check's "A
+  person's last day", `docs/recheck.md`). School set-up offers only staff
+  with no last day for a Section or a group.
 
 ### Other responsibilities
 

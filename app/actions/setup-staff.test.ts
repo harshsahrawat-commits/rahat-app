@@ -89,7 +89,7 @@ describe("a post title belongs to its kind (#225)", () => {
     });
     expect(
       await updateStaffMember("sunrise", id(20), { name: "Ritu S", kindId: TEACHER_KIND, designationId: TGT, joinedOn: null, leftOn: null }),
-    ).toEqual({ ok: true, id: id(20) });
+    ).toEqual({ ok: true, id: id(20), backWords: null });
     expect(callsOf(untied, "staff", "update")).toHaveLength(1);
   });
 });
@@ -211,7 +211,7 @@ describe("updateStaffMember", () => {
 
   it("writes the kind, designation and dates, and records the change", async () => {
     const supabase = setup({ "staff.update": { data: [{ id: PERSON }] } });
-    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: true, id: PERSON });
+    expect(await updateStaffMember("sunrise", PERSON, edit)).toEqual({ ok: true, id: PERSON, backWords: null });
     expect(callsOf(supabase, "staff", "update")[0]!.args[0]).toEqual({
       full_name: "Ritu S",
       kind_id: TEACHER_KIND,
@@ -221,6 +221,36 @@ describe("updateStaffMember", () => {
     });
     expect(callsOf(supabase, "staff", "eq").map((c) => c.args)).toEqual([["id", PERSON], ["school_id", SCHOOL]]);
     expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "staff.updated" });
+  });
+
+  it("says what a last day moved later gave back, and what stays ended, from the records of that save (#921)", async () => {
+    const AT = "2026-11-23T18:20:00.123456+00:00";
+    const supabase = setup({
+      "staff.update": { data: [{ id: PERSON, updated_at: AT }] },
+      "staff_leaving_ends.select": {
+        data: [
+          { kind: "department", row_id: "m1", last_change: "back", head_stays_ended: true },
+          { kind: "department", row_id: "m2", last_change: "taken", head_stays_ended: false },
+        ],
+      },
+      "department_members.select": {
+        data: [
+          { id: "m1", departments: { name: "Finance", built_in_key: "finance" } },
+          { id: "m2", departments: { name: "Office", built_in_key: "office" } },
+        ],
+      },
+    });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: "2027-03-31" })).toEqual({
+      ok: true,
+      id: PERSON,
+      backWords:
+        "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now. Stays ended, as someone else holds it now: their place in the Office.",
+    });
+    // Only the records the save itself changed: by the moment it saved the person.
+    expect(callsOf(supabase, "staff_leaving_ends", "eq").map((c) => c.args)).toContainEqual(["changed_at", AT]);
+    // A failed read loses only the sentence: the save stands.
+    setup({ "staff.update": { data: [{ id: PERSON, updated_at: AT }] }, "staff_leaving_ends.select": { error: { code: "XX000", message: "boom" } } });
+    expect(await updateStaffMember("sunrise", PERSON, { ...edit, leftOn: null })).toEqual({ ok: true, id: PERSON, backWords: null });
   });
 
   it("says when the last admin would be lost", async () => {
