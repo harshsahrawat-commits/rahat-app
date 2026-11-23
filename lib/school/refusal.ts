@@ -46,6 +46,12 @@ export type RefusalReason =
    * notice to no one: no "Send notices to parents" and no staff they lead.
    */
   | { why: "notice_senders_only" }
+  /**
+   * The letter to a child's family about an attendance rule
+   * (docs/attendance-rules.md), opened by staff who are not the child's
+   * Class teacher, the principal or the admin.
+   */
+  | { why: "warning_writers_only" }
   /** A member of staff whose last day has passed. */
   | { why: "left_school"; school: string; lastDay: string };
 
@@ -78,6 +84,8 @@ export function refusalWords(reason: RefusalReason, signedIn: SignedInAs): Refus
       return { title: "This page is for the staff who run admissions.", body: who(signedIn) };
     case "notice_senders_only":
       return { title: "This page is for the staff who send notices.", body: who(signedIn) };
+    case "warning_writers_only":
+      return { title: "This page is for the child's Class teacher, the principal and the admin.", body: who(signedIn) };
     case "left_school":
       return {
         title: `Your time at ${reason.school} ended on ${reason.lastDay}.`,
@@ -88,4 +96,4 @@ export function refusalWords(reason: RefusalReason, signedIn: SignedInAs): Refus
 
 /** The patterns the screenshot tool reads a refusal by: one per title above. */
 export const REFUSAL_PATTERN =
-  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance|the staff who admit children|the staff who run admissions|the staff who send notices)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;
+  /this page is for (the school['’]s staff|the school['’]s admin|the staff who take this class['’]s attendance|the staff who admit children|the staff who run admissions|the staff who send notices|the child['’]s Class teacher, the principal and the admin)\.|this page belongs to a school you don['’]t work at\.|your time at .+ ended on /i;

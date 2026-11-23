@@ -85,6 +85,19 @@ describe("where a child stands", () => {
     );
   });
 
+  it("never says more days can be missed than are left, and is not close when every day left could be missed", () => {
+    // 80 of 100 with 2 to come: missing both still leaves 80 of 102, 78%. It meets the line whatever happens.
+    const safe = standingOf(days(80, 20), RULE, "2026-12-30", 2);
+    expect([safe.band, safe.canMiss]).toEqual(["met", 2]);
+    // With 1 of the 2 on a leave already told: 1 left to miss, still met.
+    expect([standingOf(days(80, 20), RULE, "2026-12-30", 2, 1).band, standingOf(days(80, 20), RULE, "2026-12-30", 2, 1).canMiss]).toEqual(["met", 1]);
+    // No school day left before the rule's day: nothing can change it, so met.
+    expect(standingOf(days(76, 24), RULE, "2027-01-01", 0).band).toBe("met");
+    // 76 of 100 with 10 to come: 100 (86) - 75 (110) = 350, so 3 of the 10 can be missed: still close.
+    const close = standingOf(days(76, 24), RULE, "2026-12-15", 10);
+    expect([close.band, close.canMiss]).toEqual(["close", 3]);
+  });
+
   it("stops moving once the rule's day has passed: met or below, nothing to come", () => {
     const after = standingOf(days(74, 26), RULE, "2027-01-02", 50);
     expect(after.final).toBe(true);
