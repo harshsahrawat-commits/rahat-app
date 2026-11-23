@@ -48,6 +48,11 @@ import { YOUR_CLASS_COPY as COPY } from "./copy";
 import { readMyClassSections } from "./read";
 import { readMyClassLeaves } from "@/lib/children-leave/read";
 import { awayToday } from "@/lib/waiting/child-leave-item";
+import { worseBand, type Band } from "@/lib/attendance-rules/count";
+import { letterHref, STAFF_RULE_WORDS } from "@/lib/attendance-rules/staff";
+import type { SectionRule } from "@/lib/attendance-rules/section";
+import { schoolCalendars } from "../calendar-reads";
+import { readSectionRules } from "./attendance-rules-read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -102,7 +107,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, familyNotices, leaves] = await Promise.all([
+  const [placesRes, marksRes, results, familyNotices, leaves, ruleStandings] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -115,7 +120,13 @@ export default async function YourClassPage({
     readClassFamilyNotices(actor, chosen.id),
     // The leaves that keep a child of the person's classes away today (docs/children-leave.md).
     readMyClassLeaves(supabase, { schoolId, userId: actor.userId, from: today, since: `${today}T00:00:00+05:30` }).then(readData),
+    // Each child against the attendance rules of the Class (docs/attendance-rules.md).
+    schoolCalendars(schoolId).then((calendars) => readSectionRules(actor, chosen.id, today, calendars)),
   ]);
+  const rules = ruleStandings?.rules ?? [];
+  // A child's worst band under the Class's rules, for the children's list: only close and below are shown.
+  const bandOf = new Map<string, Band>();
+  for (const rule of rules) for (const c of rule.children) bandOf.set(c.studentId, worseBand(bandOf.get(c.studentId) ?? "early", c.standing.band));
   const children = (readData(placesRes) ?? [])
     .map((p) => ({ studentId: p.student_id, name: p.students?.full_name ?? "", rollNo: p.roll_no }))
     .sort(compareRoll);
@@ -177,11 +188,14 @@ export default async function YourClassPage({
                 <Link href={`/${school}/students/${c.studentId}`} className="text-text hover:underline underline-offset-4 decoration-muted">
                   {c.name}
                 </Link>
+                <RuleTag band={bandOf.get(c.studentId)} />
               </li>
             ))}
           </ol>
         </section>
       </div>
+
+      {rules.length > 0 ? <AttendanceRules school={school} label={chosen.label} rules={rules} /> : null}
 
       <FamilyNotices school={school} label={chosen.label} notices={familyNotices} today={today} />
 
@@ -216,6 +230,76 @@ export default async function YourClassPage({
         <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{COPY.resultsHint}</p>
         {results ? <SectionResultsView school={school} results={results} /> : null}
       </section>
+    </section>
+  );
+}
+
+const RULES = STAFF_RULE_WORDS;
+
+/** Close or below the line of the Class's attendance rule, beside a child's name. */
+function RuleTag({ band }: { band: Band | undefined }) {
+  if (band !== "close" && band !== "below") return null;
+  return (
+    <span className={`text-[14px] font-medium ${band === "below" ? "text-error" : "text-primary-hover"}`}>{RULES.band[band]}</span>
+  );
+}
+
+/**
+ * "Attendance rules": each rule of the Class this school year, how many of
+ * the Section's children are below it, close to it or meet it, and the
+ * children who need care, each with their figure, whether the family was
+ * warned, and the letter to write (docs/attendance-rules.md; the owner's
+ * answer 2a).
+ */
+function AttendanceRules({ school, label, rules }: { school: string; label: string; rules: readonly SectionRule[] }) {
+  return (
+    <section aria-labelledby="attendance-rules" className="mt-12">
+      <h2 id="attendance-rules" className={H2}>
+        {RULES.heading}
+      </h2>
+      <p className={`mt-1 text-muted text-[15px] ${PROSE}`}>{RULES.intro(label)}</p>
+      <ul className="mt-4 flex max-w-[80rem] flex-col gap-4">
+        {rules.map((rule) => {
+          const care = rule.children.filter((c) => c.standing.band === "below" || c.standing.band === "close");
+          return (
+            <li key={rule.id} className="rounded-md border border-border bg-surface px-5 py-4 sm:px-6">
+              <p className="text-[18px] font-semibold text-text">{RULES.rule(RULES.kinds[rule.setBy], rule.minPercent, dayInWords(rule.countedUntil) ?? rule.countedUntil)}</p>
+              <p className="mt-1 text-[16px] text-text tabular-nums">
+                {rule.children.length === 0
+                  ? RULES.noChildren
+                  : rule.counts.below + rule.counts.close + rule.counts.early === 0
+                    ? RULES.everyoneMeets
+                    : RULES.summary(rule.counts)}
+              </p>
+              {care.length > 0 ? (
+                <ul className="mt-3 divide-y divide-border border-t border-border">
+                  {care.map((c) => (
+                    <li key={c.studentId} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[18px] text-text">
+                          <Link href={`/${school}/students/${c.studentId}`} className="font-medium hover:underline underline-offset-4 decoration-muted">
+                            {c.name}
+                          </Link>{" "}
+                          <span className={c.standing.band === "below" ? "text-error" : "text-primary-hover"}>{RULES.band[c.standing.band]}</span>
+                        </p>
+                        <p className="text-[15px] text-muted tabular-nums">{RULES.child(c.standing, c.toldAhead)}</p>
+                        {c.warned ? <p className="text-[15px] text-muted">{RULES.warned(c.warned.band, dayInWords(c.warned.on) ?? c.warned.on)}</p> : null}
+                      </div>
+                      <Link
+                        href={letterHref(school, c.studentId, rule.id)}
+                        aria-label={RULES.writeLabel(c.name)}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-4 py-2 text-[16px] font-medium text-text hover:border-muted"
+                      >
+                        {RULES.write}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

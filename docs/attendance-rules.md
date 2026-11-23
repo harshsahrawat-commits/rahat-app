@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-23 at 591b2b7
+verified: 2026-11-23 at 53bf4b2
 ---
 # Attendance rules for each Class
 
@@ -95,7 +95,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   already. It is worked out each time it is read, so a holiday added to the
   calendar, or a leave told or taken back, changes it at once.
 - **Bands**: below the line; "close" when the child meets it but can miss only
-  the rule's close days or fewer; otherwise met. **Once the rule's day has
+  the rule's close days or fewer, and fewer than the school days left (not
+  counting the days a leave already told covers); otherwise met. A child who
+  could miss every school day left and still meet the line is met, and "can
+  still miss" never names more days than are left. **Once the rule's day has
   passed** the figure stops moving and only met or below remain, except for
   a child with no day marked at all, who gets no verdict. The
   register's seven-day window means the 1 January figure can still be
@@ -137,13 +140,75 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   gives the child's tests from today on. The child's page reads the rules once
   for both sections and again after a leave is told or taken back.
 
+## What the Class teacher sees
+
+- **On Your Class**, when the Class has a rule this school year, "Attendance
+  rules": each rule, how the Section stands ("2 below the line, 3 close to it,
+  28 meet it, 2 with too few days marked to say", or "Every child meets it"),
+  and each child below or close, the ones needing care first, with the
+  child's figure and what the child can still miss ("72%, can still reach it
+  by missing no more than 2 of 30 school days left", "74%, can no longer reach
+  it", or "83%, can no longer meet it, after 3 school days of leave already
+  told" when a leave told ahead takes more days than the child has to
+  spare), the warning already kept ("Family warned on 20 November 2026,
+  close"), and "Write to the family". The children's list marks a child close
+  or below beside the name, by the stricter of the Class's rules
+  (`app/[school]/your-class/page.tsx`, words in
+  `lib/attendance-rules/staff.ts`).
+- **In "Waiting for you"** (among the later work: it does not ring the bell), one item for each child of her
+  Sections close to a rule's line or below it whose family has had no warning
+  about that rule at that band or a worse one: "Aarav Sharma is close to the
+  Board's 75%" (or "can no longer meet the Board's 75%" when a leave already
+  told puts it out of reach), with the figure and "The family has not been
+  warned yet.",
+  opening the letter. It leaves once the warning is kept or the child is no
+  longer close; a family warned "close" is asked about again once the child
+  falls below, and a family warned "below" is not asked about again for that
+  rule (`lib/attendance-rules/section.ts`, `attendanceRuleItems`, read in
+  `app/[school]/waiting.ts`).
+- **The letter** (`/[school]/students/[studentId]/attendance-letter?rule=`):
+  Rahat drafts it from the register, by the child's first name and never a
+  pronoun: the figure up to today, the rule (with "A child under it may not
+  be allowed to sit the Board exams." for the Board's rule of Class 10 or 12),
+  what the child can still miss or that the line is out of reach, the leave
+  already told and the medical days, the ask, and the sender's name with
+  "Class teacher, 10-A". She edits it and presses "Send to the family": it
+  goes to the family in Messages as a message about the child
+  (`send_request()`), and `record_attendance_warning()` keeps it as the
+  warning against that message. One key is kept for the letter across edits,
+  so a second press after a dropped answer returns the letter already sent.
+  A family told another way is kept in a few words (up to 300 letters)
+  instead, and a family with nobody signed in to Rahat is told so after the
+  press, since the letter cannot reach them here
+  (`app/actions/attendance-warning.ts`). The page is for the child's
+  Class teacher, the principal and the admin; anyone else of the staff is
+  told so (#228) and sees nothing of the child's days.
+- **Each child is counted by the one counting rule**, from
+  `attendance_rule_counts()` run as the person, so the register's own read
+  rule decides which marks count. Until the rule's day it is asked with the
+  Section named, so the other Sections' children never come back with no days
+  counted; the leaves told, the warnings and the school calendar complete the
+  count (`app/[school]/your-class/attendance-rules-read.ts`). Once the rule's
+  day has passed, it is asked for the whole Class and the count is of the
+  children placed in the Class on that day, each listed in the Section they
+  are in today: a child who moved Section
+  after the rule's day is with their Class teacher today, who is the one who
+  can warn the family, and a child who joined the Class after it is not
+  counted under the rule.
+- **A warning outlives a saved rule.** Every save makes a new row, so a
+  warning kept under an earlier row of the same kind, for the same Class and
+  school year, still counts for the rule in force: correcting a rule's source
+  or making it stricter never asks again about a family already warned at
+  that band. A family warned "close" is still asked about again once the
+  child falls below.
+
 ## Who sees what
 
 | Who | What they read |
 | --- | --- |
 | Every member of the school's staff | The rules (`attendance_rules`) |
 | A confirmed parent | The rules their own child is under, those of the Class the child is in on each rule's last day counted, never who set them (`parent_child_attendance_rules()`), and their child's tests from today on, for the leave form (`parent_child_tests()`, never a mark) |
-| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides). Places are read school-wide and marks are not, so a Class teacher who reads one Section's register gets the Class's other Sections' children back with no days counted: a screen for her passes her Section |
+| Whoever already reads a child's register | That child's days under a rule (`attendance_rule_counts()`, run as the caller, so the register's own read rule decides). Places are read school-wide and marks are not, so a Class teacher who reads one Section's register gets the Class's other Sections' children back with no days counted: Your Class and the letter pass her Section until the rule's day, and after it keep only the rows of her Section's children today |
 | The child's Class teacher, the principal and the admin | The warnings sent to the child's family (`attendance_warnings`, read as a child's leave is read) |
 
 ## The warnings
@@ -166,7 +231,8 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 | --- | --- | --- |
 | 1 | The records and their reverse (migration `20261122100000_attendance_rules.sql`), the counting library, School set-up › Attendance rules | Built |
 | 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | Built |
-| 3 | The school: Your Class and the children's list, the Class teacher's item and letter, the principal's and admin's tile and list, the line on "Attendance this term", the list after the rule's day | To come |
+| 3, part 1 | The Class teacher: Your Class and the children's list, her item in "Waiting for you", the letter Rahat drafts and the warning it keeps | Built |
+| 3, part 2 | The principal and the admin: the tile and list, the line on "Attendance this term", the list after the rule's day to download | To come |
 | 4 | The Rahat bar's answers, staff and parent | To come |
 
 The readings taken, each the owner's to change: a school's own marks such as

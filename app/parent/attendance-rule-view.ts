@@ -34,6 +34,9 @@ export const RULE_WORDS = {
     `${child} is at ${percent}% so far. Rahat says where ${child} stands once ${EARLY_DAYS} days are marked.`,
   met: (child: string, percent: number, canMiss: number, until: string) =>
     `${child} is at ${percent}% and can miss ${more(canMiss)} up to ${until} and still meet it.`,
+  /** Meets it with no school day left up to the rule's day ("other" when a leave told covers the rest). */
+  metNoneLeft: (child: string, percent: number, until: string, other: boolean) =>
+    `${child} is at ${percent}% and meets it, with no ${other ? "other " : ""}school days left up to ${until}.`,
   close: (child: string, percent: number, canMiss: number, until: string) =>
     canMiss === 0
       ? `${child} is at ${percent}% and can miss no more school days up to ${until} and still meet it.`
@@ -108,6 +111,8 @@ export function ruleLines(child: string, rule: ChildRule): RuleLines {
   // can no longer be reached, so the page says so too.
   else if ((s.canMiss ?? 0) < 0) standing = W.toldCannot(child, percent, until);
   else if (s.band === "close") standing = W.close(child, percent, s.canMiss ?? 0, until);
+  // Meeting the line with "can miss" at 0 is no school day left before the rule's day (lib/attendance-rules/count.ts).
+  else if (s.canMiss === 0) standing = W.metNoneLeft(child, percent, until, rule.toldAhead > 0);
   else standing = W.met(child, percent, s.canMiss ?? 0, until);
   if (!s.final && s.marked > 0 && s.band !== "early" && rule.toldAhead > 0) standing = `${standing} ${W.told(rule.toldAhead)}`;
 

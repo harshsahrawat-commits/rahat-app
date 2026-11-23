@@ -178,7 +178,8 @@ describe("the pages Quick links can name", () => {
     // is the principal's alone (schools_i_principal()), reached from their home page's tile: no place in the menu is
     // theirs alone to hold it, and under Substitution it would show to whoever arranges substitutions, whom it turns away. A plan
     // for a long leave is one person's leave, named by the address's ?who= and ?from=, which a Quick link does not
-    // keep; the Leave page lists them.
+    // keep; the Leave page lists them. The letter to a child's family about an attendance rule names the child and
+    // the rule (?rule=), and is reached from the Class teacher's item and Your Class.
     expect(unpinnable).toEqual([
       "/",
       "/[...rest]",
@@ -195,6 +196,7 @@ describe("the pages Quick links can name", () => {
       "/salaries/[month]",
       "/salaries/[month]/[staffId]",
       "/signing/[signingId]",
+      "/students/[studentId]/attendance-letter",
       "/workspace/[documentId]",
     ]);
   });
