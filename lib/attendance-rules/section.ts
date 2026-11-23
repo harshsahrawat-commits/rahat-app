@@ -71,6 +71,19 @@ export function dayInIndia(iso: string): string {
   return new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10);
 }
 
+/** A rule as the screens use it, its day the school year's last when it names none; null for a kind Rahat does not know. */
+export function ruleOf(r: SectionRuleRow, sessionEnds: string): AttendanceRule | null {
+  if (!isKind(r.set_by)) return null;
+  return {
+    id: r.id,
+    setBy: r.set_by,
+    minPercent: r.min_percent,
+    countedUntil: r.counted_until ?? sessionEnds,
+    closeDays: r.close_days,
+    source: r.source,
+  };
+}
+
 /**
  * The Section's rules with each child's standing. `open` says whether the
  * school is open on a day for the Section's Class; `markedToday` holds the
@@ -101,14 +114,7 @@ export function sectionRules(input: {
     .filter((r) => isKind(r.set_by))
     .sort((a, b) => (a.set_by === b.set_by ? 0 : a.set_by === "board" ? -1 : 1))
     .map((r) => {
-      const rule: AttendanceRule = {
-        id: r.id,
-        setBy: r.set_by as RuleKind,
-        minPercent: r.min_percent,
-        countedUntil: r.counted_until ?? input.sessionEnds,
-        closeDays: r.close_days,
-        source: r.source,
-      };
+      const rule = ruleOf(r, input.sessionEnds)!;
       const countOf = new Map((input.counts.get(r.id) ?? []).map((c) => [c.student_id, c] as const));
       // Once the rule's day has passed, the counts are of the children placed in the Class on that day
       // (attendance_rule_counts()), kept for the children in this Section today: a child who moved
