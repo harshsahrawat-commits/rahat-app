@@ -109,6 +109,15 @@ export type WaitingItem = {
    */
   recheck?: { card: string; step: "call_off" | "put_back" };
   /**
+   * A card Rahat worked out because the calendar closed a day something else
+   * dated was arranged for (lib/recheck/dated-items.ts; docs/recheck.md):
+   * the meeting or test, the closure that raised it, and the step it
+   * proposes. Its buttons, the step and Keep, answer it in place; "open"
+   * proposes no step, so its main button opens `href`. The side drawing it
+   * hands those buttons in, as it does a cover's card.
+   */
+  datedRecheck?: { flow: "meeting" | "test"; ref: string; rule: string; step: "cancel_days" | "move" | "open"; many: boolean };
+  /**
    * Rahat's own work, such as a card it proposed, waiting for Approve: the
    * card carries the "From Rahat" tag (docs/rahat-bar.md, decision 17).
    */
@@ -116,8 +125,8 @@ export type WaitingItem = {
 };
 
 /** Whether the item carries buttons of its own (I know, Done, a card's answers) in place of the link to `href`. */
-export function answersInPlace(item: Pick<WaitingItem, "clears" | "promise" | "reminder" | "recheck">): boolean {
-  return Boolean(item.clears || item.promise || item.reminder || item.recheck);
+export function answersInPlace(item: Pick<WaitingItem, "clears" | "promise" | "reminder" | "recheck" | "datedRecheck">): boolean {
+  return Boolean(item.clears || item.promise || item.reminder || item.recheck || item.datedRecheck);
 }
 
 /** The day the work should start: the deadline less the bell's window, or less the item's own lead. */
