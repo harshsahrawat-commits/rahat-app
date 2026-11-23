@@ -28,8 +28,8 @@ export type RecheckChange = "day";
 
 /**
  * The step a card proposes, and the reverse once the change is taken back:
- * a cover's (call_off, put_back), a meeting's (cancel_days) and a test's
- * (move).
+ * a cover's (call_off, put_back), a meeting's (cancel_days), and a test's or
+ * an exam week's "Marks due by" (move).
  */
 export type RecheckStep = "call_off" | "put_back" | "cancel_days" | "move";
 
@@ -87,6 +87,16 @@ export const RECHECKS: readonly RecheckEntry[] = [
     finder: "testCards(), lib/recheck/dated-cards.ts: tests not yet held or published on a day the calendar closed for every Class of the group after the test was added",
   },
   {
+    // An exam week's "Marks due by". Moving it writes the week again and calls nothing off, so a closure taken back offers nothing back.
+    flow: "exam",
+    change: "day",
+    answer: "ask",
+    steps: { proposed: "move", reverse: null },
+    record: "worked_out",
+    owner: "whoever may set it: the examination in-charge, the principal and the admin (set_exam_marks_due())",
+    finder: "examCards(), lib/recheck/dated-cards.ts: exam weeks whose Marks due by is still to come, on a day the calendar closed for every Class of the week after the date was set",
+  },
+  {
     flow: "covers counted this month",
     change: "day",
     answer: "recount",
@@ -99,6 +109,20 @@ export const RECHECKS: readonly RecheckEntry[] = [
     answer: "recount",
     owner: null,
     finder: "inSchoolDays(), lib/waiting/items.ts: the window is counted in the school's own days",
+  },
+  {
+    flow: "a member of staff's leave days",
+    change: "day",
+    answer: "recount",
+    owner: null,
+    finder: "leave_counted_days(), migration 20261117060000: a leave of a type counted on school days counts only the days school_open_on() finds the school open, read at each count (a type counted on every day does not follow the calendar)",
+  },
+  {
+    flow: "a child's leave in the register",
+    change: "day",
+    answer: "recount",
+    owner: null,
+    finder: "the register, app/[school]/sections/[sectionId]/attendance/page.tsx: Approved leave is offered only on a school day for the Class, read from the calendar each time it opens",
   },
 ];
 

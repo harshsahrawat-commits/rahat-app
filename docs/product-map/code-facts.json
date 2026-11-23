@@ -1027,7 +1027,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -1455,6 +1455,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -1492,6 +1502,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -1548,12 +1563,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -1692,7 +1707,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -2195,6 +2210,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -2232,6 +2257,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -2288,12 +2318,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -2434,7 +2464,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -2937,6 +2967,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -2974,6 +3014,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -3035,12 +3080,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -3191,7 +3236,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -3694,6 +3739,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -3731,6 +3786,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -3822,12 +3882,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -3988,7 +4048,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -4506,6 +4566,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -4543,6 +4613,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -4624,12 +4699,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -4787,7 +4862,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -5295,6 +5370,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -5332,6 +5417,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -5408,12 +5498,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -5567,7 +5657,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -6070,6 +6160,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -6107,6 +6207,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -6228,12 +6333,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -6399,7 +6504,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -6902,6 +7007,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -6939,6 +7054,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -7040,12 +7160,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -7209,7 +7329,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -7727,6 +7847,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -7764,6 +7894,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -7900,12 +8035,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -8069,7 +8204,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -8597,6 +8732,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -8634,6 +8779,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -8770,12 +8920,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -8910,7 +9060,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -9413,6 +9563,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -9450,6 +9610,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -9516,12 +9681,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -9676,7 +9841,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -10179,6 +10344,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -10216,6 +10391,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -10297,12 +10477,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -10400,7 +10580,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "screen"
     },
     {
@@ -10903,6 +11083,16 @@
      "from": "screen"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "screen"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "screen"
@@ -10940,6 +11130,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "screen"
     },
     {
@@ -11056,12 +11251,12 @@
    "actions": [
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "screen"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "screen"
     },
     {
@@ -11205,7 +11400,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -11708,6 +11903,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -11745,6 +11950,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -11836,12 +12046,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -11970,7 +12180,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -12473,6 +12683,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -12510,6 +12730,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -12596,12 +12821,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -12760,7 +12985,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -13278,6 +13503,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -13315,6 +13550,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -13416,12 +13656,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -13602,7 +13842,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -14105,6 +14345,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -14142,6 +14392,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -14318,12 +14573,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -14495,7 +14750,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -15013,6 +15268,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -15050,6 +15315,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -15111,12 +15381,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -15281,7 +15551,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -15784,6 +16054,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -15821,6 +16101,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -15897,12 +16182,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -16082,7 +16367,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -16585,6 +16870,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -16622,6 +16917,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -16703,12 +17003,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -16883,7 +17183,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -17386,6 +17686,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -17423,6 +17733,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -17529,12 +17844,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -17689,7 +18004,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -18212,6 +18527,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -18249,6 +18574,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -18315,12 +18645,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -18485,7 +18815,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -19003,6 +19333,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -19040,6 +19380,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -19096,12 +19441,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -19294,7 +19639,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -19742,6 +20087,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -19779,6 +20134,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -19845,12 +20205,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -20054,7 +20414,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -20512,6 +20872,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -20549,6 +20919,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -20675,12 +21050,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -20852,7 +21227,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -21295,6 +21670,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -21332,6 +21717,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -21388,12 +21778,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -21553,7 +21943,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -21996,6 +22386,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -22033,6 +22433,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -22089,12 +22494,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -22237,7 +22642,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -22690,6 +23095,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -22727,6 +23142,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -22778,12 +23198,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -22920,7 +23340,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -23373,6 +23793,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -23410,6 +23840,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -23456,12 +23891,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -23631,7 +24066,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -24074,6 +24509,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -24111,6 +24556,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -24187,12 +24637,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -24369,7 +24819,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -24817,6 +25267,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -24854,6 +25314,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -24920,12 +25385,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -25085,7 +25550,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -25528,6 +25993,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -25565,6 +26040,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -25616,12 +26096,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -25805,7 +26285,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -26253,6 +26733,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -26290,6 +26780,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -26336,12 +26831,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -26483,7 +26978,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -26931,6 +27426,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -26968,6 +27473,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -27014,12 +27524,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -27186,7 +27696,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -27634,6 +28144,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -27671,6 +28191,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -27752,12 +28277,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -27908,7 +28433,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -28356,6 +28881,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -28393,6 +28928,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -28454,12 +28994,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -28624,7 +29164,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -29062,6 +29602,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -29099,6 +29649,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -29160,12 +29715,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -29407,7 +29962,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -29783,6 +30338,16 @@
      "from": "screen"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "screen"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "screen"
@@ -29820,6 +30385,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "screen"
     },
     {
@@ -29956,12 +30526,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -30115,7 +30685,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -30531,6 +31101,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -30568,6 +31148,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -30619,12 +31204,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -30767,7 +31352,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -31225,6 +31810,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -31262,6 +31857,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -31308,12 +31908,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -31445,7 +32045,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -31893,6 +32493,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -31930,6 +32540,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -31976,12 +32591,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -32125,7 +32740,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -32583,6 +33198,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -32620,6 +33245,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -32666,12 +33296,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -32820,7 +33450,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -33283,6 +33913,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -33320,6 +33960,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -33366,12 +34011,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -33520,7 +34165,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -33983,6 +34628,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -34020,6 +34675,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -34066,12 +34726,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -34210,7 +34870,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -34668,6 +35328,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -34705,6 +35375,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -34751,12 +35426,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -34895,7 +35570,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -35353,6 +36028,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -35390,6 +36075,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -35436,12 +36126,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -35580,7 +36270,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -36038,6 +36728,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -36075,6 +36775,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -36121,12 +36826,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -36266,7 +36971,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -36724,6 +37429,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -36761,6 +37476,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -36807,12 +37527,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -37036,7 +37756,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -37504,6 +38224,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -37544,6 +38274,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:28",
      "from": "layout"
@@ -37577,12 +38312,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -37727,7 +38462,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -38185,6 +38920,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -38222,6 +38967,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -38268,12 +39018,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -38411,7 +39161,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -38874,6 +39624,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -38911,6 +39671,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -38957,12 +39722,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -39107,7 +39872,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -39565,6 +40330,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -39602,6 +40377,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -39648,12 +40428,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -39815,7 +40595,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -40258,6 +41038,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -40295,6 +41085,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -40346,12 +41141,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -40483,7 +41278,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -40921,6 +41716,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -40958,6 +41763,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -41034,12 +41844,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -41181,7 +41991,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -41619,6 +42429,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -41656,6 +42476,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -41757,12 +42582,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -41894,7 +42719,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -42332,6 +43157,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -42369,6 +43204,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -42425,12 +43265,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -42582,7 +43422,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -43020,6 +43860,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -43057,6 +43907,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -43123,12 +43978,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -43290,7 +44145,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -43738,6 +44593,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -43775,6 +44640,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -43826,12 +44696,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -43974,7 +44844,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -44417,6 +45287,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -44454,6 +45334,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -44500,12 +45385,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -44637,7 +45522,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -45075,6 +45960,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -45112,6 +46007,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -45198,12 +46098,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -45336,7 +46236,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -45774,6 +46674,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -45811,6 +46721,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -45862,12 +46777,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -46047,7 +46962,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -46485,6 +47400,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -46522,6 +47447,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -46608,12 +47538,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -46769,7 +47699,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -47217,6 +48147,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -47254,6 +48194,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -47375,12 +48320,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -47513,7 +48458,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -47976,6 +48921,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -48013,6 +48968,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -48164,12 +49124,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -48383,7 +49343,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -48851,6 +49811,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -48888,6 +49858,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -48994,12 +49969,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -49252,7 +50227,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -49690,6 +50665,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -49727,6 +50712,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -49783,12 +50773,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -49939,7 +50929,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -50382,6 +51372,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -50419,6 +51419,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -50470,12 +51475,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -50713,7 +51718,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -51161,6 +52166,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -51198,6 +52213,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -51264,12 +52284,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -51441,7 +52461,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -51879,6 +52899,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -51916,6 +52946,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -51972,12 +53007,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -52131,7 +53166,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -52569,6 +53604,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -52606,6 +53651,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -52652,12 +53702,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -52803,7 +53853,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "screen"
     },
     {
@@ -53280,6 +54330,16 @@
      "from": "screen"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "screen"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "screen"
@@ -53317,6 +54377,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "screen"
     },
     {
@@ -53428,12 +54493,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "screen"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "screen"
     },
     {
@@ -53588,7 +54653,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -54036,6 +55101,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -54073,6 +55148,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -54139,12 +55219,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -54301,7 +55381,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -54739,6 +55819,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -54776,6 +55866,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -54827,12 +55922,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -54972,7 +56067,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -55415,6 +56510,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -55452,6 +56557,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -55513,12 +56623,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -55667,7 +56777,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -56105,6 +57215,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -56142,6 +57262,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -56193,12 +57318,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -56360,7 +57485,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -56808,6 +57933,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -56845,6 +57980,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -56896,12 +58036,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -57050,7 +58190,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -57488,6 +58628,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -57525,6 +58675,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -57581,12 +58736,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -57721,7 +58876,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -58184,6 +59339,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -58221,6 +59386,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -58277,12 +59447,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -58424,7 +59594,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -58877,6 +60047,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -58917,6 +60097,11 @@
      "from": "layout"
     },
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/workspace/request-reads.ts:28",
      "from": "layout"
@@ -58950,12 +60135,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -59087,7 +60272,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -59525,6 +60710,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -59562,6 +60757,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -59613,12 +60813,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -59761,7 +60961,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -60209,6 +61409,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -60246,6 +61456,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -60322,12 +61537,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -60489,7 +61704,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -60932,6 +62147,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -60969,6 +62194,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -61020,12 +62250,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -61190,7 +62420,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -61643,6 +62873,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -61680,6 +62920,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -61741,12 +62986,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -61900,7 +63145,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -62353,6 +63598,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -62390,6 +63645,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -62461,12 +63721,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -62722,7 +63982,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -63180,6 +64440,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -63217,6 +64487,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -63363,12 +64638,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -63531,7 +64806,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -63969,6 +65244,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -64006,6 +65291,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -64072,12 +65362,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -64216,7 +65506,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -64654,6 +65944,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -64691,6 +65991,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -64742,12 +66047,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -64991,7 +66296,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -65454,6 +66759,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -65491,6 +66806,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -65727,12 +67047,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -65914,7 +67234,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -66362,6 +67682,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -66399,6 +67729,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -66515,12 +67850,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -66737,7 +68072,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -67180,6 +68515,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -67217,6 +68562,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -67268,12 +68618,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -67418,7 +68768,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -67876,6 +69226,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "staffForPage",
      "at": "app/[school]/reminders.ts:25",
      "from": "layout"
@@ -67913,6 +69273,11 @@
     {
      "gate": "isAdminRole",
      "at": "app/[school]/waiting.ts:173",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/waiting.ts:310",
      "from": "layout"
     },
     {
@@ -67959,12 +69324,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -68449,7 +69814,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -68502,6 +69867,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -68530,12 +69905,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -68752,7 +70127,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -68810,6 +70185,16 @@
      "from": "screen"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -68833,12 +70218,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -69052,7 +70437,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -69093,6 +70478,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -69121,12 +70516,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -69307,7 +70702,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -69372,6 +70767,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -69400,12 +70805,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -69586,7 +70991,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -69651,6 +71056,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -69679,12 +71094,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -69865,7 +71280,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -69930,6 +71345,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -69958,12 +71383,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -70156,7 +71581,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -70221,6 +71646,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -70249,12 +71684,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -70429,7 +71864,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -70494,6 +71929,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -70522,12 +71967,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -70712,7 +72157,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -70777,6 +72222,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -70805,12 +72260,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -70991,7 +72446,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -71056,6 +72511,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -71084,12 +72549,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -71267,7 +72732,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -71332,6 +72797,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/actions/auth.ts:36",
      "from": "layout"
@@ -71380,12 +72855,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
@@ -71599,7 +73074,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "from": "layout"
     },
     {
@@ -71650,6 +73125,16 @@
      "from": "layout"
     },
     {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:70",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:122",
+     "from": "layout"
+    },
+    {
      "gate": "redirect",
      "at": "app/parent/layout.tsx:48",
      "from": "layout"
@@ -71673,12 +73158,12 @@
     },
     {
      "action": "recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
      "action": "recheck-dated.DatedChoice",
-     "at": "components/app/DatedRecheckButtons.tsx:19",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "layout"
     },
     {
