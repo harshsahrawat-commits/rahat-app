@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-22 at 064673a
+verified: 2026-11-22 at ec9021e
 ---
 
 # How Rahat understands a school
@@ -664,6 +664,12 @@ next Section. A year-end promotion screen is designed but not built yet
   one button above the rows, and "Change today's mark to Approved leave" for
   a child already marked absent. Each is the person's own press; Rahat saves
   or changes no mark by itself.
+- **Attendance rules for each Class** ([attendance rules](attendance-rules.md),
+  the owner's answers of 22 November 2026): the least attendance a Class needs
+  in a school year, the board's (75% for Classes 10 and 12 under CBSE) or the
+  school's own, set by the admin in School set-up › Attendance rules. A rule
+  only informs: it never stops a leave or a mark. Every day away counts as
+  away, approved and medical leave included.
 - Built in step 5b's first page (PR #199, migration
   `20261001150000_attendance_by_any_teacher.sql`): the register at
   `/<school>/sections/<Section>/attendance`, reached from "Your class: 8-B" in
@@ -932,7 +938,7 @@ them through dated versions. Current storage and planned enforcement differ.
 | PRT, TGT and PGT | Formal in some systems, such as Kendriya Vidyalayas, not everywhere | The school's list of designations |
 | Test names (Unit Test, PT, Half-Yearly) | Every school has its own assessment calendar | Typed by the teacher. Since step 5a, parts of assessment come from a list the school can extend. |
 | A universal pass mark | One percentage cannot express all subject components, school promotion criteria and board results. Until step 6, a Section's "How it is doing" pages draw the school's own single pass mark, and none while it is unset ([part 15](#15-the-transition)). | Reviewed scoped schemes; the existing scalar cannot override mandatory requirements. See the unresolved source interpretation in the configuration model. |
-| A universal attendance threshold for all Classes and years | The checked 4 August 2025 circular reiterates 75% for Class X/XII board eligibility in 2025–26, with a shortage process. | [Configuration foundation F4](school-configuration-model.md#the-five-cbse-foundations): versioned eligibility rules and authority decisions; preserve actual attendance and submitted evidence. |
+| A universal attendance threshold for all Classes and years | The checked 4 August 2025 circular reiterates 75% for Class X/XII board eligibility in 2025–26, with a shortage process. | [Configuration foundation F4](school-configuration-model.md#the-five-cbse-foundations): versioned eligibility rules and authority decisions; preserve actual attendance and submitted evidence. Built: a rule for each Class and school year, the board's or the school's own ([attendance rules](attendance-rules.md)). |
 | One report-card format | Required content and permitted layouts depend on the applicable scheme. | School templates within applicable requirements, with stable issued versions. |
 | "The next Class is this Class plus one" | Children repeat, and whether a child in Classes I to VIII can be held back depends on the state. The school orders its own Classes. | Chosen for each child at promotion |
 | Attendance once a day | Some schools take it every period | Once a day at first. Each mark will record which part of the day it covers. |

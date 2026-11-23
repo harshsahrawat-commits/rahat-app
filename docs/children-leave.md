@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-11-22 at 064673a
+verified: 2026-11-22 at ec9021e
 ---
 # Children's leave
 
@@ -39,8 +39,8 @@ His answers of 22 November 2026, when the readings below were shown to him:
   school is strict about a child's attendance only through an attendance rule
   for a Class, set by the school or its board: Classes 10 and 12 need 75% to
   sit the Board exams, and a school may set a rule for other Classes. Those
-  rules are their own flow, planned with him after children's leave ([what a
-  CBSE school can configure](school-configuration-model.md), F4).
+  rules are their own flow, [attendance rules](attendance-rules.md) (F4 of
+  [what a CBSE school can configure](school-configuration-model.md)).
 - Before a test, a child is expected not to be away without a credible
   reason. The test's teacher reads the leave with the parent's own words and
   its reason. Whether a child away for a test gets a retest is each school's

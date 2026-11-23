@@ -135,8 +135,10 @@ export default async function AdminOverview({
   let calendarDays = 0;
   // The current session's bell times.
   let periodCount = 0;
+  // The Classes with an attendance rule in the current session.
+  let classesWithRules = 0;
   if (current) {
-    const [termsRes, sectionsRes, classSubjectsRes, gaps, weekRes, daysRes, periodsRes] = await Promise.all([
+    const [termsRes, sectionsRes, classSubjectsRes, gaps, weekRes, daysRes, periodsRes, rulesRes] = await Promise.all([
       supabase
         .from("session_terms")
         .select("id", { count: "exact", head: true })
@@ -168,7 +170,15 @@ export default async function AdminOverview({
         .select("id", { count: "exact", head: true })
         .eq("school_id", found.id)
         .eq("session_id", current.id),
+      // Attendance rules (docs/attendance-rules.md): the live ones this session.
+      supabase
+        .from("attendance_rules")
+        .select("class_level_id")
+        .eq("school_id", found.id)
+        .eq("session_id", current.id)
+        .is("removed_at", null),
     ]);
+    classesWithRules = new Set((readData(rulesRes) ?? []).map((r) => r.class_level_id)).size;
     termCount = readCount(termsRes);
     calendarSaturdays = readData(weekRes)?.saturdays ?? null;
     calendarDays = readCount(daysRes);
@@ -231,6 +241,11 @@ export default async function AdminOverview({
       parts: [current ? status.periodCount(periodCount, current.name) : status.noCurrentSession, status.roomCount(roomCount)],
     },
     leave: { parts: [status.leaveKinds(leaveKinds), status.leaveApprovers(leaveApprovers)] },
+    attendance: !current
+      ? { parts: [status.noCurrentSession] }
+      : classCount === 0
+        ? { parts: [status.noClasses(terms)] }
+        : { parts: [status.attendanceRules(terms, classesWithRules, classCount, current.name)] },
     settings: { parts: [status.words(terms), status.passMark(settings.passMarkPercent)] },
     documents: { parts: [status.letterhead(lookLayout), status.font(DOCUMENT_FONTS[lookFont].name), status.prefix(look?.number_prefix ?? null)] },
     guide: {

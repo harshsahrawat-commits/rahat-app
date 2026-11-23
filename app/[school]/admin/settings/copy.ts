@@ -8,8 +8,9 @@
  * name them on the staff screens rebuilt since step 5. The pass mark draws
  * the line on a Section's "How it is doing" pages in Classes, for the
  * principal and the admin (3 November 2026), and no line while none is set.
- * Nothing reads the board or the UDISE code; the school's name is shown to
- * parents. Whom parents may write to is the address book their New message
+ * Nothing reads the UDISE code; the board only lets Attendance rules
+ * propose CBSE's rule for Classes 10 and 12, which the admin still saves
+ * (lib/attendance-rules/setup.ts). The school's name is shown to parents. Whom parents may write to is the address book their New message
  * offers (request_people()). The standing-answer hours set how long a
  * teacher's typed answer is kept; Rahat gives one again only once a checker
  * is switched on (STANDING_CHECKER, lib/requests/standing-checks.ts), so that
@@ -50,7 +51,7 @@ export function settingsCopy(t: Terms) {
       udise: "UDISE code",
       udiseHint: `Your school's ${UDISE_DIGITS}-digit code.`,
       optional: "Optional",
-      notUsed: "Rahat keeps your board and UDISE code but does not use them yet. Nothing in Rahat changes when you fill them in.",
+      notUsed: `Rahat keeps your UDISE code but does not use it yet. Your board is used only to suggest the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there.`,
       saved: "Saved.",
       errors: {
         nameMissing: "Write your school's name.",
