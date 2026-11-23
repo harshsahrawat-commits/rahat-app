@@ -96,6 +96,8 @@ function reads(over: Partial<RuleReads> = {}): RuleReads {
       sectionId === "s10a" ? section10a() : sectionId === "s4a" ? { label: "4-A", className: "Class 4", classLevelId: "c4", boardExam: false, rules: [] } : null,
     ),
     school: vi.fn(async () => school()),
+    // The Class teacher of 10-A reads her children's leaves and warnings.
+    evidence: vi.fn(async () => ({ leavesAll: true, warningsAll: true, children: new Set<string>() })),
     leaveContext: vi.fn(async () => ({ markedToday: false, told: [] })),
     ...over,
   };
@@ -187,6 +189,60 @@ describe("attendance_rules for one child", () => {
   });
 });
 
+describe("attendance_rules when more children match than the search hands back", () => {
+  // The search hands back the first 50 children in name order and says there were more.
+  const cut = (children: ChildWithPlace[]) => reads({ findChildren: vi.fn(async () => ({ children, more: true })) });
+
+  it("asks for the full name or admission number rather than saying no such child, or answering the one child it saw", async () => {
+    expect(out(await ask({ child: "Raj", section: "10-A" }, cut([found("raj-b", "Raj Bose", null, { kind: "in", label: "10-B" })])))).toEqual({ askWhich: T.tooMany("Raj") });
+    expect(out(await ask({ child: "Raj" }, cut([found("aarav", "Aarav Raj", null, { kind: "in", label: "10-A" })])))).toEqual({ askWhich: T.tooMany("Raj") });
+    expect(out(await ask({ child: "Raj" }, cut([])))).toEqual({ askWhich: T.tooMany("Raj") });
+  });
+
+  it("answers a child named by admission number, which names one child", async () => {
+    const answer = out(await ask({ child: "A-101" }, cut([REGISTER[0]!])));
+    expect(answer.child).toBe("Aarav Test");
+  });
+});
+
+describe("attendance_rules for someone who reads the register but not the family's leave or the warnings", () => {
+  // A subject teacher reads every Section's register; the leaves and warnings only a child's Class teacher, the principal and the admin.
+  const NONE = { leavesAll: false, warningsAll: false, children: new Set<string>() };
+  const warned: WarningRow[] = [{ rule_id: "r-board", student_id: "aarav", band: "below", sent_at: "2026-11-20T06:00:00Z" }];
+
+  it("says whether the family was warned and the leave they told are not shown, never that they were not warned or told nothing", async () => {
+    // What she reads: no warning and no leave come back, though the school holds both.
+    const r = reads({ evidence: vi.fn(async () => NONE) });
+    const answer = out(await ask({ child: "Aarav", section: "10-A", from: "2026-11-30", to: "2026-12-02" }, r));
+    expect(answer.rules[0].familyWarned).toBe(T.warningsHidden);
+    expect(answer.rules[0].leaveTold).toBe(T.leavesHidden);
+    expect(answer.rules[0].leaveAlreadyToldSchoolDays).toBeUndefined();
+    expect(answer.thisLeave.leaveTold).toBe(T.leaveWeighHidden);
+    expect(r.evidence).toHaveBeenCalledWith(expect.anything(), ["aarav"]);
+  });
+
+  it("says the warning and the leave for the Class teacher, who reads them", async () => {
+    const answer = out(await ask({ child: "Aarav", section: "10-A" }, reads({ section: vi.fn(async () => section10a([], warned)) })));
+    expect(answer.rules[0].familyWarned).toBe("Family warned on 20 November 2026, below the line");
+    expect(answer.rules[0].leaveTold).toBeUndefined();
+  });
+
+  it("marks each child named in a Section's answer, and in the school's, whose leave or warnings the person doesn't read", async () => {
+    // The office reads every child's leave and no warning; Aarav's leave is read, Kabir's warnings too.
+    const r = reads({ evidence: vi.fn(async () => ({ leavesAll: true, warningsAll: false, children: new Set(["kabir"]) })) });
+    const [board] = out(await ask({ section: "10-A" }, r)).rules;
+    expect(board.belowTheLine[0].familyWarned).toBe(T.warningsHidden);
+    expect(board.belowTheLine[0].leaveTold).toBeUndefined();
+    expect(board.closeToIt[0].familyWarned).toBe("Not warned yet");
+    // Asked only about the children it names, under the line or close to it, never every child it counts.
+    expect(r.evidence).toHaveBeenCalledWith(expect.anything(), ["aarav", "kabir"]);
+
+    const rule = out(await ask({}, reads({ evidence: vi.fn(async () => ({ leavesAll: false, warningsAll: false, children: new Set(["kabir"]) })) }))).classes[0].rules[0];
+    expect(rule.belowTheLine[0].leaveTold).toBe(T.leavesHidden);
+    expect(rule.closeToIt[0].leaveTold).toBeUndefined();
+  });
+});
+
 describe("attendance_rules with a leave being thought of", () => {
   it("says what the leave's school days would do under each rule, as the family's leave form says it", async () => {
     const answer = out(await ask({ child: "Kabir", from: "2026-11-30", to: "2026-12-02" }));
@@ -275,6 +331,46 @@ describe("attendance_rules for the whole school", () => {
     expect(out(await ask({}, reads({ school: vi.fn(async () => none) }))).note).toBe(T.noSectionRead);
     expect(out(await ask({}, reads({ school: vi.fn(async () => ({ classes: [], counts: { below: 0, close: 0, early: 0, met: 0 } })) })))).toEqual({ noRule: T.noRules });
     expect(out(await ask({}, reads({ school: vi.fn(async () => null) })))).toEqual({ notRead: T.noYear });
+  });
+
+  it("says a Class none of whose Sections the person reads is one, never that no child of it is under the line", async () => {
+    // In charge of Class 8: reads 8-A, not Class 10's Sections. Class 10 has children under the line.
+    const two = schoolRules({
+      sessionStarts: "2026-04-01",
+      sessionEnds: "2027-03-31",
+      classes: [
+        { id: "c8", name: "Class 8", sortOrder: 8, boardExam: false },
+        { id: "c10", name: "Class 10", sortOrder: 10, boardExam: true },
+      ],
+      sections: [{ id: "s8a", classLevelId: "c8", label: "8-A" }],
+      rules: [
+        { ...rows[1]!, id: "r-8", class_level_id: "c8" },
+        { ...rows[0]!, class_level_id: "c10" },
+      ],
+      counts: new Map([["r-8", [{ ...count("ira", 90, 10), section_id: "s8a" }]]]),
+      names: new Map([["ira", "Ira Test"]]),
+      open: (_klass, day) => open(day),
+      markedToday: new Set(),
+      placedToday: new Set(),
+      leaves: [],
+      warnings: [],
+      today: TODAY,
+    });
+    const answer = out(await ask({}, reads({ school: vi.fn(async () => two) })));
+    expect(answer.note).toBeUndefined();
+    expect(answer.classes[1]).toEqual({ className: "Class 10", rules: ["The Board's rule: at least 75%, counted up to 1 January 2027."], notRead: T.classNotRead("Class 10") });
+    expect(answer.classes[0].children).toBe("Every child meets it.");
+  });
+
+  it("tells the admin of a school with no child placed yet that none is counted, never that she reads no Section", async () => {
+    // Sections set up, no child placed: the rule counts nobody, though the admin reads every Section.
+    const empty = schoolRules({ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [{ id: "s10a", classLevelId: "c10", label: "10-A" }], rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY });
+    const answer = out(await ask({}, reads({ access: vi.fn(async () => "all" as const), school: vi.fn(async () => empty) })));
+    expect(answer.note).toBeUndefined();
+    expect(answer.classes[0].children).toBe("No child is counted under it here yet.");
+    // A Class with no Section at all, for the admin: said so.
+    const bare = schoolRules({ sessionStarts: "2026-04-01", sessionEnds: "2027-03-31", classes: [{ id: "c10", name: "Class 10", sortOrder: 10, boardExam: true }], sections: [], rules: [{ ...rows[0]!, class_level_id: "c10" }], counts: new Map(), names: new Map(), open: () => true, markedToday: new Set<string>(), placedToday: new Set<string>(), leaves: [], warnings: [], today: TODAY });
+    expect(out(await ask({}, reads({ access: vi.fn(async () => "all" as const), school: vi.fn(async () => bare) }))).classes[0].noSection).toBe(T.noSection("Class 10"));
   });
 });
 

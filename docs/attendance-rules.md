@@ -338,7 +338,20 @@ download. The Board's own form comes later, as its own small flow.
   (`readSchoolRules()`), both under the person's own sign-in, so the bar says
   what Your Class and Classes › Attendance rules say. Only the Sections whose
   register the person reads are answered (`sections_in_scope()`, the admin
-  every one); another is said to be one they don't read, never shown empty.
+  every one); another is said to be one they don't read, never shown empty,
+  and in the school's answer a Class none of whose Sections they read is said
+  to be one, apart from a Class with no Section this school year.
+- **Whether the family was warned, and the leave they told,** are read under
+  the person's sign-in too, and fewer people read those than read a register:
+  the child's Class teacher or in-charge, the principal and the admin (the
+  office too, for leaves), as the Board's shortage list asks it
+  (`evidenceReach()`). For anyone else the bar says they are not shown, never
+  "not warned yet" or no leave told, and a leave being thought of says a day
+  the told leave covers may be counted as new.
+- **A child is asked for by name or admission number.** The search hands back
+  the first 50 children in name order, so when more match and one could be
+  past them, the bar asks for the full name or the admission number rather
+  than answer for the wrong child; an admission number it found answers.
 - **A leave being thought of** is counted as the family's leave form counts it
   (`leaveLines()`): its school days still to come by the calendar of the
   child's Class, a day a leave already told covers not counted again, no

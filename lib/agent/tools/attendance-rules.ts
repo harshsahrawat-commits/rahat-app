@@ -14,7 +14,15 @@
  * registers the person reads (sections_in_scope, as section_attendance asks
  * it), so a Section they may not read is said to be one, never answered as a
  * Section with no child under the line; the school's answer counts only the
- * Sections they read.
+ * Sections they read, and a Class none of whose Sections they read is said to
+ * be one.
+ *
+ * Whether a family was warned and the leave they told are read under the
+ * person's sign-in too, and fewer people read those than read a register: the
+ * child's Class teacher or in-charge, the principal and the admin (and the
+ * office, leaves). For anyone else they are said not to be shown, never
+ * answered as "not warned" or no leave told (evidenceReach(), as the Board's
+ * shortage list asks it).
  *
  * A leave being weighed ("three days off next week") is counted as the
  * family's leave form counts it (app/parent/attendance-rule-view.ts,
@@ -26,7 +34,7 @@
  */
 
 import { z } from "zod";
-import { readSchoolRules } from "@/app/[school]/classes/attendance-rules-read";
+import { evidenceReach, readSchoolRules, readsEvidenceOf, type EvidenceReach } from "@/app/[school]/classes/attendance-rules-read";
 import { readSectionRules, type SectionRules } from "@/app/[school]/your-class/attendance-rules-read";
 import { searchChildren, type ChildWithPlace } from "@/app/[school]/students/read";
 import { leaveLines } from "@/app/parent/attendance-rule-view";
@@ -63,6 +71,8 @@ export type RuleReads = {
   section(ctx: StaffToolContext, sectionId: string, calendars: readonly DatedCalendar[]): Promise<SectionRules | null>;
   /** Every Class's rules, counted in the Sections the person reads (the principal's read). */
   school(ctx: StaffToolContext, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null>;
+  /** Whose leaves and warnings the person reads among these children (evidenceReach()). */
+  evidence(ctx: StaffToolContext, children: readonly string[]): Promise<EvidenceReach>;
   /** For a leave being weighed: whether the child has a mark today, and the leaves told for them that touch from..to, none taken back. */
   leaveContext(ctx: StaffToolContext, studentId: string, from: string, to: string): Promise<{ markedToday: boolean; told: { startsOn: string; endsOn: string }[] }>;
 };
@@ -91,6 +101,14 @@ export const REAL_RULE_READS: RuleReads = {
   school(ctx, calendars) {
     // The role only spares the admin a question the database answers anyway (schools_i_admin).
     return readSchoolRules({ supabase: ctx.db, schoolId: ctx.schoolId, role: ctx.who.admin ? ADMIN_ROLE : "" }, ctx.today, calendars);
+  },
+  async evidence(ctx, children) {
+    if (ctx.who.admin) return { leavesAll: true, warningsAll: true, children: new Set() };
+    // No child to ask about, nothing to read.
+    if (children.length === 0) return { leavesAll: false, warningsAll: false, children: new Set() };
+    const me = readData(await ctx.db.from("staff").select("id, role").eq("school_id", ctx.schoolId).eq("user_id", ctx.userId).maybeSingle());
+    if (!me) return { leavesAll: false, warningsAll: false, children: new Set() };
+    return evidenceReach({ supabase: ctx.db, schoolId: ctx.schoolId, staffId: me.id, role: me.role }, children, ctx.today);
   },
   async leaveContext(ctx, studentId, from, to) {
     const [marked, leaves] = await Promise.all([
@@ -124,7 +142,14 @@ export const RULE_TOOL_WORDS = {
   notPlaced: (name: string, where: string) => `${name} is not in a Section today (${where}), so no attendance rule counts them.`,
   notReadable: (label: string) => `This person does not see ${label}'s attendance.`,
   noSectionRead: "This person reads the register of no Section in a Class with a rule, so no child is counted under the rules for them.",
+  classNotRead: (className: string) => `This person does not see the attendance of any Section of ${className}, so its children are not counted for them.`,
+  noSection: (className: string) => `${className} has no Section this school year.`,
   notWarned: "Not warned yet",
+  warningsHidden: "Not shown to this person: the child's Class teacher, the principal and the admin see whether the family was warned.",
+  leavesHidden:
+    "The leave the family told is not shown to this person, so it is not taken off the days the child can still miss; the child's Class teacher, the office, the principal and the admin see it.",
+  leaveWeighHidden: "The leave the family already told is not shown to this person, so a day it covers may be counted here as a new day away.",
+  tooMany: (asked: string) => `More children match "${asked}" than Rahat looked through. Ask the person for the child's full name or admission number.`,
   leaveNoDays: (name: string) => `None of these days is a school day still to come for ${name}, or a leave already told covers them, so the leave changes nothing under the rules.`,
   leaveAfter: (until: string) => `This leave falls after ${until}, the last day any of the rules is counted up to, so it doesn't count under them.`,
   leaveNoVerdict: `Too few days are marked for a verdict yet: Rahat gives one once ${EARLY_DAYS} days are marked.`,
@@ -135,8 +160,11 @@ const T = RULE_TOOL_WORDS;
 /** A rule's line: "The Board's rule: at least 75%, counted up to 1 January 2027." */
 const ruleLine = (r: Pick<SectionRule, "setBy" | "minPercent" | "countedUntil">) => W.rule(W.kinds[r.setBy], r.minPercent, inWords(r.countedUntil));
 
+/** What the person reads of a child beyond the register: the family's leave, and the warnings kept. */
+type Sees = { leaves: boolean; warnings: boolean };
+
 /** A child's days and standing under one rule, for the model. */
-function standingOut(child: ChildUnderRule) {
+function standingOut(child: ChildUnderRule, sees: Sees) {
   const s: Standing = child.standing;
   return {
     whereTheyStand: W.band[s.band],
@@ -155,13 +183,13 @@ function standingOut(child: ChildUnderRule) {
           ? { noSchoolDaysLeft: true }
           : { canStillMiss: s.canMiss }
       : {}),
-    ...(child.toldAhead > 0 ? { leaveAlreadyToldSchoolDays: child.toldAhead } : {}),
-    familyWarned: child.warned ? W.warned(child.warned.band, inWords(child.warned.on)) : T.notWarned,
+    ...(sees.leaves ? (child.toldAhead > 0 ? { leaveAlreadyToldSchoolDays: child.toldAhead } : {}) : { leaveTold: T.leavesHidden }),
+    familyWarned: !sees.warnings ? T.warningsHidden : child.warned ? W.warned(child.warned.band, inWords(child.warned.on)) : T.notWarned,
   };
 }
 
 /** The same, named: one child among a Section's. */
-const childUnder = (child: ChildUnderRule) => ({ name: child.name, ...standingOut(child) });
+const childUnder = (child: ChildUnderRule, reach: EvidenceReach) => ({ name: child.name, ...standingOut(child, readsEvidenceOf(reach, child.studentId)) });
 
 /** "2 below the line, 1 close to it, 30 meet it." */
 const summaryOf = (counts: Record<Band, number>) => {
@@ -213,9 +241,11 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
       if (!within) return noSuchSection(sections, section);
     }
     const found = await reads.findChildren(ctx, asked);
+    const key = asked.normalize("NFC").trim().toLowerCase();
+    // An admission number names one child; anything else may match a child past the ones the search handed back.
+    const byNumber = found.children.filter((c) => c.admissionNo?.trim().toLowerCase() === key);
     const sectionOf = (c: ChildWithPlace) => (c.place.kind === "in" ? findSection(sections, c.place.label) : null);
     let children = within ? found.children.filter((c) => sectionOf(c)?.id === within!.id) : found.children;
-    const key = asked.normalize("NFC").trim().toLowerCase();
     const exact = children.filter((c) => c.name.normalize("NFC").trim().toLowerCase() === key || c.admissionNo?.trim().toLowerCase() === key);
     if (exact.length === 1) children = exact;
     if (!within && children.length > 1) {
@@ -226,6 +256,10 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
         return at !== null && (may === "all" || may.has(at.id));
       });
       if (readable.length > 0) children = readable;
+    }
+    // The search hands back the first children in name order; past them may be the child, or a namesake.
+    if (found.more && children.length <= 1 && !(byNumber.length === 1 && children[0]?.id === byNumber[0]!.id)) {
+      return { output: { askWhich: T.tooMany(asked) }, line: "Too many children match" };
     }
     if (children.length === 0) {
       return { output: { notFound: within ? `No child called "${asked}" is in ${within.label} today.` : `No child called "${asked}" is on the register.` }, line: "No such child" };
@@ -278,6 +312,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
         const name = found.child.name;
         if (rules.rules.length === 0) return { output: { child: name, section: rules.label, noRule: T.noRule(rules.className) }, line: `No rule for ${rules.className}` };
         const under = rules.rules.map((r) => ({ rule: r, me: r.children.find((c) => c.studentId === found.child.id) ?? null }));
+        const sees = readsEvidenceOf(await reads.evidence(ctx, [found.child.id]), found.child.id);
 
         let thisLeave: Record<string, unknown> | null = null;
         if (leave) {
@@ -295,6 +330,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
             days: from === to ? inWords(from!) : `${inWords(from!)} to ${inWords(to!)}`,
             schoolDaysStillToCome: newDays.length,
             whatItDoes: lines.length > 0 ? lines : [why],
+            ...(sees.leaves ? {} : { leaveTold: T.leaveWeighHidden }),
             note: T.leaveOnly,
           };
         }
@@ -306,7 +342,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
             rules: under.map(({ rule, me }) => ({
               rule: ruleLine(rule),
               ...(rule.source ? { source: rule.source } : {}),
-              ...(me ? standingOut(me) : { notCounted: T.notCounted(name, W.kindsInline[rule.setBy] + " rule") }),
+              ...(me ? standingOut(me, sees) : { notCounted: T.notCounted(name, W.kindsInline[rule.setBy] + " rule") }),
             })),
             ...(thisLeave ? { thisLeave } : {}),
             note: T.every,
@@ -324,6 +360,8 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
         const rules = await reads.section(ctx, found.id, await days());
         if (!rules) return { output: { notFound: `${found.label} is not a Section of this school year.` }, line: "No such Section" };
         if (rules.rules.length === 0) return { output: { section: rules.label, noRule: T.noRule(rules.className) }, line: `No rule for ${rules.className}` };
+        const named = rules.rules.flatMap((r) => r.children.filter((c) => c.standing.band === "below" || c.standing.band === "close").map((c) => c.studentId));
+        const evidence = await reads.evidence(ctx, [...new Set(named)]);
         return {
           output: {
             section: rules.label,
@@ -333,8 +371,8 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
               ...(r.source ? { source: r.source } : {}),
               summary: summaryOf(r.counts),
               children: r.children.length,
-              belowTheLine: r.children.filter((c) => c.standing.band === "below").map(childUnder),
-              closeToIt: r.children.filter((c) => c.standing.band === "close").map(childUnder),
+              belowTheLine: r.children.filter((c) => c.standing.band === "below").map((c) => childUnder(c, evidence)),
+              closeToIt: r.children.filter((c) => c.standing.band === "close").map((c) => childUnder(c, evidence)),
               meetIt: r.counts.met,
               tooFewDaysToSay: r.children.filter((c) => c.standing.band === "early").map((c) => c.name),
             })),
@@ -348,34 +386,51 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
       const school = await reads.school(ctx, await days());
       if (!school) return { output: { notRead: T.noYear }, line: "No school year" };
       if (school.classes.length === 0) return { output: { noRule: T.noRules }, line: "No rules this year" };
-      const readsAny = school.classes.some((k) => k.rules.some((r) => r.sections.length > 0));
-      const named = (band: Band, r: SchoolRules["classes"][number]["rules"][number]) => {
-        const all = r.sections.flatMap((s) => s.children.filter((c) => c.standing.band === band).map((c) => ({ name: c.name, section: s.label, standing: W.child(c.standing, c.toldAhead) })));
-        return { list: all.slice(0, NAMES_SHOWN), more: Math.max(0, all.length - NAMES_SHOWN) };
+      // Whether the person reads a Class is told by its Sections they read, not by the Sections with a child counted.
+      const everySection = (await reach()) === "all";
+      const readsAny = everySection || school.classes.some((k) => k.sectionsRead > 0);
+      type Across = SchoolRules["classes"][number]["rules"][number];
+      const inBand = (band: Band, r: Across) => r.sections.flatMap((s) => s.children.filter((c) => c.standing.band === band).map((c) => ({ c, section: s.label })));
+      const shown = school.classes.flatMap((k) => k.rules.flatMap((r) => [...inBand("below", r).slice(0, NAMES_SHOWN), ...inBand("close", r).slice(0, NAMES_SHOWN)]));
+      const evidence = await reads.evidence(ctx, [...new Set(shown.map(({ c }) => c.studentId))]);
+      const named = (band: Band, r: Across) => {
+        const all = inBand(band, r);
+        const list = all.slice(0, NAMES_SHOWN).map(({ c, section }) => ({
+          name: c.name,
+          section,
+          standing: W.child(c.standing, c.toldAhead),
+          ...(readsEvidenceOf(evidence, c.studentId).leaves ? {} : { leaveTold: T.leavesHidden }),
+        }));
+        return { list, more: Math.max(0, all.length - NAMES_SHOWN) };
       };
       return {
         output: {
           ...(readsAny ? {} : { note: T.noSectionRead }),
           // Each child once, at the worst band any rule gives them.
           school: summaryOf(school.counts),
-          classes: school.classes.map((k) => ({
-            className: k.className,
-            children: summaryOf(k.counts),
-            rules: k.rules.map((r) => {
-              const below = named("below", r);
-              const close = named("close", r);
-              return {
-                rule: ruleLine(r),
-                ...(r.source ? { source: r.source } : {}),
-                summary: summaryOf(r.counts),
-                sections: r.sections.map((s) => ({ section: s.label, summary: summaryOf(s.counts) })),
-                belowTheLine: below.list,
-                ...(below.more > 0 ? { moreBelow: `${below.more} more below the line; ask for one Section to read them.` } : {}),
-                closeToIt: close.list,
-                ...(close.more > 0 ? { moreClose: `${close.more} more close to it; ask for one Section to read them.` } : {}),
-              };
-            }),
-          })),
+          classes: school.classes.map((k) => {
+            if (k.sectionsRead === 0) {
+              return { className: k.className, rules: k.rules.map(ruleLine), ...(everySection ? { noSection: T.noSection(k.className) } : { notRead: T.classNotRead(k.className) }) };
+            }
+            return {
+              className: k.className,
+              children: summaryOf(k.counts),
+              rules: k.rules.map((r) => {
+                const below = named("below", r);
+                const close = named("close", r);
+                return {
+                  rule: ruleLine(r),
+                  ...(r.source ? { source: r.source } : {}),
+                  summary: summaryOf(r.counts),
+                  sections: r.sections.map((s) => ({ section: s.label, summary: summaryOf(s.counts) })),
+                  belowTheLine: below.list,
+                  ...(below.more > 0 ? { moreBelow: `${below.more} more below the line; ask for one Section to read them.` } : {}),
+                  closeToIt: close.list,
+                  ...(close.more > 0 ? { moreClose: `${close.more} more close to it; ask for one Section to read them.` } : {}),
+                };
+              }),
+            };
+          }),
           every: T.every,
         },
         line: `${school.counts.below} below the line, ${school.counts.close} close, in ${school.classes.length} ${school.classes.length === 1 ? "Class" : "Classes"}`,

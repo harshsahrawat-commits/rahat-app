@@ -116,6 +116,7 @@ describe("schoolRules", () => {
   it("leaves out a Section the person does not read, a Section with nobody counted, and a Class with no rule", () => {
     const school = schoolRules({ ...base, sections: sections.filter((s) => s.id !== "s10b"), rules, counts });
     expect(school.classes[0]!.rules[0]!.sections.map((s) => s.label)).toEqual(["10-A"]);
+    expect(school.classes[0]!.sectionsRead).toBe(1);
     expect(school.classes.map((k) => k.className)).not.toContain("Class 4");
     const quiet = schoolRules({ ...base, rules: [row("r12-board", "c12", "board", "2026-12-05")], counts: new Map() });
     expect(quiet.classes[0]!.rules[0]!.sections).toEqual([]);
@@ -148,6 +149,8 @@ describe("schoolRules", () => {
       ["Class 10", [0, 0]],
       ["Class 12", [0]],
     ]);
+    // No Section read, which the Rahat bar tells apart from a Class with nobody counted yet.
+    expect(school.classes.map((k) => k.sectionsRead)).toEqual([0, 0]);
     expect(school.counts).toEqual({ below: 0, close: 0, early: 0, met: 0 });
   });
 

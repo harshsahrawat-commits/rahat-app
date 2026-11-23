@@ -1386,7 +1386,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -2166,7 +2166,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -2948,7 +2948,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -3745,7 +3745,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -4597,7 +4597,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -5426,7 +5426,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -6241,7 +6241,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -7113,7 +7113,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -7978,7 +7978,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -8888,7 +8888,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -9744,7 +9744,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -10550,7 +10550,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -11354,7 +11354,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -12159,7 +12159,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -12964,7 +12964,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -13809,7 +13809,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -14676,7 +14676,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -15624,7 +15624,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -16435,7 +16435,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -17276,7 +17276,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -18117,7 +18117,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -18983,7 +18983,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -19814,7 +19814,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -20593,7 +20593,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -21403,7 +21403,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -22226,7 +22226,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -22967,7 +22967,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -23701,7 +23701,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -24424,7 +24424,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -25165,7 +25165,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -25948,7 +25948,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -26684,7 +26684,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -27464,7 +27464,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -28182,7 +28182,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -28925,7 +28925,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -29687,7 +29687,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -30433,7 +30433,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -31244,7 +31244,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -31977,7 +31977,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -32721,7 +32721,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -33406,7 +33406,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -34146,7 +34146,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -34890,7 +34890,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -35620,7 +35620,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -36360,7 +36360,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -37100,7 +37100,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -37825,7 +37825,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -38550,7 +38550,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -39275,7 +39275,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -40001,7 +40001,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -40821,7 +40821,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -41542,7 +41542,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -42271,7 +42271,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -42972,7 +42972,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -43745,7 +43745,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -44448,7 +44448,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -45186,7 +45186,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -45939,7 +45939,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -46662,7 +46662,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -47420,7 +47420,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -48144,7 +48144,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -48837,7 +48837,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -49596,7 +49596,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -50327,7 +50327,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -51099,7 +51099,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -51858,7 +51858,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -52768,7 +52768,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -53702,7 +53702,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -54424,7 +54424,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -55258,7 +55258,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -56001,7 +56001,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -56731,7 +56731,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -57502,7 +57502,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -58288,7 +58288,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -59031,7 +59031,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -59747,7 +59747,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -60477,7 +60477,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -61220,7 +61220,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -61940,7 +61940,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -62681,7 +62681,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -63409,7 +63409,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -64097,7 +64097,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -64821,7 +64821,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -65584,7 +65584,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -66340,7 +66340,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -67085,7 +67085,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -67860,7 +67860,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -68712,7 +68712,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -69541,7 +69541,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -70266,7 +70266,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -71106,7 +71106,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -72054,7 +72054,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -72923,7 +72923,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -73659,7 +73659,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -74405,7 +74405,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -74743,7 +74743,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "screen"
     },
     {
@@ -75066,7 +75066,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -75380,7 +75380,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -75694,7 +75694,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -76008,7 +76008,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -76334,7 +76334,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -76642,7 +76642,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -76960,7 +76960,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -77274,7 +77274,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -77585,7 +77585,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {
@@ -77938,7 +77938,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/classes/attendance-rules-read.ts:329",
+     "at": "app/[school]/classes/attendance-rules-read.ts:337",
      "from": "layout"
     },
     {

@@ -312,6 +312,18 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
   });
 }
 
+/** Who asks whose leaves and warnings they read: their staff row and its role, besides the sign-in and the school. */
+export type EvidenceReader = Pick<StaffActor, "supabase" | "schoolId" | "staffId" | "role">;
+
+/** Whose leaves and warnings the person reads: everyone's (the "All" flags), or else the children in `children`. */
+export type EvidenceReach = { leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> };
+
+/** Whether the person reads this child's leaves, and their warnings. */
+export const readsEvidenceOf = (reach: EvidenceReach, studentId: string) => ({
+  leaves: reach.leavesAll || reach.children.has(studentId),
+  warnings: reach.warningsAll || reach.children.has(studentId),
+});
+
 /**
  * Whose leaves and warnings the person reads among these children, as student_leaves_staff_read and
  * attendance_warnings_staff_read decide: every child's for the admin and the principal of the whole school (and
@@ -320,11 +332,7 @@ export async function readShortageList(actor: StaffActor, ruleId: string, today:
  * only, never by reading every child the person leads: a read stops at 1,000 rows with no error, and a child cut
  * from it would read as not shown.
  */
-async function evidenceReach(
-  actor: StaffActor,
-  children: readonly string[],
-  today: string,
-): Promise<{ leavesAll: boolean; warningsAll: boolean; children: ReadonlySet<string> }> {
+export async function evidenceReach(actor: EvidenceReader, children: readonly string[], today: string): Promise<EvidenceReach> {
   const { supabase, schoolId, staffId } = actor;
   if (isAdminRole(actor.role)) return { leavesAll: true, warningsAll: true, children: new Set() };
   const [leaveSchools, adminOf, leads] = await Promise.all([
