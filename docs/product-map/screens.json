@@ -516,6 +516,18 @@
      "to": "/parent/guide",
      "when": "Every page of the parent side, a parent whose child moved Section or has a new Class teacher in the last 30 days",
      "at": "components/app/InformationCard.tsx:111"
+    },
+    {
+     "label": "See the list (the card's button, on the home page only)",
+     "to": "/[school]/classes/attendance-rules/[ruleId]",
+     "when": "On the home page, the admin and the principal of the whole school, for 30 days from the day after a Board rule's day",
+     "at": "components/app/InformationCard.tsx:83"
+    },
+    {
+     "label": "[an item] (a row of For your information in the bell's panel)",
+     "to": "/[school]/classes/attendance-rules/[ruleId]",
+     "when": "Every page of the staff side, the admin and the principal of the whole school, for 30 days from the day after a Board rule's day",
+     "at": "components/app/InformationCard.tsx:111"
     }
    ]
   },
@@ -1023,7 +1035,7 @@
     "For a Class teacher, in 'Waiting for you' among the later work (it does not ring the bell), each child of their Sections close to an attendance rule's line or under it whose family has not been warned at that band: 'Aarav Sharma is close to the Board's 75%' or 'Aarav Sharma is under the school's own 85%', '10-A: 74%, can still reach it by missing no more than 2 of 30 school days left, up to 1 January 2027. The family has not been warned yet.', with 'Write to the family', which opens the letter. It leaves once the warning is kept or the child is no longer close; a family warned 'close' is asked about again once the child falls below (docs/attendance-rules.md)",
     "Work in 'Waiting for you' equally urgent and due the same day is in the order of its words; once the person's own month of habits has switched the tie-break on, the pages they usually open first come first, and only then the words. When that moved something today, a line under the list says 'Rahat put work due the same day in the order you usually open it.' with 'Put it back'.",
     "Teachers only, under the list: 'Take attendance for another class', a small link that opens to the hint 'When a class's teacher is away, any teacher can take its attendance... Rahat records who took it.', a 'Class' dropdown (starting at 'Choose a class') listing every Section of the current session grouped by Class, and an 'Open the register' button. If there are no Sections it says 'No Sections are set up for this session yet.', using the school's own word for Sections. The menu's first group, 'Recent', repeats the up to five Sections whose register the person opened last; every Section also stays in its place below. The menu opens on the Section the person chose there last, while it is still offered; 'Choose a class' at its top clears it. Once the person's own month of habits has switched the pre-fill by habit on, on a weekday when they usually take another Section's register most weeks it opens on that Section instead, with 'Rahat chose 7-C because you take its register most Tuesdays.' and 'Put it back' under it; the line goes while another Section is chosen.",
-    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md). When the register has already marked the child absent on a day of the leave, the telling's button is 'Change today's mark to Approved leave' instead, which opens that register, where the press is, when she takes that register; a leave she recorded herself is shown that one time too, as 'You recorded that Aarav will be away 20 to 22 November', 'Aarav is marked absent today.' A notice the person sent whose deadline the admin later closes on the calendar for everyone it reached: 'The calendar now closes Friday 27 November, the deadline of Science fair consent', tagged 'From Rahat', with 'Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.' and 'Open the notice', for 30 days from the closure while the deadline is still to come, or until cleared (docs/recheck.md, \"Everything else dated\")",
+    "'For your information', for everyone: anything new related to the person that asks nothing of them, the newest first, kept 30 days or until they clear it. Today it holds the children new to their classes: a child who joined the school, or moved into a Section the person is Class teacher of or a group they teach, in the last 30 days, as 'Riya Sharma joined 4-A' or 'Ira Rao moved into 4-A', with 'Your class' for the person's own and 'Joined 6 Oct 2026' (', mid-session' after the session began) or 'From 4-B on 3 Oct 2026' under it. What arrived since the person's previous visit carries a wine-edged 'New' tag. Each item has an 'Open the record' button and 'Clear'. With nothing there it shows a muted tick and 'Nothing new' (a screen reader hears 'Nothing new for you.'). Notices sent to the person for their information join it too, with 'From …, to …' and 'Read the notice', for 30 days or until cleared. A notice the person sent that asked for a reply comes back here: 'Aarav Sharma's parents replied', with the notice's title and 'Read the reply', or, once replies close with none, 'No reply from Aarav Sharma's parents' with 'Replies closed on 5 Nov 2026' and 'Open the notice', for 30 days. A Class teacher is told when a test of their Section is published: 'Mathematics: Unit Test 1 published for 8-B', 'By Ritu Sharma · Published 12 Nov 2026 · Class average 17.4 out of 25', with 'See the results', for 30 days; published again after a correction, it comes back as new A change to the school calendar that the admin chose to tell everyone about joins it too: the sentence the admin agreed to, such as 'School is closed on Tue, 3 Nov 2026: Heavy rain', with 'School calendar' under it and 'See the calendar', for 30 days or until cleared. A colleague's new note 'For the record' about a child the person is Class teacher of or teaches comes here too, never to its writer: 'Ritu Sharma added a note about Priya Singh', with 'For the record · Your class · 4-A' (or just the Section, for a subject teacher) under it and 'Read the note', for 30 days from when it was first written or until cleared; a correction keeps it the same item, and a note marked no longer true, or removed by the admin, leaves the list. A colleague's meeting or class that invites the person: 'Mr Rao invited you: Staff meeting, Thursday, 19 November 2026, 4 pm', then 'Mr Rao changed …', '… on Saturday, 14 November 2026 is cancelled' and 'Mr Rao cancelled …'; and, for the one who set it up, who can't come to a day still ahead ('Aarav Sharma can't come to Olympiad Maths class on Saturday, 14 November 2026', or '2 can't come to …: Aarav Sharma and Ms Iyer'), back as new when someone else answers; each with 'Your calendar' and 'See it on your calendar', which opens Calendar on that day. Once a month of the person's own pay is paid: 'October salary paid on 1 November', never the amount, with 'Your payslip for October 2026' and 'See the payslip', which opens that month's payslip on My pay, for 30 days or until cleared; a correction that keeps the day paid is the same item, and a month put back to not paid leaves the list. The substitutions that concern the person, until their day has passed: for the substitute, before the day, 'Your substitution: Period 2, English, 3-A on Thursday 19 November' with '8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma', and 'Your substitution for Period 2, English, 3-A tomorrow is called off' with why ('Mrs Sharma is back.', 'Someone else takes it now.'); for the teacher who is away, 'Ms Rao takes your Period 2, English, 3-A tomorrow', and 'Ms Rao no longer takes …' when the one covering is away too or it was called off; each opening Calendar on that day. For the Section's Class teacher, 'Ms Rao takes Period 2 in 3-A tomorrow' with 'Maths, 3-A · Mr Iyer is away · 8:40 am to 9:20 am' and 'Open Your Class'. Nobody is told of a substitution they confirmed or called off themselves A Class teacher is told of a child's leave: 'Sunita Mehta says Aarav will be away 20 to 22 November', 'Family matter: His cousin's wedding', with 'See the leave', which opens 'Leave' on the child's record; 'Meena Gupta recorded that Aarav will be away…' when the office or the admin recorded it; and then a leave taken back or a child back sooner, for 30 days; never what the Class teacher did herself (docs/children-leave.md). When the register has already marked the child absent on a day of the leave, the telling's button is 'Change today's mark to Approved leave' instead, which opens that register, where the press is, when she takes that register; a leave she recorded herself is shown that one time too, as 'You recorded that Aarav will be away 20 to 22 November', 'Aarav is marked absent today.' The admin and the principal of the whole school get each Board rule's shortage list from the day after its day (the school year's last, for a rule that names none): 'Shortage list for Class 10: the children under the Board's 75% on 1 January 2027', with 'Attendance rules' under it and 'See the list', for 30 days or until cleared. A notice the person sent whose deadline the admin later closes on the calendar for everyone it reached: 'The calendar now closes Friday 27 November, the deadline of Science fair consent', tagged 'From Rahat', with 'Diwali break · Parents of 4-A still see that deadline. To give another, use Withdraw and correct on the notice.' and 'Open the notice', for 30 days from the closure while the deadline is still to come, or until cleared (docs/recheck.md, \"Everything else dated\")",
     "'What's happening in school', below 'For your information', for everyone, with a quiet 'Hide' beside its heading: what the school told the parents of the whole school in the last 30 days ('Annual day on 14 Nov', 'From Ritu Sharma, to Parents of the whole school', 'Read the notice'), unless the person sent it, and who joins and who leaves the staff ('Neha Kapoor joins on 3 Nov 2026 as PGT', 'Mr Rao's last day is 31 Oct 2026'), for 30 days after the day; and each day of the school calendar from a week before its first day until its last ('Diwali break, 6 November to 10 November 2026', 'Holiday or break · Whole school'; 'Half-Yearly, 21 September 2026', 'Exam week · Class VI to Class X'), new from the day it began to show; the newest first, with 'New' tags. With nothing in it, a muted tick and 'Nothing new' (a screen reader hears 'Nothing new in school.'). Once hidden, only 'Show what's happening in school' is left in its place Colleagues on approved leave today or in the next 7 days join it, names and dates only ('Ritu Sharma is on leave today', 'Amit Verma is on leave until 19 November 2026', 'Neha Gupta will be on leave, 20 November to 21 November 2026', 'Staff leave'), never the person's own leave or its kind.",
     "'Your responsibilities', for everyone: a list of what the person holds today, in this order: first their role in the school, their post title as the admin recorded it ('Principal', 'Vice Principal', 'TGT') or else their kind of account ('Office', 'Counsellor') (#447); 'Class teacher of 8-B' for each Section they are Class teacher of; one line per subject they teach, 'Subject teacher, Mathematics', with its Sections under it ('6-A, 6-C, 7-E and 8-B', a group of the school's own by its name, 'Physics practical, batch 2 (11-A and 11-B)'); then each other responsibility by its name in the school's list, with where it applies under it ('Head of department' with 'English'). With nothing to list, not even a role, it says 'Nothing is recorded for you yet.' Under the list, always: 'Something missing or wrong? Ask the admin to update it in School set-up.', with 'Ask the admin' a link to New message to the school's admin (requests, R9), and for the admin 'Something missing or wrong? Update it in School set-up.' with 'School set-up' a link to Staff (#404). The responsibilities themselves are not links",
     "On a wide screen 'Your responsibilities' is a column on the right, beside 'Waiting for you' and 'For your information'",
@@ -11512,10 +11524,10 @@
    "route": "/[school]/classes/attendance-rules",
    "name": "Attendance rules, for the principal and the admin",
    "area": "Staff",
-   "purpose": "The list behind the home page's 'Attendance rules' tile (docs/attendance-rules.md; the plan agreed with the owner's answers of 22 November 2026): each Class with an attendance rule this school year, then each of its rules, then each Section with how many of its children are below the line, close to it or meet it, and the children below or close by name, each with their figure, whether the family was warned, and the letter to write. Counted as the Class teacher's Your Class counts it, Section by Section, only in the Sections whose register the person reads; a rule whose day has passed counts the children placed on that day, in the Section they were in. A rule of a Class none of whose Sections the person reads is still listed, with no child under it.",
+   "purpose": "The list behind the home page's 'Attendance rules' tile (docs/attendance-rules.md; the plan agreed with the owner's answers of 22 November 2026): each Class with an attendance rule this school year, then each of its rules, then each Section with how many of its children are below the line, close to it or meet it, and the children below or close by name, each with their figure, whether the family was warned, and the letter to write. Counted as the Class teacher's Your Class counts it, Section by Section, only in the Sections whose register the person reads; a rule whose day has passed counts the children placed on that day, in the Section they were in. A rule of a Class none of whose Sections the person reads is still listed, with no child under it. A Board rule whose day has passed leads to its shortage list.",
    "shows": [
     "The trail 'Classes › Attendance rules', the heading 'Attendance rules' and 'Each Class's attendance rules this school year and, Section by Section, the children below the line or close to it. Counted from the register: every day away counts as away, leave included.'",
-    "For each Class with a rule, in the school's order: its name ('Class 10'), 'Sits the Board exams.' for Classes 10 and 12, and a box for each of its rules, the Board's first: 'The Board's rule: at least 75%, counted up to 1 January 2027.', where it comes from when the admin said ('From CBSE circular of 4 August 2025.'), and the Class's counts, '3 below the line, 5 close to it, 70 meet it.' ('Every child meets it.'; 'No child is counted under it in a Section whose register you read.')",
+    "For each Class with a rule, in the school's order: its name ('Class 10'), 'Sits the Board exams.' for Classes 10 and 12, and a box for each of its rules, the Board's first: 'The Board's rule: at least 75%, counted up to 1 January 2027.', where it comes from when the admin said ('From CBSE circular of 4 August 2025.'), and the Class's counts, '3 below the line, 5 close to it, 70 meet it.' ('Every child meets it.'; 'No child is counted under it in a Section whose register you read.'); once a Board rule's day has passed, 'See the shortage list' under its counts",
     "In each rule's box, a card for each Section with a child counted, two abreast on a wide page: '10-A', 'Attendance this term', the Section's counts, and each child below or close: the name, 'Below' in red or 'Close', their line ('68%, can still reach it by missing no more than 2 of 30 school days left', '76%, can miss 3 more school days', '72%, under the line' once the rule's day has passed), 'Family warned on 23 November 2026, close' when they were, and 'Write to the family'; once the rule's day has passed, a child counted in a Section they have since left reads 'No longer in 10-B: moved Section or left the school after 1 January 2027.' with no letter there",
     "No rule this school year: 'No Class has an attendance rule this school year.', and for the admin 'Set one in School set-up, under Attendance.'; no current school year: 'The school has no current school year set, so there are no attendance rules to show.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
@@ -11533,25 +11545,31 @@
      "label": "Set one in School set-up",
      "to": "/[school]/admin/attendance",
      "when": "The admin, while no Class has a rule",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:77"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:80"
+    },
+    {
+     "label": "See the shortage list",
+     "to": "/[school]/classes/attendance-rules/[ruleId]",
+     "when": "A Board rule whose day has passed",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:123"
     },
     {
      "label": "Attendance this term (a Section's card)",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/attendance-rules/page.tsx:127"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:139"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": "A child below or close to the line",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:143"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:155"
     },
     {
      "label": "Write to the family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "A child below or close to the line, still placed in the Section today",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:155",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:167",
      "toNote": "with ?rule= naming the rule"
     },
     {
@@ -11596,8 +11614,8 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), read through their own sign-in: the admin counts every Section, and a principal in charge of only some Classes only the Sections whose register they read",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:63",
-     "text": "const rules = await readSchoolRules(actor, todayInIndia(), await schoolCalendars(actor.schoolId));"
+     "at": "app/[school]/classes/attendance-rules/page.tsx:66",
+     "text": "const rules = await readSchoolRules(actor, today, await schoolCalendars(actor.schoolId));"
     },
     {
      "people": [
@@ -11608,7 +11626,110 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu",
-     "at": "app/[school]/classes/attendance-rules/page.tsx:51",
+     "at": "app/[school]/classes/attendance-rules/page.tsx:53",
+     "text": "if (!seesClasses(actor.role)) {"
+    }
+   ]
+  },
+  {
+   "route": "/[school]/classes/attendance-rules/[ruleId]",
+   "name": "A Board rule's shortage list, for the principal and the admin",
+   "area": "Staff",
+   "purpose": "The evidence a shortage case to the Board needs (docs/attendance-rules.md, 'The shortage list'; the owner's answer 4a of 22 November 2026): from the day after a Board rule's day (2 January, for CBSE's 75% counted up to 1 January), the children of the Class who were under the line on that day, each with their days in school, the days away of each kind with medical leave apart, the leaves the family told this school year with their reasons, and the warnings the school kept under any rule of the Class up to that day, ready to download. Counted as Attendance rules counts it, in the Section the register had each child in on the rule's day, and only in the Sections whose register the person reads. Rahat does not send it to the Board or fill the Board's form.",
+   "shows": [
+    "The trail 'Classes › Attendance rules › Shortage list, Class 10', the heading 'Class 10: under 75% on 1 January 2027', the rule 'The Board's rule: at least 75%, counted up to 1 January 2027.' and where it comes from when the admin said",
+    "Before the rule's day has passed: 'The list is made once the rule's day has passed, on 2 January 2027.' and nothing else",
+    "For the seven days the register stays open after the rule's day: 'The register for these days can still be corrected until 7 January 2027. The list follows the register as it stands.'",
+    "'2 of the 40 children counted were under 75% on 1 January 2027.' ('None of the 40 children counted was under 75% on 1 January 2027.'; 'No child is counted under it in a Section whose register you read.')",
+    "With a child under the line, 'Download the list' and 'A CSV file of the same list, which opens in Excel or Google Sheets.', then a table, by Section and then name, of Name, Admission no., Section, In school ('60 of 100'), Attendance ('60%' in red), Absent, On leave and Medical leave, and under each child's row, side by side on a wide page, 'Leaves told' ('10 to 12 November 2026, Family matter: Wedding in Jaipur', 'No reason given' while none came) and 'Warnings kept' up to the rule's day ('10 December 2026, under 75%, a letter in Rahat (Asha Verma)', '2 November 2026, close to 80%, told another way: Phoned the father (Asha Verma)'), each 'None' when there is none; for a child whose leaves or warnings the person cannot read (one who has since left an in-charge's Classes, or in a Class whose register alone they read), 'Not shown to you. The principal or the admin sees them.' in place of either",
+    "A child counted with no day marked: 'No day is marked for Meera Test (10-B), so Rahat can't say whether they meet it.'",
+    "'Every day away counts as away, leave included. The medical-leave days, the leaves told and the warnings are listed as the evidence a shortage case to the Board needs; Rahat does not send this list to the Board or fill its form.'",
+    "A rule of the school's own, one removed, one of another school, or a mistyped address: 'This page doesn't exist.'",
+    "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
+   ],
+   "actions": [
+    {
+     "label": "Download the list",
+     "does": "Saves 'Shortage list, Class 10, 1 January 2027.csv', one row a child with the table's columns, the days in school and the days marked apart, the leaves and the warnings each in one cell, made in the browser from the list on the page",
+     "calls": null,
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/DownloadList.tsx:22"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Classes (the trail)",
+     "to": "/[school]/classes",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "Attendance rules (the trail)",
+     "to": "/[school]/classes/attendance-rules",
+     "when": null,
+     "at": "app/[school]/classes/Crumbs.tsx:18"
+    },
+    {
+     "label": "A child's name",
+     "to": "/[school]/students/[studentId]",
+     "when": "A child under the line",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:139"
+    },
+    {
+     "label": "Go to your home",
+     "to": "/app",
+     "when": "A parent, or staff of another school",
+     "at": "components/app/RefusalView.tsx:31"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in. Sent to sign in, with this address kept",
+     "at": "lib/supabase/middleware.ts:198",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school, which exists: 'This page is for the school's staff.' and 'You're signed in as a parent.', with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' and who they are signed in as, with 'Go to your home', under a bare Rahat header (#228)",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal"
+     ],
+     "result": "opens",
+     "note": "The admin and the Principal kind (seesClasses), read through their own sign-in: the admin counts every Section, and a principal in charge of only some Classes only the Sections whose register they read",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:72",
+     "text": "const list = await listFor(school, ruleId);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:60",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]

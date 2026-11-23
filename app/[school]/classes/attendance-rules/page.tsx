@@ -6,7 +6,8 @@
  * Section with how many of its children are below the line, close to it or
  * meet it, and the children below or close by name, each with their figure,
  * whether the family was warned, and the letter to write. The same count as
- * the Class teacher's Your Class (lib/attendance-rules/school.ts).
+ * the Class teacher's Your Class (lib/attendance-rules/school.ts). A Board
+ * rule whose day has passed links to its shortage list (./[ruleId]).
  *
  * Only the principal and the admin reach it (seesClasses), and only the
  * Sections whose register the person reads are counted
@@ -20,6 +21,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { SCHOOL_RULE_WORDS as W, type RuleAcrossClass } from "@/lib/attendance-rules/school";
+import { SHORTAGE_WORDS as SHORTAGE, shortageHref } from "@/lib/attendance-rules/shortage";
 import { letterHref, STAFF_RULE_WORDS as RULES } from "@/lib/attendance-rules/staff";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isAdminRole } from "@/lib/roles";
@@ -60,7 +62,8 @@ export default async function AttendanceRulesPage({ params }: { params: Promise<
     );
   }
 
-  const rules = await readSchoolRules(actor, todayInIndia(), await schoolCalendars(actor.schoolId));
+  const today = todayInIndia();
+  const rules = await readSchoolRules(actor, today, await schoolCalendars(actor.schoolId));
 
   return (
     // The page is the container, so the Sections sit two abreast once it is wide enough, the side menu or Rahat's panel open or not.
@@ -93,7 +96,7 @@ export default async function AttendanceRulesPage({ params }: { params: Promise<
                 {k.boardExam ? <p className="mt-1 text-[15px] text-muted">{W.boardExam}</p> : null}
                 <ul className="mt-4 flex flex-col gap-6">
                   {k.rules.map((rule) => (
-                    <RuleCard key={rule.id} school={school} rule={rule} />
+                    <RuleCard key={rule.id} school={school} rule={rule} today={today} />
                   ))}
                 </ul>
               </section>
@@ -105,8 +108,8 @@ export default async function AttendanceRulesPage({ params }: { params: Promise<
   );
 }
 
-/** One rule of a Class: the line and its counts, then each Section's children below or close. */
-function RuleCard({ school, rule }: { school: string; rule: RuleAcrossClass }) {
+/** One rule of a Class: the line and its counts, the Board's shortage list once its day has passed, then each Section's children below or close. */
+function RuleCard({ school, rule, today }: { school: string; rule: RuleAcrossClass; today: string }) {
   const counted = rule.counts.below + rule.counts.close + rule.counts.met + rule.counts.early;
   return (
     <li className="rounded-md border border-border bg-surface px-5 py-4 sm:px-6">
@@ -115,6 +118,15 @@ function RuleCard({ school, rule }: { school: string; rule: RuleAcrossClass }) {
       <p className="mt-1 text-[16px] text-text tabular-nums">
         {counted === 0 ? W.noSection : rule.counts.below + rule.counts.close + rule.counts.early === 0 ? RULES.everyoneMeets : RULES.summary(rule.counts)}
       </p>
+      {rule.setBy === "board" && today > rule.countedUntil ? (
+        <a
+          href={shortageHref(school, rule.id)}
+          aria-label={SHORTAGE.linkLabel(rule.className)}
+          className="mt-1 inline-block text-[16px] font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {SHORTAGE.link}
+        </a>
+      ) : null}
       {rule.sections.length > 0 ? (
         <ul className="mt-4 grid grid-cols-1 gap-4 @min-[72rem]:grid-cols-2">
           {rule.sections.map((s) => {
