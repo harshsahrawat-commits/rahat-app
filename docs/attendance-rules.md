@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-22 at ec9021e
+verified: 2026-11-23 at 591b2b7
 ---
 # Attendance rules for each Class
 
@@ -90,8 +90,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   the rule's day, by the school calendar (from tomorrow, and today too while
   the child has no mark today), assuming the register is taken on each. With
   P present of M marked and R to come, the child can miss k and still meet a
-  line of m% while 100 (P + R − k) ≥ m (M + R). It is worked out each time it
-  is read, so a holiday added to the calendar changes it at once.
+  line of m% while 100 (P + R − k) ≥ m (M + R). The school days still to come
+  that a leave already told covers come off k, since they are days away
+  already. It is worked out each time it is read, so a holiday added to the
+  calendar, or a leave told or taken back, changes it at once.
 - **Bands**: below the line; "close" when the child meets it but can miss only
   the rule's close days or fewer; otherwise met. **Once the rule's day has
   passed** the figure stops moving and only met or below remain, except for
@@ -100,6 +102,40 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   corrected until 7 January, CBSE's deadline for shortage cases, and never
   after.
 - A child under two rules takes the stricter band (`worseBand`).
+
+## What the family sees
+
+- **Above the register on the child's page**, each rule of the child's Class
+  this school year: "The Board's rule for Class X: at least 75% attendance,
+  counted up to 1 January 2027", then where the child stands ("Aarav is at 83%
+  and can miss 6 more school days up to 1 January 2027 and still meet it",
+  close or under the line in the warning colour, no verdict before 10 days are
+  marked, the final figure once the day has passed, and "That counts the 3
+  school days of leave already told" when a leave told ahead takes some of
+  the days still to come; when such a leave takes more days than the child
+  has to spare, the page says the line can no longer be met, as the leave
+  form does, even while the child meets it today), every kind of day away
+  with the medical days apart, and where the rule comes from
+  (`app/parent/AttendanceSection.tsx`, words and choices in
+  `app/parent/attendance-rule-view.ts`). A Class with no rule shows nothing.
+- **On the leave form**, under the days chosen, what the leave's school days
+  would leave the child able to miss under each rule ("This leave is 4 school
+  days counted under the Board's rule: Aarav could then miss 2 more school
+  days up to 1 January 2027 and still meet it", or that it would put the line
+  out of reach; a day a leave already told covers is not counted again, and
+  no verdict is given before the page gives one), and the tests that fall
+  inside it ("A test falls inside this
+  leave: Mathematics, Unit test 2, on Friday, 27 November 2026"). Only words:
+  nothing stops the telling (`LeavePanel`'s `about`, given by
+  `app/parent/LeaveSection.tsx`). What the school does about a missed test
+  stays in its rulebook (the owner's answer 5a).
+- **Through the parent's endpoints only**, the contract the phone apps reuse:
+  `/api/parent/children/[studentId]/attendance-rules` counts the child's
+  standing from the parent's own reads of the rules, the register, the
+  calendar and the child's leaves with `lib/attendance-rules/parent.ts`, and
+  gives the school days still to come that a leave is counted against; `…/tests`
+  gives the child's tests from today on. The child's page reads the rules once
+  for both sections and again after a leave is told or taken back.
 
 ## Who sees what
 
@@ -129,7 +165,7 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
 | Pull request | What | State |
 | --- | --- | --- |
 | 1 | The records and their reverse (migration `20261122100000_attendance_rules.sql`), the counting library, School set-up › Attendance rules | Built |
-| 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | To come |
+| 2 | The parent: the rule's line on the child's page, the leave form's effect line, the test inside a leave named on the form | Built |
 | 3 | The school: Your Class and the children's list, the Class teacher's item and letter, the principal's and admin's tile and list, the line on "Attendance this term", the list after the rule's day | To come |
 | 4 | The Rahat bar's answers, staff and parent | To come |
 

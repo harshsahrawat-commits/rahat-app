@@ -75,6 +75,16 @@ describe("where a child stands", () => {
     expect(standingOf(days(60, 40), RULE, "2026-11-20", 20).canMiss).toBeLessThan(0);
   });
 
+  it("takes a leave already told off what the child can still miss", () => {
+    // 79 of 100 with 20 to come: 9 more; 4 of them told as leave already: 5 more, and close.
+    const told = standingOf(days(79, 21), RULE, "2026-11-20", 20, 4);
+    expect([told.band, told.canMiss, told.toCome]).toEqual(["close", 5, 20]);
+    // Never more told days than there are days to come.
+    expect(standingOf(days(79, 21), RULE, "2026-11-20", 2, 9).canMiss).toBe(
+      standingOf(days(79, 21), RULE, "2026-11-20", 2).canMiss! - 2,
+    );
+  });
+
   it("stops moving once the rule's day has passed: met or below, nothing to come", () => {
     const after = standingOf(days(74, 26), RULE, "2027-01-02", 50);
     expect(after.final).toBe(true);
