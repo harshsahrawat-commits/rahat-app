@@ -27,7 +27,7 @@ export function meetingRecheckItem(slug: string, card: MeetingCard, today: strin
     urgent: false,
     href: `/${slug}/calendar?on=${first}`,
     action: many ? DATED_COPY.action.cancel_days.many : DATED_COPY.action.cancel_days.one,
-    datedRecheck: { flow: "meeting", ref: card.meetingId, rule: card.ruleId, step: "cancel_days", many },
+    datedRecheck: { flow: "meeting", ref: card.meetingId, key: card.key, step: "cancel_days", many },
     fromRahat: true,
   };
 }
@@ -43,7 +43,7 @@ export function testRecheckItem(slug: string, card: TestCard): WaitingItem {
     urgent: false,
     href: `/${slug}/marks/tests/${card.testId}`,
     action: card.moveTo !== null ? DATED_COPY.action.move : DATED_COPY.action.open,
-    datedRecheck: { flow: "test", ref: card.testId, rule: card.ruleId, step: card.moveTo !== null ? "move" : "open", many: false },
+    datedRecheck: { flow: "test", ref: card.testId, key: card.key, step: card.moveTo !== null ? "move" : "open", many: false },
     fromRahat: true,
   };
 }

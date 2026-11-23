@@ -198,9 +198,23 @@ export function isDatedFlow(value: unknown): value is DatedFlow {
 
 /**
  * A card's key, in "Waiting for you" and in cleared_items once it is kept:
- * the flow, the arrangement and the closure. A later closure is a new card;
- * the same closure written again (a holiday renamed) is the same card.
+ * the flow, the arrangement, the closure's rule and the moment it closed the
+ * day (in milliseconds), and for a test its date. So a Keep holds only what
+ * the card showed: a later closure, even by the same rule (a working day
+ * inside a break taken away), or a test moved to another closed day, is a
+ * new card; the same closure written again (a holiday renamed) keeps its
+ * moment and is the same card.
  */
-export function datedKey(flow: DatedFlow, ref: string, ruleId: string): string {
-  return `recheck:${flow}:${ref}:${ruleId}`;
+export function datedKey(flow: DatedFlow, ref: string, closure: Pick<Closure, "ruleId" | "since">, on?: string): string {
+  return `recheck:${flow}:${ref}:${closure.ruleId}:${Date.parse(closure.since)}${on !== undefined ? `:${on}` : ""}`;
+}
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const KEY = new RegExp(`^recheck:(meeting|test):(${UUID}):(?:week:)?${UUID}:\\d{1,15}(?::\\d{4}-\\d{2}-\\d{2})?$`);
+
+/** Whether a value is a card key of this flow and arrangement, as datedKey() writes it. */
+export function isDatedKey(value: unknown, flow: DatedFlow, ref: string): value is string {
+  if (typeof value !== "string" || value.length > 200) return false;
+  const m = KEY.exec(value);
+  return m !== null && m[1] === flow && m[2] === ref && (flow === "test") === /:\d{4}-\d{2}-\d{2}$/.test(value);
 }

@@ -45,7 +45,7 @@ export default function DatedRecheckButtons({
   function press(choice: DatedChoice) {
     if (action.pending) return;
     setPressed(choice);
-    action.run(() => answerDatedRecheck(school, { flow: card.flow, ref: card.ref, rule: card.rule }, choice));
+    action.run(() => answerDatedRecheck(school, { flow: card.flow, ref: card.ref, key: card.key }, choice));
   }
 
   const keepWords = W.keep[card.flow];

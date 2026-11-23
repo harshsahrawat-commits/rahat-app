@@ -32,7 +32,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
       arrivedOn: "2026-11-21",
       href: "/sunrise/calendar?on=2026-11-28",
       action: "Cancel that day",
-      datedRecheck: { flow: "meeting", ref: "m1", rule: "break", step: "cancel_days", many: false },
+      datedRecheck: { flow: "meeting", ref: "m1", key: "recheck:meeting:m1:break", step: "cancel_days", many: false },
       fromRahat: true,
     });
     expect(answersInPlace(item)).toBe(true);
@@ -57,7 +57,7 @@ describe("the worked-out re-check cards in Waiting for you", () => {
       dueOn: "2026-11-27",
       href: "/sunrise/marks/tests/t1",
       action: "Move it",
-      datedRecheck: { flow: "test", ref: "t1", rule: "break", step: "move", many: false },
+      datedRecheck: { flow: "test", ref: "t1", key: "recheck:test:t1:break", step: "move", many: false },
     });
     const open = testRecheckItem("sunrise", { ...test, moveTo: null });
     expect(open.what).toBe("Change the date of Unit test 2, Maths, 4-A?");

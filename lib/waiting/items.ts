@@ -116,7 +116,7 @@ export type WaitingItem = {
    * proposes no step, so its main button opens `href`. The side drawing it
    * hands those buttons in, as it does a cover's card.
    */
-  datedRecheck?: { flow: "meeting" | "test"; ref: string; rule: string; step: "cancel_days" | "move" | "open"; many: boolean };
+  datedRecheck?: { flow: "meeting" | "test"; ref: string; key: string; step: "cancel_days" | "move" | "open"; many: boolean };
   /**
    * Rahat's own work, such as a card it proposed, waiting for Approve: the
    * card carries the "From Rahat" tag (docs/rahat-bar.md, decision 17).

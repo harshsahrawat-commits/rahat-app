@@ -201,7 +201,7 @@ describe("a meeting on a day the calendar later closes", () => {
   it("raises one card for the organiser with every day the closure closes", () => {
     const cards = meetingCards([meeting()], history, TODAY, NOW, new Set());
     expect(cards).toHaveLength(1);
-    expect(cards[0]).toMatchObject({ key: datedKey("meeting", "m1", "break"), meetingId: "m1", ruleId: "break", days: ["2026-11-28", "2026-12-05"] });
+    expect(cards[0]).toMatchObject({ key: datedKey("meeting", "m1", { ruleId: "break", since: AFTER }), meetingId: "m1", ruleId: "break", days: ["2026-11-28", "2026-12-05"] });
   });
 
   it.each([
@@ -229,13 +229,28 @@ describe("a meeting on a day the calendar later closes", () => {
   });
 
   it("leaves out a card the organiser kept, and asks again for a later closure", () => {
-    const kept = new Set([datedKey("meeting", "m1", "break")]);
+    const kept = new Set([datedKey("meeting", "m1", { ruleId: "break", since: AFTER })]);
     expect(meetingCards([meeting()], history, TODAY, NOW, kept)).toEqual([]);
     const more = setUp(
       [day({ id: "break", name: "Winter break", startsOn: "2026-11-27", endsOn: "2026-12-06" }), day({ id: "rain", name: "Heavy rain", startsOn: "2026-12-12", endsOn: "2026-12-12" })],
       OPEN_SATURDAYS,
     );
     expect(meetingCards([meeting()], more.history, TODAY, NOW, kept).map((c) => c.ruleId)).toEqual(["rain"]);
+  });
+
+  it("asks again about a day the same break closes later, after a Keep of the days it closed first", () => {
+    // A Winter break over December, with a working Saturday on 19 December that is taken away later.
+    const later = setUp(
+      [
+        day({ id: "winter", name: "Winter break", startsOn: "2026-12-01", endsOn: "2026-12-31", createdAt: "2026-11-10T06:00:00Z" }),
+        day({ id: "working", kind: "open", name: "Working Saturday", startsOn: "2026-12-19", endsOn: "2026-12-19", createdAt: BEFORE, removedAt: AFTER }),
+      ],
+      OPEN_SATURDAYS,
+    );
+    const first = datedKey("meeting", "m1", { ruleId: "winter", since: "2026-11-10T06:00:00Z" });
+    const cards = meetingCards([meeting()], later.history, TODAY, NOW, new Set([first]));
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({ key: datedKey("meeting", "m1", { ruleId: "winter", since: AFTER }), ruleId: "winter", days: ["2026-12-19"] });
   });
 
   it("withdraws the card once the closure is taken back", () => {
@@ -253,7 +268,7 @@ describe("a test on a day the calendar later closes", () => {
 
   it("proposes the group's next school day, keeping a Marks due by that still comes after it", () => {
     expect(testCards([test()], calendars, history, TODAY, NOW, new Set())).toEqual([
-      expect.objectContaining({ key: datedKey("test", "t1", "diwali"), on: "2026-11-27", moveTo: "2026-11-30", marksDueAfter: "2026-12-04" }),
+      expect.objectContaining({ key: datedKey("test", "t1", { ruleId: "diwali", since: AFTER }, "2026-11-27"), on: "2026-11-27", moveTo: "2026-11-30", marksDueAfter: "2026-12-04" }),
     ]);
   });
 
@@ -276,7 +291,17 @@ describe("a test on a day the calendar later closes", () => {
     expect(card?.moveTo).toBeNull();
     expect(card?.marksDueAfter).toBe("2026-12-04");
     expect(MOVE_WITHIN_DAYS).toBe(30);
-    expect(testCards([test()], calendars, history, TODAY, NOW, new Set([datedKey("test", "t1", "diwali")]))).toEqual([]);
+    expect(testCards([test()], calendars, history, TODAY, NOW, new Set([datedKey("test", "t1", { ruleId: "diwali", since: AFTER }, "2026-11-27")]))).toEqual([]);
+  });
+
+  it("asks again about a test moved to another day of the break, after a Keep of its first day", () => {
+    const winter = setUp([day({ id: "winter", name: "Winter break", startsOn: "2026-12-01", endsOn: "2026-12-31", createdAt: "2026-11-10T06:00:00Z" })]);
+    const closure = { ruleId: "winter", since: "2026-11-10T06:00:00Z" };
+    const kept = new Set([datedKey("test", "t1", closure, "2026-12-03")]);
+    expect(testCards([test({ conductedOn: "2026-12-03" })], winter.calendars, winter.history, TODAY, NOW, kept)).toEqual([]);
+    expect(testCards([test({ conductedOn: "2026-12-17" })], winter.calendars, winter.history, TODAY, NOW, kept)).toEqual([
+      expect.objectContaining({ key: datedKey("test", "t1", closure, "2026-12-17"), on: "2026-12-17" }),
+    ]);
   });
 
   it("never proposes a day after the test's session ends", () => {

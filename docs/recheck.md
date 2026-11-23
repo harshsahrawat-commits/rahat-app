@@ -208,7 +208,9 @@ drawn (`lib/recheck/dated-cards.ts`, read in `app/[school]/recheck-reads.ts`),
 so it stands while what raised it holds and leaves by itself when the day
 opens again, the meeting or test moves, or the day passes. Keep is a row of
 `cleared_items` (migration `20261027120000`, each person's own) under the
-card's key, `recheck:<flow>:<id>:<rule>`.
+card's key, `recheck:<flow>:<id>:<rule>:<moment>`, and for a test `:<its
+date>` after it (`datedKey()`): the rule that closed the day and the moment
+it did, in milliseconds. So a Keep holds only what the card showed.
 
 **When a closure counts** (`closedAfter()`, `lib/recheck/dated.ts`). Only a
 change made after the arrangement asks anything: a day the calendar already
@@ -225,12 +227,14 @@ whatever closed it: a holiday or break, a week that has the Saturday off, a
 Class's own week removed so the school's closes the Saturday, or a working
 day taken away. The closure dates from the moment the date last went from
 open to closed, and the rule in the key is the one that closed it at that
-moment. A day the admin writes again (renamed, its Classes or dates changed)
+moment; days of a meeting closed at different moments, even by the same
+break (a working Saturday inside it taken away later), are separate cards. A day the admin writes again (renamed, its Classes or dates changed)
 is removed and replaced in one step, so the date never opens in between:
 renaming "Diwali break" neither asks again nor forgets a Keep. A Sunday, and
 a day of no session, are closed by no change. A later closure (another
-holiday after the day opened again, or one removed and added again) is a new
-card even after a Keep.
+holiday after the day opened again, one removed and added again, a day the
+same break closes later) is a new card even after a Keep, and so is a test
+moved to another closed day.
 
 **A meeting or class** (`meetingCards()`): one the person set up, on days
 still to begin, not cancelled and before the organiser's last day, that the

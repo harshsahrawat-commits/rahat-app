@@ -32,7 +32,7 @@ import { schoolCalendars } from "@/app/[school]/calendar-reads";
 import { todayInIndia } from "@/lib/attendance/register";
 import { recordEvent } from "@/lib/events";
 import { DATED_COPY } from "@/lib/recheck/copy";
-import { datedKey, isDatedFlow, type DatedFlow } from "@/lib/recheck/dated";
+import { isDatedFlow, isDatedKey, type DatedFlow } from "@/lib/recheck/dated";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 import type { SetupResult } from "@/lib/school/setup-result";
@@ -41,23 +41,17 @@ const W = DATED_COPY;
 const MARKS = MARKS_COPY.refusals;
 
 export type DatedChoice = "step" | "keep";
-export type DatedCardRef = { flow: DatedFlow; ref: string; rule: string };
-
-/** A rule is a calendar day's id, or "week:" and a week's id. */
-function validRule(rule: unknown): rule is string {
-  if (typeof rule !== "string") return false;
-  const id = rule.startsWith("week:") ? rule.slice(5) : rule;
-  return isUuid(id);
-}
+/** The card as the page drew it: its flow, its meeting or test, and its key (datedKey()). */
+export type DatedCardRef = { flow: DatedFlow; ref: string; key: string };
 
 export async function answerDatedRecheck(slug: string, card: DatedCardRef, choice: DatedChoice): Promise<SetupResult> {
-  if (!card || !isDatedFlow(card.flow) || !isUuid(card.ref) || !validRule(card.rule) || (choice !== "step" && choice !== "keep")) {
+  if (!card || !isDatedFlow(card.flow) || !isUuid(card.ref) || !isDatedKey(card.key, card.flow, card.ref) || (choice !== "step" && choice !== "keep")) {
     return { ok: false, error: W.changed };
   }
   const gate = await staffForAction(slug);
   if (!gate.ok) return { ok: false, error: gate.refusal === "sign_in" ? W.signIn : gate.refusal === "not_staff" ? W.notStaff : W.failed };
   const { actor } = gate;
-  const key = datedKey(card.flow, card.ref, card.rule);
+  const key = card.key;
 
   let cards;
   try {
@@ -70,6 +64,7 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
   const meeting = card.flow === "meeting" ? cards.meetings.find((c) => c.key === key) : undefined;
   const test = card.flow === "test" ? cards.tests.find((c) => c.key === key) : undefined;
   if (!meeting && !test) return { ok: false, error: W.changed };
+  const rule = (meeting ?? test)!.ruleId;
 
   if (choice === "keep") {
     // The person is the row's owner by default (user_id = auth.uid()); 23505: kept already, perhaps in another tab.
@@ -85,7 +80,7 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
         entityType: card.flow === "meeting" ? "meeting" : "assessment",
         entityId: card.ref,
         action: "recheck.kept",
-        payload: { rule: card.rule },
+        payload: { rule },
       });
     }
     revalidatePath("/[school]", "layout");
@@ -112,7 +107,7 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
         entityType: "meeting",
         entityId: meeting.meetingId,
         action: "recheck.meeting_cancelled",
-        payload: { rule: card.rule, days: cancelled },
+        payload: { rule, days: cancelled },
       });
     }
     revalidatePath("/[school]", "layout");
@@ -146,7 +141,7 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
     entityType: "assessment",
     entityId: test.testId,
     action: "recheck.test_moved",
-    payload: { rule: card.rule, from: test.on, to: test.moveTo, marks_due_on: test.marksDueAfter },
+    payload: { rule, from: test.on, to: test.moveTo, marks_due_on: test.marksDueAfter },
   });
   revalidatePath("/[school]", "layout");
   return { ok: true };

@@ -67,9 +67,11 @@ export function meetingCards(
       if (dayTimes(m, day).start.getTime() <= now.getTime() || dayCancelled(m, day) !== null) continue;
       const closure = closedAfter(history, day, null, since, now);
       if (!closure) continue;
-      const known = byRule.get(closure.ruleId);
+      // One card for each closure: its rule and the moment it closed the day.
+      const key = datedKey("meeting", m.id, closure);
+      const known = byRule.get(key);
       if (known) known.days.push(day);
-      else byRule.set(closure.ruleId, { key: datedKey("meeting", m.id, closure.ruleId), meetingId: m.id, ruleId: closure.ruleId, title: m.title, days: [day], closure });
+      else byRule.set(key, { key, meetingId: m.id, ruleId: closure.ruleId, title: m.title, days: [day], closure });
     }
     for (const card of byRule.values()) if (!kept.has(card.key)) cards.push(card);
   }
@@ -124,7 +126,7 @@ export function testCards(
     if (t.conductedOn < today) continue;
     const closure = closedAfter(history, t.conductedOn, t.classLevelIds, t.addedAt, now);
     if (!closure) continue;
-    const key = datedKey("test", t.testId, closure.ruleId);
+    const key = datedKey("test", t.testId, closure, t.conductedOn);
     if (kept.has(key)) continue;
     // A test stays in its session (the database refuses a date outside it).
     const session = calendars.find((c) => c.startsOn <= t.conductedOn && t.conductedOn <= c.endsOn);
