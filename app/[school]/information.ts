@@ -59,12 +59,15 @@
  * the children she is Class teacher of today; docs/children-leave.md), and,
  * for a teacher, each child on leave on the day of one of their tests, with
  * the reason and the teller's words (lib/waiting/test-leave-item.ts, read in
- * lib/children-leave/read.ts), and, for the admin and the principal of the
+ * lib/children-leave/read.ts), for the admin and the principal of the
  * whole school, each Board rule's shortage list from the day after its day,
  * "Shortage list for Class 10: the children under the Board's 75% on 1
  * January" (lib/attendance-rules/shortage.ts, read in
- * ./classes/shortage-news.ts; docs/attendance-rules.md). Remarks add
- * theirs in a later pull request. The items the person cleared are left out.
+ * ./classes/shortage-news.ts; docs/attendance-rules.md), and, for a notice's
+ * sender, Rahat's note that the calendar now closes its deadline, tagged
+ * "From Rahat" (lib/recheck/dated-items.ts, read in ./recheck-reads.ts;
+ * docs/recheck.md, "Everything else dated"). Remarks add theirs in a later
+ * pull request. The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is new.
@@ -111,6 +114,8 @@ import { childLeaveItems } from "@/lib/waiting/child-leave-item";
 import { testLeaveItems } from "@/lib/waiting/test-leave-item";
 import { shortageInfoItems } from "@/lib/attendance-rules/shortage";
 import { readShortageNews } from "./classes/shortage-news";
+import { noticeNoteItem } from "@/lib/recheck/dated-items";
+import { readNoticeNotes } from "./recheck-reads";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -130,7 +135,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -162,6 +167,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     readMyTestsChildrenOnLeave(supabase, { schoolId, from: today }).then(readData),
     // The Board rules of this school year, for the admin and the principal of the whole school; shortageInfoItems keeps the 30 days.
     readShortageNews(actor),
+    readNoticeNotes(actor, today, new Date()),
   ]);
   const newSince = readData(visit) ?? null;
   // The children of her class on leave today whom the register has marked absent: their telling offers the change.
@@ -198,6 +204,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...childLeaveItems(slug, classLeaves ?? [], since, { today, absent: absentToday }),
     ...testLeaveItems(slug, testLeaves ?? []),
     ...shortageInfoItems(slug, shortage, today),
+    // A note stays 30 days from the closure, as every item does, while the deadline is still to come.
+    ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

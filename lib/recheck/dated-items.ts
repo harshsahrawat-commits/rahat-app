@@ -7,13 +7,18 @@
  * week's "Marks due by". Each is due on the arrangement's day, and is answered in place (WaitingItem.datedRecheck):
  * the step, or Keep, which keeps the card's key in cleared_items.
  *
+ * A notice's deadline closed is a note in "For your information" for its
+ * sender instead (noticeNoteItem): nothing to answer, since a notice is
+ * never changed.
+ *
  * Pure: no Supabase, no React.
  */
 
 import { istDayOf } from "@/lib/admissions/status-view";
+import type { InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
 import { DATED_COPY } from "./copy";
-import type { ExamCard, MeetingCard, TestCard } from "./dated-cards";
+import type { ExamCard, MeetingCard, NoticeNote, TestCard } from "./dated-cards";
 
 export function meetingRecheckItem(slug: string, card: MeetingCard, today: string): WaitingItem {
   const first = card.days[0]!;
@@ -66,6 +71,19 @@ export function examRecheckItem(slug: string, card: ExamCard, admin: boolean): W
     href: admin ? `/${slug}/admin/calendar?session=${card.sessionId}` : `/${slug}/calendar?session=${card.sessionId}`,
     action: card.moveTo !== null ? DATED_COPY.action.move : DATED_COPY.action.open,
     datedRecheck: { flow: "exam", ref: card.examId, key: card.key, step: card.moveTo !== null ? "move" : "open", many: false },
+    fromRahat: true,
+  };
+}
+
+/** The note to a notice's sender, in "For your information", tagged "From Rahat": it arrived when the calendar closed the day. */
+export function noticeNoteItem(slug: string, note: NoticeNote): InfoItem {
+  return {
+    key: note.key,
+    what: DATED_COPY.notice.what(note.title, note.due),
+    detail: DATED_COPY.notice.detail(note.audienceLabel, note.closure.why),
+    arrivedAt: note.closure.since,
+    href: `/${slug}/notices/${note.noticeId}`,
+    action: DATED_COPY.notice.action,
     fromRahat: true,
   };
 }
