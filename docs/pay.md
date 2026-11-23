@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-22 at b87769c
+verified: 2026-11-23 at 51c8ade
 ---
 # Salaries
 
@@ -407,7 +407,11 @@ names a recorded month says that "paid" is the accounts office's record,
 since Rahat does not see the bank, and that "I have not received it" on the
 month's payslip is the way to say the money has not come, paid on the
 record or not paid yet; a button under the answer opens that payslip (or My
-pay). The bar points to the button and sends nothing itself.
+pay). The bar points to the button and sends nothing itself. "Who handles
+payslips?" is the bar's departments answer (`school_departments`, D8 of
+[departments](departments.md)): Finance's Payslips holder and the rest of
+Finance, and where the person's own salary question would go, by the same
+`pay_finance_route()` that "I have not received it" acts on.
 
 It reads only the person's own pay, through `lib/pay/reads.ts` by their own
 staff row, found from their own sign-in, never a staff id the model names;

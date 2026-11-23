@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is still to build
+purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-22 at 51c8ade
+verified: 2026-11-23 at 51c8ade
 ---
 # Departments
 
@@ -10,9 +10,9 @@ A department is a team the school's admin sets up: Finance, the Office,
 Medical. Mrs Sharma does not know who in Accounts handles her salary query;
 she walks to the accounts window and whoever is free helps her. A department
 is that window. The owner decided what a department is on 20 November 2026;
-the decisions, the whole design and the pull requests still to come are in
+the decisions and the whole design are in
 [the groundwork plan](groundwork-plan.md), section 2. This document says what
-is built.
+is built, D1 to D8, and, at the end, what is not built yet.
 
 ## What is built: the records (D1)
 
@@ -682,7 +682,7 @@ Principal kind; the tile is the principal's, as the database counts them
 the tile. The code is `lib/school/departments-tile.ts`, with its tests beside
 it, and `app/[school]/page.tsx`.
 
-## What is built: departments in the Rahat bar (D8, part one)
+## What is built: departments in the Rahat bar (D8)
 
 "Who handles payslips?" is answered for every member of staff
 (`school_departments`, `lib/agent/tools/setup-departments.ts`): each work
@@ -727,8 +727,14 @@ handling it. The tests are `lib/agent/tools/setup-departments.test.ts`,
 `lib/agent/changes/setup-departments.test.ts` and the department cases in
 `lib/agent/tools/requests.test.ts`.
 
-## Still to build
+## Not built yet
 
-In the plan's order: the rest of D8, the living documents of the flows that
-plug in brought up to date and a walkthrough as the admin, a Finance member,
-a teacher and the principal.
+- **The walkthrough.** D8 ends with one walk through a local production
+  build on the owner's Mac as the admin, a Finance member, a teacher and the
+  principal.
+- **The admin sees everything without a place.** The owner's rule that the
+  admin can see and do anything inside a school (21 November 2026) is later
+  work: today the admin reads every department's messages and every child's
+  health information, but payslips only from a place in Finance (D5, above).
+- **A meeting cannot invite a department** yet: meetings keep only the
+  families' audiences (D7, above).
