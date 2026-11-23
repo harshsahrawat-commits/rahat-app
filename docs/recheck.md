@@ -1,6 +1,6 @@
 ---
-purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, and, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
-read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), or the person's page in School set-up; or building a flow that arranges something for a day, a Section or a person
+purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
+read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
 verified: 2026-11-23 at cfaeee0
 ---
@@ -32,8 +32,9 @@ a card is offered back:
 This is C1 of [the groundwork plan](groundwork-plan.md) (section 3), which
 holds the cases still to come. C2 adds the same card for a meeting or class,
 a test and an exam week's "Marks due by" ([Everything else
-dated](#everything-else-dated)), and C3 a person's last day ([A person's last
-day](#a-persons-last-day)).
+dated](#everything-else-dated)), C3 a person's last day ([A person's last
+day](#a-persons-last-day)), and C4 who is in a group ([A Section or a child
+changes](#a-section-or-a-child-changes)).
 
 ## The registry
 
@@ -66,6 +67,8 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | A request to them, or one they handle | A person's last day | Note to the admin, with where it goes | `staff_leaving_stands()` |
 | A department job or headship they hold | A person's last day | Note to the admin, with who holds it after them | `staff_leaving_stands()` |
 | What their last day ended | Their last day moved later or cleared | Given back up to the new day; the save tells the admin what came back | `staff_left_back()` with `staff_leaving_ends` |
+| A meeting or class that invites a teaching group | The group closes | Note to its organiser, in "For your information" | `meetingReachNotes()` (`lib/recheck/reach-notes.ts`) |
+| Whom a meeting invites | A child moves Section or leaves | Recount: invitations name a group and are read each day | `audience_children()` (migration `20261029180000`) |
 
 Each "ask" row says where its cards live: in `recheck_cards`, worked out by
 the database (a cover), or worked out from the flow's own records each time
@@ -435,10 +438,50 @@ and a responsibility handed over moves its cards and approvals to the new
 holder, because who arranges cover and who decides leave are read from who
 holds it on the day.
 
+## A Section or a child changes
+
+C4 of the plan. Mrs Sharma's Saturday Olympiad Maths class invites the
+families of the Maths Olympiad group, a group the admin made for the batch.
+The batch ends on Monday 30 November, so the admin closes the group with that
+as its last day, and its children's places in it end then too. Once the admin
+saves, Mrs Sharma reads in "For your information", tagged "From Rahat":
+
+> **From Rahat** Maths Olympiad closes on Monday 30 November, and Olympiad
+> Maths class still invites it
+> From Saturday 5 December nobody from that group is invited. Change it on My
+> calendar to invite others, or cancel it.
+> [Open My calendar]
+
+Whom a meeting invites is a group read each day (`audience_children()`), so
+the rest of a group's changes need nothing: a child who moves Section, or is
+placed in a group later, is invited by their new Section and groups, and one
+who moves out or leaves the school stops being invited. A group that closes,
+though, leaves the class held for nobody from it.
+
+`meetingReachNotes()` (`lib/recheck/reach-notes.ts`, read by
+`readReachNotes()` in `app/[school]/recheck-reads.ts`) finds, among the
+person's own meetings that are not cancelled, each teaching group an
+invitation names that has closed while the meeting still has a day after its
+last day, not cancelled and within the organiser's own last day. One note for
+each meeting and group (`recheck:reach:<meeting>:<group>`), from the time the
+group was last saved, which is its closing unless it was changed again since
+(a group keeps no separate closing time). A meeting its organiser saved again
+after that keeps the group knowingly, so it gets no note. A group's own name
+names it ("Maths Olympiad"); a whole Section's subject group is named by the
+invitation's words ("Maths, 9-A"). It is a note, not a card: nothing is
+asked, and clearing it holds for that meeting and group. The words are
+`DATED_COPY.reach` (`lib/recheck/copy.ts`) and the item `reachNoteItem()`
+(`lib/recheck/dated-items.ts`).
+
+What else stands on a group or a child already follows its own rule: a
+group's substitutions still to come are called off when it closes
+(`lesson_ended`, [the timetable](timetable.md)); a notice keeps the families
+it reached when it was sent; and a family's open request stays with the
+Class teacher it was sent to, who can still answer it.
+
 ## Still to build
 
 The rest of the plan's section 3.5: a notice's bring-back once the clock
 sends it two school days before the deadline (not built yet; [the build
-plan](build-plan.md), the school calendar's row), a Section or a child's
-change (C4), and the table of cases with each flow's document brought level
-(C5).
+plan](build-plan.md), the school calendar's row), and the table of cases with
+each flow's document brought level (C5).
