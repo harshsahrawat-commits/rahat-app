@@ -402,11 +402,17 @@ or is cleared, `staff_left_back()` runs each recorded one again to where it
 ran before, never past the new last day (`partly_back`, kept open for a
 later move), and only to the day a teaching group closed since. One whose
 dates someone changed since stays as it is (`changed_since`); a class
-someone else began teaching after it ended stays ended, though a colleague
-who taught it beside them all along does not stop it, and so does one the
-school's rules now refuse, such as a Section with another Class teacher or a
-department they were put back in by hand (`taken`); and a department place
-whose headship someone else holds now comes back without it. Every check the
+someone else was given after the last day ended it stays ended, and so does
+one the school's rules now refuse, such as a Section with another Class
+teacher or a department they were put back in by hand (`taken`); and a
+department place whose headship someone else holds now comes back without
+it. Two colleagues do not count as having taken a class over: one who taught
+it beside the person all along, and one given it before the last day ended
+it (their assignment's `created_at` is not later than the record's), which
+is the stand-in of a leave planned ahead (`apply_long_leave_plan()`). That
+stand-in holds the class only for the days of the leave, so a last day typed
+by mistake the day before the leave and cleared gives the class back, where
+keeping it ended would leave it with nobody once the leave is over. Every check the
 guards make is made, and a refusal never refuses the save of the day itself.
 Anything a last day ended before this migration was never recorded, so it
 stays ended.

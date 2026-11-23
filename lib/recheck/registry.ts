@@ -159,7 +159,7 @@ export const RECHECKS: readonly RecheckEntry[] = [
     change: "person",
     answer: "note",
     owner: "the school's admin",
-    finder: "staff_leaving_stands(), migration 20261123120000: the leave applications waiting on them to decide that run past their last day, each with who decides it after them (leave_approvers())",
+    finder: "staff_leaving_stands(), migration 20261123120000: the leave applications waiting on them to decide today, listed while their last day is today or still to come, each with who decides it the day after that day (leave_approvers())",
   },
   {
     flow: "request",

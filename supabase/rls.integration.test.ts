@@ -29265,9 +29265,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { last_change: "partly_back", head_stays_ended: false },
           { last_change: "partly_back", head_stays_ended: true },
         ]);
-        // ACC takes English 3-A over from day 25: clearing the day leaves TPRI's teaching where it is.
+        // ACC takes English 3-A over from day 25, given it after the last day ended it (a later moment than the
+        // record's: inside one transaction now() stands still, so the row carries the clock's own time). Clearing
+        // the day leaves TPRI's teaching where it is.
         await client.query(
-          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, $4)",
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, created_at) values ($1, $2, $3, $4, clock_timestamp())",
           [S1, w.acc, s.grpPriA, d25],
         );
         await setLeft(w.tpri, null);
@@ -29278,6 +29280,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { last_change: "taken", head_stays_ended: false },
           { last_change: "back", head_stays_ended: false },
         ]);
+      });
+    });
+
+    it("a stand-in given the class before the last day ended it, for a leave planned ahead, is not someone who took it over", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const [d9, d10, d30] = [await day(9), await day(10), await day(30)];
+        await as(ADM);
+        // TPRI's leave from day 10 to day 30 was planned yesterday: ACC stands in for English 3-A on those days,
+        // beside TPRI's own open assignment (the row apply_long_leave_plan() adds for a stand-in).
+        await client.query(
+          `insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from, valid_to, created_at)
+           values ($1, $2, $3, $4, $5, now() - interval '1 day')`,
+          [S1, w.acc, s.grpPriA, d10, d30],
+        );
+        // The admin types day 9 as TPRI's last day by mistake, then clears it.
+        await setLeft(w.tpri, d9);
+        expect(await validTo("teaching_assignments", s.taPri)).toBe(d9);
+        await setLeft(w.tpri, null);
+        // The class is TPRI's again with no end: after the leave nobody else would hold it.
+        expect(await validTo("teaching_assignments", s.taPri)).toBeNull();
+        expect(one(await client.query("select open, last_change from staff_leaving_ends where row_id = $1", [s.taPri]))).toEqual({
+          open: false,
+          last_change: "back",
+        });
       });
     });
 
