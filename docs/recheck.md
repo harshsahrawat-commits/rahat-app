@@ -314,11 +314,11 @@ ask the school's own calendar. The note's key names the closure
 closure only, and like every item it stays 30 days from the closure while
 the deadline is still to come.
 
-**A reminder is not registered yet.** The plan lists a note to a
-reminder's owner when its day closes. A reminder is the person's own and
-goes off at its own time, whether the school is open or not
-(`lib/reminders/view.ts`), so whether it should get a note is put to the
-owner; until the owner answers, it stays under "Still to build".
+**A reminder is not registered.** A reminder is the person's own and goes
+off at its own time, whether the school is open or not
+(`lib/reminders/view.ts`), so a day the calendar closes gets its owner no
+note: the owner's choice on 23 November 2026, in place of the note to a
+reminder's owner the plan listed on 20 November.
 
 **Answering** (`answerDatedRecheck()`, `app/actions/recheck-dated.ts`, under
 the person's own sign-in). The card is worked out again before anything
@@ -338,8 +338,7 @@ page and the admin's page and in the bell (`WaitingItem.datedRecheck`).
 
 ## Still to build
 
-The rest of the plan's section 3.5: a note to a reminder's owner when its
-day closes, if the owner wants one (above), a notice's bring-back once the clock
+The rest of the plan's section 3.5: a notice's bring-back once the clock
 sends it two school days before the deadline (not built yet; [the build
 plan](build-plan.md), the school calendar's row), a person's change against
 what stands on them (C3, which is also where
