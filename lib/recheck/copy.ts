@@ -59,7 +59,7 @@ export const DATED_COPY = {
   },
   /** A note in "For your information" for a meeting's organiser when a teaching group it invites closes (C4). */
   reach: {
-    /** A group may be closed ahead, from a day still to come. */
+    /** A group closed today is open to the end of the day: it closes today, and has closed from tomorrow. */
     what: (group: string, closedOn: string, title: string, today: string) =>
       `${group} ${closedOn < today ? "closed" : "closes"} on ${dayNamed(closedOn)}, and ${title} still invites it`,
     detail: (next: string) => `From ${dayNamed(next)} nobody from that group is invited. Change it on My calendar to invite others, or cancel it.`,

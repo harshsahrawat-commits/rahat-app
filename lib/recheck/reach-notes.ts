@@ -2,23 +2,25 @@
  * C4 of the re-check (docs/recheck.md, "A Section or a child changes"): a
  * meeting or class whose invited teaching group has closed. Whom a meeting
  * invites is read each day (audience_children(), migration 20261029180000),
- * so a child who moves Section or leaves is invited by their new groups and
- * no longer by the old ones without anyone doing anything. A group that
+ * so a child who moves Section is invited by their new Section and groups
+ * and no longer by the old ones without anyone doing anything. A group that
  * closes, though, leaves a class held for nobody from it, and its organiser
  * was not told: an Olympiad batch ends on 30 November, and the Saturday
  * class that invites it goes on into December.
  *
  *   - meetingReachNotes: the person's own meetings, not cancelled, with a
  *     day still to come after a teaching group they invite closed. One note
- *     for each meeting and group, in "For your information", from the time
- *     the group was last saved (when it was closed, as far as the record
- *     says). A meeting the organiser saved again after that keeps the group
- *     knowingly, so it gets no note. Nothing is asked: the organiser opens
- *     the class to invite others or cancel it.
+ *     for each meeting and group, in "For your information", from when the
+ *     group was closed: the group keeps no closing time of its own, so it is
+ *     the time the group was last saved, but never later than its closing
+ *     day, so a later change to the group does not bring the note back as
+ *     new. Nothing is asked: the organiser changes the class on My calendar
+ *     to invite others, or cancels it, and clearing the note holds.
  *
  * Pure: no Supabase, no React.
  */
 
+import { addDays } from "@/lib/calendar/days";
 import { dayCancelled, lastDay, meetingDays, type MeetingSeries } from "@/lib/my-calendar/meetings";
 
 /** A teaching group that has closed, as app/[school]/recheck-reads.ts reads it. */
@@ -28,7 +30,7 @@ export type ClosedGroup = {
   name: string | null;
   /** Its last day. */
   closedOn: string;
-  /** When it was last saved: the closing, unless it was changed again since. */
+  /** When it was last saved: its closing, unless it was changed again since. */
   savedAt: string;
 };
 
@@ -45,6 +47,12 @@ export type ReachNote = {
   arrivedAt: string;
 };
 
+/** When the group was closed: its last save, but never after its closing day, which a later change to it would move. */
+function closedAt(g: ClosedGroup): string {
+  const dayEnd = `${addDays(g.closedOn, 1)}T00:00:00+05:30`;
+  return Date.parse(g.savedAt) < Date.parse(dayEnd) ? g.savedAt : dayEnd;
+}
+
 export function meetingReachNotes(meetings: readonly MeetingSeries[], closed: ReadonlyMap<string, ClosedGroup>, today: string): ReachNote[] {
   const notes: ReachNote[] = [];
   for (const m of meetings) {
@@ -57,8 +65,6 @@ export function meetingReachNotes(meetings: readonly MeetingSeries[], closed: Re
       for (const id of invite.targets) {
         const g = closed.get(id);
         if (!g || seen.has(id)) continue;
-        // Saved again after the group closed: kept knowingly.
-        if (m.changedAt !== null && Date.parse(m.changedAt) > Date.parse(g.savedAt)) continue;
         const next = days.find((d) => d > g.closedOn);
         if (!next) continue;
         seen.add(id);
@@ -69,7 +75,7 @@ export function meetingReachNotes(meetings: readonly MeetingSeries[], closed: Re
           group: g.name ?? invite.label.replace(/^Parents of /, ""),
           closedOn: g.closedOn,
           next,
-          arrivedAt: g.savedAt,
+          arrivedAt: closedAt(g),
         });
       }
     }

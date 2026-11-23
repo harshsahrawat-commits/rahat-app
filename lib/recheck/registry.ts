@@ -186,8 +186,8 @@ export const RECHECKS: readonly RecheckEntry[] = [
     owner: "the school's admin",
     finder: "staff_left_back(), migration 20261123120000: the teaching, Class teacher posts, responsibilities and department places their last day ended (staff_leaving_ends), given back up to the new day unless changed since or held by someone else now; the save says what came back",
   },
-  // Who is in a group (C4). A child who moves Section or leaves is invited
-  // by their new groups and no longer by the old, read each day; a group
+  // Who is in a group (C4). A child who moves Section is invited by their
+  // new Section and groups and no longer by the old, read each day; a group
   // that closes leaves a meeting held for nobody from it, so its organiser
   // is told.
   {
@@ -202,7 +202,7 @@ export const RECHECKS: readonly RecheckEntry[] = [
     change: "group",
     answer: "recount",
     owner: null,
-    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section or leaves is invited by their new Section and groups and no longer by the old",
+    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section is invited by their new Section and groups and no longer by the old",
   },
 ];
 

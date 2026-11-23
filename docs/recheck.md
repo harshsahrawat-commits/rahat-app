@@ -68,7 +68,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | A department job or headship they hold | A person's last day | Note to the admin, with who holds it after them | `staff_leaving_stands()` |
 | What their last day ended | Their last day moved later or cleared | Given back up to the new day; the save tells the admin what came back | `staff_left_back()` with `staff_leaving_ends` |
 | A meeting or class that invites a teaching group | The group closes | Note to its organiser, in "For your information" | `meetingReachNotes()` (`lib/recheck/reach-notes.ts`) |
-| Whom a meeting invites | A child moves Section or leaves | Recount: invitations name a group and are read each day | `audience_children()` (migration `20261029180000`) |
+| Whom a meeting invites | A child moves Section | Recount: invitations name a group and are read each day | `audience_children()` (migration `20261029180000`) |
 
 Each "ask" row says where its cards live: in `recheck_cards`, worked out by
 the database (a cover), or worked out from the flow's own records each time
@@ -442,9 +442,10 @@ holds it on the day.
 
 C4 of the plan. Mrs Sharma's Saturday Olympiad Maths class invites the
 families of the Maths Olympiad group, a group the admin made for the batch.
-The batch ends on Monday 30 November, so the admin closes the group with that
-as its last day, and its children's places in it end then too. Once the admin
-saves, Mrs Sharma reads in "For your information", tagged "From Rahat":
+On Monday 30 November, the batch's last day, the admin closes the group in
+School set-up (a group closes on the day it is closed, and its children's
+places in it end that day too). Mrs Sharma then reads in "For your
+information", tagged "From Rahat":
 
 > **From Rahat** Maths Olympiad closes on Monday 30 November, and Olympiad
 > Maths class still invites it
@@ -455,18 +456,20 @@ saves, Mrs Sharma reads in "For your information", tagged "From Rahat":
 Whom a meeting invites is a group read each day (`audience_children()`), so
 the rest of a group's changes need nothing: a child who moves Section, or is
 placed in a group later, is invited by their new Section and groups, and one
-who moves out or leaves the school stops being invited. A group that closes,
-though, leaves the class held for nobody from it.
+ticked out of a group stops being invited. A group that closes, though,
+leaves the class held for nobody from it. (A child withdrawn from the school
+stays in a group the admin ticked them into until they are ticked out, so
+their family is still invited to its classes: #981.)
 
 `meetingReachNotes()` (`lib/recheck/reach-notes.ts`, read by
 `readReachNotes()` in `app/[school]/recheck-reads.ts`) finds, among the
 person's own meetings that are not cancelled, each teaching group an
 invitation names that has closed while the meeting still has a day after its
 last day, not cancelled and within the organiser's own last day. One note for
-each meeting and group (`recheck:reach:<meeting>:<group>`), from the time the
-group was last saved, which is its closing unless it was changed again since
-(a group keeps no separate closing time). A meeting its organiser saved again
-after that keeps the group knowingly, so it gets no note. A group's own name
+each meeting and group (`recheck:reach:<meeting>:<group>`), from when the
+group was closed: a group keeps no closing time of its own, so it is the time
+the group was last saved, but never later than its closing day, so a later
+change to the group does not bring the note back as new. A group's own name
 names it ("Maths Olympiad"); a whole Section's subject group is named by the
 invitation's words ("Maths, 9-A"). It is a note, not a card: nothing is
 asked, and clearing it holds for that meeting and group. The words are
