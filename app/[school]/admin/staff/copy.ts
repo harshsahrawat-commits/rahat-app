@@ -74,6 +74,9 @@ export function staffCopy(t: Terms) {
       leftOn: "Left on",
       /** Under "Left on" when saving it ends what they hold: a day set, or moved earlier (#323). */
       leftEnds: "Their teaching, their responsibilities, Class teacher included, and their places in departments end on this day.",
+      /** Under "Left on" when saving it gives back what an earlier last day ended: a day moved later, or cleared (#921). */
+      leftBack: "What their last day ended comes back, up to the new day, unless it was changed since or someone else holds it now.",
+      noLastDay: "No last day",
       optional: "Optional",
     },
 

@@ -27,14 +27,14 @@ const ADD = { name: "Ravi Kumar", email: "ravi@school.test", kindId: TEACHER_KIN
 const DRIVER = { name: "Mohan Lal", email: null, kindId: DRIVER_KIND, kind: "Driver", noSignIn: true, designationId: null, designation: null, joinedOn: null };
 const BEFORE = { name: "Tarun Teacher Test", kindId: TEACHER_KIND, kind: "Teacher", designationId: PGT, designation: "PGT", joinedOn: "2023-04-01", leftOn: null };
 const EDIT: StaffEdit = { staffId: uid(51), before: BEFORE, ...BEFORE, leftOn: "2027-03-31" };
-// A last day moved later: it gives nothing back, so it can be undone (#323).
+// A last day moved later: it gives back what the earlier day ended (#921), and can be undone.
 const LATER: StaffEdit = { staffId: uid(51), before: { ...BEFORE, leftOn: "2026-12-20" }, ...BEFORE, leftOn: "2027-03-31" };
 const AS_NOW = { name: "Tarun Teacher Test", kindId: TEACHER_KIND, designationId: PGT, joinedOn: "2023-04-01", leftOn: "2027-03-31" };
 
 function actions(over: Partial<SetupStaffActions> = {}): SetupStaffActions {
   return {
     addStaffMember: vi.fn(async () => ({ ok: true as const, id: uid(60), signIn: "none" as const, emailed: false })),
-    updateStaffMember: vi.fn(async () => ({ ok: true as const })),
+    updateStaffMember: vi.fn(async () => ({ ok: true as const, id: uid(51), backWords: null })),
     signOutEverywhere: vi.fn(async () => ({ ok: true as const, sessions: 2 })),
     removeStaffMember: vi.fn(async () => ({ ok: true as const })),
     addDesignation: vi.fn(async () => ({ ok: true as const, id: uid(70) })),
@@ -137,17 +137,26 @@ describe("School set-up's cards for staff and post titles", () => {
     expect(await setupStaffRuntimes(last, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: ADMIN_COPY.refusals.notAdmin });
   });
 
-  it("keeps Undo away from a leaving day that ended their teaching and responsibilities (#323)", async () => {
+  it("undoes a leaving day by putting the day back, which gives back what it ended (#323, #921)", async () => {
     const a = actions();
     const asBefore = now({ person: vi.fn(async () => ({ ...AS_NOW, leftOn: null })) });
     const done = await setupStaffRuntimes(a, asBefore).edit_staff_member!.carryOut(EDIT, CTX);
     const undoWith = done.ok ? done.undoWith : null;
-    expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: false, words: SETUP_STAFF_WORDS.leavingEnded });
-    expect(a.updateStaffMember).toHaveBeenCalledTimes(1);
-    // Brought forward ends them sooner: the same.
+    expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: undoWith, undoWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.updateStaffMember).toHaveBeenLastCalledWith("dev-school", uid(51), { ...AS_NOW, leftOn: null });
+    // Brought forward ends them sooner: Undo puts the later day back.
     const sooner = await setupStaffRuntimes(a, now()).edit_staff_member!.carryOut({ ...EDIT, before: { ...BEFORE, leftOn: "2027-03-31" }, leftOn: "2026-12-20" }, CTX);
     const soonerWith = sooner.ok ? sooner.undoWith : null;
-    expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: soonerWith, undoWith: soonerWith }, CTX)).toEqual({ ok: false, words: SETUP_STAFF_WORDS.leavingEnded });
+    const asSooner = now({ person: vi.fn(async () => ({ ...AS_NOW, leftOn: "2026-12-20" })) });
+    expect(await setupStaffRuntimes(a, asSooner).edit_staff_member!.undo({ after: soonerWith, undoWith: soonerWith }, CTX)).toEqual({ ok: true, outcome: "undone" });
+    expect(a.updateStaffMember).toHaveBeenLastCalledWith("dev-school", uid(51), { ...AS_NOW, leftOn: "2027-03-31" });
+    // The Undo says what came back and what stays ended, as the page's save does.
+    const words = "Given back: English (3-A), 3-A. Stays ended, as someone else holds it now: Class teacher, 3-A.";
+    vi.mocked(a.updateStaffMember).mockResolvedValueOnce({ ok: true, id: uid(51), backWords: words });
+    expect(await setupStaffRuntimes(a, asSooner).edit_staff_member!.undo({ after: soonerWith, undoWith: soonerWith }, CTX)).toEqual({ ok: true, outcome: "undone", words });
+    // A card approved before a last day taken back gave anything back: its Undo stays away.
+    const old = { ...(undoWith as Record<string, unknown>), givesBack: undefined };
+    expect(await setupStaffRuntimes(a, now()).edit_staff_member!.undo({ after: old, undoWith: old }, CTX)).toEqual({ ok: false, words: SETUP_STAFF_WORDS.leavingEnded });
   });
 
   it("signs out and removes a person with no Undo", async () => {

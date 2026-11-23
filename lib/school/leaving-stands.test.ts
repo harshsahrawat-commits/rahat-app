@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { STAND_ORDER, andNames, cameBackWords, standLine, standsHeading, type BackItem, type StandItem } from "./leaving-stands";
+
+describe("what stands on a person after their last day (#921)", () => {
+  it("joins names as a sentence says them", () => {
+    expect(andNames([])).toBe("");
+    expect(andNames(["Asha"])).toBe("Asha");
+    expect(andNames(["Asha", "Ravi"])).toBe("Asha and Ravi");
+    expect(andNames(["Asha", "Ravi", "Meena"])).toBe("Asha, Ravi and Meena");
+  });
+
+  it("heads the list with how many things stand on them, in words up to ten", () => {
+    expect(standsHeading("Arun Mehta", "2026-11-30", 1)).toBe("One thing stands on Arun Mehta after Monday, 30 November 2026");
+    expect(standsHeading("Arun Mehta", "2026-11-30", 3)).toBe("Three things stand on Arun Mehta after Monday, 30 November 2026");
+    expect(standsHeading("Arun Mehta", "2026-11-30", 12)).toBe("12 things stand on Arun Mehta after Monday, 30 November 2026");
+  });
+
+  it("orders every kind of item, each once", () => {
+    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head"];
+    expect([...STAND_ORDER].sort()).toEqual([...kinds].sort());
+  });
+
+  it("says who arranges another substitute, or that someone must be given Arrangement in-charge", () => {
+    const one = standLine({ kind: "substitution", on: "2026-12-02", lesson: "English for 3-A, Period 2", takers: ["Asha"] });
+    expect(one.what).toBe("Substitution: English for 3-A, Period 2, Wednesday, 2 December 2026");
+    expect(one.then).toBe("It needs another substitute: Asha arranges one.");
+    expect(standLine({ kind: "substitution", on: "2026-12-02", lesson: "a lesson", takers: ["Asha", "Ravi"] }).then).toBe(
+      "It needs another substitute: Asha and Ravi arrange one.",
+    );
+    expect(standLine({ kind: "substitution", on: "2026-12-02", lesson: "a lesson", takers: [] }).then).toContain("give someone Arrangement in-charge");
+  });
+
+  it("says a meeting they organise is not held after their last day, weekly or once", () => {
+    expect(standLine({ kind: "meeting", next: "2026-12-03", until: "2027-03-25", title: "Staff meeting" }).what).toBe(
+      "Staff meeting, which they organise, next on Thursday, 3 December 2026, weekly until 25 March 2027",
+    );
+    const once = standLine({ kind: "meeting", next: "2026-12-03", until: null, title: "Parents' evening" });
+    expect(once.what).toBe("Parents' evening, which they organise, on Thursday, 3 December 2026");
+    expect(once.then).toBe("It is not held after their last day.");
+  });
+
+  it("says who decides a leave waiting on them, or that someone must be given Leave approver", () => {
+    const leave = standLine({ kind: "leave", person: "Meena", from: "2026-12-07", to: "2026-12-09", takers: ["the principal"] });
+    expect(leave.what).toBe("Meena's leave, 7 December 2026 to 9 December 2026, waits on them to decide");
+    expect(leave.then).toBe("After their last day the principal decides it.");
+    expect(standLine({ kind: "leave", person: "Meena", from: "2026-12-07", to: "2026-12-07", takers: [] }).what).toBe(
+      "Meena's leave, 7 December 2026, waits on them to decide",
+    );
+    expect(standLine({ kind: "leave", person: "Meena", from: "2026-12-07", to: "2026-12-07", takers: [] }).then).toContain("give someone Leave approver");
+  });
+
+  it("says where a request to them, or one they handle, goes", () => {
+    expect(standLine({ kind: "request", title: "Fee receipt", takers: ["Ravi"] })).toEqual({
+      what: "“Fee receipt”, a request to them",
+      then: "Rahat moves it to Ravi after their last day.",
+    });
+    expect(standLine({ kind: "request", title: "Fee receipt", takers: [] }).then).toBe("Rahat moves it to the office after their last day.");
+    expect(standLine({ kind: "handling", title: "Bus pass", dept: "the office" })).toEqual({
+      what: "“Bus pass”, which they are handling for the office",
+      then: "It goes back to everyone in the office after their last day.",
+    });
+  });
+
+  it("says who holds a named job or heads a department after them, or what the admin can do", () => {
+    expect(standLine({ kind: "job", title: "Salary questions", dept: "Finance", takers: ["Ravi"] }).then).toBe("Ravi holds it after them.");
+    expect(standLine({ kind: "job", title: "Salary questions", dept: "Finance", takers: [] }).then).toContain("give it to someone on the Departments page");
+    expect(standLine({ kind: "head", dept: "Finance", takers: ["Ravi", "Asha"] })).toEqual({
+      what: "Head of Finance",
+      then: "Ravi and Asha head it after them.",
+    });
+    expect(standLine({ kind: "head", dept: "Finance", takers: [] }).then).toBe("Finance has no head after their last day: name one on the Departments page.");
+  });
+});
+
+describe("what a last day moved later or cleared gave back (#921)", () => {
+  const item = (label: string, change: BackItem["change"], extra: Partial<BackItem> = {}): BackItem => ({ label, change, headStaysEnded: false, ...extra });
+
+  it("says nothing when the save touched nothing", () => {
+    expect(cameBackWords([])).toBeNull();
+    expect(cameBackWords([item("English (3-A), 3-A", "ended")])).toBeNull();
+  });
+
+  it("names what came back, what stays ended as someone else holds it, and what was changed since", () => {
+    expect(
+      cameBackWords([
+        item("English (3-A), 3-A", "back"),
+        item("Class teacher, 3-A", "taken"),
+        item("Leave approver", "partly_back"),
+        item("Exam duty", "changed_since"),
+      ]),
+    ).toBe(
+      "Given back: English (3-A), 3-A and Leave approver. Stays ended, as someone else holds it now: Class teacher, 3-A. Left as it was changed after their last day: Exam duty.",
+    );
+  });
+
+  it("says an old department place stays ended when they were put back in the department by hand", () => {
+    expect(cameBackWords([item("their place in Finance", "taken", { dept: "Finance" })])).toBe(
+      "Their old place in Finance stays ended, as they were put back in Finance after their last day.",
+    );
+  });
+
+  it("says a department place came back without the headship when someone else heads it now", () => {
+    expect(cameBackWords([item("their place in Finance", "back", { headStaysEnded: true, dept: "Finance" })])).toBe(
+      "Given back: their place in Finance. Their place in Finance came back without the headship, as someone else heads Finance now.",
+    );
+  });
+});

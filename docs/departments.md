@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-23 at 0b465b9
+verified: 2026-11-23 at cfaeee0
 ---
 # Departments
 
@@ -111,7 +111,14 @@ it today and on Rahat reads the office's requests, and the admin
 - A member of staff's last day, set or moved earlier, ends their memberships
   on that day (`staff_left_ends_departments()`), as it ends their
   responsibilities. The Staff page and the Rahat bar say so before the admin
-  saves ("…and their places in departments end on this day").
+  saves ("…and their places in departments end on this day"). Moving the day
+  later, or clearing it, gives each place back up to the new day, its jobs
+  and headship with it (#921, `staff_left_back()`, migration
+  `20261123120000`); a place given back by hand since stays as it is, and one
+  whose department someone else heads now comes back without the headship.
+  Once the day is saved, the person's page lists the jobs and headships they
+  hold past it, with who holds each after them (`docs/recheck.md`, "A
+  person's last day").
 
 ### Never empty
 
