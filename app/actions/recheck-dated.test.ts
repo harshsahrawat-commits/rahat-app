@@ -193,7 +193,8 @@ describe("answerDatedRecheck", () => {
   });
 
   it("refuses a Marks due by the database no longer lets the person move, or one with no day to propose", async () => {
-    for (const refusal of [{ code: "23514", hint: "calendar_day_unknown" }, { code: "42501", hint: "calendar_not_allowed" }]) {
+    // calendar_row_fixed: another of those who set it moved it at the same moment, and the row's guard refused the second.
+    for (const refusal of [{ code: "23514", hint: "calendar_day_unknown" }, { code: "23514", hint: "calendar_row_fixed" }, { code: "42501", hint: "calendar_not_allowed" }]) {
       setup({ "rpc.set_exam_marks_due": { error: refusal } });
       expect(await answerDatedRecheck("sunrise", { flow: "exam", ref: EXAM, key: E_KEY }, "step")).toEqual({ ok: false, error: CHANGED });
     }

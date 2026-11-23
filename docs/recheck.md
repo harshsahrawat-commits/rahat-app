@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), or the calendar's triggers; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-23 at 51c8ade
+verified: 2026-11-23 at 8c07c51
 ---
 
 # The re-check
@@ -56,7 +56,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | An exam week's "Marks due by" | A calendar day | Ask the examination in-charge, the principal and the admin: Move it | `examCards()` (`lib/recheck/dated-cards.ts`) |
 | Covers counted this month | A calendar day | Recount | `coversTaught()` (`lib/timetable/cover-count.ts`) |
 | The bell's two school days | A calendar day | Recount | `inSchoolDays()` (`lib/waiting/items.ts`) |
-| A member of staff's leave days | A calendar day | Recount: a leave counts only the days the school is open, read at each count | `leave_counted_days()` with `school_open_on()` (migration `20261117060000`; [Leave](leave.md)) |
+| A member of staff's leave days | A calendar day | Recount: a leave of a type counted on school days counts only the days the school is open, read at each count (a type counted on every day does not follow the calendar) | `leave_counted_days()` with `school_open_on()` (migration `20261117060000`; [Leave](leave.md)) |
 | A child's leave in the register | A calendar day | Recount: Approved leave is offered only on a school day for the Class, read each time the register opens | The register (`app/[school]/sections/[sectionId]/attendance/page.tsx`; [Children's leave](children-leave.md)) |
 
 Each "ask" row says where its cards live: in `recheck_cards`, worked out by

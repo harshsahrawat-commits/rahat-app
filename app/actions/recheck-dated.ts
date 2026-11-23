@@ -128,8 +128,8 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
     if (exam.moveTo === null) return { ok: false, error: W.changed };
     const { data: written, error } = await actor.supabase.rpc("set_exam_marks_due", { p_day: exam.dayId, p_marks_due: exam.moveTo });
     if (error) {
-      // The week written again or taken off the calendar since, or the person no longer one who sets it: the card no longer stands as drawn.
-      if (error.hint === "calendar_day_unknown" || error.hint === "calendar_not_allowed" || error.hint === "calendar_marks_due" || error.code === "42501") {
+      // The week written again or taken off the calendar since (calendar_row_fixed: by another press at the same moment, which the row's guard refuses), or the person no longer one who sets it: the card no longer stands as drawn.
+      if (["calendar_day_unknown", "calendar_row_fixed", "calendar_not_allowed", "calendar_marks_due"].includes(error.hint ?? "") || error.code === "42501") {
         revalidatePath("/[school]", "layout");
         return { ok: false, error: W.changed };
       }
