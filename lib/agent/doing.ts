@@ -249,6 +249,20 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   session_calendar: (i) => (value(i, "session") ? `Reading the ${value(i, "session")} calendar…` : "Reading this session's calendar…"),
   change_saturdays: () => "Preparing the Saturdays on the calendar…",
   change_calendar_day: (i) => (value(i, "name") ? `Preparing ${value(i, "name")} on the calendar…` : "Preparing a change to the calendar…"),
+  school_departments: (i) => {
+    const department = value(i, "department");
+    const person = value(i, "person");
+    if (person) return `Reading ${whose(person)} departments…`;
+    return department ? `Reading who is in ${department}…` : "Reading the school's departments…";
+  },
+  change_department: (i) => (value(i, "department") ? `Preparing a change to ${value(i, "department")}…` : value(i, "name") ? `Preparing the ${value(i, "name")} department…` : "Preparing a change to the departments…"),
+  change_department_member: (i) => {
+    const person = value(i, "person");
+    const department = value(i, "department");
+    if (person && department) return `Preparing ${whose(person)} place in ${department}…`;
+    return department ? `Preparing a change to who is in ${department}…` : "Preparing a change to who is in a department…";
+  },
+  change_department_job: (i) => (value(i, "job") ? `Preparing a change to ${value(i, "job")}…` : value(i, "name") ? `Preparing the job ${value(i, "name")}…` : "Preparing a change to a department's named jobs…"),
 
   // ── Skills and scheduled tasks ───────────────────────────────────────────
   my_skills: () => "Reading your skills…",

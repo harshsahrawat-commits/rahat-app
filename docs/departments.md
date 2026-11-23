@@ -1,8 +1,8 @@
 ---
-purpose: Departments as built so far. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, and what is still to build
-read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); or building anything that sends work or a notice to a team
+purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
+read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-23 at b3747b0
+verified: 2026-11-23 at 0b465b9
 ---
 # Departments
 
@@ -10,9 +10,9 @@ A department is a team the school's admin sets up: Finance, the Office,
 Medical. Mrs Sharma does not know who in Accounts handles her salary query;
 she walks to the accounts window and whoever is free helps her. A department
 is that window. The owner decided what a department is on 20 November 2026;
-the decisions, the whole design and the pull requests still to come are in
+the decisions and the whole design are in
 [the groundwork plan](groundwork-plan.md), section 2. This document says what
-is built.
+is built, D1 to D8, and, at the end, what is not built yet.
 
 ## What is built: the records (D1)
 
@@ -434,7 +434,8 @@ and to the admin:
 - **New message** offers the school's other departments right after the
   office (`request_departments()`, `withDepartments()`), each with what it is
   for, and sends with `p_to_department_id`. Parents still write only to the
-  office, and the Rahat bar writes to a department from D8.
+  office. The Rahat bar's `draft_message` offers the same departments (D8,
+  below).
 - On a conversation the admin reads as a department's, the "Making the
   change" panel no longer shows: it is for a colleague's message to the
   admin themselves (#935).
@@ -688,6 +689,67 @@ Principal kind; the tile is the principal's, as the database counts them
 the tile. The code is `lib/school/departments-tile.ts`, with its tests beside
 it, and `app/[school]/page.tsx`.
 
-## Still to build
+## What is built: departments in the Rahat bar (D8)
 
-In the plan's order: the Rahat bar (D8).
+"Who handles payslips?" is answered for every member of staff
+(`school_departments`, `lib/agent/tools/setup-departments.ts`): each work
+department by the school's name with what it is for, whether it is on, who is
+in it today, its head, its named jobs with who holds each (Payslips' holder
+first), where an off department's work goes, where the person's own salary
+question goes (`pay_finance_route()`, the same answer "I have not received
+it" acts on), and the subject departments with their heads. It reads the
+Departments page's own `readDepartmentsPage()` under the person's sign-in,
+which row-level security lets every member of the school's staff read; the
+admin also reads each place's days, who joins later, whose access is
+unticked, and what switching an off department on needs. Everyone else is
+told, in a department's answer and in a person's, that being in Finance or
+Medical gives its access except to anyone the admin unticks it for, without
+the names, so the bar does not say whether a particular member has it.
+
+The admin sets departments up by card, each the page's own action
+(`app/actions/setup-departments.ts`) once Approve is pressed:
+`change_department` (add one of the school's own, rename or change what it is
+for, switch on, switch off into a switched-on department, or send an off
+one's work elsewhere), `change_department_member` (put someone in from a day,
+end a place on its last day, remove a place that begins today or later, make
+or end a head, untick or tick a place's access in Finance or Medical) and
+`change_department_job` (add, rename, stop, give, take back). The fourteen
+cards are in `lib/agent/changes/setup-departments.ts`, and how each is carried
+out in `setup-departments-run.ts`. Before any card the tool says what the
+database would refuse, by the same rules: a switched-on department left with
+nobody who can sign in on some day (`firstEmptyDay()`), a second head, the
+Office switched off, a department switched off into one that is off or whose
+own work comes to it, a place that began before today removed, Rahat's
+Payslips stopped. Approve carries a card out only while what it showed still
+stands (the name, whether it is on, the place's days, the head, the tick, and
+for a removal the head and named jobs the card named, which go with the place).
+Undo takes out a person put in from today on while their place stands as the
+card made it, names a department or a job back, puts an access tick back, and
+takes back a job given; nothing about a department is deleted, and places,
+heads and switching count at once, so the other cards have no Undo and say how
+to put it right.
+
+`draft_message` writes to one of the school's other departments as New
+message does (`request_departments()`, sent with `toDepartmentId`): matched
+by its name, its whole name before "the office", and never by what it is for;
+the card says that everyone in it can read it and whoever opens it first is
+handling it. The tests are `lib/agent/tools/setup-departments.test.ts`,
+`lib/agent/changes/setup-departments.test.ts` and the department cases in
+`lib/agent/tools/requests.test.ts`.
+
+D8 was walked through on the owner's Mac on 23 November 2026, on a local
+production build, as a teacher, the admin, a Finance member and the
+principal: fourteen questions to the bar, every card and refusal as built, a
+teacher's message reaching Finance's "Nobody handling yet". It found one
+fault, fixed before merging: the bar told the principal that being in
+Finance let both its members see salaries, without the admin's unticking
+(the paragraph on what everyone else is told, above).
+
+## Not built yet
+
+- **The admin sees everything without a place.** The owner's rule that the
+  admin can see and do anything inside a school (21 November 2026) is later
+  work: today the admin reads every department's messages and every child's
+  health information, but payslips only from a place in Finance (D5, above).
+- **A meeting cannot invite a department** yet: meetings keep only the
+  families' audiences (D7, above).
