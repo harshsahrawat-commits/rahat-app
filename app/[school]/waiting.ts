@@ -149,7 +149,7 @@ import { coverWaitingItems } from "./cover/waiting-item";
 import { readRecheckCards } from "./cover/recheck-read";
 import { recheckWaitingItems } from "./cover/recheck-items";
 import { readDatedRecheckCards, readKeptAmong } from "./recheck-reads";
-import { meetingRecheckItem, testRecheckItem } from "@/lib/recheck/dated-items";
+import { examRecheckItem, meetingRecheckItem, testRecheckItem } from "@/lib/recheck/dated-items";
 import { staffCoverNews } from "./cover/news-reads";
 import { emergencyWaitingItems } from "./leave/emergencies";
 import { readEmergenciesToDecide } from "./leave/emergency-read";
@@ -321,15 +321,18 @@ async function recheckItems(actor: StaffActor, slug: string, today: string): Pro
 /**
  * The cards Rahat worked out because the calendar closed a day something
  * else the person arranged stands on (docs/recheck.md, "Everything else
- * dated"): a meeting or class they set up, and a test of a group they keep
- * the marks of. Those they kept are left out.
+ * dated"): a meeting or class they set up, a test of a group they keep
+ * the marks of, and an exam week's "Marks due by" for whoever may set it.
+ * Those they kept are left out.
  */
 async function datedRecheckItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
   const cards = await readDatedRecheckCards(actor, today, calendars, new Date());
-  const kept = await readKeptAmong(actor, [...cards.meetings, ...cards.tests].map((c) => c.key));
+  const kept = await readKeptAmong(actor, [...cards.meetings, ...cards.tests, ...cards.exams].map((c) => c.key));
+  const admin = isAdminRole(actor.role);
   return [
     ...cards.meetings.filter((c) => !kept.has(c.key)).map((c) => meetingRecheckItem(slug, c, today)),
     ...cards.tests.filter((c) => !kept.has(c.key)).map((c) => testRecheckItem(slug, c)),
+    ...cards.exams.filter((c) => !kept.has(c.key)).map((c) => examRecheckItem(slug, c, admin)),
   ];
 }
 

@@ -284,6 +284,13 @@
      "toNote": "the test's page, to choose its new date"
     },
     {
+     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, in the bell's panel)",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
+     "at": "components/app/Bell.tsx:102",
+     "toNote": "School set-up's calendar at the exam week's session, to choose another date"
+    },
+    {
      "label": "Go to your home page (the foot of the bell's panel)",
      "to": "/[school]",
      "when": "Every member of staff, from the panel",
@@ -331,8 +338,15 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Every page of the staff side, in the bell's panel, and the home page and School set-up's Waiting for you: a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
+    },
+    {
+     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose)",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
+     "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     }
    ]
   },
@@ -1133,9 +1147,9 @@
     },
     {
      "label": "Cancel that day / Move it / Keep it (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
-     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel this day only does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
+     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel this day only does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep the date (with no school day close enough, the admin alone gets Change the date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
      "calls": "app/actions/recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:75"
+     "at": "components/app/DatedRecheckButtons.tsx:76"
     },
     {
      "label": "See it on your calendar / Take attendance (a substitution in Waiting for you)",
@@ -1149,8 +1163,15 @@
      "label": "Change the date (the button of that card, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added, with no school day within a month",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
+    },
+    {
+     "label": "Change the date (the button of an exam week's card, on the home page)",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
+     "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
@@ -1158,6 +1179,13 @@
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
      "at": "app/[school]/page.tsx:336",
      "toNote": "the test's page, to choose its new date"
+    },
+    {
+     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
+     "at": "app/[school]/page.tsx:336",
+     "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Open the record (an item in For your information)",
@@ -3072,9 +3100,9 @@
     },
     {
      "label": "Cancel that day / Move it / Keep it (a card from Rahat in Waiting for you, at the top of School set-up)",
-     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel this day only does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
+     "does": "For a meeting or class the person set up, on days the calendar closed for the whole school after they set it up: 'From Rahat', 'Cancel Olympiad Maths class on Saturday 28 November?', 'The calendar now closes the school that day (Winter break). It is held until you cancel it, and everyone invited is told if you do.' Cancel that day (Cancel those days) cancels each of those days, as Cancel this day only does on My calendar; Keep it leaves it and the card is not raised again for that closure. For a test of a group they keep the marks of, on a day the calendar closed for every Class of the group after it was added: 'Move Unit test 2, Maths, 4-A, to Monday 30 November?' with Move it and Keep the date. For the examination in-charge, the principal and the admin, an exam week's Marks due by on a day the calendar closed after it was set: 'Make the marks of Half-yearly exams due by Monday 30 November?' with Move it and Keep the date (with no school day close enough, the admin alone gets Change the date, which opens School set-up's calendar). The card is worked out again before anything changes, and says so if the calendar or the arrangement changed meanwhile (docs/recheck.md, 'Everything else dated')",
      "calls": "app/actions/recheck-dated.answerDatedRecheck",
-     "at": "components/app/DatedRecheckButtons.tsx:75"
+     "at": "components/app/DatedRecheckButtons.tsx:76"
     },
     {
      "label": "Done (one of the admin's own promises in Waiting for you)",
@@ -3094,8 +3122,15 @@
      "label": "Change the date (the button of that card, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "The admin who keeps the marks of such a test",
-     "at": "components/app/DatedRecheckButtons.tsx:67",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
      "toNote": "the test's page, to choose its new date"
+    },
+    {
+     "label": "Change the date (the button of an exam week's card, at the top of School set-up)",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
+     "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
@@ -3103,6 +3138,13 @@
      "when": "The admin who keeps the marks of a test on a day the calendar closed after it was added",
      "at": "app/[school]/admin/page.tsx:287",
      "toNote": "the test's page, to choose its new date"
+    },
+    {
+     "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
+     "to": "/[school]/admin/calendar",
+     "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
+     "at": "app/[school]/admin/page.tsx:272",
+     "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Session and terms (Step 1 card)",

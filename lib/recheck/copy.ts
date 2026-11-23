@@ -1,7 +1,8 @@
 /**
  * The words of the cards Rahat raises because the school calendar closed a
  * day something was arranged for (docs/recheck.md, "Everything else dated"):
- * a meeting or class on My calendar, and a test. Each card names the change
+ * a meeting or class on My calendar, a test, and an exam week's "Marks due
+ * by". Each card names the change
  * and the step proposed, with Keep beside it, and is tagged "From Rahat".
  * Plain apostrophes, sentence case, no exclamation marks. The cover's own
  * cards keep their words in app/[school]/cover/copy.ts.
@@ -48,8 +49,14 @@ export const DATED_COPY = {
     whatNoDay: (name: string, group: string) => `Change the date of ${name}, ${group}?`,
     detail: (on: string, why: string) => `The calendar now closes ${dayNamed(on)} for this group (${why}). The test stays on that day until you move it.`,
   },
+  exam: {
+    what: (name: string, to: string) => `Make the marks of ${name} due by ${dayNamed(to)}?`,
+    /** No school day comes soon enough to propose one: the admin changes it on the school calendar. */
+    whatNoDay: (name: string) => `Change the date the marks of ${name} are due?`,
+    detail: (due: string, why: string) => `The calendar now closes ${dayNamed(due)}, the day they are due (${why}). Tests of that week with no date of their own stay due that day until it is changed.`,
+  },
   action: { cancel_days: { one: "Cancel that day", many: "Cancel those days" }, move: "Move it", open: "Change the date" },
-  keep: { meeting: "Keep it", test: "Keep the date" },
+  keep: { meeting: "Keep it", test: "Keep the date", exam: "Keep the date" },
   label: (button: string, what: string) => `${button}: ${what}`,
   saving: "Saving…",
   /** The card no longer stands: the calendar or the arrangement changed since the page was drawn. */

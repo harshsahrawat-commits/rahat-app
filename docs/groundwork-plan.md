@@ -3,7 +3,7 @@ purpose: The agreed plan for the two pieces of groundwork built before the next 
 read_when: Building departments, sending a request or a notice to a team, or handling something arranged for a day, a Section or a person that later changes
 kind: plan
 delete_when: Every pull request in sections 2.6 and 3.5 is merged, and docs/departments.md and the living documents of the flows that plug in describe both pieces as built
-verified: 2026-11-23 at 51c8ade
+verified: 2026-11-23 at 8c07c51
 ---
 # Groundwork before the next user: departments, and re-checking what depends on a change
 
@@ -315,7 +315,7 @@ sends anything to a family on its own because of a change.
 | # | Pull request | Database |
 | --- | --- | --- |
 | C1 | The registry and the record of what was raised, with the first case end to end: a calendar day closed for some or all Classes against confirmed covers, the in-charge's card, "Call off" with its own reason on the cover, and the reverse when the holiday is taken back. Closes what is left of #868. Built as [the re-check](recheck.md): the registry is `lib/recheck/registry.ts`, the record `recheck_cards`, and the safety net runs hourly on Rahat's clock rather than nightly | Change 1 |
-| C2 | The same change against everything else dated: a meeting or class on My calendar (the organiser's card), an exam week's "Marks due by" and a test's date, a notice's deadline and its bring-back, a reminder, a leave day. In two parts. The first, meetings and tests, is built as [the re-check's "Everything else dated"](recheck.md#everything-else-dated): its cards are worked out from each flow's own records as they are read, with Keep kept in `cleared_items`, so `recheck_cards` (covers only) needs no change. The second takes the rest | No |
+| C2 | The same change against everything else dated: a meeting or class on My calendar (the organiser's card), an exam week's "Marks due by" and a test's date, a notice's deadline and its bring-back, a reminder, a leave day. Built so far as [the re-check's "Everything else dated"](recheck.md#everything-else-dated): meetings, tests and an exam week's "Marks due by" ask their owners, and a leave day of staff or of a child is recounted, each card worked out from the flow's own records as it is read, with Keep kept in `cleared_items`, so `recheck_cards` (covers only) needs no change. Still to come: a note to a notice's sender when its deadline (the day its bring-back is due) closes, and to a reminder's owner | No |
 | C3 | A person changes: a last day, an approved leave or a responsibility handed over, against the covers they were to take, the meetings they organise, the leave applications waiting on them, and the department work they hold (after D3). The admin sees it as they set the last day: "Three things stand on Mr Arun after 30 November", each with who would take it | No |
 | C4 | A Section or a child changes: a child moves Section or leaves, or a teaching group closes, against the meetings and extra-lessons groups they are in and what is addressed to them and not yet done | No |
 | C5 | The finish: the table of cases as tests in CI, the living document, each flow's own document brought level, and a walkthrough on the Mac | No |

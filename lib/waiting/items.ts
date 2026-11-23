@@ -111,12 +111,12 @@ export type WaitingItem = {
   /**
    * A card Rahat worked out because the calendar closed a day something else
    * dated was arranged for (lib/recheck/dated-items.ts; docs/recheck.md):
-   * the meeting or test, the closure that raised it, and the step it
+   * the meeting, test or exam week, the closure that raised it, and the step it
    * proposes. Its buttons, the step and Keep, answer it in place; "open"
    * proposes no step, so its main button opens `href`. The side drawing it
    * hands those buttons in, as it does a cover's card.
    */
-  datedRecheck?: { flow: "meeting" | "test"; ref: string; key: string; step: "cancel_days" | "move" | "open"; many: boolean };
+  datedRecheck?: { flow: "meeting" | "test" | "exam"; ref: string; key: string; step: "cancel_days" | "move" | "open"; many: boolean };
   /**
    * Rahat's own work, such as a card it proposed, waiting for Approve: the
    * card carries the "From Rahat" tag (docs/rahat-bar.md, decision 17).

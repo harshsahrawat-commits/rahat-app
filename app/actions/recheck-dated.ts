@@ -2,8 +2,8 @@
 
 /**
  * Answering a card Rahat worked out because the calendar closed a day a
- * meeting or a test was arranged for (docs/recheck.md, "Everything else
- * dated"; lib/recheck/dated-cards.ts).
+ * meeting, a test or an exam week's "Marks due by" was arranged for
+ * (docs/recheck.md, "Everything else dated"; lib/recheck/dated-cards.ts).
  *
  * The action re-reads who is asking (staffForAction, which asks Supabase
  * Auth again) and works the card out again from the person's own reads
@@ -20,9 +20,13 @@
  *     tells everyone invited;
  *   - Move, for a test: its date to the next school day of its group, as
  *     changeTest (./marks.ts) writes it, while it is not published, with
- *     its "Marks due by" cleared when that would fall before the new day.
+ *     its "Marks due by" cleared when that would fall before the new day;
+ *   - Move, for an exam week: its "Marks due by" to the next school day,
+ *     through set_exam_marks_due(), which only the examination in-charge,
+ *     the principal or the admin may call, and which refuses a week written
+ *     again since the card was worked out.
  * Each step is one events row naming the card (recheck.meeting_cancelled,
- * recheck.test_moved, recheck.kept).
+ * recheck.test_moved, recheck.exam_marks_moved, recheck.kept).
  */
 
 import { revalidatePath } from "next/cache";
@@ -40,8 +44,11 @@ import type { SetupResult } from "@/lib/school/setup-result";
 const W = DATED_COPY;
 const MARKS = MARKS_COPY.refusals;
 
+/** What the ledger calls each flow's record. */
+const ENTITY: Record<DatedFlow, string> = { meeting: "meeting", test: "assessment", exam: "calendar_day" };
+
 export type DatedChoice = "step" | "keep";
-/** The card as the page drew it: its flow, its meeting or test, and its key (datedKey()). */
+/** The card as the page drew it: its flow, its meeting, test or exam week (as first saved), and its key (datedKey()). */
 export type DatedCardRef = { flow: DatedFlow; ref: string; key: string };
 
 export async function answerDatedRecheck(slug: string, card: DatedCardRef, choice: DatedChoice): Promise<SetupResult> {
@@ -63,8 +70,9 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
   }
   const meeting = card.flow === "meeting" ? cards.meetings.find((c) => c.key === key) : undefined;
   const test = card.flow === "test" ? cards.tests.find((c) => c.key === key) : undefined;
-  if (!meeting && !test) return { ok: false, error: W.changed };
-  const rule = (meeting ?? test)!.ruleId;
+  const exam = card.flow === "exam" ? cards.exams.find((c) => c.key === key) : undefined;
+  if (!meeting && !test && !exam) return { ok: false, error: W.changed };
+  const rule = (meeting ?? test ?? exam)!.ruleId;
 
   if (choice === "keep") {
     // The person is the row's owner by default (user_id = auth.uid()); 23505: kept already, perhaps in another tab.
@@ -77,7 +85,7 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
       await recordEvent(actor.supabase, {
         schoolId: actor.schoolId,
         actorId: actor.staffId,
-        entityType: card.flow === "meeting" ? "meeting" : "assessment",
+        entityType: ENTITY[card.flow],
         entityId: card.ref,
         action: "recheck.kept",
         payload: { rule },
@@ -112,6 +120,31 @@ export async function answerDatedRecheck(slug: string, card: DatedCardRef, choic
     }
     revalidatePath("/[school]", "layout");
     if (refused) return { ok: false, error: refused.hint ? W.changed : W.failed };
+    return { ok: true };
+  }
+
+  if (exam) {
+    // Move needs a school day close enough to propose; otherwise the admin's card opens the calendar instead.
+    if (exam.moveTo === null) return { ok: false, error: W.changed };
+    const { data: written, error } = await actor.supabase.rpc("set_exam_marks_due", { p_day: exam.dayId, p_marks_due: exam.moveTo });
+    if (error) {
+      // The week written again or taken off the calendar since (calendar_row_fixed: by another press at the same moment, which the row's guard refuses), or the person no longer one who sets it: the card no longer stands as drawn.
+      if (["calendar_day_unknown", "calendar_row_fixed", "calendar_not_allowed", "calendar_marks_due"].includes(error.hint ?? "") || error.code === "42501") {
+        revalidatePath("/[school]", "layout");
+        return { ok: false, error: W.changed };
+      }
+      console.error("[recheck-dated] set_exam_marks_due failed:", error.code, error.message);
+      return { ok: false, error: W.failed };
+    }
+    await recordEvent(actor.supabase, {
+      schoolId: actor.schoolId,
+      actorId: actor.staffId,
+      entityType: ENTITY.exam,
+      entityId: exam.examId,
+      action: "recheck.exam_marks_moved",
+      payload: { rule, day_id: written, from: exam.due, to: exam.moveTo },
+    });
+    revalidatePath("/[school]", "layout");
     return { ok: true };
   }
 

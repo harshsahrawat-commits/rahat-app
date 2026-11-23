@@ -10,6 +10,7 @@ import { coverCopy } from "@/app/[school]/cover/copy";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { DATED_COPY } from "./copy";
 import * as datedCards from "./dated-cards";
+import { DATED_FLOWS } from "./dated";
 import { RECHECKS, recheckFor } from "./registry";
 
 const MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations/20261121150000_recheck_covers_on_closed_days.sql"), "utf8");
@@ -49,13 +50,14 @@ describe("the re-check registry", () => {
 
   it("gives every card worked out as it is read a finder that exists, a Keep and words for its step, and no reverse", () => {
     const worked = RECHECKS.filter((x) => x.answer === "ask" && x.record === "worked_out");
-    expect(worked.map((r) => r.flow)).toEqual(["meeting", "test"]);
+    expect(worked.map((r) => r.flow)).toEqual(["meeting", "test", "exam"]);
+    expect(worked.map((r) => r.flow)).toEqual([...DATED_FLOWS]);
     for (const r of worked) {
       const finder = r.finder.match(/^([A-Za-z]+)\(\)/)?.[1] ?? "";
       expect(typeof (datedCards as Record<string, unknown>)[finder]).toBe("function");
       expect(r.owner).toBeTruthy();
       expect(r.steps!.reverse).toBeNull();
-      expect(DATED_COPY.keep[r.flow as "meeting" | "test"]).toBeTruthy();
+      expect(DATED_COPY.keep[r.flow as keyof typeof DATED_COPY.keep]).toBeTruthy();
       expect(DATED_COPY.action[r.steps!.proposed as "cancel_days" | "move"]).toBeTruthy();
     }
   });

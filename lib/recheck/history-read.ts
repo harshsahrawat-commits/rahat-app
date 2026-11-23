@@ -1,8 +1,9 @@
 /**
  * Reads the school calendar's history for the re-check of everything dated
- * (./dated.ts): every holiday or break, every working day and every week
- * ever saved, the removed ones included, so the calendar as it stood at any
- * moment can be read back. Row security lets the school's staff read the
+ * (./dated.ts): every holiday or break, every working day, every exam week
+ * and every week ever saved, the removed ones included, so the calendar as
+ * it stood at any moment can be read back, and when an exam week's "Marks
+ * due by" was set. Row security lets the school's staff read the
  * whole calendar, removed rows included (migration 20261030140000); nothing
  * in it is a person's.
  *
@@ -29,10 +30,10 @@ export async function readCalendarHistory(supabase: ServerSupabase, schoolId: st
         readData(
           await supabase
             .from("calendar_days")
-            .select("id, session_id, kind, name, starts_on, ends_on, whole_school, created_at, removed_at, calendar_day_classes(class_level_id)")
+            .select("id, session_id, kind, name, starts_on, ends_on, whole_school, marks_due_on, replaces_id, created_at, removed_at, calendar_day_classes(class_level_id)")
             .eq("school_id", schoolId)
-            // Only these two change whether the school is open.
-            .in("kind", ["closed", "open"])
+            // Only a closed or open day changes whether the school is open; an exam week has its "Marks due by". PTMs and events have neither.
+            .in("kind", ["closed", "open", "exam"])
             .order("created_at")
             .order("id")
             .range(from, from + PAGE - 1),
@@ -48,6 +49,8 @@ export async function readCalendarHistory(supabase: ServerSupabase, schoolId: st
           endsOn: d.ends_on,
           wholeSchool: d.whole_school,
           classLevelIds: (d.calendar_day_classes ?? []).map((c) => c.class_level_id),
+          marksDueOn: d.marks_due_on,
+          replacesId: d.replaces_id,
           createdAt: d.created_at,
           removedAt: d.removed_at,
         });

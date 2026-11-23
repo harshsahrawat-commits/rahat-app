@@ -1,8 +1,8 @@
 ---
-purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, and a test on a day the calendar closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
+purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), or the calendar's triggers; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-23 at 51c8ade
+verified: 2026-11-23 at 8c07c51
 ---
 
 # The re-check
@@ -30,8 +30,9 @@ a card is offered back:
 > [Leave it off] [Put back]
 
 This is C1 of [the groundwork plan](groundwork-plan.md) (section 3), which
-holds the cases still to come. C2 adds the same card for a meeting or class
-and a test ([Everything else dated](#everything-else-dated)).
+holds the cases still to come. C2 adds the same card for a meeting or class,
+a test and an exam week's "Marks due by" ([Everything else
+dated](#everything-else-dated)).
 
 ## The registry
 
@@ -52,8 +53,11 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | A cover | A calendar day | Ask whoever arranges it: Call off, and Put back once the change is taken back | `recheck_covers()` |
 | A meeting or class | A calendar day | Ask its organiser: Cancel that day | `meetingCards()` (`lib/recheck/dated-cards.ts`) |
 | A test | A calendar day | Ask the teachers who keep its marks: Move it | `testCards()` (`lib/recheck/dated-cards.ts`) |
+| An exam week's "Marks due by" | A calendar day | Ask the examination in-charge, the principal and the admin: Move it | `examCards()` (`lib/recheck/dated-cards.ts`) |
 | Covers counted this month | A calendar day | Recount | `coversTaught()` (`lib/timetable/cover-count.ts`) |
 | The bell's two school days | A calendar day | Recount | `inSchoolDays()` (`lib/waiting/items.ts`) |
+| A member of staff's leave days | A calendar day | Recount: a leave of a type counted on school days counts only the days the school is open, read at each count (a type counted on every day does not follow the calendar) | `leave_counted_days()` with `school_open_on()` (migration `20261117060000`; [Leave](leave.md)) |
+| A child's leave in the register | A calendar day | Recount: Approved leave is offered only on a school day for the Class, read each time the register opens | The register (`app/[school]/sections/[sectionId]/attendance/page.tsx`; [Children's leave](children-leave.md)) |
 
 Each "ask" row says where its cards live: in `recheck_cards`, worked out by
 the database (a cover), or worked out from the flow's own records each time
@@ -185,7 +189,7 @@ day its lesson is not taught, and standing again if the holiday is taken back.
 
 ## Everything else dated
 
-C2 of the plan, first part. On Monday Mrs Sharma sets up her weekly Olympiad
+C2 of the plan. On Monday Mrs Sharma sets up her weekly Olympiad
 Maths class for Saturdays. On Friday the admin adds a winter break over two
 of them. Her "Waiting for you" (and the bell, from two school days before
 the first) then holds:
@@ -201,16 +205,24 @@ the admin then closes for Class 4:
 > The calendar now closes Friday 27 November for this group (Diwali break). The test stays on that day until you move it.
 > [Keep the date] [Move it]
 
+And when the Half-yearly exams' marks are due on that Friday, the
+examination in-charge, the principal and the admin each see:
+
+> **From Rahat** Make the marks of Half-yearly exams due by Monday 30 November?
+> The calendar now closes Friday 27 November, the day they are due (Diwali break). Tests of that week with no date of their own stay due that day until it is changed.
+> [Keep the date] [Move it]
+
 **Worked out as it is read, so nothing new is stored.** These cards are not
 rows of `recheck_cards`, whose rule takes covers only. Each is worked out
 from the flow's own records and the calendar whenever "Waiting for you" is
 drawn (`lib/recheck/dated-cards.ts`, read in `app/[school]/recheck-reads.ts`),
 so it stands while what raised it holds and leaves by itself when the day
-opens again, the meeting or test moves, or the day passes. Keep is a row of
-`cleared_items` (migration `20261027120000`, each person's own) under the
-card's key, `recheck:<flow>:<id>:<rule>:<moment>`, and for a test `:<its
-date>` after it (`datedKey()`): the rule that closed the day and the moment
-it did, in milliseconds. So a Keep holds only what the card showed.
+opens again, the meeting, test or date moves, or the day passes. Keep is a
+row of `cleared_items` (migration `20261027120000`, each person's own) under
+the card's key, `recheck:<flow>:<id>:<rule>:<moment>`, and for a test or an
+exam week `:<the date it stands on>` after it (`datedKey()`): the rule that
+closed the day and the moment it did, in milliseconds. So a Keep holds only
+what the card showed.
 
 **When a closure counts** (`closedAfter()`, `lib/recheck/dated.ts`). Only a
 change made after the arrangement asks anything: a day the calendar already
@@ -261,24 +273,45 @@ that close, the card's button is Change the date, which opens the test.
 Every teacher of the group sees the card; one moving the test takes it away
 for all, and a Keep is each teacher's own.
 
+**An exam week's "Marks due by"** (`examCards()`): a date still to come,
+on a day the calendar closed for every Class of the exam week (for a
+whole-school week, the school's own calendar) after the date was set. The
+calendar's history keeps exam weeks too, so the moment is read from it: the
+week as it was last saved with another date, or none. A week written again
+with the same date (renamed, its days or its Classes changed) keeps that
+moment, and the card and its Keep name the week as first saved, so neither
+is lost. A test with a date of its own keeps it; the rest of the week's tests
+take the week's date ([School architecture](school-architecture.md), "Marks
+due by"). Move it writes the week again with the next school day of its
+Classes, when one comes within 30 days and within the 90 days after the
+week its marks may be due in. The examination in-charge (today, by their own
+responsibility rows), the principal and the admin each see the card, as
+`set_exam_marks_due()` lets each set the date; one moving it takes it away
+for all, and a Keep is each person's own. With no school day that close the
+date can be changed only on the school calendar, which the admin keeps, so
+that card goes to the admin alone, whose Change the date opens School
+set-up's calendar.
+
 **Answering** (`answerDatedRecheck()`, `app/actions/recheck-dated.ts`, under
 the person's own sign-in). The card is worked out again before anything
 changes, so a closure taken back, a meeting changed or a test moved since
 the page was drawn is refused as "This has changed since the page was
 drawn", and nothing happens. The step then goes through the flow's own
-rules: `cancel_meeting_day()`, which only the organiser may call, and the
+rules: `cancel_meeting_day()`, which only the organiser may call; the
 test's own row rule, which lets those who keep its marks change it, while it
 is not published (the write also asks that it still stands on the closed
-day). Each answer is one `events` row (`recheck.meeting_cancelled`,
-`recheck.test_moved`, `recheck.kept`). The buttons are
+day); and `set_exam_marks_due()`, which only the examination in-charge, the
+principal or the admin may call, on the week's row as the card read it (a
+week written again since is refused). Each answer is one `events` row
+(`recheck.meeting_cancelled`, `recheck.test_moved`,
+`recheck.exam_marks_moved`, `recheck.kept`). The buttons are
 `components/app/DatedRecheckButtons.tsx`, in "Waiting for you" on the home
 page and the admin's page and in the bell (`WaitingItem.datedRecheck`).
 
 ## Still to build
 
 The rest of the plan's section 3.5: the rest of what is dated against a
-calendar change (C2's second part: an exam week's "Marks due by", a notice's
-due day, a reminder, and the recounts, a notice's bring-back and a leave
-day), a person's change against what stands on them (C3, which is also where
+calendar change (a notice's deadline and its bring-back, and a reminder,
+each a note to its owner), a person's change against what stands on them (C3, which is also where
 #921 belongs), a Section or a child's change (C4), and the table of cases
 with each flow's document brought level (C5).
