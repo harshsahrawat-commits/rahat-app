@@ -12,8 +12,7 @@ she walks to the accounts window and whoever is free helps her. A department
 is that window. The owner decided what a department is on 20 November 2026;
 the decisions and the whole design are in
 [the groundwork plan](groundwork-plan.md), section 2. This document says what
-is built, D1 to D8 apart from D8's walkthrough, and, at the end, what is not
-built yet.
+is built, D1 to D8, and, at the end, what is not built yet.
 
 ## What is built: the records (D1)
 
@@ -731,11 +730,16 @@ handling it. The tests are `lib/agent/tools/setup-departments.test.ts`,
 `lib/agent/changes/setup-departments.test.ts` and the department cases in
 `lib/agent/tools/requests.test.ts`.
 
+D8 was walked through on the owner's Mac on 23 November 2026, on a local
+production build, as a teacher, the admin, a Finance member and the
+principal: fourteen questions to the bar, every card and refusal as built, a
+teacher's message reaching Finance's "Nobody handling yet". It found one
+fault, fixed before merging: the bar told the principal that being in
+Finance let both its members see salaries, without the admin's unticking
+(the paragraph on what everyone else is told, above).
+
 ## Not built yet
 
-- **The walkthrough.** D8 ends with one walk through a local production
-  build on the owner's Mac as the admin, a Finance member, a teacher and the
-  principal.
 - **The admin sees everything without a place.** The owner's rule that the
   admin can see and do anything inside a school (21 November 2026) is later
   work: today the admin reads every department's messages and every child's
