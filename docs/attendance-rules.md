@@ -380,13 +380,14 @@ download. The Board's own form comes later, as its own small flow.
 - **Parents ask `child_attendance_rules`** (`lib/agent/tools/parent-rules.ts`),
   through the reads the child's page makes: each rule and where the child
   stands, in the page's words (`ruleLines()`); with a leave's days, what it
-  would do, how many school days it holds by the calendar of the child's
-  Class (and which of its days are not school days), and any test inside it,
-  with buttons to the child's attendance and leave, where telling the school
-  stays the family's own press. Asked about a number of days ("three days off
-  next week"), the bar takes that many first school days of the week, says
-  which it took and counts them, rather than asking for the days; when a
-  holiday falls inside, it asks once more with the leave made longer.
+  would do, how many school days still to come it holds by the calendar of
+  the child's Class (and which of those days are not school days), and any
+  test inside it, with buttons to the child's attendance and leave, where
+  telling the school stays the family's own press. Asked about a number of
+  days ("three days off next week"), the bar takes that many first school
+  days of the week (from today, for this week), says which it took and counts
+  them, rather than asking for the days; when a holiday falls inside, it asks
+  once more with the leave made longer.
 - **A missed test** is the school's own rule, kept in its rulebook (the
   owner's answer 5a). Rahat is not given the rulebook yet (capability 6, A12),
   so the parent's answer says the Class teacher can say; once the rulebook

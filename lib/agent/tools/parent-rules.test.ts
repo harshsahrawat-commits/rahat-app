@@ -80,6 +80,8 @@ describe("child_attendance_rules", () => {
     expect(description).toContain("say which days you took and how many school days they are");
     // Asked once more at most, and only for a day that is not a school day, never for a day the rules leave out.
     expect(description).toContain("when the answer's schoolDays is fewer than they named, the days under notSchoolDays fell inside: ask once more");
+    // Asked partway through the week, "this week" starts today, never on a day already gone by.
+    expect(description).toContain("Monday on, or from today when they name this week");
   });
 
   it("says what a leave being thought of would do, names a test inside it and says the school's rule on a missed test isn't Rahat's to give", async () => {
@@ -111,6 +113,10 @@ describe("child_attendance_rules", () => {
     const sunday = out(await ask({ from: "2026-11-29", to: "2026-11-29" }));
     expect(sunday.thisLeave.whatItDoes).toEqual([W.noDays("Aarav")]);
     expect([sunday.thisLeave.schoolDays, sunday.thisLeave.notSchoolDays]).toEqual([0, ["29 November 2026"]]);
+    // A leave begun on Saturday 21 November, asked about on Monday 23: only the days still to come count, as under the rules.
+    const begun = out(await ask({ from: "2026-11-21", to: "2026-11-24" })).thisLeave;
+    expect([begun.schoolDays, begun.notSchoolDays]).toEqual([2, undefined]);
+    expect(begun.whatItDoes[0]).toMatch(/^This leave is 2 school days counted under the Board's rule/);
   });
 
   it("says a leave after the last day the rules count up to doesn't count under them", async () => {
