@@ -230,16 +230,20 @@ const PERSONAL = "This may hold a child's or a family's details; check it before
  * generous on purpose: a policy line marked by mistake costs the Rahat team a
  * glance, a child's details missed cost far more. A landline is left alone,
  * because a handbook gives the office's own on most pages, and so are two
- * landlines written in fours side by side ("2654 3210 2654 3211"), which only
- * look like an Aadhaar number.
+ * landlines written in fours after a word for a phone ("Office 2654 3210 2654
+ * 3211"), which only look like an Aadhaar number. Four fours with no such
+ * word are marked: a register's row puts an admission number or a fee beside
+ * a child's Aadhaar number the same way.
  */
 // Between a label and its number: a dot, a colon, a dash or "#", and a short note in brackets ("Date of Birth (DD/MM/YYYY):").
 const LABEL_END = String.raw`\.?\s*(?:\([^()]{0,30}\)\s*)?[:.\-#]*\s*`;
 // A child's number after a label with a number word: digits, or a prefix of letters in up to four parts before them
 // ("A-4512", "NG/2021/045", "DPS/RKP/045", "DPSRKPURAM/045", "DPSRK 045").
 const NUMBER = String.raw`(?:[a-z]{1,12}[\-/]){0,3}(?:[a-z]{1,12}[\s\-/]?)?\d`;
-// After a bare label, with no number word, only digits or a prefix that ends in a slash: "Admission Class-6 forms" names no child.
-const BARE_NUMBER = String.raw`(?:(?:[a-z]{1,12}\/){1,3})?\d`;
+// After a bare label, with no number word: digits, a prefix that ends in a slash ("NG/2021/045"), or a word of letters
+// joined to the digits ("A-4512", "A23"), unless the word is a Class ("Admission Class-6 forms" names no child).
+const CLASS_WORD = String.raw`(?:class|cl|std|standard|grade|gr|kg|lkg|ukg|nursery|nur|prep|sec|section)`;
+const BARE_NUMBER = String.raw`(?!${CLASS_WORD}[\-/]?\d)(?:(?:[a-z]{1,12}\/){1,3}|[a-z]{1,8}-?)?\d`;
 // A whole word: the "no" of "notice" is not one ("Admission notice 3 of 2026").
 const NUMBER_WORD = String.raw`(?:(?:no|number|num|id|code)(?![a-z])|#)`;
 // A year, which a bare label is often followed by ("Admission 2026-27") and a child's number is not told from.
@@ -252,9 +256,10 @@ const ALONE_AFTER = String.raw`(?!\d)`;
 const SEP = String.raw`[\s.\-]`;
 const LOOKS_PERSONAL = [
   // The labels a register gives a child's own number, with "No." or with a number that is not a year: "Adm. No. 4512", "Roll: 23", "Enroll No - A-4512".
-  // A label is a whole word ("adm" is not the start of "Admission-2026"). "Roll" takes a year-like number too: a roll number can be 2015.
+  // A label is a whole word ("adm" is not the start of "Admission-2026"), or runs straight into its number word ("Rollno 23",
+  // "AdmNo 4512"). "Roll" takes a year-like number too: a roll number can be 2015.
   new RegExp(
-    String.raw`\b(?:(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)(?![a-z])\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}|(?:adm(?:n|ission)?|enrol+(?:ment)?|scholar(?:'?s)?)(?![a-z])${LABEL_END}${NOT_A_YEAR}${BARE_NUMBER}|roll(?![a-z])${LABEL_END}${BARE_NUMBER})`,
+    String.raw`\b(?:(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)(?:(?![a-z])\.?\s*|(?=no|num|id))${NUMBER_WORD}${LABEL_END}${NUMBER}|(?:adm(?:n|ission)?|enrol+(?:ment)?|scholar(?:'?s)?)(?![a-z])${LABEL_END}${NOT_A_YEAR}${BARE_NUMBER}|roll(?![a-z])${LABEL_END}${BARE_NUMBER})`,
     "i",
   ),
   // Labels that are a child's number only with "No." or "ID" after them: "S.R. No. 45", "Regn No: NG/2021/045", "Student ID 778".
@@ -265,15 +270,11 @@ const LOOKS_PERSONAL = [
   // An Indian mobile, with +91, 91 or 0 before it, written whole or in the usual groups: "9810000001", "98100 00001", "981 000 0001", "9810 000 001".
   // Only those groups, so the bell times of a rota ("8.00-8.40 8.40-9.20") are not one.
   new RegExp(String.raw`${ALONE_BEFORE}(?:\+?91${SEP}?|0)?[6-9](?:\d{4}${SEP}?\d{5}|\d{2}${SEP}\d{3}${SEP}\d{4}|\d{3}${SEP}\d{3}${SEP}\d{3})${ALONE_AFTER}`),
-  // An Aadhaar number: twelve digits, often in fours, unless the fours are years ("2024-2025 2025-2026"). Not three
-  // fours of exactly four standing alone, which are two landlines side by side ("2654 3210 2654 3211"): the fourth group
-  // is not a year, and no other number touches the row. A register's row is still marked when a number stands beside
-  // it ("12 4512 2345 6789 0123"), a date of birth before it, or a year or a mobile after it.
-  new RegExp(
-    String.raw`${ALONE_BEFORE}(?<!(?<![\d/.\-]|\d[\s\-])${NOT_A_YEAR}\d{4}[\s\-])(?!(?:(?:19|20)\d\d[\s\-]?){3})[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}(?![\s\-]${NOT_A_YEAR}\d{4}(?!\d|[\s\-]\d))`,
-  ),
-  // An Aadhaar number with its label, whatever stands beside it: "Aadhaar: 2345 6789 0123", "UID No. 2345-6789-0123".
-  new RegExp(String.raw`\b(?:aadhaa?r|adhaar|uid)(?![a-z])\.?\s*(?:${NUMBER_WORD})?${LABEL_END}\d{4}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`, "i"),
+  // An Aadhaar number: twelve digits, often in fours, unless the fours are years ("2024-2025 2025-2026"), whatever stands
+  // beside it ("4512 2345 6789 0123 Ravi", "2345 6789 0123 2500"). Two landlines after a word for a phone are taken out first.
+  new RegExp(String.raw`${ALONE_BEFORE}(?!(?:(?:19|20)\d\d[\s\-]?){3})[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`),
+  // An Aadhaar number with its label, as the office spells it: "Aadhaar: 2345 6789 0123", "Adhar No. 2345 6789 0123", "UID No. 2345-6789-0123".
+  new RegExp(String.raw`\b(?:aadhaa?r|adhaa?r|uid)(?![a-z])\.?\s*(?:${NUMBER_WORD})?${LABEL_END}\d{4}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`, "i"),
   /आधार\s*(?:संख्या|सं\.?|क्रमांक|नंबर|नं\.?)?\s*[:.\-#]*\s*\d{4}[\s\-]?\d{4}[\s\-]?\d{4}(?!\d)/,
   // The same labels in Hindi, whose words a finding copies as written: "प्रवेश सं. 4512", "अनुक्रमांक 23", "जन्म तिथि 03/04/2016",
   // with the same prefixes as in English ("प्रवेश सं. A-4512"). As in English, a bare label before a year is not a child's
@@ -285,6 +286,13 @@ const LOOKS_PERSONAL = [
   ),
   /जन्म\s*(?:तिथि|तारीख|दिनांक)\s*[:.\-#]*\s*\d/,
 ];
+
+// Two of the office's landlines in fours after a word for a phone, and nothing more in the row: "Office 2654 3210 2654 3211",
+// "Tel. No. 2654-3210 2654-3211". Taken out before the checks above, since the Aadhaar check would read them as one.
+const LANDLINES = new RegExp(
+  String.raw`\b(?:office|ph(?:one)?|tel(?:ephone)?|landline|fax)(?![a-z])\.?\s*(?:${NUMBER_WORD})?${LABEL_END}\d{4}[\s\-]\d{4}[\s\-]\d{4}[\s\-]\d{4}(?![\s\-]?\d)`,
+  "gi",
+);
 
 /**
  * Words as the checks above read them: one form of each character, every
@@ -308,7 +316,7 @@ function tidyForChecks(text: string): string {
  * an answer or a note, lib/adapting/night.ts, as well as a document's).
  */
 export function looksPersonal(text: string): boolean {
-  const tidy = tidyForChecks(text);
+  const tidy = tidyForChecks(text).replace(LANDLINES, " ");
   return LOOKS_PERSONAL.some((re) => re.test(tidy));
 }
 

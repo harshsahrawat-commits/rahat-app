@@ -300,6 +300,22 @@ describe("checkReading", () => {
       "Aadhaar: 2345 6789 0123 2016",
       "UID No. 2345-6789-0123",
       "आधार संख्या 2345 6789 0123",
+      // A label run into its number word, a bare label before a number with a letter prefix, and an Aadhaar number with a
+      // four-digit number beside it, which two landlines would look like only after a word for a phone.
+      "Rollno 23 Ravi Kumar",
+      "RollNo.23",
+      "AdmNo 4512",
+      "AdmnNo 45",
+      "Roll A-23 Priya Sharma",
+      "Roll A23",
+      "Adm: A-4512",
+      "Enrolment: A-4512",
+      "Adm: DPSRK-4512",
+      "4512 2345 6789 0123 Ravi Kumar",
+      "Ravi Kumar 4512 2345 6789 0123",
+      "2345 6789 0123 2500 Ravi",
+      "Adhar No. 2345 6789 0123 4512",
+      "Office 2345 6789 0123",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -330,7 +346,11 @@ describe("checkReading", () => {
       "छात्र संख्या: 4512",
       "Office 2654 3210 2654 3211",
       "Office 2654-3210-2654-3211",
+      "Tel. No. 2654-3210 2654-3211",
+      "Ph: 2654 3210 2654 3211",
       "Admission notice 3 of 2026 is out",
+      "Admission Std-6 forms",
+      "Roll call is at 8:00; admission notices go up at 9.",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
