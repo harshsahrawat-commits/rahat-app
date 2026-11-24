@@ -20269,6 +20269,83 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
     });
+
+    // #1006, the older half of the closing case above: a whole Section's own subject group. School 1's 3-B English
+    // group (grpPriB) is one; stuPriB is in it through their place in 3-B, a membership only Rahat writes.
+    describe("a whole Section's group that closes before a leaver's last day (20261124200000)", () => {
+      const LEAVE = `select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`;
+      const LEAVE_AHEAD = `select public.withdraw_student($1, ${TODAY} + 20, 'Moving to Pune')`;
+      const CLOSE = `update teaching_groups set closed_on = ${TODAY} where id = $1`;
+      /** Inside inTx: stuPriB's whole-Section membership of 3-B's English group, and its end in days from today. */
+      const wholeSection = async () =>
+        one(
+          await client.query<{ id: string; days: number | null }>(
+            `select id, valid_to - ${TODAY} as days from subject_enrollments
+              where teaching_group_id = $1 and student_id = $2 and source = 'section_default'
+              order by valid_from desc limit 1`,
+            [s.grpPriB, s.stuPriB],
+          ),
+        );
+
+      it("takes the leaver out on its closing day, as it does everyone else", async () => {
+        await inTx(async (as) => {
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(null);
+          expect((await wholeSection()).days).toBe(20);
+          // The admin closes the group today, as School set-up does when a subject stops being taught to 3-B.
+          await as(ADM);
+          await client.query(CLOSE, [s.grpPriB]);
+          await as(null);
+          // Before, the leaver alone stayed in the closed group until their last day.
+          expect((await wholeSection()).days).toBe(0);
+        });
+      });
+
+      it("one who left already keeps the day they left, and a mark after the closing day refuses the closing", async () => {
+        await inTx(async (as) => {
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(ADM);
+          await client.query(CLOSE, [s.grpPriB]);
+          await as(null);
+          expect((await wholeSection()).days).toBe(-1);
+        });
+        await inTx(async (as) => {
+          const quiz = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'English quiz', 100, ${TODAY} + 3) returning id`,
+            [S1, s.grpPriB],
+          );
+          await insMark(S1, quiz, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(ADM);
+          expect(await hintFrom(CLOSE, [s.grpPriB])).toBe("membership_would_strand_marks");
+        });
+      });
+
+      it("nothing but the group's closing moves a whole-Section membership's end", async () => {
+        await inTx(async (as) => {
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(null);
+          const { id } = await wholeSection();
+          const EARLIER = `update subject_enrollments set valid_to = ${TODAY} + 5 where id = $1`;
+          // The group still open: no earlier day, written as Rahat writes, nor by the admin.
+          expect(await hintFrom(EARLIER, [id])).toBe("membership_is_dated");
+          await as(ADM);
+          await attempt(EARLIER, [id]);
+          await as(null);
+          expect((await wholeSection()).days).toBe(20);
+          // The group closed with its closing's own trigger off: even the closing day itself, written by hand, is refused.
+          await client.query("alter table teaching_groups disable trigger teaching_groups_closed_ends_memberships");
+          await client.query(CLOSE, [s.grpPriB]);
+          expect(await hintFrom(`update subject_enrollments set valid_to = ${TODAY} where id = $1`, [id])).toBe("membership_is_dated");
+          expect((await wholeSection()).days).toBe(20);
+        });
+      });
+    });
   });
 
   describe("a Workspace file may be a sheet (20261110090000)", () => {
