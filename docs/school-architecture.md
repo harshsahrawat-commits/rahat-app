@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-23 at cfaeee0
+verified: 2026-11-24 at 14d6345
 ---
 
 # How Rahat understands a school
@@ -437,6 +437,40 @@ would leave, is refused in words. A group's notices and meetings reach the
 families of the children in it, read each day, so a child ticked in later gets
 the next class. The Rahat bar does the same by a card (`change_teaching_group`,
 `set_group_children`).
+
+A child who leaves the school leaves these groups on their last day (#981).
+When the office records the leaving, each open `chosen` membership of a group
+in that day's session ends on that day, as the child's place does, or is
+removed when it began after that day, so it never held
+(`left_child_leaves_groups()`, called by a trigger on the admission's last
+day, migration `20261124003000`). So the group's classes and notices stop
+reaching the family from the next day, and the admin can save the group's list
+without first unticking the child. A mark in the group on a test held after
+that day refuses the leaving, as it does for a whole Section's subject, and
+the form says so. A move to another Section leaves a ticked membership as it
+is: the child is still at the school.
+
+A last day can be recorded up to sixty days ahead, and until it the child is
+still in their groups. A child ticked into a group after that, or a choice
+given its group after that, gets a membership that ends on the same last day
+(`subject_enrollments_leaver_ends()`), so none is left open behind the
+leaving; a tick saved in the same moment as a leaving dated before it is
+refused, as a child with no place is. Both happen only for those the table's
+rules let write the row (the admin, whoever admits children, the child's
+Class teacher): the trigger runs before those rules, and anyone else must
+get "not allowed" whatever the day, never a refusal that tells them the
+child has left. And the admin can still take such a
+child out of a group sooner: the end of a ticked membership that is today or
+still to come may be brought earlier, never later and never taken away, the
+one exception to "ended once" (`subject_enrollments_guard()`); an end already
+past stays as it is, and so does the end of an exemption or of a choice with
+no group, whatever its day. A group that closes before the child's last day
+takes them out on its closing day, as it does everyone else
+(`teaching_groups_closed_ends_memberships()`). The
+school loader writes history as the database's owner, so it ends a leaver's
+choices itself, each on its own day when the package gives one that is not
+after the child's last day, and on the child's last day otherwise
+([the import format](school-import-format.md#subject_choices)).
 
 ### Subject choices
 
@@ -1096,7 +1130,9 @@ Children and their records:
   sees a child whose place has ended (#78). Built in 5a: `end_enrollment` ends
   a place, marked "withdrawn" from that Section while the admission stays
   open; `withdraw_student` ends the place and the admission with the last day
-  and the reason; the parent functions still list the child. The screens are
+  and the reason, and with them the child's memberships of the groups they
+  were ticked into ([below](#the-children-of-a-group-the-admin-made)); the
+  parent functions still list the child. The screens are
   5b; withdrawing is "Record leaving" on the child's record (documents'
   signing, S3).
 - **A child is never deleted.** Adding a child becomes one database step, so

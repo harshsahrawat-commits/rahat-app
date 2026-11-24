@@ -694,6 +694,27 @@ async function loadChildren(L) {
       .filter((x) => !choicesBefore.has(x) && L.ref("subject_choices", x)),
   );
 
+  // A child who left by the loading day holds no group after their last day
+  // (#981): a choice of a group whose own end is later ends on that day.
+  const leftBy = new Map(
+    (L.records.children ?? []).filter((c) => c.left_on && c.left_on <= U).map((c) => [c.id, c.left_on]),
+  );
+  const choiceEnds = (/** @type {any} */ r) => {
+    const left = r.group && !r.exempt ? leftBy.get(r.child) : undefined;
+    return left && r.from <= left && left < r.to ? left : r.to;
+  };
+
+  // Choices an earlier run loaded end on their own day first: closing an
+  // admission, next, ends what the child still holds on their last day (#981),
+  // and a membership is ended once.
+  await catchUp(
+    L,
+    "subject_choices",
+    (r) => r.to && r.to <= U,
+    "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
+    (r) => [choiceEnds(r)],
+  );
+
   // Children who left by the loading day: their admission closes, as
   // withdraw_student closes it, once their places are in and ended. One with
   // a place left out stays open: a place goes only into an open admission,
@@ -714,13 +735,6 @@ async function loadChildren(L) {
     );
   });
 
-  await catchUp(
-    L,
-    "subject_choices",
-    (r) => r.to && r.to <= U,
-    "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
-    (r) => [r.to],
-  );
   // The rest: choices, and any exemption that has not gone in with its place.
   const handled = new Set(inLoadedPlaces.map((x) => x.id));
   const rest = (L.records.subject_choices ?? []).filter((r) => !handled.has(r.id) && !inNewPlaces.has(r.id));
@@ -728,11 +742,35 @@ async function loadChildren(L) {
     waits: (r) => r.from > U || L.childWaits(r.child),
     write: async (r) => {
       const { id } = await writeChoice(r);
-      if (r.to && r.to <= U) await L.db.query("update public.subject_enrollments set valid_to = $2 where id = $1", [id, r.to]);
+      if (r.to && r.to <= U) await L.db.query("update public.subject_enrollments set valid_to = $2 where id = $1", [id, choiceEnds(r)]);
       return { id };
     },
   });
   L.tally("subject_choices").loaded += inNewPlaces.size;
+
+  // A child who has left holds no group they were ticked into after their
+  // last day (#981). Closing the admission ended those already in; one
+  // brought in after it, just above or by a later run, is ended here by the
+  // same rule. Ending it again changes nothing. Only while the leaving the
+  // package holds is still the child's last word: one admitted again on the
+  // screens since keeps what they were ticked into, as in the migration's
+  // own catch-up (20261124003000).
+  const left = (L.records.children ?? [])
+    .filter((r) => r.left_on && r.left_on <= U && L.ref("admissions", r.id))
+    .map((r) => ({ key: r.id, r }));
+  await eachLoaded(L, "children", left, async (r) => {
+    await L.db.query(
+      `select public.left_child_leaves_groups(a.school_id, a.student_id, a.left_on)
+         from public.student_admissions a
+        where a.id = $1 and a.left_on is not null and a.entered_in_error_at is null
+          and not exists (
+            select 1 from public.student_admissions o
+             where o.student_id = a.student_id and o.school_id = a.school_id and o.id <> a.id
+               and (o.left_on is null or o.admitted_on > a.admitted_on)
+          )`,
+      [L.ref("admissions", r.id)],
+    );
+  });
 
   // Groups close once their teachers and children are in: a closed group
   // takes no new teacher or child, so one stays open while a teacher, a
