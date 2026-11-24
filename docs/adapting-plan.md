@@ -356,7 +356,8 @@ three steps:
    on the child's record and gets no parent record, no phone and no email;
    and words Rahat cannot read as a Class ("KG", "Prep-II"), in the Class
    column, a heading or the "admitted in" column, wait for the Rahat team to
-   say which Class they are. Two Classes before Class I that go by different
+   say which Class they are, while words with nothing of a Class in them
+   ("Std.", "?") name none and ask nothing. Two Classes before Class I that go by different
    names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
    never joined as one: the Rahat team places each. A child is placed in a
    Section only by words that name it. A heading's Section is read beside
