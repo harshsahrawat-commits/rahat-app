@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-24 at 69d2d0a
+verified: 2026-11-24 at 14d6345
 ---
 
 # The re-check
@@ -455,7 +455,10 @@ information", tagged "From Rahat":
 
 When she opens Change after the closing day, the form names the closed group
 above the choices ("No longer invited: Parents of Maths Olympiad. …") and
-leaves it out, so she can invite others, or only move the time, and save: a
+leaves it out, so she can invite others and save, or only move the time when
+the class still invites someone else. A class whose only invitation was the
+closed group opens with nobody chosen, and saves once she invites someone
+("Invite someone: a colleague, a staff group or families." until then). A
 closed group is no longer offered, and `change_meeting()` refuses a save that
 still sends it ([My calendar](my-calendar.md), "Adding to it by hand").
 
@@ -463,9 +466,12 @@ Whom a meeting invites is a group read each day (`audience_children()`), so
 the rest of a group's changes need nothing: a child who moves Section, or is
 placed in a group later, is invited by their new Section and groups, and one
 ticked out of a group stops being invited. A group that closes, though,
-leaves the class held for nobody from it. (A child withdrawn from the school
-stays in a group the admin ticked them into until they are ticked out, so
-their family is still invited to its classes: #981.)
+leaves the class held for nobody from it. A child who leaves the school
+leaves the groups the admin ticked them into on their last day, as their
+place ends (`left_child_leaves_groups()`, migration `20261124003000`, #981),
+so their family stops being invited from the next day; a mark in such a
+group on a test held after that day refuses the leaving, as it does for a
+whole Section's subject, and the form says so.
 
 `meetingReachNotes()` (`lib/recheck/reach-notes.ts`, read by
 `readReachNotes()` in `app/[school]/recheck-reads.ts`) finds, among the
