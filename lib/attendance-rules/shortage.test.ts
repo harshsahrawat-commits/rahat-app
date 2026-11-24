@@ -135,6 +135,16 @@ describe("the shortage list's words and file", () => {
     expect(W.summary(0, 0, 75, "1 January 2027")).toBe("No child is counted under it in a Section whose register you read.");
   });
 
+  it("says only the last few days up to the rule's day can still be corrected, since each day stays open for a week", () => {
+    expect(W.correctable("1 January 2027", "7 January 2027")).toBe(
+      "The register for the last few days up to 1 January 2027 can still be corrected until 7 January 2027. The list follows the register as it stands.",
+    );
+  });
+
+  it("says once that the leaves and warnings are those up to the rule's day (#996)", () => {
+    expect(W.evidenceUpTo("1 January 2027")).toBe("Leaves and warnings up to 1 January 2027, the rule's day.");
+  });
+
   it("puts a leave and a warning in words", () => {
     // The year always: the school year crosses two, and the file goes outside the school.
     expect(W.leave({ startsOn: "2026-11-10", endsOn: "2026-11-12", reason: "family", words: "Wedding" })).toBe("10 to 12 November 2026, Family matter: Wedding");
