@@ -126,3 +126,21 @@ export function schoolOfNext(raw: string | null | undefined, slugs: readonly str
   const first = (url.pathname.split("/")[1] ?? "").toLowerCase();
   return slugs.find((slug) => slug.toLowerCase() === first) ?? null;
 }
+
+/** The Rahat team's own area (app/team): where a team member lands. */
+export const TEAM_HOME = "/team";
+
+/**
+ * Where a member of the Rahat team lands, given the address remembered for
+ * them: there only when it is the team's area or beneath it, and otherwise
+ * the team's home. Read the way destinationFor() reads a remembered address,
+ * so an off-origin or disguised one is never honoured. A team member is on no
+ * school's staff and is nobody's parent, so no school's address and no
+ * /parent address is theirs to be sent to.
+ */
+export function teamDestination(raw: string | null | undefined): string {
+  const url = rememberedUrl(raw);
+  if (!url) return TEAM_HOME;
+  const path = url.pathname;
+  return path === TEAM_HOME || path.startsWith(`${TEAM_HOME}/`) ? path + url.search : TEAM_HOME;
+}

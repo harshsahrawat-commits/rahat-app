@@ -124,15 +124,17 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **No case file.** Nothing holds what a school said, who said it and when.
+- **No screens for the case file.** Its records exist since A1 (section 5.1,
+  "As built"): the database holds what a school said, who said it and when.
+  Nothing yet opens a case or adds to one from a screen (A2).
 - **No reading of a general document.** Each reader above reads one kind of
   document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
   thinks about a school.
 - **No reading of an email reply.** Rahat sends email through Resend
   (`lib/email/resend.ts`) from a no-reply address, and nothing receives mail.
-- **No sign-in for the Rahat team.** Every account in Rahat belongs to a
-  school or a family.
+- **The Rahat team's sign-in exists since A1** (section 5.1, "As built"):
+  an account of no school and no family, which lands on `/team`.
 - **No way to put a real school on the live system.** `school:create` and the
   loader work on a local database only, and a first school on production
   needs the owner's approval for each run (#135, "Before the first real
@@ -183,6 +185,56 @@ It is the first account in Rahat that is not a school's or a family's, so its
 pull request is a careful one.
 
 The case file stays open after go-live: feedback lands in it (5.8).
+
+**As built (A1, 24 November 2026).** Migration
+`20261124010000_case_file_and_rahat_team.sql`, with its reverse in
+`supabase/reverse/`.
+
+- **The Rahat team.** `rahat_team_members` lists the accounts on the team,
+  and `is_rahat_team()` answers for the person signed in. An account is put
+  on the team, or taken off it, only by Rahat's own tools (`npm run team:add`
+  and `team:end`; [the runbook](operations.md), "The Rahat team's accounts"),
+  never from a screen, and an account that works at a school or is a
+  parent's is refused. A member signs in at `/sign-in/team` with the emailed
+  code and lands on `/team`, which lists every school and whether its case
+  file is open; anyone else who types that address is told the page doesn't
+  exist. `team` joined Rahat's own page names, which no school's address may
+  take. The team reads the case files and the list of schools (name and
+  address) and nothing else of a school: it does not open a school's own
+  Rahat.
+- **The case file** is thirteen tables, one case per school
+  (`onboarding_cases`): the people chosen (`case_people`), sources
+  (`case_sources`) with their files (`case_files`) and what a reader made of
+  them ("What Rahat read", `case_readings`; proposed set-up,
+  `case_proposals`), questions (`case_questions`), findings (`case_findings`),
+  contradictions (`case_contradictions`), each night's notes (`case_nights`)
+  and the plan with its check and go-ahead (`case_plans`). The libraries
+  of `lib/adapting/` take and return plain objects that map straight onto
+  these tables' columns, each of which the migration comments.
+- **Who reads and writes it.** Every case table has one rule: a member of the
+  Rahat team reads and writes it, and nobody else does anything, the school's
+  admin and principal included; `supabase/rls.integration.test.ts` proves it
+  table by table, and that nobody at the school can learn a case exists. The
+  screens of A2 to A11 therefore write the tables directly as the signed-in
+  member, with no new database change. Rahat's server (the service role)
+  holds nothing here yet: the nightly run (A6) and the emailed questions (A9)
+  each add exactly the grants they need.
+- **What the database itself keeps true.** A source's words, a finding's
+  original sentence as Rahat first read it (`read_sentence`, kept beside any
+  correction by the team), a proposal and a plan never change. Nothing is
+  deleted: a person, a source or a proposal is marked removed, a finding
+  struck, a question withdrawn. Who added a row and who made each mark is
+  stamped by the database, never given. A row cannot point into another
+  school's case. The heads' go-ahead stands only on a plan the owner checked,
+  names who gave it, and is on one version of a case's plan at a time.
+- **A case's files** are stored by Rahat's server in the Workspace's bucket
+  under `<school>/case/<case>/`, outside every folder the school's staff
+  read, and a case can hold no other file. While a case names a file the
+  clock never erases it: the photo stays in the case file (decision 16).
+- **Nothing in the school's ledger.** The case writes no `events` row: the
+  school's own record must not show that a case exists.
+- **Whether a question is answered** is not a column: an answer is a source
+  whose `answers_question_id` names the question.
 
 ### 5.2 The document reader
 
@@ -462,7 +514,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 
 | # | Pull request | Database |
 | --- | --- | --- |
-| A1 | The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
+| A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
 | A2 | The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing or speaking, upload documents and photos into it | No |
 | A3 | The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
@@ -524,6 +576,14 @@ below. Each can be changed in the planning session that opens the build.
   the owner said parents give feedback as users.
 - The owner sees each morning's questions before they are emailed, for the
   first five schools.
+- The Rahat team's area is `/team`. A team account is its own kind, made
+  only by a Rahat-team command; every member reads every school's case, and
+  for the first five schools the team is the owner alone. The team account
+  reads the case files and the list of schools, never a school's own Rahat.
+- The team account signs in like everyone else, with the emailed code, while
+  production holds no real school; a stronger sign-in for it is on the
+  checklist before the first real school (#135). This one is with the owner
+  (asked 24 November 2026).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.

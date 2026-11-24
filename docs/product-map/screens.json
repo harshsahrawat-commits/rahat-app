@@ -808,6 +808,24 @@
    ]
   },
   {
+   "file": "app/team/layout.tsx",
+   "name": "Rahat team frame",
+   "leadsTo": [
+    {
+     "label": "automatic redirect",
+     "to": "/sign-in",
+     "when": "Nobody is signed in",
+     "at": "app/team/layout.tsx:43"
+    },
+    {
+     "label": "Rahat, Rahat team (the wordmark in the bar)",
+     "to": "/team",
+     "when": "A member of the Rahat team",
+     "at": "app/team/layout.tsx:69"
+    }
+   ]
+  },
+  {
    "file": "app/parent/FamilyGate.tsx",
    "name": "Family gate, in front of every parent page but the home: it lets in a parent with a confirmed child and nothing waiting for their answer",
    "leadsTo": [
@@ -3470,7 +3488,7 @@
      "label": "automatic redirect",
      "to": "/[school]/admin",
      "when": "from /app, for an admin of the school they open",
-     "at": "app/app/page.tsx:43"
+     "at": "app/app/page.tsx:51"
     },
     {
      "label": "Overview (side menu)",
@@ -14592,9 +14610,9 @@
     {
      "label": "automatic redirect",
      "to": null,
-     "toNote": "the person's own home: /[school]/admin for an admin, /[school] for other staff, /parent for a parent, the school they have left for its farewell page, or the address they were sent from when it is in one of their schools",
+     "toNote": "the person's own home: /[school]/admin for an admin, /[school] for other staff, /parent for a parent, /team for a member of the Rahat team, the school they have left for its farewell page, or the address they were sent from when it is in one of their schools",
      "when": null,
-     "at": "app/app/page.tsx:43"
+     "at": "app/app/page.tsx:51"
     },
     {
      "label": "automatic redirect",
@@ -14613,6 +14631,12 @@
      "to": "/parent",
      "when": "the person has no staff row",
      "at": "lib/redirects.ts:84"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/team",
+     "when": "the person is on no school's staff today and is on the Rahat team (Rahat's own people, a kind of person this map does not show yet); a remembered address is used only when it is /team or beneath it",
+     "at": "lib/redirects.ts:145"
     },
     {
      "label": "automatic redirect",
@@ -14690,8 +14714,60 @@
      "text": "const home = schoolSlug ? (isAdmin ? `/${schoolSlug}/admin` : `/${schoolSlug}`) : \"/parent\";"
     }
    ],
-   "differences": "Admins go to their school's set-up area, other staff to their school's home, parents to /parent. Someone on the staff of several schools goes to the one the remembered address names, or chooses (#312). A person whose last day has passed at every school they worked at goes to the school they left last, whose page tells them so (#307). A remembered address is used only when it is inside one of the person's own schools or under /parent. Anything else goes home. A staff member sent with a /parent address goes to the parent pages. A person who is both staff and a parent goes to the staff side.",
+   "differences": "Admins go to their school's set-up area, other staff to their school's home, parents to /parent. Someone on the staff of several schools goes to the one the remembered address names, or chooses (#312). A person whose last day has passed at every school they worked at goes to the school they left last, whose page tells them so (#307). A remembered address is used only when it is inside one of the person's own schools or under /parent. Anything else goes home. A staff member sent with a /parent address goes to the parent pages. A person who is both staff and a parent goes to the staff side. A member of the Rahat team, who is on no school's staff, goes to /team; the question is asked only of someone with no school to go to (app/app/page.tsx).",
    "asBuilt": "The school comes from my_schools(), every school the person has a staff row in (app/app/entry.ts), never their first one. If that read fails, the 'Couldn't reach Rahat just now.' screen shows. On a deployment with no Supabase settings, every non-public page, this one included, sends people to sign in (lib/supabase/middleware.ts:77)."
+  },
+  {
+   "route": "/team",
+   "name": "Rahat team",
+   "area": "Getting in",
+   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open. For everyone else the page does not exist.",
+   "shows": [
+    "For a member of the Rahat team: a bar across the top with the wordmark 'Rahat', 'Rahat team' beside it, the member's name as the team recorded it, and a 'Sign out' button",
+    "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. A case file is the Rahat team's alone: nobody at the school reads it.'",
+    "A table across the page, one row for each school in order of name: 'School' (its name), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
+    "With no school on Rahat: 'No school is on Rahat yet.'",
+    "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Go to your Rahat home'; the tab says 'Page not found — Rahat'",
+    "If the list can't be read: 'Couldn't reach Rahat just now.' with 'Try again'"
+   ],
+   "actions": [
+    {
+     "label": "Sign out",
+     "does": "Signs the member out on this device and goes to the sign-in page.",
+     "calls": "auth.signOut",
+     "at": "app/team/layout.tsx:78"
+    }
+   ],
+   "leadsTo": [],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and /team is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', so nobody at a school learns the team's area or a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the list of schools.",
+     "at": "app/team/layout.tsx:45",
+     "text": "if (!(await isRahatTeam())) {"
+    }
+   ],
+   "differences": "Only a member of the Rahat team sees the list; every other signed-in person sees 'This page doesn't exist.' The Rahat team is not one of the kinds of person this map shows.",
+   "asBuilt": "Who is on the team is is_rahat_team() in the database (migration 20261124010000), asked by the layout and again by the page; the list is team_schools(), which answers nothing for anyone else. The not-found view is returned by the layout, never thrown. A member is put on the team only by `npm run team:add`, never by a screen. 'team' is one of Rahat's own page names, which no school's address may take (lib/school/reserved-slugs.ts). The case file's own screens come in later pull requests (docs/adapting-plan.md, section 8, A2). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",

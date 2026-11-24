@@ -67,6 +67,26 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     await expect(db.query(SEED)).rejects.toThrow(/seed\.sql refuses to run/);
   });
 
+  it("puts one account on the Rahat team, of no school and no family, with Dev School's case file open and Other School's not", async () => {
+    const TEAM = "de000000-0000-4000-8000-00000000000a";
+    const member = await db.query(
+      `select u.email, m.full_name, m.ended_at is null as on_team,
+              (select count(*)::int from staff st where st.user_id = u.id) as staff_rows,
+              (select count(*)::int from guardians g where g.user_id = u.id) as guardian_rows
+         from rahat_team_members m join auth.users u on u.id = m.user_id`,
+    );
+    expect(member.rows).toEqual([{ email: "team@rahat.test", full_name: "Tara Team Test", on_team: true, staff_rows: 0, guardian_rows: 0 }]);
+
+    const seen = await asUser<{ slug: string; open: boolean }>(TEAM, "select slug, case_id is not null as open from team_schools()");
+    expect(seen).toEqual([
+      { slug: "dev-school", open: true },
+      { slug: "other-school", open: false },
+    ]);
+    // The school's own people learn nothing of it.
+    expect(await asUser(PRINCIPAL, "select * from team_schools()")).toEqual([]);
+    expect(await asUser(PRINCIPAL, "select id from onboarding_cases")).toEqual([]);
+  });
+
   it("keeps the teacher's Friday absences at version 2, used on the Fridays since, and the principal's PTM slips waiting for the admin", async () => {
     const skills = await db.query<{ name: string; scope: string; owner_user_id: string | null; proposed_by: string; status: string; current_version: number; versions: number[]; uses: number }>(
       `select k.name, k.scope, k.owner_user_id, k.proposed_by, k.status, k.current_version,

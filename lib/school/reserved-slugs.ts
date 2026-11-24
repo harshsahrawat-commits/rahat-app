@@ -29,6 +29,7 @@ export const RESERVED_SLUGS = [
   "sign-up",
   "signin",
   "signup",
+  "team",
   "terms",
   "trust",
 ] as const;

@@ -1548,6 +1548,760 @@ export type Database = {
           },
         ]
       }
+      case_contradiction_findings: {
+        Row: {
+          case_id: string
+          contradiction_id: string
+          finding_id: string
+          school_id: string
+        }
+        Insert: {
+          case_id: string
+          contradiction_id: string
+          finding_id: string
+          school_id: string
+        }
+        Update: {
+          case_id?: string
+          contradiction_id?: string
+          finding_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_contradiction_findings_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_contradiction_findings_contradiction_id_case_id_fkey"
+            columns: ["contradiction_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_contradictions"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_contradiction_findings_finding_id_case_id_fkey"
+            columns: ["finding_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_findings"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_contradictions: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          case_id: string
+          chosen_at: string | null
+          chosen_finding_id: string | null
+          id: string
+          night_id: string | null
+          school_id: string
+          what: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          case_id: string
+          chosen_at?: string | null
+          chosen_finding_id?: string | null
+          id?: string
+          night_id?: string | null
+          school_id: string
+          what: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          case_id?: string
+          chosen_at?: string | null
+          chosen_finding_id?: string | null
+          id?: string
+          night_id?: string | null
+          school_id?: string
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_contradictions_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_contradictions_chosen_finding_id_case_id_fkey"
+            columns: ["chosen_finding_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_findings"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_contradictions_night_id_case_id_fkey"
+            columns: ["night_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_nights"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_files: {
+        Row: {
+          added_at: string
+          case_id: string
+          file_id: string
+          part_no: number | null
+          proposal_id: string | null
+          role: string | null
+          school_id: string
+          source_id: string | null
+        }
+        Insert: {
+          added_at?: string
+          case_id: string
+          file_id: string
+          part_no?: number | null
+          proposal_id?: string | null
+          role?: string | null
+          school_id: string
+          source_id?: string | null
+        }
+        Update: {
+          added_at?: string
+          case_id?: string
+          file_id?: string
+          part_no?: number | null
+          proposal_id?: string | null
+          role?: string | null
+          school_id?: string
+          source_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_files_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_files_proposal_id_case_id_fkey"
+            columns: ["proposal_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_proposals"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_files_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "case_files_source_id_case_id_fkey"
+            columns: ["source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_findings: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          case_id: string
+          corrected_at: string | null
+          corrected_by: string | null
+          gap_why: string | null
+          id: string
+          kind: string
+          night_id: string | null
+          outcome: string | null
+          owner_answer: string | null
+          page: number | null
+          place: string | null
+          read_kind: string
+          read_sentence: string
+          same_as: string | null
+          school_id: string
+          sentence: string
+          source_id: string
+          struck_at: string | null
+          struck_by: string | null
+          unsure: string | null
+          words: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          case_id: string
+          corrected_at?: string | null
+          corrected_by?: string | null
+          gap_why?: string | null
+          id?: string
+          kind: string
+          night_id?: string | null
+          outcome?: string | null
+          owner_answer?: string | null
+          page?: number | null
+          place?: string | null
+          read_kind: string
+          read_sentence: string
+          same_as?: string | null
+          school_id: string
+          sentence: string
+          source_id: string
+          struck_at?: string | null
+          struck_by?: string | null
+          unsure?: string | null
+          words?: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          case_id?: string
+          corrected_at?: string | null
+          corrected_by?: string | null
+          gap_why?: string | null
+          id?: string
+          kind?: string
+          night_id?: string | null
+          outcome?: string | null
+          owner_answer?: string | null
+          page?: number | null
+          place?: string | null
+          read_kind?: string
+          read_sentence?: string
+          same_as?: string | null
+          school_id?: string
+          sentence?: string
+          source_id?: string
+          struck_at?: string | null
+          struck_by?: string | null
+          unsure?: string | null
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_findings_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_findings_night_id_case_id_fkey"
+            columns: ["night_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_nights"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_findings_same_as_case_id_fkey"
+            columns: ["same_as", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_findings"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_findings_source_id_case_id_fkey"
+            columns: ["source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_nights: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          brief: NonNullable<Json>
+          case_id: string
+          id: string
+          input_tokens: number | null
+          model: string | null
+          night_on: string
+          output_tokens: number | null
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          brief: NonNullable<Json>
+          case_id: string
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          night_on: string
+          output_tokens?: number | null
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          brief?: NonNullable<Json>
+          case_id?: string
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          night_on?: string
+          output_tokens?: number | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_nights_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      case_people: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          case_id: string
+          email: string | null
+          full_name: string
+          id: string
+          is_head: boolean
+          removed_at: string | null
+          removed_by: string | null
+          role: string
+          role_plural: string | null
+          school_id: string
+          stopped_at: string | null
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          case_id: string
+          email?: string | null
+          full_name: string
+          id?: string
+          is_head?: boolean
+          removed_at?: string | null
+          removed_by?: string | null
+          role: string
+          role_plural?: string | null
+          school_id: string
+          stopped_at?: string | null
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          case_id?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          is_head?: boolean
+          removed_at?: string | null
+          removed_by?: string | null
+          role?: string
+          role_plural?: string | null
+          school_id?: string
+          stopped_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_people_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      case_plans: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          body: NonNullable<Json>
+          case_id: string
+          checked_at: string | null
+          checked_by: string | null
+          go_ahead_at: string | null
+          go_ahead_by: string | null
+          go_ahead_from: string | null
+          id: string
+          school_id: string
+          version_no: number
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          body: NonNullable<Json>
+          case_id: string
+          checked_at?: string | null
+          checked_by?: string | null
+          go_ahead_at?: string | null
+          go_ahead_by?: string | null
+          go_ahead_from?: string | null
+          id?: string
+          school_id: string
+          version_no: number
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          body?: NonNullable<Json>
+          case_id?: string
+          checked_at?: string | null
+          checked_by?: string | null
+          go_ahead_at?: string | null
+          go_ahead_by?: string | null
+          go_ahead_from?: string | null
+          id?: string
+          school_id?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_plans_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      case_proposals: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          body: NonNullable<Json>
+          case_id: string
+          checked_at: string | null
+          checked_by: string | null
+          id: string
+          kind: string
+          removed_at: string | null
+          removed_by: string | null
+          school_id: string
+          source_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          body: NonNullable<Json>
+          case_id: string
+          checked_at?: string | null
+          checked_by?: string | null
+          id?: string
+          kind: string
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id: string
+          source_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          body?: NonNullable<Json>
+          case_id?: string
+          checked_at?: string | null
+          checked_by?: string | null
+          id?: string
+          kind?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id?: string
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_proposals_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_proposals_source_id_case_id_fkey"
+            columns: ["source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_question_findings: {
+        Row: {
+          case_id: string
+          finding_id: string
+          question_id: string
+          school_id: string
+        }
+        Insert: {
+          case_id: string
+          finding_id: string
+          question_id: string
+          school_id: string
+        }
+        Update: {
+          case_id?: string
+          finding_id?: string
+          question_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_question_findings_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_question_findings_finding_id_case_id_fkey"
+            columns: ["finding_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_findings"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_question_findings_question_id_case_id_fkey"
+            columns: ["question_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_questions"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_questions: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          approved_at: string | null
+          approved_by: string | null
+          body: string
+          case_id: string
+          id: string
+          night_id: string | null
+          person_id: string
+          school_id: string
+          sent_at: string | null
+          via: string
+          why: string | null
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+          withdrawn_why: string | null
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          body: string
+          case_id: string
+          id?: string
+          night_id?: string | null
+          person_id: string
+          school_id: string
+          sent_at?: string | null
+          via: string
+          why?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+          withdrawn_why?: string | null
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          case_id?: string
+          id?: string
+          night_id?: string | null
+          person_id?: string
+          school_id?: string
+          sent_at?: string | null
+          via?: string
+          why?: string | null
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+          withdrawn_why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_questions_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_questions_night_id_case_id_fkey"
+            columns: ["night_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_nights"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_questions_person_id_case_id_fkey"
+            columns: ["person_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_people"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_readings: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          case_id: string
+          cut_short: boolean
+          id: string
+          input_tokens: number | null
+          model: string | null
+          outcome: string
+          output_tokens: number | null
+          reader: string
+          school_id: string
+          source_id: string
+          title: string | null
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          case_id: string
+          cut_short?: boolean
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          outcome: string
+          output_tokens?: number | null
+          reader: string
+          school_id: string
+          source_id: string
+          title?: string | null
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          case_id?: string
+          cut_short?: boolean
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          outcome?: string
+          output_tokens?: number | null
+          reader?: string
+          school_id?: string
+          source_id?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_readings_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_readings_source_id_case_id_fkey"
+            columns: ["source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_sources: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          answers_question_id: string | null
+          body: string | null
+          case_id: string
+          id: string
+          kind: string
+          person_id: string | null
+          received_at: string
+          removed_at: string | null
+          removed_by: string | null
+          removed_why: string | null
+          school_id: string
+          title: string | null
+          via: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          answers_question_id?: string | null
+          body?: string | null
+          case_id: string
+          id?: string
+          kind: string
+          person_id?: string | null
+          received_at?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          removed_why?: string | null
+          school_id: string
+          title?: string | null
+          via: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          answers_question_id?: string | null
+          body?: string | null
+          case_id?: string
+          id?: string
+          kind?: string
+          person_id?: string | null
+          received_at?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          removed_why?: string | null
+          school_id?: string
+          title?: string | null
+          via?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_sources_answers_question_id_case_id_fkey"
+            columns: ["answers_question_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_questions"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_sources_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_sources_person_id_case_id_fkey"
+            columns: ["person_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_people"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
       class_book_lists: {
         Row: {
           class_level_id: string
@@ -5361,6 +6115,35 @@ export type Database = {
           },
         ]
       }
+      onboarding_cases: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          id: string
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          id?: string
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_cases_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pay_batches: {
         Row: {
           file_name: string | null
@@ -6460,6 +7243,27 @@ export type Database = {
             referencedColumns: ["id", "school_id"]
           },
         ]
+      }
+      rahat_team_members: {
+        Row: {
+          added_at: string
+          ended_at: string | null
+          full_name: string
+          user_id: string
+        }
+        Insert: {
+          added_at?: string
+          ended_at?: string | null
+          full_name: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          ended_at?: string | null
+          full_name?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       recheck_cards: {
         Row: {
@@ -9743,6 +10547,11 @@ export type Database = {
       }
       accept_request: { Args: { p_request_id: string }; Returns: undefined }
       activate_layout: { Args: { p_layout: string }; Returns: undefined }
+      // add_rahat_team_member and end_rahat_team_member are reachable ONLY
+      // through the service role: Rahat's own tools put an account on the
+      // Rahat team or take it off (npm run team:add). A typed entry here is
+      // not a grant.
+      add_rahat_team_member: { Args: { p_full_name: string; p_user: string }; Returns: string }
       add_meeting: {
         Args: {
           p_card?: string
@@ -10315,6 +11124,7 @@ export type Database = {
         Args: { p_enrollment_id: string; p_on: string; p_status: string }
         Returns: undefined
       }
+      end_rahat_team_member: { Args: { p_user: string }; Returns: boolean }
       end_entry_offer: {
         Args: { p_application_id: string; p_claim_kind?: string; p_note?: string; p_reason: string }
         Returns: string[]
@@ -10517,6 +11327,7 @@ export type Database = {
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
+      is_rahat_team: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_school_staff: { Args: { s: string }; Returns: boolean }
       issue_requests_waiting: {
         Args: { p_school_id: string }
@@ -12232,6 +13043,18 @@ export type Database = {
       tap_to_complete: {
         Args: { p_signing: string }
         Returns: undefined
+      }
+      // Kept by hand: case_id and case_opened_at are empty for a school with
+      // no case file open. Answers the Rahat team only; nothing for anyone else.
+      team_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          case_id: string | null
+          case_opened_at: string | null
+          name: string
+          school_id: string
+          slug: string
+        }[]
       }
       teaches_group: { Args: { g: string }; Returns: boolean }
       // Kept by hand: the words are optional.
