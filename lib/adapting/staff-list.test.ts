@@ -355,6 +355,13 @@ describe("readPhone", () => {
     expect(readPhone("098100 00003")).toBe("9810000003");
   });
 
+  it("reads a number a spreadsheet wrote as a decimal as the number, never with the 0 added", () => {
+    expect(readPhone("9810000001.0")).toBe("9810000001");
+    expect(readPhone("919810000001.00")).toBe("9810000001");
+    expect(readPhone("98100.00001")).toBe("9810000001");
+    expect(readPhone("981000000.0")).toBe("bad");
+  });
+
   it("reads an empty or 'not available' cell as no phone, and anything else not 10 to 15 digits as wrong", () => {
     expect(readPhone("")).toBeNull();
     expect(readPhone("N/A")).toBeNull();

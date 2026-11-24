@@ -200,7 +200,17 @@ three steps:
 2. **The staff list and the student list**, from Excel or CSV, read by code
    with no model, as the timetable and salary sheets are, with every row that
    does not fit named. They come out in the import format the loader already
-   takes.
+   takes. The student list is children's and families' data, so its reader
+   writes only what the list says: an admission day the list does not give
+   is one day the Rahat team names for those children, each of them listed;
+   the Class a child first joined is the Class they are in now where the
+   list does not say, with every child admitted before this session listed;
+   a phone or an email in a column that does not say whose it is goes to the
+   one parent the row names, and to nobody where it names two; two children
+   share a parent's record only when the parent's name and their phone or
+   email both match, never by a name alone; and words Rahat cannot read as a
+   Class ("KG", "Prep-II") wait for the Rahat team to say which Class they
+   are. A footer, a total or a lone cell never becomes a child.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
    notice, a paper rota, a page of a register. One bounded call per document
    reads it into findings, each with the page it came from.
@@ -490,7 +500,7 @@ Each pull request that wires them into the case uses them as they are:
 | --- | --- | --- | --- |
 | N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
 | N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named | A4 | `lib/adapting/staff-list.ts` |
-| N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
+| N3 | The student list reader: a school's own list of its children into import records (the Classes and Sections the list holds, each child with their place, their parents and the links), every row that does not fit named, and nothing about a child or a family made up | A4 | `lib/adapting/student-list.ts` |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
