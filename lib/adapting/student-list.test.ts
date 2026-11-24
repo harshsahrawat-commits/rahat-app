@@ -1832,6 +1832,9 @@ describe("readStudentList, the sheet's own heading above the column headings (#1
     const std = (n: number, name: string) => [String(n), `STD00${n}`, name, "12/05/2013", "", ""];
     const numbered = [["Std 8"], H, ["Section A"], std(1, "Asha Rao"), std(2, "Mira Jain"), ["Section B"], std(3, "Bina Das"), std(4, "Kiran Pal"), ["Std 8"], H, std(5, "Ravi Kumar")];
     expect(sections(numbered)).toEqual(placed("class-8/a", "class-8/a", "class-8/b", "class-8/b", "class-8/b"));
+    // The school's name and session in two cells under the title, printed again too: no child's row, and the Section carries on.
+    const twoCells = [["Std 8"], ["Green Valley School", "2026-27"], H, ["Section A"], child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Std 8"], ["Green Valley School", "2026-27"], H, child(3, "Ravi Kumar")];
+    expect(sections(twoCells)).toEqual(placed("class-8/a", "class-8/b", "class-8/b"));
   });
 
   it("still reads the sheet's heading written again with no headings after it as that heading", () => {
@@ -1867,5 +1870,11 @@ describe("readStudentList, the sheet's own heading above the column headings (#1
     const school = sections([["Green Valley School", "Session 2026-27"], short, ...kids]);
     expect(school.sections).toEqual([null, null]);
     expect(school.unread).toEqual([]);
+    // A word beside the Class that may be a board, a medium or a label is never taken for the Section: the row is left alone.
+    for (const top of [["Class : VIII", "Date :", "01/04/2026"], ["Class : VIII", "CBSE"], ["Class : VIII", "Term :", "2"], ["Class:", "VIII", "English"]]) {
+      const reading = sections([top, short, ...kids]);
+      expect(reading.sections, top.join(" | ")).toEqual([null, null]);
+      expect(reading.problems, top.join(" | ")).toEqual([[3, "noClass"], [4, "noClass"]]);
+    }
   });
 });

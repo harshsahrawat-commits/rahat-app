@@ -370,7 +370,9 @@ three steps:
    Rahat team's answer. The sheet's own heading above the column headings
    ("Std 8-B") is never taken for a number, nor where a later page prints
    it again. That heading is read in one cell or across several ("Class :
-   VIII" | "Section : B"). Where it names only the Class and a later page
+   VIII" | "Section : B"); across several, a word beside the Class is never
+   taken for the Section unless a cell says "Section" ("CBSE" or "Date :"
+   beside "Class : VIII" leaves the row alone). Where it names only the Class and a later page
    prints it again with the column headings after it, the children after it
    stay in the Section the page break fell in; written again with no
    headings after it (late admissions at the end), it is that heading again.

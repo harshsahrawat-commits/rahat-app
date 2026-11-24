@@ -1117,6 +1117,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     // cell that is one plain word; with two such cells ("A" | "Rao", "Science" | "A") Rahat cannot tell which names the Section.
     if (sectionWords === null) {
       const plain = held.filter((w, c) => !used.has(c) && w !== "" && plainSection(sectionName(w) ?? ""));
+      // Above the column headings such a word is as often a board, a medium or a label ("CBSE", "Date :" beside a day): Rahat does
+      // not take it for the Section, and leaves the row alone.
+      if (overHeadings && plain.length > 0) return null;
       if (plain.length > 1) return settled(`${classWords} ${plain.join(" ")}`, null);
       if (plain.length === 1) sectionWords = plain[0]!;
     }
@@ -1270,7 +1273,8 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   const filledOf = (cells: readonly string[]) => cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy).filter((w) => w !== "");
   /** A row's words, cell by cell, wherever they sit: a lone cell's is its heading key. */
   const rowKey = (cells: readonly string[]) => filledOf(cells).map(headingKey).join("\u0000");
-  // What stands alone above the headings: the list's title, which a list printed page by page repeats, and perhaps the Class and Section the whole sheet is for.
+  // What stands above the headings and is read as no heading, by its row's words: the list's title or the school's name and session,
+  // which a list printed page by page repeats.
   const titles = new Set<string>();
   // What reads as a Class above the headings, alone or across cells, by its row's words: the sheet's own heading ("Std 8-B",
   // "Class : VIII" | "Section : B"), which a later page may print again.
@@ -1303,9 +1307,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     // A row of several cells is read only where it gives the Class, and perhaps the Section, as a row under the headings would
-    // ("Class : VIII" | "Section : B", "Class VIII-B" | "Class Teacher: Mrs Rao"); else it is left alone, as a school's address is (#1035).
-    const lone = filled.length === 1;
-    if (!lone && options.under !== undefined) return;
+    // ("Class : VIII" | "Section : B", "Class VIII-B" | "Class Teacher: Mrs Rao"); else it is a title, as a school's address is (#1035).
     const part = options.under === undefined ? sectionOnly(cells, true) : null;
     const heading = part ? sectionUnder(part) : options.under === undefined ? groupOf(cells, true) : null;
     if (heading?.found) {
@@ -1315,7 +1317,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
         above = heading;
         headingsAbove.set(rowKey(cells), heading);
       } else partsAbove.set(rowKey(cells), heading);
-    } else if (lone) titles.add(headingKey(filled[0]!));
+    } else titles.add(rowKey(cells));
   });
   /**
    * True where the rows after the `i`th row under the headings, past empty
@@ -1328,7 +1330,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       if (filled.length === 0) continue;
       if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return true;
       const key = rowKey(cells);
-      if (!(filled.length === 1 && titles.has(key)) && !headingsAbove.has(key) && !partsAbove.has(key)) return false;
+      if (!titles.has(key) && !headingsAbove.has(key) && !partsAbove.has(key)) return false;
     }
     return false;
   };
@@ -1340,6 +1342,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
+    // A row of several cells that stood above the headings as no heading (the school's name beside the session), printed again
+    // on a later page: no child's, and it ends nothing.
+    if (filled.length > 1 && titles.has(rowKey(cells))) return;
     // The sheet's own heading, read above the headings, printed again. Where it names only the Class, the column headings follow
     // it and the rows above are in a Section of that Class, it is a new page's top and the Section carries on (#1034); late
     // admissions written under the heading again, with no headings after it, are under that heading, as anywhere else.
