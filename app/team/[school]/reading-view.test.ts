@@ -338,7 +338,7 @@ describe("a student list's reading", () => {
 });
 
 describe("a student list whose Class cells hold nothing of a Class", () => {
-  it("asks for no answer it could not take, and says to correct those rows in the list", async () => {
+  it("asks for no answer it could not take, and lists those rows as naming no Class", async () => {
     const read = await readList({
       reader: "student_list",
       session: SESSION,
@@ -346,19 +346,42 @@ describe("a student list whose Class cells hold nothing of a Class", () => {
       answers: { headingsRow: null, columns: null, admittedOn: null, classes: [], under: null, classWord: null },
     });
     if (!read.ok || read.proposal.kind !== "student_list") throw new Error("should read");
-    expect(read.proposal.unread.map((u) => u.key)).toContain("");
+    expect(read.proposal.unread.map((u) => u.key)).toEqual(["prep ii"]);
     const view = proposalView(row({ kind: "student_list", body: read.proposal }), [], CASE);
+    const words = view.sections.find((x) => x.title === "Words Rahat could not read as a Class")!;
+    expect(words.lines).toEqual(["Say below what each is, and read the list again."]);
+    expect(words.table!.rows).toEqual([["Prep-II", "row 4"]]);
+    expect(view.sections.find((x) => x.title === "Rows that don't fit")!.table!.rows.slice(0, 2)).toEqual([
+      ["2", "No Class: the row names none, and no heading above it does."],
+      ["3", "No Class: the row names none, and no heading above it does."],
+    ]);
+    expect(view.line).toBe("Student list for 2026-27: 1 child ready to load, 3 rows to fix, 1 Class's words to answer");
+    const answers = view.listAnswers!;
+    if (answers.reader !== "student_list") throw new Error("a student list");
+    expect(answers.classes.map((c) => c.key)).toEqual(["prep ii"]);
+  });
+
+  it("still asks nothing for empty-keyed words in a reading made before the reader named such rows as having no Class", async () => {
+    const read = await readList({
+      reader: "student_list",
+      session: SESSION,
+      file: csv(["Adm No,Student Name,Class,Section,Date of Admission", "3,Rose Thomas,Prep-II,A,2020-04-01", "4,Kabir Jain,VIII,A,2020-04-01"].join("\n")),
+      answers: { headingsRow: null, columns: null, admittedOn: null, classes: [], under: null, classWord: null },
+    });
+    if (!read.ok || read.proposal.kind !== "student_list") throw new Error("should read");
+    const older = {
+      ...read.proposal,
+      unread: [...read.proposal.unread, { words: "Std.", key: "", rows: [5] }],
+      problems: [...read.proposal.problems, { row: 5, kind: "class" as const, heading: "Class", words: "Std." }],
+    };
+    const view = proposalView(row({ kind: "student_list", body: older }), [], CASE);
     const words = view.sections.find((x) => x.title === "Words Rahat could not read as a Class")!;
     expect(words.lines).toEqual([
       "Say below what each is, and read the list again.",
-      "Rahat can take no answer for words with nothing of a Class in them, on rows 2 and 3: correct them in the list and upload it again.",
+      "Rahat can take no answer for words with nothing of a Class in them, on row 5: correct them in the list and upload it again.",
     ]);
-    expect(words.table!.rows).toEqual([["Prep-II", "row 4"]]);
-    expect(view.sections.find((x) => x.title === "Rows that don't fit")!.table!.rows.slice(0, 2)).toEqual([
-      ["2", '"Std." under "Class" names no Class: correct it in the list and upload it again.'],
-      ["3", '"?" under "Class" names no Class: correct it in the list and upload it again.'],
-    ]);
-    expect(view.line).toBe("Student list for 2026-27: 1 child ready to load, 3 rows to fix, 1 Class's words to answer");
+    expect(words.table!.rows).toEqual([["Prep-II", "row 2"]]);
+    expect(view.sections.find((x) => x.title === "Rows that don't fit")!.table!.rows).toContainEqual(["5", '"Std." under "Class" names no Class: correct it in the list and upload it again.']);
     const answers = view.listAnswers!;
     if (answers.reader !== "student_list") throw new Error("a student list");
     expect(answers.classes.map((c) => c.key)).toEqual(["prep ii"]);
