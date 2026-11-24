@@ -29,6 +29,7 @@ import {
   caseBlocks,
   checkReading,
   FINDING_KINDS,
+  looksPersonal,
   MAX_FINDINGS,
   MAX_PHOTOS,
   readCaseDocument,
@@ -316,6 +317,28 @@ describe("checkReading", () => {
       "2345 6789 0123 2500 Ravi",
       "Adhar No. 2345 6789 0123 4512",
       "Office 2345 6789 0123",
+      // A Class word that starts a longer number, a label joined to its number by a slash or a dash and a year, and an
+      // Aadhaar number after a word for a phone on a line with other words.
+      "Adm: KG/2021/045",
+      "Admission: LKG/2021/045",
+      "Enrolment: NUR/2021/045",
+      "Adm: SEC/2016/045",
+      "Adm: KG-045 Aarav Sharma",
+      "Admission: GR/2019/045",
+      "Roll: GR-778",
+      "Roll: KG-23 Priya",
+      "ADMN/2019/045",
+      "ADMN-2019-045",
+      "ADMN/2019-20/045",
+      "Admn/4512",
+      "Admission/2019/045",
+      "Admission-2019-045",
+      "ENROLL/2019/045",
+      "Enrolment/2019/045",
+      "DPS/ADMN/2019/045",
+      "Ph 2345 6789 0123 4512 Ravi Kumar",
+      "Ravi Kumar Ph 2345 6789 0123 4512",
+      "Father Ph. 9810 0000 0123 4567",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -350,11 +373,19 @@ describe("checkReading", () => {
       "Ph: 2654 3210 2654 3211",
       "Admission notice 3 of 2026 is out",
       "Admission Std-6 forms",
+      "Admission KG-1 forms",
+      "Admission-2026-27 forms",
+      "Admission-2026-2027 notice",
+      "Office Ph: 2654 3210 2654 3211.",
       "Roll call is at 8:00; admission notices go up at 9.",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
     }
+    // Every caller gives its words as one line today. Given lines, the office's landlines on a line of their own are left
+    // alone, and a child's row on the next line is still marked.
+    expect(looksPersonal("Rules for fees\nOffice 2654 3210 2654 3211\nThe office opens at 8.")).toBe(false);
+    expect(looksPersonal("Office 2654 3210 2654 3211\nRavi Kumar 4512 2345 6789 0123")).toBe(true);
   });
 
   it("checks a PDF's pages when the caller knows how many it has", async () => {
