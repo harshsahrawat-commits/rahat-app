@@ -2,7 +2,8 @@
  * The words of the cards Rahat raises because the school calendar closed a
  * day something was arranged for (docs/recheck.md, "Everything else dated"):
  * a meeting or class on My calendar, a test, and an exam week's "Marks due
- * by"; and the note to a notice's sender when its deadline closes. Each card
+ * by"; the note to a notice's sender when its deadline closes; and the note
+ * to a meeting's organiser when a teaching group it invites closes. Each card
  * names the change
  * and the step proposed, with Keep beside it, and is tagged "From Rahat".
  * Plain apostrophes, sentence case, no exclamation marks. The cover's own
@@ -55,6 +56,14 @@ export const DATED_COPY = {
     /** No school day comes soon enough to propose one: the admin changes it on the school calendar. */
     whatNoDay: (name: string) => `Change the date the marks of ${name} are due?`,
     detail: (due: string, why: string) => `The calendar now closes ${dayNamed(due)}, the day they are due (${why}). Tests of that week with no date of their own stay due that day until it is changed.`,
+  },
+  /** A note in "For your information" for a meeting's organiser when a teaching group it invites closes (C4). */
+  reach: {
+    /** A group closed today is open to the end of the day: it closes today, and has closed from tomorrow. */
+    what: (group: string, closedOn: string, title: string, today: string) =>
+      `${group} ${closedOn < today ? "closed" : "closes"} on ${dayNamed(closedOn)}, and ${title} still invites it`,
+    detail: (next: string) => `From ${dayNamed(next)} nobody from that group is invited. Change it on My calendar to invite others, or cancel it.`,
+    action: "Open My calendar",
   },
   /** A note in "For your information" for a notice's sender: notices are never changed, so nothing is asked. */
   notice: {

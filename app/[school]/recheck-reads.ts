@@ -41,6 +41,8 @@ import {
 import type { NoticeAudience } from "@/lib/notices/compose";
 import { isAdminRole, roleSatisfies } from "@/lib/roles";
 import { readCalendarHistory } from "@/lib/recheck/history-read";
+import { meetingReachNotes, type ClosedGroup, type ReachNote } from "@/lib/recheck/reach-notes";
+import type { MeetingSeries } from "@/lib/my-calendar/meetings";
 import { readStaffMeetings } from "./calendar/meeting-reads";
 import { describeGroups } from "./marks/read";
 
@@ -226,4 +228,29 @@ export async function readNoticeNotes(actor: StaffActor, today: string, now: Dat
   // Most people sent none, and then the calendar's history is not read.
   if (notices.length === 0) return [];
   return noticeNotes(notices, await historyOf(actor.supabase, actor.schoolId), today, now);
+}
+
+/**
+ * The notes to the person, as the organiser of a meeting or class whose
+ * invited teaching group has closed (C4): the groups their own meetings
+ * invite, those closed, read only when there are any.
+ */
+export async function readReachNotes(actor: Pick<StaffActor, "supabase" | "schoolId">, meetings: readonly MeetingSeries[], today: string): Promise<ReachNote[]> {
+  const ids = [
+    ...new Set(meetings.flatMap((m) => (m.mine && m.cancelledAt === null ? (m.invited ?? []) : []).flatMap((i) => (i.audience === "group" ? i.targets : [])))),
+  ];
+  if (ids.length === 0) return [];
+  const rows =
+    readData(
+      await actor.supabase
+        .from("teaching_groups")
+        .select("id, name, closed_on, updated_at")
+        .eq("school_id", actor.schoolId)
+        .in("id", ids)
+        .not("closed_on", "is", null),
+    ) ?? [];
+  const closed = new Map<string, ClosedGroup>(
+    rows.flatMap((r) => (r.closed_on ? [[r.id, { id: r.id, name: r.name, closedOn: r.closed_on, savedAt: r.updated_at }] as const] : [])),
+  );
+  return closed.size === 0 ? [] : meetingReachNotes(meetings, closed, today);
 }

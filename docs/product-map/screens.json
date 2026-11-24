@@ -18913,19 +18913,19 @@
      "label": "Add and invite",
      "does": "Adds the meeting or class, once even if pressed twice (the form's own key), and invites everyone chosen; the database checks again that each is within the person's reach, that the day has not passed and that a weekly one falls on at least one day. Each person invited is told in For your information",
      "calls": "app/actions/meetings.addMeeting",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:230"
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:235"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families and colleagues the invitations reach today, and the families with no parent on Rahat yet, before Add",
      "calls": "app/api/meetings/reach",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:190"
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:195"
     },
     {
      "label": "Find a child (typing)",
      "does": "Looks for children within the person's reach by name or admission number, as Write a notice does",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:677"
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:685"
     }
    ],
    "leadsTo": [
@@ -18940,14 +18940,14 @@
      "label": "Cancel",
      "to": "/[school]/calendar",
      "when": null,
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:504",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:512",
      "toNote": "/[school]/calendar?on=<the first day, or today>"
     },
     {
      "label": "Add and invite",
      "to": "/[school]/calendar",
      "when": "Once it is added",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:232",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:237",
      "toNote": "/[school]/calendar?on=<its first day>, where it shows at once"
     }
    ],
@@ -19014,19 +19014,19 @@
      "label": "Save changes",
      "does": "Saves the changes; the database checks again that the person set it up, that it is not cancelled or over, and that each invitation is within their reach. Those invited are told it changed",
      "calls": "app/actions/meetings.changeMeeting",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:230"
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:235"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families and colleagues the invitations reach today, and the families with no parent on Rahat yet, before Add",
      "calls": "app/api/meetings/reach",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:190"
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:195"
     },
     {
      "label": "Find a child (typing)",
      "does": "Looks for children within the person's reach by name or admission number, as Write a notice does",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:677"
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:685"
     }
    ],
    "leadsTo": [
@@ -19034,21 +19034,21 @@
      "label": "Calendar (back)",
      "to": "/[school]/calendar",
      "when": null,
-     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:37",
+     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:40",
      "toNote": "/[school]/calendar?on=<its first day, or today if that has passed>"
     },
     {
      "label": "Cancel",
      "to": "/[school]/calendar",
      "when": null,
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:504",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:512",
      "toNote": "/[school]/calendar?on=<its first day, or today>"
     },
     {
      "label": "Save changes",
      "to": "/[school]/calendar",
      "when": "Once it is saved",
-     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:232",
+     "at": "app/[school]/calendar/meeting/MeetingForm.tsx:237",
      "toNote": "/[school]/calendar?on=<its first day>"
     }
    ],
@@ -19091,7 +19091,7 @@
      ],
      "result": "opens",
      "note": "Only the member of staff who set it up: staff_meetings() (migration 20261107150000) marks it as theirs, and change_meeting() refuses anyone else, the principal and the admin included",
-     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:29",
+     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:31",
      "text": "const meeting = (await readStaffMeetings(actor)).find((m) => m.id === meetingId && m.mine);"
     },
     {
@@ -19105,7 +19105,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, someone invited to it included, a meeting of another school, or an address that is not a meeting's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:30",
+     "at": "app/[school]/calendar/meeting/[meetingId]/page.tsx:32",
      "text": "if (!meeting) notFound();"
     }
    ],

@@ -19459,6 +19459,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("once a teaching group it invites has closed, the meeting is refused whole with it and saves without it, and the database says which invitation is out of reach", async () => {
+      await inTx(async (as) => {
+        const tsec = await staffOf(TSEC);
+        const group = { audience: "group", targets: [s.grpPriA] };
+        const colleague = { audience: "colleague", targets: [tsec] };
+        await as(TPRI);
+        const id = await add({ weekdays: [1, 2, 3, 4, 5, 6, 7], until: await dayFrom(20), invites: [group, colleague] });
+        const change = async (invites: Invite[]) =>
+          hintFrom("select change_meeting($1, $2, $3::date, $4::time, $5, $6::smallint[], $7::date, $8, $9, $10, $11::jsonb)", [
+            id,
+            "Staff meeting",
+            await dayFrom(1),
+            "17:00",
+            60,
+            [1, 2, 3, 4, 5, 6, 7],
+            await dayFrom(20),
+            "https://meet.google.com/abc-defg-hij",
+            null,
+            "",
+            JSON.stringify(invites),
+          ]);
+        const REACH = "select * from meeting_reach($1, $2::jsonb)";
+        const reach = (invites: Invite[]) => hintFrom(REACH, [S1, JSON.stringify(invites)]);
+
+        // The group closed yesterday: it is no longer offered, so the form draws no tile for it.
+        await as(null);
+        await client.query(`update teaching_groups set closed_on = ${TODAY} - 1 where id = $1`, [s.grpPriA]);
+        await as(TPRI);
+        const offered = (await client.query<{ t: string | null }>("select target_id as t from meeting_audiences($1) where audience = 'group'", [S1])).rows.map((r) => r.t);
+        expect(offered).not.toContain(s.grpPriA);
+
+        // Even a change of the time alone is refused while the closed group is still sent.
+        expect(await change([group, colleague])).toBe("meeting_out_of_reach");
+        // Asked of each invitation by itself, the database names the one that is out (readInvitesStanding()).
+        expect(await reach([group, colleague])).toBe("meeting_out_of_reach");
+        expect(await reach([group])).toBe("meeting_out_of_reach");
+        expect(await reach([colleague])).toBe("no error");
+        // Left out, the rest saves.
+        expect(await change([colleague])).toBe("no error");
+      });
+    });
+
     it("the organiser changes it, cancels one day or all of it; nobody else does, and a meeting over stays as it was", async () => {
       await inTx(async (as) => {
         const tsec = await staffOf(TSEC);
