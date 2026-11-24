@@ -207,6 +207,9 @@ export function applicationCopy(t: Terms) {
         notAccepted: "A parent's sign-in is given once the application is accepted.",
         noEmail: "The application has no sign-in email to give.",
         admin: "That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.",
+        // The sign-in of an account that belongs to no school and no family
+        // (20261124010000). The words do not say whose it is.
+        notForFamilies: "That email cannot be a parent's sign-in. Ask the family for another email.",
         otherParent:
           "That email already signs in for another parent at your school, so it wasn't given to this record. If they are the same person, ask Rahat's team to join the two records.",
         unavailable: "Sign-ins can't be given just now. Try again later.",

@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-24 at 69d2d0a
+verified: 2026-11-24 at a0d8d97
 ---
 # Attendance rules for each Class
 
@@ -355,7 +355,12 @@ download. The Board's own form comes later, as its own small flow.
   register the person reads are answered (`sections_in_scope()`, the admin
   every one); another is said to be one they don't read, never shown empty,
   and in the school's answer a Class none of whose Sections they read is said
-  to be one, apart from a Class with no Section this school year.
+  to be one, apart from a Class with no Section this school year. The
+  school's answer, each Class's and each rule's, and each rule of a
+  Section's answer, say how many children are counted and how many of them
+  have too few days marked for a verdict ("Every
+  child counted has enough days marked for a verdict."), so the bar repeats
+  those numbers rather than working them out.
 - **Whether the family was warned, and the leave they told,** are read under
   the person's sign-in too, and fewer people read those than read a register:
   the child's Class teacher or in-charge, the principal and the admin (the
@@ -375,8 +380,15 @@ download. The Board's own form comes later, as its own small flow.
 - **Parents ask `child_attendance_rules`** (`lib/agent/tools/parent-rules.ts`),
   through the reads the child's page makes: each rule and where the child
   stands, in the page's words (`ruleLines()`); with a leave's days, what it
-  would do and any test inside it, with buttons to the child's attendance and
-  leave, where telling the school stays the family's own press.
+  would do, how many school days still to come it holds by the calendar of
+  the child's Class (and which of those days are not school days), and any
+  test inside it, with buttons to the child's attendance and leave, where
+  telling the school stays the family's own press. Asked about a number of
+  days ("three days off next week"), the bar takes that many first school
+  days of the week (from today, for this week), says which it took and counts
+  them, rather than asking for the days; the days the answer names and counts
+  both start at the first day still to come. When a holiday falls inside, it
+  asks once more with the leave made longer.
 - **A missed test** is the school's own rule, kept in its rulebook (the
   owner's answer 5a). Rahat is not given the rulebook yet (capability 6, A12),
   so the parent's answer says the Class teacher can say; once the rulebook

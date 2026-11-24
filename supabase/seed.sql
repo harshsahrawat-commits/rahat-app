@@ -33,6 +33,12 @@
 --   4. you land on http://localhost:3000/dev-school (the admin lands on
 --      http://localhost:3000/dev-school/admin)
 --
+-- A MEMBER OF THE RAHAT TEAM signs in the same way, as   team@rahat.test   and
+-- lands on /team: Rahat's own people, who are on no school's staff and are the
+-- only ones who read a school's onboarding case file (docs/adapting-plan.md,
+-- section 5.1). Dev School has a case file open and Other School has none, so
+-- the team's home shows both.
+--
 -- A PARENT signs in the same way, as   parent@dev-school.test   and lands on
 -- /parent, which opens Aarav Test's page: twelve weeks of attendance, drawn as
 -- a register. Parents will move to a phone number and a code sent by WhatsApp
@@ -98,6 +104,10 @@ declare
   -- (docs/school-architecture.md, part 10).
   admin_user_id     constant uuid := 'de000000-0000-4000-8000-000000000004';
   admin_email       constant text := 'admin@dev-school.test';
+  -- A member of the Rahat team: an account of no school and no family
+  -- (migration 20261124010000).
+  team_user_id      constant uuid := 'de000000-0000-4000-8000-00000000000a';
+  team_email        constant text := 'team@rahat.test';
 
   -- The parent is ONE account with two ways in: an email (how parents sign in
   -- until WhatsApp codes are set up) and a phone number (how they will). Auth
@@ -159,7 +169,8 @@ begin
       (office_user_id,     office_email),
       (counsellor_user_id, counsellor_email),
       (accounts_user_id,   accounts_email),
-      (other_user_id,      other_email)
+      (other_user_id,      other_email),
+      (team_user_id,       team_email)
     ) as t(id, email)
   loop
     insert into auth.users (
@@ -265,6 +276,12 @@ begin
   values (other_school_id, 'other-school', 'Other School (local only)');
   insert into public.staff (school_id, user_id, role, full_name, email) values
     (other_school_id, other_user_id, 'principal', 'Omar Other Test', other_email);
+
+  -- The Rahat team's member, put on the team the way `npm run team:add` does,
+  -- and Dev School's onboarding case file, opened and still empty. Other
+  -- School has none, so the team's home shows both.
+  perform public.add_rahat_team_member(team_user_id, 'Tara Team Test');
+  insert into public.onboarding_cases (school_id) values (dev_school_id);
 
   -- 4. The school's structure (step 3): the session, which the trigger
   --    academic_sessions_first_is_current makes the current one; its two

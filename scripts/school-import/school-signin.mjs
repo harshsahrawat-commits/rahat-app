@@ -108,6 +108,12 @@ export async function signIn(db, file) {
         row.created = account.created;
         const admin = await db.query("select 1 from public.staff where user_id = $1 and role = 'admin' limit 1", [account.id]);
         if (admin.rows[0]) throw new LoadRefusal("that address is a school admin's sign-in, which is its own");
+        // The database refuses it too (rahat_team_account_guard()); said here in words.
+        const onTeam = await db.query(
+          "select 1 from public.rahat_team_members where user_id = $1 and ended_at is null limit 1",
+          [account.id],
+        );
+        if (onTeam.rows[0]) throw new LoadRefusal("that address is on the Rahat team, and belongs to no school or family");
         if (staffId) {
           const { rows } = await db.query(
             `update public.staff set user_id = $2, email = $3

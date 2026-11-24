@@ -178,6 +178,21 @@ describe("addStaffMember", () => {
     expect(mockAdmin.auth.admin.deleteUser).not.toHaveBeenCalled();
   });
 
+  it("says an address that belongs to no school cannot be used, without saying whose it is, and leaves that account alone", async () => {
+    setup({
+      "staff_kinds.select": teacherKind,
+      "staff.insert": { error: { code: "23514", message: "an account on the Rahat team is never a school's or a family's", hint: "rahat_team_account" } },
+    });
+    mockResolve.mockResolvedValue({ kind: "existing", userId: "team-1" });
+    expect(await addStaffMember("sunrise", input)).toEqual({
+      ok: false,
+      error: "That email address cannot be given a sign-in at a school. Use another address for this person.",
+      field: "email",
+    });
+    expect(mockAdmin.auth.admin.deleteUser).not.toHaveBeenCalled();
+    expect(mockWelcome).not.toHaveBeenCalled();
+  });
+
   it("adds a person on a kind with no sign-in without touching auth or email", async () => {
     const supabase = setup({ "staff_kinds.select": supportKind, "staff.insert": { data: { id: PERSON } } });
     expect(await addStaffMember("sunrise", { ...input, kindId: SUPPORT_KIND, email: "", designationId: null })).toEqual({

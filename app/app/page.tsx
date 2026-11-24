@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { mySchools } from "@/lib/supabase/access";
+import { isRahatTeam, mySchools } from "@/lib/supabase/access";
 import { entryFor } from "./entry";
 import SchoolChooser from "./SchoolChooser";
 
@@ -23,6 +23,12 @@ import SchoolChooser from "./SchoolChooser";
 // there; several, the one a remembered address names or a choice; a school
 // they have left, only when they work nowhere else, for its farewell.
 //
+// THE RAHAT TEAM. Rahat's own people are on no school's staff, so before
+// someone with no school to go to is taken for a parent, the database is
+// asked whether they are on the Rahat team (isRahatTeam()), and a member goes
+// to the team's area, /team. Staff are never asked: their school answers
+// first, and a sign-in costs them no extra question.
+//
 // A REMEMBERED ADDRESS. The auth callback and middleware hand over the address
 // a person was heading for as ?next. This is the one place that knows their
 // school, so it is the one place that decides whether to honour it:
@@ -37,7 +43,9 @@ export default async function AppEntry({
   const params = await searchParams;
   // A repeated ?next param arrives as an array — take the first string.
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
-  const entry = entryFor(next, await mySchools());
+  const schools = await mySchools();
+  const onTeam = schools.every((s) => s.hasLeft) && (await isRahatTeam());
+  const entry = entryFor(next, schools, onTeam);
   if ("choose" in entry) return <SchoolChooser schools={entry.choose} />;
   // An admin's home is the school's set-up area (lib/redirects.ts).
   redirect(entry.goTo);
