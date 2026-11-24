@@ -5,7 +5,10 @@
  * sorts each finding into one of the three outcomes of section 6 (it fits, it
  * is written down, it is a gap), lists contradictions as contradictions and
  * never settles one, writes the next day's questions and whom each is for, and
- * leaves the owner a short brief. This is the thinking step of the plan's A6
+ * leaves the owner a short brief. A doubt is first settled from everything the
+ * case holds about the school, every person's answers included; only what the
+ * school must still answer becomes a question, asked fresh, never built on
+ * what anyone said (decision 20). This is the thinking step of the plan's A6
  * with no database and no clock, built ahead of the database slot like N1 to
  * N6: A6 runs it each evening, keeps the record of each night and saves what it
  * returns.
@@ -339,12 +342,13 @@ ${Object.entries(PLACES)
 
 3. Contradictions. When two or more findings from different sources disagree (the handbook says a rota exists, a teacher says nobody has followed it for two years), list them with one plain sentence on what disagrees. Never decide which is right and never leave one out because another seems more likely: the school's heads choose later. Do not list a contradiction already listed.
 
-4. Questions for tomorrow. Write the questions that would close the gaps and the contradictions and fill in what is still unknown, each for one chosen person who has not stopped: at most ${QUESTIONS_PER_PERSON} for any one person. Ask the person most likely to know. Each question is short and plain, asks about how the school works, and can be answered in a line or two. A question:
-- never names or hints at who told Rahat anything, never quotes another person's answer, and never names another person (it may quote a school document, as "The staff handbook says ...");
+4. Questions for tomorrow. First settle each doubt from what the case already holds about this school: every chosen person's answers, the owner's notes and the documents. Do not ask what they answer. Write a question only for what the school must still answer: something nothing in the case covers yet, or a doubt that no answer or document settles. Each goes to the chosen person most likely to know who has not stopped, at most ${QUESTIONS_PER_PERSON} for any one person, and is short and plain, asks about how the school works, and can be answered in a line or two. A question:
+- is asked fresh, as if nobody had said anything: it never mentions, quotes or hints at what anyone or any document told Rahat, and never asks anyone to confirm, explain or choose between answers (never "which is right?");
+- never names anyone, the person asked included, and says "the school", not the school's name;
 - is never about a colleague's conduct or performance;
 - never asks for a child's or a family's details;
 - is not asked when a document or an earlier answer already answers it, or when it repeats a question already written.
-When nothing in the case says who handles salaries and fees, ask the person most likely to know: no school starts on Rahat without someone in Finance. why says in one short sentence what the question is for, and about lists the findings it is about.
+When nothing in the case says who handles salaries and fees, ask the person most likely to know: no school starts on Rahat without someone in Finance. why says in one short sentence what the question is for, and about lists the findings whose doubt it settles, or none when it asks about something nothing in the case covers yet.
 Also list in answered each question still open that a new emailed answer or owner's note from the person it was asked of answers: one reply may answer several questions, so list each it answers; and in withdrawn each question still open that a document or another answer has made needless, with why in one short sentence.
 
 5. The brief, for the owner of Rahat alone: short lines under learned (what the new sources taught), contradicted (what now disagrees), still_open (what is still unknown) and cannot_do (what the school asked for that Rahat does not do). It may name people.
@@ -475,12 +479,27 @@ function comparable(text: string): string {
 /** Courtesy titles that are no part of a name to look for. */
 const TITLES = new Set(["mr", "mrs", "ms", "miss", "dr", "shri", "sri", "smt", "kumari", "km", "prof", "sir", "madam", "mx"]);
 
-/** The words of a person's name that a question naming them would hold: three letters or more, titles left out. */
+/** Words of respect written after a name ("Sharma Sir", "Kapoor Madam"), which are no part of it either. */
+const AFTER_NAME = new Set(["sir", "madam", "maam", "ji"]);
+
+/** A stored name in parts: the titles at its front ("Dr. Smt."), then the rest, with words of respect after it left off. */
+function nameParts(name: string): { titles: string[]; rest: string[] } {
+  const words = name.normalize("NFC").split(/[\s.,]+/).filter((w) => w !== "");
+  let first = 0;
+  while (first < words.length && TITLES.has(words[first]!.toLowerCase())) first += 1;
+  let last = words.length;
+  while (last > first && AFTER_NAME.has(words[last - 1]!.toLowerCase())) last -= 1;
+  return { titles: words.slice(0, first).map((w) => w.toLowerCase()), rest: words.slice(first, last) };
+}
+
+/**
+ * The words of a person's name that a question naming them would hold: three
+ * letters or more. A title counts as one only at the front of the name, so
+ * "Kumari" in "Anita Kumari" is a surname to look for, as in "Kumari Anita"
+ * it is a title.
+ */
 export function nameWords(name: string): string[] {
-  return name
-    .normalize("NFC")
-    .split(/[\s.,]+/)
-    .filter((w) => w.length >= 3 && !TITLES.has(w.toLowerCase()) && /\p{L}/u.test(w));
+  return nameParts(name).rest.filter((w) => w.length >= 3 && /\p{L}/u.test(w));
 }
 
 /** Where the text holds a word of a name written as a name: whole (or with the "ji" of respect, "Sharmaji"), with a capital (or in a script with no capitals) or after a title. */
@@ -522,54 +541,60 @@ function wordJustBefore(text: string, at: number): string {
   return /^\s+$/.test(gap) || (TITLES.has(word.toLowerCase()) && /^\.\s*$/.test(gap)) ? word : "";
 }
 
-/** The titles a stored name carries, in small letters: "Mrs Sunita Sharma" carries "mrs". */
-const titlesOf = (name: string) =>
-  new Set(
-    name
-      .normalize("NFC")
-      .split(/[\s.,]+/)
-      .map((w) => w.toLowerCase())
-      .filter((w) => TITLES.has(w)),
-  );
+/** The titles at the front of a stored name, in small letters: "Mrs Sunita Sharma" carries "mrs". */
+const titlesOf = (name: string) => new Set(nameParts(name).titles);
 
 /**
  * How a question to one person stands against the names of the other chosen
  * people (decision 8): "names" when it names one of them, "maybe" when a name
- * it holds may be theirs and nothing settles it, "clear" otherwise.
+ * it holds may be theirs and code cannot be sure, "clear" otherwise. When code
+ * cannot be sure, it never passes the question on its own: the owner, who
+ * reads every question before it is sent, looks at the ones marked.
  *
  * A word of another person's name that the reader does not share names them.
- * One the reader shares (two Sharmas) is settled by the word just before it:
- * the reader's own after a word of their name no other sharer has ("Sunita
- * Sharma"), or after their own title when no other sharer carries it ("Mrs
- * Sharma" to the only Mrs Sharma); another person's after a title another
- * sharer carries and the reader does not ("Mr Sharma" to Mrs Sharma); and in
- * every other case it may be either, so the owner looks before it is sent. A
- * name is the school's, and names nobody, only when the name word is itself a
- * word of the school's name beside another one ("St. Thomas School" names no
- * Mr Thomas, while at "The Heritage School" "Kapoor, the vice principal"
- * still names Mrs Kapoor).
+ * One the reader shares (two Sharmas) passes only after a first name of the
+ * reader's that no other sharer has ("Sunita Sharma"); after a title another
+ * sharer carries and the reader does not ("Mr Sharma" to Mrs Sharma) it names
+ * them; in every other case, any other title included (names are stored as
+ * the owner typed them, with or without one), it is marked. A name that is
+ * also a word of the school's name passes inside the school's name written in
+ * full ("At St. Thomas School ..."), and is marked beside a word of the
+ * school's name outside it ("Kapoor, the school coordinator" at Kapoor Public
+ * School).
  */
 function questionNames(text: string, to: NightPerson, people: readonly NightPerson[], schoolName: string): "names" | "maybe" | "clear" {
   const tidied = text.normalize("NFC");
   const lower = (words: string[]) => new Set(words.map((w) => w.toLowerCase()));
   const own = lower(nameWords(to.name));
   const ownTitles = titlesOf(to.name);
-  const school = lower(schoolName.normalize("NFC").split(/[^\p{L}\p{M}]+/u).filter((w) => w.length >= 2));
+  const schoolWords = schoolName.normalize("NFC").split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w !== "");
+  const school = lower(schoolWords);
+  // Where the school's whole name stands in the question, however it is spaced or dotted.
+  const fullName =
+    schoolWords.length === 0
+      ? []
+      : [...tidied.matchAll(new RegExp(schoolWords.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^\\p{L}\\p{M}\\p{N}]+"), "giu"))].map((m) => ({
+          start: m.index,
+          end: m.index + m[0].length,
+        }));
   const others = people.filter((p) => p.id !== to.id).map((p) => ({ words: lower(nameWords(p.name)), titles: titlesOf(p.name), name: p.name }));
   let found: "names" | "maybe" | "clear" = "clear";
   for (const p of others) {
     for (const word of nameWords(p.name)) {
       const key = word.toLowerCase();
       for (const { start, end } of nameAt(tidied, word)) {
-        if (school.has(key) && (school.has(wordBefore(tidied, start).toLowerCase()) || school.has(wordAfter(tidied, end).toLowerCase()))) continue;
+        if (school.has(key)) {
+          if (fullName.some((f) => f.start <= start && end <= f.end)) continue;
+          if (school.has(wordBefore(tidied, start).toLowerCase()) || school.has(wordAfter(tidied, end).toLowerCase())) {
+            found = "maybe";
+            continue;
+          }
+        }
         if (!own.has(key)) return "names";
         const before = wordJustBefore(tidied, start).toLowerCase();
         const sharers = others.filter((o) => o.words.has(key));
-        if (TITLES.has(before)) {
-          const anotherCarries = sharers.some((o) => o.titles.has(before));
-          if (anotherCarries && !ownTitles.has(before)) return "names";
-          if (ownTitles.has(before) && !anotherCarries) continue;
-        } else if (own.has(before) && before !== key && !sharers.some((o) => o.words.has(before))) continue;
+        if (TITLES.has(before) && sharers.some((o) => o.titles.has(before)) && !ownTitles.has(before)) return "names";
+        if (own.has(before) && before !== key && !sharers.some((o) => o.words.has(before))) continue;
         found = "maybe";
       }
     }

@@ -36,9 +36,13 @@ one private place per school that holds everything learned about it.
 - **Each night of week one.** Rahat goes through the day's new answers and
   documents, connects them, finds contradictions and gaps, and writes the
   next day's questions. The handbook says a lunch-duty rota exists; Mrs
-  Sharma says nobody has followed it for two years; so tomorrow's question to
-  the vice principal is "which is right?". Nothing in the school's Rahat
-  changes, and nobody at the school is asked to approve anything.
+  Sharma says nobody has followed it for two years. Rahat first looks at
+  what everyone else has said; when that does not settle it, tomorrow's
+  question to the vice principal asks plainly how lunch duty is shared out
+  today, never "which is right?" and never who said what (decision 20). The
+  disagreement itself waits for the heads in week two's plan. Nothing in the
+  school's Rahat changes, and nobody at the school is asked to approve
+  anything.
 - **Start of week two: one plan.** The nightly notes become one final plan:
   what Rahat will set up, the procedures it has written down, and what Rahat
   does not do yet. For the first five schools the owner checks it first. He
@@ -76,6 +80,7 @@ not reopened.
 | 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
 | 18 | The case file stays the Rahat team's alone, also now that the admin is the all-powerful user of each school (21 November 2026): the admin, like the principal, reads the plan and the rulebook with no names, never who said what | 21 November 2026, 20:16 UTC: "yes to both your recommendations (option A for both questions)", answering whether the admin reads the case file, with the recommendation that the case file is Rahat's own record about the school and not part of the school's Rahat |
 | 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips (D6 of [the groundwork plan](groundwork-plan.md)) | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
+| 20 | Rahat does not cross-question. A doubt raised by one person's answers is first settled from everything the case holds about the same school: every interviewee's answers, the owner's notes and the documents. Only a doubt the school must still answer becomes a question, asked fresh to the person most likely to know, never mentioning or hinting at what anyone said and never "which is right?". Who is asked is chosen by the Rahat team and the school's decision makers | 24 November 2026, 13:30 UTC: "rahat will not be asking such niche questions. The people we decide to interview will be decided by the Rahat team and the decision makers of the School we will be onboarding. If we get stuck in the process of cross questioning people based on other people's answers it would result in a very complicated onboarding questioning." 13:38 UTC: "For doubts that actually require teh school to answer Rahat can send the question to the relevant person ... Some doubts that we might have because of the answers of one person during onboarding can be possibly answered by looking at answers from other people that we interview in the same school" |
 
 ## 3. What this changes in earlier decisions
 
@@ -88,7 +93,8 @@ changed decisions carries the same three with their sources.
    autonomous AI interviewer is not selected"
    ([the onboarding plan](school-onboarding-plan.md), "Outcome and product
    boundaries"). Now: Rahat itself writes to the chosen people by email, in
-   its own name, reads their replies and writes the follow-up questions; the
+   its own name, reads their replies and writes the next questions, only for
+   what the case cannot settle from everyone's answers (decision 20); the
    owner still asks in person. What did not change: there is still no live
    voice or chat interviewer; the people are chosen by the owner, never by
    Rahat; and questions are about how the school works, never about a
@@ -227,8 +233,11 @@ that the case has anything new:
 2. It connects them with what the case already holds and sorts each finding
    into one of three outcomes (section 6): it fits, it is written down, or it
    is a gap. It lists contradictions as contradictions and never settles one.
-3. It writes tomorrow's questions and whom each is for. A question a document
-   already answered is not asked.
+3. It writes tomorrow's questions and whom each is for. A doubt is first
+   settled from everything the case holds, every person's answers included;
+   only what the school must still answer is asked, fresh and plain, never
+   mentioning what anyone said and naming nobody (decision 20). A question a
+   document already answered is not asked.
 4. It leaves a short brief for the owner: what was learned, what is
    contradicted, what is still open, what Rahat cannot do.
 
@@ -502,7 +511,7 @@ Each pull request that wires them into the case uses them as they are:
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
-| N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, none naming who said what), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
+| N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, only for what the case cannot settle, asked fresh and naming nobody), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
