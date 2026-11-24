@@ -229,12 +229,19 @@ const PERSONAL = "This may hold a child's or a family's details; check it before
  * person's eye, since code cannot tell a child's name from a teacher's. It is
  * generous on purpose: a policy line marked by mistake costs the Rahat team a
  * glance, a child's details missed cost far more. A landline is left alone,
- * because a handbook gives the office's own on most pages.
+ * because a handbook gives the office's own on most pages, and so are two
+ * landlines written in fours side by side ("2654 3210 2654 3211"), which only
+ * look like an Aadhaar number.
  */
 // Between a label and its number: a dot, a colon, a dash or "#", and a short note in brackets ("Date of Birth (DD/MM/YYYY):").
 const LABEL_END = String.raw`\.?\s*(?:\([^()]{0,30}\)\s*)?[:.\-#]*\s*`;
-const NUMBER = String.raw`(?:[a-z]{1,8}[\-/]?)?\d`;
-const NUMBER_WORD = String.raw`(?:no|number|num|id|code|#)`;
+// A child's number after a label with a number word: digits, or a prefix of letters in up to four parts before them
+// ("A-4512", "NG/2021/045", "DPS/RKP/045", "DPSRKPURAM/045", "DPSRK 045").
+const NUMBER = String.raw`(?:[a-z]{1,12}[\-/]){0,3}(?:[a-z]{1,12}[\s\-/]?)?\d`;
+// After a bare label, with no number word, only digits or a prefix that ends in a slash: "Admission Class-6 forms" names no child.
+const BARE_NUMBER = String.raw`(?:(?:[a-z]{1,12}\/){1,3})?\d`;
+// A whole word: the "no" of "notice" is not one ("Admission notice 3 of 2026").
+const NUMBER_WORD = String.raw`(?:(?:no|number|num|id|code)(?![a-z])|#)`;
 // A year, which a bare label is often followed by ("Admission 2026-27") and a child's number is not told from.
 const NOT_A_YEAR = String.raw`(?!(?:19|20)\d\d(?!\d))`;
 // A number not touching another digit. A space, dot or dash beside it is allowed: a register's row puts a mobile one space from a
@@ -245,8 +252,9 @@ const ALONE_AFTER = String.raw`(?!\d)`;
 const SEP = String.raw`[\s.\-]`;
 const LOOKS_PERSONAL = [
   // The labels a register gives a child's own number, with "No." or with a number that is not a year: "Adm. No. 4512", "Roll: 23", "Enroll No - A-4512".
+  // A label is a whole word ("adm" is not the start of "Admission-2026"). "Roll" takes a year-like number too: a roll number can be 2015.
   new RegExp(
-    String.raw`\b(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)(?:\.?\s*${NUMBER_WORD}${LABEL_END}|${LABEL_END}${NOT_A_YEAR})${NUMBER}`,
+    String.raw`\b(?:(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)(?![a-z])\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}|(?:adm(?:n|ission)?|enrol+(?:ment)?|scholar(?:'?s)?)(?![a-z])${LABEL_END}${NOT_A_YEAR}${BARE_NUMBER}|roll(?![a-z])${LABEL_END}${BARE_NUMBER})`,
     "i",
   ),
   // Labels that are a child's number only with "No." or "ID" after them: "S.R. No. 45", "Regn No: NG/2021/045", "Student ID 778".
@@ -257,13 +265,23 @@ const LOOKS_PERSONAL = [
   // An Indian mobile, with +91, 91 or 0 before it, written whole or in the usual groups: "9810000001", "98100 00001", "981 000 0001", "9810 000 001".
   // Only those groups, so the bell times of a rota ("8.00-8.40 8.40-9.20") are not one.
   new RegExp(String.raw`${ALONE_BEFORE}(?:\+?91${SEP}?|0)?[6-9](?:\d{4}${SEP}?\d{5}|\d{2}${SEP}\d{3}${SEP}\d{4}|\d{3}${SEP}\d{3}${SEP}\d{3})${ALONE_AFTER}`),
-  // An Aadhaar number: twelve digits, often in fours, unless the fours are years ("2024-2025 2025-2026").
-  new RegExp(String.raw`${ALONE_BEFORE}(?!(?:(?:19|20)\d\d[\s\-]?){3})[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`),
-  // The same labels in Hindi, whose words a finding copies as written: "प्रवेश सं. 4512", "अनुक्रमांक 23", "जन्म तिथि 03/04/2016".
-  // As in English, a bare label before a year is not a child's number ("प्रवेश 2026-27"), and "छात्र" (student) counts only
-  // with a number word that is not "संख्या", which also means a count ("कुल छात्र संख्या 450").
+  // An Aadhaar number: twelve digits, often in fours, unless the fours are years ("2024-2025 2025-2026"). Not three
+  // fours of exactly four standing alone, which are two landlines side by side ("2654 3210 2654 3211"): the fourth group
+  // is not a year, and no other number touches the row. A register's row is still marked when a number stands beside
+  // it ("12 4512 2345 6789 0123"), a date of birth before it, or a year or a mobile after it.
   new RegExp(
-    String.raw`(?:(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन)\s*(?:(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?)\s*[:.\-#]*\s*|[:.\-#]*\s*${NOT_A_YEAR})|छात्र\s*(?:क्रमांक|क्र\.?|नंबर|नं\.?)\s*[:.\-#]*\s*)\d`,
+    String.raw`${ALONE_BEFORE}(?<!(?<![\d/.\-]|\d[\s\-])${NOT_A_YEAR}\d{4}[\s\-])(?!(?:(?:19|20)\d\d[\s\-]?){3})[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}(?![\s\-]${NOT_A_YEAR}\d{4}(?!\d|[\s\-]\d))`,
+  ),
+  // An Aadhaar number with its label, whatever stands beside it: "Aadhaar: 2345 6789 0123", "UID No. 2345-6789-0123".
+  new RegExp(String.raw`\b(?:aadhaa?r|adhaar|uid)(?![a-z])\.?\s*(?:${NUMBER_WORD})?${LABEL_END}\d{4}[\s\-]?\d{4}[\s\-]?\d{4}${ALONE_AFTER}`, "i"),
+  /आधार\s*(?:संख्या|सं\.?|क्रमांक|नंबर|नं\.?)?\s*[:.\-#]*\s*\d{4}[\s\-]?\d{4}[\s\-]?\d{4}(?!\d)/,
+  // The same labels in Hindi, whose words a finding copies as written: "प्रवेश सं. 4512", "अनुक्रमांक 23", "जन्म तिथि 03/04/2016",
+  // with the same prefixes as in English ("प्रवेश सं. A-4512"). As in English, a bare label before a year is not a child's
+  // number ("प्रवेश 2026-27"), except अनुक्रमांक and रोल, which already mean a roll number. "छात्र" or "छात्रा" (a student)
+  // counts only with a number word, and not the whole word "संख्या", which also means a count ("कुल छात्र संख्या 450").
+  new RegExp(
+    String.raw`(?:(?:प्रवेश|अनुक्रमांक|रोल|नामांकन|पंजीकरण|पंजीयन)\s*(?:संख्या|सं\.?|क्रमांक|क्र\.?|नंबर|नं\.?|आईडी)\s*[:.\-#]*\s*${NUMBER}|(?:प्रवेश|नामांकन|पंजीकरण|पंजीयन)\s*[:.\-#]*\s*${NOT_A_YEAR}${BARE_NUMBER}|(?:अनुक्रमांक|रोल)\s*[:.\-#]*\s*${BARE_NUMBER}|छात्रा?\s*(?:क्रमांक|क्र\.?|नंबर|नं\.?|आईडी|सं(?!ख्या)\.?)\s*[:.\-#]*\s*${NUMBER})`,
+    "i",
   ),
   /जन्म\s*(?:तिथि|तारीख|दिनांक)\s*[:.\-#]*\s*\d/,
 ];
@@ -383,8 +401,15 @@ export async function readCaseDocument(
     try {
       answer = format.parse(said);
     } catch (e) {
-      // The parse error quotes the answer, which may hold what a document says about a child, so only its kind is logged.
-      console.error("[case-document] answer not in the asked shape:", e instanceof Error ? e.name : typeof e);
+      // The parse error quotes the answer, which may hold what a document says about a child, so only its kind is logged,
+      // with whether the words were JSON at all: the SDK may give a broken JSON and a wrong shape the same error name.
+      let json = true;
+      try {
+        JSON.parse(said);
+      } catch {
+        json = false;
+      }
+      console.error("[case-document] answer not in the asked shape:", json ? "JSON of another shape" : "not JSON", e instanceof Error ? e.constructor.name : typeof e);
       return { ok: false, reason: "failed", model, usage };
     }
     return { ok: true, reading: checkReading(answer, pages, text), model, usage };

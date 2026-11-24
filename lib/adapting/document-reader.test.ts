@@ -282,6 +282,24 @@ describe("checkReading", () => {
       "Sr. No. 1 Morning assembly",
       "Adm. No. DPSRK/045",
       "छात्र क्रमांक 778",
+      // Issue #954: a roll number like a year, a prefix in parts or long, a Hindi label with a prefix, and more Hindi words.
+      "अनुक्रमांक 2015",
+      "रोल 2015",
+      "Roll 2015",
+      "छात्र सं. 4512",
+      "Adm. No. DPS/RKP/045",
+      "Adm No DPSRKPURAM/045",
+      "Adm. No. DPSRK 045",
+      "प्रवेश सं. A-4512",
+      "छात्रा क्रमांक 778",
+      "छात्र आईडी 778",
+      "2345-6789-0123",
+      // An Aadhaar number beside another number, a year after it, or with its label.
+      "12 4512 2345 6789 0123 Ravi Kumar",
+      "2345 6789 0123 2016",
+      "Aadhaar: 2345 6789 0123 2016",
+      "UID No. 2345-6789-0123",
+      "आधार संख्या 2345 6789 0123",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -305,6 +323,14 @@ describe("checkReading", () => {
       "Admission 2026-27 forms are on sale",
       "प्रवेश 2026-27 के फॉर्म",
       "कुल छात्र संख्या 450",
+      // Issue #954: a label joined to a year or a Class, a count of students, and two landlines written in fours.
+      "Admission-2026 opens",
+      "Admission Class-6 forms",
+      "Enrolment-2026 begins",
+      "छात्र संख्या: 4512",
+      "Office 2654 3210 2654 3211",
+      "Office 2654-3210-2654-3211",
+      "Admission notice 3 of 2026 is out",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
@@ -359,10 +385,15 @@ describe("readCaseDocument", () => {
     const half = JSON.stringify(answer([finding(), finding({ finding: "x" })])).slice(0, 90);
     mockCreate.mockResolvedValueOnce(reply(half, "max_tokens"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "too_long", ...used });
+    // The log says whether the words were JSON at all, and never quotes them.
+    const logged = vi.mocked(console.error);
     mockCreate.mockResolvedValueOnce(reply("not JSON at all"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
+    expect(logged.mock.calls.at(-1)!.slice(0, 2)).toEqual(["[case-document] answer not in the asked shape:", "not JSON"]);
     mockCreate.mockResolvedValueOnce(reply(JSON.stringify({ is_school_document: true, title: "x" })));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
+    expect(logged.mock.calls.at(-1)!.slice(0, 2)).toEqual(["[case-document] answer not in the asked shape:", "JSON of another shape"]);
+    expect(JSON.stringify(logged.mock.calls.at(-1))).not.toContain("is_school_document");
     mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed" });
     mockCreate.mockRejectedValueOnce(new TypeError("boom"));
