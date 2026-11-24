@@ -6772,7 +6772,7 @@
     }
    ],
    "differences": null,
-   "asBuilt": "Built in the departments' second pull request (docs/groundwork-plan.md, D2; docs/departments.md, 'The Departments page'). Membership carries no access yet (D5), so the page says none."
+   "asBuilt": "Built in the departments' second pull request (docs/departments.md, 'The Departments page'). Since D5 a place in Finance or Medical carries that department's access, and the page says so before the admin puts someone in ('Joining Finance lets Ms Kapoor see and record every employee's salary.'), with a box on each member's row, 'Sees salaries' or 'Sees health information' (docs/departments.md, 'Being in a department carries its access')."
   },
   {
    "route": "/[school]/admin/staff/[staffId]",

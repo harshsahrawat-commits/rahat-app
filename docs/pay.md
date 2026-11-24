@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-23 at 0b465b9
+verified: 2026-11-24 at bfd7646
 ---
 # Salaries
 
@@ -322,7 +322,7 @@ shows that before anything is sent:
   after salaries (`pay_finance_route()`, migration `20261122080000`), it
   goes to Finance, by the school's name for it: "This goes to Finance, who
   look after salaries at your school. You'll see their answer in Messages."
-  (D6 of the groundwork plan, [departments](departments.md)). A place in
+  ([departments](departments.md), "Salary questions go to Finance"). A place in
   Finance whose salaries the admin unticked, or took away on the Staff page,
   does not count, so the question always reaches someone who can see
   payslips. It is sent to the department with Rahat's named job "payslips"

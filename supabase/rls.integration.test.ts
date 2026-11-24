@@ -19587,6 +19587,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a child who moves Section is invited by the new Section from then on, and no longer by the old", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        const forA = await add({ title: "3-A's families", invites: [{ audience: "section", targets: [s.secPriA] }] });
+        const forB = await add({ title: "3-B's families", invites: [{ audience: "section", targets: [s.secPriB] }] });
+        await as(GPAR);
+        expect(await parentSeen()).toEqual([`${forA}:${s.stuPriA}`]);
+        // Nobody changes either meeting: its invitation names the Section, and who is in it is read each day.
+        await asPlacer(as);
+        await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
+        await as(GPAR);
+        expect(await parentSeen()).toEqual([`${forB}:${s.stuPriA}`]);
+      });
+    });
+
     it("I can't come: for someone it invites, on a day it falls on, not off and not over, the family counting as one; taken back; the organiser hears who", async () => {
       await inTx(async (as) => {
         const tsec = await staffOf(TSEC);
@@ -25803,6 +25818,65 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(null);
         expect(await leaveRow(own)).toMatchObject({ state: "cancelled", ended_by: p.p1 });
         expect(one(await client.query("select cancelled_why from substitutions where id = $1", [sub])).cancelled_why).toBe("absence_withdrawn");
+      });
+    });
+
+    it("a day the calendar closes inside an approved leave is no longer counted, and counts again once the closure is taken back; a kind counted on every day does not follow the calendar", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        // Fires the calendar's deferred triggers now, as a commit would.
+        const settle = async () => {
+          await client.query("set constraints all immediate");
+          await client.query("set constraints all deferred");
+        };
+        // The school has a calendar: without a week, no closure is read.
+        await as(ADM);
+        await client.query("select save_calendar_week($1, null, $2)", [s.sess1, "all"]);
+        await settle();
+        await as(null);
+        const d1 = await openDay(3);
+        const d2 = await openOnOrAfter(addDays(d1, 1));
+        const d3 = await openOnOrAfter(addDays(d2, 1));
+        const counted = async (type: string) =>
+          one(
+            await client.query<{ n: number }>(
+              "select coalesce(sum(amount), 0)::float8 as n from leave_counted_days($1, $2, $3::date, $4::date) where leave_type_id = $5",
+              [S1, p.tpri, d1, d3, type],
+            ),
+          ).n;
+        await as(TPRI);
+        const id = await apply(p.tpri, p.casual, d1, d3);
+        await as(VP);
+        await decide(id, true);
+        await as(null);
+        const before = await openBetween(d1, d3);
+        expect(before).toBeGreaterThanOrEqual(3);
+        expect(await counted(p.casual)).toBe(before);
+
+        // The admin makes the middle day a holiday after the leave was approved: nobody is asked, the count follows.
+        await as(ADM);
+        const holiday = one(
+          await client.query<{ ids: string[] }>("select save_calendar_days($1, $2::jsonb, null) as ids", [
+            s.sess1,
+            JSON.stringify([{ kind: "closed", name: "Heavy rain", starts_on: d2, ends_on: d2, whole_school: true, class_level_ids: [], replaces: null }]),
+          ]),
+        ).ids[0];
+        await settle();
+        await as(null);
+        expect(await counted(p.casual)).toBe(before - 1);
+        expect(await leaveRow(id)).toMatchObject({ state: "approved", back_on: null });
+
+        // A kind the school counts on every day keeps the closed day.
+        await client.query("update leave_types set counts = 'all_days' where id = $1", [p.casual]);
+        expect(await counted(p.casual)).toBe((Date.parse(d3) - Date.parse(d1)) / 86_400_000 + 1);
+        await client.query("update leave_types set counts = 'school_days' where id = $1", [p.casual]);
+
+        // The holiday is taken back: the day counts again.
+        await as(ADM);
+        await client.query("select remove_calendar_day($1)", [holiday]);
+        await settle();
+        await as(null);
+        expect(await counted(p.casual)).toBe(before);
       });
     });
 
