@@ -131,6 +131,8 @@ export const CASE_COPY = {
     from: "Who told you",
     fromOwner: "My own observation",
     fromSomeone: "Someone else at the school",
+    // In the box when the person chosen was taken off the list while the form was open.
+    fromAgain: "Choose who told you",
     day: "On",
     optional: "Optional",
     save: "Save the note",
@@ -152,6 +154,7 @@ export const CASE_COPY = {
     filesHint: "PDF, pictures, Word, Excel, PowerPoint, text and CSV. Up to 10 at a time, 25 MB each.",
     from: "Who gave them",
     fromNobody: "Nobody in particular",
+    fromAgain: "Choose who gave them",
     day: "Received on",
     send: "Upload",
     sending: (done: number, all: number) => `Uploading ${done} of ${all}…`,

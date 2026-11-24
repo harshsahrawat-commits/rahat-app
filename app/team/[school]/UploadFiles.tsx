@@ -25,6 +25,8 @@ const words = CASE_COPY.upload;
 
 type State = { busy: boolean; progress: string | null; done: string | null; problems: string[] };
 const IDLE: State = { busy: false, progress: null, done: null, problems: [] };
+// The box's value while the person chosen is no longer on the list: "" already means nobody in particular.
+const GONE = "gone";
 
 export default function UploadFiles({ slug, people, today: serverToday, drawnAt }: { slug: string; people: readonly { id: string; name: string }[]; today: string; drawnAt: number }) {
   const picker = useRef<HTMLInputElement>(null);
@@ -32,8 +34,11 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
   const { day, today, earliest, setDay, dayToSend } = useCaseDay(serverToday, drawnAt);
   const [state, setState] = useState<State>(IDLE);
   const refresh = useRefreshPage();
-  // Someone chosen a moment ago and since taken off the list is no longer offered.
-  const chosen = from === "" || people.some((p) => p.id === from) ? from : "";
+  // Someone chosen a moment ago and since taken off the list is no longer
+  // offered. The box asks for a fresh choice rather than falling back to
+  // "Nobody in particular", because who gave a file never changes once kept;
+  // an upload sent anyway is refused before its links are made.
+  const gone = from !== "" && !people.some((p) => p.id === from);
 
   async function upload() {
     if (state.busy) return;
@@ -50,7 +55,7 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
     const on = dayToSend();
     let start: Awaited<ReturnType<typeof caseUploadLinks>>;
     try {
-      start = await caseUploadLinks(slug, { files: typed.map((f) => ({ type: f.type, size: f.file.size })), from: chosen, day: on });
+      start = await caseUploadLinks(slug, { files: typed.map((f) => ({ type: f.type, size: f.file.size })), from, day: on });
     } catch {
       // The connection dropped, or the server did not answer: nothing was sent.
       setState({ ...IDLE, problems: [words.errors.start] });
@@ -82,7 +87,7 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
     setState((s) => ({ ...s, progress: words.keeping }));
     let recorded: Awaited<ReturnType<typeof recordCaseUploads>>;
     try {
-      recorded = await recordCaseUploads(slug, { files: arrived, from: chosen, day: on });
+      recorded = await recordCaseUploads(slug, { files: arrived, from, day: on });
     } catch {
       // No answer came back, so some may be kept and some not: the list below shows which once the page is drawn again.
       setState({ ...IDLE, problems: [...problems, words.errors.noAnswer] });
@@ -120,12 +125,22 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
           multiple
           accept={`${UPLOAD_ACCEPT},.jpeg`}
           aria-describedby="upload-files-hint"
-          onChange={() => setState(IDLE)}
+          // Files chosen while a batch is on its way would start a second one
+          // over its messages, so the picker waits for the first to finish.
+          disabled={state.busy}
+          onChange={() => {
+            if (!state.busy) setState(IDLE);
+          }}
           className="w-full rounded-md border border-edge bg-bg px-3 py-2 text-[15px] text-text file:mr-4 file:cursor-pointer file:rounded-md file:border file:border-edge file:bg-bg file:px-3 file:py-1.5 file:text-[15px] file:font-medium file:text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />
       </FieldFrame>
-      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <SelectField id="upload-from" label={words.from} value={chosen} onChange={(e) => setFrom(e.target.value)} width="w-full">
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_11.5rem]">
+        <SelectField id="upload-from" label={words.from} value={gone ? GONE : from} onChange={(e) => setFrom(e.target.value)} error={gone ? words.errors.person : null} width="w-full">
+          {gone ? (
+            <option value={GONE} disabled>
+              {words.fromAgain}
+            </option>
+          ) : null}
           <option value="">{words.fromNobody}</option>
           {people.map((p) => (
             <option key={p.id} value={p.id}>
