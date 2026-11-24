@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-24 at 7477f78
+verified: 2026-11-24 at dbe45ce
 ---
 
 # Operations
@@ -363,6 +363,7 @@ Every sign-in sends one email, so the limit that applies first is Resend's 100 a
 | `/sign-up`, and `/signup`, `/register` | "Launching soon." | "Rahat accounts are created for you." |
 | Any private page, opened signed out | Sent to `/sign-in`, so "Launching soon." | Sent to `/sign-in` |
 | `/sign-in/team` | The sign-in page | The sign-in page |
+| `/sign-in/team/password` | The Rahat team's password sign-in | The Rahat team's password sign-in |
 
 A team member whose sign-in has ended (12 hours, or 90 days on a remembered device) meets "Launching soon." on the next private page, and opens `app.userahat.com/sign-in/team` themselves. Welcome emails say "open app.userahat.com", so until launch anyone added on production would meet "Launching soon." too.
 
@@ -372,18 +373,21 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 
 ## The Rahat team's accounts
 
-**In plain terms.** The Rahat team is Rahat's own people. A team account belongs to no school and no family, signs in at `/sign-in/team` with the emailed code like everyone else, and lands on `/team`, which lists every school and whether its onboarding case file is open. Team members are the only people who read a case file; nobody at a school does, its admin and principal included (`docs/adapting-plan.md`, section 5.1). They read and write it through the team's own functions (`case_rows()`, `case_add()`, `case_change()`, `case_unlink()`), which refuse anyone else: nobody holds a right on a case table or on the team's list, so a query on one from the SQL editor's `authenticated` role, or through the API, is refused with error 42501 for a team member too.
+**In plain terms.** The Rahat team is Rahat's own people. A team account belongs to no school and no family, signs in with its password at `/sign-in/team/password` (or at `/sign-in/team` with the emailed code, like everyone else), and lands on `/team`, which lists every school and whether its onboarding case file is open. Team members are the only people who read a case file; nobody at a school does, its admin and principal included (`docs/adapting-plan.md`, section 5.1). They read and write it through the team's own functions (`case_rows()`, `case_add()`, `case_change()`, `case_unlink()`), which refuse anyone else: nobody holds a right on a case table or on the team's list, so a query on one from the SQL editor's `authenticated` role, or through the API, is refused with error 42501 for a team member too.
 
 **Who is on the team** is the table `rahat_team_members` (migration `20261124010000`). No screen writes it: the database lets only the service role call `add_rahat_team_member()` and `end_rahat_team_member()`, and Rahat's own command is the one caller.
 
     npm run team:add -- --email <address> --name "<full name>"
+    npm run team:password -- --email <address>
     npm run team:end -- --email <address>
 
-Both read `DATABASE_URL` and refuse any database that is not on this machine, like the loading tools (`scripts/school-import/db.mjs`). `team:add` makes the account when the address has none, puts it on the team, and on a second run only updates the name or brings back someone who had left. It refuses an address that works at a school or signs in as a parent, and then leaves no account behind: a team member's account is its own. The database holds the same line from the other side: while an account is on the team, no screen or tool can make it a member of staff or a parent at any school (`rahat_team_account_guard()`; `school:create` and `school:signin` say so in words). `team:end` marks the member as having left; from that moment the account reads no case, and its row and its account are kept as the record of who once could.
+All three read `DATABASE_URL` and refuse any database that is not on this machine, like the loading tools (`scripts/school-import/db.mjs`). `team:add` makes the account when the address has none, puts it on the team, and on a second run only updates the name or brings back someone who had left. It refuses an address that works at a school or signs in as a parent, and then leaves no account behind: a team member's account is its own. The database holds the same line from the other side: while an account is on the team, no screen or tool can make it a member of staff or a parent at any school (`rahat_team_account_guard()`; `school:create` and `school:signin` say so in words). `team:end` marks the member as having left; from that moment the account reads no case, and its row and its account are kept as the record of who once could.
 
-The local seed has one team member, `team@rahat.test`, with Dev School's case file open and Other School's not.
+**The team's password** (the owner, 24 November 2026: a password for now, neither the emailed code nor an authenticator app). Staff and parents sign in with the emailed code, and no tool or screen of Rahat's gives them a password: `team:password` refuses any account that is not on the team today. Supabase itself still lets a signed-in person set a password on their own account through its API (`secure_password_change` is off), which opens only that same account; whether to refuse it before the first real school is #1022. It asks for the password twice in the Terminal without showing it, never takes it on the command line (where the shell's history would keep it), and refuses one shorter than 12 characters, longer than the 72 bytes Supabase Auth reads, or with a space at either end. It stores what Supabase Auth stores for a password it sets itself, a bcrypt hash in `auth.users.encrypted_password`, so the password sign-in (`supabase.auth.signInWithPassword`, with the robot check's token) checks it. Run again, it replaces the password. `team:end` takes the password away with the place on the team, and touches no password when it takes nobody off. The emailed code still works for a team account, as for every account, so a forgotten password is never a lock-out: sign in with the code and run `team:password` again. No database change came with it.
 
-**On production there is no team account yet.** Making one is a production write that needs the owner's approval (`CLAUDE.md`, "Claude Code projects": an account is not covered by the standing approval), and it comes with loading the first real school (`docs/adapting-plan.md`, A13), after #135's checklist, which also holds a stronger sign-in for this account (#1003).
+The local seed has one team member, `team@rahat.test`, with Dev School's case file open and Other School's not, and the made-up password `rahat-team-local`.
+
+**On production there is no team account yet.** Making one is a production write that needs the owner's approval (`CLAUDE.md`, "Claude Code projects": an account is not covered by the standing approval), and it comes with loading the first real school (`docs/adapting-plan.md`, A13), after #135's checklist, which also holds a stronger sign-in for this account (#1003). The first one's password is set then the same way, by its owner in a Terminal, never in a conversation.
 
 ## The robot check on sign-in
 

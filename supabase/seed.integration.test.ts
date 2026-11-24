@@ -88,6 +88,17 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     await expect(asUser(TEAM, "select id from onboarding_cases")).rejects.toThrow(/permission denied for table onboarding_cases/);
   });
 
+  it("gives the team's account the README's password, as Supabase Auth stores one, and nobody else a password", async () => {
+    const withPassword = await db.query(
+      `select email, encrypted_password like '$2a$10$%' as bcrypt,
+              encrypted_password = extensions.crypt('rahat-team-local', encrypted_password) as matches
+         from auth.users where encrypted_password is not null`,
+    );
+    expect(withPassword.rows).toEqual([{ email: "team@rahat.test", bcrypt: true, matches: true }]);
+    // The README gives the same password.
+    expect(readFileSync(join(process.cwd(), "README.md"), "utf8")).toMatch(/team@rahat\.test[\s\S]{0,400}rahat-team-local/);
+  });
+
   it("keeps the teacher's Friday absences at version 2, used on the Fridays since, and the principal's PTM slips waiting for the admin", async () => {
     const skills = await db.query<{ name: string; scope: string; owner_user_id: string | null; proposed_by: string; status: string; current_version: number; versions: number[]; uses: number }>(
       `select k.name, k.scope, k.owner_user_id, k.proposed_by, k.status, k.current_version,

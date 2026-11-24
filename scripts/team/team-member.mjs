@@ -1,17 +1,26 @@
 #!/usr/bin/env node
 // scripts/team/team-member.mjs
 //
-// Puts a person on the Rahat team, or takes them off it, in a database on
-// this machine. The Rahat team is Rahat's own people: they belong to no
-// school and no family, sign in at /sign-in/team with the emailed code, land
-// on /team, and are the only ones who read a school's onboarding case file
-// (docs/adapting-plan.md, section 5.1; docs/operations.md, "The Rahat team's
-// accounts"). No screen can do this: the database lets only Rahat's own tools
-// call add_rahat_team_member() and end_rahat_team_member() (migration
-// 20261124010000).
+// Puts a person on the Rahat team, gives them a password, or takes them off
+// the team, in a database on this machine. The Rahat team is Rahat's own
+// people: they belong to no school and no family, sign in at
+// /sign-in/team/password with their password (or at /sign-in/team with the
+// emailed code), land on /team, and are the only ones who read a school's
+// onboarding case file (docs/adapting-plan.md, section 5.1; docs/operations.md,
+// "The Rahat team's accounts"). No screen can do this: the database lets only
+// Rahat's own tools call add_rahat_team_member() and end_rahat_team_member()
+// (migration 20261124010000).
 //
 //   npm run team:add -- --email harsh@rahat.test --name "Harsh"
+//   npm run team:password -- --email harsh@rahat.test
 //   npm run team:end -- --email harsh@rahat.test
+//
+// A PASSWORD (the owner, 24 November 2026): team:password gives one only to a
+// team account and refuses any other, so it never gives a teacher or a parent
+// one (Supabase itself still lets a signed-in person set their own: #1022). It asks for the password twice in the Terminal without
+// showing it, never takes it on the command line (where the shell would keep
+// it), and stores only Supabase Auth's bcrypt hash of it. team:end takes the
+// password away with the place on the team.
 //
 // DATABASE_URL is the local stack's address (`supabase status` prints it).
 // Adding someone who is already on the team only updates their name; someone
@@ -24,6 +33,7 @@ import { ensureAccount } from "../school-import/school-create.mjs";
 
 const USAGE = `Usage:
   npm run team:add -- --email <address> --name <full name>
+  npm run team:password -- --email <address>
   npm run team:end -- --email <address>
 
 Environment: DATABASE_URL, a database on this machine.`;
@@ -31,8 +41,14 @@ Environment: DATABASE_URL, a database on this machine.`;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**
- * @typedef {{ action: "add", email: string, name: string } | { action: "end", email: string }} TeamCommand
+ * @typedef {{ action: "add", email: string, name: string } | { action: "password" | "end", email: string }} TeamCommand
  */
+
+/** The shortest password team:password takes. */
+export const PASSWORD_MIN_CHARACTERS = 12;
+// Supabase Auth hashes a password with bcrypt, which reads only its first 72
+// bytes, and refuses a longer one at sign-in.
+const PASSWORD_MAX_BYTES = 72;
 
 /**
  * Read the command line: the action first, then its flags.
@@ -41,7 +57,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
  */
 export function parseTeamArgs(argv) {
   const [action, ...rest] = argv;
-  if (action !== "add" && action !== "end") throw new LoadRefusal(USAGE);
+  if (action !== "add" && action !== "end" && action !== "password") throw new LoadRefusal(USAGE);
   /** @type {Record<string, string>} */
   const flags = {};
   for (let i = 0; i < rest.length; i += 1) {
@@ -58,10 +74,28 @@ export function parseTeamArgs(argv) {
   }
   const email = flags.email?.trim().toLowerCase();
   if (!email || !EMAIL_RE.test(email)) throw new LoadRefusal(`--email must be an email address\n${USAGE}`);
-  if (action === "end") return { action, email };
+  if (action === "end" || action === "password") return { action, email };
   const name = flags.name?.trim();
   if (!name || name.length > 200) throw new LoadRefusal(`--name is the person's name, up to 200 characters\n${USAGE}`);
   return { action, email, name };
+}
+
+/**
+ * What is wrong with a password, or null when team:password takes it.
+ * @param {string} password
+ * @returns {string | null}
+ */
+export function passwordProblem(password) {
+  if ([...password].length < PASSWORD_MIN_CHARACTERS) {
+    return `the password must be at least ${PASSWORD_MIN_CHARACTERS} characters`;
+  }
+  if (Buffer.byteLength(password, "utf8") > PASSWORD_MAX_BYTES) {
+    return `the password must be at most ${PASSWORD_MAX_BYTES} bytes (72 plain letters, fewer in Hindi)`;
+  }
+  // The sign-in page sends a password exactly as typed; a space at either end
+  // is far more often a slip than meant.
+  if (password.trim() !== password) return "the password cannot start or end with a space";
+  return null;
 }
 
 /** What the database's refusals mean, by the hint each carries. */
@@ -99,8 +133,56 @@ export async function addTeamMember(db, who) {
 }
 
 /**
+ * The account of someone on the Rahat team today, or a refusal that says why
+ * not: team:password gives a password to nobody else.
+ * @param {import("pg").Client} db
+ * @param {string} email
+ * @returns {Promise<string>} the account's id
+ */
+export async function teamAccount(db, email) {
+  const found = await db.query(
+    `select u.id,
+            exists (select 1 from public.rahat_team_members m where m.user_id = u.id and m.ended_at is null) as on_team
+       from auth.users u
+      where lower(u.email) = lower($1)`,
+    [email],
+  );
+  const row = found.rows[0];
+  if (!row) throw new LoadRefusal(`there is no account for ${email}`);
+  if (!row.on_team) {
+    throw new LoadRefusal(
+      `${email} is not on the Rahat team, and Rahat gives a password only to a team account. Put them on the team first: npm run team:add.`,
+    );
+  }
+  return row.id;
+}
+
+/**
+ * Give a member of the Rahat team a password, or a new one, in one
+ * transaction. Stored as Supabase Auth stores one it sets itself, a bcrypt
+ * hash in auth.users.encrypted_password, so the password sign-in checks it.
+ * @param {import("pg").Client} db
+ * @param {{ email: string, password: string }} who
+ * @returns {Promise<void>}
+ */
+export async function setTeamPassword(db, who) {
+  const problem = passwordProblem(who.password);
+  if (problem) throw new LoadRefusal(problem);
+  await inTransaction(db, async () => {
+    const id = await teamAccount(db, who.email);
+    await db.query(
+      `update auth.users
+          set encrypted_password = extensions.crypt($2, extensions.gen_salt('bf', 10)), updated_at = now()
+        where id = $1`,
+      [id, who.password],
+    );
+  });
+}
+
+/**
  * Take the person off the team: from that moment they read no case. Their
- * row is kept, marked ended, and so is their account.
+ * row is kept, marked ended, and so is their account; the password they had
+ * as a team member is taken away.
  * @param {import("pg").Client} db
  * @param {{ email: string }} who
  * @returns {Promise<{ ended: boolean }>}
@@ -110,7 +192,52 @@ export async function endTeamMember(db, who) {
     const found = await db.query("select id from auth.users where lower(email) = lower($1)", [who.email]);
     if (!found.rows[0]) return { ended: false };
     const out = await db.query("select public.end_rahat_team_member($1) as ended", [found.rows[0].id]);
-    return { ended: out.rows[0].ended === true };
+    const ended = out.rows[0].ended === true;
+    // Only with the place on the team: when nobody is taken off, nothing
+    // changes, a password included.
+    if (ended) {
+      await db.query(
+        "update auth.users set encrypted_password = null, updated_at = now() where id = $1 and encrypted_password is not null",
+        [found.rows[0].id],
+      );
+    }
+    return { ended };
+  });
+}
+
+/**
+ * Ask for one line in the Terminal without showing what is typed: the prompt
+ * is written, then everything readline would echo is dropped.
+ * @param {string} question
+ * @returns {Promise<string>}
+ */
+async function askHidden(question) {
+  const { createInterface } = await import("node:readline");
+  const { Writable } = await import("node:stream");
+  let muted = false;
+  const output = new Writable({
+    write(chunk, encoding, done) {
+      if (!muted) process.stdout.write(chunk, encoding);
+      done();
+    },
+  });
+  const rl = createInterface({ input: process.stdin, output, terminal: true });
+  return new Promise((resolve, reject) => {
+    let answered = false;
+    // Ctrl+C, or Ctrl+D (the input closes with no answer): stop, never hang.
+    rl.on("SIGINT", () => rl.close());
+    rl.on("close", () => {
+      if (answered) return;
+      process.stdout.write("\n");
+      reject(new LoadRefusal("Stopped. Nothing changed."));
+    });
+    rl.question(question, (answer) => {
+      answered = true;
+      rl.close();
+      process.stdout.write("\n");
+      resolve(answer);
+    });
+    muted = true;
   });
 }
 
@@ -126,12 +253,28 @@ async function main() {
           ? `${command.email} is already on the Rahat team; the name is now ${command.name}.`
           : `${command.email} is on the Rahat team as ${command.name}.`,
       );
-      console.log("They sign in at /sign-in/team with that address; the six-digit code arrives in this stack's Mailpit.");
+      console.log(
+        `They sign in at /sign-in/team with that address (the six-digit code arrives in this stack's Mailpit), or with a password at /sign-in/team/password once npm run team:password -- --email ${command.email} gives them one.`,
+      );
+    } else if (command.action === "password") {
+      // Checked before anyone types a password for an address that is refused.
+      await teamAccount(db, command.email);
+      if (!process.stdin.isTTY) {
+        throw new LoadRefusal("team:password asks for the password in a Terminal, without showing it. Run it there, not through a pipe.");
+      }
+      console.log(`A password for ${command.email}: at least ${PASSWORD_MIN_CHARACTERS} characters. Nothing you type is shown.`);
+      const first = await askHidden("Password: ");
+      const problem = passwordProblem(first);
+      if (problem) throw new LoadRefusal(`${problem}. Nothing changed.`);
+      const again = await askHidden("The same password again: ");
+      if (again !== first) throw new LoadRefusal("The two passwords differ. Nothing changed.");
+      await setTeamPassword(db, { email: command.email, password: first });
+      console.log(`${command.email} signs in with that password at /sign-in/team/password.`);
     } else {
       const out = await endTeamMember(db, command);
       console.log(
         out.ended
-          ? `${command.email} is off the Rahat team and reads no case file from now. Their account is kept.`
+          ? `${command.email} is off the Rahat team and reads no case file from now. Their account is kept; their password is gone.`
           : `${command.email} is not on the Rahat team; nothing changed.`,
       );
     }
