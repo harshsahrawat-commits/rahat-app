@@ -7,7 +7,10 @@
  *   - for the form, the groups they may invite (meeting_audiences()),
  *     whether they may find one child's parents (as "Write a notice" does,
  *     ../notices/read.ts), and the colleagues they may invite by name: the
- *     school's staff today who sign in to Rahat, themselves left out.
+ *     school's staff today who sign in to Rahat, themselves left out;
+ *   - for the Change form, which of the meeting's invitations can still be
+ *     made today (meeting_reach(), asked of each by itself only when the
+ *     whole list is refused), so one that cannot is left out and said.
  * A failed read throws (readData), so a page reaches "Couldn't load this"
  * rather than drawing nothing.
  */
@@ -15,7 +18,7 @@
 import { cache } from "react";
 import { todayInIndia } from "@/lib/attendance/register";
 import { meetingFromRow, type MeetingSeries } from "@/lib/my-calendar/meetings";
-import { isMeetingAudience, type MeetingAudience } from "@/lib/my-calendar/meeting-form";
+import { inviteParts, invitesStanding, isMeetingAudience, type KeptInvite, type MeetingAudience } from "@/lib/my-calendar/meeting-form";
 import { can } from "@/lib/permissions/check";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -72,4 +75,39 @@ export async function readMeetingFormFacts(actor: StaffActor): Promise<MeetingFo
     .filter((s) => (s.joined_on === null || s.joined_on <= today) && (s.left_on === null || s.left_on >= today))
     .map((s) => ({ id: s.id, name: s.full_name?.trim() || "A member of staff" }));
   return { groups, findsChild: writesToParents && can(actor, "notices.send"), colleagues };
+}
+
+/**
+ * A meeting's invitations as its organiser can still make them today, for
+ * the Change form, with the words of those they no longer can: a teaching
+ * group that has closed, a Section no longer theirs, a colleague who has
+ * left. change_meeting() checks every invitation again and refuses the whole
+ * save over one out of reach, and the form draws no tile for what is no
+ * longer offered, so without this the organiser could never save a change.
+ *
+ * The answer is the database's own (meeting_reach(), which makes
+ * add_meeting()'s checks and adds nothing), never worked out from the tiles
+ * the form is offered: one call for the whole list, which passes for nearly
+ * every meeting, and one for each part only when that is refused. Only
+ * "out of reach" marks a part as gone; any other failure throws.
+ */
+export async function readInvitesStanding(actor: StaffActor, invites: readonly KeptInvite[]): Promise<{ kept: KeptInvite[]; gone: string[] }> {
+  if (invites.length === 0) return { kept: [], gone: [] };
+  const ask = (list: { audience: string; targets: string[] }[]) => actor.supabase.rpc("meeting_reach", { p_school_id: actor.schoolId, p_invites: list });
+  const refuses = (result: { error: { hint?: string | null } | null }) => result.error?.hint === "meeting_out_of_reach";
+
+  const whole = await ask(invites.map((i) => ({ audience: i.audience, targets: i.targets })));
+  if (!refuses(whole)) {
+    readData(whole);
+    return { kept: invites.map((i) => ({ ...i, targets: [...i.targets] })), gone: [] };
+  }
+  const answers = await Promise.all(inviteParts(invites).map((p) => ask([{ audience: p.audience, targets: p.targets }])));
+  return invitesStanding(
+    invites,
+    answers.map((answer) => {
+      if (refuses(answer)) return true;
+      readData(answer);
+      return false;
+    }),
+  );
 }

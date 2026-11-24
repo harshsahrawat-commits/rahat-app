@@ -9,7 +9,8 @@
  *
  * A notice's deadline closed is a note in "For your information" for its
  * sender instead (noticeNoteItem): nothing to answer, since a notice is
- * never changed.
+ * never changed. So is a teaching group closed under a meeting that invites
+ * it, for the meeting's organiser (reachNoteItem, ./reach-notes.ts).
  *
  * Pure: no Supabase, no React.
  */
@@ -19,6 +20,7 @@ import type { InfoItem } from "@/lib/waiting/information";
 import type { WaitingItem } from "@/lib/waiting/items";
 import { DATED_COPY } from "./copy";
 import type { ExamCard, MeetingCard, NoticeNote, TestCard } from "./dated-cards";
+import type { ReachNote } from "./reach-notes";
 
 export function meetingRecheckItem(slug: string, card: MeetingCard, today: string): WaitingItem {
   const first = card.days[0]!;
@@ -84,6 +86,19 @@ export function noticeNoteItem(slug: string, note: NoticeNote): InfoItem {
     arrivedAt: note.closure.since,
     href: `/${slug}/notices/${note.noticeId}`,
     action: DATED_COPY.notice.action,
+    fromRahat: true,
+  };
+}
+
+/** The note to a meeting's organiser, in "For your information", tagged "From Rahat": it arrived when the group was closed. */
+export function reachNoteItem(slug: string, note: ReachNote, today: string): InfoItem {
+  return {
+    key: note.key,
+    what: DATED_COPY.reach.what(note.group, note.closedOn, note.title, today),
+    detail: DATED_COPY.reach.detail(note.next),
+    arrivedAt: note.arrivedAt,
+    href: `/${slug}/calendar?on=${note.next}`,
+    action: DATED_COPY.reach.action,
     fromRahat: true,
   };
 }

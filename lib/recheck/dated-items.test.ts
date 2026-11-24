@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { answersInPlace } from "@/lib/waiting/items";
 import type { ExamCard, MeetingCard, NoticeNote, TestCard } from "./dated-cards";
-import { examRecheckItem, meetingRecheckItem, noticeNoteItem, testRecheckItem } from "./dated-items";
+import { examRecheckItem, meetingRecheckItem, noticeNoteItem, reachNoteItem, testRecheckItem } from "./dated-items";
+import type { ReachNote } from "./reach-notes";
 
 const CLOSURE = { ruleId: "break", since: "2026-11-20T20:00:00Z", why: "Winter break" };
 
@@ -106,5 +107,19 @@ describe("the worked-out re-check cards in Waiting for you", () => {
       action: "Open the notice",
       fromRahat: true,
     });
+  });
+
+  it("tells a meeting's organiser in For your information when a group it invites closes, ahead or since", () => {
+    const note: ReachNote = { key: "recheck:reach:m1:g1", meetingId: "m1", title: "Olympiad Maths class", group: "Maths Olympiad", closedOn: "2026-11-30", next: "2026-12-05", arrivedAt: "2026-11-20T06:00:00Z" };
+    expect(reachNoteItem("sunrise", note, "2026-11-23")).toEqual({
+      key: "recheck:reach:m1:g1",
+      what: "Maths Olympiad closes on Monday 30 November, and Olympiad Maths class still invites it",
+      detail: "From Saturday 5 December nobody from that group is invited. Change it on My calendar to invite others, or cancel it.",
+      arrivedAt: "2026-11-20T06:00:00Z",
+      href: "/sunrise/calendar?on=2026-12-05",
+      action: "Open My calendar",
+      fromRahat: true,
+    });
+    expect(reachNoteItem("sunrise", note, "2026-12-01").what).toBe("Maths Olympiad closed on Monday 30 November, and Olympiad Maths class still invites it");
   });
 });

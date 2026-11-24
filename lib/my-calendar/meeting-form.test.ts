@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkMeeting, daysAfterMove, firstWeeklyDay, linkOk, MEETING_FORM_WORDS, readInvites, tidyInvites, tidyLink, type MeetingInput } from "./meeting-form";
+import { checkMeeting, daysAfterMove, firstWeeklyDay, inviteParts, invitesStanding, linkOk, MEETING_FORM_WORDS, readInvites, tidyInvites, tidyLink, type KeptInvite, type MeetingInput } from "./meeting-form";
 
 const words = MEETING_FORM_WORDS.errors;
 const G = "11111111-1111-4111-8111-111111111111";
@@ -108,5 +108,52 @@ describe("the form's helpers", () => {
     expect(readInvites("{")).toBeNull();
     expect(readInvites(JSON.stringify([{ audience: "staff", targets: ["not-an-id"] }]))).toBeNull();
     expect(readInvites(JSON.stringify([{ audience: "everyone", targets: [] }]))).toBeNull();
+  });
+});
+
+describe("the invitations of a meeting being changed that can still be made", () => {
+  const C1 = "33333333-3333-4333-8333-333333333333";
+  const C2 = "44444444-4444-4444-8444-444444444444";
+  const kept: KeptInvite[] = [
+    { audience: "group", targets: [G], label: "Parents of Maths Olympiad" },
+    { audience: "staff", targets: [], label: "All staff" },
+    { audience: "classes", targets: [C1, C2], label: "Parents of Class 3, Class 4" },
+    { audience: "section", targets: [S], label: "Parents of 4-A" },
+  ];
+
+  it("asks about each target by itself, and about an invitation that names none", () => {
+    expect(inviteParts(kept)).toEqual([
+      { of: 0, audience: "group", targets: [G] },
+      { of: 1, audience: "staff", targets: [] },
+      { of: 2, audience: "classes", targets: [C1] },
+      { of: 2, audience: "classes", targets: [C2] },
+      { of: 3, audience: "section", targets: [S] },
+    ]);
+  });
+
+  it("keeps every invitation when none is refused", () => {
+    expect(invitesStanding(kept, [false, false, false, false, false])).toEqual({ kept, gone: [] });
+  });
+
+  it("leaves out a teaching group that has closed and names it, so the rest still saves", () => {
+    const { kept: left, gone } = invitesStanding(kept, [true, false, false, false, false]);
+    expect(left.map((i) => i.audience)).toEqual(["staff", "classes", "section"]);
+    expect(gone).toEqual(["Parents of Maths Olympiad"]);
+    expect(MEETING_FORM_WORDS.gone(gone)).toBe(
+      "No longer invited: Parents of Maths Olympiad. What has closed or left, or is no longer within your reach, can't be invited, so saving leaves it out.",
+    );
+  });
+
+  it("keeps the Classes still within reach of a Class list that lost one", () => {
+    const { kept: left, gone } = invitesStanding(kept, [false, false, true, false, true]);
+    expect(left).toEqual([kept[0], kept[1], { audience: "classes", targets: [C2], label: "Parents of Class 3, Class 4" }]);
+    expect(gone).toEqual(["some of Parents of Class 3, Class 4", "Parents of 4-A"]);
+    expect(MEETING_FORM_WORDS.gone(gone)).toContain("so saving leaves them out.");
+  });
+
+  it("leaves nothing to invite when its only invitation is gone, and a meeting with none asks nothing", () => {
+    expect(invitesStanding([kept[0]], [true])).toEqual({ kept: [], gone: ["Parents of Maths Olympiad"] });
+    expect(inviteParts([])).toEqual([]);
+    expect(invitesStanding([], [])).toEqual({ kept: [], gone: [] });
   });
 });

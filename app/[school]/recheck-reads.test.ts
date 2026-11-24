@@ -16,7 +16,8 @@ vi.mock("./calendar/meeting-reads", () => ({ readStaffMeetings: mockMeetings }))
 const { mockGroups } = vi.hoisted(() => ({ mockGroups: vi.fn() }));
 vi.mock("./marks/read", () => ({ describeGroups: mockGroups }));
 
-import { readDatedRecheckCards, readNoticeNotes, readSentDeadlines, setsExamMarksDue } from "./recheck-reads";
+import { readDatedRecheckCards, readNoticeNotes, readReachNotes, readSentDeadlines, setsExamMarksDue } from "./recheck-reads";
+import type { MeetingSeries } from "@/lib/my-calendar/meetings";
 import type { StaffActor } from "@/lib/school/staff-actor";
 
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
@@ -134,5 +135,42 @@ describe("the notices a sender's notes are worked out from", () => {
       gone: null,
     });
     expect(found[0]).toEqual({ noticeId: "school", title: "Science fair consent", audienceLabel: "All parents", dueOn: "2026-11-27", sentAt: "2026-11-02T06:00:00Z", classLevelIds: null });
+  });
+});
+
+describe("the groups an organiser's notes are worked out from (C4)", () => {
+  const meeting = (over: Partial<MeetingSeries> = {}): MeetingSeries =>
+    ({
+      id: "m1",
+      title: "Olympiad Maths class",
+      startsOn: "2026-11-07",
+      startsAt: "16:00",
+      minutes: 60,
+      weekdays: [6],
+      untilOn: "2027-03-27",
+      mine: true,
+      organiserLeftOn: null,
+      changedAt: null,
+      cancelledAt: null,
+      daysOff: [],
+      invited: [{ audience: "group", targets: ["g1"], label: "Parents of Maths Olympiad" }],
+      ...over,
+    }) as MeetingSeries;
+
+  it("reads nothing for someone whose own meetings invite no group", async () => {
+    const { me, supabase } = actor("teacher");
+    expect(await readReachNotes(me, [meeting({ mine: false }), meeting({ invited: [] }), meeting({ cancelledAt: "2026-11-21T06:00:00Z" })], TODAY)).toEqual([]);
+    expect(supabase.callsFor("teaching_groups")).toHaveLength(0);
+  });
+
+  it("reads only the closed groups their own meetings invite, and throws on a failed read", async () => {
+    const { me, supabase } = actor("teacher", {
+      "teaching_groups.select": { data: [{ id: "g1", name: "Maths Olympiad", closed_on: "2026-11-30", updated_at: "2026-11-20T06:00:00Z" }] },
+    });
+    expect(await readReachNotes(me, [meeting()], TODAY)).toMatchObject([{ key: "recheck:reach:m1:g1", group: "Maths Olympiad", next: "2026-12-05" }]);
+    const chain = supabase.callsFor("teaching_groups");
+    expect(chain.find((c) => c.method === "in")!.args).toEqual(["id", ["g1"]]);
+    expect(chain.find((c) => c.method === "not")!.args).toEqual(["closed_on", "is", null]);
+    await expect(readReachNotes(actor("teacher", { "teaching_groups.select": { error: { code: "XX000", message: "boom" } } }).me, [meeting()], TODAY)).rejects.toThrow();
   });
 });
