@@ -51,6 +51,24 @@ describe("the person's own words", () => {
     expect(readReply("Timings\n--\n8:00 assembly\n9:00 first period").text).toBe("Timings\n--\n8:00 assembly\n9:00 first period");
   });
 
+  it("keeps such a line when it holds a date or a Class number, and still takes off a Thunderbird line that names only the time", () => {
+    const dated = 'We follow it.\n\nOn 15 August 2025 the principal wrote:\n"Apply two days ahead."\nThat is the rule.';
+    expect(readReply(dated).text).toBe(dated);
+    const hindi = "हाँ।\nकक्षा 8 की कक्षाध्यापिका ने लिखा:\nदो दिन पहले आवेदन करें।";
+    expect(readReply(hindi).text).toBe(hindi);
+    expect(readReply("Yes, daily.\n\nOn 24/11/26 9:12 am, Rahat wrote:\nDear Mrs Sharma,\nIs the rota followed?").text).toBe("Yes, daily.");
+  });
+
+  it("takes off the email replied to when the person wrote above it and their mail adds a footer under it", () => {
+    const quote = "On Mon, 24 Nov 2026 at 09:12, Rahat <q@x.com> wrote:\n> Dear Anita,\n> 1. Is the rota followed?";
+    const footer = "This email and any attachments are confidential and intended for the addressee only.";
+    expect(readReply(`The register is kept by the office.\n\n${quote}\n\n${footer}`).text).toBe("The register is kept by the office.");
+    expect(readReply(`My answers are below.\n\nSent from my iPhone\n\n${quote}\n\nNo, not since March.\n\n> Thank you,\n> Rahat`).text).toBe(
+      "My answers are below.\n\nSent from my iPhone\n\n> Dear Anita,\n> 1. Is the rota followed?\n\nNo, not since March.",
+    );
+    expect(readReply(`Sent from my iPhone\n\n${quote}\n\nNo, not since March.`).text).toBe("Sent from my iPhone\n\n> Dear Anita,\n> 1. Is the rota followed?\n\nNo, not since March.");
+  });
+
   it("keeps a reply written between the quoted questions, with the questions beside each answer", () => {
     const between = [
       "On Mon, 24 Nov 2026 at 09:12, Rahat <questions@ask.userahat.com> wrote:",
@@ -92,13 +110,36 @@ describe("saying stop", () => {
     }
   });
 
+  it("reads stop said with a greeting or a sign-off, above a footer, or typed under the quoted email", () => {
+    const quote = "On Mon, 24 Nov 2026 at 09:12, Rahat <q@x.com> wrote:\n> Dear Anita,\n> 1. Is the rota followed?";
+    for (const said of [
+      "Stop\nThanks",
+      "Stop.\n\nRegards,\nAnita Kapoor",
+      "Please stop, thank you",
+      "Hi Rahat,\nPlease stop.\nThanks & regards,\nAnita Kapoor\nVice principal",
+      "बंद करें\nधन्यवाद",
+      `Stop\n\n${quote}\n\nThis email and any attachments are confidential.`,
+      `${quote}\n\nStop`,
+    ]) {
+      expect(readReply(said).stop, said).toBe(true);
+    }
+  });
+
   it("reads stop from the subject only when the reply has no words of its own", () => {
     expect(readReply("", "Re: Unsubscribe").stop).toBe(true);
     expect(readReply("The rota is not followed.", "Stop").stop).toBe(false);
   });
 
   it("never reads stop in an answer that mentions stopping", () => {
-    for (const said of ["Stop the bus at the gate.", "We stop taking attendance at 9.", "Please stop by the office on Monday.", "stop\nAlso, the rota is on the wall."]) {
+    for (const said of [
+      "Stop the bus at the gate.",
+      "We stop taking attendance at 9.",
+      "Please stop by the office on Monday.",
+      "stop\nAlso, the rota is on the wall.",
+      "Stop the bus at the gate.\nThanks",
+      "Thanks",
+      "Stop\nThanks\nAlso the rota is on the staffroom wall now.",
+    ]) {
       expect(readReply(said).stop).toBe(false);
     }
   });

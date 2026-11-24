@@ -8,11 +8,12 @@
  * these words as the source's body, and on stop marks the person stopped
  * before anything else is sent.
  *
- * Stop is read by code and only when it is unmistakable: the whole reply, or
- * its subject, is a short way of saying stop ("Stop", "Please unsubscribe me",
- * "बंद करें"). A longer reply that mentions stopping ("Stop the bus at the
- * gate") is an answer like any other, and the night reads it; one that only
- * hints at wanting no more email reaches the owner in the morning's brief.
+ * Stop is read by code and only when it is unmistakable: the person's own
+ * lines (not the quoted ones), less a greeting and a sign-off ("Thanks",
+ * "Regards, Anita Kapoor"), are a short way of saying stop ("Stop", "Please
+ * unsubscribe me", "बंद करें"), or an empty reply's subject is. A longer reply
+ * that mentions stopping ("Stop the bus at the gate") is an answer like any
+ * other, and the night reads it.
  *
  * Pure: no Supabase, no React.
  */
@@ -44,11 +45,14 @@ const REPLY_HEADERS = [
 /**
  * Whether the words around a "wrote:" line are a mail app's header and not
  * the person's own sentence ("On the leave form, the principal wrote:"): a
- * header names the sender's address or the date and time, or quoted lines
- * follow it.
+ * header names the sender's address (Gmail, in English or Hindi, and Apple
+ * Mail always do) or a clock time (Thunderbird's "On 24/11/26 9:12 am, Rahat
+ * wrote:"), or quoted lines follow it. A date or a Class number alone is not
+ * enough, since a person's own sentence often holds one ("On 15 August 2025
+ * the principal wrote:", "कक्षा 8 की कक्षाध्यापिका ने लिखा:").
  */
 function looksLikeHeader(words: string, following: readonly string[]): boolean {
-  if (/@|\d/.test(words)) return true;
+  if (/@/.test(words) || /\b\d{1,2}:\d{2}\b/.test(words)) return true;
   const next = following.find((l) => l.trim() !== "");
   return next !== undefined && next.trimStart().startsWith(">");
 }
@@ -100,6 +104,45 @@ const STOP_WORDS = new Set([
   "कृपया ईमेल मत भेजें",
 ]);
 
+/** A line that is only a greeting, above the words: "Hi Rahat,", "Dear Sir", "नमस्ते". */
+const GREETING = /^(hi|hello|hey|dear|good (morning|afternoon|evening)|namaste|नमस्ते|नमस्कार)( (rahat|sir|madam|maam|team|all|rahat team))?$/;
+
+/** A line that is only a sign-off, above the person's name: "Thanks", "Kind regards", "धन्यवाद". */
+const CLOSING = /^(thanks?( you)?( so much| a lot)?|thanks( and)? regards|many thanks|regards|kind regards|best regards|warm regards|with regards|best|sincerely|yours sincerely|yours truly|cheers|dhanyavaad|dhanyawad|धन्यवाद|सादर|शुक्रिया)$/;
+
+/**
+ * The person's own lines as STOP_WORDS holds them, with a greeting line taken
+ * off the top, a sign-off taken off the bottom (its line and, under it, up to
+ * two short lines of name and post), and a sign-off said on the same line
+ * ("Please stop, thank you").
+ */
+function withoutCourtesy(own: readonly string[]): string {
+  let words = own.map(stopForm).filter((l) => l !== "");
+  if (words.length > 1 && GREETING.test(words[0]!)) words = words.slice(1);
+  for (let c = Math.max(1, words.length - 3); c < words.length; c++) {
+    if (CLOSING.test(words[c]!) && words.slice(c + 1).every((l) => l.split(" ").length <= 6)) {
+      words = words.slice(0, c);
+      break;
+    }
+  }
+  return words
+    .join(" ")
+    .replace(/( (thanks?( you)?( so much| a lot)?|regards|धन्यवाद|शुक्रिया))+$/, "")
+    .trim();
+}
+
+/** Whether a line is quoted from the email replied to. */
+const isQuoted = (line: string) => line.trimStart().startsWith(">");
+
+/** Whether a line holds words of the person's own: not blank, not quoted, not the signature's mark. */
+const isOwn = (line: string) => line.trim() !== "" && !isQuoted(line) && line !== SIGNATURE;
+
+/** The person's own lines above the email replied to, leaving out their signature and the phone's last line. */
+function ownLines(above: readonly string[]): string[] {
+  const sigAt = above.indexOf(SIGNATURE);
+  return (sigAt >= 0 ? above.slice(0, sigAt) : above).filter((l) => isOwn(l) && !SENT_FROM.some((re) => re.test(l.trim())));
+}
+
 /** Text as STOP_WORDS holds it: small letters, no punctuation, one space between words. */
 function stopForm(text: string): string {
   return text
@@ -136,8 +179,13 @@ export function readReply(body: string, subject = ""): ReadReply {
     // A Hindi header wrapped over two lines starts on the line above "ने लिखा:".
     if (/^ने लिखा:\s*$/.test(line) && wrapped) i -= 1;
     // A reply written between the quoted lines answers them one by one: keep it, with the quoted questions beside it.
+    // When the person wrote above the email too, a line of theirs counts as written between only when quoted lines
+    // stand on both sides of it, so a footer or a disclaimer their mail adds under the quote does not keep Rahat's email.
     const after = lines.slice(i + 1);
-    const writtenBetween = after.some((l, j) => l.trim() !== "" && !l.trimStart().startsWith(">") && after.slice(0, j).some((q) => q.trimStart().startsWith(">")));
+    const ownAbove = ownLines(lines.slice(0, i)).length > 0;
+    const writtenBetween = after.some(
+      (l, j) => isOwn(l) && after.slice(0, j).some(isQuoted) && (!ownAbove || after.slice(j + 1).some(isQuoted)),
+    );
     const first = lines[i]!.trim();
     if (writtenBetween && /^on\b|ने लिखा:/i.test(`${first} ${lines[i + 1]?.trim() ?? ""}`)) {
       lines.splice(i, /\bwrote:\s*$/i.test(first) || /ने लिखा:\s*$/.test(first) ? 1 : 2);
@@ -163,8 +211,9 @@ export function readReply(body: string, subject = ""): ReadReply {
   const cutShort = text.length > MAX_REPLY_CHARS;
   if (cutShort) text = text.slice(0, MAX_REPLY_CHARS);
 
-  // Stop: the whole reply says it, or the reply is empty and its subject says it.
-  const words = stopForm(text);
-  const stop = STOP_WORDS.has(words) || (words === "" && STOP_WORDS.has(stopForm(subject.replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/i, ""))));
+  // Stop: the person's own lines say it, less a greeting and a sign-off, or they wrote nothing and the subject says it.
+  const own = kept.filter((l) => l.trim() !== "" && !isQuoted(l));
+  const words = withoutCourtesy(own);
+  const stop = STOP_WORDS.has(words) || (own.length === 0 && STOP_WORDS.has(stopForm(subject.replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/i, ""))));
   return { text, stop, cutShort };
 }
