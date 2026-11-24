@@ -468,7 +468,7 @@ placed in a group later, is invited by their new Section and groups, and one
 ticked out of a group stops being invited. A group that closes, though,
 leaves the class held for nobody from it. A child who leaves the school
 leaves the groups the admin ticked them into on their last day, as their
-place ends (`left_child_leaves_groups()`, migration `20261124060000`, #981),
+place ends (`left_child_leaves_groups()`, migration `20261124003000`, #981),
 so their family stops being invited from the next day; a mark in such a
 group on a test held after that day refuses the leaving, as it does for a
 whole Section's subject, and the form says so.

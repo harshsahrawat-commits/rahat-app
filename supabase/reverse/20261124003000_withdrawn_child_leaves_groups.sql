@@ -1,4 +1,4 @@
--- Reverse of migration 20261124060000_withdrawn_child_leaves_groups.sql: a
+-- Reverse of migration 20261124003000_withdrawn_child_leaves_groups.sql: a
 -- child's last day at the school no longer ends their memberships of the
 -- groups the admin ticked them into, and a membership's end is again never
 -- changed once set.

@@ -19911,7 +19911,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     // A child who leaves the school leaves the groups they were ticked into,
     // as their place ends (#981). A place that ends while the child stays (a
     // move to another Section) leaves a ticked membership alone.
-    describe("a child who leaves the school leaves those groups (20261124060000)", () => {
+    describe("a child who leaves the school leaves those groups (20261124003000)", () => {
       const LEAVE = `select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`;
       /** Inside inTx, on the owner connection: the child ticked into the group since 1 June. */
       const tickedInJune = (g: string, child: string) =>

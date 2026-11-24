@@ -56,7 +56,7 @@
 -- who left before this migration are put right once, at the end of this
 -- file; production holds none.
 --
--- The reverse is supabase/reverse/20261124060000_withdrawn_child_leaves_groups.sql.
+-- The reverse is supabase/reverse/20261124003000_withdrawn_child_leaves_groups.sql.
 
 set lock_timeout = '10s';
 

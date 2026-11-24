@@ -443,7 +443,7 @@ When the office records the leaving, each open `chosen` membership of a group
 in that day's session ends on that day, as the child's place does, or is
 removed when it began after that day, so it never held
 (`left_child_leaves_groups()`, called by a trigger on the admission's last
-day, migration `20261124060000`). So the group's classes and notices stop
+day, migration `20261124003000`). So the group's classes and notices stop
 reaching the family from the next day, and the admin can save the group's list
 without first unticking the child. A mark in the group on a test held after
 that day refuses the leaving, as it does for a whole Section's subject, and
