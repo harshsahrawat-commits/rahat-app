@@ -264,7 +264,9 @@ three steps:
    with its words. A child's number alone in its row, the name left out,
    is listed and ends no Section; where its words also read as a Class
    ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
-   Rahat team's answer. A
+   Rahat team's answer. The sheet's own heading above the column headings
+   ("Std 8-B") is never taken for a number, nor where a later page prints
+   it again. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee

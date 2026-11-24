@@ -1732,6 +1732,19 @@ describe("readStudentList, after the fourth review", () => {
     expect(sections(rows, [["8 c", { kind: "none" }]]).sections).toEqual(["class-8/b", "class-8/b", "class-8/b"]);
   });
 
+  it("reads the sheet's own heading above the column headings, also where the children's numbers start with its word", () => {
+    const H = ["Adm No", "Student Name", "Gender"];
+    const kids = [["STD001", "Asha Rani", "F"], ["STD002", "Bina Das", "F"], ["STD003", "Chitra Sen", "F"]];
+    const inB3 = { sections: ["class-8/b", "class-8/b", "class-8/b"], problems: [], unread: [] };
+    for (const title of ["Std 8-B", "Std. 8th B", "STD 8-B"]) {
+      expect(sections([[title], H, ...kids]), title).toEqual(inB3);
+      expect(sections([["Green Valley School"], [title], H, ...kids]), title).toEqual(inB3);
+    }
+    expect(sections([["Std 8"], H, ...kids]).sections).toEqual(["class-8/-", "class-8/-", "class-8/-"]);
+    // Printed again on a later page, the sheet's heading is that heading again: nothing waits.
+    expect(sections([["Std 8-B"], H, kids[0]!, kids[1]!, ["Std 8-B"], H, kids[2]!])).toEqual(inB3);
+  });
+
   it("still reads a heading kept in the admission number's column, and waits where it looks like the children's own numbers", () => {
     const short = ["Adm No", "Student Name", "Gender"];
     expect(sections([short, ["Class VIII-B", "Mrs Rao"], ["GV/051", "Asha Rani", "F"], ["GV/052", "Bina Das", "F"]])).toEqual(inB);
