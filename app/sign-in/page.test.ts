@@ -33,6 +33,15 @@ describe("the sign-in pages until launch", () => {
     expect(team).not.toMatch(/signInOpen|LaunchingSoon/);
   });
 
+  it("leads only the team's address to the password sign-in, which is always open too", () => {
+    expect(code("team/page.tsx")).toMatch(/<SignInScreen [^>]*teamPassword \/>/);
+    expect(code("page.tsx")).not.toMatch(/teamPassword/);
+    const password = code("team/password/page.tsx");
+    expect(password).toMatch(/<PasswordForm /);
+    expect(password).not.toMatch(/signInOpen|LaunchingSoon/);
+    expect(password).toMatch(/export const metadata: Metadata = SIGN_IN_METADATA;/);
+  });
+
   it("closes /sign-up with /sign-in, since its one link leads there", () => {
     const signUp = code("../sign-up/page.tsx");
     expect(signUp).toMatch(/return signInOpen\(\) \? \(/);

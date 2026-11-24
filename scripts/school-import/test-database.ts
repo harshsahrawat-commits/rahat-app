@@ -4,8 +4,10 @@
 // real migrations replayed onto it, as supabase/rls.integration.test.ts does.
 // A database of its own, so the two suites can run side by side.
 //
-// The shim's auth.users carries the GoTrue columns school:create writes, and
+// The shim's auth.users carries the GoTrue columns school:create writes (and
+// encrypted_password, which team:password and the seed write), and
 // auth.identities exists, so an account is made here as on the local stack.
+// pgcrypto sits in the schema `extensions`, where Supabase puts it.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -56,8 +58,11 @@ create table if not exists auth.users (
   confirmation_token text,
   recovery_token text,
   email_change_token_new text,
-  email_change text
+  email_change text,
+  encrypted_password varchar(255)
 );
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 create table if not exists auth.identities (
   id uuid primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
