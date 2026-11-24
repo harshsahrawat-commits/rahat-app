@@ -34,6 +34,8 @@ import {
   columnProblems,
   readColumns,
   readsAsClass,
+  readsAsClassCell,
+  readsAsNamedClass,
   type ClassChoice,
   type Column,
   type ColumnRole,
@@ -360,9 +362,14 @@ const beforeClassOne = (level: number | null) => level === null || (level >= -3 
  * and with Class words the code cannot read alone ("KG" of "KG Lotus", which
  * may be LKG or UKG), which then also get an answer of their own, as a Class
  * of the school's own at the level the model gave, or none, for the Rahat
- * team to check.
+ * team to check. `madeFor` names, for each such Class, the answers with a
+ * Section it was made for.
  */
-function proposedClasses(proposed: ProposedLayout["classes"], read: NonNullable<ListRead>, answers: StudentListAnswers): { classes: ClassAnswer[]; dropped: LayoutDrop[] } {
+function proposedClasses(
+  proposed: ProposedLayout["classes"],
+  read: NonNullable<ListRead>,
+  answers: StudentListAnswers,
+): { classes: ClassAnswer[]; dropped: LayoutDrop[]; madeFor: Map<string, Set<string>> } {
   // The model is shown words cut short past 60 characters, and copies them as shown: its answer is matched on either.
   const open = new Map<string, UnreadClass>();
   for (const u of unanswered(read.reading, answers)) {
@@ -373,13 +380,15 @@ function proposedClasses(proposed: ProposedLayout["classes"], read: NonNullable<
   const classes = new Map<string, ClassAnswer>();
   const dropped: LayoutDrop[] = [];
   // Answers with a Section are checked last, against every Class answer the team and the model gave.
-  const withSection: { unread: UnreadClass; c: ProposedLayout["classes"][number] }[] = [];
-  for (const c of proposed) {
+  const withSection: { unread: UnreadClass; c: ProposedLayout["classes"][number]; at: number }[] = [];
+  // Where the model answered the same words twice, its last answer that passes wins, with a Section or not.
+  const setAt = new Map<string, number>();
+  for (const [at, c] of proposed.entries()) {
     const unread = open.get(classKey(c.words));
     // Words the code read by itself, or the Rahat team answered, are not the model's to answer: passed over without a note.
     if (!unread) continue;
     if (c.kind === "with_section") {
-      withSection.push({ unread, c });
+      withSection.push({ unread, c, at });
       continue;
     }
     let choice: ReturnType<typeof cleanClassChoice> = null;
@@ -396,61 +405,85 @@ function proposedClasses(proposed: ProposedLayout["classes"], read: NonNullable<
         choice = { kind: "none" };
         break;
     }
-    if (choice === null) dropped.push({ what: "class", words: unread.words, why });
-    else classes.set(unread.key, { key: unread.key, words: unread.words, choice });
+    if (choice === null) {
+      dropped.push({ what: "class", words: unread.words, why });
+    } else {
+      classes.set(unread.key, { key: unread.key, words: unread.words, choice });
+      setAt.set(unread.key, at);
+    }
   }
   const choices = new Map<string, ClassChoice>([...answers.classes, ...classes.values()].map((a) => [a.key, a.choice]));
-  const pairs = new Map<string, ClassAnswer>();
-  for (const { unread, c } of withSection) {
+  const pairs = new Map<string, { answer: ClassAnswer; from: Set<string> }>();
+  for (const { unread, c, at } of withSection) {
+    if ((setAt.get(unread.key) ?? -1) > at) continue;
     const inWords = (part: string | null) => part === null || wordsRunIn(part, unread.words);
     const classWords = c.class_words;
     const fits = classWords !== null && inWords(classWords) && inWords(c.section);
-    const choice = fits ? cleanClassChoice({ kind: "withSection", classWords: classWordsOf(classWords, c.section, choices), section: c.section }) : null;
+    const own = fits ? classWordsOf(classWords, c.section, choices) : null;
+    const choice = own !== null ? cleanClassChoice({ kind: "withSection", classWords: own, section: c.section }) : null;
     if (choice === null || choice.kind !== "withSection") {
       dropped.push({ what: "class", words: unread.words, why: fits ? "bad" : "notInSheet" });
       continue;
     }
     classes.set(unread.key, { key: unread.key, words: unread.words, choice });
+    setAt.set(unread.key, at);
     const pair = ownClassFor(choice.classWords, c, choices, open);
-    if (pair && !classes.has(pair.key) && !pairs.has(pair.key)) pairs.set(pair.key, pair);
+    if (pair) {
+      const held = pairs.get(pair.key);
+      if (held) held.from.add(unread.key);
+      else pairs.set(pair.key, { answer: pair, from: new Set([unread.key]) });
+    }
   }
-  for (const [key, pair] of pairs) if (!classes.has(key)) classes.set(key, pair);
-  return { classes: [...classes.values()], dropped };
+  const madeFor = new Map<string, Set<string>>();
+  for (const [key, { answer, from }] of pairs) {
+    if (classes.has(key)) continue;
+    classes.set(key, answer);
+    madeFor.set(key, from);
+  }
+  return { classes: [...classes.values()], dropped, madeFor };
 }
 
 /**
  * Class words without the Section the model also left at their end, where the
  * code cannot read them whole: "Class IX-A" with Section "A" is "Class IX".
  * The words as they are where they read as a Class, do not end with the
- * Section, or are nothing but it.
+ * Section, or are nothing but it. Null where the Section is a numeral after a
+ * Class known by its name ("Prep-II" with Section "II"): the numeral is as
+ * likely the rest of the Class's name, as the reader holds
+ * (readClassAndSection), so the answer cannot be told apart.
  */
-function classWordsOf(classWords: string, section: string | null, choices: ReadonlyMap<string, ClassChoice>): string {
+function classWordsOf(classWords: string, section: string | null, choices: ReadonlyMap<string, ClassChoice>): string | null {
   if (section === null || readsAsClass(classWords, choices)) return classWords;
   const need = tokensOf(section);
   const found = [...tidy(classWords).matchAll(/[\p{L}\p{N}]+/gu)];
   if (need.length === 0 || found.length <= need.length) return classWords;
   const tail = found.slice(-need.length);
   if (!tail.every((m, i) => m[0].toLowerCase() === need[i])) return classWords;
-  return tidy(classWords)
+  const before = tidy(classWords)
     .slice(0, tail[0]!.index)
     .replace(/[^\p{L}\p{N}]+$/u, "");
+  const numeral = need.length === 1 && /^(\d+|[ivx]+)$/.test(need[0]!);
+  if (numeral && (readsAsNamedClass(before, choices) || tokensOf(before).some((t) => PRE_PRIMARY_WORDS.has(t)))) return null;
+  return before;
 }
 
 /**
  * An answer of its own for the Class words of an answer with a Section, where
  * the code cannot read them alone and no answer says which Class they are
  * ("KG"): a Class of the school's own, at the level the model gave if it is
- * before Class I, else at none. None where the words show a Class I to XII
- * (that is a numbered Class, never one of the school's own) or hold nothing
- * an answer can name.
+ * before Class I, else at none. None where the code reads the words as a
+ * Class, with its Section or not ("8B", "XA"), where they show a Class I to
+ * XII (that is a numbered Class, never one of the school's own), or where
+ * they hold nothing an answer can name. The model's short name was given for
+ * the Class and Section together, so the new Class takes none.
  */
 function ownClassFor(classWords: string, c: ProposedLayout["classes"][number], choices: ReadonlyMap<string, ClassChoice>, open: ReadonlyMap<string, UnreadClass>): ClassAnswer | null {
-  if (readsAsClass(classWords, choices)) return null;
+  if (readsAsClassCell(classWords, choices)) return null;
   const key = classKey(classWords);
   if (key === "" || choices.has(key)) return null;
   for (let level = 1; level <= 12; level++) if (showsNumber(classWords, level)) return null;
   const level = c.level !== null && Number.isInteger(c.level) && beforeClassOne(c.level) ? c.level : null;
-  const choice = cleanClassChoice({ kind: "named", level, shortName: c.short_name }) ?? cleanClassChoice({ kind: "named", level });
+  const choice = cleanClassChoice({ kind: "named", level });
   if (choice === null) return null;
   // Where the Class words are also unread on their own, the answer shows them as the list writes them.
   const unread = open.get(key);
@@ -625,6 +658,11 @@ export function adoptLayout(
     if (chosen.under) without({ ...chosen, under: false }, false);
     if (chosen.headings && chosen.columns.size === 0) without({ ...chosen, headings: false }, first !== null);
     for (const x of [...chosen.classes]) without({ ...chosen, classes: chosen.classes.filter((y) => y !== x) }, false);
+    // A Class of the school's own made for answers with a Section that were all taken away stays only where the reading is worse without it.
+    for (const [key, from] of found.madeFor) {
+      const x = chosen.classes.find((y) => y.key === key);
+      if (x && !chosen.classes.some((y) => from.has(y.key))) without({ ...chosen, classes: chosen.classes.filter((y) => y !== x) }, true);
+    }
     const all: Chosen = { ...whole, classes: found.classes };
     return { answers: answersOf(chosen), read, note: { read: true, proposed: proposalsOf(chosen), unsure, dropped: [...dropped, ...classDrops, ...leftOut(all, chosen)] } };
   }

@@ -422,6 +422,66 @@ describe("answers with a Section, as the model gave them in the paid try", () =>
     expect(got.answers).toBe(NONE);
     expect(got.note.read && got.note.dropped).toEqual([{ what: "class", words: "Rose House Eighth Std", why: "readNoBetter" }]);
   });
+
+  it("never makes a Class of the school's own of a Class and Section written together", () => {
+    const rows = [["Name", "Class", "Date of Admission"], ["Asha Rani", "8B Science", "06/04/2026"], ["Ravi Kumar", "VIIIB Arts", "06/04/2026"]];
+    expect(readerFor(rows)(NONE)?.reading.unread.map((u) => u.key)).toEqual(["8b science", "viiib arts"]);
+    const got = adopt(rows, layout({ classes: [withSection("8B Science", "8B", "Science"), withSection("VIIIB Arts", "VIIIB", "Arts")] }));
+    expect(got.answers.classes.filter((a) => a.choice.kind === "named")).toEqual([]);
+    expect(got.note.read && got.note.proposed.map((p) => p.what === "class" && p.key)).not.toContain("8b");
+    expect(got.note.read && got.note.proposed.map((p) => p.what === "class" && p.key)).not.toContain("viiib");
+  });
+
+  it("leaves a numeral after a Class known by its name in the Class words, and drops an answer that also calls it the Section", () => {
+    const rows = [H, ["Class Prep-II"], child(1, "Asha Rani"), ["Montessori 2"], child(2, "Ravi Kumar")];
+    expect(readerFor(rows)(ON)?.reading.unread.map((u) => u.key)).toEqual(["prep ii", "montessori 2"]);
+    const got = adopt(rows, layout({ classes: [withSection("Class Prep-II", "Class Prep-II", "II"), withSection("Montessori 2", "Montessori 2", "2")] }), ON);
+    expect(got.answers).toBe(ON);
+    expect(got.note.read && got.note.dropped).toEqual([
+      { what: "class", words: "Class Prep-II", why: "bad" },
+      { what: "class", words: "Montessori 2", why: "bad" },
+    ]);
+  });
+
+  it("gives the Class of the school's own no short name, which the model gave for the Class and Section together", () => {
+    const rows = [H, ["KG Lotus House"], child(1, "Asha Rani")];
+    const got = adopt(rows, layout({ classes: [{ ...withSection("KG Lotus House", "KG", "Lotus House"), short_name: "KG-LH" }] }), ON);
+    expect(got.answers.classes.find((a) => a.key === "kg")).toEqual({ key: "kg", words: "KG", choice: { kind: "named", level: null } });
+  });
+
+  it("takes the model's last answer for the same words, with a Section or not", () => {
+    const rows = [H, ["KG Rose"], child(1, "Asha Rani")];
+    const remark = adopt(rows, layout({ classes: [withSection("KG Rose", "KG", "Rose"), { words: "KG Rose", kind: "none", level: null, short_name: null, class_words: null, section: null }] }), ON);
+    expect(remark.answers.classes.map((a) => a.choice.kind)).not.toContain("withSection");
+    expect(remark.answers.classes.map((a) => a.key)).not.toContain("kg");
+    const corrected = adopt(rows, layout({ classes: [{ words: "KG Rose", kind: "none", level: null, short_name: null, class_words: null, section: null }, withSection("KG Rose", "KG", "Rose")] }), ON);
+    expect(sectionsOf(corrected)).toEqual(["class-w-kg/rose"]);
+  });
+
+  it("takes away the Class of the school's own with the answers it was made for, unless it reads better with it", () => {
+    // A made-up reading where every answer places the same children: the answer for "Rose Wing" leaves fewer rows to fix,
+    // the answer for "KG Lotus" one more, and the Class "KG" alone changes nothing. "KG Lotus" goes, and the Class made for it goes with it.
+    const rows = [H, ["Rose Wing"], child(1, "Asha Rani"), ["KG Lotus"], child(2, "Ravi Kumar")];
+    const base = readerFor(rows);
+    expect(base(ON)?.reading.unread.map((u) => u.key)).toEqual(["rose wing", "kg lotus"]);
+    const children = base(ON)!.reading.records.children;
+    const problem = base(ON)!.reading.problems[0]!;
+    const read = (answers: StudentListAnswers): ListRead => {
+      const got = base(answers);
+      if (got === null) return null;
+      const keys = new Set(answers.classes.map((a) => a.key));
+      const rowsToFix = 3 - (keys.has("rose wing") ? 2 : 0) + (keys.has("kg lotus") ? 1 : 0);
+      const problems = Array.from({ length: rowsToFix }, (_, i) => ({ ...problem, row: 90 + i }));
+      return { ...got, reading: { ...got.reading, records: { ...got.reading.records, children }, problems } };
+    };
+    const first = read(ON);
+    const asks = layoutAsks(first, ON);
+    if (!asks) throw new Error("nothing was left to ask");
+    const rose = { words: "Rose Wing", kind: "named" as const, level: -1, short_name: null, class_words: null, section: null };
+    const got = adoptLayout(layout({ classes: [rose, withSection("KG Lotus", "KG", "Lotus")] }), { rows, answers: ON, first, asks, fileName: "list.csv", read });
+    expect(got.answers.classes.map((a) => a.key)).toEqual(["rose wing"]);
+    expect(got.note.read && got.note.dropped.map((d) => d.words)).toEqual(["KG Lotus", "KG"]);
+  });
 });
 
 describe("the small checks", () => {

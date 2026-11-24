@@ -405,6 +405,17 @@ export function readsAsClass(words: string, choices?: ReadonlyMap<string, ClassC
   return readClassOnly(withoutPrefix(words).rest, choices) !== null;
 }
 
+/** Whether words are a Class known by its name and nothing more ("Prep", "Nursery", one the Rahat team named), not one of Class I to XII. */
+export function readsAsNamedClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  const hit = readClassOnly(withoutPrefix(words).rest, choices);
+  return hit !== null && hit.kind !== "numbered";
+}
+
+/** Whether words are a Class, alone or with its Section, as a Class cell is read ("VIII", "8B", "XA", "VIII-B", "LKG Rose"). */
+export function readsAsClassCell(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  return readClassAndSection(words, choices, "any") !== null;
+}
+
 /** True where the Rahat team's answer, not Rahat's own reading, says which Class the words are. */
 function answered(hit: ClassHit): boolean {
   return hit.kind === "chosen" || (hit.kind === "numbered" && hit.chosen);

@@ -562,11 +562,16 @@ already take both kinds of reading.
   sheet or its file's name holds, as whole words. An answer that names a
   Class with its Section is also taken in the two shapes the paid try of
   24 November 2026 showed the model gives: with the Section left at the end
-  of the Class words ("Class IX-A" with Section "A"), read without it; and
-  with Class words the code cannot read alone ("KG" of "KG Lotus", which may
-  be LKG or UKG), which then get an answer of their own, a Class of the
-  school's own at the level the model gave or none, never for words that
-  show a Class I to XII. The answers are tried
+  of the Class words ("Class IX-A" with Section "A"), read without it,
+  except a numeral after a Class known by its name ("Prep-II" with Section
+  "II"), which is left out as the reader leaves it unread; and with Class
+  words the code cannot read alone ("KG" of "KG Lotus", which may be LKG or
+  UKG), which then get an answer of their own, a Class of the school's own
+  at the level the model gave or none, with no short name, never for words
+  that show a Class I to XII or a Class and Section written together ("8B"),
+  and taken away with the answers it was made for unless the list reads
+  better with it. Where the model answers the same words twice, its last
+  answer that passes is taken. The answers are tried
   from the most to the least (the whole structure, without its columns, the
   sheet's Class alone, the Class words alone) and the first reading that
   places more children, or as many with fewer rows to fix, is taken. Then
