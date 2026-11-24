@@ -16,9 +16,11 @@
  * when this is not the person's work rather than reading back the empty
  * answer the database's row rules give: the school's admin and whoever holds
  * "admit children" (pupils.admit) read applications and parents' sign-ins;
- * only whoever holds "admit children" decides, and the admin only sees (the
- * owner, 5 October 2026). Every read and every change still runs under the
- * person's own sign-in, so the database has the last word.
+ * only whoever holds "admit children" decides (the owner, 5 October 2026),
+ * and the admin holds it too since #1025 (my_codes), so the admin decides as
+ * well; "The admin only sees" is left for an admin whose codes lack it. Every
+ * read and every change still runs under the person's own sign-in, so the
+ * database has the last word.
  *
  * Accepting an application (pull request 12, its second part) proposes the
  * card "Accept Anaya Kapoor and admit": the Section with the most free seats
@@ -265,7 +267,7 @@ export const REAL_OFFICE_READS: OfficeReads = {
 
 /** Who reads applications and parents' sign-ins: the admin, and whoever holds "admit children" (the pages' gate). */
 export const readsAdmissions = (ctx: StaffToolContext) => ctx.who.admin || can(ctx.who, "pupils.admit");
-/** Who decides: whoever holds "admit children"; the admin only sees. */
+/** Who decides: whoever holds "admit children", the admin included since #1025 (my_codes). */
 export const decidesAdmissions = (ctx: StaffToolContext) => can(ctx.who, "pupils.admit");
 
 export const OFFICE_REFUSALS = {

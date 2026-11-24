@@ -35,11 +35,10 @@ const H1 = "mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15]
  * admits the child and opens their record.
  *
  * Only whoever holds "admit children" (pupils.admit, the Office kind by
- * default): the admin sees applications but writes no child record (the
- * owner, 3 and 5 October 2026), and everyone else is told who the page is
- * for (#228). An application that is already accepted, or declined or
- * withdrawn, says so instead of offering the form. The school is the one in
- * the address (#34).
+ * default), and the school's admin, who holds it too since #1025 (the owner,
+ * 21 November 2026); everyone else is told who the page is for (#228). An
+ * application that is already accepted, or declined or withdrawn, says so
+ * instead of offering the form. The school is the one in the address (#34).
  */
 export default async function AcceptPage({ params }: { params: Promise<{ school: string; applicationId: string }> }) {
   const { school, applicationId } = await params;

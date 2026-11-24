@@ -18,7 +18,7 @@ export type SectionRef = { id: string; label: string };
 
 /** Who the person is at the school, as the pages' own gates ask it. */
 export type StaffWho = {
-  /** The school's admin, who reads every record and changes none of a child's. */
+  /** The school's admin, who reads every record, and holds "admit children" among their codes (#1025). */
   admin: boolean;
   /** The permission codes the person holds anywhere in the school (my_codes). */
   codes: readonly string[];

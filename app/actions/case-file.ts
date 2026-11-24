@@ -8,10 +8,12 @@
  *
  * WHO. Every action reads the signed-in person again and asks the database
  * whether they are on the Rahat team (is_rahat_team()), then finds the school
- * through team_schools(), which answers nothing for anyone else. Anyone not
- * on the team is told the page doesn't exist, the words the page itself gives
- * them, so nobody at a school learns a case file is there (the owner's
- * decisions 8 and 18). The team's own functions refuse them again.
+ * through team_schools(), which answers nothing for anyone else
+ * (lib/adapting/case-member.ts, shared with the actions that read a case's
+ * files). Anyone not on the team is told the page doesn't exist, the words
+ * the page itself gives them, so nobody at a school learns a case file is
+ * there (the owner's decisions 8 and 18). The team's own functions refuse
+ * them again.
  *
  * HOW. Nobody holds a right on a case table, so every read and write goes
  * through the team's functions as the signed-in member (lib/adapting/
@@ -33,8 +35,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
-import { CASE_COPY, caseSchool } from "@/app/team/[school]/case-view";
+import { CASE_COPY } from "@/app/team/[school]/case-view";
 import {
   caseBytesAreType,
   caseFilePath,
@@ -49,70 +50,29 @@ import {
   type PersonInput,
 } from "@/lib/adapting/case-entry";
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
+import { caseMember, caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
 import { todayInIndia } from "@/lib/attendance/register";
 import { UPLOAD_MAX_BYTES, WORKSPACE_BUCKET, cleanFileName, isUploadType, titleFromFileName, uploadProblem, type UploadType } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 
 const words = CASE_COPY;
 
 export type CaseField = "name" | "role" | "plural" | "email" | "words" | "heading" | "from" | "day" | "title" | "why";
-type Refusal = { ok: false; error: string; field?: CaseField };
+type Refusal = CaseRefusal<CaseField>;
 export type CaseResult<T = undefined> = { ok: true; value: T } | Refusal;
 
 const done: CaseResult = { ok: true, value: undefined };
-const refuse = (error: string, field?: CaseField): Refusal => (field ? { ok: false, error, field } : { ok: false, error });
-
-function failed(where: string, error: unknown): Refusal {
-  console.error(`[case-file] ${where} failed:`, error);
-  return refuse(words.refusals.tryAgain);
-}
-
-type Member = {
-  supabase: Awaited<ReturnType<typeof createClient>>;
-  school: { id: string; slug: string; caseId: string | null };
-};
-
-/** The signed-in member of the Rahat team, and the school the page is for. */
-async function member(slug: unknown): Promise<({ ok: true } & Member) | Refusal> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return refuse(words.refusals.signIn);
-  const onTeam = await supabase.rpc("is_rahat_team");
-  if (onTeam.error) return failed("asking who is on the team", onTeam.error);
-  if (onTeam.data !== true) return refuse(words.refusals.notFound);
-  const schools = await supabase.rpc("team_schools");
-  if (schools.error) return failed("reading the schools", schools.error);
-  const school = caseSchool(schools.data ?? [], typeof slug === "string" ? slug : "");
-  if (!school) return refuse(words.refusals.notFound);
-  return { ok: true, supabase, school: { id: school.id, slug: school.slug, caseId: school.caseId } };
-}
-
-/** The same, for a school whose case file is open. */
-async function memberOfCase(slug: unknown): Promise<({ ok: true; caseId: string } & Member) | Refusal> {
-  const m = await member(slug);
-  if (!m.ok) return m;
-  if (!m.school.caseId) return refuse(words.refusals.noCase);
-  return { ...m, caseId: m.school.caseId };
-}
-
-function refresh(slug: string) {
-  revalidatePath("/team");
-  revalidatePath(`/team/${slug}`);
-}
 
 /** Opens a school's case file. Opening one that is already open changes nothing. */
 export async function openCase(slug: string): Promise<CaseResult> {
-  const m = await member(slug);
+  const m = await caseMember(slug);
   if (!m.ok) return m;
   if (!m.school.caseId) {
     const made = await caseAdd(m.supabase, "onboarding_cases", { school_id: m.school.id });
     // Someone on the team opened it a moment ago: it is open, which is what was asked.
     if (made.error && made.error.code !== "23505") return failed("opening the case", made.error);
   }
-  refresh(m.school.slug);
+  refreshCase(m.school.slug);
   return done;
 }
 
@@ -126,7 +86,7 @@ export async function saveCasePerson(slug: string, input: PersonInput & { person
   if (!cleaned.ok) return refuse(words.people.errors[cleaned.problem], PERSON_FIELD[cleaned.problem]);
   const personId = input?.personId;
   if (personId !== undefined && !isCaseId(personId)) return refuse(words.people.errors.gone);
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
 
   if (personId === undefined) {
@@ -137,7 +97,7 @@ export async function saveCasePerson(slug: string, input: PersonInput & { person
     if (changed.error) return personRefusal("changing a person", changed.error);
     if (changed.data === null) return refuse(words.people.errors.gone);
   }
-  refresh(m.school.slug);
+  refreshCase(m.school.slug);
   return done;
 }
 
@@ -156,7 +116,7 @@ export async function markCasePerson(slug: string, input: { personId: string; ma
   if (!isCaseId(input?.personId) || (input.mark !== "stopped" && input.mark !== "removed") || typeof input.on !== "boolean") {
     return refuse(words.people.errors.gone);
   }
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   const at = input.on ? new Date().toISOString() : null;
   const marked = await caseChange(
@@ -169,12 +129,12 @@ export async function markCasePerson(slug: string, input: { personId: string; ma
   // Put back while someone else on the list now has their address.
   if (marked.error) return personRefusal("marking a person", marked.error);
   if (marked.data === null) return refuse(words.people.errors.gone);
-  refresh(m.school.slug);
+  refreshCase(m.school.slug);
   return done;
 }
 
 /** Whether a person is on this case's list today: a note or a document names only someone who is. */
-async function onTheList(m: Member & { caseId: string }, personId: string): Promise<"yes" | "no" | Refusal> {
+async function onTheList(m: CaseMember & { caseId: string }, personId: string): Promise<"yes" | "no" | Refusal> {
   const people = await caseRows(m.supabase, "case_people", m.caseId);
   if (people.error) return failed("finding the person", people.error);
   return people.data.some((p) => p.id === personId && p.removed_at === null) ? "yes" : "no";
@@ -188,7 +148,7 @@ const NOTE_FIELD = { words: "words", wordsLong: "words", headingLong: "heading",
 export async function addCaseNote(slug: string, input: NoteInput): Promise<CaseResult> {
   const cleaned = cleanNote(input ?? {}, todayInIndia());
   if (!cleaned.ok) return refuse(words.note.errors[cleaned.problem], NOTE_FIELD[cleaned.problem]);
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   if (cleaned.note.person_id !== null) {
     const listed = await onTheList(m, cleaned.note.person_id);
@@ -197,7 +157,7 @@ export async function addCaseNote(slug: string, input: NoteInput): Promise<CaseR
   }
   const added = await caseAdd(m.supabase, "case_sources", { case_id: m.caseId, school_id: m.school.id, ...cleaned.note });
   if (added.error) return failed("adding a note", added.error);
-  refresh(m.school.slug);
+  refreshCase(m.school.slug);
   return done;
 }
 
@@ -215,7 +175,7 @@ function uploadFromAndDay(input: { from?: unknown; day?: unknown }): { ok: true;
 }
 
 /** A refusal when the person named as giving the files is not on the case's list; null when they are, or nobody was named. */
-async function giverRefusal(m: Member & { caseId: string }, personId: string | null): Promise<Refusal | null> {
+async function giverRefusal(m: CaseMember & { caseId: string }, personId: string | null): Promise<Refusal | null> {
   if (personId === null) return null;
   const listed = await onTheList(m, personId);
   if (typeof listed !== "string") return listed;
@@ -234,7 +194,7 @@ export async function caseUploadLinks(slug: string, input: { files: { type: stri
   if (problem) return refuse(words.upload.errors[problem]);
   const checked = uploadFromAndDay(input);
   if (!checked.ok) return checked;
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   const notListed = await giverRefusal(m, checked.personId);
   if (notListed) return notListed;
@@ -276,7 +236,7 @@ export async function recordCaseUploads(
   const checked = uploadFromAndDay(input);
   if (!checked.ok) return checked;
   const { personId, at } = checked;
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   const notListed = await giverRefusal(m, personId);
   if (notListed) return notListed;
@@ -308,7 +268,7 @@ export async function recordCaseUploads(
     if (kept === null) added.push(fileId);
     else failures.push({ fileId, error: kept });
   }
-  if (added.length > 0) refresh(m.school.slug);
+  if (added.length > 0) refreshCase(m.school.slug);
   return { ok: true, value: { added, failed: failures } };
 }
 
@@ -332,7 +292,7 @@ async function forgetRefusedFile(admin: ReturnType<typeof createAdminClient>, pa
 
 /** Keeps one arrived file in the case. Null when it is kept; otherwise why not, in the screen's words. */
 async function keepFile(
-  m: Member & { caseId: string },
+  m: CaseMember & { caseId: string },
   admin: ReturnType<typeof createAdminClient>,
   file: { fileId: string; type: UploadType; name: string; personId: string | null; at: string },
 ): Promise<string | null> {
@@ -398,12 +358,12 @@ export async function renameCaseSource(slug: string, input: { sourceId: string; 
   if (!isCaseId(input?.sourceId)) return refuse(words.sources.errors.gone);
   const title = cleanSourceTitle(input.title);
   if (title === null) return refuse(words.sources.errors.title, "title");
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   const renamed = await caseChange(m.supabase, "case_sources", m.caseId, input.sourceId.toLowerCase(), { title });
   if (renamed.error) return failed("renaming a source", renamed.error);
   if (renamed.data === null) return refuse(words.sources.errors.gone);
-  refresh(m.school.slug);
+  refreshCase(m.school.slug);
   return done;
 }
 
@@ -416,7 +376,7 @@ export async function markCaseSourceRemoved(slug: string, input: { sourceId: str
   if (!isCaseId(input?.sourceId) || typeof input.removed !== "boolean") return refuse(words.sources.errors.gone);
   const why = input.removed ? cleanRemovedWhy(input.why) : null;
   if (why === "long") return refuse(words.sources.errors.whyLong, "why");
-  const m = await memberOfCase(slug);
+  const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   const marked = await caseChange(m.supabase, "case_sources", m.caseId, input.sourceId.toLowerCase(), {
     removed_at: input.removed ? new Date().toISOString() : null,
@@ -424,6 +384,6 @@ export async function markCaseSourceRemoved(slug: string, input: { sourceId: str
   });
   if (marked.error) return failed("marking a source", marked.error);
   if (marked.data === null) return refuse(words.sources.errors.gone);
-  refresh(m.school.slug);
+  refreshCase(m.school.slug);
   return done;
 }

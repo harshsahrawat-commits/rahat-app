@@ -18,7 +18,8 @@
  *
  * Who may do what is the pages' own rule, asked first: the school's admin
  * and whoever holds "admit children" read; only whoever holds "admit
- * children" decides, and the admin only sees (the owner, 5 October 2026).
+ * children" decides (the owner, 5 October 2026), the admin among them since
+ * #1025.
  * Every read and every change still runs under the person's own sign-in.
  *
  * The session is the one the pages open on unless the person names another:

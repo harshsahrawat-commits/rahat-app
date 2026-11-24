@@ -4,15 +4,14 @@
  * The entry-level lists (docs/admissions.md, steps 16, 17 and 21b): build an
  * entry Class's next list (the first, then the second and the later one on
  * their days), publish it, confirm or separate twins, and email each family
- * on it its child's place once the list is up. Whoever holds "admit
- * children" (pupils.admit) does each; the admin only sees, as for
- * applications and claims (the owner, 5 October 2026). The database holds the
+ * on it its child's place once the list is up. Whoever holds "admit children"
+ * (pupils.admit) does each, the admin among them since #1025 (the owner, 21
+ * November 2026), as for applications and claims. The database holds the
  * rules (build_entry_list, publish_entry_list, confirm_entry_twins and
  * separate_entry_twins, migration 20261007120000; start_entry_list_notice and
  * note_entry_list_notice, migration 20261008120000; the later lists,
- * migration 20261008180000) and says why it refuses;
- * a refusal arrives here in plain words. The school comes from the address
- * (#34).
+ * migration 20261008180000) and says why it refuses; a refusal arrives here
+ * in plain words. The school comes from the address (#34).
  *
  * The email goes when the list goes up (the owner, 8 October 2026): at
  * publishing, when the list's day has come; otherwise from the Lists
