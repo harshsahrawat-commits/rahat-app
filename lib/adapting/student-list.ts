@@ -990,6 +990,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   {
     const starts = new Map<number, number>();
     const idStarts = new Map<string, number>();
+    const idFilled = new Map<number, number>();
     let nameRows = 0;
     for (const cells of read) {
       const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
@@ -1006,6 +1007,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       if (startsWithClassWord(held[at]!) && roleAt(at) === "skip") starts.set(at, (starts.get(at) ?? 0) + 1);
       // The word the children's own numbers start with, in the admission and roll number columns ("STD 001", "Div. 12").
       for (const c of [index.admissionNo, index.rollNo]) {
+        if (c !== null && (held[c] ?? "") !== "") idFilled.set(c, (idFilled.get(c) ?? 0) + 1);
         const shape = c === null ? null : ID_SHAPE.exec(held[c] ?? "");
         if (shape) idStarts.set(`${c} ${shape[1]!.toLowerCase()}`, (idStarts.get(`${c} ${shape[1]!.toLowerCase()}`) ?? 0) + 1);
       }
@@ -1013,7 +1015,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     for (const [c, n] of starts) if (n * 5 >= nameRows * 4) untold.add(c);
     for (const [key, n] of idStarts) {
       const [c, word] = [Number(key.slice(0, key.indexOf(" "))), key.slice(key.indexOf(" ") + 1)];
-      if (n * 5 >= nameRows * 4) idWord.set(c, word);
+      // Most of the column's own numbers, counted among the filled cells of that column: new admissions numbered another way, or a
+      // heading beside its Class teacher's name, do not stop the rest from being read as the children's numbers.
+      if (n * 2 > (idFilled.get(c) ?? 0)) idWord.set(c, word);
     }
   }
   /** True where a row holds its Class in a column Rahat was not told of. */
@@ -1054,6 +1058,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     if (filled.length === 1) {
       const words = withoutAsides(filled[0]!);
       const found = readClassAndSection(words, choices, "capitals");
+      // A child's own number alone in its row is never read as a heading here, unless the Rahat team said what its words are (#1018).
+      const lone = held.findIndex((w) => w !== "");
+      if (childsNumber(lone, held[lone]!) && !(found !== null && (found.said || answered(found.hit)))) return null;
       if (found) {
         const section = found.section === null ? null : sectionName(found.section);
         if (tooLong(section)) return null;
@@ -1299,6 +1306,16 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
+    // A child's own number alone in its row, the name left out ("STD002" among "STD001" numbers): listed, and never a heading for the
+    // rows after it, which stay in the Section above (#1018). Where its words read as a Class or a Section as well ("Std 8 C" among
+    // "STD 001" numbers), Rahat does not choose: it is listed, and the rows under it wait on its words, as for any lone cell below.
+    if (filled.length === 1) {
+      const at = cells.findIndex((w) => tidy(w) !== "");
+      if (childsNumber(at, filled[0]!) && readClassAndSection(withoutAsides(filled[0]!), choices, "capitals") === null && !sectionOnly(cells)?.section) {
+        problems.push({ row, kind: "notAChild", words: cut(filled[0]!, SHOWN_CHARS) });
+        return;
+      }
+    }
     // What stood alone above the headings, printed again on a later page.
     const titleAgain = filled.length === 1 && titles.has(headingKey(filled[0]!));
     const part = sectionOnly(cells);

@@ -260,7 +260,10 @@ three steps:
    ("STD001", "STD 001", "11A"), also in a list that gives nothing beside
    the name, while a heading kept in that column ("Class-8th" beside the
    Class teacher) still reads, since the children's numbers do not start
-   with its words. A
+   with its words. A child's number alone in its row, the name left out,
+   is listed and ends no Section; where its words also read as a Class
+   ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
+   Rahat team's answer. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
