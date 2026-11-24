@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-22 at b87769c
+verified: 2026-11-24 at 14d6345
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -582,8 +582,8 @@ below. Each can be changed in the planning session that opens the build.
   reads the case files and the list of schools, never a school's own Rahat.
 - The team account signs in like everyone else, with the emailed code, while
   production holds no real school; a stronger sign-in for it is on the
-  checklist before the first real school (#135). This one is with the owner
-  (asked 24 November 2026).
+  checklist before the first real school (#1003, on #135's list). This one is
+  with the owner (asked 24 November 2026).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.
