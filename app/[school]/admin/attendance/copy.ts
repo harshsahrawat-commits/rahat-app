@@ -18,8 +18,7 @@ export function attendanceRulesCopy(t: Terms = DEFAULT_TERMS) {
   return {
     title: "Attendance rules",
     intro: `The least attendance a ${t.Class} needs in a school year, set by your board or by your school, such as 75% for ${t.Classes} 10 and 12 to sit the Board exams. A rule never stops a leave or a mark.`,
-    countNote:
-      "Rahat will count each child's days in school out of the days the register was taken, from the start of the school year to the rule's day, every day away counted as away, approved and medical leave included. Showing that to families, Class teachers and the principal comes next; for now Rahat keeps the rules you set here.",
+    countNote: `Rahat counts each child's days in school out of the days the register was taken, from the start of the school year to the rule's day, every day away counted as away, approved and medical leave included. Each family sees where their child stands on the child's page, the Class teacher sees it for the children of their own ${t.Section}, and the principal and the admin see it on ${t.Classes} › Attendance rules.`,
     sessionLabel: "Session",
     currentMark: "(current)",
     noSession: {

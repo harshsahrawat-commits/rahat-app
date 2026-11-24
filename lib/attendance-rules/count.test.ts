@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EARLY_DAYS,
   canMissOf,
+  correctableUntil,
   countsFromDays,
   leaveEffect,
   meetsLine,
@@ -114,6 +115,13 @@ describe("where a child stands", () => {
     expect(none.band).toBe("early");
     expect(none.meets).toBe(false);
     expect(none.percent).toBeNull();
+  });
+
+  it("says until when the register up to the rule's day can still be corrected, from the day after it for a week", () => {
+    expect(correctableUntil("2026-11-20", "2026-11-20")).toBeNull();
+    expect(correctableUntil("2026-11-20", "2026-11-21")).toBe("2026-11-26");
+    expect(correctableUntil("2026-11-20", "2026-11-26")).toBe("2026-11-26");
+    expect(correctableUntil("2026-11-20", "2026-11-27")).toBeNull();
   });
 
   it("the stricter of two rules' bands", () => {
