@@ -694,6 +694,17 @@ async function loadChildren(L) {
       .filter((x) => !choicesBefore.has(x) && L.ref("subject_choices", x)),
   );
 
+  // Choices an earlier run loaded end on their own day first: closing an
+  // admission, next, ends what the child still holds on their last day (#981),
+  // and a membership is ended once.
+  await catchUp(
+    L,
+    "subject_choices",
+    (r) => r.to && r.to <= U,
+    "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
+    (r) => [r.to],
+  );
+
   // Children who left by the loading day: their admission closes, as
   // withdraw_student closes it, once their places are in and ended. One with
   // a place left out stays open: a place goes only into an open admission,
@@ -714,13 +725,6 @@ async function loadChildren(L) {
     );
   });
 
-  await catchUp(
-    L,
-    "subject_choices",
-    (r) => r.to && r.to <= U,
-    "update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null",
-    (r) => [r.to],
-  );
   // The rest: choices, and any exemption that has not gone in with its place.
   const handled = new Set(inLoadedPlaces.map((x) => x.id));
   const rest = (L.records.subject_choices ?? []).filter((r) => !handled.has(r.id) && !inNewPlaces.has(r.id));
@@ -733,6 +737,22 @@ async function loadChildren(L) {
     },
   });
   L.tally("subject_choices").loaded += inNewPlaces.size;
+
+  // A child who has left holds no group they were ticked into after their
+  // last day (#981). Closing the admission ended those already in; one
+  // brought in after it, just above or by a later run, is ended here by the
+  // same rule. Ending it again changes nothing.
+  const left = (L.records.children ?? [])
+    .filter((r) => r.left_on && r.left_on <= U && L.ref("admissions", r.id))
+    .map((r) => ({ key: r.id, r }));
+  await eachLoaded(L, "children", left, async (r) => {
+    await L.db.query(
+      `select public.left_child_leaves_groups(a.school_id, a.student_id, a.left_on)
+         from public.student_admissions a
+        where a.id = $1 and a.left_on is not null and a.entered_in_error_at is null`,
+      [L.ref("admissions", r.id)],
+    );
+  });
 
   // Groups close once their teachers and children are in: a closed group
   // takes no new teacher or child, so one stays open while a teacher, a

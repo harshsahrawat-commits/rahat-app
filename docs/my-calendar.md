@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers, the person's own leave), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-11-24 at 69d2d0a
+verified: 2026-11-24 at 14d6345
 ---
 # My calendar
 
@@ -124,7 +124,7 @@ The race's bank asks three of these (`lib/agent/task-bank.ts`, `mycalendar-1` to
 
 ## The children of an extra-lessons group (pull request 7)
 
-An Olympiad batch or a remedial class is a teaching group the admin makes in School set-up › Who teaches what, from the Sections of one Class; the admin then ticks its children there (**Choose children**, with **All of 9-A** for a whole Section, then **Save children**), or asks Rahat ("Put Aarav Sharma and Diya Test in the Maths Olympiad"), which proposes a card that names who joins and who leaves (`change_teaching_group` with `children`; card `set_group_children`). Either way `set_group_children()` makes the group's memberships match the ticks from today (migration `20261109120000`; [school-architecture.md](school-architecture.md#the-children-of-a-group-the-admin-made) has the rules). A meeting or notice sent to the group then reaches those children's families, read each day, so a child ticked in later gets the next class and one ticked out stops seeing it. A group with no children ticked still reaches nobody: asked to invite only such a group, Rahat says so and proposes no card. When the admin closes a group that a meeting still invites past the group's last day, the meeting's organiser gets a note in "For your information" ([the re-check](recheck.md#a-section-or-a-child-changes)).
+An Olympiad batch or a remedial class is a teaching group the admin makes in School set-up › Who teaches what, from the Sections of one Class; the admin then ticks its children there (**Choose children**, with **All of 9-A** for a whole Section, then **Save children**), or asks Rahat ("Put Aarav Sharma and Diya Test in the Maths Olympiad"), which proposes a card that names who joins and who leaves (`change_teaching_group` with `children`; card `set_group_children`). Either way `set_group_children()` makes the group's memberships match the ticks from today (migration `20261109120000`; [school-architecture.md](school-architecture.md#the-children-of-a-group-the-admin-made) has the rules). A meeting or notice sent to the group then reaches those children's families, read each day, so a child ticked in later gets the next class and one ticked out stops seeing it; a child who leaves the school leaves the group on their last day (migration `20261124060000`, #981). A group with no children ticked still reaches nobody: asked to invite only such a group, Rahat says so and proposes no card. When the admin closes a group that a meeting still invites past the group's last day, the meeting's organiser gets a note in "For your information" ([the re-check](recheck.md#a-section-or-a-child-changes)).
 
 ## Still to come
 

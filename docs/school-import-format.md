@@ -2,7 +2,7 @@
 purpose: Rahat's own format for loading a school's records in one go, the files and fields of a package, and how the loader reads and checks them
 read_when: Writing or changing a package, the NextGen converter, school:create or school:import
 kind: living
-verified: 2026-10-30 at 535eb34
+verified: 2026-11-24 at 14d6345
 ---
 
 # The school import format
@@ -154,7 +154,9 @@ or an exemption. `id`, `child`, `session`, `subject`, `group` (refs; no group wi
 `from`, `to`, `exempt` (`true` when the child does not take the subject). An exemption is
 replayed while the child's places are still open, also in a session that has ended: the child
 leaves that subject's whole-Section group the day before it starts and is back in the group of
-the Section they are in the day after it ends, also when they changed Section in between.
+the Section they are in the day after it ends, also when they changed Section in between. A
+choice of a group held by a child who has left ends on its own `to`, and on the child's
+`left_on` when it has none or a later one: a child holds no group after their last day (#981).
 
 ### guardians
 

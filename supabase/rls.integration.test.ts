@@ -19907,6 +19907,234 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await can("authenticated")).toBe(true);
       expect(await can("anon")).toBe(false);
     });
+
+    // A child who leaves the school leaves the groups they were ticked into,
+    // as their place ends (#981). A place that ends while the child stays (a
+    // move to another Section) leaves a ticked membership alone.
+    describe("a child who leaves the school leaves those groups (20261124060000)", () => {
+      const LEAVE = `select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`;
+      /** Inside inTx, on the owner connection: the child ticked into the group since 1 June. */
+      const tickedInJune = (g: string, child: string) =>
+        insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+           values ($1, $2, $3, $4, $5, 'chosen', '2026-06-01') returning id`,
+          [S1, child, s.sess1, s.subjS1, g],
+        );
+      const reached = async (g: string) =>
+        (await client.query<{ id: string }>("select audience_children($1, 'group', array[$2]::uuid[]) as id", [S1, g])).rows.map((r) => r.id).sort();
+
+      it("the membership ends on their last day, the group stops reaching the family, and the admin can save its list", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          await tickedInJune(g, s.stuPriA);
+          const leaver = await tickedInJune(g, s.stuPriB);
+          expect(await reached(g)).toEqual([s.stuPriA, s.stuPriB].sort());
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(null);
+          const ended = one(
+            await client.query<{ yesterday: boolean }>(`select valid_to = ${TODAY} - 1 as yesterday from subject_enrollments where id = $1`, [leaver]),
+          );
+          expect(ended.yesterday).toBe(true);
+          expect(await reached(g)).toEqual([s.stuPriA]);
+          // Before, the list was refused until the child who left was unticked by hand (group_child_not_placed).
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number; ended: number } }>(SET, [g, [s.stuPriA]])).r).toMatchObject({ added: 0, ended: 0 });
+          await as(null);
+          // Only the child who left: the other's membership runs on.
+          const open = new Map((await members(g)).map((m) => [m.student_id, m.valid_to === null] as const));
+          expect(open.get(s.stuPriA)).toBe(true);
+          expect(open.get(s.stuPriB)).toBe(false);
+        });
+      });
+
+      it("one ticked after the day they left never held, and is removed", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriA, s.stuPriB]])).r).toMatchObject({ added: 2 });
+          // Recorded today for yesterday: the membership began today, after their last day.
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(null);
+          expect((await members(g)).map((m) => m.student_id)).toEqual([s.stuPriA]);
+          expect(await reached(g)).toEqual([s.stuPriA]);
+        });
+      });
+
+      it("a mark in the group after their last day refuses the leaving, whether the membership would end or be removed", async () => {
+        await inTx(async (as) => {
+          // Ended: ticked since June, with a mark in a test of the club held today.
+          const g = await club();
+          await tickedInJune(g, s.stuPriB);
+          const quiz = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'Club quiz', 100, ${TODAY}) returning id`,
+            [S1, g],
+          );
+          await insMark(S1, quiz, s.stuPriB);
+          // Removed: ticked today, with a mark in a test of another club held tomorrow.
+          const other = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [other, [s.stuPriA]])).r).toMatchObject({ added: 1 });
+          await as(null);
+          const later = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'Other quiz', 100, ${TODAY} + 1) returning id`,
+            [S1, other],
+          );
+          await insMark(S1, later, s.stuPriA);
+          await asPlacer(as);
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
+          expect(await hintFrom(LEAVE, [s.stuPriA])).toBe("membership_would_strand_marks");
+          await as(null);
+          // Refused whole: both are still admitted, placed and in their groups.
+          const still = await client.query<{ n: string }>(
+            "select count(*) as n from student_admissions where student_id = any($1::uuid[]) and left_on is null",
+            [[s.stuPriA, s.stuPriB]],
+          );
+          expect(Number(one(still).n)).toBe(2);
+          expect((await members(g)).map((m) => m.valid_to)).toEqual([null]);
+          expect((await members(other)).map((m) => m.valid_to)).toEqual([null]);
+        });
+      });
+
+      it("a move to another Section leaves a ticked membership as it is", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          const kept = await tickedInJune(g, s.stuPriA);
+          await asPlacer(as);
+          await client.query("select public.move_student($1, $2, '2026-07-01')", [s.enrPriA, s.secPriB]);
+          await as(null);
+          const now = one(await client.query<{ open: boolean }>("select valid_to is null as open from subject_enrollments where id = $1", [kept]));
+          expect(now.open).toBe(true);
+          expect(await reached(g)).toEqual([s.stuPriA]);
+        });
+      });
+
+      // A leaving recorded ahead: the child is at the school, in their Section and their groups, for twenty days more.
+      const LEAVE_AHEAD = `select public.withdraw_student($1, ${TODAY} + 20, 'Moving to Pune')`;
+      const endOf = async (id: string) =>
+        one(await client.query<{ days: number | null }>(`select valid_to - ${TODAY} as days from subject_enrollments where id = $1`, [id])).days;
+      const memberOf = (g: string, child: string) =>
+        insId("select id from subject_enrollments where teaching_group_id = $1 and student_id = $2", [g, child]);
+
+      it("a leaving recorded ahead ends the membership on that day, and a child ticked in, or a choice given its group, after it ends then too", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          const before = await tickedInJune(g, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(null);
+          expect(await endOf(before)).toBe(20);
+          // Still at the school: the group reaches the family until the day.
+          expect(await reached(g)).toEqual([s.stuPriB]);
+          // Ticked into a second club after the leaving was recorded, beside a child who is staying.
+          const second = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [second, [s.stuPriA, s.stuPriB]])).r).toMatchObject({ added: 2 });
+          await as(null);
+          expect(await endOf(await memberOf(second, s.stuPriB))).toBe(20);
+          expect(await endOf(await memberOf(second, s.stuPriA))).toBeNull();
+        });
+        // A choice of the subject recorded before the leaving, given its group after it.
+        await inTx(async (as) => {
+          const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (leaver)') returning id", [S1]);
+          const g = await club("custom", sanskrit);
+          const choice = await insId(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, valid_from)
+             values ($1, $2, $3, $4, 'chosen', '2026-06-01') returning id`,
+            [S1, s.stuPriB, s.sess1, sanskrit],
+          );
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(null);
+          expect(await endOf(choice)).toBeNull();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+          await as(null);
+          expect(one(await client.query<{ g: string | null }>("select teaching_group_id as g from subject_enrollments where id = $1", [choice])).g).toBe(g);
+          expect(await endOf(choice)).toBe(20);
+        });
+      });
+
+      it("the admin can take a child out of a group before a last day still to come, and nobody moves that end later or takes it away", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          await tickedInJune(g, s.stuPriA);
+          const leaver = await tickedInJune(g, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(ADM);
+          // Unticked today: out from yesterday.
+          expect(one(await client.query<{ r: { ended: number } }>(SET, [g, [s.stuPriA]])).r).toMatchObject({ ended: 1 });
+          await as(null);
+          expect(await endOf(leaver)).toBe(-1);
+          expect(await reached(g)).toEqual([s.stuPriA]);
+        });
+        await inTx(async (as) => {
+          const g = await club();
+          const leaver = await tickedInJune(g, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          // The office, whom the guard checks (the admin kind's own saves it lets through): later, or no end at
+          // all, is refused; earlier is the one thing allowed.
+          const move = (to: string) => hintFrom(`update subject_enrollments set valid_to = ${to} where id = $1`, [leaver]);
+          expect(await move(`${TODAY} + 25`)).toBe("membership_is_dated");
+          expect(await move("null")).toBe("membership_is_dated");
+          expect(await move(`${TODAY} + 5`)).toBe("no error");
+          expect(await move(`${TODAY} - 3`)).toBe("no error");
+          // Now it is past: ended once, as ever.
+          expect(await move(`${TODAY} - 5`)).toBe("membership_is_dated");
+          await as(null);
+          expect(await endOf(leaver)).toBe(-3);
+        });
+        // Brought earlier past a mark: refused, as any ending is.
+        await inTx(async (as) => {
+          const g = await club();
+          const leaver = await tickedInJune(g, s.stuPriB);
+          const quiz = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'Club quiz', 100, ${TODAY}) returning id`,
+            [S1, g],
+          );
+          await insMark(S1, quiz, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          expect(await hintFrom(`update subject_enrollments set valid_to = ${TODAY} - 1 where id = $1`, [leaver])).toBe("membership_would_strand_marks");
+        });
+      });
+
+      it("a mark in a test with no date yet refuses the leaving of a child ticked in after that day", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+          await as(null);
+          const undated = await insId(
+            "insert into assessments (school_id, teaching_group_id, name, max_marks) values ($1, $2, 'Club quiz', 100) returning id",
+            [S1, g],
+          );
+          await insMark(S1, undated, s.stuPriB);
+          await asPlacer(as);
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
+        });
+      });
+
+      it("its functions are the triggers' alone", async () => {
+        for (const role of ["anon", "authenticated", "service_role"]) {
+          const can = one(
+            await client.query<{ ok: boolean }>(
+              `select has_function_privilege($1, 'left_child_leaves_groups(uuid,uuid,date)', 'execute')
+                   or has_function_privilege($1, 'student_admissions_left_ends_groups()', 'execute')
+                   or has_function_privilege($1, 'subject_enrollments_leaver_ends()', 'execute') as ok`,
+              [role],
+            ),
+          ).ok;
+          expect(can, role).toBe(false);
+        }
+      });
+    });
   });
 
   describe("a Workspace file may be a sheet (20261110090000)", () => {

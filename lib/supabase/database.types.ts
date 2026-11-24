@@ -10590,6 +10590,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      // Called only inside the admission's last-day trigger (no grant to anyone).
+      left_child_leaves_groups: { Args: { p_on: string; p_school: string; p_student: string }; Returns: undefined }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       mark_notice_done: { Args: { p_notice_id: string; p_student_id?: string }; Returns: number }
       mark_pay: {

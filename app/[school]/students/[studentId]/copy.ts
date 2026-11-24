@@ -104,6 +104,7 @@ export const LEAVING_COPY = {
     notAdmitted: "This child's leaving is already recorded.",
     tooEarly: "That day is before the child's place or admission began. Choose a later day.",
     placeAfter: "The child has a place in a Section starting after that day. Choose a later day, or ask the admin about that place.",
+    marksAfter: "The child has marks in a test held after that day. Choose a later day, or ask the teacher to correct the mark first.",
     notAllowed: "Only whoever admits children (the office) records a child leaving.",
     signIn: "Your sign-in has ended. Sign in again, then try once more.",
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",

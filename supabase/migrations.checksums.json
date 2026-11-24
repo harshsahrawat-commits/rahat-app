@@ -150,6 +150,7 @@
     "20261122080000_pay_goes_to_finance.sql": "sha256:244c9bc80ea5b1d91893a4fd374ddd157a6b994a6640d2aad632926326504a4f",
     "20261122090000_notice_to_a_department.sql": "sha256:a7ea48498e4a5abf70e258cab9ce2dd82db6947e881a6534b012ce22e145e317",
     "20261122100000_attendance_rules.sql": "sha256:7358ceed0cbcaa6c3f70e1dc557ae8310a291eee05a9b5fa1ef0d1e6c86caf52",
-    "20261123120000_last_day_gives_back.sql": "sha256:7433ca269fac1eb861abd3214a2567f0a9214da8d71baa2267d44a7efe4e528a"
+    "20261123120000_last_day_gives_back.sql": "sha256:7433ca269fac1eb861abd3214a2567f0a9214da8d71baa2267d44a7efe4e528a",
+    "20261124060000_withdrawn_child_leaves_groups.sql": "sha256:c776983311fe8f16fc8d7c70c5f768cc0ed5ef306eb55560c608c1b0c320b441"
   }
 }

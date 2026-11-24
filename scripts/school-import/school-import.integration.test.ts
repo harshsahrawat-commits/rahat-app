@@ -538,6 +538,26 @@ dbDescribe("school:import", () => {
     expect((await english()).rows).toEqual([{ closed: "2026-10-15", teachers: 1 }]);
   });
 
+  it("ends a leaver's choice of a group on their last day, and on its own day when that came first (#981)", async () => {
+    // Ayaan left on 31 August. His Hindi group: the file ends it on 31 July, or forgets to end it at all.
+    const hindi = (schoolId: string) => subjectLines(schoolId, "Ayaan Mini", "Hindi");
+    for (const [n, to, days, ends] of [
+      // Loaded in one go, the choice never ended in the file: it ends with him.
+      [0, undefined, [UP_TO], "2026-08-31"],
+      // Loaded on 15 July with the choice still open, then to the loading day: its own end, a month before he left.
+      [1, "2026-07-31", ["2026-07-15", UP_TO], "2026-07-31"],
+      // And never ended in the file, across the same two days.
+      [2, undefined, ["2026-07-15", UP_TO], "2026-08-31"],
+    ] as const) {
+      const slug = `leaver-school-${n}`;
+      const { dir, edit } = copyOfMini(slug);
+      edit("subject_choices", (r) => (r.id === "sc-ch-10" ? { ...r, to } : r));
+      const leaver = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
+      for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems, slug).toEqual([]);
+      expect(await hindi(leaver), slug).toEqual([{ source: "chosen", status: "active", f: "2026-04-01", t: ends }]);
+    }
+  });
+
   it("keeps a child's admission open while one of their places is left out", async () => {
     const { dir, edit } = copyOfMini("held-school");
     // Ayaan, who left on 31 August, has a place in 5-A that starts before
