@@ -20,8 +20,10 @@ function readerFor(rows: string[][]) {
     const columns = readColumns(rows[at]!, answers.columns);
     const reading = readStudentList(rows, at, columns, {
       session: { id: "session-2026-27", startsOn: "2026-04-01" },
+      ...(answers.admittedOn ? { admittedOn: answers.admittedOn } : {}),
       classes: new Map(answers.classes.map((a) => [a.key, a.choice])),
       ...(answers.under ? { under: answers.under } : {}),
+      ...(answers.classWord ? { classWord: answers.classWord } : {}),
     });
     return { headings: at, columns, reading };
   };
@@ -315,6 +317,110 @@ describe("checking the model's answer", () => {
     if (!got.note.read) throw new Error("read");
     expect(got.note.unsure).toHaveLength(10);
     expect(got.note.unsure[0]).toEqual({ about: "Row 2", why: "x".repeat(300) });
+  });
+});
+
+/**
+ * Answers the model gave in the paid try of 24 November 2026 (A4, part 2), on
+ * sheets of lib/adapting/student-list.test.ts, that the code had thrown away:
+ * a Class of the school's own with its Section, and the Section left in the
+ * Class words. Each answer here is copied as the model gave it.
+ */
+describe("answers with a Section, as the model gave them in the paid try", () => {
+  // As in lib/adapting/student-list.test.ts, "headings as schools keep them": no admission day in the list, so one is answered.
+  const H = ["S.No", "Adm No", "Student Name", "DOB", "Father's Name", "Mobile No."];
+  const child = (n: number, name: string) => [String(n), `GV/0${50 + n}`, name, "12/05/2013", "", ""];
+  const ON: StudentListAnswers = { ...NONE, admittedOn: "2026-04-06" };
+  const withSection = (words: string, classWords: string | null, section: string | null, level: number | null = null) => ({ words, kind: "with_section" as const, level, short_name: null, class_words: classWords, section });
+  const sectionsOf = (got: ReturnType<typeof adopt>) => got.read?.reading.children.map((c) => c.sectionId);
+
+  it("reads a Class of the school's own with its Section, and proposes the Class on its own for the Rahat team to check", () => {
+    // Sheet 201 of the try.
+    const rows = [H, ["KG Lotus House"], child(1, "Asha Rani"), ["KG Rose"], child(2, "Ravi Kumar")];
+    const got = adopt(rows, layout({ classes: [withSection("KG Lotus House", "KG", "Lotus House"), withSection("KG Rose", "KG", "Rose")] }), ON);
+    expect(got.first?.reading.records.children).toHaveLength(0);
+    expect(sectionsOf(got)).toEqual(["class-w-kg/lotus-house", "class-w-kg/rose"]);
+    expect(got.answers.classes).toEqual([
+      { key: "kg lotus house", words: "KG Lotus House", choice: { kind: "withSection", classWords: "KG", section: "Lotus House" } },
+      { key: "kg rose", words: "KG Rose", choice: { kind: "withSection", classWords: "KG", section: "Rose" } },
+      // "KG" may be LKG or UKG: the model gave no level, so none is given, and the page shows the answer as Rahat's.
+      { key: "kg", words: "KG", choice: { kind: "named", level: null } },
+    ]);
+    expect(got.note).toEqual({
+      read: true,
+      proposed: [
+        { what: "class", key: "kg lotus house", words: "KG Lotus House" },
+        { what: "class", key: "kg rose", words: "KG Rose" },
+        { what: "class", key: "kg", words: "KG" },
+      ],
+      unsure: [],
+      dropped: [],
+    });
+  });
+
+  it("reads every heading of a list whose Classes the code cannot read alone", () => {
+    // Sheet 81 of the try: the test answered "kg" -1, "prep ii" 0 and "senior" 12; the model's answers place the same children, in Classes of the school's own.
+    const rows = [
+      ["S.No.", "Name of Student", "Date of Admission"],
+      ["Nursery A", "", ""],
+      ["1", "Asha Rani", "06/04/2026"],
+      ["KG A", "", ""],
+      ["1", "Ravi Kumar", "06/04/2026"],
+      ["Class Prep-II B", "", ""],
+      ["1", "Gopal Das", "06/04/2026"],
+      ["Class:", "IX-A", ""],
+      ["1", "Mala Roy", "06/04/2026"],
+      ["Std", "Senior", "Sec", "C"],
+      ["1", "Hari Om", "06/04/2026"],
+    ];
+    const got = adopt(rows, layout({ classes: [withSection("KG A", "KG", "A"), withSection("Class Prep-II B", "Class Prep-II", "B"), withSection("Std Senior C", "Std Senior", "C")] }));
+    expect(sectionsOf(got)).toEqual(["class-m2/a", "class-w-kg/a", "class-w-prep-ii/b", "class-9/a", "class-w-senior/c"]);
+    expect(got.read?.reading.problems).toEqual([]);
+    expect(got.answers.classes.map((a) => [a.key, a.choice.kind])).toEqual([
+      ["kg a", "withSection"],
+      ["prep ii b", "withSection"],
+      ["senior c", "withSection"],
+      ["kg", "named"],
+      ["prep ii", "named"],
+      ["senior", "named"],
+    ]);
+  });
+
+  it("reads the Class words without the Section the model left at their end", () => {
+    // Sheet 166 of the try: one word that is not the Section beside "Class IX-A".
+    const rao = [H, ["Class IX-A", "Rao"], child(1, "Asha Rani"), ["Class IX", "A", "Rao"], child(2, "Ravi Kumar")];
+    const got = adopt(rao, layout({ classes: [withSection("Class IX-A Rao", "Class IX-A", "A")] }), ON);
+    expect(sectionsOf(got)).toEqual(["class-9/a", "class-9/a"]);
+    expect(got.answers.classes).toEqual([{ key: "ix a rao", words: "Class IX-A Rao", choice: { kind: "withSection", classWords: "Class IX", section: "A" } }]);
+    // Sheet 200 of the try: a title's words in the list itself.
+    const title = [H, ["Class VII-A"], child(1, "Asha Rani"), ["Class VIII-B Student List"], child(2, "Ravi Kumar")];
+    const list = adopt(title, layout({ classes: [withSection("Class VIII-B Student List", "Class VIII-B", "B")] }), ON);
+    expect(sectionsOf(list)).toEqual(["class-7/a", "class-8/b"]);
+    expect(list.answers.classes.map((a) => a.choice)).toEqual([{ kind: "withSection", classWords: "Class VIII", section: "B" }]);
+  });
+
+  it("takes the model's own answer for the Class words over one of its own, and the level it gives one before Class I", () => {
+    const rows = [H, ["KG"], ["Section A"], child(1, "Asha Rani"), ["KG Rose"], child(2, "Ravi Kumar")];
+    const answered = adopt(rows, layout({ classes: [{ words: "KG", kind: "named", level: -1, short_name: null, class_words: null, section: null }, withSection("KG Rose", "KG", "Rose")] }), ON);
+    expect(answered.answers.classes).toEqual([
+      { key: "kg", words: "KG", choice: { kind: "named", level: -1 } },
+      { key: "kg rose", words: "KG Rose", choice: { kind: "withSection", classWords: "KG", section: "Rose" } },
+    ]);
+    expect(sectionsOf(answered)).toEqual(["class-w-kg/a", "class-w-kg/rose"]);
+    // Words the model left unanswered take the answer made for the Class words, with the level it gave; a level after Class I is no level.
+    const leveled = adopt(rows, layout({ classes: [withSection("KG Rose", "KG", "Rose", 0)] }), ON);
+    expect(leveled.answers.classes.find((a) => a.key === "kg")).toEqual({ key: "kg", words: "KG", choice: { kind: "named", level: 0 } });
+    expect(sectionsOf(leveled)).toEqual(["class-w-kg/a", "class-w-kg/rose"]);
+    const after = adopt(rows, layout({ classes: [withSection("KG Rose", "KG", "Rose", 3)] }), ON);
+    expect(after.answers.classes.find((a) => a.key === "kg")?.choice).toEqual({ kind: "named", level: null });
+  });
+
+  it("never makes a Class of the school's own of words that show a Class I to XII", () => {
+    const rows = [["Name", "Class", "Date of Admission"], ["Asha Rani", "Rose House Eighth Std", "06/04/2026"]];
+    expect(readerFor(rows)(NONE)?.reading.unread.map((u) => u.key)).toEqual(["rose house eighth std"]);
+    const got = adopt(rows, layout({ classes: [withSection("Rose House Eighth Std", "Eighth Std", "Rose House")] }));
+    expect(got.answers).toBe(NONE);
+    expect(got.note.read && got.note.dropped).toEqual([{ what: "class", words: "Rose House Eighth Std", why: "readNoBetter" }]);
   });
 });
 

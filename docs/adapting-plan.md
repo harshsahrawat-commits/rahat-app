@@ -531,7 +531,14 @@ already take both kinds of reading.
   (`lib/adapting/student-layout.ts`): a row or column the sheet has, a Class
   I to XII only for words that show its number, a Class of the school's own
   only before Class I, a Section and the sheet's Class only in words the
-  sheet or its file's name holds, as whole words. The answers are tried
+  sheet or its file's name holds, as whole words. An answer that names a
+  Class with its Section is also taken in the two shapes the paid try of
+  24 November 2026 showed the model gives: with the Section left at the end
+  of the Class words ("Class IX-A" with Section "A"), read without it; and
+  with Class words the code cannot read alone ("KG" of "KG Lotus", which may
+  be LKG or UKG), which then get an answer of their own, a Class of the
+  school's own at the level the model gave or none, never for words that
+  show a Class I to XII. The answers are tried
   from the most to the least (the whole structure, without its columns, the
   sheet's Class alone, the Class words alone) and the first reading that
   places more children, or as many with fewer rows to fix, is taken. Then
@@ -549,7 +556,9 @@ already take both kinds of reading.
   unsure of goes to the Rahat team for now; a doubt only the school can
   settle goes to the person at the school once emailed questions are built
   (A9, A10). `npm run layouts:read` tries it on every sheet the reader's
-  tests read, against the readings those tests made with their own answers.
+  tests read, against the readings those tests made with their own answers;
+  its first run (24 November 2026, US$0.54 for 73 calls) read 29 sheets as
+  the tests did and placed more children on about 30.
 - **A timetable and a year planner are told what the lists say.** A
   timetable sheet read from the case is told the people of the staff list
   in use, so each teacher on the sheet is matched to their record by email,
