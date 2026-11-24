@@ -12,8 +12,8 @@
  * kind's ticks and reach, Rahat's defaults included, and puts one of Rahat's
  * back with "Back to Rahat's default" (the owner, 3 October 2026). A tick
  * whose feature is not built says so beside it. The Admin kind shows no ticks:
- * the admin sees every record by being the admin and changes none of a
- * child's, which its card says in words.
+ * the admin sees every record by being the admin and does the work of the
+ * staff who admit children (#1025), which its card says in words.
  *
  * The admin renames a kind, describes it, retires it and brings it back; the
  * Admin kind is fixed. A new kind starts from a name and a plain description:

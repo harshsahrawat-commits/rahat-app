@@ -12,8 +12,9 @@
  * THE TICKS ARE IN FORCE (#186, #64; migration 20261003180000): the database
  * decides who sees and changes attendance, tests, marks and health from a
  * kind's codes and reach, and the screens ask it the same. The Admin kind is
- * fixed: the admin reads every record by being the admin and changes none of
- * a child's, so no tick could say more.
+ * fixed: the admin reads every record by being the admin and holds the codes
+ * the database lists for the admin (admin_holds(): "admit children" since
+ * #1025), so no tick could say more.
  *
  * THE PROPOSAL IS A BOUNDED MODEL CALL (docs/ai-execution-rules.md): the
  * description and the catalogue go in, codes come out, and every code is

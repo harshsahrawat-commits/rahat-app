@@ -14,7 +14,10 @@
  * abilities the admin gave them, what their responsibilities bring, less
  * anything taken away school-wide; #64), so a page asks can() the same rule
  * the database enforces. Which children and Sections a code reaches is the
- * database's answer too: codesForChild and codesForSection below.
+ * database's answer too: codesForChild and codesForSection below. The admin
+ * also holds every code the database lists for the admin (admin_holds();
+ * "admit children" since #1025), so a page lets the admin do that work too;
+ * what the person is asked to do is ownCodes() below.
  *
  * A failed read is never an answer: a page throws to the "couldn't load"
  * screen, and an action says "try again" (issues #33 and #142).
@@ -24,6 +27,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
 import { schoolBySlug } from "@/lib/supabase/access";
+import { isAdminRole } from "@/lib/roles";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -137,6 +141,18 @@ export const staffForPage = cache(async (slug: string): Promise<StaffActor | nul
     codes,
   };
 });
+
+/**
+ * The codes the person holds by their own place in the school, leaving out
+ * those they hold only as the admin: what they are asked to do, for
+ * "Waiting for you". The admin may do the office's work but is not asked to
+ * (#1025), so the admin's are read (my_own_codes); anyone else's are their
+ * codes. A failed read throws.
+ */
+export async function ownCodes(actor: StaffActor): Promise<readonly string[]> {
+  if (!isAdminRole(actor.role)) return actor.codes;
+  return readData(await actor.supabase.rpc("my_own_codes", { s: actor.schoolId })) ?? [];
+}
 
 /**
  * Which of the child-record codes reach this child for the person: the

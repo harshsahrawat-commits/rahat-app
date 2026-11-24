@@ -5,8 +5,8 @@
  * checks on a scheme's unchecked claims, and the office's decision on one
  * claim (accept it, with a typed locality's band; refuse it with a reason; or
  * put it back to unchecked). Whoever holds "admit children" (pupils.admit)
- * decides and the admin only sees, as for applications (the owner, 5 October
- * 2026). The database holds the same rules (check_entry_claims and
+ * decides, as for applications (the owner, 5 October 2026), the admin among
+ * them since #1025. The database holds the same rules (check_entry_claims and
  * decide_entry_claim, migration 20261006240000); the checks here come first
  * so a refusal arrives in plain words. The school comes from the address (#34).
  */

@@ -5,12 +5,13 @@
  * an entry Class's list needs, with paper slips or on screen, and email the
  * families in each; record the order a draw's slips came out in; or draw one
  * on screen from the number the parents made. Whoever holds "admit children"
- * (pupils.admit) does each; the admin only sees. The database holds the rules
- * (schedule_entry_draws, note_entry_draw_notice, record_entry_draw and
- * draw_entry_on_screen, migrations 20261007140000 and 20261008200000) and says
- * why it refuses; a refusal arrives here in plain words. The notice email is best effort: the draw is scheduled whether
- * or not an email goes, and the page says how many reached families. The
- * school comes from the address (#34).
+ * (pupils.admit) does each, the admin among them since #1025. The database
+ * holds the rules (schedule_entry_draws, note_entry_draw_notice,
+ * record_entry_draw and draw_entry_on_screen, migrations 20261007140000 and
+ * 20261008200000) and says why it refuses; a refusal arrives here in plain
+ * words. The notice email is best effort: the draw is scheduled whether or
+ * not an email goes, and the page says how many reached families. The school
+ * comes from the address (#34).
  */
 
 import { revalidatePath } from "next/cache";

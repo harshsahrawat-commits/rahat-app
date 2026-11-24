@@ -48,6 +48,12 @@ const SALARIES = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261115220000_salaries.sql"),
   "utf8",
 );
+// The admin admits children (20261124210000, #1025): the Admin kind's
+// description no longer says the admin "changes no child's".
+const ADMIN_ADMITS = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261124210000_admin_admits_children.sql"),
+  "utf8",
+);
 const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage"];
 const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
 
@@ -217,12 +223,14 @@ describe("the default kinds", () => {
     // Rewordings since, each from that rewrite's words where the school kept them.
     const reworded = new Map(
       [
-        ...SALARIES.matchAll(
-          /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
-        ),
+        ...[SALARIES, ADMIN_ADMITS].flatMap((sql) => [
+          ...sql.matchAll(
+            /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
+          ),
+        ]),
       ].map(([, to, key, from]) => [key!, { from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }]),
     );
-    expect([...reworded.keys()]).toEqual(["accounts"]);
+    expect([...reworded.keys()]).toEqual(["accounts", "admin"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes));

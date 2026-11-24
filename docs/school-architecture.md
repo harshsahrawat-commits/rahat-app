@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-24 at 7477f78
+verified: 2026-11-24 at 4d8ea34
 ---
 
 # How Rahat understands a school
@@ -809,18 +809,30 @@ The admin is a **separate kind of account**. It is not a principal with extra
 powers, because what the admin does is different from what any other member of
 staff does. The admin is the school's control centre in Rahat.
 
-The admin **sees everything about the school, health included, and changes
-nothing in children's records** (the owner, 3 October 2026; in force since the
-access rebuild, #64): every record's read rule admits the admin, and no
-record's write rule does, so the admin marks no attendance, enters or publishes
-no marks, and records no health or details. A test's unpublished marks stay its
-teacher's working copy. This reverses the 22 September 2026 default that kept
-health information from the admin. Since the access rule's tidy-up the same
-holds for a child's own record, the family's records, admissions, places and
-subject choices: the admin reads them all and writes none. The one exception
-is the children of a teaching group the admin made, which the admin ticks
-([above](#the-children-of-a-group-the-admin-made); the owner, 7 November
-2026).
+The admin **sees everything about the school, health included** (the owner,
+3 October 2026; in force since the access rebuild, #64): every record's read
+rule admits the admin. The admin marks no attendance, enters or publishes no
+marks, and records no health. A test's unpublished marks stay its teacher's
+working copy. This reverses the 22 September 2026 default that kept health
+information from the admin. The admin ticks the children of a teaching group
+the admin made ([above](#the-children-of-a-group-the-admin-made); the owner,
+7 November 2026).
+
+**The admin also does the work of the staff who admit children** (#1025,
+migration `20261124210000`), under the owner's rule of 21 November 2026 that
+the admin may do anything in their school. The access rule keeps a short list
+of the codes the admin holds for the whole school, whatever the admin's kind
+says (`admin_holds()`); `has_ability()`, `children_in_scope()` and
+`sections_in_scope()` read it, so every check of a listed code, in the
+database and on the screens, lets the admin through. So far the list is
+"admit children" (`pupils.admit`): the admin admits a child, gives parents
+their sign-ins, corrects a child's details, records a child leaving, records
+subject choices and does the admissions work, as the office does. The admin
+may do that work but is not asked to: "Waiting for you" reads the codes the
+person holds by their own place in the school (`my_own_codes()`), so the
+admissions work stays the office's there; who receives requests to the office
+(the Office department, which every admin is in) is unchanged. Each further code the admin is to hold is one more entry in the
+list; until then the admin reads those records and writes none.
 
 The [configuration model](school-configuration-model.md) separates applicable
 requirements, Rahat capabilities, school choices and records. The three kinds
@@ -936,11 +948,11 @@ The owner decided on 23 September 2026 (issue #125):
 | Decide who teaches what, and assign Class teachers | The admin |
 | See the school's set-up, including who the Class teachers are | Every member of staff |
 | Set up admissions: which session takes applications, and each Class's waiting-list switch, new seats, streams and age rule | The office and the admin both (the owner, 5 October 2026), on the "Admissions settings" page ([admissions.md](admissions.md), step 2) |
-| Admit a new child and place them in a Section | The office (the owner, 3 October 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
+| Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
-| Record subject choices in Classes IX to XII | The child's Class teacher and the office; not the admin (since the access rule's tidy-up, #64) |
+| Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
 | Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office, the counsellor or the admin (the owner, 1 October 2026) |
-| See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record and changes none |
+| See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 
 The database holds these rules itself: attendance, tests, marks and health
@@ -1463,7 +1475,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
 - **The admin** sees everything about the school, health included, and changes
   nothing in children's records: no attendance, marks, health or details
   (reversing the 22 September and 3 October decisions that the admin never
-  sees health). Set-up and staff stay the admin's. A test's unpublished marks
+  sees health). Set-up and staff stay the admin's. Since #1025 the admin also
+  does the work of the staff who admit children ([What the admin
+  controls](#10-what-the-admin-controls)). A test's unpublished marks
   stay the teacher's working copy, from the admin too.
 - **Admitting a child** is the office's work; **moving children into new
   Sections at the start of the year** is a responsibility the admin gives to a
