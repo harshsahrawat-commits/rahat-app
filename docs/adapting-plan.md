@@ -3,14 +3,15 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at 14d6345
+verified: 2026-11-24 at 8b75dd5
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
 Agreed with the owner on 20 November 2026. He named it ("Rahat adapts and
 molds itself according to your school"), called it very important, and sees
 it as a possible moat. [The build plan](build-plan.md) places it (step 8):
-straight after [the groundwork](groundwork-plan.md) and before the next type
+straight after the groundwork ([departments](departments.md) and
+[the re-check](recheck.md)) and before the next type
 of user. This file is the detail.
 
 Words used here. **Set-up** is the choices and lists a school already has in
@@ -75,7 +76,7 @@ not reopened.
 | 16 | A photo can be uploaded in place of a digital file: a paper rota, a register, a circular | "instead of uploading digital files, someone clicking a photo and then uploading that photo inside Rahat, and then we extract the relevant details." Agreed in the chat: Rahat shows the owner what it read with the unsure parts marked, and the photo stays in the case file |
 | 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
 | 18 | The case file stays the Rahat team's alone, also now that the admin is the all-powerful user of each school (21 November 2026): the admin, like the principal, reads the plan and the rulebook with no names, never who said what | 21 November 2026, 20:16 UTC: "yes to both your recommendations (option A for both questions)", answering whether the admin reads the case file, with the recommendation that the case file is Rahat's own record about the school and not part of the school's Rahat |
-| 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips (D6 of [the groundwork plan](groundwork-plan.md)) | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
+| 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips ([departments](departments.md), "Salary questions go to Finance") | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
 
 ## 3. What this changes in earlier decisions
 

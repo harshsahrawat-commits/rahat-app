@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-24 at 14d6345
+verified: 2026-11-24 at bfd7646
 ---
 
 # How Rahat understands a school
@@ -756,7 +756,10 @@ next Section. A year-end promotion screen is designed but not built yet
   frozen once published. When it is empty the screens count the date set for
   the exam week the test is in (the school calendar's "Marks due by", the
   owner's answer 4a of 30 October 2026), or else a week after the test, moved
-  to the next school day when that is a holiday (`lib/marks/sheet.ts`).
+  to the next school day when that is a holiday (`lib/marks/sheet.ts`). When
+  the calendar later closes a test's own day, or the day an exam week's marks
+  are due, Rahat asks whoever owns it to move it and changes nothing by itself
+  ([the re-check](recheck.md), "Everything else dated").
 - **Through the Rahat bar** (the bar's pull request 10; the owner's decision
   1a, 4 November 2026), a teacher types "Unit Test 2 maths 3-A: Aarav 18,
   Riya 15, Ishaan absent" and approves a card, "Save these marks"; each mark

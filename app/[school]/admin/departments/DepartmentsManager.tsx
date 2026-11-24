@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * School set-up › Departments (docs/departments.md; the groundwork plan, D2):
+ * School set-up › Departments (docs/departments.md, "The Departments page"):
  * one card per work department, side by side on a wide screen. Each card
  * says whether the department is on, and while it is off where its work
  * goes; lists who is in it with their dates, the head and their named jobs;

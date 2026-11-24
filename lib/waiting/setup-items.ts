@@ -20,7 +20,7 @@
  *     from 30 days before, like its set-up.
  *   - A switched-on department with one person in it today, a card each, so a
  *     second can be named before illness or leave keeps its work waiting
- *     (docs/groundwork-plan.md, D2). No deadline, so it waits in the list
+ *     (docs/departments.md, "The heads-up when one is down to one person"). No deadline, so it waits in the list
  *     without ringing the bell: the database already refuses any change that
  *     would leave a switched-on department with nobody (docs/departments.md).
  *

@@ -3,7 +3,7 @@
  * docs/communication.md, section 3): the person's
  * conversations and one conversation read through, a message Rahat writes
  * for them to a colleague, the office, one of the school's other departments
- * (Finance, Medical: the groundwork plan's D8) or a child's parents, and a
+ * (Finance, Medical: docs/departments.md) or a child's parents, and a
  * reply on one of their conversations, each proposed as a card.
  *
  * "Ask the office whether Aarav's TC form came in" first looks in what the

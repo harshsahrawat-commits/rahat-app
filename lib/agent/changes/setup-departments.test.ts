@@ -22,7 +22,7 @@ import {
 } from "./setup-departments";
 import { setupDepartmentRuntimes, type PlaceNow, type SetupDepartmentActions, type SetupDepartmentNow } from "./setup-departments-run";
 
-/** The admin's cards for departments (the groundwork plan's D8): what each reads, carrying out only what the card showed, and Undo only while nothing changed since. */
+/** The admin's cards for departments (docs/departments.md, "Departments in the Rahat bar"): what each reads, carrying out only what the card showed, and Undo only while nothing changed since. */
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const CTX = { slug: "dev-school", db: {} as never, cardId: uid(900) };

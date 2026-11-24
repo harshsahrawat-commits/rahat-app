@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-23 at 0b465b9
+verified: 2026-11-24 at bfd7646
 ---
 # Requests: people reach each other through Rahat
 
@@ -168,10 +168,13 @@ either side (decision 14). What the build settled:
   left, moves a department's request on when the department is switched off,
   and lets a department's request go back to the others when whoever was
   handling it is out of the department, or still away on the day it is
-  needed by.
+  needed by. When the admin saves a person's last day, their page lists the
+  open requests to them with whom each moves to ([the re-check](recheck.md),
+  "A person's last day").
 
-**Requests to a department** (migration `20261121180000`, the groundwork
-plan's D3; screens in D4). A member of staff can send a request to a
+**Requests to a department** (migration `20261121180000`;
+[departments](departments.md), "Work reaches a department", with its screens
+under "Messages for departments"). A member of staff can send a request to a
 department of the school that is switched on and has someone on Rahat in it
 (`request_departments()` lists them; parents still write only to the
 office). It reaches the department that takes that department's work (itself
@@ -459,6 +462,12 @@ below. A notice to staff can also carry a template each person fills in and
 submits as a PDF, which is their Done ([documents](documents.md), section 4,
 "An instruction with a template").
 
+A sent notice is never changed, its deadline included. When the calendar
+later closes the day of a deadline still to come, for every Class the notice
+reached, its sender gets one line in "For your information" saying so, and
+uses Withdraw and correct to give another day ([the re-check](recheck.md),
+"Everything else dated").
+
 ### Asking one family
 
 A notice is one-way, so "Ask for a reply" has left "Write a notice". Once one
@@ -534,8 +543,8 @@ them (`request_people()`, with the school's other departments from
 `request_departments()` right after the office, as New message offers them),
 the Class teacher before a co-Class teacher; a department is matched by its
 name, never by what it is for, and its whole name comes before "the office",
-so a school's "Accounts office" is that department (the groundwork plan's
-D8). A name it doesn't hold is answered with the people who fit, and Rahat
+so a school's "Accounts office" is that department
+([departments](departments.md), "Departments in the Rahat bar"). A name it doesn't hold is answered with the people who fit, and Rahat
 asks which.
 `draft_reply` proposes "Reply to Ritu Sharma" on an open conversation. Approve
 sends through Messages' own `sendRequest()` and `replyToRequest()`, keyed by
