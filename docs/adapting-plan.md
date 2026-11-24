@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-22 at b87769c
+verified: 2026-11-24 at 69d2d0a
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -231,6 +231,14 @@ that the case has anything new:
    already answered is not asked.
 4. It leaves a short brief for the owner: what was learned, what is
    contradicted, what is still open, what Rahat cannot do.
+
+Since N7 (section 8) the thinking itself is library code: the case goes to
+the model with short names for its rows, and code checks the answer before
+anyone sees it (a place a finding fits must be one of Rahat's, a
+contradiction sets findings of two sources against each other, a question
+goes to a chosen person who has not said stop, at most three each, and names
+nobody else among the chosen). A6 adds the clock, the record of each night and
+the saving.
 
 It sends nothing at night. Questions go out the next morning, after the
 school's quiet hours. The run starts in the evening so that it is finished
@@ -494,6 +502,7 @@ Each pull request that wires them into the case uses them as they are:
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
+| N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, none naming who said what), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
