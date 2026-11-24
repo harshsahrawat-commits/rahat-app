@@ -8,6 +8,7 @@
  * these words are never shown to anyone at a school.
  */
 
+import type { FindingsMisfit } from "@/lib/adapting/case-findings";
 import type { CaseReader, ReaderMisfit } from "@/lib/adapting/case-reading";
 import type { ProposeFailure } from "@/lib/adapting/propose";
 import type { ColumnRole as StaffColumnRole, Placement } from "@/lib/adapting/staff-list";
@@ -52,7 +53,7 @@ export const READ_COPY = {
   },
   read: {
     title: "What Rahat read",
-    lead: "What one of Rahat's readers made of this file, kept here as proposed set-up for you to check against the original. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.",
+    lead: "What Rahat made of this file, kept here for you to check against the original: proposed set-up from one of its set-up readers, or findings about how the school works. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.",
     empty: "Rahat has not read this yet.",
     readOn: (day: string) => `Read on ${day}`,
     checked: (day: string) => `Checked against the file on ${day}`,
@@ -85,7 +86,7 @@ export const READ_COPY = {
   ask: {
     title: "Read this file",
     again: "Read it again",
-    lead: "Choose what this file is. Rahat reads it the way School set-up does and keeps what it read here.",
+    lead: "Choose what this file is. Rahat reads a set-up paper the way School set-up does, and anything else into findings, and keeps what it read here.",
     reader: "This is a",
     readers: {
       planner: "Year planner",
@@ -97,9 +98,12 @@ export const READ_COPY = {
       staff_list: "Staff list",
       student_list: "Student list",
     } satisfies Record<CaseReader, string>,
+    findings: "Something else: a handbook, a circular, a notice, a rota or a register's page",
+    findingsLead: "Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. A PDF of up to 100 pages, a Word file, a text file, or up to 20 photos read as one document.",
+    findingsReplaces: "Reading it again strikes out the findings below that you have not corrected, and keeps the ones you have.",
     choose: "Choose",
     noneFit:
-      "None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable, the salary sheet, the staff list and the student list are Excel (.xlsx) or CSV.",
+      "Rahat can't read this kind of file: a PowerPoint deck, or a Word or Excel file in the old format (.doc, .xls). Save it as a PDF, a Word file (.docx) or an Excel file (.xlsx) and upload that.",
     tooLarge:
       "This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate, a letter, a staff list or a student list, and 2 MB for a timetable sheet or a salary sheet.",
     several: "These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.",
@@ -264,6 +268,80 @@ export const READ_COPY = {
     lead: "Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.",
     holds: (letter: string, heading: string) => `Column ${letter}, "${heading}", holds`,
     submit: "Read it again with these",
+  },
+  findings: {
+    title: "Findings",
+    lead: "What Rahat read in this file about how the school works, one plain sentence each. Each is kept in the case file as Rahat read it: correct one that is wrong in part, and strike out one that is wrong. Nothing is saved to the school: the findings go into the week-two plan, which the school's heads agree before anything is applied.",
+    readAs: (title: string) => `Rahat read this as ${title}`,
+    readOn: (day: string) => `Read on ${day}`,
+    count: (n: number) => (n === 1 ? "1 finding" : `${n} findings`),
+    toLook: (n: number) => (n === 1 ? "1 to look at" : `${n} to look at`),
+    noneToLook: "none to look at",
+    line: (n: number, toLook: number) => `Findings: ${n === 0 ? "none" : n}${toLook > 0 ? `, ${toLook} to look at` : ""}`,
+    page: (n: number) => `Page ${n}`,
+    noPage: "No page",
+    kinds: {
+      written_policy: "Written policy",
+      practice: "What people do today",
+      preference: "One person's preference",
+      wish: "Something the school wishes for",
+    } as Record<string, string>,
+    words: "The document's words",
+    unsure: "To look at",
+    corrected: (day: string) => `Corrected on ${day}`,
+    asRead: (sentence: string, kind: string) => `Rahat read: "${sentence}" (${kind})`,
+    correct: "Correct",
+    correctAria: (n: number) => `Correct finding ${n}`,
+    sentence: "Finding",
+    kind: "Kind",
+    save: "Save",
+    saving: "Saving…",
+    cancel: "Cancel",
+    strike: "Strike out",
+    strikeAria: (n: number) => `Strike out finding ${n}`,
+    striking: "Striking out…",
+    putBack: "Put back",
+    putBackAria: (sentence: string) => `Put back the finding: ${sentence}`,
+    struck: "Struck out",
+    struckLead: "Kept, and in nothing from here on: struck out by hand, or when the file was read again. Put one back if it was right.",
+    struckOn: (day: string) => `Struck out on ${day}`,
+    none: "Rahat found nothing in this file about how the school works.",
+    notSchool: "Rahat read this as something other than a school's document (a photo of a person or a place, a page from a book), so it found nothing. If it is one of the school's papers, read it again.",
+    cutShort: "This file says more than one reading holds, so Rahat read its first 60 findings. Until Rahat reads a long file in parts, upload the rest as a file of its own and read that.",
+    repeated: (n: number) => (n === 1 ? "1 finding said again what you had corrected, so it was left out." : `${n} findings said again what you had corrected, so they were left out.`),
+    lastFailed: (why: string) => `The last reading did not finish: ${why}`,
+    fromBefore: "The findings below are from before it.",
+    done: "Read. What Rahat found is above.",
+    failures: {
+      no_key: "Rahat's reader is not switched on here.",
+      refused: "Rahat's reader would not read this file.",
+      too_long: "This file says too much for one reading. Upload it in parts and read each.",
+      failed: "Rahat couldn't read it this time. Try again.",
+    } as Record<string, string>,
+    misfit: {
+      none: "This has no file to read.",
+      type: "Rahat reads a PDF, a Word file (.docx), a text file, or up to 20 photos into findings.",
+      size: "This file is larger than Rahat reads.",
+      pages: "Rahat reads up to 20 photos as one document.",
+      several: "Rahat reads one PDF, Word or text file at a time, or photos on their own.",
+    } satisfies Record<FindingsMisfit, string>,
+    problems: {
+      type: "Rahat reads a PDF, a Word file (.docx), a text file, or up to 20 photos into findings.",
+      unreadable: "Rahat could not open this file. It may be damaged, or not the kind its name says.",
+      locked: "This PDF is locked with a password, so Rahat can't read it. Upload it without the password, or photos of its pages.",
+      empty: "Rahat found no words in this file to read.",
+      pages: (n: number) => `This PDF has ${n} pages, and Rahat reads up to 100 in one go. Upload the part you need as a PDF of its own.`,
+      long: "This file is too long for one reading. Upload it in parts and read each.",
+    },
+    errors: {
+      sentence: "Type the finding.",
+      sentenceLong: "Keep a finding to 2,000 characters.",
+      kind: "Choose what kind of statement it is.",
+      gone: "That finding is no longer in this case file. Reload the page.",
+      struck: "That finding was struck out. Put it back before correcting it.",
+      sourceRemoved: "This was removed from the case file. Put it back on the case file's page first.",
+      keep: "Rahat read it but couldn't keep what it found. Try again.",
+    },
   },
   misfit: {
     none: "This has no file to read.",

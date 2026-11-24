@@ -78291,7 +78291,7 @@
      "kind": "link",
      "written": "/team/${slug}/sources/${source.id}",
      "pattern": "/team/*/sources/*",
-     "at": "app/team/[school]/SourceList.tsx:71",
+     "at": "app/team/[school]/SourceList.tsx:76",
      "from": "screen",
      "targets": [
       "/team/[school]/sources/[source]"
@@ -78307,7 +78307,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/page.tsx:48",
+     "at": "app/team/[school]/page.tsx:49",
      "from": "screen",
      "targets": [
       "/team"
@@ -78431,12 +78431,12 @@
     },
     {
      "action": "case-file.caseUploadLinks",
-     "at": "app/team/[school]/UploadFiles.tsx:15",
+     "at": "app/team/[school]/UploadFiles.tsx:17",
      "from": "screen"
     },
     {
      "action": "case-file.recordCaseUploads",
-     "at": "app/team/[school]/UploadFiles.tsx:15",
+     "at": "app/team/[school]/UploadFiles.tsx:17",
      "from": "screen"
     },
     {
@@ -78459,7 +78459,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/sources/[source]/page.tsx:58",
+     "at": "app/team/[school]/sources/[source]/page.tsx:62",
      "from": "screen",
      "targets": [
       "/team"
@@ -78469,7 +78469,7 @@
      "kind": "link",
      "written": "/team/${school.slug}",
      "pattern": "/team/*",
-     "at": "app/team/[school]/sources/[source]/page.tsx:82",
+     "at": "app/team/[school]/sources/[source]/page.tsx:88",
      "from": "screen",
      "targets": [
       "/team/[school]"
@@ -78478,13 +78478,13 @@
     {
      "kind": "link",
      "computed": "f.href",
-     "at": "app/team/[school]/sources/[source]/page.tsx:128",
+     "at": "app/team/[school]/sources/[source]/page.tsx:135",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "p.download.href",
-     "at": "app/team/[school]/sources/[source]/page.tsx:170",
+     "at": "app/team/[school]/sources/[source]/page.tsx:178",
      "from": "screen"
     },
     {
@@ -78574,6 +78574,21 @@
    ],
    "actions": [
     {
+     "action": "case-findings.correctCaseFinding",
+     "at": "app/team/[school]/sources/[source]/FindingControls.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "case-findings.markCaseFinding",
+     "at": "app/team/[school]/sources/[source]/FindingControls.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "case-findings.FindingField",
+     "at": "app/team/[school]/sources/[source]/FindingControls.tsx:14",
+     "from": "screen"
+    },
+    {
      "action": "case-reading.readCaseSource",
      "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:17",
      "from": "screen"
@@ -78594,13 +78609,18 @@
      "from": "screen"
     },
     {
+     "action": "case-findings.readCaseFindings",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:20",
+     "from": "screen"
+    },
+    {
      "action": "case-reading.readCaseSource",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:18",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:21",
      "from": "screen"
     },
     {
      "action": "case-reading.ReadField",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:18",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:21",
      "from": "screen"
     },
     {

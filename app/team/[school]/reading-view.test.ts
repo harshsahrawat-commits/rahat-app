@@ -630,32 +630,44 @@ describe("the readers a file is offered", () => {
     });
   });
 
-  it("offers a PDF the letterhead too, and says why it cannot be read as one", () => {
+  it("offers a PDF the letterhead too, and says why it cannot be read as one, then the reading into findings", () => {
     const { choices, hint } = readerChoices([f("application/pdf")]);
     expect(choices.map((c) => [c.reader, c.blocked === null])).toEqual([
       ["planner", true],
       ["report_card", true],
       ["document", true],
       ["letterhead", false],
+      ["findings", true],
     ]);
     expect(choices[3]!.blocked).toBe(READ_COPY.misfit.letterheadPdf);
+    expect(choices[4]!.label).toBe(READ_COPY.ask.findings);
     expect(hint).toBeNull();
   });
 
+  it("offers only the reading into findings for what no set-up reader is for", () => {
+    const findingsOnly = { choices: [{ reader: "findings", label: READ_COPY.ask.findings, blocked: null }], hint: null };
+    // A text file of minutes, a 12 MB handbook too large for the set-up readers, and four photos of one rota.
+    expect(readerChoices([f("text/plain")])).toEqual(findingsOnly);
+    expect(readerChoices([f("application/pdf", 12 * 1024 * 1024)]).choices.map((c) => [c.reader, c.blocked === null])).toEqual([
+      ["letterhead", false],
+      ["findings", true],
+    ]);
+    expect(readerChoices([f("image/jpeg"), f("image/png"), f("image/webp"), f("image/jpeg")])).toEqual(findingsOnly);
+  });
+
   it("says what each reader takes when none fits, and that there is no file when there is none", () => {
-    expect(readerChoices([f("text/plain")])).toEqual({ choices: [], hint: READ_COPY.ask.noneFit });
+    expect(readerChoices([f("application/vnd.openxmlformats-officedocument.presentationml.presentation")])).toEqual({ choices: [], hint: READ_COPY.ask.noneFit });
+    expect(readerChoices([f("application/msword")])).toEqual({ choices: [], hint: READ_COPY.ask.noneFit });
     expect(readerChoices([])).toEqual({ choices: [], hint: READ_COPY.misfit.none });
   });
 
   it("says a file is too large when that is why no reader takes it, and offers nothing", () => {
-    // A 12 MB scanned planner: its kind is right for three readers, and each takes 10 MB.
-    expect(readerChoices([f("application/pdf", 12 * 1024 * 1024)])).toEqual({ choices: [], hint: READ_COPY.ask.tooLarge });
+    // A 12 MB sheet: its kind is right for four readers, and none takes more than 10 MB.
     expect(readerChoices([f("text/csv", 12 * 1024 * 1024)])).toEqual({ choices: [], hint: READ_COPY.ask.tooLarge });
   });
 
   it("says so when several files are why no reader takes them", () => {
-    const four = [f("image/jpeg"), f("image/jpeg"), f("image/jpeg"), f("image/jpeg")];
-    expect(readerChoices(four)).toEqual({ choices: [], hint: READ_COPY.ask.several });
+    expect(readerChoices([f("application/pdf"), f("image/jpeg")])).toEqual({ choices: [], hint: READ_COPY.ask.several });
   });
 });
 
