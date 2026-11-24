@@ -21,15 +21,18 @@
  * Keep kept in cleared_items. C3 adds a person's last day: what stands on
  * them after it, told to the admin on their page (staff_leaving_stands()),
  * and what the day ended, given back when it moves later or is cleared.
+ * C4 adds who is in a group: whom a meeting invites is read each day, and
+ * its organiser is told when a teaching group it invites closes.
  *
  * Pure: no Supabase, no React.
  */
 
 /**
- * What changed: a day of the school calendar, or a person's last day (C3).
- * A Section or a child comes with C4.
+ * What changed: a day of the school calendar, a person's last day (C3), or
+ * who is in a group (C4): a teaching group closes, a child moves Section or
+ * leaves.
  */
-export type RecheckChange = "day" | "person";
+export type RecheckChange = "day" | "person" | "group";
 
 /**
  * The step a card proposes, and the reverse once the change is taken back:
@@ -182,6 +185,24 @@ export const RECHECKS: readonly RecheckEntry[] = [
     answer: "note",
     owner: "the school's admin",
     finder: "staff_left_back(), migration 20261123120000: the teaching, Class teacher posts, responsibilities and department places their last day ended (staff_leaving_ends), given back up to the new day unless changed since or held by someone else now; the save says what came back",
+  },
+  // Who is in a group (C4). A child who moves Section is invited by their
+  // new Section and groups and no longer by the old, read each day; a group
+  // that closes leaves a meeting held for nobody from it, so its organiser
+  // is told.
+  {
+    flow: "meeting",
+    change: "group",
+    answer: "note",
+    owner: "the meeting's organiser",
+    finder: "meetingReachNotes(), lib/recheck/reach-notes.ts: their meetings and classes, not cancelled, with a day still to come after a teaching group they invite closed; a note in For your information",
+  },
+  {
+    flow: "whom a meeting invites",
+    change: "group",
+    answer: "recount",
+    owner: null,
+    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section is invited by their new Section and groups and no longer by the old",
   },
 ];
 

@@ -114,8 +114,8 @@ import { childLeaveItems } from "@/lib/waiting/child-leave-item";
 import { testLeaveItems } from "@/lib/waiting/test-leave-item";
 import { shortageInfoItems } from "@/lib/attendance-rules/shortage";
 import { readShortageNews } from "./classes/shortage-news";
-import { noticeNoteItem } from "@/lib/recheck/dated-items";
-import { readNoticeNotes } from "./recheck-reads";
+import { noticeNoteItem, reachNoteItem } from "@/lib/recheck/dated-items";
+import { readNoticeNotes, readReachNotes } from "./recheck-reads";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -170,6 +170,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     readNoticeNotes(actor, today, new Date()),
   ]);
   const newSince = readData(visit) ?? null;
+  // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
+  const groupsClosed = await readReachNotes(actor, meetings, today);
   // The children of her class on leave today whom the register has marked absent: their telling offers the change.
   const awayToday = (classLeaves ?? []).filter((l) => awayOn(l, today)).map((l) => l.studentId);
   const absentRead = readData(await readAbsentOn(supabase, { schoolId, day: today, studentIds: awayToday })) ?? new Map<string, string>();
@@ -206,6 +208,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...shortageInfoItems(slug, shortage, today),
     // A note stays 30 days from the closure, as every item does, while the deadline is still to come.
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
+    // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.
+    ...groupsClosed.filter((n) => Date.parse(n.arrivedAt) >= Date.parse(since)).map((n) => reachNoteItem(slug, n, today)),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps
