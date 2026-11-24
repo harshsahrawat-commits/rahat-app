@@ -511,30 +511,65 @@ export function namesPerson(text: string, name: string): boolean {
 }
 
 /**
+ * The word just before a name in the text, when nothing but spaces stands
+ * between them, or a title's full stop ("Mrs. Sharma"); otherwise "". So in
+ * "Thank you, Sunita. Sharma says ..." no word stands before "Sharma".
+ */
+function wordJustBefore(text: string, at: number): string {
+  const m = /([\p{L}\p{M}]+)([^\p{L}\p{M}]*)$/u.exec(text.slice(0, at));
+  if (!m) return "";
+  const [, word, gap] = m as unknown as [string, string, string];
+  return /^\s+$/.test(gap) || (TITLES.has(word.toLowerCase()) && /^\.\s*$/.test(gap)) ? word : "";
+}
+
+/** The titles a stored name carries, in small letters: "Mrs Sunita Sharma" carries "mrs". */
+const titlesOf = (name: string) =>
+  new Set(
+    name
+      .normalize("NFC")
+      .split(/[\s.,]+/)
+      .map((w) => w.toLowerCase())
+      .filter((w) => TITLES.has(w)),
+  );
+
+/**
  * How a question to one person stands against the names of the other chosen
- * people (decision 8): "names" when it names one of them, "maybe" when the
- * only name it holds is one the reader shares and nothing shows whose it is,
- * "clear" otherwise. A word of the reader's own name is theirs after their own
- * title or another word of their name ("Mrs Sharma", "Sunita Sharma"), and
- * another person's after another title ("Mr Sharma"). A word beside a word of
- * the school's name is the school's ("St. Thomas School" names no Mr Thomas).
+ * people (decision 8): "names" when it names one of them, "maybe" when a name
+ * it holds may be theirs and nothing settles it, "clear" otherwise.
+ *
+ * A word of another person's name that the reader does not share names them.
+ * One the reader shares (two Sharmas) is settled by the word just before it:
+ * the reader's own after a word of their name no other sharer has ("Sunita
+ * Sharma"), or after their own title when no other sharer carries it ("Mrs
+ * Sharma" to the only Mrs Sharma); another person's after a title another
+ * sharer carries and the reader does not ("Mr Sharma" to Mrs Sharma); and in
+ * every other case it may be either, so the owner looks before it is sent. A
+ * name is the school's, and names nobody, only when the name word is itself a
+ * word of the school's name beside another one ("St. Thomas School" names no
+ * Mr Thomas, while at "The Heritage School" "Kapoor, the vice principal"
+ * still names Mrs Kapoor).
  */
 function questionNames(text: string, to: NightPerson, people: readonly NightPerson[], schoolName: string): "names" | "maybe" | "clear" {
   const tidied = text.normalize("NFC");
   const lower = (words: string[]) => new Set(words.map((w) => w.toLowerCase()));
   const own = lower(nameWords(to.name));
-  const ownTitles = lower(to.name.normalize("NFC").split(/[\s.,]+/).filter((w) => TITLES.has(w.toLowerCase())));
+  const ownTitles = titlesOf(to.name);
   const school = lower(schoolName.normalize("NFC").split(/[^\p{L}\p{M}]+/u).filter((w) => w.length >= 2));
+  const others = people.filter((p) => p.id !== to.id).map((p) => ({ words: lower(nameWords(p.name)), titles: titlesOf(p.name), name: p.name }));
   let found: "names" | "maybe" | "clear" = "clear";
-  for (const p of people) {
-    if (p.id === to.id) continue;
+  for (const p of others) {
     for (const word of nameWords(p.name)) {
+      const key = word.toLowerCase();
       for (const { start, end } of nameAt(tidied, word)) {
-        const before = wordBefore(tidied, start).toLowerCase();
-        if (school.has(before) || school.has(wordAfter(tidied, end).toLowerCase())) continue;
-        if (!own.has(word.toLowerCase())) return "names";
-        if (ownTitles.has(before) || own.has(before)) continue;
-        if (TITLES.has(before)) return "names";
+        if (school.has(key) && (school.has(wordBefore(tidied, start).toLowerCase()) || school.has(wordAfter(tidied, end).toLowerCase()))) continue;
+        if (!own.has(key)) return "names";
+        const before = wordJustBefore(tidied, start).toLowerCase();
+        const sharers = others.filter((o) => o.words.has(key));
+        if (TITLES.has(before)) {
+          const anotherCarries = sharers.some((o) => o.titles.has(before));
+          if (anotherCarries && !ownTitles.has(before)) return "names";
+          if (ownTitles.has(before) && !anotherCarries) continue;
+        } else if (own.has(before) && before !== key && !sharers.some((o) => o.words.has(before))) continue;
         found = "maybe";
       }
     }

@@ -559,6 +559,50 @@ describe("tomorrow's questions", () => {
     ]);
   });
 
+  it("reads a shared surname as the reader's only when the word just before it settles it, and marks it otherwise", () => {
+    const sharmas = (reader: string, other: string) => [
+      { id: "p-reader", name: reader, role: "Class teacher", stopped: false },
+      { id: "p-other", name: other, role: "Class teacher", stopped: false },
+    ];
+    const ask = (people: ReturnType<typeof sharmas>, ...texts: string[]) =>
+      check({ questions: texts.map((q) => question({ to: "P1", question: q })) }, { ...CASE, people, questions: [] }).questions.map((q) => [q.text, q.unsure !== null]);
+
+    // Two Mrs Sharmas: the title settles nothing, the first name does.
+    expect(ask(sharmas("Mrs Sunita Sharma", "Mrs Rekha Sharma"), "Mrs Sharma says the leave form is not used. Is that right?", "Sunita Sharma, is the leave form used?")).toEqual([
+      ["Mrs Sharma says the leave form is not used. Is that right?", true],
+      ["Sunita Sharma, is the leave form used?", false],
+    ]);
+    // A reader stored with no title: a title in the question may be theirs or not.
+    expect(ask(sharmas("Sunita Sharma", "Mr Anil Sharma"), "Mrs Sharma, which register do you keep?", "Mr Sharma says the form is unused. Is that so?")).toEqual([
+      ["Mrs Sharma, which register do you keep?", true],
+    ]);
+    // A word before a comma or a full stop is not just before the name.
+    expect(ask(sharmas("Mrs Sunita Sharma", "Mr Anil Sharma"), "Thank you, Sunita. Sharma says the form is unused; is that so?", "Mrs. Sharma, which register do you keep?")).toEqual([
+      ["Thank you, Sunita. Sharma says the form is unused; is that so?", true],
+      ["Mrs. Sharma, which register do you keep?", false],
+    ]);
+  });
+
+  it("never lets an everyday word of the school's name excuse a colleague's name beside it", () => {
+    const people = [
+      { id: "p-sharma", name: "Mrs Sunita Sharma", role: "Class teacher", stopped: false },
+      { id: "p-kapoor", name: "Mrs Kapoor", role: "Vice principal", stopped: false },
+      { id: "p-verma", name: "Mr R. Verma", role: "Accounts", stopped: false },
+    ];
+    const heritage = check(
+      {
+        questions: [
+          question({ to: "P1", question: "Mrs Kapoor, the vice principal, says the rota is not followed. Is that so?" }),
+          question({ to: "P1", question: "Does Verma the accountant sign the fee register?" }),
+        ],
+      },
+      { ...CASE, schoolName: "The Heritage School", people, questions: [] },
+    );
+    expect(heritage.questions).toEqual([]);
+    const valley = check({ questions: [question({ to: "P1", question: "Who at the school, Kapoor or the office, signs the leave form?" })] }, { ...CASE, people, questions: [] });
+    expect(valley.questions).toEqual([]);
+  });
+
   it("reads a word beside the school's name as the school's, not a person's", () => {
     const people = [
       { id: "p-thomas", name: "Mr Thomas Mathew", role: "Vice principal", stopped: false },
