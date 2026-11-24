@@ -4,7 +4,8 @@
 // school up to a loading day through the tables' own rules, keeps the
 // package's moments, adds nothing on a second run, carries on when the
 // loading day moves, and names each record a rule refuses; school:signin
-// gives a member of staff and a parent a sign-in. Runs on a database of its own
+// gives a member of staff and a parent a sign-in; team:add and team:end put an
+// account on the Rahat team and take it off. Runs on a database of its own
 // on the RLS suite's disposable server, with the real migrations replayed.
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
@@ -19,6 +20,7 @@ import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
 import { importPackage } from "./school-import.mjs";
 import { readPeople, signIn } from "./school-signin.mjs";
+import { addTeamMember, endTeamMember } from "../team/team-member.mjs";
 import { freshDatabase } from "./test-database";
 
 type Report = Awaited<ReturnType<typeof importPackage>>;
@@ -88,6 +90,63 @@ dbDescribe("school:create", () => {
     ).rejects.toThrow(/cannot be a school's address/);
     const left = await db.query("select count(*)::int as n from auth.users where email = 'a@api.test'");
     expect(left.rows[0].n).toBe(0);
+  });
+
+  // team:add and team:end (scripts/team/team-member.mjs), on this database
+  // because it already holds a school and its admin's account.
+  it("team:add makes the account and puts it on the Rahat team; again, it only renames; team:end takes it off and keeps the row", async () => {
+    const who = { email: "harsh@rahat.test", name: "Harsh" };
+    const first = await addTeamMember(db, who);
+    expect(first).toMatchObject({ accountCreated: true, wasMember: false });
+    const account = await db.query(
+      `select u.email_confirmed_at is not null as confirmed,
+              (select count(*)::int from auth.identities i where i.user_id = u.id and i.provider = 'email') as identities
+         from auth.users u where u.id = $1`,
+      [first.userId],
+    );
+    expect(account.rows).toEqual([{ confirmed: true, identities: 1 }]);
+    const member = () =>
+      db.query("select full_name, ended_at is null as on_team from public.rahat_team_members where user_id = $1", [first.userId]);
+    expect((await member()).rows).toEqual([{ full_name: "Harsh", on_team: true }]);
+
+    const again = await addTeamMember(db, { ...who, name: "Harsh S" });
+    expect(again).toMatchObject({ userId: first.userId, accountCreated: false, wasMember: true });
+    expect((await member()).rows).toEqual([{ full_name: "Harsh S", on_team: true }]);
+
+    expect(await endTeamMember(db, who)).toEqual({ ended: true });
+    expect((await member()).rows).toEqual([{ full_name: "Harsh S", on_team: false }]);
+    // Not on the team any more, and an address nobody has: nothing to end.
+    expect(await endTeamMember(db, who)).toEqual({ ended: false });
+    expect(await endTeamMember(db, { email: "nobody@rahat.test" })).toEqual({ ended: false });
+
+    // Brought back, as the same account.
+    expect(await addTeamMember(db, who)).toMatchObject({ userId: first.userId, accountCreated: false, wasMember: false });
+    expect((await member()).rows).toEqual([{ full_name: "Harsh", on_team: true }]);
+  });
+
+  it("team:add refuses an address that works at a school, and leaves nothing behind", async () => {
+    await expect(addTeamMember(db, { email: "admin@mini-school.test", name: "The admin" })).rejects.toThrow(
+      /works at a school or signs in as a parent/,
+    );
+    const onTeam = await db.query(
+      `select count(*)::int as n from public.rahat_team_members m join auth.users u on u.id = m.user_id
+        where u.email = 'admin@mini-school.test'`,
+    );
+    expect(onTeam.rows[0].n).toBe(0);
+  });
+
+  it("school:create refuses an admin who is on the Rahat team, and the database refuses it by any other way", async () => {
+    await expect(
+      createSchool(db, parseCreateArgs(["--slug", "team-school", "--name", "Team School", "--admin-email", "harsh@rahat.test"])),
+    ).rejects.toThrow(/is on the Rahat team/);
+    expect((await db.query("select count(*)::int as n from public.schools where slug = 'team-school'")).rows[0].n).toBe(0);
+    await expect(
+      db.query(
+        `insert into public.staff (school_id, user_id, role, full_name, email)
+         select s.id, u.id, 'teacher', 'Harsh', u.email from public.schools s, auth.users u
+          where s.slug = 'mini-school' and u.email = 'harsh@rahat.test'`,
+      ),
+    ).rejects.toMatchObject({ hint: "rahat_team_account" });
   });
 });
 

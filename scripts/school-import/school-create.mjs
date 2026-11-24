@@ -128,6 +128,12 @@ export async function createSchool(db, s) {
       [account.id],
     );
     if (elsewhere.rows[0]) throw new LoadRefusal(`${s.adminEmail} signs in as a parent; an admin's account is its own`);
+    // The database refuses it too (rahat_team_account_guard()); said here in words.
+    const onTeam = await db.query(
+      "select 1 from public.rahat_team_members where user_id = $1 and ended_at is null limit 1",
+      [account.id],
+    );
+    if (onTeam.rows[0]) throw new LoadRefusal(`${s.adminEmail} is on the Rahat team; that account belongs to no school`);
     await db.query(
       `insert into public.staff (school_id, user_id, role, full_name, email, joined_on)
        values ($1, $2, 'admin', $3, $4, (now() at time zone 'Asia/Kolkata')::date)`,

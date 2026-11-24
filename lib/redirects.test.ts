@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { destinationFor, safeNext, viaEntry } from "./redirects";
+import { destinationFor, safeNext, teamDestination, viaEntry } from "./redirects";
 
 describe("safeNext", () => {
   it("returns the fallback for null / undefined / empty", () => {
@@ -237,5 +237,37 @@ describe("the whole sign-in round trip", () => {
 
   it("still delivers a parent to /parent", () => {
     expect(roundTrip("/parent", null)).toBe("/parent");
+  });
+});
+
+describe("teamDestination", () => {
+  it("is the team's home when nothing was remembered", () => {
+    expect(teamDestination(undefined)).toBe("/team");
+    expect(teamDestination(null)).toBe("/team");
+    expect(teamDestination("")).toBe("/team");
+  });
+
+  it("honours an address at or beneath the team's area, with its query", () => {
+    expect(teamDestination("/team")).toBe("/team");
+    expect(teamDestination("/team/schools/abc?tab=notes")).toBe("/team/schools/abc?tab=notes");
+  });
+
+  it("never goes anywhere else: a school, the parent side, a look-alike or another origin", () => {
+    for (const next of [
+      "/sunrise",
+      "/parent",
+      "/teams",
+      "/team-notes",
+      "/Team",
+      "//evil.example.com/team",
+      "https://evil.example.com/team",
+      "/\\evil.example.com",
+      "/team/../sunrise",
+      "/team/%2e%2e/sunrise",
+      "/team%2fx",
+      "/team/x\\y",
+    ]) {
+      expect(teamDestination(next), next).toBe("/team");
+    }
   });
 });

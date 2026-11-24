@@ -1,0 +1,60 @@
+import { PROSE } from "@/lib/page-frame";
+import { isRahatTeam } from "@/lib/supabase/access";
+import { readData } from "@/lib/supabase/read-guard";
+import { createClient } from "@/lib/supabase/server";
+import { TEAM_COPY, teamSchools } from "./team-view";
+
+/**
+ * The Rahat team's home: every school on Rahat, and whether its onboarding
+ * case file is open. The case file's own screens (opening a case, the people
+ * chosen, notes, documents) are built on this in the pull requests that
+ * follow (docs/adapting-plan.md, section 8, A2).
+ *
+ * The check is repeated here because Next builds this page whether or not the
+ * layout renders it; for anyone else team_schools() answers nothing anyway.
+ */
+export default async function TeamHome() {
+  if (!(await isRahatTeam())) return null;
+
+  const supabase = await createClient();
+  const schools = teamSchools(readData(await supabase.rpc("team_schools")) ?? []);
+
+  const cell = "border-b border-border px-4 py-3 text-left align-top";
+  return (
+    <>
+      <h1 className="font-heading text-[32px] font-semibold leading-[1.2] tracking-tight text-text">{TEAM_COPY.title}</h1>
+      <p className={`${PROSE} mt-3 text-[18px] leading-[1.55] text-muted`}>{TEAM_COPY.lead}</p>
+
+      {schools.length === 0 ? (
+        <p className="mt-10 text-[18px] leading-[1.55] text-text">{TEAM_COPY.empty}</p>
+      ) : (
+        <table aria-label={TEAM_COPY.tableLabel} className="mt-10 w-full border-collapse text-[18px] leading-[1.45]">
+          <thead>
+            <tr>
+              <th scope="col" className={`${cell} font-medium text-muted`}>
+                {TEAM_COPY.columns.school}
+              </th>
+              <th scope="col" className={`${cell} font-medium text-muted`}>
+                {TEAM_COPY.columns.address}
+              </th>
+              <th scope="col" className={`${cell} font-medium text-muted`}>
+                {TEAM_COPY.columns.caseFile}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {schools.map((s) => (
+              <tr key={s.id}>
+                <th scope="row" className={`${cell} font-medium text-text`}>
+                  {s.name}
+                </th>
+                <td className={`${cell} text-muted`}>{s.address}</td>
+                <td className={`${cell} ${s.caseOpen ? "text-text" : "text-muted"}`}>{s.caseWords}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}

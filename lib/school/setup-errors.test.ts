@@ -67,6 +67,14 @@ const DEPARTMENT_HINTS = [
   "department_head_taken",
   "department_job_elsewhere",
 ];
+// The case file's migration raises its own hints for the Rahat team's
+// screens; of them, the Staff page can meet the one that keeps the team's
+// account out of every school.
+const CASE_FILE_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261124010000_case_file_and_rahat_team.sql"),
+  "utf8",
+);
+const CASE_FILE_HINTS = ["rahat_team_account"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -90,8 +98,16 @@ describe("setupErrorKind", () => {
     for (const hint of TIDY_UP_HINTS) expect(TIDY_UP_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of TIMETABLE_HINTS) expect(TIMETABLE_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of DEPARTMENT_HINTS) expect(DEPARTMENTS_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of CASE_FILE_HINTS) expect(CASE_FILE_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
-      new Set([...raised, "session_would_strand_records", ...TIDY_UP_HINTS, ...TIMETABLE_HINTS, ...DEPARTMENT_HINTS]),
+      new Set([
+        ...raised,
+        "session_would_strand_records",
+        ...TIDY_UP_HINTS,
+        ...TIMETABLE_HINTS,
+        ...DEPARTMENT_HINTS,
+        ...CASE_FILE_HINTS,
+      ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });
 

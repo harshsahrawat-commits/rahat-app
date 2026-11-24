@@ -148,6 +148,7 @@ describe("giving the parent their sign-in", () => {
   it("undoes a sign-in it just made when it can't be put on the record, and says why", async () => {
     const cases: [MockResponses["guardians.update"], string][] = [
       [{ error: { code: "23514", hint: "parent_is_admin" } }, "That email is a school admin's sign-in"],
+      [{ error: { code: "23514", hint: "rahat_team_account" } }, "That email cannot be a parent's sign-in"],
       [{ error: { code: "23505" } }, "That email already signs in for another parent at your school"],
       [{ data: [] }, "Couldn't reach Rahat just now"],
     ];
@@ -286,6 +287,7 @@ describe("changing a child's parent sign-in from the child's record (step 9a)", 
       chain.some((c) => c.method === "update" && (c.args[0] as { user_id: string | null }).user_id) ? { error } : { data: [{ id: "row" }] };
     for (const [error, said] of [
       [{ code: "23514", hint: "parent_is_admin" }, "That email is a school admin's sign-in"],
+      [{ code: "23514", hint: "rahat_team_account" }, "That email cannot be a parent's sign-in"],
       [{ code: "23505" }, "That email already signs in for another parent at your school"],
     ] as const) {
       mockDeleteUser.mockClear();
