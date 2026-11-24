@@ -35,7 +35,7 @@ export type RequestToKind = (typeof REQUEST_TO_KINDS)[number];
  * Rahat's own named jobs a request to a department may name, whose holder
  * gets it first (send_request()'s p_to_job; the same list the database
  * accepts, migration 20261121180000). Only these route work: a job the
- * school names in its own words is a label (the groundwork plan, 2.5).
+ * school names in its own words is a label (docs/departments.md, "Readings taken").
  */
 export const REQUEST_TO_JOBS = ["payslips"] as const;
 export type RequestToJob = (typeof REQUEST_TO_JOBS)[number];

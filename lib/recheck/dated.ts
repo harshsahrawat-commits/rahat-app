@@ -1,6 +1,6 @@
 /**
- * The re-check for everything dated (docs/recheck.md; docs/groundwork-plan.md,
- * 3.5, C2): whether the school calendar now closes the day something was
+ * The re-check for everything dated (docs/recheck.md, "Everything else
+ * dated"): whether the school calendar now closes the day something was
  * arranged for, and whether it closed it after the arrangement was made.
  *
  * C1's cards for covers are kept in recheck_cards and worked out by the

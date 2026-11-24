@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-23 at cfaeee0
+verified: 2026-11-24 at bfd7646
 ---
 # Staff leave
 
@@ -434,6 +434,13 @@ later added, then the earlier starting), then Sunday is off and a Saturday
 follows the school's week. A Class's own days and Saturdays, exam weeks, PTMs
 and events never change it. A test in the tenant suite builds a calendar and
 checks the SQL against the TypeScript day by day; change both together.
+
+The count is read from the calendar each time, so a change to the calendar
+needs nobody's answer: when the admin makes a day inside an approved leave a
+holiday, that day stops counting against a kind counted on school days, and it
+counts again if the holiday is taken back. A kind counted on every day does
+not follow the calendar. This is one of [the re-check](recheck.md)'s
+"recount" rows, with its case in `lib/recheck/cases.ts`.
 
 - `school_day_begun(school, moment)` (internal): whether that day's first bell
   time had started by a moment, or 08:00 when the session has no bell times.

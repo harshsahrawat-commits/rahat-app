@@ -1,10 +1,10 @@
 /**
- * Departments in the Rahat bar (the groundwork plan's D8;
- * docs/departments.md): a read of the school's departments for every member
+ * Departments in the Rahat bar (docs/departments.md, "Departments in the
+ * Rahat bar"): a read of the school's departments for every member
  * of staff, and the admin's School set-up of them by card.
  *
  * "Who handles payslips?" is answered for anyone on the staff, as the
- * groundwork plan's reading says ("every member of staff can see which
+ * reading in docs/departments.md says ("every member of staff can see which
  * departments exist and who is in them"): each work department with what it
  * is for, whether it is on, who is in it today, its head and its named jobs
  * with who holds each, where an off department's work goes, where the

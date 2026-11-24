@@ -141,7 +141,7 @@ describe("the calendar's set-up (the school calendar flow)", () => {
   });
 });
 
-describe("a department down to one person (the groundwork plan, D2)", () => {
+describe("a department down to one person (docs/departments.md)", () => {
   it("gives each switched-on department with one person in it today a card, with no deadline, opening that department", () => {
     const list = items({
       alone: [
