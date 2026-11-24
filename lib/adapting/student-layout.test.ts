@@ -101,6 +101,10 @@ describe("what the model is shown", () => {
     expect(shownCell("+91 98100 00002")).toBe("91XXXXXXXXXX");
     expect(shownCell("98100 00001")).toBe("98XXXXXXXX");
     expect(shownCell("das.family@example.test")).toBe("…@example.test");
+    // Both parents' emails in one cell: every email's name is hidden, however they are joined.
+    for (const joined of ["/", " / ", ", ", "|", " & "]) expect(shownCell(`father@gmail.com${joined}mother@gmail.com`)).toBe(`…@gmail.com${joined}…@gmail.com`);
+    expect(shownCell("rakesh.kumar@gmail.com|sunita@yahoo.com")).toBe("…@gmail.com|…@yahoo.com");
+    expect(shownCell("Rakesh <rakesh@gmail.com>")).toBe("Rakesh <…@gmail.com>");
     expect(shownCell("12/05/2013")).toBe("12/05/2013");
     expect(shownCell("2013-11-30")).toBe("2013-11-30");
     expect(shownCell("GV/2019/014")).toBe("GV/2019/014");
@@ -203,6 +207,15 @@ describe("checking the model's answer", () => {
     const section = adopt(PREP, layout({ classes: [{ words: "Prep-II", kind: "with_section", level: null, short_name: null, class_words: "Prep", section: "Rose" }] }));
     expect(section.answers).toBe(NONE);
     expect(section.note.read && section.note.dropped).toEqual([{ what: "class", words: "Prep-II", why: "notInSheet" }]);
+  });
+
+  it("leaves out a Class of the school's own for words that show a Class I to XII, and keeps one for words before Class I", () => {
+    const rows = [["Name", "Class", "Date of Admission"], ["Asha Rani", "Rose House 8", "06/04/2026"], ["Ravi Kumar", "KG Lotus 2", "06/04/2026"]];
+    expect(readerFor(rows)(NONE)?.reading.unread.map((u) => u.words)).toEqual(["Rose House 8", "KG Lotus 2"]);
+    const named = (words: string) => ({ words, kind: "named" as const, level: 0, short_name: null, class_words: null, section: null });
+    const got = adopt(rows, layout({ classes: [named("Rose House 8"), named("KG Lotus 2")] }));
+    expect(got.answers.classes).toEqual([{ key: "kg lotus 2", words: "KG Lotus 2", choice: { kind: "named", level: 0 } }]);
+    expect(got.note.read && got.note.dropped).toEqual([{ what: "class", words: "Rose House 8", why: "showsNumber" }]);
   });
 
   it("takes the sheet's Class and Section from its file's name, and never one the sheet and its name do not show", () => {

@@ -552,14 +552,16 @@ already take both kinds of reading.
   (`LIST_LAYOUT_EFFORT`, `lib/adapting/student-layout-reader.ts`) is shown
   the rows above and at the headings, the first five rows under them and up
   to twenty rows the code could not place, each cell cut short, with a
-  phone's digits after the first two and an email's name hidden, and what
+  phone's digits after the first two and every email's name hidden (two
+  in one cell included), the name the file was uploaded under, and what
   the code read. It answers only what the team has not answered: the
   headings row, what each column holds, which Class each unread word is, and
   the Class and Section a sheet with none in its rows is for; never an
   admission day. Code checks every answer against the sheet
   (`lib/adapting/student-layout.ts`): a row or column the sheet has, a Class
   I to XII only for words that show its number, a Class of the school's own
-  only before Class I, a Section and the sheet's Class only in words the
+  only before Class I and never for words that show a Class I to XII
+  ("Rose House 8"), a Section and the sheet's Class only in words the
   sheet or its file's name holds, as whole words. An answer that names a
   Class with its Section is also taken in the two shapes the paid try of
   24 November 2026 showed the model gives: with the Section left at the end

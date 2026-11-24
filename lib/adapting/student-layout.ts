@@ -88,6 +88,8 @@ export type LayoutDropReason =
   | "notInSheet"
   /** It makes a Class I to XII of words that show no such number. */
   | "noNumber"
+  /** It makes a Class of the school's own of words that show a Class I to XII. */
+  | "showsNumber"
   /** It is not an answer a Class can take (a level out of range, a short name too long). */
   | "bad"
   /** Read with it, the list placed no more children and left no fewer rows to fix. */
@@ -164,7 +166,8 @@ const CELL_CHARS = 60;
 /** A cell as the model sees it: one line, cut short, a phone number's digits after the first two and an email's name hidden. */
 export function shownCell(cell: string): string {
   let t = String(cell).replace(/\s+/g, " ").trim();
-  t = t.replace(/[^\s@,;]+@([^\s@,;]+)/g, "…@$1");
+  // The domain takes only letters, digits, dots and hyphens, so a second email after "/", "|" or "&" is hidden too.
+  t = t.replace(/[^\s@,;\/|&<>]+@([a-z0-9-]+(?:\.[a-z0-9-]+)*)/gi, "…@$1");
   t = t.replace(/\+?\(?\d[\d ().-]{5,}\d/g, (m) => {
     // A date written with hyphens or dots (2013-11-30, 30.11.2013) is a date, not a phone.
     if (/^\d{1,4}[-.]\d{1,2}[-.]\d{1,4}$/.test(m)) return m;
@@ -339,6 +342,12 @@ export function showsNumber(words: string, level: number): boolean {
   return tokens.some((t) => t === n || t.replace(/(st|nd|rd|th)$/, "") === n || t === ROMANS[level - 1] || t === CARDINALS[level - 1] || t === ORDINALS[level - 1]);
 }
 
+/** Whether words show a Class I to XII; never where they also hold a word for a Class before Class I ("KG Lotus 2"). */
+function showsClassNumber(words: string): boolean {
+  for (let level = 1; level <= 12; level++) if (showsNumber(words, level)) return true;
+  return false;
+}
+
 /** The headings row's columns with the model's roles where it gave one; the letters it changed; and letters that name no heading. */
 function proposedColumns(rows: readonly (readonly string[])[], headings: number, proposed: ProposedLayout["columns"]): { roles: ColumnRole[]; changed: string[]; strays: string[] } {
   const guessed = readColumns(rows[headings]!);
@@ -399,7 +408,9 @@ function proposedClasses(
         else why = "noNumber";
         break;
       case "named":
-        if (beforeClassOne(c.level)) choice = cleanClassChoice({ kind: "named", level: c.level, shortName: c.short_name });
+        // Words that show a Class I to XII ("Rose House 8") are that Class, never one of the school's own, as ownClassFor holds.
+        if (showsClassNumber(unread.words)) why = "showsNumber";
+        else if (beforeClassOne(c.level)) choice = cleanClassChoice({ kind: "named", level: c.level, shortName: c.short_name });
         break;
       case "none":
         choice = { kind: "none" };
@@ -481,7 +492,7 @@ function ownClassFor(classWords: string, c: ProposedLayout["classes"][number], c
   if (readsAsClassCell(classWords, choices)) return null;
   const key = classKey(classWords);
   if (key === "" || choices.has(key)) return null;
-  for (let level = 1; level <= 12; level++) if (showsNumber(classWords, level)) return null;
+  if (showsClassNumber(classWords)) return null;
   const level = c.level !== null && Number.isInteger(c.level) && beforeClassOne(c.level) ? c.level : null;
   const choice = cleanClassChoice({ kind: "named", level });
   if (choice === null) return null;

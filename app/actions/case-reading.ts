@@ -214,7 +214,7 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
       console.error("[case-reading] a stored file no longer carries the fingerprint the case recorded:", page.file_id);
       return refuse(words.refusals.changed);
     }
-    fetched.push({ contentType: page.content_type, bytes });
+    fetched.push({ contentType: page.content_type, bytes, name: page.original_name });
   }
 
   let lists: CaseLists = {};

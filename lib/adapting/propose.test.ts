@@ -413,6 +413,23 @@ describe("a student list's layout, read by a model where the code leaves somethi
     expect(noKey).toMatchObject({ ok: true, model: null, proposal: { layout: { read: false, reason: "no_key" } } });
   });
 
+  it("reads the sheet's Class and Section from the name the file was uploaded under, where the case gives the file a made-up one", async () => {
+    const oneSection = csv("file.csv", ["Green Valley School - Student List", "Name,Date of Admission", "Asha Rani,06/04/2026", "Ravi Kumar,06/04/2026"].join("\n"));
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { headings_row: null, columns: [], classes: [], under: "VIII-B", unsure: [] }, usage: USAGE });
+    const result = await proposeSetUp(list({ file: oneSection, fileName: "VIII-B students.csv" }));
+    if (!result.ok || result.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(result.proposal.answers.under).toBe("VIII-B");
+    expect(result.proposal.counts.children).toBe(2);
+    const sent = mockParse.mock.calls[0]![0].messages[0].content as string;
+    expect(sent).toContain('The file: "VIII-B students.csv".');
+    expect(sent).not.toContain('"file.csv"');
+    // With only the made-up name, the same answer is not in the sheet or its name, and is left out.
+    const unnamed = await proposeSetUp(list({ file: oneSection }));
+    if (!unnamed.ok || unnamed.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(unnamed.proposal.answers.under).toBeNull();
+    expect(unnamed.proposal.layout).toMatchObject({ read: true, dropped: [{ what: "under", words: "VIII-B", why: "notInSheet" }] });
+  });
+
   it("reads a list whose headings the code could not find, from the model's headings and columns", async () => {
     const odd = csv("list.csv", ["Learner,Form,Group,Date of Admission", "Asha Rani,8,B,06/04/2026", "Ravi Kumar,8,A,06/04/2026"].join("\n"));
     mockParse.mockResolvedValue({

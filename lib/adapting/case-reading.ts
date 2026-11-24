@@ -263,8 +263,14 @@ export function cleanReading(input: ReadingInput): { ok: true; ask: ReadingAsk }
   return { ok: true, ask: { reader } };
 }
 
-/** A source's file with its bytes, as the server fetched it from the case's folder. */
-export type FetchedFile = { contentType: string; bytes: Uint8Array };
+/**
+ * A source's file with its bytes, as the server fetched it from the case's
+ * folder, and the name it was uploaded under (case_files.original_name). The
+ * name never picks a reader's parser (readerFile); only a student list's
+ * layout reader is told it, since a list for one Section may carry its Class
+ * and Section in its name alone ("VIII-B students.xlsx").
+ */
+export type FetchedFile = { contentType: string; bytes: Uint8Array; name?: string };
 
 /**
  * The file as a reader is given it. The sheets' readers tell an Excel file
@@ -334,8 +340,11 @@ export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[], l
       return lists.staff && lists.staff.length > 0 ? { reader: "timetable", file: first, staff: lists.staff } : { reader: "timetable", file: first };
     case "staff_list":
       return { reader: "staff_list", file: first, answers: ask.answers };
-    case "student_list":
-      return options.layout ? { reader: "student_list", file: first, session: ask.session, answers: ask.answers, layout: true } : { reader: "student_list", file: first, session: ask.session, answers: ask.answers };
+    case "student_list": {
+      if (!options.layout) return { reader: "student_list", file: first, session: ask.session, answers: ask.answers };
+      const fileName = files[0]!.name;
+      return fileName ? { reader: "student_list", file: first, session: ask.session, answers: ask.answers, layout: true, fileName } : { reader: "student_list", file: first, session: ask.session, answers: ask.answers, layout: true };
+    }
     case "document":
       return { reader: "document", file: first, kind: ask.kind };
     case "salary_sheet":

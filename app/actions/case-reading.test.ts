@@ -60,6 +60,7 @@ const fileRow = (bytes: Uint8Array, type: string, over: Record<string, unknown> 
   content_type: type,
   size_bytes: bytes.byteLength,
   sha256: sha(bytes),
+  original_name: "Class lists.csv",
   ...over,
 });
 const READ_AT = "2026-11-24T05:00:00+00:00";
@@ -309,8 +310,10 @@ describe("reading a staff list or a student list of the case", () => {
       file: { name: "file.csv", type: "text/csv", bytes: Buffer.from(STAFF) },
       session: SESSION,
       answers: { headingsRow: null, columns: null, admittedOn: "2026-04-01", classes: [{ key: "prep ii", words: "Prep-II", choice: { kind: "numbered", level: 1 } }], under: null, classWord: null },
-      // The Rahat team's reading lets a model read the layout where the code leaves something unread.
+      // The Rahat team's reading lets a model read the layout where the code leaves something unread,
+      // told the name the file was uploaded under; the parser goes by the kind the case recorded.
       layout: true,
+      fileName: "Class lists.csv",
     });
   });
 

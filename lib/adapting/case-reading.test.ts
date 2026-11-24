@@ -243,6 +243,21 @@ describe("the request a reader is run with", () => {
     expect(proposeRequest({ reader: "staff_list", answers: NO_STAFF_ANSWERS }, [{ contentType: "text/csv", bytes }], {}, { layout: true })).not.toHaveProperty("layout");
   });
 
+  it("tells a student list's layout reader the name the file was uploaded under, and picks the parser by its kind alone", () => {
+    const uploaded = [{ contentType: XLSX, bytes, name: "VIII-B students.xlsx" }];
+    expect(proposeRequest({ reader: "student_list", session: LIST_SESSION, answers: NO_STUDENT_ANSWERS }, uploaded, {}, { layout: true })).toEqual({
+      reader: "student_list",
+      session: LIST_SESSION,
+      answers: NO_STUDENT_ANSWERS,
+      layout: true,
+      fileName: "VIII-B students.xlsx",
+      file: { name: "file.xlsx", type: XLSX, bytes },
+    });
+    // The download makes the records again from the answers kept, with no model and so no name.
+    expect(proposeRequest({ reader: "student_list", session: LIST_SESSION, answers: NO_STUDENT_ANSWERS }, uploaded)).not.toHaveProperty("fileName");
+    expect(proposeRequest({ reader: "staff_list", answers: NO_STAFF_ANSWERS }, uploaded, {}, { layout: true })).not.toHaveProperty("fileName");
+  });
+
   it("tells a timetable the staff, and a planner the Classes, of the lists the case holds", () => {
     const staff = [{ id: "E1", name: "Sara Khan", email: "sara@sunrise.test" }];
     const classes = [{ id: "class-8", name: "Class VIII" }];

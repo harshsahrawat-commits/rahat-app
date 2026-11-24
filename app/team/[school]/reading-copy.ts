@@ -240,6 +240,7 @@ export const READ_COPY = {
     why: {
       notInSheet: "the sheet does not show it there",
       noNumber: "the words show no such number",
+      showsNumber: "the words show a Class I to XII",
       bad: "it is not an answer the list can take",
       readNoBetter: "read with it, the list placed no more children",
     } as Record<string, string>,

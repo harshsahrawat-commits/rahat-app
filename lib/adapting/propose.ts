@@ -108,8 +108,11 @@ export type ProposeRequest =
   | { reader: "letterhead"; file: CaseFile }
   | { reader: "salary_sheet"; file: CaseFile; roles?: readonly Role[] }
   | { reader: "staff_list"; file: CaseFile; answers: StaffListAnswers }
-  /** `layout`: where the code leaves something unread, a model reads the sheet's layout and proposes answers (student-layout.ts). Only a reading the Rahat team asks for sets it; the download never does. */
-  | { reader: "student_list"; file: CaseFile; session: ProposalSession; answers: StudentListAnswers; layout?: boolean };
+  /**
+   * `layout`: where the code leaves something unread, a model reads the sheet's layout and proposes answers (student-layout.ts). Only a reading the Rahat team asks for sets it; the download never does.
+   * `fileName`: the name the file was uploaded under, which the layout reader may read the sheet's Class and Section from, where `file` carries a name made up to pick the parser (the case file's readings); the file's own name where none is given.
+   */
+  | { reader: "student_list"; file: CaseFile; session: ProposalSession; answers: StudentListAnswers; layout?: boolean; fileName?: string };
 
 export type ProposeFailure =
   /** A file of a kind this reader does not take, or a document kind Rahat does not know. */
@@ -416,11 +419,12 @@ export async function readList(request: ListRequest): Promise<ListResult> {
       let usage: ExampleUsage | undefined;
       const asks = request.layout ? layoutAsks(read, answers) : null;
       if (asks) {
-        const asked = await readStudentLayout(layoutAskText(rows, read, answers, asks, request.file.name));
+        const fileName = request.fileName ?? request.file.name;
+        const asked = await readStudentLayout(layoutAskText(rows, read, answers, asks, fileName));
         model = asked.model;
         usage = asked.usage;
         if (asked.ok) {
-          const adopted = adoptLayout(asked.layout, { rows, answers, first: read, asks, fileName: request.file.name, read: readWith });
+          const adopted = adoptLayout(asked.layout, { rows, answers, first: read, asks, fileName, read: readWith });
           answers = adopted.answers;
           read = adopted.read;
           layout = adopted.note;
