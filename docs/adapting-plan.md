@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-22 at b87769c
+verified: 2026-11-24 at 14d6345
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -208,9 +208,22 @@ three steps:
    a phone or an email in a column that does not say whose it is goes to the
    one parent the row names, and to nobody where it names two; two children
    share a parent's record only when the parent's name and their phone or
-   email both match, never by a name alone; and words Rahat cannot read as a
-   Class ("KG", "Prep-II") wait for the Rahat team to say which Class they
-   are. A footer, a total or a lone cell never becomes a child.
+   email both match, never by a name alone, and never by a phone or an email
+   that rows naming other people also carry (the school's own address) or a
+   phone that is nobody's ("9999999999"), which is left off; a father or a
+   mother the list marks as having died ("Late Shri Anil Jain", "Expired")
+   keeps their name on the child's record and gets no parent record, no
+   phone and no email; and words Rahat cannot read as a Class ("KG",
+   "Prep-II"), in the Class column, a heading or the "admitted in" column,
+   wait for the Rahat team to say which Class they are. Two Classes before
+   Class I that go by different names on one level (a Play Group and a
+   Pre-Nursery, a Prep and a UKG) are never joined as one: the Rahat team
+   places each. A child is placed in a Section only by words that name it: a
+   heading Rahat cannot read, in one cell or across several, ends the
+   Section above it and the children under it wait; words after a Class
+   that are not a Section's name ("Class VIII-B Student List") never become
+   one; and a row whose Section cell names another Class is listed. A
+   footer, a total or a lone cell never becomes a child.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
    notice, a paper rota, a page of a register. One bounded call per document
    reads it into findings, each with the page it came from.
