@@ -311,6 +311,8 @@ describe("attendance_rules for one Section", () => {
     expect(board.closeToIt.map((c: { name: string }) => c.name)).toEqual(["Kabir Test"]);
     expect(board.meetIt).toBe(1);
     expect(board.tooFewDaysToSay).toEqual(["Meera Test"]);
+    // Said outright, so the bar never counts the names itself (#998).
+    expect([board.childrenCounted, board.verdicts]).toEqual([4, "1 of the 4 children counted has too few days marked for a verdict yet."]);
     expect(own.belowTheLine.map((c: { name: string }) => c.name)).toEqual(["Aarav Test", "Kabir Test"]);
   });
 

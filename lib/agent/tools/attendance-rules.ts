@@ -306,7 +306,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
     name: ATTENDANCE_RULES_TOOL,
     does: "read",
     description:
-      "The attendance rules of each Class this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, and the school's own) and where children stand against them, counted from the register as every screen counts them: every day away counts as away, leave included, with the medical-leave days apart. Give a child (name or admission number; add their Section when two children share the name) for that child: their figure under each rule, the school days they can still miss and still meet it, and whether the family was warned. Add the first and last day of a leave being thought of (\"Can Aarav take three days off next week?\") to also say what that leave would do to each rule; a rule only informs and never stops a leave. Give a Section alone for its children, those under the line and close to it named. Give neither for the whole school, Class by Class, in the Sections whose register the person reads. Children with too few days marked get no verdict yet; each answer says how many children it counts and how many of them have too few days marked, so say those numbers as given and never work them out.",
+      "The attendance rules of each Class this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, and the school's own) and where children stand against them, counted from the register as every screen counts them: every day away counts as away, leave included, with the medical-leave days apart. Give a child (name or admission number; add their Section when two children share the name) for that child: their figure under each rule, the school days they can still miss and still meet it, and whether the family was warned. Add the first and last day of a leave being thought of (\"Can Aarav take three days off next week?\") to also say what that leave would do to each rule; a rule only informs and never stops a leave. Give a Section alone for its children, those under the line and close to it named. Give neither for the whole school, Class by Class, in the Sections whose register the person reads. Children with too few days marked get no verdict yet; the answers for a Section and for the whole school say how many children they count and how many of them have too few days marked, so say those numbers as given and never work them out.",
     input: z.object({
       section: z.string().trim().min(1).max(40).nullable().describe('A Section\'s label as the school writes it, such as "10-A"; null for the whole school, or for a child found by name'),
       child: z.string().trim().min(1).max(80).nullable().describe("One child, by name or admission number; null for a Section or the whole school"),
@@ -391,7 +391,7 @@ export function attendanceRuleTools(ctx: StaffToolContext, reads: RuleReads = RE
               rule: ruleLine(r),
               ...(r.source ? { source: r.source } : {}),
               summary: summaryOf(r.counts),
-              children: r.children.length,
+              ...countedOf(r.counts),
               belowTheLine: r.children.filter((c) => c.standing.band === "below").map((c) => childUnder(c, evidence)),
               closeToIt: r.children.filter((c) => c.standing.band === "close").map((c) => childUnder(c, evidence)),
               meetIt: r.counts.met,
