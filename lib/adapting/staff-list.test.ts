@@ -676,3 +676,141 @@ describe("readStaffList, other lists", () => {
     expect(reading.problems.map((p) => p.kind)).toEqual(["longCode"]);
   });
 });
+
+describe("titles the first readings left to the Rahat team or placed too readily (issue #954)", () => {
+  it("reads two posts joined by '&' or 'and' as two, only when each side is a post on its own", () => {
+    for (const post of ["Accountant & Peon", "Clerk & Accountant", "Nurse and Receptionist", "Teacher & Counsellor"]) {
+      expect(readPost(post).placed).toBeNull();
+    }
+    expect(readPost("Accountant & Peon").couldBe).toEqual(["accounts", "support"]);
+    expect(placePost("Electrician & Plumber")).toEqual({ kind: "support", title: "Electrician & Plumber" });
+    // "&" and "and" also join subjects before one post, and a preset title holds one.
+    expect(placePost("Health & Physical Education Teacher")?.kind).toBe("teacher");
+    expect(placePost("Hindi and Sanskrit Teacher")?.kind).toBe("teacher");
+    expect(placePost("Counsellor & Wellness Teacher")).toEqual({ kind: "counselor", title: "Counsellor & Wellness Teacher" });
+  });
+
+  it("reads the room or the subjects shared by a slash as one post, before the post or after it", () => {
+    expect(placePost("Lab/Library Assistant")).toEqual({ kind: "library_lab", title: "Lab/Library Assistant" });
+    expect(placePost("Library/Lab Assistant")?.kind).toBe("library_lab");
+    for (const post of ["TGT Maths/Science", "PGT Physics/Chemistry", "TGT - Maths/Science", "LKG/UKG Teacher", "Games/Sports Teacher"]) {
+      expect(readPost(post), post).toEqual({ placed: { kind: "teacher", title: post }, couldBe: [] });
+    }
+    // An unknown word after a post is still not a subject.
+    expect(placePost("Teacher/Warden")).toBeNull();
+  });
+
+  it("reads a lone 'I' or 'C' at the end of a title as part of it, and only the pair 'I/C' as in charge", () => {
+    expect(placePost("Vice Principal I")).toBeNull();
+    expect(placePost("Vice Principal II")).toBeNull();
+    expect(placePost("Principal I/C")?.kind).toBe("principal");
+    expect(placePost("Vice Principal Acting")?.kind).toBe("principal");
+    expect(placePost("Principal IC")?.kind).toBe("principal");
+  });
+
+  it("reads a lone cell that names a department as a heading, unless it is a note on the sheet like \"Office copy\"", () => {
+    const reading = read([
+      ["Name", "Designation"],
+      ["Office copy", ""],
+      ["ACCOUNTS", ""],
+      ["Gopal Das", "Assistant"],
+      ["Library & Lab", ""],
+      ["FRONT OFFICE", ""],
+      ["Ravi Kumar", "Assistant"],
+      ["ADMISSION CELL", ""],
+    ]);
+    expect(reading.notes.filter((n) => n.kind === "group").map((n) => n.words)).toEqual(["ACCOUNTS", "Library & Lab", "FRONT OFFICE", "ADMISSION CELL"]);
+    expect(reading.problems).toEqual([{ row: 2, kind: "post", words: "" }]);
+  });
+
+  it("places a title read two ways by the row's department when every reading that places it gives that department", () => {
+    const reading = read([
+      ["Name", "Designation", "Department"],
+      ["Ravi Kumar", "Supervisor (Transport)", "Transport"],
+      ["Sita Devi", "Supervisor (Transport)", "Accounts"],
+    ]);
+    expect(reading.people.map((p) => [p.kind, p.placedBy])).toEqual([
+      ["transport", "department"],
+      [null, null],
+    ]);
+    expect(reading.notes).toContainEqual({ kind: "guessed", row: 2, placedBy: "department" });
+    expect(reading.problems).toEqual([{ row: 3, kind: "post", words: "Supervisor (Transport)", couldBe: ["transport"] }]);
+  });
+
+  it("does not read a cell far too long to be a post, and names it", () => {
+    const brackets = "(".repeat(15_000) + ")".repeat(15_000);
+    expect(readPost(brackets)).toEqual({ placed: null, couldBe: [] });
+    const reading = read([
+      ["Name", "Designation"],
+      ["Ravi Kumar", brackets],
+    ]);
+    expect(reading.problems).toContainEqual({ row: 2, kind: "longPost", words: brackets });
+  });
+
+  it("marks a head the list ties to one part of the school, for the Rahat team to give its Classes", () => {
+    const reading = read([
+      ["Name", "Designation", "Department"],
+      ["Meena Arora", "In-charge (Primary Wing)", ""],
+      ["Ravi Gupta", "Vice Principal (Sr. Sec.)", ""],
+      ["Asha Rao", "Head Mistress (K.G. Section)", ""],
+      ["Kamal Jain", "Vice Principal (Senior)", ""],
+      ["Usha Nair", "Headmistress", "Pre-Primary"],
+      ["Anita Bose", "Principal", "Administration"],
+      ["Gita Sen", "Vice Principal (Acting)", ""],
+      ["Deepa Roy", "PRT (Primary Wing)", ""],
+    ]);
+    // Each is still on the principal's side: only the Classes are left to the Rahat team.
+    expect(reading.people.map((p) => p.kind)).toEqual(["principal", "principal", "principal", "principal", "principal", "principal", "principal", "teacher"]);
+    expect(reading.notes.filter((n) => n.kind === "partOfSchool")).toEqual([
+      { kind: "partOfSchool", row: 2, words: "Primary Wing", from: "post" },
+      { kind: "partOfSchool", row: 3, words: "Sr. Sec.", from: "post" },
+      { kind: "partOfSchool", row: 4, words: "K.G. Section", from: "post" },
+      { kind: "partOfSchool", row: 5, words: "Senior", from: "post" },
+      { kind: "partOfSchool", row: 6, words: "Pre-Primary", from: "department" },
+    ]);
+  });
+
+  it("reads a part of the school from a wing column or a group heading, but not from seniority", () => {
+    const byWing = read([
+      ["Name", "Designation", "Wing"],
+      ["Meena Arora", "Headmistress", "Senior"],
+      ["Ravi Gupta", "Principal", "-"],
+      ["Anita Kapoor", "Principal", "All"],
+      ["Sunil Mehta", "Vice Principal", "Whole School"],
+      ["Kavita Rao", "Headmistress", "Administration"],
+      ["Rohan Das", "Vice Principal", "Admin"],
+      ["Neha Jain", "Headmistress", "LKG-UKG"],
+      ["Arjun Sen", "Vice Principal", "Montessori"],
+      ["Pooja Iyer", "Headmistress", "Classes I-V"],
+      ["Vikram Bose", "Vice Principal", "Office"],
+      ["Sara Khan", "Headmistress", "School"],
+    ]);
+    expect(byWing.notes.filter((n) => n.kind === "partOfSchool")).toEqual([
+      { kind: "partOfSchool", row: 2, words: "Senior", from: "department" },
+      { kind: "partOfSchool", row: 8, words: "LKG-UKG", from: "department" },
+      { kind: "partOfSchool", row: 9, words: "Montessori", from: "department" },
+      { kind: "partOfSchool", row: 10, words: "Classes I-V", from: "department" },
+    ]);
+    const byGroup = read([
+      ["Name", "Designation"],
+      ["SENIOR MANAGEMENT STAFF"],
+      ["Anita Bose", "Principal"],
+      ["JUNIOR WING"],
+      ["Meena Arora", "Headmistress"],
+    ]);
+    expect(byGroup.notes.filter((n) => n.kind === "group").map((n) => n.words)).toEqual(["SENIOR MANAGEMENT STAFF", "JUNIOR WING"]);
+    expect(byGroup.notes.filter((n) => n.kind === "partOfSchool")).toEqual([{ kind: "partOfSchool", row: 5, words: "JUNIOR WING", from: "group" }]);
+    const chosen = read(
+      [
+        ["Name", "Designation"],
+        ["Meena Arora", "Junior Wing Head"],
+        ["Ravi Gupta", "Senior Head"],
+      ],
+      new Map<string, Placement>([
+        ["junior wing head", "principal"],
+        ["senior head", "principal"],
+      ]),
+    );
+    expect(chosen.notes.filter((n) => n.kind === "partOfSchool")).toEqual([{ kind: "partOfSchool", row: 2, words: "Junior Wing Head", from: "post" }]);
+  });
+});
