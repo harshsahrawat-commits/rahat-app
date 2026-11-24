@@ -20201,6 +20201,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a stranger who tries a tick on a child who has left is told only that it is not allowed, whatever the day", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          // The refusal for a child who has left runs before the table's own rules, so it is kept to those
+          // who may write the row. Anyone else gets the same answer for a day before the leaving and a day
+          // after it, and so cannot learn from it that the child has left, or when.
+          const tick = (day: string) =>
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+             values ($1, $2, $3, $4, $5, 'chosen', ${day})`;
+          for (const stranger of [PAR, TSEC, GPAR, P2]) {
+            await as(stranger);
+            for (const day of [TODAY, `${TODAY} - 1`, `${TODAY} - 30`]) {
+              const err = await attempt(tick(day), [S1, s.stuPriB, s.sess1, s.subjS1, g]);
+              expect([stranger, day, err?.code, err?.hint ?? null]).toEqual([stranger, day, "42501", null]);
+            }
+          }
+          await as(null);
+          expect(await members(g)).toEqual([]);
+        });
+      });
+
       it("a mark in a test with no date yet refuses the leaving of a child ticked in after that day", async () => {
         await inTx(async (as) => {
           const g = await club();

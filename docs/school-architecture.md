@@ -455,7 +455,11 @@ still in their groups. A child ticked into a group after that, or a choice
 given its group after that, gets a membership that ends on the same last day
 (`subject_enrollments_leaver_ends()`), so none is left open behind the
 leaving; a tick saved in the same moment as a leaving dated before it is
-refused, as a child with no place is. And the admin can still take such a
+refused, as a child with no place is. Both happen only for those the table's
+rules let write the row (the admin, whoever admits children, the child's
+Class teacher): the trigger runs before those rules, and anyone else must
+get "not allowed" whatever the day, never a refusal that tells them the
+child has left. And the admin can still take such a
 child out of a group sooner: the end of a ticked membership that is today or
 still to come may be brought earlier, never later and never taken away, the
 one exception to "ended once" (`subject_enrollments_guard()`); an end already
@@ -464,8 +468,9 @@ no group, whatever its day. A group that closes before the child's last day
 takes them out on its closing day, as it does everyone else
 (`teaching_groups_closed_ends_memberships()`). The
 school loader writes history as the database's owner, so it ends a leaver's
-choices itself, each on its own day when the package gives one and on the
-child's last day otherwise ([the import format](school-import-format.md#subject_choices)).
+choices itself, each on its own day when the package gives one that is not
+after the child's last day, and on the child's last day otherwise
+([the import format](school-import-format.md#subject_choices)).
 
 ### Subject choices
 

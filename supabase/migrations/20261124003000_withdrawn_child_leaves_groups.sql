@@ -146,6 +146,15 @@ create trigger student_admissions_left_ends_groups
 -- day lies before the membership's first day, the guard looked for the
 -- child's place before the leaving was there to see, so the row is refused
 -- here as the guard would have refused it.
+--
+-- Only for those the table's own rules let write the row: the school's
+-- admin (set_group_children() writes as the admin), whoever admits
+-- children there, and the child's Class teacher. A trigger runs before
+-- those rules do, so without this test a stranger with a child's id would
+-- be told "the child left before that day" on some days and "not allowed"
+-- on others, and so learn that the child has left and when. Everyone else
+-- passes through untouched, before the child is locked or read, and is
+-- refused by the table's rules whatever the day.
 create or replace function public.subject_enrollments_leaver_ends()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -157,6 +166,11 @@ begin
      or new.source <> 'chosen' or new.status <> 'active'
      or new.teaching_group_id is null or new.valid_to is not null
      or (tg_op = 'UPDATE' and old.teaching_group_id is not null) then
+    return new;
+  end if;
+  if new.school_id not in (select public.schools_i_admin())
+     and new.school_id not in (select public.schools_i_hold('pupils.admit'))
+     and new.student_id not in (select public.children_i_class_teach()) then
     return new;
   end if;
   perform 1 from public.students stu where stu.id = new.student_id for no key update;
@@ -181,7 +195,7 @@ end;
 $$;
 revoke execute on function public.subject_enrollments_leaver_ends() from public, anon, authenticated, service_role;
 comment on function public.subject_enrollments_leaver_ends() is
-  'A membership of a group the admin ticks a child into, or a choice given its group, ends on the child''s last day at the school when one is already recorded, and is refused when that day is before its first (hint membership_needs_place) (#981). Signed-in writers only; the loader ends a leaver''s choices itself.';
+  'A membership of a group the admin ticks a child into, or a choice given its group, ends on the child''s last day at the school when one is already recorded, and is refused when that day is before its first (hint membership_needs_place) (#981). Only for the signed-in people the table''s rules let write the row (the admin, whoever admits children, the Class teacher), so nobody else learns of a leaving from it; the loader ends a leaver''s choices itself.';
 
 -- After subject_enrollments_guard by name, so the guard checks the row as
 -- it was written and this only adds the end day.
