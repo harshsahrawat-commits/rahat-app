@@ -212,14 +212,36 @@ The case file stays open after go-live: feedback lands in it (5.8).
   and the plan with its check and go-ahead (`case_plans`). The libraries
   of `lib/adapting/` take and return plain objects that map straight onto
   these tables' columns, each of which the migration comments.
-- **Who reads and writes it.** Every case table has one rule: a member of the
-  Rahat team reads and writes it, and nobody else does anything, the school's
-  admin and principal included; `supabase/rls.integration.test.ts` proves it
-  table by table, and that nobody at the school can learn a case exists. The
-  screens of A2 to A11 therefore write the tables directly as the signed-in
-  member, with no new database change. Rahat's server (the service role)
-  holds nothing here yet: the nightly run (A6) and the emailed questions (A9)
-  each add exactly the grants they need.
+- **Who reads and writes it.** A member of the Rahat team reads and writes a
+  case, and nobody else does anything, the school's admin and principal
+  included. Nobody holds a right on a case table, a member included: the
+  team reaches a case only through four functions, each of which first asks
+  `is_rahat_team()` and refuses anyone else (error 42501, hint
+  `case_team_only`) before it looks at anything. `case_rows(table, case)`
+  reads one table's rows of one case, `case_add(table, row)` adds a row (and
+  opens a case), `case_change(table, case, id, change)` changes the columns
+  named on one row of that case, and `case_unlink(table, case, from,
+  finding)` takes a finding off a question or a contradiction, the one
+  delete. A row goes in and comes back as an object of its table's own
+  columns; a column the table does not have is refused, not dropped. The
+  functions take only the case tables, each only for what it is for: a case,
+  a file, a reading and a link never change. `team_member_name()` gives the
+  bar the member's own name. The screens of A2 to A11 therefore call these
+  functions as the signed-in member, with no new database change. Rahat's
+  server (the service role) holds nothing here yet: the nightly run (A6) and
+  the emailed questions (A9) each add exactly what they need.
+- **Why functions and not a rule on each table.** A table a person may read
+  at all gives them the database's own estimate of how many rows a question
+  would find (asked through the API with `Prefer: count=planned`), and that
+  estimate is made before the rule that hides the rows is applied. With a
+  right on the case tables and a rule that hid every row, a school's admin
+  would read no finding and still be told "about thirty findings on your
+  school": that a case exists, and roughly how much is in it (found in
+  review of A1, 24 November 2026). A table nobody holds a right on refuses
+  every question the same flat way, for a school with a case and a school
+  with none; `supabase/rls.integration.test.ts` proves it table by table,
+  the estimate included. The same question about Rahat's other tables is
+  issue #1012.
 - **What the database itself keeps true.** A source's words, a finding's
   original sentence as Rahat first read it (`read_sentence`, kept beside any
   correction by the team), a proposal and a plan never change. Nothing is
@@ -234,9 +256,13 @@ The case file stays open after go-live: feedback lands in it (5.8).
   The heads' go-ahead stands only on a plan the owner checked, names who gave
   it, and is on one version of a case's plan at a time.
 - **A case's files** are stored by Rahat's server in the Workspace's bucket
-  under `<school>/case/<case>/`, outside every folder the school's staff
-  read, and a case can hold no other file. While a case names a file the
-  clock never erases it: the photo stays in the case file (decision 16).
+  under `<school>/case/<case>/<file>.<ending>`, outside every folder the
+  school's staff read, and a case can hold no other file: the database
+  checks the place on every row. Each file's record (where it is, its size,
+  its fingerprint, its name) is kept in the case itself (`case_files`), not
+  in the school's own list of files (`files`), which the school's staff hold
+  a right on. The clock erases only what that list holds, so it never erases
+  a case's file: the photo stays in the case file (decision 16).
 - **Nothing in the school's ledger.** The case writes no `events` row: the
   school's own record must not show that a case exists.
 - **One reply, several questions.** Rahat's morning email asks a person up

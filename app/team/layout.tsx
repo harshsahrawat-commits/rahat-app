@@ -54,11 +54,9 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   }
 
   // The member's own name as the team recorded it; their address stands in
-  // until then (rahat_team_members is read by the team alone).
-  const me = readData(
-    await supabase.from("rahat_team_members").select("full_name").eq("user_id", user.id).maybeSingle(),
-  );
-  const name = me?.full_name || user.email || "";
+  // when it is empty. Asked of team_member_name(): nobody holds a right on
+  // the team's list itself, a member included.
+  const name = readData(await supabase.rpc("team_member_name")) || user.email || "";
 
   return (
     <>

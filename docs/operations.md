@@ -372,7 +372,7 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
 
 ## The Rahat team's accounts
 
-**In plain terms.** The Rahat team is Rahat's own people. A team account belongs to no school and no family, signs in at `/sign-in/team` with the emailed code like everyone else, and lands on `/team`, which lists every school and whether its onboarding case file is open. Team members are the only people who read a case file; nobody at a school does, its admin and principal included (`docs/adapting-plan.md`, section 5.1).
+**In plain terms.** The Rahat team is Rahat's own people. A team account belongs to no school and no family, signs in at `/sign-in/team` with the emailed code like everyone else, and lands on `/team`, which lists every school and whether its onboarding case file is open. Team members are the only people who read a case file; nobody at a school does, its admin and principal included (`docs/adapting-plan.md`, section 5.1). They read and write it through the team's own functions (`case_rows()`, `case_add()`, `case_change()`, `case_unlink()`), which refuse anyone else: nobody holds a right on a case table or on the team's list, so a query on one from the SQL editor's `authenticated` role, or through the API, is refused with error 42501 for a team member too.
 
 **Who is on the team** is the table `rahat_team_members` (migration `20261124010000`). No screen writes it: the database lets only the service role call `add_rahat_team_member()` and `end_rahat_team_member()`, and Rahat's own command is the one caller.
 

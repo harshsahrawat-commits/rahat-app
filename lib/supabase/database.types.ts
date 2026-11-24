@@ -1652,33 +1652,51 @@ export type Database = {
       case_files: {
         Row: {
           added_at: string
+          added_by: string | null
           case_id: string
+          content_type: string
           file_id: string
+          original_name: string
           part_no: number | null
           proposal_id: string | null
           role: string | null
           school_id: string
+          sha256: string
+          size_bytes: number
           source_id: string | null
+          storage_path: string
         }
         Insert: {
           added_at?: string
+          added_by?: string | null
           case_id: string
+          content_type: string
           file_id: string
+          original_name: string
           part_no?: number | null
           proposal_id?: string | null
           role?: string | null
           school_id: string
+          sha256: string
+          size_bytes: number
           source_id?: string | null
+          storage_path: string
         }
         Update: {
           added_at?: string
+          added_by?: string | null
           case_id?: string
+          content_type?: string
           file_id?: string
+          original_name?: string
           part_no?: number | null
           proposal_id?: string | null
           role?: string | null
           school_id?: string
+          sha256?: string
+          size_bytes?: number
           source_id?: string | null
+          storage_path?: string
         }
         Relationships: [
           {
@@ -1689,25 +1707,11 @@ export type Database = {
             referencedColumns: ["id", "school_id"]
           },
           {
-            foreignKeyName: "case_files_file_id_school_id_fkey"
-            columns: ["file_id", "school_id"]
-            isOneToOne: false
-            referencedRelation: "files"
-            referencedColumns: ["id", "school_id"]
-          },
-          {
             foreignKeyName: "case_files_proposal_id_case_id_fkey"
             columns: ["proposal_id", "case_id"]
             isOneToOne: false
             referencedRelation: "case_proposals"
             referencedColumns: ["id", "case_id"]
-          },
-          {
-            foreignKeyName: "case_files_school_id_fkey"
-            columns: ["school_id"]
-            isOneToOne: false
-            referencedRelation: "schools"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "case_files_source_id_case_id_fkey"
@@ -10823,6 +10827,29 @@ export type Database = {
       change_leave_last_day: { Args: { p_last_on: string; p_leave: string }; Returns: undefined }
       cancel_meeting: { Args: { p_meeting_id: string }; Returns: undefined }
       cancel_meeting_day: { Args: { p_meeting_id: string; p_on: string }; Returns: undefined }
+      // case_rows, case_add, case_change and case_unlink are the Rahat team's
+      // only way to a school's case file: nobody holds a right on a case
+      // table, so there is no .from() for one. Each refuses anyone who is not
+      // on the team (42501, hint case_team_only) before it looks at anything.
+      // A row goes in and comes back as an object of its table's own columns
+      // (Tables<"case_people"> and the rest give the shapes).
+      case_add: { Args: { p_row: Json; p_table: string }; Returns: Json }
+      // Kept by hand: empty when that case holds no such row.
+      case_change: {
+        Args: { p_case: string; p_change: Json; p_id: string; p_table: string }
+        Returns: Json | null
+      }
+      // Called only inside the case functions (no grant to anyone).
+      case_row_columns: { Args: { p_row: Json; p_table: string }; Returns: string }
+      case_rows: { Args: { p_case: string; p_table: string }; Returns: Json }
+      // Called only inside the case functions (no grant to anyone).
+      case_table_takes: { Args: { p_table: string; p_what: string }; Returns: boolean }
+      // Called only inside the case functions (no grant to anyone).
+      case_team_only: { Args: { p_table: string; p_what: string }; Returns: undefined }
+      case_unlink: {
+        Args: { p_case: string; p_finding: string; p_from: string; p_table: string }
+        Returns: boolean
+      }
       change_layout_draft: {
         Args: { p_body: Json; p_layout: string; p_unplaced?: Json }
         Returns: undefined
@@ -13090,6 +13117,8 @@ export type Database = {
         Args: { p_signing: string }
         Returns: undefined
       }
+      // Kept by hand: empty for anyone who is not on the Rahat team today.
+      team_member_name: { Args: Record<PropertyKey, never>; Returns: string | null }
       // Kept by hand: case_id and case_opened_at are empty for a school with
       // no case file open. Answers the Rahat team only; nothing for anyone else.
       team_schools: {

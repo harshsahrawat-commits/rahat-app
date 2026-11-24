@@ -78311,7 +78311,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/layout.tsx:69",
+     "at": "app/team/layout.tsx:67",
      "from": "layout",
      "targets": [
       "/team"

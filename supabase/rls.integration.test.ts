@@ -29610,7 +29610,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       "case_question_findings",
       "case_plans",
     ];
+    // What the team's functions take, table by table (case_table_takes()).
+    const READ = CASE_TABLES.filter((t) => t !== "onboarding_cases");
+    const CHANGE = ["case_people", "case_nights", "case_questions", "case_sources", "case_proposals", "case_findings", "case_contradictions", "case_plans"];
+    const UNLINK = ["case_contradiction_findings", "case_question_findings"];
     const SHA = "a".repeat(64);
+    type Row = Record<string, unknown> & { id: string };
     const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
       await client.query("reset role");
       await client.query("set local role service_role");
@@ -29622,6 +29627,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     };
     const count = async (table: string) => one(await client.query<{ n: number }>(`select count(*)::int as n from ${table}`)).n;
     const isTeam = async () => one(await client.query<{ ok: boolean }>("select is_rahat_team() as ok")).ok;
+    const myName = async () => one(await client.query<{ name: string | null }>("select team_member_name() as name")).name;
+
+    // The team's four functions, called as whoever is signed in.
+    const ROWS = "select case_rows($1, $2) as r";
+    const ADD = "select case_add($1, $2::jsonb) as r";
+    const CHANGE_ROW = "select case_change($1, $2, $3, $4::jsonb) as r";
+    const UNLINK_ROW = "select case_unlink($1, $2, $3, $4) as r";
+    const rows = async (table: string, caseId: string) => one(await client.query<{ r: Row[] }>(ROWS, [table, caseId])).r;
+    const add = async (table: string, row: Record<string, unknown>) =>
+      one(await client.query<{ r: Row }>(ADD, [table, JSON.stringify(row)])).r;
+    const change = async (table: string, caseId: string, id: string, set: Record<string, unknown>) =>
+      one(await client.query<{ r: Row | null }>(CHANGE_ROW, [table, caseId, id, JSON.stringify(set)])).r;
+    const unlink = async (table: string, caseId: string, from: string, finding: string) =>
+      one(await client.query<{ r: boolean }>(UNLINK_ROW, [table, caseId, from, finding])).r;
+
+    /**
+     * Inside inTx: the rights a statement inside the team's functions runs
+     * with (their owner's), with this member signed in. Nobody holds a right
+     * on a case table, so each table's own rules (its checks, its ties and
+     * case_row_guard()) are tried this way, statement by statement; the
+     * functions themselves are tried as the signed-in person (`as`).
+     */
+    const inside = async (uid: string): Promise<void> => {
+      await client.query("reset role");
+      await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+    };
 
     /** Inside inTx, on the owner connection: the team's accounts, as Rahat's own tools make them. */
     const makeTeam = async (): Promise<void> => {
@@ -29635,104 +29666,66 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("select end_rahat_team_member($1)", [EX]);
     };
 
-    /** Inside inTx, on the owner connection: a file as Rahat's server stores one, in a folder of the school's. */
-    const fileAt = async (school: string, folder: string, uploadedBy: string): Promise<string> => {
-      const id = randomUUID();
-      await client.query(
-        `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
-         values ($1, $2, $3, 'image/jpeg', 1000, $4, 'rota.jpg', $5)`,
-        [id, school, `${school}/${folder}/${id}.jpg`, SHA, uploadedBy],
-      );
-      return id;
-    };
+    /** A case file's row: where its bytes are, in a folder of the school's, with what Rahat's server measured. */
+    const fileRow = (school: string, folder: string, place: Record<string, unknown>, id: string = randomUUID(), ext = "jpg") => ({
+      file_id: id,
+      school_id: school,
+      storage_path: `${school}/${folder}/${id}.${ext}`,
+      content_type: "image/jpeg",
+      size_bytes: 1000,
+      sha256: SHA,
+      original_name: "rota.jpg",
+      ...place,
+    });
 
     type Case = {
       id: string; sharma: string; verma: string; night: string; question: string; handbook: string; note: string;
       answer: string; proposal: string; file: string; fHandbook: string; fNote: string; contradiction: string; plan: string;
     };
 
-    /** Inside inTx: the team's accounts, then a case for a school with a row in every table, made as a member of the team. */
+    /** Inside inTx: the team's accounts, then a case for a school with a row in every table, each added by a member through case_add(). */
     const fullCase = async (as: (uid: string | null) => Promise<void>, school = S1, withTeam = true): Promise<Case> => {
       if (withTeam) await makeTeam();
       await as(TEAM);
-      const id = await insId("insert into onboarding_cases (school_id) values ($1) returning id", [school]);
-      const person = (name: string, role: string, email: string | null, head = false) =>
-        insId(
-          "insert into case_people (case_id, school_id, full_name, role, email, is_head) values ($1, $2, $3, $4, $5, $6) returning id",
-          [id, school, name, role, email, head],
-        );
+      const id = (await add("onboarding_cases", { school_id: school })).id;
+      const own = { case_id: id, school_id: school };
+      const person = async (name: string, role: string, email: string | null, head = false) =>
+        (await add("case_people", { ...own, full_name: name, role, email, is_head: head })).id;
       const sharma = await person("Mrs Sharma", "Class teacher", "sharma@school.test");
       const verma = await person("Mr Verma", "Vice principal", "verma@school.test", true);
-      const night = await insId(
-        `insert into case_nights (case_id, school_id, night_on, brief, model, input_tokens, output_tokens)
-         values ($1, $2, '2026-11-24', '{"learned": ["The rota is not followed."]}', 'claude-opus-5-5', 1200, 300) returning id`,
-        [id, school],
-      );
-      const question = await insId(
-        `insert into case_questions (case_id, school_id, person_id, body, why, via, night_id)
-         values ($1, $2, $3, 'Is the lunch-duty rota followed?', 'The handbook and a teacher disagree.', 'email', $4) returning id`,
-        [id, school, verma, night],
-      );
-      const handbook = await insId(
-        "insert into case_sources (case_id, school_id, kind, via, title) values ($1, $2, 'document', 'document', 'Staff handbook') returning id",
-        [id, school],
-      );
-      const note = await insId(
-        `insert into case_sources (case_id, school_id, kind, via, person_id, body)
-         values ($1, $2, 'owner_note', 'in_person', $3, 'Nobody has followed the rota for two years.') returning id`,
-        [id, school, sharma],
-      );
-      const answer = await insId(
-        `insert into case_sources (case_id, school_id, kind, via, person_id, body)
-         values ($1, $2, 'email_answer', 'email', $3, 'It is followed on paper only.') returning id`,
-        [id, school, verma],
-      );
+      const night = (
+        await add("case_nights", {
+          ...own, night_on: "2026-11-24", brief: { learned: ["The rota is not followed."] }, model: "claude-opus-5-5", input_tokens: 1200, output_tokens: 300,
+        })
+      ).id;
+      const question = (
+        await add("case_questions", {
+          ...own, person_id: verma, body: "Is the lunch-duty rota followed?", why: "The handbook and a teacher disagree.", via: "email", night_id: night,
+        })
+      ).id;
+      const handbook = (await add("case_sources", { ...own, kind: "document", via: "document", title: "Staff handbook" })).id;
+      const note = (
+        await add("case_sources", { ...own, kind: "owner_note", via: "in_person", person_id: sharma, body: "Nobody has followed the rota for two years." })
+      ).id;
+      const answer = (
+        await add("case_sources", { ...own, kind: "email_answer", via: "email", person_id: verma, body: "It is followed on paper only." })
+      ).id;
       // The reply came back to the email that asked the question, and answered it.
-      await client.query("insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [
-        answer, question, id, school,
-      ]);
-      await client.query("update case_questions set answered_by_source_id = $2 where id = $1", [question, answer]);
-      const proposal = await insId(
-        `insert into case_proposals (case_id, school_id, source_id, kind, body)
-         values ($1, $2, $3, 'staff_list', '{"records": []}') returning id`,
-        [id, school, handbook],
-      );
-      await as(null);
-      const file = await fileAt(school, `case/${id}`, TEAM);
-      await as(TEAM);
-      await client.query("insert into case_files (file_id, case_id, school_id, source_id, part_no) values ($1, $2, $3, $4, 1)", [
-        file, id, school, handbook,
-      ]);
-      await client.query(
-        `insert into case_readings (case_id, school_id, source_id, reader, outcome, title, model, input_tokens, output_tokens)
-         values ($1, $2, $3, 'findings', 'read', 'Staff handbook', 'claude-opus-5-5', 9000, 800)`,
-        [id, school, handbook],
-      );
-      const finding = (source: string, kind: string, sentence: string) =>
-        insId(
-          `insert into case_findings (case_id, school_id, source_id, page, kind, sentence, words)
-           values ($1, $2, $3, 1, $4, $5, 'as written') returning id`,
-          [id, school, source, kind, sentence],
-        );
+      await add("case_source_replies", { ...own, source_id: answer, question_id: question });
+      await change("case_questions", id, question, { answered_by_source_id: answer });
+      const proposal = (await add("case_proposals", { ...own, source_id: handbook, kind: "staff_list", body: { records: [] } })).id;
+      const file = (await add("case_files", { ...fileRow(school, `case/${id}`, { source_id: handbook, part_no: 1 }), case_id: id })).file_id as string;
+      await add("case_readings", {
+        ...own, source_id: handbook, reader: "findings", outcome: "read", title: "Staff handbook", model: "claude-opus-5-5", input_tokens: 9000, output_tokens: 800,
+      });
+      const finding = async (source: string, kind: string, sentence: string) =>
+        (await add("case_findings", { ...own, source_id: source, page: 1, kind, sentence, words: "as written" })).id;
       const fHandbook = await finding(handbook, "written_policy", "A lunch-duty rota is followed.");
       const fNote = await finding(note, "practice", "Nobody follows the lunch-duty rota.");
-      const contradiction = await insId(
-        "insert into case_contradictions (case_id, school_id, what, night_id) values ($1, $2, 'Whether the rota is followed.', $3) returning id",
-        [id, school, night],
-      );
-      for (const f of [fHandbook, fNote]) {
-        await client.query(
-          "insert into case_contradiction_findings (contradiction_id, finding_id, case_id, school_id) values ($1, $2, $3, $4)",
-          [contradiction, f, id, school],
-        );
-      }
-      await client.query("insert into case_question_findings (question_id, finding_id, case_id, school_id) values ($1, $2, $3, $4)", [
-        question, fHandbook, id, school,
-      ]);
-      const plan = await insId(
-        `insert into case_plans (case_id, school_id, version_no, body) values ($1, $2, 1, '{"sections": []}') returning id`,
-        [id, school],
-      );
+      const contradiction = (await add("case_contradictions", { ...own, what: "Whether the rota is followed.", night_id: night })).id;
+      for (const f of [fHandbook, fNote]) await add("case_contradiction_findings", { ...own, contradiction_id: contradiction, finding_id: f });
+      await add("case_question_findings", { ...own, question_id: question, finding_id: fHandbook });
+      const plan = (await add("case_plans", { ...own, version_no: 1, body: { sections: [] } })).id;
       await as(null);
       return { id, sharma, verma, night, question, handbook, note, answer, proposal, file, fHandbook, fNote, contradiction, plan };
     };
@@ -29759,16 +29752,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
 
         // Who is on the team today: a member; never one who left, anyone at a school, or nobody at all.
+        // Each is told about themselves alone: the list itself is read by nobody, a member included.
         expect(await isTeam()).toBe(false);
-        for (const uid of [TEAM, TEAM2]) {
+        for (const [uid, name] of [[TEAM, "Harsh"], [TEAM2, "Second Member"]] as const) {
           await as(uid);
           expect(await isTeam(), uid).toBe(true);
-          expect(await count("rahat_team_members"), uid).toBe(3);
+          expect(await myName(), uid).toBe(name);
+          expect((await attempt("select 1 from rahat_team_members"))?.code, uid).toBe("42501");
         }
         for (const uid of OUTSIDERS) {
           await as(uid);
           expect(await isTeam(), uid).toBe(false);
-          expect(await count("rahat_team_members"), uid).toBe(0);
+          expect(await myName(), uid).toBeNull();
+          expect((await attempt("select 1 from rahat_team_members"))?.code, uid).toBe("42501");
         }
 
         // Nobody signed in puts anyone on the team, takes anyone off it, or writes the list.
@@ -29800,18 +29796,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).toEqual({ full_name: "Back Again", ended_at: null });
         await as(TEAM2);
         expect(await isTeam()).toBe(true);
+        expect(await myName()).toBe("Back Again");
       });
     });
 
-    it("the Rahat team reads every row of a case; nobody at the school reads one, the admin and the principal included, nor learns that a case exists", async () => {
+    it("the Rahat team reads every row of a case through its functions; nobody at the school reads one, the admin and the principal included", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
         const other = await fullCase(as, S2, false);
 
         for (const uid of [TEAM, TEAM2]) {
           await as(uid);
-          expect(await count("onboarding_cases"), uid).toBe(2);
-          for (const table of CASE_TABLES) expect(await count(table), `${uid} ${table}`).toBeGreaterThanOrEqual(2);
           expect(
             (await client.query("select school_id, slug, case_id, case_opened_at is not null as opened from team_schools() order by school_id")).rows,
             uid,
@@ -29819,76 +29814,219 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             { school_id: S1, slug: expect.any(String), case_id: c.id, opened: true },
             { school_id: S2, slug: expect.any(String), case_id: other.id, opened: true },
           ]);
+          for (const table of READ) {
+            for (const id of [c.id, other.id]) {
+              const got = await rows(table, id);
+              expect(got.length, `${uid} ${table}`).toBeGreaterThanOrEqual(1);
+              // Only that case's rows, whole.
+              expect(got.every((r) => r.case_id === id && r.school_id === (id === c.id ? S1 : S2)), `${uid} ${table}`).toBe(true);
+            }
+          }
           // Who said it is the team's to read.
-          expect(
-            one(
-              await client.query(
-                "select p.full_name, s.body from case_sources s join case_people p on p.id = s.person_id where s.id = $1",
-                [c.note],
-              ),
-            ),
-          ).toEqual({ full_name: "Mrs Sharma", body: "Nobody has followed the rota for two years." });
+          const people = await rows("case_people", c.id);
+          const note = (await rows("case_sources", c.id)).find((r) => r.id === c.note);
+          expect(note?.body).toBe("Nobody has followed the rota for two years.");
+          expect(people.find((p) => p.id === note?.person_id)?.full_name).toBe("Mrs Sharma");
+          // Oldest first, then by the row itself: the same order every time.
+          expect((await rows("case_people", c.id)).map((p) => p.id)).toEqual(people.map((p) => p.id));
+          // A case that does not exist holds nothing.
+          expect(await rows("case_sources", randomUUID())).toEqual([]);
         }
 
         for (const uid of OUTSIDERS) {
           await as(uid);
-          for (const table of CASE_TABLES) expect(await count(table), `${uid} ${table}`).toBe(0);
           expect(await count("team_schools()"), uid).toBe(0);
-          // The case's file is no file of the school's.
-          expect(one(await client.query<{ n: number }>("select count(*)::int as n from files where id = $1", [c.file])).n, uid).toBe(0);
-          expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [c.file])).ok, uid).toBe(false);
+          for (const table of READ) {
+            const err = await attempt(ROWS, [table, c.id]);
+            expect([err?.code, err?.hint], `${uid} ${table}`).toEqual(["42501", "case_team_only"]);
+          }
         }
+        // A case's file is recorded in the case alone: the school's own list of files holds none of it.
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from files where storage_path like '%/case/%'")).n).toBe(0);
       });
     });
 
-    it("nobody at the school adds to a case, changes it or unlinks anything in it", async () => {
+    it("nobody holds a right on a case table: no row, no count and no estimate of a count, for a school with a case and a school with none alike", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
-        const inserts: [string, unknown[]][] = [
-          ["insert into onboarding_cases (school_id) values ($1)", [S2]],
-          ["insert into case_people (case_id, school_id, full_name, role) values ($1, $2, 'Me', 'Admin')", [c.id, S1]],
-          ["insert into case_nights (case_id, school_id, night_on, brief) values ($1, $2, '2026-11-25', '{}')", [c.id, S1]],
-          ["insert into case_questions (case_id, school_id, person_id, body, via) values ($1, $2, $3, 'Who said it?', 'email')", [c.id, S1, c.sharma]],
-          ["insert into case_sources (case_id, school_id, kind, via, body) values ($1, $2, 'owner_note', 'owner', 'x')", [c.id, S1]],
-          ["insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [c.note, c.question, c.id, S1]],
-          ["insert into case_proposals (case_id, school_id, source_id, kind, body) values ($1, $2, $3, 'calendar', '{}')", [c.id, S1, c.handbook]],
-          ["insert into case_files (file_id, case_id, school_id, source_id, part_no) values ($1, $2, $3, $4, 2)", [c.file, c.id, S1, c.handbook]],
-          ["insert into case_readings (case_id, school_id, source_id, reader, outcome) values ($1, $2, $3, 'findings', 'read')", [c.id, S1, c.handbook]],
-          ["insert into case_findings (case_id, school_id, source_id, kind, sentence) values ($1, $2, $3, 'wish', 'x')", [c.id, S1, c.handbook]],
-          ["insert into case_contradictions (case_id, school_id, what) values ($1, $2, 'x')", [c.id, S1]],
-          ["insert into case_contradiction_findings (contradiction_id, finding_id, case_id, school_id) values ($1, $2, $3, $4)", [c.contradiction, c.fHandbook, c.id, S1]],
-          ["insert into case_question_findings (question_id, finding_id, case_id, school_id) values ($1, $2, $3, $4)", [c.question, c.fNote, c.id, S1]],
-          ["insert into case_plans (case_id, school_id, version_no, body) values ($1, $2, 2, '{}')", [c.id, S1]],
+        // Enough rows, and fresh statistics, for the planner's estimate to tell a school with a case from one without.
+        await as(TEAM);
+        for (let i = 0; i < 40; i++) {
+          await add("case_findings", { case_id: c.id, school_id: S1, source_id: c.handbook, kind: "practice", sentence: `Finding ${i}.` });
+        }
+        await as(null);
+        for (const table of CASE_TABLES) await client.query(`analyze ${table}`);
+        const NOBODY = randomUUID();
+        const asks = (table: string): string[] => [
+          `select * from ${table}`,
+          `select count(*) from ${table}`,
+          // What "Prefer: count=planned" asks the database: its estimate, made before any rule hides a row.
+          `explain select * from ${table} where school_id = '${S1}'`,
+          `explain select * from ${table} where school_id = '${NOBODY}'`,
+          `explain (format json) select count(*) from ${table}`,
+          `insert into ${table} default values`,
+          `update ${table} set school_id = school_id`,
+          `delete from ${table}`,
+          `truncate ${table}`,
         ];
-        const changes = [
-          "update case_people set full_name = 'Changed'",
-          "update case_nights set brief = '{}'",
-          "update case_questions set body = 'Changed'",
-          "update case_questions set answered_by_source_id = null",
-          "update case_sources set title = 'Changed'",
-          "update case_proposals set checked_at = now()",
-          "update case_findings set sentence = 'Changed'",
-          "update case_contradictions set what = 'Changed'",
-          "update case_plans set checked_at = now()",
-          "delete from case_contradiction_findings",
-          "delete from case_question_findings",
-        ];
-        for (const uid of [ADM, P1, TPRI, GPAR, P2, EX]) {
+        // The admin, the principal, a teacher, a parent, the other school's principal, someone who left the team,
+        // and the team's own member: the refusal is the same flat one for each, whatever the school holds.
+        for (const uid of [...OUTSIDERS, TEAM, TEAM2]) {
           await as(uid);
-          for (const [sql, params] of inserts) {
-            const err = await attempt(sql, params);
-            expect(err?.code, `${uid} ${sql}`).toBe("42501");
-            expect(err?.message, `${uid} ${sql}`).toMatch(/row-level security/i);
-          }
-          for (const sql of changes) {
-            await client.query("savepoint change");
-            expect((await client.query(sql)).rowCount, `${uid} ${sql}`).toBe(0);
-            await client.query("rollback to savepoint change");
+          for (const table of [...CASE_TABLES, "rahat_team_members"]) {
+            for (const sql of table === "rahat_team_members" ? asks(table).filter((q) => !q.includes("school_id")) : asks(table)) {
+              const err = await attempt(sql);
+              expect(err?.code, `${uid} ${sql}`).toBe("42501");
+              expect(err?.message, `${uid} ${sql}`).toMatch(/permission denied for table/);
+            }
           }
         }
+        // Rahat's own server holds nothing either, until a later migration gives it what it needs.
+        await as(null);
+        await asRahat(async () => {
+          for (const table of CASE_TABLES) {
+            for (const sql of asks(table)) expect((await attempt(sql))?.code, `service_role ${sql}`).toBe("42501");
+          }
+        });
+        // The school's own list of files tells nothing either: no case file is in it.
+        await as(ADM);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from files where storage_path like $1", [`${S1}/case/%`])).n).toBe(0);
+        await as(null);
+        expect(await count("case_findings")).toBe(42);
+      });
+    });
+
+    it("the team's functions refuse anyone who is not on the team, before the table is even looked at", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        const tries: [string, unknown[]][] = [
+          [ROWS, ["case_sources", c.id]],
+          [ROWS, ["no_such_table", c.id]],
+          [ROWS, [null, null]],
+          [ADD, ["onboarding_cases", JSON.stringify({ school_id: S2 })]],
+          [ADD, ["case_people", JSON.stringify({ case_id: c.id, school_id: S1, full_name: "Me", role: "Admin" })]],
+          [ADD, ["case_sources", JSON.stringify({ case_id: c.id, school_id: S1, kind: "owner_note", via: "owner", body: "x" })]],
+          [ADD, ["staff", JSON.stringify({ nonsense: true })]],
+          [CHANGE_ROW, ["case_people", c.id, c.sharma, JSON.stringify({ full_name: "Changed" })]],
+          [CHANGE_ROW, ["case_questions", c.id, c.question, JSON.stringify({ answered_by_source_id: null })]],
+          [CHANGE_ROW, ["case_plans", c.id, c.plan, JSON.stringify({ checked_at: "2026-11-24T10:00:00Z" })]],
+          [CHANGE_ROW, ["schools", c.id, S1, "[]"]],
+          [UNLINK_ROW, ["case_contradiction_findings", c.id, c.contradiction, c.fNote]],
+          [UNLINK_ROW, ["case_question_findings", c.id, c.question, c.fHandbook]],
+          [UNLINK_ROW, ["case_people", c.id, c.sharma, c.sharma]],
+        ];
+        for (const uid of OUTSIDERS) {
+          await as(uid);
+          for (const [sql, params] of tries) {
+            const err = await attempt(sql, params);
+            expect([err?.code, err?.hint], `${uid} ${sql} ${String(params[0])}`).toEqual(["42501", "case_team_only"]);
+          }
+        }
+        // Rahat's own server is nobody on the team, whether or not it may call them; and nobody at all cannot even call them.
+        await as(null);
+        await asRahat(async () => {
+          for (const [sql, params] of tries) expect((await attempt(sql, params))?.code, `service_role ${sql}`).toBe("42501");
+        });
+        await client.query("set local role anon");
+        for (const [sql, params] of tries) expect((await attempt(sql, params))?.code, `anon ${sql}`).toBe("42501");
+        expect((await attempt("select team_schools()"))?.code).toBe("42501");
+        expect((await attempt("select team_member_name()"))?.code).toBe("42501");
+        expect((await attempt("select is_rahat_team()"))?.code).toBe("42501");
+
+        // Nothing moved.
         await as(null);
         expect(one(await client.query("select full_name from case_people where id = $1", [c.sharma])).full_name).toBe("Mrs Sharma");
         expect(await count("case_contradiction_findings")).toBe(2);
+        expect(await count("case_question_findings")).toBe(1);
+        expect(await count("onboarding_cases")).toBe(1);
+      });
+    });
+
+    it("the team's functions take the case's own tables and columns, each for what it is for, and nothing else", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        const other = await fullCase(as, S2, false);
+        await as(TEAM);
+        const hint = async (sql: string, params: unknown[]) => {
+          const err = await attempt(sql, params);
+          return err === null ? "no error" : `${err.code} ${err.hint}`;
+        };
+        const NO_TABLE = "22023 case_no_such_table";
+        const SHAPE = "22023 case_row_shape";
+        // Every table Rahat has, the team's own list and the case tables included, and names that are no table at all.
+        const everything = (
+          await client.query<{ t: string }>("select c.relname as t from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'p')")
+        ).rows.map((r) => r.t);
+        expect(everything.length).toBeGreaterThan(100);
+        for (const table of [...everything, "auth.users", "public.case_people", "case_people; drop table schools", "CASE_PEOPLE", "", null]) {
+          const label = String(table);
+          const known = table !== null && CASE_TABLES.includes(table);
+          // Reading: every case table but the case itself, which team_schools() lists.
+          if (!(known && READ.includes(table))) expect(await hint(ROWS, [table, c.id]), `read ${label}`).toBe(NO_TABLE);
+          // Adding: every case table. Any other name is refused before the row is looked at.
+          expect(await hint(ADD, [table, "[]"]), `add ${label}`).toBe(known ? SHAPE : NO_TABLE);
+          // Changing: the eight that take a change. A case, a file, a reading and a link never change.
+          expect(await hint(CHANGE_ROW, [table, c.id, c.sharma, "[]"]), `change ${label}`).toBe(known && CHANGE.includes(table) ? SHAPE : NO_TABLE);
+          // Unlinking, the one delete: the two tables of links.
+          if (!(known && UNLINK.includes(table))) {
+            expect(await hint(UNLINK_ROW, [table, c.id, c.contradiction, c.fNote]), `unlink ${label}`).toBe(NO_TABLE);
+          }
+        }
+
+        // A row is an object of the table's own columns, and names at least one.
+        const good = { case_id: c.id, school_id: S1, full_name: "New Person", role: "Clerk" };
+        for (const row of [
+          "null", "[]", '"text"', "7", "{}",
+          JSON.stringify({ ...good, nickname: "x" }),
+          JSON.stringify({ ...good, "full_name = 'x' --": "x" }),
+          JSON.stringify({ ...good, "full_name, role": "x" }),
+          JSON.stringify({ ...good, FULL_NAME: "x" }),
+          JSON.stringify({ ...good, ctid: "(0,1)" }),
+          JSON.stringify({ ...good, tableoid: 1 }),
+        ]) {
+          expect(await hint(ADD, ["case_people", row]), `add ${row}`).toBe(SHAPE);
+          expect(await hint(CHANGE_ROW, ["case_people", c.id, c.sharma, row]), `change ${row}`).toBe(SHAPE);
+        }
+        expect(await hint(ADD, ["case_people", null]), "add null").toBe(SHAPE);
+        // A value of the wrong kind is the database's own refusal, and saves nothing.
+        expect((await attempt(ADD, ["case_people", JSON.stringify({ ...good, case_id: "not an id" })]))?.code).toBe("22P02");
+        expect((await attempt(ADD, ["case_people", JSON.stringify({ ...good, full_name: null })]))?.code).toBe("23502");
+
+        // An added row comes back as saved, with what it did not name filled in.
+        const added = await add("case_people", good);
+        expect(added).toMatchObject({ ...good, email: null, is_head: false, added_by: TEAM, removed_at: null, removed_by: null });
+        expect(added.id).toMatch(/^[0-9a-f-]{36}$/);
+
+        // A change names its case: a row of another case is not found, and is not changed.
+        expect(await change("case_people", other.id, c.sharma, { full_name: "Moved" })).toBeNull();
+        expect(await change("case_people", c.id, other.sharma, { full_name: "Moved" })).toBeNull();
+        expect(await change("case_people", c.id, randomUUID(), { full_name: "Moved" })).toBeNull();
+        expect(await change("case_people", c.id, c.sharma, { full_name: "Mrs S. Sharma", email: null })).toMatchObject({
+          id: c.sharma, full_name: "Mrs S. Sharma", email: null, role: "Class teacher",
+        });
+        expect((await rows("case_people", other.id)).map((p) => p.full_name).sort()).toEqual(["Mr Verma", "Mrs Sharma"]);
+        // Only what the change names changes; an empty value empties the column.
+        const marked = await change("case_people", c.id, c.sharma, { removed_at: "2026-11-24T10:00:00Z" });
+        expect(marked).toMatchObject({ full_name: "Mrs S. Sharma", removed_by: TEAM });
+        expect(await change("case_people", c.id, c.sharma, { removed_at: null })).toMatchObject({ removed_at: null, removed_by: null });
+        // The table's own rules hold through the functions: its checks, its ties, what is fixed.
+        expect((await attempt(ADD, ["onboarding_cases", JSON.stringify({ school_id: S1 })]))?.constraint).toBe("onboarding_cases_school_id_key");
+        expect((await attempt(ADD, ["case_people", JSON.stringify({ ...good, school_id: S2 })]))?.code).toBe("23503");
+        expect((await attempt(ADD, ["case_people", JSON.stringify({ ...good, email: "Not An Address" })]))?.constraint).toBe("case_people_email_check");
+        expect((await attempt(CHANGE_ROW, ["case_sources", c.id, c.note, JSON.stringify({ body: "Rewritten." })]))?.hint).toBe("case_row_fixed");
+        expect((await attempt(CHANGE_ROW, ["case_people", c.id, c.sharma, JSON.stringify({ case_id: other.id })]))?.hint).toBe("case_row_fixed");
+        expect((await attempt(CHANGE_ROW, ["case_questions", c.id, c.question, JSON.stringify({ answered_by_source_id: other.answer })]))?.hint).toBe(
+          "case_answer_source",
+        );
+
+        // A link is taken off within its own case, once.
+        expect(await unlink("case_question_findings", other.id, c.question, c.fHandbook)).toBe(false);
+        expect(await unlink("case_question_findings", c.id, c.question, c.fHandbook)).toBe(true);
+        expect(await unlink("case_question_findings", c.id, c.question, c.fHandbook)).toBe(false);
+        expect(await unlink("case_contradiction_findings", c.id, c.contradiction, c.fNote)).toBe(true);
+        expect((await rows("case_contradiction_findings", c.id)).map((l) => l.finding_id)).toEqual([c.fHandbook]);
+        expect((await rows("case_contradiction_findings", other.id)).length).toBe(2);
       });
     });
 
@@ -29896,7 +30034,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const c = await fullCase(as);
         const other = await fullCase(as, S2, false);
-        await as(TEAM);
+        await inside(TEAM);
         expect((await attempt("insert into onboarding_cases (school_id) values ($1)", [S1]))?.constraint).toBe("onboarding_cases_school_id_key");
         // The case's own school, never another.
         expect(
@@ -29925,68 +30063,96 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a case's file is one stored in the case's own folder: never a file of the school's own, nor another case's", async () => {
+    it("a case's file is recorded in the case's own folder under its own name: never a file of the school's own, nor another case's", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
         const other = await fullCase(as, S2, false);
-        // A teacher's own upload, an issued report card's folder, and a file in the other school's case.
-        const upload = await fileAt(S1, `uploads/${TPRI}`, TPRI);
-        const issued = await fileAt(S1, "issued", P1);
-        const wrongCase = await fileAt(S1, `case/${other.id}`, TEAM);
-        const second = await fileAt(S1, `case/${c.id}`, TEAM);
-        const logo = await fileAt(S1, `case/${c.id}`, TEAM);
         await as(TEAM);
-        const ADD = "insert into case_files (file_id, case_id, school_id, source_id, part_no) values ($1, $2, $3, $4, $5)";
-        for (const f of [upload, issued, wrongCase]) {
-          expect(await hintFrom(ADD, [f, c.id, S1, c.handbook, 2]), f).toBe("case_file_place");
+        const page = (n: number) => ({ source_id: c.handbook, part_no: n });
+        const tryAdd = async (row: Record<string, unknown>) => attempt(ADD, ["case_files", JSON.stringify({ case_id: c.id, ...row })]);
+        // A teacher's own upload, an issued report card's folder, a folder of another case, and the other school's case.
+        for (const folder of [`uploads/${TPRI}`, "issued", `case/${other.id}`, "case", `case/${c.id}/more`, `case/${c.id}/..`]) {
+          expect((await tryAdd(fileRow(S1, folder, page(2))))?.constraint, folder).toBe("case_files_path_check");
         }
-        // The other school's case file is not this school's file at all.
-        expect(await hintFrom(ADD, [other.file, c.id, S1, c.handbook, 2])).toBe("case_file_place");
+        expect((await tryAdd(fileRow(S2, `case/${other.id}`, page(2))))?.constraint).toBe("case_files_path_check");
+        expect((await tryAdd({ ...fileRow(S2, `case/${c.id}`, page(2)), school_id: S1 }))?.constraint).toBe("case_files_path_check");
+        // Stored under the file's own id, with an ending, and nothing after it.
+        const id = randomUUID();
+        for (const path of [
+          `${S1}/case/${c.id}/${randomUUID()}.jpg`,
+          `${S1}/case/${c.id}/${id}`,
+          `${S1}/case/${c.id}/${id}.`,
+          `${S1}/case/${c.id}/${id}.JPG`,
+          `${S1}/case/${c.id}/${id}.jpg/x`,
+          `x/${S1}/case/${c.id}/${id}.jpg`,
+          `${S1}/case/${c.id}/${id}.jpg\n`,
+        ]) {
+          expect((await tryAdd({ ...fileRow(S1, `case/${c.id}`, page(2), id), storage_path: path }))?.constraint, path).toBe("case_files_path_check");
+        }
+        // What Rahat's server measured is kept as measured: a size, a fingerprint, a name.
+        const whole = () => fileRow(S1, `case/${c.id}`, page(2));
+        expect((await tryAdd({ ...whole(), size_bytes: 0 }))?.constraint).toBe("case_files_size_check");
+        expect((await tryAdd({ ...whole(), size_bytes: 26214401 }))?.constraint).toBe("case_files_size_check");
+        expect((await tryAdd({ ...whole(), sha256: "A".repeat(64) }))?.constraint).toBe("case_files_sha256_check");
+        expect((await tryAdd({ ...whole(), sha256: "a".repeat(63) }))?.constraint).toBe("case_files_sha256_check");
+        expect((await tryAdd({ ...whole(), original_name: "" }))?.constraint).toBe("case_files_name_check");
+        expect((await tryAdd({ ...whole(), content_type: "" }))?.constraint).toBe("case_files_type_check");
+
         // A second page, and a proposal's picture; one file holds one place, and one place one file.
-        expect(await hintFrom(ADD, [second, c.id, S1, c.handbook, 2])).toBe("no error");
-        expect((await attempt(ADD, [logo, c.id, S1, c.handbook, 2]))?.code).toBe("23505");
-        expect((await attempt(ADD, [second, c.id, S1, c.handbook, 3]))?.code).toBe("23505");
-        const PICTURE = "insert into case_files (file_id, case_id, school_id, proposal_id, role) values ($1, $2, $3, $4, $5)";
-        expect(await hintFrom(PICTURE, [logo, c.id, S1, c.proposal, "logo"])).toBe("no error");
-        expect(
-          (await attempt("insert into case_files (file_id, case_id, school_id, source_id, part_no, proposal_id, role) values ($1, $2, $3, $4, 4, $5, 'logo')", [
-            await (async () => {
-              await as(null);
-              const f = await fileAt(S1, `case/${c.id}`, TEAM);
-              await as(TEAM);
-              return f;
-            })(),
-            c.id, S1, c.handbook, c.proposal,
-          ]))?.constraint,
-        ).toBe("case_files_one_check");
+        const second = fileRow(S1, `case/${c.id}`, page(2), randomUUID(), "pdf");
+        expect(await tryAdd(second)).toBeNull();
+        expect((await tryAdd(fileRow(S1, `case/${c.id}`, page(2))))?.constraint).toBe("case_files_source_id_part_no_key");
+        expect((await tryAdd({ ...second, part_no: 3 }))?.code).toBe("23505");
+        const logo = fileRow(S1, `case/${c.id}`, { proposal_id: c.proposal, role: "logo" }, randomUUID(), "png");
+        expect(await tryAdd(logo)).toBeNull();
+        expect((await tryAdd(fileRow(S1, `case/${c.id}`, { proposal_id: c.proposal, role: "logo" })))?.constraint).toBe("case_files_proposal_id_role_key");
+        expect((await tryAdd(fileRow(S1, `case/${c.id}`, { ...page(4), proposal_id: c.proposal, role: "logo" })))?.constraint).toBe("case_files_one_check");
+        expect((await tryAdd(fileRow(S1, `case/${c.id}`, {})))?.constraint).toBe("case_files_one_check");
+        expect((await tryAdd(fileRow(S1, `case/${c.id}`, page(0))))?.constraint).toBe("case_files_part_check");
+        // Another case's source is never this file's.
+        expect((await tryAdd(fileRow(S1, `case/${c.id}`, { source_id: other.handbook, part_no: 2 })))?.code).toBe("23503");
 
-        // The team reads the files of a case, and no other file of the school's.
-        const readable = async () =>
-          (await client.query<{ id: string }>("select id from files where school_id = $1 order by id", [S1])).rows.map((r) => r.id);
-        expect(await readable()).toEqual([c.file, second, logo].sort());
-        // Nothing on a case's file changes, and none is taken out.
-        expect((await attempt("update case_files set part_no = 9 where file_id = $1", [second]))?.code).toBe("42501");
-        expect((await attempt("delete from case_files where file_id = $1", [second]))?.code).toBe("42501");
+        // The team reads the files of a case, in the order they were added, and of no other case.
+        const files = await rows("case_files", c.id);
+        expect(files.map((f) => f.file_id).sort()).toEqual([c.file, second.file_id, logo.file_id].sort());
+        expect(files.find((f) => f.file_id === second.file_id)).toMatchObject({
+          storage_path: second.storage_path, content_type: "image/jpeg", size_bytes: 1000, sha256: SHA, original_name: "rota.jpg", added_by: TEAM, part_no: 2,
+        });
+        expect((await rows("case_files", other.id)).map((f) => f.file_id)).toEqual([other.file]);
 
-        // The clock keeps a case's file: it counts as in use, and the teacher's stray upload does not.
+        // Nothing on a case's file changes, by the team's functions or behind them; and none is taken out.
+        expect((await attempt(CHANGE_ROW, ["case_files", c.id, c.file, JSON.stringify({ part_no: 9 })]))?.hint).toBe("case_no_such_table");
+        expect((await attempt(UNLINK_ROW, ["case_files", c.id, c.handbook, c.file]))?.hint).toBe("case_no_such_table");
+        await inside(TEAM);
+        for (const set of [
+          "part_no = 9", "source_id = null", "role = 'logo'", `proposal_id = '${c.proposal}'`, "storage_path = storage_path || 'x'",
+          "content_type = 'application/pdf'", "size_bytes = 2", `sha256 = '${"b".repeat(64)}'`, "original_name = 'other.jpg'",
+          "file_id = gen_random_uuid()", "added_at = now() - interval '1 day'", `added_by = '${TEAM2}'`,
+        ]) {
+          expect(await hintFrom(`update case_files set ${set} where file_id = $1`, [second.file_id]), set).toBe("case_row_fixed");
+        }
+
+        // The clock, which erases a teacher's stray upload, knows nothing of a case's files: none is in the list it works from.
         await as(null);
-        const inUse = async (f: string) => one(await client.query<{ ok: boolean }>("select documents_file_in_use($1) as ok", [f])).ok;
-        expect(await inUse(c.file)).toBe(true);
-        expect(await inUse(logo)).toBe(true);
-        expect(await inUse(upload)).toBe(false);
-        await client.query("update files set uploaded_at = now() - interval '40 days' where school_id = $1", [S1]);
+        const stray = randomUUID();
+        await client.query(
+          `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by, uploaded_at)
+           values ($1, $2, $3, 'image/jpeg', 1000, $4, 'stray.jpg', $5, now() - interval '40 days')`,
+          [stray, S1, `${S1}/uploads/${TPRI}/${stray}.jpg`, SHA, TPRI],
+        );
         const claimed = await asRahat(async () =>
           (await client.query<{ file_id: string }>("select file_id from documents_claim_unused_uploads(200)")).rows.map((r) => r.file_id),
         );
-        expect(claimed).toContain(upload);
-        for (const f of [c.file, second, logo, wrongCase]) expect(claimed, f).not.toContain(f);
+        expect(claimed).toContain(stray);
+        for (const f of [c.file, second.file_id, logo.file_id]) expect(claimed, f).not.toContain(f);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from files where storage_path like '%/case/%'")).n).toBe(0);
       });
     });
 
     it("a source is kept whole, what Rahat first read stays beside a correction, and a plan never changes", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
-        await as(TEAM2);
+        await inside(TEAM2);
         const fixed: [string, unknown[]][] = [
           ["update case_sources set body = 'Rewritten.' where id = $1", [c.note]],
           ["update case_sources set person_id = $2 where id = $1", [c.note, c.verma]],
@@ -30012,37 +30178,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ];
         for (const [sql, params] of fixed) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
 
-        // A correction: the sentence and kind change, and the first reading stays.
-        await client.query("update case_findings set sentence = 'The rota is on paper only.', kind = 'written_policy' where id = $1", [c.fNote]);
-        expect(
-          one(
-            await client.query(
-              "select sentence, kind, read_sentence, read_kind, corrected_at is not null as corrected, corrected_by, added_by from case_findings where id = $1",
-              [c.fNote],
-            ),
-          ),
-        ).toEqual({
+        // A correction, made by a member through case_change(): the sentence and kind change, and the first reading stays.
+        await as(TEAM2);
+        expect(await change("case_findings", c.id, c.fNote, { sentence: "The rota is on paper only.", kind: "written_policy" })).toMatchObject({
           sentence: "The rota is on paper only.",
           kind: "written_policy",
           read_sentence: "Nobody follows the lunch-duty rota.",
           read_kind: "practice",
-          corrected: true,
           corrected_by: TEAM2,
           added_by: TEAM,
         });
+        expect((await rows("case_findings", c.id)).find((f) => f.id === c.fNote)?.corrected_at).not.toBeNull();
         // A source added by mistake is marked, with why, and stays.
-        await client.query("update case_sources set removed_at = now(), removed_why = 'Another school''s handbook.' where id = $1", [c.handbook]);
-        expect(one(await client.query("select removed_by, title from case_sources where id = $1", [c.handbook]))).toEqual({
-          removed_by: TEAM2,
-          title: "Staff handbook",
-        });
-        // Nothing of a case is deleted.
-        for (const table of CASE_TABLES.filter((t) => !t.endsWith("_findings") || t === "case_findings")) {
-          expect((await attempt(`delete from ${table}`))?.code, table).toBe("42501");
+        expect(
+          await change("case_sources", c.id, c.handbook, { removed_at: "2026-11-24T10:00:00Z", removed_why: "Another school's handbook." }),
+        ).toMatchObject({ removed_by: TEAM2, title: "Staff handbook", removed_why: "Another school's handbook." });
+        // Nothing of a case is deleted: the one delete the functions hold is of a link.
+        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t))) {
+          expect((await attempt(UNLINK_ROW, [table, c.id, c.question, c.fHandbook]))?.hint, table).toBe("case_no_such_table");
         }
-        // Only a link is undone.
-        expect((await client.query("delete from case_question_findings where question_id = $1", [c.question])).rowCount).toBe(1);
-        expect((await client.query("delete from case_contradiction_findings where finding_id = $1", [c.fNote])).rowCount).toBe(1);
+        expect(await unlink("case_question_findings", c.id, c.question, c.fHandbook)).toBe(true);
+        expect(await unlink("case_contradiction_findings", c.id, c.contradiction, c.fNote)).toBe(true);
+        await as(null);
+        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t))) {
+          expect(await count(table), table).toBeGreaterThanOrEqual(1);
+        }
       });
     });
 
@@ -30050,25 +30210,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const c = await fullCase(as);
         expect(one(await client.query("select added_by from onboarding_cases where id = $1", [c.id])).added_by).toBe(TEAM);
+        // Every row fullCase() added through case_add() carries the member who added it.
+        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t) && t !== "case_source_replies")) {
+          expect(
+            (await client.query<{ by: string }>(`select distinct added_by as by from ${table} where school_id = $1`, [S1])).rows,
+            table,
+          ).toEqual([{ by: TEAM }]);
+        }
 
-        // A member cannot add a row in another's name, or with a mark in another's name.
+        // A member cannot add a row in another's name, or with a mark in another's name: not through the functions…
         await as(TEAM2);
-        const forged = await insId(
-          `insert into case_plans (case_id, school_id, version_no, body, added_by, checked_at, checked_by)
-           values ($1, $2, 2, '{}', $3, now(), $3) returning id`,
-          [c.id, S1, TEAM],
-        );
-        expect(one(await client.query("select added_by, checked_by from case_plans where id = $1", [forged]))).toEqual({
-          added_by: TEAM2,
+        const forged = await add("case_plans", {
+          case_id: c.id, school_id: S1, version_no: 2, body: {}, added_by: TEAM, checked_at: "2026-11-24T10:00:00Z", checked_by: TEAM,
+        });
+        expect(forged).toMatchObject({ added_by: TEAM2, checked_by: TEAM2 });
+        expect(
+          await add("case_people", { case_id: c.id, school_id: S1, full_name: "X", role: "Clerk", removed_by: TEAM }),
+        ).toMatchObject({ removed_at: null, removed_by: null });
+        expect(await change("case_proposals", c.id, c.proposal, { checked_at: "2026-11-24T10:00:00Z", checked_by: TEAM })).toMatchObject({
           checked_by: TEAM2,
         });
-        const blank = await insId(
-          "insert into case_people (case_id, school_id, full_name, role, removed_by) values ($1, $2, 'X', 'Clerk', $3) returning id",
-          [c.id, S1, TEAM],
-        );
-        expect(one(await client.query("select removed_by from case_people where id = $1", [blank])).removed_by).toBeNull();
+        expect((await attempt(CHANGE_ROW, ["case_proposals", c.id, c.proposal, JSON.stringify({ checked_by: TEAM })]))?.hint).toBe("case_row_fixed");
+        expect(await change("case_proposals", c.id, c.proposal, { checked_at: null })).toMatchObject({ checked_at: null, checked_by: null });
 
-        // Each mark is stamped with whoever made it.
+        // …and not in any statement a function could ever run. Each mark is stamped with whoever made it.
+        await inside(TEAM2);
         const mark = async (table: string, at: string, by: string, id: string) => {
           await client.query(`update ${table} set ${at} = now(), ${by} = $2 where id = $1`, [id, TEAM]);
           expect(one(await client.query(`select ${by} as who from ${table} where id = $1`, [id])).who, `${table}.${by}`).toBe(TEAM2);
@@ -30087,33 +30253,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A mark taken back takes its "who" with it; made again by another member, it is theirs.
         await client.query("update case_questions set approved_at = null where id = $1", [c.question]);
         expect(one(await client.query("select approved_by from case_questions where id = $1", [c.question])).approved_by).toBeNull();
-        await as(TEAM);
+        await inside(TEAM);
         await client.query("update case_questions set approved_at = now() where id = $1", [c.question]);
         expect(one(await client.query("select approved_by from case_questions where id = $1", [c.question])).approved_by).toBe(TEAM);
 
-        // A member's account removed: their name leaves the rows, and the rows stay.
-        await as(null);
-        // Until then nobody empties a stamp by hand: not a member, not Rahat's own server.
+        // Nobody empties a stamp by hand: not a member, not Rahat's own server.
         const BLANKS: [string, unknown[]][] = [
           ["update case_plans set checked_by = null where id = $1", [c.plan]],
-          ["update case_plans set added_by = null where id = $1", [forged]],
+          ["update case_plans set added_by = null where id = $1", [forged.id]],
           ["update case_people set removed_by = null where id = $1", [c.sharma]],
           ["update case_findings set struck_by = null where id = $1", [c.fNote]],
           ["update onboarding_cases set added_by = null where id = $1", [c.id]],
         ];
-        await as(TEAM);
-        for (const [sql, params] of BLANKS.slice(0, 4)) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
-        // (A case itself takes no change at all from a member.)
-        expect((await attempt(BLANKS[4][0], BLANKS[4][1]))?.code).toBe("42501");
+        for (const [sql, params] of BLANKS) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
         await as(null);
         for (const [sql, params] of BLANKS) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
+        // (A case itself takes no change at all from a member.)
+        await as(TEAM);
+        expect((await attempt(CHANGE_ROW, ["onboarding_cases", c.id, c.id, JSON.stringify({ added_by: null })]))?.hint).toBe("case_no_such_table");
 
+        // A member's account removed: their name leaves the rows, and the rows stay.
+        await as(null);
         await client.query("delete from auth.users where id = $1", [TEAM2]);
         expect(one(await client.query("select checked_at is not null as checked, checked_by from case_plans where id = $1", [c.plan]))).toEqual({
           checked: true,
           checked_by: null,
         });
-        expect(one(await client.query("select added_by from case_plans where id = $1", [forged])).added_by).toBeNull();
+        expect(one(await client.query("select added_by from case_plans where id = $1", [forged.id])).added_by).toBeNull();
         expect(one(await client.query("select removed_at is not null as removed, removed_by from case_people where id = $1", [c.sharma]))).toEqual({
           removed: true,
           removed_by: null,
@@ -30126,7 +30292,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const c = await fullCase(as);
         const stamp = async (id: string) =>
           one(await client.query("select corrected_at is not null as corrected, corrected_by from case_findings where id = $1", [id]));
-        await as(TEAM2);
+        await inside(TEAM2);
         // Never born corrected, whatever the row says.
         const born = await insId(
           `insert into case_findings (case_id, school_id, source_id, kind, sentence, corrected_at, corrected_by)
@@ -30149,7 +30315,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("update case_findings set corrected_at = null where id = $1", [c.fNote])).toBe("case_row_fixed");
         expect(await hintFrom("update case_findings set corrected_by = null where id = $1", [c.fNote])).toBe("case_row_fixed");
         // A second correction, by another member, is theirs.
-        await as(TEAM);
+        await inside(TEAM);
         await client.query("update case_findings set sentence = 'The rota exists on paper only.' where id = $1", [c.fNote]);
         expect(await stamp(c.fNote)).toEqual({ corrected: true, corrected_by: TEAM });
         expect(one(await client.query("select read_sentence from case_findings where id = $1", [c.fNote])).read_sentence).toBe(
@@ -30161,7 +30327,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("a question's words and the way it is asked are fixed once the owner approved it, and for good once it is sent", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
-        await as(TEAM);
+        await inside(TEAM);
         const BODY = "update case_questions set body = $2 where id = $1";
         const VIA = "update case_questions set via = $2 where id = $1";
         // Before the owner's look, the question is still being written.
@@ -30198,13 +30364,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Rahat's own server is held to the same.
         await as(null);
         expect(await hintFrom(BODY, [c.question, "x"])).toBe("case_row_fixed");
+        // And so is a member, through the function that changes a question.
+        await as(TEAM);
+        expect((await attempt(CHANGE_ROW, ["case_questions", c.id, c.question, JSON.stringify({ body: "x" })]))?.hint).toBe("case_row_fixed");
+        expect(await change("case_questions", c.id, c.question, { why: "Still two sources." })).toMatchObject({
+          body: "Is the lunch-duty rota followed today?",
+          why: "Still two sources.",
+        });
       });
     });
 
     it("one reply answers several questions, each question has one answer, and only from the person asked or the owner's note", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
-        await as(TEAM);
+        await inside(TEAM);
         const ANSWER = "update case_questions set answered_by_source_id = $2 where id = $1";
         const answerOf = async (q: string) =>
           one(await client.query("select answered_by_source_id as a from case_questions where id = $1", [q])).a;
@@ -30227,12 +30400,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(
           one(await client.query<{ n: number }>("select count(*)::int as n from case_source_replies where source_id = $1", [c.answer])).n,
         ).toBe(3);
-        // A reply is linked to a question of its email once; the link is a record.
+        // A reply is linked to a question of its email once; the link is a record, which no function changes or takes out.
         expect(
           (await attempt("insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [c.answer, second, c.id, S1]))?.code,
         ).toBe("23505");
-        expect((await attempt("update case_source_replies set question_id = $1", [third]))?.code).toBe("42501");
-        expect((await attempt("delete from case_source_replies"))?.code).toBe("42501");
+        await as(TEAM);
+        expect((await attempt(CHANGE_ROW, ["case_source_replies", c.id, c.answer, JSON.stringify({ question_id: third })]))?.hint).toBe("case_no_such_table");
+        expect((await attempt(UNLINK_ROW, ["case_source_replies", c.id, c.answer, second]))?.hint).toBe("case_no_such_table");
+        await inside(TEAM);
 
         // Not a document, and not somebody else's reply: Mrs Sharma's question is not answered by Mr Verma's email.
         const sharmas = await ask(c.sharma, "Is the rota followed?");
@@ -30261,19 +30436,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query(ANSWER, [third, visit]);
         expect(await answerOf(third)).toBe(visit);
 
-        // A reply filed by mistake is marked removed: its questions are open again, and it answers nothing more.
+        // A reply filed by mistake is marked removed by a member: its questions are open again, and it answers nothing more.
         await as(TEAM2);
-        await client.query("update case_sources set removed_at = now(), removed_why = 'Another Mr Verma.' where id = $1", [c.answer]);
-        expect(await answerOf(c.question)).toBeNull();
-        expect(await answerOf(second)).toBeNull();
-        expect(await answerOf(third)).toBe(visit);
-        expect(await answerOf(sharmas)).toBe(c.note);
-        expect(await hintFrom(ANSWER, [second, c.answer])).toBe("case_answer_source");
+        await change("case_sources", c.id, c.answer, { removed_at: "2026-11-24T10:00:00Z", removed_why: "Another Mr Verma." });
+        const answers = async () => Object.fromEntries((await rows("case_questions", c.id)).map((q) => [q.id, q.answered_by_source_id]));
+        expect(await answers()).toMatchObject({ [c.question]: null, [second]: null, [third]: visit, [sharmas]: c.note });
+        expect((await attempt(CHANGE_ROW, ["case_questions", c.id, second, JSON.stringify({ answered_by_source_id: c.answer })]))?.hint).toBe(
+          "case_answer_source",
+        );
         // Put back by the team, it may answer again; nothing is answered behind the team's back.
-        await client.query("update case_sources set removed_at = null, removed_why = null where id = $1", [c.answer]);
-        expect(await answerOf(second)).toBeNull();
-        await client.query(ANSWER, [second, c.answer]);
-        expect(await answerOf(second)).toBe(c.answer);
+        await change("case_sources", c.id, c.answer, { removed_at: null, removed_why: null });
+        expect((await answers())[second]).toBeNull();
+        await change("case_questions", c.id, second, { answered_by_source_id: c.answer });
+        expect((await answers())[second]).toBe(c.answer);
       });
     });
 
@@ -30314,21 +30489,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await asRahat(async () => {
           expect(await hintFrom("select add_rahat_team_member($1, 'Back Again')", [EX])).toBe("team_member_school_account");
         });
-        // And a member who is taken off the team may then be given a place at a school.
+        // And a member who is taken off the team may then be given a place at a school: from that moment the case is closed to them.
+        const c = await fullCase(as, S1, false);
+        await as(TEAM2);
+        expect((await rows("case_people", c.id)).length).toBe(2);
+        await as(null);
         await asRahat(async () => {
           await client.query("select end_rahat_team_member($1)", [TEAM2]);
         });
         await client.query("update guardians set user_id = $2 where id = $1", [family, TEAM2]);
         await as(TEAM2);
         expect(await isTeam()).toBe(false);
-        expect(await count("onboarding_cases")).toBe(0);
+        expect(await myName()).toBeNull();
+        expect(await count("team_schools()")).toBe(0);
+        expect((await attempt(ROWS, ["case_people", c.id]))?.hint).toBe("case_team_only");
       });
     });
 
     it("the heads' go-ahead: only on a plan the owner checked, with who gave it, and on one version of a case", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
-        await as(TEAM);
+        await inside(TEAM);
         const GO = "update case_plans set go_ahead_at = now(), go_ahead_from = $2 where id = $1";
         expect((await attempt(GO, [c.plan, "Mrs Kapoor, the principal"]))?.constraint).toBe("case_plans_go_ahead_check");
         await client.query("update case_plans set checked_at = now() where id = $1", [c.plan]);
@@ -30351,7 +30532,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("the rows keep their shape: a source's kind and how it came, an answer's person, a finding's sorting, a person's address", async () => {
       await inTx(async (as) => {
         const c = await fullCase(as);
-        await as(TEAM);
+        await inside(TEAM);
         const source = (cols: string, vals: string, params: unknown[] = []) =>
           attempt(`insert into case_sources (case_id, school_id, ${cols}) values ($1, $2, ${vals})`, [c.id, S1, ...params]);
         // An emailed answer came by email and is somebody's; a note has its words; the owner's own observation is nobody's.
@@ -30414,7 +30595,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           (await attempt("insert into case_proposals (case_id, school_id, source_id, kind, body) values ($1, $2, $3, 'fees', '{}')", [c.id, S1, c.handbook]))
             ?.constraint,
         ).toBe("case_proposals_kind_check");
-        expect((await attempt("update case_readings set outcome = 'failed'"))?.code).toBe("42501");
+        // A reading is a record: no function changes one.
+        await as(TEAM);
+        const reading = (await rows("case_readings", c.id))[0];
+        expect((await attempt(CHANGE_ROW, ["case_readings", c.id, reading.id, JSON.stringify({ outcome: "failed" })]))?.hint).toBe("case_no_such_table");
       });
     });
 
@@ -30424,49 +30608,63 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         expect((await attempt("insert into schools (name, slug) values ('Team School', 'team')"))?.constraint).toBe("schools_slug_allowed");
         const school = await insId("insert into schools (name, slug) values ('Gone Tomorrow', 'gone-tomorrow') returning id", []);
-        const c = await fullCase(as, school);
+        await fullCase(as, school);
+        for (const table of CASE_TABLES) {
+          expect(one(await client.query<{ n: number }>(`select count(*)::int as n from ${table} where school_id = $1`, [school])).n, table).toBeGreaterThanOrEqual(1);
+        }
         await client.query("delete from schools where id = $1", [school]);
         for (const table of CASE_TABLES) {
           expect(one(await client.query<{ n: number }>(`select count(*)::int as n from ${table} where school_id = $1`, [school])).n, table).toBe(0);
         }
-        expect(one(await client.query<{ n: number }>("select count(*)::int as n from files where id = $1", [c.file])).n).toBe(0);
       });
     });
 
-    it("the grants: the team's tables for signed-in people only and never a delete, the functions each for the one role that needs it", async () => {
+    it("the grants: no right on any of the team's tables for anyone, and each function for the one role that needs it", async () => {
       const may = async (role: string, table: string, right: string) =>
         one(await client.query<{ ok: boolean }>("select has_table_privilege($1, $2, $3) as ok", [role, `public.${table}`, right])).ok;
-      const RIGHTS: Record<string, string[]> = {
-        rahat_team_members: ["select"],
-        onboarding_cases: ["select", "insert"],
-        case_people: ["select", "insert", "update"],
-        case_nights: ["select", "insert", "update"],
-        case_questions: ["select", "insert", "update"],
-        case_sources: ["select", "insert", "update"],
-        case_source_replies: ["select", "insert"],
-        case_proposals: ["select", "insert", "update"],
-        case_files: ["select", "insert"],
-        case_readings: ["select", "insert"],
-        case_findings: ["select", "insert", "update"],
-        case_contradictions: ["select", "insert", "update"],
-        case_contradiction_findings: ["select", "insert", "delete"],
-        case_question_findings: ["select", "insert", "delete"],
-        case_plans: ["select", "insert", "update"],
-      };
-      expect(Object.keys(RIGHTS).sort()).toEqual(["rahat_team_members", ...CASE_TABLES].sort());
-      for (const [table, rights] of Object.entries(RIGHTS)) {
-        for (const right of ["select", "insert", "update", "delete", "truncate"]) {
-          expect(await may("authenticated", table, right), `authenticated ${right} ${table}`).toBe(rights.includes(right));
-          for (const role of ["anon", "service_role"]) expect(await may(role, table, right), `${role} ${right} ${table}`).toBe(false);
+      for (const table of ["rahat_team_members", ...CASE_TABLES]) {
+        for (const right of ["select", "insert", "update", "delete", "truncate", "references", "trigger"]) {
+          for (const role of ["anon", "authenticated", "service_role"]) {
+            expect(await may(role, table, right), `${role} ${right} ${table}`).toBe(false);
+          }
         }
+        // Nor on one column of it.
+        expect(
+          one(
+            await client.query<{ n: number }>(
+              `select count(*)::int as n from information_schema.column_privileges
+                where table_schema = 'public' and table_name = $1 and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC')`,
+              [table],
+            ),
+          ).n,
+          table,
+        ).toBe(0);
+        // Row level security is on, with no rule: nothing is read past a function.
         expect(
           one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on,
           table,
         ).toBe(true);
+        expect(
+          one(await client.query<{ n: number }>("select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = $1", [table])).n,
+          table,
+        ).toBe(0);
       }
+      // No rule of the school's own list of files speaks of a case.
+      expect(
+        one(await client.query<{ n: number }>("select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = 'files' and policyname like '%case%'")).n,
+      ).toBe(0);
+
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
-      for (const fn of ["is_rahat_team()", "team_schools()"]) {
+      for (const fn of [
+        "is_rahat_team()",
+        "team_member_name()",
+        "team_schools()",
+        "case_rows(text,uuid)",
+        "case_add(text,jsonb)",
+        "case_change(text,uuid,uuid,jsonb)",
+        "case_unlink(text,uuid,uuid,uuid)",
+      ]) {
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
@@ -30476,14 +30674,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
       for (const fn of [
         "case_row_guard()",
-        "case_files_place()",
         "case_questions_answer()",
         "case_sources_removed()",
         "rahat_team_account_guard()",
-        "documents_file_in_use(uuid)",
+        "case_table_takes(text,text)",
+        "case_team_only(text,text)",
+        "case_row_columns(text,jsonb)",
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+      // Every function that reaches a case runs with its owner's rights and an empty search path.
+      const definers = (
+        await client.query<{ name: string; definer: boolean; path: string | null }>(
+          `select p.proname as name, p.prosecdef as definer, array_to_string(p.proconfig, ',') as path
+             from pg_proc p where p.pronamespace = 'public'::regnamespace
+              and p.proname in ('team_member_name', 'team_schools', 'case_team_only', 'case_row_columns', 'case_rows', 'case_add', 'case_change', 'case_unlink')
+            order by 1`,
+        )
+      ).rows;
+      expect(definers.length).toBe(8);
+      for (const d of definers) expect([d.name, d.definer, d.path]).toEqual([d.name, true, 'search_path=""']);
     });
   });
 

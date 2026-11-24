@@ -84,7 +84,8 @@ dbDescribe("the local seed, and the Rahat bar's demo month", () => {
     ]);
     // The school's own people learn nothing of it.
     expect(await asUser(PRINCIPAL, "select * from team_schools()")).toEqual([]);
-    expect(await asUser(PRINCIPAL, "select id from onboarding_cases")).toEqual([]);
+    await expect(asUser(PRINCIPAL, "select id from onboarding_cases")).rejects.toThrow(/permission denied for table onboarding_cases/);
+    await expect(asUser(TEAM, "select id from onboarding_cases")).rejects.toThrow(/permission denied for table onboarding_cases/);
   });
 
   it("keeps the teacher's Friday absences at version 2, used on the Fridays since, and the principal's PTM slips waiting for the admin", async () => {

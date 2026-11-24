@@ -20,7 +20,8 @@
 -- admin, like the principal, reads the plan and the rulebook with no names.
 -- So the Rahat team gets an account of its own kind, the first in Rahat
 -- that belongs to no school and no family, and every table here is read and
--- written by that team and by nobody at any school.
+-- written by that team, through its own functions, and by nobody at any
+-- school.
 --
 -- WHAT IT DOES.
 --   §1 rahat_team_members and is_rahat_team(): who is on the Rahat team.
@@ -49,8 +50,8 @@
 --      readers made of a file (the year planner, the timetable, a report
 --      card, the staff list), kept as proposed set-up and saved to nothing.
 --      case_files: the files of a source, in page order, and the pictures
---      of a proposal. case_readings: each time Rahat read a source, with
---      what it cost.
+--      of a proposal, each with where its bytes are kept. case_readings:
+--      each time Rahat read a source, with what it cost.
 --   §6 case_findings: one plain sentence each, with its source, its page
 --      and what kind of statement it is; as Rahat first read it, kept
 --      beside the team's correction; and how the nightly run sorted it (it
@@ -58,9 +59,12 @@
 --      more findings that disagree, never settled by Rahat.
 --   §7 case_plans: the week-two plan, each version, with the owner's check
 --      and the heads' go-ahead.
---   §8 Who reads what: every case table is the Rahat team's; the team's
---      list of schools (team_schools()); a case's files are read by the
---      team and kept by the clock.
+--   §8 Who reads what: nobody holds a right on any table here, and the
+--      Rahat team reaches the case through its own functions, each of which
+--      first asks whether the caller is on the team: the member's name
+--      (team_member_name()), the list of schools (team_schools()), and a
+--      case's rows read, added, changed and unlinked (case_rows(),
+--      case_add(), case_change(), case_unlink()).
 --
 -- THE RULES.
 --   One case per school, and every row of a case carries that case and its
@@ -81,31 +85,35 @@
 --     question or a contradiction.
 --   A case file's bytes live in workspace-files under <school>/case/<case>/
 --     and nowhere else, so nothing here can reach a file of the school's
---     own; and the clock never erases one (documents_file_in_use()).
+--     own. Its record is here and not in files, so the clock, which erases
+--     only what files lists, never erases one.
+--   Nobody at a school can learn that a case exists, by a row, a count or
+--     the database's estimate of a count: a table nobody holds a right on
+--     refuses every question the same way (42501), for a school with a case
+--     and a school with none.
 --   A plan is fixed once made: a change is a new version. At most one
 --     version carries the heads' go-ahead, and only a version the owner
 --     checked (decision 4).
 --   Nothing here writes the school's ledger (events): the school's people
 --     can never learn from it that somebody answered.
 --
--- WHO SEES WHAT. The Rahat team: everything here, for every school. For
--- the first five schools the team is the owner. Everyone else, the school's
--- admin and principal included: nothing, not even whether a case exists.
--- The service role: nothing yet; the nightly run (A6) and the reading of
--- replies (A9, A10) each grant what they need in their own migration.
+-- WHO SEES WHAT. The Rahat team: everything here, for every school, through
+-- the functions of §8 and never from a table. For the first five schools
+-- the team is the owner. Everyone else, the school's admin and principal
+-- included: nothing, not even whether a case exists. The service role:
+-- nothing yet; the nightly run (A6) and the reading of replies (A9, A10)
+-- each add what they need in their own migration.
 --
--- HINTS raised here: case_row_fixed, case_file_place, case_answer_source,
--- team_member_account, team_member_name, team_member_school_account,
--- rahat_team_account.
+-- HINTS raised here: case_row_fixed, case_answer_source, case_team_only,
+-- case_no_such_table, case_row_shape, team_member_account, team_member_name,
+-- team_member_school_account, rahat_team_account.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Fifteen new tables that app never
--- reads and new functions it never calls. Four existing things change, each
--- without changing an answer that app gets today: documents_file_in_use()
--- also counts a case's files, of which there are none; files gains a second
--- read rule that is true for nobody until someone is on the Rahat team;
--- school_slug_is_allowed() refuses 'team', which no school holds; and staff
--- and guardians each gain a trigger that refuses only an account on the
--- Rahat team, of which there are none.
+-- reads and new functions it never calls. Two existing things change, each
+-- without changing an answer that app gets today: school_slug_is_allowed()
+-- refuses 'team', which no school holds; and staff and guardians each gain
+-- a trigger that refuses only an account on the Rahat team, of which there
+-- are none.
 --
 -- REVERSE: supabase/reverse/20261124010000_case_file_and_rahat_team.sql.
 
@@ -125,7 +133,7 @@ create table public.rahat_team_members (
   )
 );
 comment on table public.rahat_team_members is
-  'Who is on the Rahat team: the accounts that belong to no school and no family, and read and write every school''s case file (docs/adapting-plan.md, section 5.1; the owner''s decisions 8 and 18). For the first five schools that is the owner. Read by the team itself. Written only by add_rahat_team_member() and end_rahat_team_member(), which only Rahat''s own tools reach; never deleted, a member who leaves is marked ended.';
+  'Who is on the Rahat team: the accounts that belong to no school and no family, and read and write every school''s case file (docs/adapting-plan.md, section 5.1; the owner''s decisions 8 and 18). For the first five schools that is the owner. Nobody holds a right on it: is_rahat_team() and team_member_name() answer for the caller alone. Written only by add_rahat_team_member() and end_rahat_team_member(), which only Rahat''s own tools reach; never deleted, a member who leaves is marked ended.';
 alter table public.rahat_team_members enable row level security;
 
 -- Whether the signed-in person is on the Rahat team today.
@@ -139,7 +147,7 @@ $$;
 revoke execute on function public.is_rahat_team() from public, anon;
 grant execute on function public.is_rahat_team() to authenticated;
 comment on function public.is_rahat_team() is
-  'Whether the signed-in person is on the Rahat team today: a row in rahat_team_members that has not ended. Answers for the caller alone. Every case table''s rule rests on it (docs/adapting-plan.md, section 5.1).';
+  'Whether the signed-in person is on the Rahat team today: a row in rahat_team_members that has not ended. Answers for the caller alone. Every function that reaches a case asks it first (docs/adapting-plan.md, section 5.1).';
 
 -- Put an account on the Rahat team, or bring back one that had left. For
 -- Rahat's own tools only (npm run team:add). An account that works at a
@@ -260,7 +268,7 @@ grant execute on function public.school_slug_is_allowed(text) to authenticated;
 -- nobody signed in (Rahat's own server) a new stamp stays as given.
 --
 -- It runs with its owner's rights for one reason: to see whether an account
--- still exists, which the Rahat team's own role cannot read.
+-- still exists, whoever's rights the statement that fired it runs with.
 create or replace function public.case_row_guard() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -392,7 +400,7 @@ create table public.onboarding_cases (
   unique (id, school_id)
 );
 comment on table public.onboarding_cases is
-  'The school case file: one private place per school that holds everything Rahat learned about it during onboarding, and the feedback after go-live (docs/adapting-plan.md, section 5.1). One case per school. Read and written by the Rahat team only (is_rahat_team()); nobody at the school, the admin and the principal included, learns that it exists (the owner''s decisions 8 and 18).';
+  'The school case file: one private place per school that holds everything Rahat learned about it during onboarding, and the feedback after go-live (docs/adapting-plan.md, section 5.1). One case per school. Read and written only through the Rahat team''s functions; nobody at the school, the admin and the principal included, learns that it exists (the owner''s decisions 8 and 18).';
 alter table public.onboarding_cases enable row level security;
 create trigger onboarding_cases_guard before insert or update on public.onboarding_cases
   for each row execute function public.case_row_guard();
@@ -431,7 +439,7 @@ create table public.case_people (
   )
 );
 comment on table public.case_people is
-  'The people the owner chose, after his meeting with the school''s heads, for Rahat to ask how the school works (the owner''s decision 5): their name, role and email address, whether they are one of the heads, and whether they said stop. Never a parent (decision 7). Read and written by the Rahat team only; a person named by mistake is marked removed, never deleted.';
+  'The people the owner chose, after his meeting with the school''s heads, for Rahat to ask how the school works (the owner''s decision 5): their name, role and email address, whether they are one of the heads, and whether they said stop. Never a parent (decision 7). Read and written only through the Rahat team''s functions; a person named by mistake is marked removed, never deleted.';
 alter table public.case_people enable row level security;
 create unique index case_people_email_uq on public.case_people (case_id, email)
   where removed_at is null and email is not null;
@@ -467,7 +475,7 @@ create table public.case_nights (
   )
 );
 comment on table public.case_nights is
-  'Each night''s notes on a case (docs/adapting-plan.md, section 5.3): one row for a night, with the brief Rahat leaves the owner for the morning and what the night''s thinking used. The record of the run itself comes with the nightly run (A6). Read and written by the Rahat team only.';
+  'Each night''s notes on a case (docs/adapting-plan.md, section 5.3): one row for a night, with the brief Rahat leaves the owner for the morning and what the night''s thinking used. The record of the run itself comes with the nightly run (A6). Read and written only through the Rahat team''s functions.';
 alter table public.case_nights enable row level security;
 create index case_nights_case_idx on public.case_nights (case_id, school_id);
 create trigger case_nights_guard before insert or update on public.case_nights
@@ -514,7 +522,7 @@ create table public.case_questions (
   )
 );
 comment on table public.case_questions is
-  'Every question of a case (docs/adapting-plan.md, sections 5.1 and 5.4): what was asked, of which chosen person, by email or in person, why, which night wrote it, the owner''s look before it went, when it was sent, and the source that answered it. Its words and the way it is asked are fixed once the owner has approved it, and for good once it is sent. Questions are about how the school works, never about a colleague. Read and written by the Rahat team only; a question not to be asked is marked withdrawn.';
+  'Every question of a case (docs/adapting-plan.md, sections 5.1 and 5.4): what was asked, of which chosen person, by email or in person, why, which night wrote it, the owner''s look before it went, when it was sent, and the source that answered it. Its words and the way it is asked are fixed once the owner has approved it, and for good once it is sent. Questions are about how the school works, never about a colleague. Read and written only through the Rahat team''s functions; a question not to be asked is marked withdrawn.';
 alter table public.case_questions enable row level security;
 create index case_questions_case_idx on public.case_questions (case_id, school_id);
 create index case_questions_person_idx on public.case_questions (person_id);
@@ -588,7 +596,7 @@ create table public.case_sources (
   )
 );
 comment on table public.case_sources is
-  'Everything learned about a school, each source kept whole with its date and where it came from (docs/adapting-plan.md, section 5.1): a document, a photo of paper, an emailed answer, a note the owner typed or spoke after a visit, with who said it. A question names the source that answered it (case_questions.answered_by_source_id), and a reply names the questions of the email it came back to (case_source_replies). Its kind, who said it, its words and its date never change; added by mistake, it is marked removed, and the questions it had answered are open again. Read and written by the Rahat team only: this is where who said what is kept, and nobody at the school reads it (the owner''s decisions 8 and 18).';
+  'Everything learned about a school, each source kept whole with its date and where it came from (docs/adapting-plan.md, section 5.1): a document, a photo of paper, an emailed answer, a note the owner typed or spoke after a visit, with who said it. A question names the source that answered it (case_questions.answered_by_source_id), and a reply names the questions of the email it came back to (case_source_replies). Its kind, who said it, its words and its date never change; added by mistake, it is marked removed, and the questions it had answered are open again. Read and written only through the Rahat team''s functions: this is where who said what is kept, and nobody at the school reads it (the owner''s decisions 8 and 18).';
 alter table public.case_sources enable row level security;
 create index case_sources_case_idx on public.case_sources (case_id, school_id);
 create index case_sources_person_idx on public.case_sources (person_id) where person_id is not null;
@@ -661,7 +669,7 @@ create table public.case_source_replies (
   foreign key (question_id, case_id) references public.case_questions (id, case_id)
 );
 comment on table public.case_source_replies is
-  'The questions of the email a reply came back to: Rahat''s morning email asks a person up to three questions, and the reply to it may answer any of them (docs/adapting-plan.md, section 5.4). Filled when the reply is matched to the email it answers; which of those questions it did answer is on each question (case_questions.answered_by_source_id). A record: read and added by the Rahat team only, never changed.';
+  'The questions of the email a reply came back to: Rahat''s morning email asks a person up to three questions, and the reply to it may answer any of them (docs/adapting-plan.md, section 5.4). Filled when the reply is matched to the email it answers; which of those questions it did answer is on each question (case_questions.answered_by_source_id). A record: read and added only through the Rahat team''s functions, never changed.';
 alter table public.case_source_replies enable row level security;
 create index case_source_replies_question_idx on public.case_source_replies (question_id);
 create index case_source_replies_case_idx on public.case_source_replies (case_id, school_id);
@@ -694,7 +702,7 @@ create table public.case_proposals (
   constraint case_proposals_body_check check (jsonb_typeof(body) = 'object' and octet_length(body::text) <= 4194304)
 );
 comment on table public.case_proposals is
-  'What one of Rahat''s readers made of a file in the case, kept as a proposed piece of set-up and saved to nothing in the school (docs/adapting-plan.md, section 5.2): the year planner, the timetable sheet, a report card or another document''s layout, the letterhead, the salary sheet''s layout, the staff list and the student list. A proposal never changes: a reading with the team''s corrections is a new row, and the old one is marked removed. A student list holds children''s and parents'' details. Read and written by the Rahat team only.';
+  'What one of Rahat''s readers made of a file in the case, kept as a proposed piece of set-up and saved to nothing in the school (docs/adapting-plan.md, section 5.2): the year planner, the timetable sheet, a report card or another document''s layout, the letterhead, the salary sheet''s layout, the staff list and the student list. A proposal never changes: a reading with the team''s corrections is a new row, and the old one is marked removed. A student list holds children''s and parents'' details. Read and written only through the Rahat team''s functions.';
 alter table public.case_proposals enable row level security;
 create index case_proposals_case_idx on public.case_proposals (case_id, school_id);
 create index case_proposals_source_idx on public.case_proposals (source_id);
@@ -704,13 +712,10 @@ create trigger case_proposals_guard before insert or update on public.case_propo
   );
 
 create table public.case_files (
+  -- The file's own id: the name it is stored under.
   file_id uuid primary key,
   case_id uuid not null,
-  -- Tied to the school itself as well as to the case: a school that is
-  -- deleted takes its files rows with it at once, and this row has to go
-  -- in that same step, or the tie to files below refuses the delete (the
-  -- case's own tie would remove it only a step later).
-  school_id uuid not null references public.schools(id) on delete cascade,
+  school_id uuid not null,
   -- A source's file, and its place among that source's files: several
   -- photos of one paper are one document, in page order (section 5.2).
   source_id uuid,
@@ -718,9 +723,18 @@ create table public.case_files (
   -- Or a picture a reader cut out for a proposal: the school's logo.
   proposal_id uuid,
   role text,
+  -- Where the bytes are in the workspace-files bucket, always the case's
+  -- own folder: <school_id>/case/<case_id>/<file_id>.<ext>.
+  storage_path text not null unique,
+  content_type text not null,
+  size_bytes bigint not null,
+  -- The fingerprint of the bytes, as hex, computed by Rahat's server from
+  -- the stored file.
+  sha256 text not null,
+  original_name text not null,
   added_at timestamptz not null default now(),
+  added_by uuid references auth.users(id) on delete set null,
   foreign key (case_id, school_id) references public.onboarding_cases (id, school_id) on delete cascade,
-  foreign key (file_id, school_id) references public.files (id, school_id),
   foreign key (source_id, case_id) references public.case_sources (id, case_id),
   foreign key (proposal_id, case_id) references public.case_proposals (id, case_id),
   unique (source_id, part_no),
@@ -730,37 +744,27 @@ create table public.case_files (
     or (source_id is null and part_no is null and proposal_id is not null and role is not null)
   ),
   constraint case_files_part_check check (part_no is null or part_no between 1 and 200),
-  constraint case_files_role_check check (role is null or role ~ '^[a-z_]{1,40}$')
+  constraint case_files_role_check check (role is null or role ~ '^[a-z_]{1,40}$'),
+  -- In the case's own folder, under the file's own id, and nowhere else: a
+  -- row here can never name a file of the school's own (a teacher's upload,
+  -- an issued report card), nor a file of another case.
+  constraint case_files_path_check check (
+    storage_path ~ ('^' || school_id::text || '/case/' || case_id::text || '/' || file_id::text || '[.][a-z0-9]{1,5}$')
+  ),
+  constraint case_files_type_check check (char_length(content_type) between 1 and 200),
+  constraint case_files_size_check check (size_bytes between 1 and 26214400),
+  constraint case_files_sha256_check check (sha256 ~ '^[0-9a-f]{64}$'),
+  constraint case_files_name_check check (char_length(original_name) between 1 and 200)
 );
 comment on table public.case_files is
-  'The files of a case: a source''s document or photos in page order, and a proposal''s pictures. Each is a row of files whose bytes Rahat''s server put in workspace-files under <school>/case/<case>/, and nowhere else (case_files_place()). While a row here names a file the Rahat team reads it and the clock never erases it (documents_file_in_use()): the photo stays in the case file (the owner''s decision 16). Read and added by the Rahat team only; never changed.';
+  'The files of a case: a source''s document or photos in page order, and a proposal''s pictures, each with where its bytes are in workspace-files (always <school>/case/<case>/<file>.<ext>, so never a file of the school''s own), its size, its fingerprint and its name. Kept here and not in files, which the school''s own staff hold a right on: a table a person may read gives them the database''s estimate of how many rows a question would find, and an estimate of a school''s case files would tell the school a case exists. Nothing erases one: the photo stays in the case file (the owner''s decision 16). Read and added only through the Rahat team''s functions; never changed.';
 alter table public.case_files enable row level security;
 create index case_files_case_idx on public.case_files (case_id, school_id);
-
--- A case's file is one Rahat's server stored for that case: in the case's
--- own folder, never a file of the school's own (a teacher's upload, an
--- issued report card). Without this a row here could open any file of the
--- school to the Rahat team's read.
-create or replace function public.case_files_place() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (
-    select 1 from public.files f
-     where f.id = new.file_id and f.school_id = new.school_id
-       and split_part(f.storage_path, '/', 2) = 'case'
-       and split_part(f.storage_path, '/', 3) = new.case_id::text
-  ) then
-    raise exception 'a case holds only the files stored in its own folder'
-      using errcode = 'check_violation', hint = 'case_file_place';
-  end if;
-  return new;
-end;
-$$;
-revoke execute on function public.case_files_place() from public, anon, authenticated, service_role;
-comment on function public.case_files_place() is
-  'Refuses a case file whose bytes are not in workspace-files under <school>/case/<case>/ (hint case_file_place), so a case can never hold, or open to the Rahat team, a file of the school''s own. Fired only by the trigger on case_files.';
-create trigger case_files_place before insert on public.case_files
-  for each row execute function public.case_files_place();
+create trigger case_files_guard before insert or update on public.case_files
+  for each row execute function public.case_row_guard(
+    'fixed:file_id', 'fixed:source_id', 'fixed:part_no', 'fixed:proposal_id', 'fixed:role',
+    'fixed:storage_path', 'fixed:content_type', 'fixed:size_bytes', 'fixed:sha256', 'fixed:original_name'
+  );
 
 create table public.case_readings (
   id uuid primary key default gen_random_uuid(),
@@ -795,7 +799,7 @@ create table public.case_readings (
   )
 );
 comment on table public.case_readings is
-  'Each time Rahat read a source of a case: which reader, whether it read it or why not, whether the document said more than one reading holds, and what the call used, for the case''s cost line (docs/adapting-plan.md, sections 5.2 and 7). A record: added by the Rahat team''s own actions and never changed. Read by the Rahat team only.';
+  'Each time Rahat read a source of a case: which reader, whether it read it or why not, whether the document said more than one reading holds, and what the call used, for the case''s cost line (docs/adapting-plan.md, sections 5.2 and 7). A record: read and added only through the Rahat team''s functions, never changed.';
 alter table public.case_readings enable row level security;
 create index case_readings_case_idx on public.case_readings (case_id, school_id);
 create index case_readings_source_idx on public.case_readings (source_id);
@@ -873,7 +877,7 @@ create table public.case_findings (
   constraint case_findings_same_check check (same_as is null or same_as <> id)
 );
 comment on table public.case_findings is
-  'Every finding of a case: one plain sentence about how the school works, the source and page it came from, the source''s own words, what kind of statement it is, and why it needs a person''s eye when Rahat was not sure (docs/adapting-plan.md, section 5.1). The sentence and kind as Rahat first read them stay beside the Rahat team''s correction, which is stamped with who made it the moment either changes; a wrong finding is marked struck. The nightly run sorts each into fits, written down or gap (section 6), and links one that says the same as an earlier one. Read and written by the Rahat team only.';
+  'Every finding of a case: one plain sentence about how the school works, the source and page it came from, the source''s own words, what kind of statement it is, and why it needs a person''s eye when Rahat was not sure (docs/adapting-plan.md, section 5.1). The sentence and kind as Rahat first read them stay beside the Rahat team''s correction, which is stamped with who made it the moment either changes; a wrong finding is marked struck. The nightly run sorts each into fits, written down or gap (section 6), and links one that says the same as an earlier one. Read and written only through the Rahat team''s functions.';
 alter table public.case_findings enable row level security;
 create index case_findings_case_idx on public.case_findings (case_id, school_id);
 create index case_findings_source_idx on public.case_findings (source_id);
@@ -907,7 +911,7 @@ create table public.case_contradictions (
   constraint case_contradictions_chosen_check check ((chosen_finding_id is null) = (chosen_at is null))
 );
 comment on table public.case_contradictions is
-  'Where a school said two things: a sentence on what disagrees, and the findings set against each other (case_contradiction_findings). Rahat lists a contradiction and never settles it; the school''s heads choose in the week-two plan (docs/adapting-plan.md, sections 5.3, 5.5 and 10). Read and written by the Rahat team only.';
+  'Where a school said two things: a sentence on what disagrees, and the findings set against each other (case_contradiction_findings). Rahat lists a contradiction and never settles it; the school''s heads choose in the week-two plan (docs/adapting-plan.md, sections 5.3, 5.5 and 10). Read and written only through the Rahat team''s functions.';
 alter table public.case_contradictions enable row level security;
 create index case_contradictions_case_idx on public.case_contradictions (case_id, school_id);
 create trigger case_contradictions_guard before insert or update on public.case_contradictions
@@ -924,7 +928,7 @@ create table public.case_contradiction_findings (
   foreign key (finding_id, case_id) references public.case_findings (id, case_id)
 );
 comment on table public.case_contradiction_findings is
-  'The findings a contradiction sets against each other: two or more, from at least two sources. Read, linked and unlinked by the Rahat team only.';
+  'The findings a contradiction sets against each other: two or more, from at least two sources. Read, linked and unlinked only through the Rahat team''s functions.';
 alter table public.case_contradiction_findings enable row level security;
 create index case_contradiction_findings_finding_idx on public.case_contradiction_findings (finding_id);
 create index case_contradiction_findings_case_idx on public.case_contradiction_findings (case_id, school_id);
@@ -940,7 +944,7 @@ create table public.case_question_findings (
   foreign key (finding_id, case_id) references public.case_findings (id, case_id)
 );
 comment on table public.case_question_findings is
-  'The findings a question is about. Read, linked and unlinked by the Rahat team only.';
+  'The findings a question is about. Read, linked and unlinked only through the Rahat team''s functions.';
 alter table public.case_question_findings enable row level security;
 create index case_question_findings_finding_idx on public.case_question_findings (finding_id);
 create index case_question_findings_case_idx on public.case_question_findings (case_id, school_id);
@@ -977,7 +981,7 @@ create table public.case_plans (
   )
 );
 comment on table public.case_plans is
-  'The plan for the school''s heads at the start of week two, each version as code made it from the case''s findings, with the owner''s check before the heads see it and the heads'' go-ahead as the owner recorded it (docs/adapting-plan.md, section 5.5; the owner''s decisions 3 and 4). A plan never changes: a change is a new version. At most one version of a case carries the go-ahead, and only one the owner checked. Read and written by the Rahat team only; what the school''s admin and heads read is made from it, with no names, by later pull requests.';
+  'The plan for the school''s heads at the start of week two, each version as code made it from the case''s findings, with the owner''s check before the heads see it and the heads'' go-ahead as the owner recorded it (docs/adapting-plan.md, section 5.5; the owner''s decisions 3 and 4). A plan never changes: a change is a new version. At most one version of a case carries the go-ahead, and only one the owner checked. Read and written only through the Rahat team''s functions; what the school''s admin and heads read is made from it, with no names, by later pull requests.';
 alter table public.case_plans enable row level security;
 create unique index case_plans_go_ahead_uq on public.case_plans (case_id) where go_ahead_at is not null;
 create index case_plans_case_idx on public.case_plans (case_id, school_id);
@@ -988,6 +992,22 @@ create trigger case_plans_guard before insert or update on public.case_plans
 
 -- ─── §8 who reads what ──────────────────────────────────────────────────────
 
+-- NOBODY HOLDS A RIGHT ON THESE TABLES: not a signed-in person, a member of
+-- the Rahat team included, and not Rahat's server. The reason is one thing
+-- the database does for anyone who may read a table at all: it gives them
+-- its own estimate of how many rows a question would find (asked through
+-- the API with "Prefer: count=planned"), worked out from its statistics
+-- before the rule of who reads which row is applied. With a right to read
+-- the case tables and a rule that hides every row, a school's admin would
+-- read no row, and would still be told "about thirty findings on your
+-- school": that a case exists, and roughly how much is in it. A table a
+-- person holds no right on answers that question with a flat refusal
+-- (42501), for a school with a case and a school with none alike.
+--
+-- So the Rahat team reaches the case through the functions below, each of
+-- which asks is_rahat_team() before it touches anything and refuses
+-- everyone else the same way whatever they ask for. Every table still has
+-- row level security on, with no rule: nothing is read past a function.
 revoke all on public.rahat_team_members from anon, authenticated, service_role;
 revoke all on public.onboarding_cases from anon, authenticated, service_role;
 revoke all on public.case_people from anon, authenticated, service_role;
@@ -1004,117 +1024,16 @@ revoke all on public.case_contradiction_findings from anon, authenticated, servi
 revoke all on public.case_question_findings from anon, authenticated, service_role;
 revoke all on public.case_plans from anon, authenticated, service_role;
 
--- The grants say what can ever be done to a table; the rules below say by
--- whom: the Rahat team, and nobody else. No table here takes a delete but
--- the two that only link a finding to a question or a contradiction.
-grant select on public.rahat_team_members to authenticated;
-grant select, insert on public.onboarding_cases to authenticated;
-grant select, insert, update on public.case_people to authenticated;
-grant select, insert, update on public.case_nights to authenticated;
-grant select, insert, update on public.case_questions to authenticated;
-grant select, insert, update on public.case_sources to authenticated;
-grant select, insert on public.case_source_replies to authenticated;
-grant select, insert, update on public.case_proposals to authenticated;
-grant select, insert on public.case_files to authenticated;
-grant select, insert on public.case_readings to authenticated;
-grant select, insert, update on public.case_findings to authenticated;
-grant select, insert, update on public.case_contradictions to authenticated;
-grant select, insert, delete on public.case_contradiction_findings to authenticated;
-grant select, insert, delete on public.case_question_findings to authenticated;
-grant select, insert, update on public.case_plans to authenticated;
-
-create policy rahat_team_members_team_read on public.rahat_team_members
-  for select to authenticated using ((select public.is_rahat_team()));
-
-create policy onboarding_cases_team_read on public.onboarding_cases
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy onboarding_cases_team_add on public.onboarding_cases
-  for insert to authenticated with check ((select public.is_rahat_team()));
-
-create policy case_people_team_read on public.case_people
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_people_team_add on public.case_people
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_people_team_change on public.case_people
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_nights_team_read on public.case_nights
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_nights_team_add on public.case_nights
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_nights_team_change on public.case_nights
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_questions_team_read on public.case_questions
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_questions_team_add on public.case_questions
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_questions_team_change on public.case_questions
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_sources_team_read on public.case_sources
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_sources_team_add on public.case_sources
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_sources_team_change on public.case_sources
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_source_replies_team_read on public.case_source_replies
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_source_replies_team_add on public.case_source_replies
-  for insert to authenticated with check ((select public.is_rahat_team()));
-
-create policy case_proposals_team_read on public.case_proposals
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_proposals_team_add on public.case_proposals
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_proposals_team_change on public.case_proposals
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_files_team_read on public.case_files
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_files_team_add on public.case_files
-  for insert to authenticated with check ((select public.is_rahat_team()));
-
-create policy case_readings_team_read on public.case_readings
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_readings_team_add on public.case_readings
-  for insert to authenticated with check ((select public.is_rahat_team()));
-
-create policy case_findings_team_read on public.case_findings
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_findings_team_add on public.case_findings
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_findings_team_change on public.case_findings
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_contradictions_team_read on public.case_contradictions
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_contradictions_team_add on public.case_contradictions
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_contradictions_team_change on public.case_contradictions
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
-
-create policy case_contradiction_findings_team_read on public.case_contradiction_findings
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_contradiction_findings_team_add on public.case_contradiction_findings
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_contradiction_findings_team_unlink on public.case_contradiction_findings
-  for delete to authenticated using ((select public.is_rahat_team()));
-
-create policy case_question_findings_team_read on public.case_question_findings
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_question_findings_team_add on public.case_question_findings
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_question_findings_team_unlink on public.case_question_findings
-  for delete to authenticated using ((select public.is_rahat_team()));
-
-create policy case_plans_team_read on public.case_plans
-  for select to authenticated using ((select public.is_rahat_team()));
-create policy case_plans_team_add on public.case_plans
-  for insert to authenticated with check ((select public.is_rahat_team()));
-create policy case_plans_team_change on public.case_plans
-  for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
+-- The signed-in member's own name, as the team recorded it.
+create or replace function public.team_member_name() returns text
+language sql stable security definer set search_path = '' as $$
+  select m.full_name from public.rahat_team_members m
+   where m.user_id = (select auth.uid()) and m.ended_at is null;
+$$;
+revoke execute on function public.team_member_name() from public, anon;
+grant execute on function public.team_member_name() to authenticated;
+comment on function public.team_member_name() is
+  'The signed-in person''s name on the Rahat team, for the bar of the team''s own pages; empty for anyone who is not on the team today. Answers for the caller alone.';
 
 -- The Rahat team's list of schools: each school's name and address, and its
 -- case when one is open. The schools table itself stays its own staff's.
@@ -1132,31 +1051,174 @@ grant execute on function public.team_schools() to authenticated;
 comment on function public.team_schools() is
   'For the Rahat team: every school''s id, web address and name, with its case and when it was opened, or empty where none is open. Nothing for anyone else. It gives the team nothing else of a school''s: the schools table stays its own staff''s.';
 
--- A case's file is read by the Rahat team, beside the rule the school's own
--- staff read their files by (files_read, which never matches a case's file:
--- nobody at the school uploaded it, and nothing of the school's refers to it).
-create policy files_case_read on public.files
-  for select to authenticated
-  using (
-    (select public.is_rahat_team())
-    and exists (select 1 from public.case_files cf where cf.file_id = files.id)
-  );
-
--- As 20261112200000 made it, and a case's files: the photo stays in the
--- case file (the owner's decision 16), so the clock never erases one.
-create or replace function public.documents_file_in_use(p_file uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.workspace_documents d where d.file_id = p_file)
-      or exists (select 1 from public.document_layouts l where l.example_file_id = p_file)
-      or exists (select 1 from public.document_settings ds where ds.logo_file_id = p_file)
-      or exists (select 1 from public.issued_documents i where i.pdf_file_id = p_file)
-      or exists (select 1 from public.signature_images si where si.file_id = p_file)
-      or exists (select 1 from public.notice_files nf where nf.file_id = p_file)
-      or exists (select 1 from public.deck_pictures p where p.file_id = p_file)
-      or exists (select 1 from public.case_files cf where cf.file_id = p_file);
+-- What the team's functions may do to each case table: every table is read
+-- and added to (a case itself is found through team_schools()); eight take
+-- a change; the two that only link a finding to a question or a
+-- contradiction take an unlink, the one delete here.
+create or replace function public.case_table_takes(p_table text, p_what text) returns boolean
+language sql immutable set search_path = '' as $$
+  select case p_what
+    when 'read' then p_table = any (array[
+      'case_people', 'case_nights', 'case_questions', 'case_sources', 'case_source_replies', 'case_proposals',
+      'case_files', 'case_readings', 'case_findings', 'case_contradictions', 'case_contradiction_findings',
+      'case_question_findings', 'case_plans'
+    ])
+    when 'add' then p_table = any (array[
+      'onboarding_cases', 'case_people', 'case_nights', 'case_questions', 'case_sources', 'case_source_replies',
+      'case_proposals', 'case_files', 'case_readings', 'case_findings', 'case_contradictions',
+      'case_contradiction_findings', 'case_question_findings', 'case_plans'
+    ])
+    when 'change' then p_table = any (array[
+      'case_people', 'case_nights', 'case_questions', 'case_sources', 'case_proposals', 'case_findings',
+      'case_contradictions', 'case_plans'
+    ])
+    when 'unlink' then p_table = any (array['case_contradiction_findings', 'case_question_findings'])
+    else false
+  end;
 $$;
-revoke execute on function public.documents_file_in_use(uuid) from public, anon, authenticated, service_role;
-comment on function public.documents_file_in_use(uuid) is
-  'Whether a working document, a layout, the school''s settings, an issued document, a signature image, a file given to a notice, a presentation''s picture or a school''s case file refers to the file. Called only by the documents functions.';
+revoke execute on function public.case_table_takes(text, text) from public, anon, authenticated, service_role;
+comment on function public.case_table_takes(text, text) is
+  'Whether the Rahat team''s functions read, add to, change or unlink from a case table: the whole list of what they may ever do, by name. Called only by those functions.';
+
+-- The one question every team function asks first. Anyone not on the team
+-- is refused before the table's name is even looked at, so the refusal
+-- says nothing about what exists.
+create or replace function public.case_team_only(p_table text, p_what text) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_rahat_team() then
+    raise exception 'the case file is the Rahat team''s'
+      using errcode = 'insufficient_privilege', hint = 'case_team_only';
+  end if;
+  if p_table is null or not public.case_table_takes(p_table, p_what) then
+    raise exception 'the case file has no such table to %', p_what
+      using errcode = 'invalid_parameter_value', hint = 'case_no_such_table';
+  end if;
+end;
+$$;
+revoke execute on function public.case_team_only(text, text) from public, anon, authenticated, service_role;
+comment on function public.case_team_only(text, text) is
+  'Refuses anyone who is not on the Rahat team today (42501, hint case_team_only), and then a table the team''s functions do not take for that purpose (hint case_no_such_table). Called first by each of those functions.';
+
+-- The columns a row names, as a list for the statement that writes them.
+-- A key that is not a column of the table is refused, never dropped in
+-- silence: a misspelt column would otherwise save a row without it.
+create or replace function public.case_row_columns(p_table text, p_row jsonb) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_columns text;
+  v_found integer;
+begin
+  if p_row is null or jsonb_typeof(p_row) <> 'object' then
+    raise exception 'a case row is given as an object of its columns'
+      using errcode = 'invalid_parameter_value', hint = 'case_row_shape';
+  end if;
+  select string_agg(quote_ident(a.attname), ', ' order by a.attnum), count(*)
+    into v_columns, v_found
+    from pg_catalog.pg_attribute a
+   where a.attrelid = ('public.' || quote_ident(p_table))::regclass
+     and a.attnum > 0 and not a.attisdropped
+     and p_row ? a.attname;
+  if v_found = 0 or v_found <> (select count(*) from jsonb_object_keys(p_row)) then
+    raise exception 'a case row names only its table''s own columns, and at least one'
+      using errcode = 'invalid_parameter_value', hint = 'case_row_shape';
+  end if;
+  return v_columns;
+end;
+$$;
+revoke execute on function public.case_row_columns(text, jsonb) from public, anon, authenticated, service_role;
+comment on function public.case_row_columns(text, jsonb) is
+  'The columns a given row names, quoted, for the statement that writes them; refuses a row that is not an object, names no column, or names something the table does not have (hint case_row_shape). Called only by case_add() and case_change(), after the table''s name was checked.';
+
+-- Every row of one case table for one case.
+create or replace function public.case_rows(p_table text, p_case uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_rows jsonb;
+begin
+  perform public.case_team_only(p_table, 'read');
+  execute format(
+    'select coalesce(
+              jsonb_agg(r.item order by (r.item ->> ''added_at'')::timestamptz nulls last, r.item::text collate "C"),
+              ''[]''::jsonb
+            )
+       from (select to_jsonb(t.*) as item from public.%I t where t.case_id = $1) r',
+    p_table
+  ) into v_rows using p_case;
+  return v_rows;
+end;
+$$;
+revoke execute on function public.case_rows(text, uuid) from public, anon;
+grant execute on function public.case_rows(text, uuid) to authenticated;
+comment on function public.case_rows(text, uuid) is
+  'For the Rahat team: every row of one case table for one case, as a list of objects with the table''s own columns, oldest first where the table keeps when a row was added. An empty list for a case that holds none. Refuses anyone else (42501) before anything is read.';
+
+-- Adds one row. The table's own rules do the rest: the case and its school
+-- must match, who added it is stamped, nothing is born corrected.
+create or replace function public.case_add(p_table text, p_row jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_columns text;
+  v_row jsonb;
+begin
+  perform public.case_team_only(p_table, 'add');
+  v_columns := public.case_row_columns(p_table, p_row);
+  execute format(
+    'insert into public.%1$I as t (%2$s)
+     select %2$s from jsonb_populate_record(null::public.%1$I, $1)
+     returning to_jsonb(t.*)',
+    p_table, v_columns
+  ) into v_row using p_row;
+  return v_row;
+end;
+$$;
+revoke execute on function public.case_add(text, jsonb) from public, anon;
+grant execute on function public.case_add(text, jsonb) to authenticated;
+comment on function public.case_add(text, jsonb) is
+  'For the Rahat team: adds one row to a case table (or opens a case: onboarding_cases) from an object of its columns, and answers the row as saved. A column the row does not name takes its default. Every rule of the table still holds: its checks, its ties to the case, and case_row_guard(), which stamps who added it as the signed-in member. Refuses anyone else (42501) before anything is written.';
+
+-- Changes the columns a change names, on one row of one case.
+create or replace function public.case_change(p_table text, p_case uuid, p_id uuid, p_change jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_columns text;
+  v_row jsonb;
+begin
+  perform public.case_team_only(p_table, 'change');
+  v_columns := public.case_row_columns(p_table, p_change);
+  execute format(
+    'update public.%1$I t
+        set (%2$s) = (select %2$s from jsonb_populate_record(null::public.%1$I, $1))
+      where t.id = $2 and t.case_id = $3
+      returning to_jsonb(t.*)',
+    p_table, v_columns
+  ) into v_row using p_change, p_id, p_case;
+  return v_row;
+end;
+$$;
+revoke execute on function public.case_change(text, uuid, uuid, jsonb) from public, anon;
+grant execute on function public.case_change(text, uuid, uuid, jsonb) to authenticated;
+comment on function public.case_change(text, uuid, uuid, jsonb) is
+  'For the Rahat team: changes the columns a change names on one row of one case, and answers the row as saved; empty when that case holds no such row. Every rule of the table still holds: case_row_guard() refuses a change to what must stay as it was and stamps who made each mark as the signed-in member. Refuses anyone else (42501) before anything is written.';
+
+-- Takes a finding off a question or a contradiction: the one delete here.
+create or replace function public.case_unlink(p_table text, p_case uuid, p_from uuid, p_finding uuid) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public.case_team_only(p_table, 'unlink');
+  if p_table = 'case_contradiction_findings' then
+    delete from public.case_contradiction_findings l
+     where l.case_id = p_case and l.contradiction_id = p_from and l.finding_id = p_finding;
+  else
+    delete from public.case_question_findings l
+     where l.case_id = p_case and l.question_id = p_from and l.finding_id = p_finding;
+  end if;
+  return found;
+end;
+$$;
+revoke execute on function public.case_unlink(text, uuid, uuid, uuid) from public, anon;
+grant execute on function public.case_unlink(text, uuid, uuid, uuid) to authenticated;
+comment on function public.case_unlink(text, uuid, uuid, uuid) is
+  'For the Rahat team: takes a finding off a contradiction (case_contradiction_findings) or a question (case_question_findings) of one case. True when it was linked. Refuses anyone else (42501).';
 
 reset lock_timeout;

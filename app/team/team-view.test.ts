@@ -44,7 +44,9 @@ describe("app/team: the Rahat team's area is the team's alone", () => {
     expect(layout).toMatch(/if \(!\(await isRahatTeam\(\)\)\) \{\s*return \(\s*<>\s*<NotFoundHeader \/>/);
     expect(layout).not.toMatch(/notFound\(\)/);
     // Nothing of the team's is read before that check.
-    expect(layout.indexOf("isRahatTeam())) {")).toBeLessThan(layout.indexOf("rahat_team_members"));
+    expect(layout.indexOf("isRahatTeam())) {")).toBeLessThan(layout.indexOf('rpc("team_member_name")'));
+    // And never from a table: nobody holds a right on one of the team's.
+    expect(layout + page).not.toMatch(/\.from\(/);
   });
 
   it("the tab does not name the team to anyone else, and the area is never indexed", () => {
