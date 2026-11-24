@@ -1,6 +1,6 @@
 /**
- * The words of School set-up › Departments (docs/departments.md; the
- * groundwork plan, D2): the school's work departments, who is in each with
+ * The words of School set-up › Departments (docs/departments.md, "The
+ * Departments page"): the school's work departments, who is in each with
  * their dates, the head, the named jobs, switching a department on and off
  * with where its work goes, and the subject departments that fill
  * themselves. The actions in app/actions/setup-departments.ts return these

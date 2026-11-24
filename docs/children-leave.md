@@ -2,7 +2,7 @@
 purpose: Children's leave as built. A parent tells the school ahead that their child will be away, or on the day itself, and nobody approves it. The records, who tells and takes back, who reads what, the readings taken, the screens, the register and the Rahat bar
 read_when: Changing student_leaves, tell_child_leave(), give_child_leave_reason(), withdraw_child_leave(), parent_child_leaves(), section_children_on_leave(), my_tests_children_on_leave() or child_leave_i_record(), who reads a child's leave, the parent's or the school's Leave screens, the Class teacher's or a test's teacher's leave news, what the register offers on a leave day, or a Rahat bar tool that reads a child's leave
 kind: living
-verified: 2026-11-23 at 591b2b7
+verified: 2026-11-24 at bfd7646
 ---
 # Children's leave
 
@@ -238,7 +238,9 @@ On a day of a child's leave, the Section's register
   holiday inside a leave) nothing is offered for a child not marked yet: a
   leave mark saved there would count a day nobody took the register. The
   quiet line under the name stays, and an absence marked on such a day can
-  still be changed.
+  still be changed. The calendar is read each time the register opens, so a
+  holiday added after the family told the school needs nobody's answer (a
+  "recount" row of [the re-check](recheck.md)).
 
 Nothing is saved as the register opens: every leave mark is the person's own
 press, through the save a tap uses (each of the two buttons first sends the

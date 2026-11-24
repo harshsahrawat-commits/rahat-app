@@ -42,7 +42,7 @@ export const MessageDraft = z
   .object({
     // A colleague, the office, a family, or one of the school's other
     // departments (Finance, Medical), as the New message picker offers them
-    // (the groundwork plan's D8).
+    // (docs/departments.md, "Departments in the Rahat bar").
     toKind: z.enum(["staff", "office", "family", "department"]),
     /** The colleague it goes to; null for the office, a department and a family. */
     toStaffId: z.guid().nullable(),

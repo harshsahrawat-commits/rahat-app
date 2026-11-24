@@ -7,7 +7,7 @@
  * not reached them, and it reaches that person as something to do in
  * Messages, tracked like any other request (docs/communication.md).
  *
- * Since D6 (docs/groundwork-plan.md, section 2) it goes to Finance while
+ * Since D6 (docs/departments.md, "Salary questions go to Finance") it goes to Finance while
  * the school has Finance switched on and someone in it today besides the
  * person looks after salaries (pay_finance_route(), migration
  * 20261122080000): a Finance place can carry no salaries since D5, and a

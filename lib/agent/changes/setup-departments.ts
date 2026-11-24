@@ -1,6 +1,6 @@
 /**
- * The admin's School set-up changes for departments (the Rahat bar; the
- * groundwork plan's D8; docs/departments.md): a department added, renamed,
+ * The admin's School set-up changes for departments (the Rahat bar;
+ * docs/departments.md, "Departments in the Rahat bar"): a department added, renamed,
  * switched on, or switched off with the department that takes its work
  * (for one already off, where its work goes); a person put in one from a
  * day, their place ended or removed; a head named or no longer head; the

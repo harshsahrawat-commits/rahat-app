@@ -1,6 +1,6 @@
 /**
  * The work departments every school starts with (the owner, 20 November 2026;
- * docs/groundwork-plan.md, section 2). A department is a team the admin sets
+ * docs/departments.md, "What the owner decided"). A department is a team the admin sets
  * up: Finance, the Office, Medical. A school renames, adds or switches off
  * any of them; these are only where it starts. Every one starts switched off
  * except the Office, which is on from the school's first admin and is never
@@ -91,8 +91,8 @@ export type DepartmentAccessCode = "pay.manage" | "health.manage";
 
 /**
  * The access each of Rahat's own departments carries, by its key, so a
- * renamed one keeps it (the owner, 20 November 2026, decision 5 of the
- * groundwork plan): being in Finance lets a person look after salaries,
+ * renamed one keeps it (the owner, 20 November 2026, decision 5 in
+ * docs/departments.md): being in Finance lets a person look after salaries,
  * being in Medical lets them see and record every child's health
  * information, both for the whole school, while the department is switched
  * on and unless the admin unticks it for that person
