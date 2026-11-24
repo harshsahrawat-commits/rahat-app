@@ -1241,8 +1241,13 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   const unread = new Map<string, UnreadClass>();
   /** Words Rahat cannot read as a Class, in the Class column, a heading or the "admitted in" column: the row waits, and the Rahat team is asked once for the words. */
   const ask = (row: number, heading: string, said: string) => {
-    problems.push({ row, kind: "class", heading, words: said });
     const key = classKey(said);
+    // Words with nothing of a Class in them ("Std.", "Class", "?") name no Class, and no answer could place the row: it has none (#1024).
+    if (key === "") {
+      problems.push({ row, kind: "noClass" });
+      return;
+    }
+    problems.push({ row, kind: "class", heading, words: said });
     const entry = unread.get(key);
     if (!entry) unread.set(key, { words: said, key, rows: [row] });
     else if (!entry.rows.includes(row)) entry.rows.push(row);
@@ -1427,7 +1432,8 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     if (admittedOn === null && !dayRefused) problems.push({ row, kind: "noAdmissionDay" });
     if (dateOfBirth && admittedOn && dateOfBirth >= admittedOn) problems.push({ row, kind: "bornAfterAdmission" });
 
-    const admittedWords = cell("admittedClass");
+    // Words with nothing of a Class in them ("?", "Std.") say no more than a blank: the child joined in the Class they are in now (#1024).
+    const admittedWords = classKey(cell("admittedClass")) === "" ? "" : cell("admittedClass");
     const admitted = admittedWords === "" ? null : readClassAndSection(admittedWords, choices);
     const admittedHit = admitted?.hit ?? null;
     if (admittedWords !== "" && !admittedHit) ask(row, headingOf("admittedClass"), admittedWords);

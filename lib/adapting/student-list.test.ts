@@ -243,8 +243,8 @@ describe("reading a Class and its Section", () => {
   });
 
   it("leaves words it cannot read as a Class to the Rahat team, once for every row that holds them", () => {
-    // "Prep-II" may be a Class of its own or Prep's Section II, so Rahat does not say.
-    for (const words of ["KG", "Kindergarten", "Balvatika", "13", "0", "Prep-II", "Nursery 2", "LKG X", "Senior", "Class"]) {
+    // "Prep-II" may be a Class of its own or Prep's Section II, so Rahat does not say. ("Class" alone names none: see #1024 below.)
+    for (const words of ["KG", "Kindergarten", "Balvatika", "13", "0", "Prep-II", "Nursery 2", "LKG X", "Senior"]) {
       expect(place(words), words).toEqual({ classId: null, section: undefined, problems: ["class"] });
     }
     const reading = read([
@@ -1712,6 +1712,26 @@ describe("readStudentList, after the fourth review", () => {
       ["8 b", [3, 4]],
       ["8 c", [6]],
     ]);
+  });
+
+  it("asks nothing about words with nothing of a Class in them, since no answer could place the child (#1024)", () => {
+    const H = ["Name", "Class", "Father's Name"];
+    for (const words of ["Std.", "Std", "Class", "Grade", "?"]) {
+      // Listed as having no Class, as "-" is, and never as a question for the Rahat team.
+      expect(sections([H, ["Asha Rani", words, "Hari Om"], ["Bina Das", "VIII-B", "Om Das"]]), words).toEqual({ sections: [null, "class-8/b"], problems: [[2, "noClass"]], unread: [] });
+    }
+    // A heading row that says only "Class": the child under it has no Class, and nothing waits.
+    const heading = sections([["S.No", "Adm No", "Student Name"], ["Class VIII-B"], ["1", "GV/051", "Asha Rani"], ["Class"], ["2", "GV/052", "Bina Das"]]);
+    expect(heading.sections).toEqual(["class-8/b", null]);
+    expect(heading.problems).toContainEqual([5, "noClass"]);
+    expect(heading.unread).toEqual([]);
+    // In the "admitted in" column the words say no more than a blank: the child joined in the Class they are in now.
+    const admitted = (words: string) => read([["Name", "Class", "Admitted in Class", "Date of Admission"], ["Asha Rani", "VIII-B", words, "06/04/2022"]]);
+    for (const words of ["?", "Std."]) {
+      const reading = admitted(words);
+      expect(reading.unread, words).toEqual([]);
+      expect({ problems: reading.problems, notes: reading.notes, records: reading.records }, words).toEqual({ problems: admitted("").problems, notes: admitted("").notes, records: admitted("").records });
+    }
   });
 
   it("never places a child silently by a Section heading a later page prints again (#1019)", () => {
