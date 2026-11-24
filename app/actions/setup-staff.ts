@@ -124,6 +124,10 @@ function staffRefusal(
       return { ok: false, error: copy.errors.leftBeforeJoined, field: "leftOn" };
     case "duplicate":
       return { ok: false, error: copy.errors.alreadyStaff, field: "email" };
+    case "rahat_team_account":
+      // The address signs in an account that belongs to no school, and the
+      // database keeps it that way (rahat_team_account_guard()).
+      return { ok: false, error: copy.errors.emailNotForSchools, field: "email" };
     case "in_use":
       // A teaching assignment or a responsibility still points at the person
       // (step 4b): those records stay, so the person cannot simply vanish.

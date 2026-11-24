@@ -1,0 +1,63 @@
+// The Rahat team's home: what it says of each school, and that the area is
+// the team's alone. The pages are checked by SOURCE SCAN, as
+// app/[school]/layout.test.ts explains: vitest runs in node with no JSX
+// renderer, so their output cannot be asserted here.
+
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { TEAM_COPY, dayInIndia, teamSchools } from "./team-view";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const stripComments = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+const layout = stripComments(readFileSync(path.join(HERE, "layout.tsx"), "utf8"));
+const page = stripComments(readFileSync(path.join(HERE, "page.tsx"), "utf8"));
+
+describe("the Rahat team's home: each school and its case file", () => {
+  it("says since when a case file is open, by the date in India, and that none is opened yet", () => {
+    const schools = teamSchools([
+      // 19:00 UTC on the 11th is half past midnight on the 12th in India.
+      { school_id: "s1", slug: "dev-school", name: "Dev School", case_id: "c1", case_opened_at: "2026-11-11T19:00:00+00:00" },
+      { school_id: "s2", slug: "nextgen", name: "NextGen", case_id: null, case_opened_at: null },
+    ]);
+    expect(schools).toEqual([
+      { id: "s1", name: "Dev School", address: "/dev-school", caseOpen: true, caseWords: "Open since 12 Nov 2026" },
+      { id: "s2", name: "NextGen", address: "/nextgen", caseOpen: false, caseWords: TEAM_COPY.caseNone },
+    ]);
+  });
+
+  it("keeps the order the database gave, and is empty for no schools", () => {
+    expect(teamSchools([])).toEqual([]);
+    const rows = ["b", "a", "c"].map((slug) => ({ school_id: slug, slug, name: slug, case_id: null, case_opened_at: null }));
+    expect(teamSchools(rows).map((s) => s.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("hands back a moment it cannot read rather than a wrong day", () => {
+    expect(dayInIndia("not a moment")).toBe("not a moment");
+  });
+});
+
+describe("app/team: the Rahat team's area is the team's alone", () => {
+  it("the layout asks the database who is on the team, and shows anyone else the not-found view, returned and never thrown", () => {
+    expect(layout).toMatch(/if \(!\(await isRahatTeam\(\)\)\) \{\s*return \(\s*<>\s*<NotFoundHeader \/>/);
+    expect(layout).not.toMatch(/notFound\(\)/);
+    // Nothing of the team's is read before that check.
+    expect(layout.indexOf("isRahatTeam())) {")).toBeLessThan(layout.indexOf('rpc("team_member_name")'));
+    // And never from a table: nobody holds a right on one of the team's.
+    expect(layout + page).not.toMatch(/\.from\(/);
+  });
+
+  it("the tab does not name the team to anyone else, and the area is never indexed", () => {
+    expect(layout).toMatch(/title: member \? TEAM_COPY\.tabTitle : "Page not found — Rahat"/);
+    expect(layout).toMatch(/robots: \{ index: false, follow: false \}/);
+  });
+
+  it("the page checks again before it reads, and a failed read is never an empty list", () => {
+    expect(page).toMatch(/if \(!\(await isRahatTeam\(\)\)\) return null;/);
+    expect(page.indexOf("isRahatTeam()")).toBeLessThan(page.indexOf('rpc("team_schools")'));
+    expect(page).toMatch(/readData\(await supabase\.rpc\("team_schools"\)\)/);
+    expect(page).not.toMatch(/\.data \?\?/);
+  });
+});

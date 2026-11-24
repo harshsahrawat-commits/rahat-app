@@ -418,6 +418,9 @@ export function staffCopy(t: Terms) {
       kindRetired: "That kind of account has been retired. Choose another.",
       kindNoSignIn: "That kind of account cannot sign in, so it cannot be given to someone with a sign-in.",
       alreadyStaff: "That email address is already on your school's staff.",
+      // The address is the sign-in of an account that belongs to no school
+      // (20261124010000). The words do not say whose it is.
+      emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
       /**

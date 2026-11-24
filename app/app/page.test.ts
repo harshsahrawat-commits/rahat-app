@@ -15,8 +15,13 @@ const page = stripComments(readFileSync(path.join(HERE, "page.tsx"), "utf8"));
 
 describe("app/app/page — the entry point", () => {
   it("decides from every school the person is on the staff of, never their first one (#312)", () => {
-    expect(page).toMatch(/entryFor\(next, await mySchools\(\)\)/);
+    expect(page).toMatch(/const schools = await mySchools\(\);/);
+    expect(page).toMatch(/entryFor\(next, schools, onTeam\)/);
     expect(page).not.toMatch(/currentSchool|currentStaff|staff\[0\]/);
+  });
+
+  it("asks whether someone is on the Rahat team only when they have no school to go to", () => {
+    expect(page).toMatch(/const onTeam = schools\.every\(\(s\) => s\.hasLeft\) && \(await isRahatTeam\(\)\);/);
   });
 
   it("takes the first value of a repeated ?next", () => {

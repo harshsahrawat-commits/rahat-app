@@ -122,3 +122,31 @@ describe("/app — a person whose last day has passed", () => {
     );
   });
 });
+
+// Rahat's own people are on no school's staff (docs/adapting-plan.md, section
+// 5.1): the page asks the database about them only when no school answers.
+describe("/app — a member of the Rahat team", () => {
+  it("goes to the team's area, never to /parent", () => {
+    expect(entryFor(undefined, [], true)).toEqual({ goTo: "/team" });
+  });
+
+  it("goes to a remembered address only beneath the team's area", () => {
+    expect(entryFor("/team/schools/x?tab=notes", [], true)).toEqual({ goTo: "/team/schools/x?tab=notes" });
+    for (const next of ["/parent", "/sunrise/students", "/teamwork", "/login", "//evil.example.com", "/team/%2e%2e/sunrise"]) {
+      expect(entryFor(next, [], true), next).toEqual({ goTo: "/team" });
+    }
+  });
+
+  it("goes to the team's area rather than the farewell of a school they once worked at", () => {
+    expect(entryFor(undefined, [school("oldtown", "teacher", "2026-05-31")], true)).toEqual({ goTo: "/team" });
+  });
+
+  it("someone still on a school's staff goes to their school: the page never asks about them", () => {
+    expect(entryFor(undefined, [SUNRISE], true)).toEqual({ goTo: "/sunrise" });
+    expect(entryFor("/team", [SUNRISE])).toEqual({ goTo: "/sunrise" });
+  });
+
+  it("nobody else is ever sent to the team's area", () => {
+    expect(entryFor("/team", [])).toEqual({ goTo: "/parent" });
+  });
+});

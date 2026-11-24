@@ -110,6 +110,9 @@ export const TRIGGER_HINTS = [
   "department_member_twice",
   "department_head_taken",
   "department_job_elsewhere",
+  // 20261124010000: an account on the Rahat team is never a school's staff
+  // or a parent, so the Staff page's "Add" refuses that email address.
+  "rahat_team_account",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];
