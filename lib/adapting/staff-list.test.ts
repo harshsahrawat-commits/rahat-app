@@ -746,4 +746,57 @@ describe("titles the first readings left to the Rahat team or placed too readily
     ]);
     expect(reading.problems).toContainEqual({ row: 2, kind: "longPost", words: brackets });
   });
+
+  it("marks a head the list ties to one part of the school, for the Rahat team to give its Classes", () => {
+    const reading = read([
+      ["Name", "Designation", "Department"],
+      ["Meena Arora", "In-charge (Primary Wing)", ""],
+      ["Ravi Gupta", "Vice Principal (Sr. Sec.)", ""],
+      ["Asha Rao", "Head Mistress (K.G. Section)", ""],
+      ["Kamal Jain", "Vice Principal (Senior)", ""],
+      ["Usha Nair", "Headmistress", "Pre-Primary"],
+      ["Anita Bose", "Principal", "Administration"],
+      ["Gita Sen", "Vice Principal (Acting)", ""],
+      ["Deepa Roy", "PRT (Primary Wing)", ""],
+    ]);
+    // Each is still on the principal's side: only the Classes are left to the Rahat team.
+    expect(reading.people.map((p) => p.kind)).toEqual(["principal", "principal", "principal", "principal", "principal", "principal", "principal", "teacher"]);
+    expect(reading.notes.filter((n) => n.kind === "partOfSchool")).toEqual([
+      { kind: "partOfSchool", row: 2, words: "Primary Wing", from: "post" },
+      { kind: "partOfSchool", row: 3, words: "Sr. Sec.", from: "post" },
+      { kind: "partOfSchool", row: 4, words: "K.G. Section", from: "post" },
+      { kind: "partOfSchool", row: 5, words: "Senior", from: "post" },
+      { kind: "partOfSchool", row: 6, words: "Pre-Primary", from: "department" },
+    ]);
+  });
+
+  it("reads a part of the school from a wing column or a group heading, but not from seniority", () => {
+    const byWing = read([
+      ["Name", "Designation", "Wing"],
+      ["Meena Arora", "Headmistress", "Senior"],
+      ["Ravi Gupta", "Principal", "-"],
+    ]);
+    expect(byWing.notes.filter((n) => n.kind === "partOfSchool")).toEqual([{ kind: "partOfSchool", row: 2, words: "Senior", from: "department" }]);
+    const byGroup = read([
+      ["Name", "Designation"],
+      ["SENIOR MANAGEMENT STAFF"],
+      ["Anita Bose", "Principal"],
+      ["JUNIOR WING"],
+      ["Meena Arora", "Headmistress"],
+    ]);
+    expect(byGroup.notes.filter((n) => n.kind === "group").map((n) => n.words)).toEqual(["SENIOR MANAGEMENT STAFF", "JUNIOR WING"]);
+    expect(byGroup.notes.filter((n) => n.kind === "partOfSchool")).toEqual([{ kind: "partOfSchool", row: 5, words: "JUNIOR WING", from: "group" }]);
+    const chosen = read(
+      [
+        ["Name", "Designation"],
+        ["Meena Arora", "Junior Wing Head"],
+        ["Ravi Gupta", "Senior Head"],
+      ],
+      new Map<string, Placement>([
+        ["junior wing head", "principal"],
+        ["senior head", "principal"],
+      ]),
+    );
+    expect(chosen.notes.filter((n) => n.kind === "partOfSchool")).toEqual([{ kind: "partOfSchool", row: 2, words: "Junior Wing Head", from: "post" }]);
+  });
 });

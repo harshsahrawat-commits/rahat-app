@@ -533,6 +533,49 @@ function isGroupLabel(words: string): boolean {
   );
 }
 
+/**
+ * Words for a stage of the school, which a wing's head leads: "Primary
+ * Wing", "Sr. Sec.", "KG Section", "Pre-Primary".
+ */
+const STAGE_WORDS = new Set(["primary", "secondary", "sec", "kg", "nursery", "kindergarten", "balvatika", "foundational"]);
+/**
+ * Words that name a stage only sometimes: "Senior Wing" is one, "Senior
+ * Management" or a "Senior" teacher is not. Outside a post's own bracket
+ * they count only beside a word for a part of the school.
+ */
+const LEVEL_WORDS = new Set(["senior", "junior", "middle", "higher", "sr", "jr", "hr"]);
+const PART_WORDS = new Set(["wing", "block", "school", "section", "stage"]);
+
+/**
+ * True when the words name a part of the school. In a post's own bracket
+ * ("Vice Principal (Senior)", "In-charge (Wing)") any stage or level word,
+ * or "wing" or "block", is enough (loose); elsewhere a level word needs a
+ * word for a part beside it. Dots are read both as nothing ("K.G." is "KG")
+ * and as a break ("Sr.Sec." is "Sr Sec").
+ */
+function namesPart(words: string, loose: boolean): boolean {
+  return [words.replace(/\./g, ""), words.replace(/\./g, " ")].some((w) => {
+    const keys = headingKey(w).split(" ");
+    if (keys.some((k) => STAGE_WORDS.has(k))) return true;
+    if (loose && keys.some((k) => k === "wing" || k === "block")) return true;
+    return keys.some((k) => LEVEL_WORDS.has(k)) && (loose || keys.some((k) => PART_WORDS.has(k)));
+  });
+}
+
+/**
+ * The part of the school a head's row ties them to, if any: a bracket of the
+ * post ("In-charge (Primary Wing)"), the post's own words ("Junior Wing
+ * Head", once the Rahat team has placed it), the row's department or wing
+ * column, or the group heading it sits under ("PRIMARY WING").
+ */
+function partOfSchool(post: string | null, department: string, wingColumn: boolean, group: string): { words: string; from: "post" | "department" | "group" } | null {
+  for (const m of (post ?? "").matchAll(/\(([^()]*)\)/g)) if (namesPart(m[1]!, true)) return { words: tidy(m[1]!), from: "post" };
+  if (post !== null && namesPart(post.replace(/\([^()]*\)/g, " "), false)) return { words: post, from: "post" };
+  if (!isBlank(department) && (wingColumn || namesPart(department, false))) return { words: department, from: "department" };
+  if (group !== "" && namesPart(group, false)) return { words: group, from: "group" };
+  return null;
+}
+
 /** A post the list keeps open with nobody in it. */
 function isVacant(words: string): boolean {
   return /^(vacant|vacancy|post vacant|to be appointed|tba|nil|na|n a)$/.test(headingKey(words.replace(/\./g, "")));
@@ -615,7 +658,16 @@ export type RowNote =
   | { kind: "sameName"; name: string; rows: number[] }
   | { kind: "vacant"; row: number }
   | { kind: "group"; row: number; words: string }
-  | { kind: "guessed"; row: number; placedBy: "department" | "group" | "category" };
+  | { kind: "guessed"; row: number; placedBy: "department" | "group" | "category" }
+  /**
+   * A head on the principal's side whom the list ties to one part of the
+   * school (words, found in the post, the department or wing column, or the
+   * group heading): "In-charge (Primary Wing)". Placed as the principal's
+   * side, they would see the whole school, so the Rahat team gives them "In
+   * charge of a part of the school" with its Classes, which the words do
+   * not settle (Class I to V, or Nursery to Class V).
+   */
+  | { kind: "partOfSchool"; row: number; words: string; from: "post" | "department" | "group" };
 
 /** One post title of the list, for the Rahat team to place once for every row that holds it. */
 export type PostReading = {
@@ -677,6 +729,8 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
   const index = Object.fromEntries(COLUMN_ROLES.map((r) => [r, at(r)])) as Record<ColumnRole, number | null>;
   const headingOf = (role: ColumnRole) => columns.find((c) => c.role === role)?.heading ?? role;
   const headingKeys = (rows[headings] ?? []).map((w) => headingKey(w));
+  // A column headed "Wing" names a part of the school in every cell ("Primary", "Senior").
+  const wingColumn = index.department !== null && headingKey(headingOf("department")).split(" ").includes("wing");
 
   const people: StaffRow[] = [];
   const problems: RowProblem[] = [];
@@ -765,6 +819,10 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
       }
     }
     let title = titleFor(post, placed, chosen);
+    if (kind === "principal") {
+      const part = partOfSchool(post, cell("department"), wingColumn, group);
+      if (part) notes.push({ kind: "partOfSchool", row, ...part });
+    }
     if (kind === "admin") {
       problems.push({ row, kind: "admin" });
       if (adminName === null && name !== "") adminName = name;
