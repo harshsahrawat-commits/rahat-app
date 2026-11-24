@@ -58,11 +58,11 @@ const CASE: NightCase = {
   nightOf: "2026-11-24",
   people: PEOPLE,
   sources: [
-    { id: "s-handbook", kind: "document", personId: null, receivedAt: "2026-11-20T09:00:00Z", title: "Staff handbook 2026-27", text: null, answersQuestionId: null, isNew: false },
-    { id: "s-sharma", kind: "email_answer", personId: "p-sharma", receivedAt: "2026-11-24T08:12:00Z", title: "Re: A few questions from Rahat", text: HANDBOOK_WORDS, answersQuestionId: "q-rota", isNew: true },
-    { id: "s-visit", kind: "owner_note", personId: "p-verma", receivedAt: "2026-11-24", title: "Visit to Accounts", text: "Payslips are made in Tally by Accounts and printed on the 1st.", answersQuestionId: null, isNew: true },
-    { id: "s-old", kind: "email_answer", personId: "p-kapoor", receivedAt: "2026-11-22", title: "Re: Leave", text: "Half-day leave is signed by me.", answersQuestionId: null, isNew: false },
-    { id: "s-rota", kind: "photo", personId: null, receivedAt: "2026-11-24", title: "Lunch-duty rota (staffroom wall)", text: null, answersQuestionId: null, isNew: true },
+    { id: "s-handbook", kind: "document", personId: null, receivedAt: "2026-11-20T09:00:00Z", title: "Staff handbook 2026-27", text: null, repliesTo: [], isNew: false },
+    { id: "s-sharma", kind: "email_answer", personId: "p-sharma", receivedAt: "2026-11-24T08:12:00Z", title: "Re: A few questions from Rahat", text: HANDBOOK_WORDS, repliesTo: ["q-rota"], isNew: true },
+    { id: "s-visit", kind: "owner_note", personId: "p-verma", receivedAt: "2026-11-24", title: "Visit to Accounts", text: "Payslips are made in Tally by Accounts and printed on the 1st.", repliesTo: [], isNew: true },
+    { id: "s-old", kind: "email_answer", personId: "p-kapoor", receivedAt: "2026-11-22", title: "Re: Leave", text: "Half-day leave is signed by me.", repliesTo: [], isNew: false },
+    { id: "s-rota", kind: "photo", personId: null, receivedAt: "2026-11-24", title: "Lunch-duty rota (staffroom wall)", text: null, repliesTo: [], isNew: true },
   ],
   findings: [
     { id: "f-rota", sourceId: "s-handbook", sentence: "A lunch-duty rota puts two teachers in the dining hall each day.", kind: "written_policy", page: 12, outcome: null, place: null, sameAs: null },
@@ -126,14 +126,14 @@ describe("the case as the model reads it", () => {
     expect(text).toContain("P1: Mrs Sunita Sharma, Class teacher");
     expect(text).toContain("P2: Mr R. Verma, Accounts");
     expect(text).toContain('S1 document, 2026-11-20: "Staff handbook 2026-27"');
-    expect(text).toContain("F1 (S1; page 12; written policy; not sorted) A lunch-duty rota");
-    expect(text).toContain("F2 (S1; page 4; written policy; fits: leave)");
+    expect(text).toContain("F1 (S1; page 12; written_policy; not sorted) A lunch-duty rota");
+    expect(text).toContain("F2 (S1; page 4; written_policy; fits: leave)");
     expect(text).toContain("F3 (S4; practice; fits: leave; same as F2)");
     expect(text).not.toMatch(/p-sharma|s-handbook|f-rota|q-rota/);
   });
 
-  it("marks what is new, who said it and which question it answers", () => {
-    expect(text).toContain('S2 [new] emailed answer, from P1, 2026-11-24, answering Q1: "Re: A few questions from Rahat"');
+  it("marks what is new, who said it and which email it replies to", () => {
+    expect(text).toContain('S2 [new] emailed answer, from P1, 2026-11-24, replying to the email of Q1: "Re: A few questions from Rahat"');
     expect(text).toContain("S3 [new] owner's note, about what P2 told the owner, 2026-11-24");
     expect(text).toContain("S4 emailed answer, from P3, 2026-11-22");
   });
@@ -222,6 +222,27 @@ describe("new findings from answers and notes", () => {
         unsure: null,
       },
     ]);
+  });
+
+  it("reads a kind or an outcome written in words, and leaves out only the finding whose kind or outcome is none of them", () => {
+    const { newFindings, dropped } = check({
+      new_findings: [
+        newFinding({ ref: "N1", kind: "Practice", outcome: "Written down" }),
+        newFinding({ ref: "N2", outcome: "maybe" }),
+        newFinding({ ref: "N3", kind: "rumour" }),
+        newFinding({ ref: "N4", finding: "Payslips are printed on the 1st.", source: "S3", words: "printed on the 1st", outcome: "written-down" }),
+      ],
+      sorted: [
+        { finding: "F1", outcome: " Gap ", place: "", gap_why: "A rota Rahat can hold.", same_as: "" },
+        { finding: "F4", outcome: "perhaps", place: "", gap_why: "", same_as: "" },
+      ],
+    });
+    expect(newFindings.map((f) => [f.sentence, f.kind, f.outcome])).toEqual([
+      ["The lunch-duty rota is not followed.", "practice", "written_down"],
+      ["Payslips are printed on the 1st.", "practice", "written_down"],
+    ]);
+    expect(dropped.newFindings).toBe(2);
+    expect(dropped.sorted).toBe(1);
   });
 
   it("marks words that are not in the answer, no words, and the model's own doubt, never correcting them", () => {
@@ -382,7 +403,7 @@ describe("contradictions", () => {
 });
 
 describe("questions answered or taken back", () => {
-  it("marks an open question answered by a new answer or note of the person asked that names no question yet, each once", () => {
+  it("marks an open question answered by a new answer or note of the person asked, each question once", () => {
     const { answered, dropped } = check({
       answered: [
         { question: "Q4", source: "S3" },
@@ -395,13 +416,28 @@ describe("questions answered or taken back", () => {
         { question: "Q9", source: "S3" },
       ],
     });
-    expect(answered).toEqual([{ questionId: "q-pay", sourceId: "s-visit" }]);
-    expect(dropped.answered).toBe(7);
+    expect(answered).toEqual([
+      { questionId: "q-pay", sourceId: "s-visit" },
+      { questionId: "q-rota", sourceId: "s-sharma" },
+    ]);
+    expect(dropped.answered).toBe(6);
+  });
+
+  it("lets one reply answer every question it answers, not only the first", () => {
+    const night = {
+      ...CASE,
+      questions: [...CASE.questions, { id: "q-tally", personId: "p-verma", text: "Is Tally used for payslips?", state: "asked" as const, askedOn: "2026-11-23" }],
+    };
+    const { answered } = check({ answered: [{ question: "Q4", source: "S3" }, { question: "Q6", source: "S3" }] }, night);
+    expect(answered).toEqual([
+      { questionId: "q-pay", sourceId: "s-visit" },
+      { questionId: "q-tally", sourceId: "s-visit" },
+    ]);
   });
 
   it("lets an emailed answer answer only a question that was sent, and the owner's note on a talk one still waiting", () => {
     const talk = (id: string, kind: "email_answer" | "owner_note") =>
-      ({ id, kind, personId: "p-kapoor", receivedAt: "2026-11-24", title: null, text: "The open Saturdays are the first of each month.", answersQuestionId: null, isNew: true }) as const;
+      ({ id, kind, personId: "p-kapoor", receivedAt: "2026-11-24", title: null, text: "The open Saturdays are the first of each month.", repliesTo: [], isNew: true }) as const;
     const night = { ...CASE, sources: [...CASE.sources, talk("s-kap-mail", "email_answer"), talk("s-kap-note", "owner_note")] };
     const { answered } = check({ answered: [{ question: "Q3", source: "S6" }, { question: "Q3", source: "S7" }] }, night);
     expect(answered).toEqual([{ questionId: "q-wait", sourceId: "s-kap-note" }]);
@@ -499,6 +535,49 @@ describe("tomorrow's questions", () => {
       { ...CASE, people, questions: [] },
     );
     expect(questions.map((q) => q.text)).toEqual(["What is the pass mark for Class 9?", "Mrs Sharma, who sets the timetable?"]);
+  });
+
+  it("leaves out a question naming another person by a surname its reader shares after another title, and marks one with no title", () => {
+    const people = [
+      { id: "p-sunita", name: "Mrs Sunita Sharma", role: "Class teacher", stopped: false },
+      { id: "p-anil", name: "Mr Anil Sharma", role: "Class teacher", stopped: false },
+    ];
+    const { questions, dropped } = check(
+      {
+        questions: [
+          question({ to: "P1", question: "Mr Sharma says the leave form is not used. Is that right?" }),
+          question({ to: "P1", question: "Sunita Sharma, is the leave form used?" }),
+          question({ to: "P1", question: "Is the register Sharma keeps the one for 4-A?" }),
+        ],
+      },
+      { ...CASE, people, questions: [] },
+    );
+    expect(dropped.questions).toBe(1);
+    expect(questions.map((q) => [q.text, q.unsure])).toEqual([
+      ["Sunita Sharma, is the leave form used?", null],
+      ["Is the register Sharma keeps the one for 4-A?", expect.stringMatching(/shares this person's name/)],
+    ]);
+  });
+
+  it("reads a word beside the school's name as the school's, not a person's", () => {
+    const people = [
+      { id: "p-thomas", name: "Mr Thomas Mathew", role: "Vice principal", stopped: false },
+      { id: "p-rita", name: "Mrs Rita Das", role: "Class teacher", stopped: false },
+    ];
+    const { questions } = check(
+      {
+        questions: [
+          question({ to: "P2", question: "Does St. Thomas School keep a house system?" }),
+          question({ to: "P2", question: "When does St. Thomas start its winter timings?" }),
+          question({ to: "P2", question: "Does Thomas sign the leave forms?" }),
+        ],
+      },
+      { ...CASE, schoolName: "St. Thomas School", people, questions: [] },
+    );
+    expect(questions.map((q) => [q.text, q.unsure])).toEqual([
+      ["Does St. Thomas School keep a house system?", null],
+      ["When does St. Thomas start its winter timings?", null],
+    ]);
   });
 
   it("asks one person a few questions at most, and the morning a fixed number at most", () => {

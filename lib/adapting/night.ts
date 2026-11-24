@@ -107,7 +107,13 @@ export type NightSource = {
   title: string | null;
   /** The words of an answer or a note; null for a document or a photo, whose findings carry what it says. */
   text: string | null;
-  answersQuestionId: string | null;
+  /**
+   * The questions of the email this answer replies to, as A10 matched it by
+   * its reply address; empty for a note or a document. Which of them it
+   * really answers, and any other open question of the same person, is the
+   * night's to say (answered).
+   */
+  repliesTo: readonly string[];
   /** True when it arrived since the last night. */
   isNew: boolean;
 };
@@ -194,12 +200,13 @@ const MAX_TOKENS = 64000;
 const NewFindingSchema = z.object({
   ref: z.string(),
   source: z.string(),
-  kind: z.enum(FINDING_KINDS),
+  // Strings, checked in code: the SDK sends an enum as a hint in the schema's description, so a stray value must cost one finding, not the night.
+  kind: z.string().describe(`One of: ${FINDING_KINDS.join(", ")}`),
   finding: z.string(),
   words: z.string(),
   unsure: z.boolean(),
   unsure_why: z.string(),
-  outcome: z.enum(OUTCOMES),
+  outcome: z.string().describe(`One of: ${OUTCOMES.join(", ")}`),
   place: z.string(),
   gap_why: z.string(),
   same_as: z.string(),
@@ -207,7 +214,7 @@ const NewFindingSchema = z.object({
 
 const SortingSchema = z.object({
   finding: z.string(),
-  outcome: z.enum(OUTCOMES),
+  outcome: z.string().describe(`One of: ${OUTCOMES.join(", ")}`),
   place: z.string(),
   gap_why: z.string(),
   same_as: z.string(),
@@ -266,8 +273,9 @@ export type Contradiction = { findings: FindingRef[]; about: string };
 
 /**
  * A question one of tonight's new answers or notes answers, from the person it
- * was asked of, though the source does not name it yet: A6 fills the source's
- * question once.
+ * was asked of. One reply can answer every question of the email it replies
+ * to, and more of that person's open questions besides; each question is
+ * answered once.
  */
 export type Answered = { questionId: string; sourceId: string };
 
@@ -337,7 +345,7 @@ ${Object.entries(PLACES)
 - never asks for a child's or a family's details;
 - is not asked when a document or an earlier answer already answers it, or when it repeats a question already written.
 When nothing in the case says who handles salaries and fees, ask the person most likely to know: no school starts on Rahat without someone in Finance. why says in one short sentence what the question is for, and about lists the findings it is about.
-Also list in answered each question still open that a new emailed answer or owner's note from the person it was asked of answers, when that source does not already say which question it answers; and in withdrawn each question still open that a document or another answer has made needless, with why in one short sentence.
+Also list in answered each question still open that a new emailed answer or owner's note from the person it was asked of answers: one reply may answer several questions, so list each it answers; and in withdrawn each question still open that a document or another answer has made needless, with why in one short sentence.
 
 5. The brief, for the owner of Rahat alone: short lines under learned (what the new sources taught), contradicted (what now disagrees), still_open (what is still unknown) and cannot_do (what the school asked for that Rahat does not do). It may name people.
 
@@ -397,11 +405,11 @@ export function nightText(night: NightCase): string {
   out.push("</people>", "", "<sources>");
   for (const s of night.sources) {
     const from = person(s.personId);
-    const answers = s.answersQuestionId === null ? null : (refs.question.get(s.answersQuestionId) ?? null);
+    const answers = s.repliesTo.map((id) => refs.question.get(id)).filter((r): r is string => r !== undefined);
     const parts = [KIND_WORDS[s.kind]];
     if (from) parts.push(s.kind === "owner_note" ? `about what ${from} told the owner` : `from ${from}`);
     parts.push(day(s.receivedAt));
-    if (answers) parts.push(`answering ${answers}`);
+    if (answers.length > 0) parts.push(`replying to the email of ${answers.join(", ")}`);
     const title = s.title === null ? "" : line(s.title);
     out.push(`${refs.source.get(s.id)}${s.isNew ? " [new]" : ""} ${parts.join(", ")}${title ? `: "${title}"` : ""}`);
     if (s.text !== null && s.text.trim() !== "") out.push(`<words source="${refs.source.get(s.id)}">`, inTags(s.text.trim()), "</words>");
@@ -410,9 +418,10 @@ export function nightText(night: NightCase): string {
   for (const f of night.findings) {
     const where = [refs.source.get(f.sourceId) ?? "unknown source"];
     if (f.page !== null) where.push(`page ${f.page}`);
-    where.push(f.kind.replace("_", " "));
+    // The kind and the outcome as the answer writes them ("written_down"), so the model never copies another spelling.
+    where.push(f.kind);
     if (f.outcome === null) where.push("not sorted");
-    else where.push(f.outcome === "fits" && f.place ? `fits: ${f.place}` : f.outcome.replace("_", " "));
+    else where.push(f.outcome === "fits" && f.place ? `fits: ${f.place}` : f.outcome);
     const same = f.sameAs === null ? null : (refs.finding.get(f.sameAs) ?? null);
     if (same) where.push(`same as ${same}`);
     out.push(`${refs.finding.get(f.id)} (${where.join("; ")}) ${line(f.sentence)}`);
@@ -474,30 +483,63 @@ export function nameWords(name: string): string[] {
     .filter((w) => w.length >= 3 && !TITLES.has(w.toLowerCase()) && /\p{L}/u.test(w));
 }
 
-/** A title just before a word, in any case: "mr verma" names Verma as surely as "Mr Verma". */
-const AFTER_TITLE = new RegExp(`(?:^|[^\\p{L}\\p{M}])(?:${[...TITLES].join("|")})\\.?\\s+$`, "iu");
+/** Where the text holds a word of a name written as a name: whole (or with the "ji" of respect, "Sharmaji"), with a capital (or in a script with no capitals) or after a title. */
+function nameAt(text: string, word: string): { start: number; end: number }[] {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const whole = new RegExp(`(?<![\\p{L}\\p{M}])${escaped}(?:-?ji)?(?![\\p{L}\\p{M}])`, "giu");
+  return [...text.matchAll(whole)]
+    .filter((m) => {
+      const first = m[0].charAt(0);
+      return first === first.toUpperCase() || TITLES.has(wordBefore(text, m.index).toLowerCase());
+    })
+    .map((m) => ({ start: m.index, end: m.index + m[0].length }));
+}
+
+/** The word just before a place in the text, or "". */
+const wordBefore = (text: string, at: number) => /([\p{L}\p{M}]+)[^\p{L}\p{M}]*$/u.exec(text.slice(0, at))?.[1] ?? "";
+/** The word just after a place in the text, or "". */
+const wordAfter = (text: string, at: number) => /^[^\p{L}\p{M}]*([\p{L}\p{M}]+)/u.exec(text.slice(at))?.[1] ?? "";
 
 /**
- * Whether the text names the person: holds a word of their name whole, or
- * with the "ji" of respect ("Sharmaji"), written as a name is written: with a
- * capital (or in a script with no capitals), or after a title. So "the pass
- * mark" does not name Mark, while "ask Mark", "MARK" and "mr mark" do. Words
- * in except (lower case) are passed over: the words of the addressee's own
- * name, so a question that greets Mrs Sharma is not taken to name another
- * Sharma among the chosen.
+ * Whether the text names the person: holds a word of their name written as a
+ * name is written, with a capital or after a title. So "the pass mark" does
+ * not name Mark, while "ask Mark", "MARK", "mr mark" and "Sharmaji" do.
  */
-export function namesPerson(text: string, name: string, except: ReadonlySet<string> = new Set()): boolean {
-  const tidyText = text.normalize("NFC");
-  return nameWords(name).some((word) => {
-    if (except.has(word.toLowerCase())) return false;
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const whole = new RegExp(`(?<![\\p{L}\\p{M}])${escaped}(?:-?ji)?(?![\\p{L}\\p{M}])`, "giu");
-    for (const m of tidyText.matchAll(whole)) {
-      const first = m[0].charAt(0);
-      if (first === first.toUpperCase() || AFTER_TITLE.test(tidyText.slice(0, m.index))) return true;
+export function namesPerson(text: string, name: string): boolean {
+  const tidied = text.normalize("NFC");
+  return nameWords(name).some((word) => nameAt(tidied, word).length > 0);
+}
+
+/**
+ * How a question to one person stands against the names of the other chosen
+ * people (decision 8): "names" when it names one of them, "maybe" when the
+ * only name it holds is one the reader shares and nothing shows whose it is,
+ * "clear" otherwise. A word of the reader's own name is theirs after their own
+ * title or another word of their name ("Mrs Sharma", "Sunita Sharma"), and
+ * another person's after another title ("Mr Sharma"). A word beside a word of
+ * the school's name is the school's ("St. Thomas School" names no Mr Thomas).
+ */
+function questionNames(text: string, to: NightPerson, people: readonly NightPerson[], schoolName: string): "names" | "maybe" | "clear" {
+  const tidied = text.normalize("NFC");
+  const lower = (words: string[]) => new Set(words.map((w) => w.toLowerCase()));
+  const own = lower(nameWords(to.name));
+  const ownTitles = lower(to.name.normalize("NFC").split(/[\s.,]+/).filter((w) => TITLES.has(w.toLowerCase())));
+  const school = lower(schoolName.normalize("NFC").split(/[^\p{L}\p{M}]+/u).filter((w) => w.length >= 2));
+  let found: "names" | "maybe" | "clear" = "clear";
+  for (const p of people) {
+    if (p.id === to.id) continue;
+    for (const word of nameWords(p.name)) {
+      for (const { start, end } of nameAt(tidied, word)) {
+        const before = wordBefore(tidied, start).toLowerCase();
+        if (school.has(before) || school.has(wordAfter(tidied, end).toLowerCase())) continue;
+        if (!own.has(word.toLowerCase())) return "names";
+        if (ownTitles.has(before) || own.has(before)) continue;
+        if (TITLES.has(before)) return "names";
+        found = "maybe";
+      }
     }
-    return false;
-  });
+  }
+  return found;
 }
 
 const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -507,6 +549,7 @@ const NO_WORDS = "Rahat gave none of the source's words for this.";
 const UNSURE_DEFAULT = "Rahat was not sure of this; check it against the source.";
 const PERSONAL = "This may hold a child's or a family's details; check it before keeping it.";
 const PERSONAL_QUESTION = "This may hold a child's or a family's details; check it before it is sent.";
+const SHARED_NAME = "This may name another of the chosen people who shares this person's name; check it before it is sent.";
 const NO_PLACE = "Rahat said this fits but not where in Rahat; check where it goes.";
 const NO_GAP_WHY = "Rahat did not say what it would need for this.";
 
@@ -547,7 +590,9 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     const source = sources.get(f.source.trim());
     const sentence = tidy(f.finding);
     const fromWords = source !== undefined && source.isNew && (source.kind === "email_answer" || source.kind === "owner_note");
-    if (!/^N\d+$/.test(ref) || newIndex.has(ref) || !fromWords || !sentence) {
+    const kind = oneOf(FINDING_KINDS, f.kind);
+    const outcome = oneOf(OUTCOMES, f.outcome);
+    if (!/^N\d+$/.test(ref) || newIndex.has(ref) || !fromWords || !sentence || kind === null || outcome === null) {
       dropped.newFindings += 1;
       continue;
     }
@@ -563,11 +608,11 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     if (!words) notes.push(NO_WORDS);
     else if (!comparable(inTags(source.text ?? "")).includes(comparable(words))) notes.push(WORDS_NOT_FOUND);
     if (looksPersonal(words) || looksPersonal(sentence)) notes.push(PERSONAL);
-    const { place, gapWhy } = placeAndGap(f.outcome, f.place, f.gap_why, notes);
+    const { place, gapWhy } = placeAndGap(outcome, f.place, f.gap_why, notes);
     newIndex.set(ref, newFindings.length);
     rawSameAs.push(f.same_as.trim());
     const unsure = notes.length > 0 ? notes.join(" ") : null;
-    newFindings.push({ sourceId: source.id, kind: f.kind, sentence, words, outcome: f.outcome, place, gapWhy, sameAs: null, unsure });
+    newFindings.push({ sourceId: source.id, kind, sentence, words, outcome, place, gapWhy, sameAs: null, unsure });
   }
 
   // A name of a finding, case or new, as a FindingRef; null when the case has no such finding.
@@ -617,15 +662,16 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
   const sortedIds = new Set<string>();
   for (const s of answer.sorted) {
     const f = findings.get(s.finding.trim());
-    if (!f || f.outcome !== null || sortedIds.has(f.id)) {
+    const outcome = oneOf(OUTCOMES, s.outcome);
+    if (!f || f.outcome !== null || sortedIds.has(f.id) || outcome === null) {
       dropped.sorted += 1;
       continue;
     }
     sortedIds.add(f.id);
     const notes: string[] = [];
-    const { place, gapWhy } = placeAndGap(s.outcome, s.place, s.gap_why, notes);
+    const { place, gapWhy } = placeAndGap(outcome, s.place, s.gap_why, notes);
     relink({ kind: "case", id: f.id }, toRef(s.same_as));
-    sorted.push({ findingId: f.id, outcome: s.outcome, place, gapWhy, sameAs: null, unsure: notes.length > 0 ? notes.join(" ") : null });
+    sorted.push({ findingId: f.id, outcome, place, gapWhy, sameAs: null, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
   // Each "same as" to the first finding of its group, now that tonight's links are all in: never a loop, never a long chain.
   newFindings.forEach((f, i) => (f.sameAs = sameAsOf({ kind: "new", index: i })));
@@ -647,11 +693,10 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     contradictions.push({ findings: unique, about });
   }
 
-  // Questions a new answer or note answers: from the person asked, by a source that names no question yet, each once.
+  // Questions a new answer or note answers: from the person asked, each question once, several from one source.
   // An emailed answer answers only a question that was sent; the owner's note on a talk may answer one still waiting.
   const answered: Answered[] = [];
   const closed = new Set<string>();
-  const usedSources = new Set<string>();
   const open = (q: NightQuestion | undefined): q is NightQuestion => q !== undefined && (q.state === "waiting" || q.state === "asked") && !closed.has(q.id);
   for (const a of answer.answered) {
     const q = questions.get(a.question.trim());
@@ -661,15 +706,12 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
       s !== undefined &&
       s.isNew &&
       (s.kind === "owner_note" || (s.kind === "email_answer" && q.state === "asked")) &&
-      s.answersQuestionId === null &&
-      s.personId === q.personId &&
-      !usedSources.has(s.id);
+      s.personId === q.personId;
     if (!fits) {
       dropped.answered += 1;
       continue;
     }
     closed.add(q!.id);
-    usedSources.add(s!.id);
     answered.push({ questionId: q!.id, sourceId: s!.id });
   }
 
@@ -699,8 +741,8 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
   for (const q of answer.questions) {
     const to = people.get(q.to.trim());
     const text = tidy(q.question);
-    const own = new Set(nameWords(to?.name ?? "").map((w) => w.toLowerCase()));
-    const namesSomeone = to !== undefined && night.people.some((p) => p.id !== to.id && namesPerson(text, p.name, own));
+    const names = to === undefined ? "clear" : questionNames(text, to, night.people, night.schoolName);
+    const namesSomeone = names === "names";
     const key = to === undefined ? "" : `${to.id}|${comparable(text)}`;
     const count = to === undefined ? 0 : (perPerson.get(to.id) ?? 0);
     if (
@@ -720,7 +762,8 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     perPerson.set(to.id, count + 1);
     morning += 1;
     const about = [...new Map(q.about.map(toRef).filter((r): r is FindingRef => r !== null).map((r) => [refKey(r), r])).values()];
-    nextQuestions.push({ personId: to.id, text, why: tidy(q.why), about, unsure: looksPersonal(text) ? PERSONAL_QUESTION : null });
+    const notes = [...(names === "maybe" ? [SHARED_NAME] : []), ...(looksPersonal(text) ? [PERSONAL_QUESTION] : [])];
+    nextQuestions.push({ personId: to.id, text, why: tidy(q.why), about, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
 
   const lines = (list: string[]) => list.map(tidy).filter((l) => l !== "").slice(0, MAX_BRIEF_LINES);
@@ -739,6 +782,12 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     },
     dropped,
   };
+}
+
+/** One of the values, written as the answer may write it ("Written down", "written-down"), or null when it is none of them. */
+function oneOf<T extends string>(values: readonly T[], said: string): T | null {
+  const tidied = said.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return values.find((v) => v === tidied) ?? null;
 }
 
 /** A finding's place and gap reason, as its outcome allows them, with a note for a person's eye when one is missing. */
@@ -783,8 +832,9 @@ export function readNightMessage(message: Anthropic.Message, night: NightCase): 
 /**
  * One school's night as a direct call, for a night the batch did not answer
  * in time (night-batch.ts) or for the Rahat team running one by hand. Never
- * throws. Streams, because a long night's answer takes minutes; cut off at
- * fifteen.
+ * throws. Streams, because a long night's answer takes minutes. The client's
+ * fifteen-minute timeout bounds the wait for the answer to start, not the
+ * stream once it has; MAX_TOKENS bounds how long the answer can run.
  */
 export async function thinkNight(
   night: NightCase,

@@ -29,7 +29,7 @@ const night = (over: Partial<NightCase> = {}): NightCase => ({
   nightOf: "2026-11-24",
   people: [{ id: "p1", name: "Mrs Kapoor", role: "Vice principal", stopped: false }],
   sources: [
-    { id: "s1", kind: "owner_note", personId: "p1", receivedAt: "2026-11-24", title: "Visit", text: "Saturdays are off except the first.", answersQuestionId: null, isNew: true },
+    { id: "s1", kind: "owner_note", personId: "p1", receivedAt: "2026-11-24", title: "Visit", text: "Saturdays are off except the first.", repliesTo: [], isNew: true },
   ],
   findings: [],
   questions: [],
