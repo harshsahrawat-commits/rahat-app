@@ -475,6 +475,7 @@ describe("a list's words", () => {
       staffProblemWords({ row: 2, kind: "post", words: "" }),
       staffProblemWords({ row: 2, kind: "post", words: "Coordinator", couldBe: ["teacher", "office"] }),
       staffNoteWords({ kind: "guessed", row: 4, placedBy: "department" }),
+      staffNoteWords({ kind: "partOfSchool", row: 5, words: "Primary Wing", from: "post" }),
       studentProblemWords({ row: 2, kind: "longParentName", who: "mother", words: "x" }),
       studentNoteWords({ kind: "contactOfWhom", what: "phone", rows: [3] }),
     ];
@@ -482,6 +483,7 @@ describe("a list's words", () => {
       "No post is written, and nothing else in the row says what kind of staff this is.",
       'Rahat reads the post "Coordinator" two ways (Teacher or Office): choose its kind below.',
       "Row 4's post was placed by its department: check it.",
+      'Row 5\'s post names one part of the school, "Primary Wing": give them "In charge of a part of the school" and its Classes, or they would see the whole school.',
       'The mother\'s name "x" is longer than Rahat keeps.',
       "A phone the list does not say whose it is, in a row that names two parents or none: left off on row 3.",
     ]);

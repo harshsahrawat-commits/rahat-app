@@ -357,6 +357,9 @@ export function staffNoteWords(n: StaffRowNote): string {
       return `Row ${n.row}, ${q(n.words)}, names a group of the staff, not a person.`;
     case "guessed":
       return `Row ${n.row}'s post was placed by ${n.placedBy === "department" ? "its department" : n.placedBy === "group" ? "the group heading above it" : 'its "Teaching" category'}: check it.`;
+    case "partOfSchool":
+      // A head the list ties to one part of the school would see the whole school on the principal's side.
+      return `Row ${n.row}'s ${n.from === "post" ? "post" : n.from === "department" ? "department" : "group heading"} names one part of the school, ${q(n.words)}: give them "In charge of a part of the school" and its Classes, or they would see the whole school.`;
   }
 }
 
