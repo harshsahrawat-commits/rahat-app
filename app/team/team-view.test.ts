@@ -23,8 +23,8 @@ describe("the Rahat team's home: each school and its case file", () => {
       { school_id: "s2", slug: "nextgen", name: "NextGen", case_id: null, case_opened_at: null },
     ]);
     expect(schools).toEqual([
-      { id: "s1", name: "Dev School", address: "/dev-school", caseOpen: true, caseWords: "Open since 12 Nov 2026" },
-      { id: "s2", name: "NextGen", address: "/nextgen", caseOpen: false, caseWords: TEAM_COPY.caseNone },
+      { id: "s1", name: "Dev School", address: "/dev-school", caseHref: "/team/dev-school", caseOpen: true, caseWords: "Open since 12 Nov 2026" },
+      { id: "s2", name: "NextGen", address: "/nextgen", caseHref: "/team/nextgen", caseOpen: false, caseWords: TEAM_COPY.caseNone },
     ]);
   });
 
@@ -32,6 +32,16 @@ describe("the Rahat team's home: each school and its case file", () => {
     expect(teamSchools([])).toEqual([]);
     const rows = ["b", "a", "c"].map((slug) => ({ school_id: slug, slug, name: slug, case_id: null, case_opened_at: null }));
     expect(teamSchools(rows).map((s) => s.id)).toEqual(["b", "a", "c"]);
+  });
+
+  it("leads from each school to its case file, by the school's own address", () => {
+    const schools = teamSchools([
+      { school_id: "s1", slug: "dev-school", name: "Dev School", case_id: "c1", case_opened_at: "2026-11-11T19:00:00+00:00" },
+      { school_id: "s2", slug: "nextgen", name: "NextGen", case_id: null, case_opened_at: null },
+    ]);
+    expect(schools.map((s) => s.caseHref)).toEqual(["/team/dev-school", "/team/nextgen"]);
+    expect(page).toMatch(/href=\{s\.caseHref\}/);
+    expect(TEAM_COPY.lead).toContain("Choose a school to open its case file.");
   });
 
   it("hands back a moment it cannot read rather than a wrong day", () => {

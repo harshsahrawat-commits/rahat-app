@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at 5898acf
+verified: 2026-11-24 at cfc0a96
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -131,9 +131,10 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **No screens for the case file.** Its records exist since A1 (section 5.1,
-  "As built"): the database holds what a school said, who said it and when.
-  Nothing yet opens a case or adds to one from a screen (A2).
+- **Nothing reads what the case file holds.** Its records exist since A1,
+  and since A2 the Rahat team opens a case, names the people chosen, types a
+  note and uploads documents and photos from a screen (section 5.1, "As
+  built"). A note is typed only: speaking one waits for issue #1010.
 - **No reading of a general document.** Each reader above reads one kind of
   document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
@@ -287,6 +288,32 @@ The case file stays open after go-live: feedback lands in it (5.8).
   database refuses both ways round (`rahat_team_account_guard()`,
   `add_rahat_team_member()`). The Staff page and a parent's sign-in say only
   that the address cannot be used, not whose it is.
+- **The case file's screens** (A2). On `/team`, a school's name leads to its
+  case file at `/team/<the school's address>` (`app/team/[school]/`). There a
+  member opens the case, which changes nothing at the school; names the
+  people chosen (name, role, an email address or none for someone asked in
+  person only, whether they are one of the heads), records that one said
+  stop, and takes one off the list or puts them back; types a note with its
+  day and who said it; and uploads up to ten documents and photos at a time,
+  25 MB each, with their day and who gave them. Notes and documents are
+  listed newest first, a note's words whole and a file opened by its name; a
+  member gives one a title, and removes one added by mistake, which marks it
+  and keeps it. Every read and write goes through the team's functions as
+  the signed-in member (`lib/adapting/case-db.ts`, `app/actions/case-file.ts`),
+  and what a screen sent is checked again on the server
+  (`lib/adapting/case-entry.ts`). A file travels from the browser straight to
+  storage through a one-time link into the case's own folder; the server then
+  reads it back, checks its size and that its bytes are the kind its name
+  says, takes its fingerprint and records it. A file is opened through
+  `/api/team/files/<file>?case=<case>`, which sends a member to a ten-minute
+  link and tells anyone else the page doesn't exist. A file refused for what
+  it is (empty, too big, not the kind its name says) is taken back out of
+  storage, the one removal there is, since the case keeps no record of it. A
+  note or a document is dated today or an earlier day, up to five years back,
+  and the day never changes afterwards; "today" follows the real day on a
+  page left open overnight. A note is typed, not
+  spoken: a recording needs a place in the case, a database change (issue
+  #1010).
 
 ### 5.2 The document reader
 
@@ -335,8 +362,13 @@ three steps:
    names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
    never joined as one: the Rahat team places each. A child is placed in a
    Section only by words that name it. A heading's Section is read beside
-   the word "Section", in a cell of its own beside the Class ("Class:" |
-   "IX" | "A"), or as one plain word after the Class; a row that names only
+   the word "Section" (one word: "Section : Rose Garden" waits for the
+   Rahat team), in a cell of its own beside the Class ("Class:" | "IX" |
+   "A"), or as one plain word after the Class. Words that name no one
+   Section, as a school system prints the filter a list was made with
+   ("Section : All", "--Select--", "A to D"), name the Class alone, also in
+   a child's own Section cell, and a row that names two Classes ("Class :
+   VIII" | "Class : IX") is no heading. A row that names only
    a Section ("Section B") is that Section of the Class named above it;
    where it is also the list's own title printed again on a later page
    ("Section: Primary", or a "Section A" page header above a Class Rahat
@@ -369,7 +401,18 @@ three steps:
    ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
    Rahat team's answer. The sheet's own heading above the column headings
    ("Std 8-B") is never taken for a number, nor where a later page prints
-   it again. A
+   it again. That heading is read in one cell or across several ("Class :
+   VIII" | "Section : B"); across several, a word beside the Class is never
+   taken for the Section unless a cell says "Section" ("CBSE" or "Date :"
+   beside "Class : VIII" leaves the row alone). Where it names only the Class and a later page
+   prints it again with the column headings after it, the children after it
+   stay in the Section the page break fell in; written again with no
+   headings after it (late admissions at the end), it is that heading again.
+   A Section's heading read above the column headings and printed again
+   with the column headings after it, under the same Class, changes
+   nothing while the children above are in that Section; otherwise the
+   children after it wait for the Rahat team's answer. Under another
+   Class, or with no headings after it, it is that Class's Section. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
@@ -433,7 +476,10 @@ school's head asked it to learn how things are done here, that a reply to this
 email is all it takes), then a few questions at a time, never a long form. A
 person can say stop, and Rahat stops.
 
-**Receiving.** Rahat cannot read a reply today. The approach, chosen after
+Since N9 (section 8) the email's words are library code.
+
+**Receiving.** Rahat cannot read a reply today; since N10 the reading of one,
+once received, is library code. The approach, chosen after
 reading Resend's current documentation (20 November 2026): Resend, which
 already sends Rahat's email, also receives it. Mail to any address at a
 receiving domain arrives at Rahat as a signed webhook (`email.received`) that
@@ -650,7 +696,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | # | Pull request | Database |
 | --- | --- | --- |
 | A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
-| A2 | The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing or speaking, upload documents and photos into it | No |
+| A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
@@ -683,6 +729,8 @@ Each pull request that wires them into the case uses them as they are:
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 | N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, only for what the case cannot settle, asked fresh and naming nobody), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
 | N8 | The week-two plan's making, with no screen and no database: plain code, no model, from the case's sorted findings and the documents' checked lines, in the four parts of section 5.5 under a short heading for each place, who backs a line only by N1's rule, findings the heads must choose between held out of the other parts until they choose (and what they turned down in one choice never offered again in another), what still keeps the plan from the heads (an unsorted or unplaced finding, a gap with no answer from the owner, the accounts of an open choice included, a choice that picks what another turned down, nobody in Finance who can sign in), the finding lines that hold a chosen person's name listed for the owner's check, and the document the heads read | A11 | `lib/adapting/plan.ts` |
+| N9 | The question email's words, with no sending: Rahat's introduction the first time (that it is software, who at the school asked it, that a reply is all it takes), a few questions at most, that nobody at the school is told who said what, the owner's name for anyone who would rather talk to a person, and how to say stop | A9 | `lib/adapting/question-email.ts` |
+| N10 | A reply's reading, with no webhook: the person's own words with the email replied to (Gmail, in English or Hindi, Outlook, Thunderbird, or a bare quoted block, and a footer their mail adds under it), the signature and the phone's last line taken off, a reply written between the quoted questions kept with them, cut to what a case keeps, and stop read by code only when the person's own lines, less a greeting and a sign-off, say it (or the subject of an empty reply does) | A10 | `lib/adapting/reply-reader.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the

@@ -78815,6 +78815,157 @@
    "api": []
   },
   {
+   "route": "/team/[school]",
+   "file": "app/team/[school]/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/team/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "computed": "f.href",
+     "at": "app/team/[school]/SourceList.tsx:30",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "written": "/team",
+     "pattern": "/team",
+     "at": "app/team/[school]/page.tsx:45",
+     "from": "screen",
+     "targets": [
+      "/team"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/team",
+     "pattern": "/team",
+     "at": "app/team/layout.tsx:67",
+     "from": "layout",
+     "targets": [
+      "/team"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/team/layout.tsx:43",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:43",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "case-file.addCaseNote",
+     "at": "app/team/[school]/AddNote.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.openCase",
+     "at": "app/team/[school]/OpenCaseButton.tsx:9",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.markCasePerson",
+     "at": "app/team/[school]/PeopleChosen.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.saveCasePerson",
+     "at": "app/team/[school]/PeopleChosen.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.markCaseSourceRemoved",
+     "at": "app/team/[school]/SourceList.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.renameCaseSource",
+     "at": "app/team/[school]/SourceList.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.caseUploadLinks",
+     "at": "app/team/[school]/UploadFiles.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "case-file.recordCaseUploads",
+     "at": "app/team/[school]/UploadFiles.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "app/team/layout.tsx:4",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
    "route": "/team",
    "file": "app/team/page.tsx",
    "layouts": [
@@ -78822,6 +78973,12 @@
     "app/team/layout.tsx"
    ],
    "links": [
+    {
+     "kind": "link",
+     "computed": "s.caseHref",
+     "at": "app/team/page.tsx:50",
+     "from": "screen"
+    },
     {
      "kind": "redirect",
      "written": "/sign-in",
