@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at bfd7646
+verified: 2026-11-24 at 8b75dd5
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -201,7 +201,51 @@ three steps:
 2. **The staff list and the student list**, from Excel or CSV, read by code
    with no model, as the timetable and salary sheets are, with every row that
    does not fit named. They come out in the import format the loader already
-   takes.
+   takes. The student list is children's and families' data, so its reader
+   writes only what the list says: an admission day the list does not give
+   is one day the Rahat team names for those children, each of them listed;
+   the Class a child first joined is the Class they are in now where the
+   list does not say, with every child admitted before this session listed;
+   a phone or an email in a column that does not say whose it is goes to the
+   one parent the row names, and to nobody where it names two; two children
+   share a parent's record only when the parent's name and their phone or
+   email both match, never by a name alone, and never by a phone or an email
+   that rows naming other people also hold (the school's own address),
+   whether that row kept it on a parent or left it off and whether that row
+   fits or not, or by a phone that is nobody's ("9999999999"), which is left
+   off; a father or a mother the list marks as having died, however the
+   register writes it ("Late Shri Anil Jain", "Sh. Late Anil Jain", "Anil
+   Jain (Expired in 2021)", "Anil Jain - Late", "Expired"), keeps their name
+   on the child's record and gets no parent record, no phone and no email;
+   and words Rahat cannot read as a Class ("KG", "Prep-II"), in the Class
+   column, a heading or the "admitted in" column, wait for the Rahat team to
+   say which Class they are. Two Classes before Class I that go by different
+   names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
+   never joined as one: the Rahat team places each. A child is placed in a
+   Section only by words that name it. A heading's Section is read beside
+   the word "Section", in a cell of its own beside the Class ("Class:" |
+   "IX" | "A"), or as one plain word after the Class; a row that names only
+   a Section ("Section B") is that Section of the Class named above it,
+   unless it is the list's own title printed again on a later page
+   ("Section: Primary"). A
+   heading Rahat cannot read, in one cell or across several, ends the
+   Section above it and the children under it wait; words after a Class
+   that are not a Section's name ("Class VIII-B Student List") never become
+   one, also once the Rahat team has said which Class they are; and a row
+   whose Section cell names another Class is listed. The Rahat team's answer
+   for such words is one of four: a Class from I to XII, a Class of the
+   school's own, a Class with its Section named (or with none), or that the
+   words name no Class at all (a remark beside a serial number, a page's
+   number), so no list waits on a row nobody can place; a row with a name
+   in it that names no Class is then read as a child's row (a serial number
+   written "ix" beside a child called Rose). A child's row that
+   names its own Class in a column Rahat was not told to read ("Batch":
+   "Class VIII-B") is never read as a heading and never placed by the
+   heading above it, and the Rahat team is told which column it is; a
+   column Rahat does read (the admission number, the roll number) is never
+   taken for one, however the school writes its numbers ("STD001", "11A"). A
+   footer, a total, a lone cell or a row with no letter in it never becomes
+   a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
    notice, a paper rota, a page of a register. One bounded call per document
    reads it into findings, each with the page it came from.
@@ -491,7 +535,7 @@ Each pull request that wires them into the case uses them as they are:
 | --- | --- | --- | --- |
 | N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
 | N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named | A4 | `lib/adapting/staff-list.ts` |
-| N3 | The student list reader, on a careful thread (a child's and a family's data) | A4 | to come |
+| N3 | The student list reader: a school's own list of its children into import records (the Classes and Sections the list holds, each child with their place, their parents and the links), every row that does not fit named, and nothing about a child or a family made up | A4 | `lib/adapting/student-list.ts` |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
