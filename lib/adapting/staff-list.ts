@@ -537,7 +537,7 @@ function isGroupLabel(words: string): boolean {
  * Words for a stage of the school, which a wing's head leads: "Primary
  * Wing", "Sr. Sec.", "KG Section", "Pre-Primary".
  */
-const STAGE_WORDS = new Set(["primary", "secondary", "sec", "kg", "nursery", "kindergarten", "balvatika", "foundational"]);
+const STAGE_WORDS = new Set(["primary", "secondary", "sec", "kg", "nursery", "kindergarten", "balvatika", "foundational", "preparatory"]);
 /**
  * Words that name a stage only sometimes: "Senior Wing" is one, "Senior
  * Management" or a "Senior" teacher is not. Outside a post's own bracket
@@ -566,12 +566,15 @@ function namesPart(words: string, loose: boolean): boolean {
  * The part of the school a head's row ties them to, if any: a bracket of the
  * post ("In-charge (Primary Wing)"), the post's own words ("Junior Wing
  * Head", once the Rahat team has placed it), the row's department or wing
- * column, or the group heading it sits under ("PRIMARY WING").
+ * column, or the group heading it sits under ("PRIMARY WING"). A wing
+ * column's cell is read as loosely as the post's bracket, never taken as a
+ * part just for being filled in: "All", "Whole School" or "Administration"
+ * beside the Principal names no part.
  */
 function partOfSchool(post: string | null, department: string, wingColumn: boolean, group: string): { words: string; from: "post" | "department" | "group" } | null {
   for (const m of (post ?? "").matchAll(/\(([^()]*)\)/g)) if (namesPart(m[1]!, true)) return { words: tidy(m[1]!), from: "post" };
   if (post !== null && namesPart(post.replace(/\([^()]*\)/g, " "), false)) return { words: post, from: "post" };
-  if (!isBlank(department) && (wingColumn || namesPart(department, false))) return { words: department, from: "department" };
+  if (!isBlank(department) && namesPart(department, wingColumn)) return { words: department, from: "department" };
   if (group !== "" && namesPart(group, false)) return { words: group, from: "group" };
   return null;
 }

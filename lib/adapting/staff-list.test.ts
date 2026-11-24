@@ -775,8 +775,18 @@ describe("titles the first readings left to the Rahat team or placed too readily
       ["Name", "Designation", "Wing"],
       ["Meena Arora", "Headmistress", "Senior"],
       ["Ravi Gupta", "Principal", "-"],
+      ["Anita Kapoor", "Principal", "All"],
+      ["Sunil Mehta", "Vice Principal", "Whole School"],
+      ["Kavita Rao", "Headmistress", "Administration"],
+      ["Rohan Das", "Vice Principal", "Admin"],
+      ["Neha Jain", "Headmistress", "Preparatory"],
+      ["Arjun Sen", "Vice Principal", "Middle"],
     ]);
-    expect(byWing.notes.filter((n) => n.kind === "partOfSchool")).toEqual([{ kind: "partOfSchool", row: 2, words: "Senior", from: "department" }]);
+    expect(byWing.notes.filter((n) => n.kind === "partOfSchool")).toEqual([
+      { kind: "partOfSchool", row: 2, words: "Senior", from: "department" },
+      { kind: "partOfSchool", row: 8, words: "Preparatory", from: "department" },
+      { kind: "partOfSchool", row: 9, words: "Middle", from: "department" },
+    ]);
     const byGroup = read([
       ["Name", "Designation"],
       ["SENIOR MANAGEMENT STAFF"],
