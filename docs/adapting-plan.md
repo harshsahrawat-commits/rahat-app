@@ -209,21 +209,38 @@ three steps:
    one parent the row names, and to nobody where it names two; two children
    share a parent's record only when the parent's name and their phone or
    email both match, never by a name alone, and never by a phone or an email
-   that rows naming other people also carry (the school's own address) or a
-   phone that is nobody's ("9999999999"), which is left off; a father or a
-   mother the list marks as having died ("Late Shri Anil Jain", "Expired")
-   keeps their name on the child's record and gets no parent record, no
-   phone and no email; and words Rahat cannot read as a Class ("KG",
-   "Prep-II"), in the Class column, a heading or the "admitted in" column,
-   wait for the Rahat team to say which Class they are. Two Classes before
-   Class I that go by different names on one level (a Play Group and a
-   Pre-Nursery, a Prep and a UKG) are never joined as one: the Rahat team
-   places each. A child is placed in a Section only by words that name it: a
+   that rows naming other people also hold (the school's own address),
+   whether that row kept it on a parent or left it off and whether that row
+   fits or not, or by a phone that is nobody's ("9999999999"), which is left
+   off; a father or a mother the list marks as having died, however the
+   register writes it ("Late Shri Anil Jain", "Sh. Late Anil Jain", "Anil
+   Jain (Expired in 2021)", "Anil Jain - Late", "Expired"), keeps their name
+   on the child's record and gets no parent record, no phone and no email;
+   and words Rahat cannot read as a Class ("KG", "Prep-II"), in the Class
+   column, a heading or the "admitted in" column, wait for the Rahat team to
+   say which Class they are. Two Classes before Class I that go by different
+   names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
+   never joined as one: the Rahat team places each. A child is placed in a
+   Section only by words that name it. A heading's Section is read beside
+   the word "Section", in a cell of its own beside the Class ("Class:" |
+   "IX" | "A"), or as one plain word after the Class; a row that names only
+   a Section ("Section B") is that Section of the Class named above it. A
    heading Rahat cannot read, in one cell or across several, ends the
    Section above it and the children under it wait; words after a Class
    that are not a Section's name ("Class VIII-B Student List") never become
-   one; and a row whose Section cell names another Class is listed. A
-   footer, a total or a lone cell never becomes a child.
+   one, also once the Rahat team has said which Class they are; and a row
+   whose Section cell names another Class is listed. The Rahat team's answer
+   for such words is one of four: a Class from I to XII, a Class of the
+   school's own, a Class with its Section named (or with none), or that the
+   words name no Class at all (a remark beside a serial number, a page's
+   number), so no list waits on a row nobody can place; a row with a name
+   in it that names no Class is then read as a child's row (a serial number
+   written "ix" beside a child called Rose). A child's row that
+   names its own Class in a column Rahat was not told to read ("Batch":
+   "Class VIII-B") is never read as a heading and never placed by the
+   heading above it, and the Rahat team is told which column it is. A
+   footer, a total, a lone cell or a row with no letter in it never becomes
+   a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
    notice, a paper rota, a page of a register. One bounded call per document
    reads it into findings, each with the page it came from.

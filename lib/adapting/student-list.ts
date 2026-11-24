@@ -29,15 +29,27 @@
  *     child on their record, so a matching name alone never joins two
  *     families. Every joined record is listed.
  *     A phone or an email that rows naming different people also carry (the
- *     school's own) joins no one, and a phone that is nobody's (9999999999)
- *     is left off.
- *   - A parent the list marks as having died ("Late Shri Anil Jain",
- *     "Expired") gets no record, no phone and no email: their name stays on
- *     the child's record, and the row is listed.
+ *     school's own) joins no one, whether the row kept it on a parent or
+ *     left it off, and whether the row fits or not; a phone that is nobody's
+ *     (9999999999) is left off.
+ *   - A parent the list marks as having died ("Late Shri Anil Jain", "Sh.
+ *     Late Anil Jain", "Anil Jain (Expired in 2021)", "Expired") gets no
+ *     record, no phone and no email: their name stays on the child's record,
+ *     and the row is listed.
  *   - A child is placed in a Section only by words that name it. A heading
  *     Rahat cannot read, in one cell or across several, ends the Section
  *     above it, and words after a Class that are not a Section's name ("Class
- *     VIII-B Student List") never become one.
+ *     VIII-B Student List") never become one, also after the Rahat team has
+ *     said which Class they are: the answer for such words names the Section
+ *     too, or says there is none.
+ *   - A child's row that names its own Class in a column Rahat was not told
+ *     to read ("Batch": "Class VIII-B") is never read as a heading and never
+ *     placed by the heading above it; the Rahat team is told of the column.
+ *   - Every row Rahat holds back as a possible heading has an answer: the
+ *     Class it names, the Class and Section, or that it names none (a
+ *     remark, a page's number), so no list waits on a row nobody can place.
+ *     A row with a name in it that names none is a child's row after all (a
+ *     serial number written "ix" beside a child called Rose), and is read.
  *   - A link is never marked confirmed, and one parent is "the one the school
  *     calls first" only when the row names no other.
  *
@@ -117,7 +129,7 @@ know("middleName", "middle name", "student middle name");
 know("lastName", "last name", "surname", "family name", "student last name");
 know("admissionNo", "admission no", "admission number", "adm no", "admn no", "adm number", "admn number", "admission id", "admission", "scholar no", "scholar number", "scholar register no", "gr no", "gr number", "general register no", "enrolment no", "enrollment no", "enrolment number", "enrollment number", "student id", "student code", "reg no", "registration no", "registration number");
 know("rollNo", "roll no", "roll number", "roll", "class roll no", "class roll number");
-know("class", "class", "grade", "std", "standard", "class name", "class section", "class and section", "class sec", "grade section", "grade and section", "current class", "present class");
+know("class", "class", "grade", "std", "standard", "class name", "class section", "class and section", "class sec", "grade section", "grade and section", "class with section", "class div", "class division", "std div", "std section", "studying in class", "current class", "present class");
 know("section", "section", "sec", "division", "div");
 know("dateOfBirth", "date of birth", "dob", "birth date", "birthday", "born on");
 know("admittedOn", "date of admission", "admission date", "doa", "admitted on", "date of joining", "joining date", "doj");
@@ -313,12 +325,33 @@ export function classKey(words: string): string {
   return wordsKey(undot(withoutPrefix(words).rest));
 }
 
-/** The Rahat team's answer for words Rahat cannot read as a Class. */
+/**
+ * The Rahat team's answer for words Rahat cannot read as a Class.
+ *
+ * The first two kinds name a Class and nothing else: they say the words are
+ * that Class, not which Section. Where the words hold a Section as well, in a
+ * way Rahat does not take by itself ("Class VIII-B Student List", "Rose House
+ * 8"), the third kind says which of the words are the Class and what the
+ * Section is called, so no answer has to leave a Section out or make one up.
+ */
 export type ClassChoice =
   /** One of Class I to XII, by its number. */
   | { kind: "numbered"; level: number }
   /** A Class of its own, named as the list writes it, at a hidden level or none; its short name where the name is over 12 characters. */
-  | { kind: "named"; level: number | null; shortName?: string };
+  | { kind: "named"; level: number | null; shortName?: string }
+  /**
+   * A Class and its Section together: the Class as words Rahat reads or has
+   * an answer for ("VIII", "KG"), and the Section's name; null where the
+   * words name a Class and no Section ("Class X Board Students").
+   */
+  | { kind: "withSection"; classWords: string; section: string | null }
+  /**
+   * No Class at all: the words of a row Rahat took for a possible heading are
+   * a remark, a page number or a row with the name left out ("7" beside
+   * "Left", a lone "2"). The row stays named as no child's, and the Section
+   * above it carries on.
+   */
+  | { kind: "none" };
 
 /** What a Class's words say: one of Class I to XII, a Class before Class I that Rahat knows, or a Class the Rahat team placed. */
 type ClassHit =
@@ -326,10 +359,11 @@ type ClassHit =
   | { kind: "known"; level: number; words: string; family: string }
   | { kind: "chosen"; key: string; level: number | null; words: string; shortName: string | null };
 
-function validChoice(choice: ClassChoice | undefined): choice is ClassChoice {
+/** An answer that names a Class and nothing else, as the type allows it. */
+function validChoice(choice: ClassChoice | undefined): choice is Exclude<ClassChoice, { kind: "withSection" } | { kind: "none" }> {
   if (!choice) return false;
   if (choice.kind === "numbered") return Number.isInteger(choice.level) && choice.level >= 1 && choice.level <= 12;
-  return choice.level === null || (Number.isInteger(choice.level) && choice.level >= LEVEL_RANGE.min && choice.level <= LEVEL_RANGE.max);
+  return choice.kind === "named" && (choice.level === null || (Number.isInteger(choice.level) && choice.level >= LEVEL_RANGE.min && choice.level <= LEVEL_RANGE.max));
 }
 
 /** Words that are a Class and nothing else ("VIII", "8th", "U.K.G.", "Pre-Nursery"); null for anything more or anything else. */
@@ -397,6 +431,8 @@ type ClassFound = {
   word: ClassWord | null;
   /** The Class's own words as the cell writes them ("VIII" of "Std. VIII-B"). */
   as: string;
+  /** True where the Rahat team's answer for the whole words names the Section too: it is theirs, not Rahat's reading. */
+  said?: true;
 };
 
 /**
@@ -423,6 +459,15 @@ type Glued = "any" | "capitals" | "numbers";
 function readClassAndSection(words: string, choices: ReadonlyMap<string, ClassChoice> | undefined, glued: Glued = "any"): ClassFound | null {
   const { rest, word } = withoutPrefix(words);
   if (rest === "") return null;
+  // The Rahat team said which of these words are the Class and what the Section is called.
+  const told = choices?.get(wordsKey(undot(rest)));
+  if (told?.kind === "withSection" && typeof told.classWords === "string" && (told.section === null || typeof told.section === "string")) {
+    const own = withoutPrefix(told.classWords);
+    const hit = readClassOnly(own.rest, choices);
+    if (!hit) return null;
+    const section = told.section === null ? null : tidy(told.section);
+    return { hit, section: section === null || isBlank(section) ? null : section, word: word ?? own.word, as: own.rest, said: true };
+  }
   const whole = readClassOnly(rest, choices);
   const found = [...rest.matchAll(WORD)];
   const tokens = found.map((m) => m[0]);
@@ -509,18 +554,37 @@ function plainSection(section: string): boolean {
 }
 
 /** A parent's cell that says only that the parent has died, with no name. */
-const ONLY_LATE = /^(late|expired|deceased|died|dead|demised|no more|passed away)$/;
+const ONLY_LATE = /^(late|expired|deceased|died|dead|demised|no more|passed away|swargiya|swargeeya|svargiya|swargvasi|स्व|स्वर्गीय)$/;
+
+/** The words a register puts before a name: "Shri", "Smt.", "Mr.", "Dr.". */
+const TITLE = "shriman|shrimati|srimati|shri|sri|sh|smt|mrs|mr|ms|miss|dr|prof|er|adv|kumari|km|श्रीमती|श्री";
+/** "Late" as a register writes it before a name, in English or Hindi: "Late", "Swargiya", "Sw.", "स्व.". The short forms count only with their dot. */
+const LATE = "late|swargiya|swargeeya|svargiya|swargvasi|स्वर्गीय|sw\\.|swa\\.|स्व\\.|स्व०";
+/** The words a register writes after a name for a parent who has died. */
+const DIED = "late|expired|deceased|died|dead|demised|passed away|no more";
+/** "Late" at the start of the cell, with or without brackets, before or after a title: "Late Shri Anil Jain", "(Late) Anil Jain", "Sh. Late Ramesh Kumar". */
+const LATE_FIRST = new RegExp(`^(?:(?:${TITLE})(?![\\p{L}\\p{M}])[.\\s]*)*[([]?\\s*(?:${LATE})(?![\\p{L}\\p{M}\\p{N}])`, "iu");
+/** "Lt." before a civil title is "Late" ("Lt. Sh. Ram Kumar"); before a name it may be a Lieutenant, and is left as written. */
+const LT_FIRST = new RegExp(`^lt\\.?\\s+(?:${TITLE})(?![\\p{L}\\p{M}])`, "iu");
+/** A bracket at the end that starts with the word, whatever follows it: "(Late)", "(Expired in 2021)", "[Died 2020]". */
+const DIED_IN_BRACKETS = new RegExp(`[([]\\s*(?:${DIED})(?![\\p{L}\\p{M}])[^()[\\]]*[)\\]]?\\s*$`, "iu");
+/** The word after a dash or a comma at the end, whatever follows it: "Ramesh Kumar - Late", "Ramesh Kumar, Expired 2021". */
+const DIED_AFTER = new RegExp(`[-\u2013\u2014,]\\s*(?:${DIED})(?![\\p{L}\\p{M}])[^()[\\]]*$`, "iu");
+/** "Expired" or "Deceased" as the last word, which no name is: "Ramesh Kumar Expired". "Late" alone at the end may be a surname, and stays. */
+const DIED_LAST = /\s(expired|deceased)\.?$/i;
 
 /**
  * A parent's cell that says the parent has died, as a school's register
- * writes it: "Late Shri Anil Jain", "(Late) Anil Jain", "Anil Jain (Late)",
- * or only "Late", "Expired" or "Deceased". True for those; a name that only
- * starts with the letters ("Lateef", "Lata") is a living parent's.
+ * writes it: "Late Shri Anil Jain", "Sh. Late Anil Jain", "(Late) Anil
+ * Jain", "Anil Jain (Late)", "Anil Jain (Expired in 2021)", "Anil Jain -
+ * Late", or only "Late", "Expired" or "Deceased". True for those; a name that
+ * only starts with the letters ("Lateef", "Lata") or ends with them ("Anita
+ * Late") is a living parent's.
  */
 function saysLate(words: string): boolean {
   const t = tidy(words);
   if (ONLY_LATE.test(wordsKey(t))) return true;
-  return /^[([]?\s*late(?![\p{L}\p{N}])/iu.test(t) || /[([]\s*(late|expired|deceased)\s*[)\]]\s*$/i.test(t);
+  return LATE_FIRST.test(t) || LT_FIRST.test(t) || DIED_IN_BRACKETS.test(t) || DIED_AFTER.test(t) || DIED_LAST.test(t);
 }
 
 /** A phone that is nobody's: one digit repeated, or the digits in order, as an office types where it has no number. */
@@ -627,6 +691,13 @@ export type RowProblem =
 export type RowNote =
   /** A row that names the Class and Section of the rows under it, not a child. */
   | { kind: "group"; row: number; words: string }
+  /**
+   * A column Rahat was not told to read holds the Class or the Section in
+   * words in these children's rows ("Batch", with cells such as "Class
+   * VIII-B"): none of them is placed until the Rahat team says what the
+   * column holds.
+   */
+  | { kind: "classColumn"; heading: string; rows: number[] }
   /** A row that counts children ("Total", "No. of girls" beside a number), left out. */
   | { kind: "total"; row: number; words: string }
   /** The children whose admission day is the one the Rahat team named, not the list's. */
@@ -717,7 +788,12 @@ export type ReadOptions = {
    * The Rahat team's answer for a Class's words, by classKey() of the whole
    * cell or of its leading words ("prep ii" for "Prep-II A"). An answer for
    * a heading's words also says they are a heading: "8th rose" answered as
-   * Class 8 is Class 8, Section Rose.
+   * Class 8 is Class 8, Section Rose, since one plain word follows the
+   * Class. Where more follows ("Class VIII-B Student List"), only an answer
+   * that names the Section (`withSection`) places the children under it;
+   * and a row held back as a possible heading that names no Class is
+   * answered `none`: it ends nothing, and where it holds a name it is read
+   * as a child's row.
    */
   classes?: ReadonlyMap<string, ClassChoice>;
   /** The Class and Section the whole sheet is for, when its name or title says so ("VIII-B") and its rows do not. */
@@ -754,12 +830,15 @@ function whole(words: string): string {
  * Every child's row under the headings (row `headings`, counted from 0).
  * Empty rows, a repeat of the headings or of the list's title (a list printed
  * page by page) and a row of totals are not children. A row that only names
- * a Class and Section ("Class VIII-B") says where the rows under it belong,
- * for a list kept Section by Section; so does such a row above the headings.
- * Any other row with one cell filled, and a footer ("Class Teacher: ..."),
- * makes no child and is named, and the rows under it are no longer placed by
- * the heading above it: it may be the next Section's heading, written a way
- * Rahat does not know.
+ * a Class and Section ("Class VIII-B"), or only a Section of the Class named
+ * above it ("Section B"), says where the rows under it belong, for a list
+ * kept Section by Section; so does such a row above the headings. Any other
+ * row with one cell of words, and a footer ("Class Teacher: ..."), makes no
+ * child and is named, and the rows under it are no longer placed by the
+ * heading above it: it may be the next Section's heading, written a way
+ * Rahat does not know. A row with no letter in it (a page's number, the
+ * column numbers under the headings, a struck-out row of dashes) is named
+ * and ends nothing, unless it is one cell holding a Class's number ("8").
  */
 export function readStudentList(rows: readonly (readonly string[])[], headings: number, columns: readonly Column[], options: ReadOptions): StudentListReading {
   const at = (role: ColumnRole) => columns.find((c) => c.role === role)?.index ?? null;
@@ -783,9 +862,14 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     return isBlank(words) ? "" : words;
   };
   const nameOf = (cells: readonly string[]) => (index.name !== null ? cellOf(cells, "name") : NAME_PARTS.map((r) => cellOf(cells, r)).filter(Boolean).join(" "));
-  /** True where a row holds what only a child's row does, in the column for it: a day, a phone, an email, or a parent's name. */
-  const holdsAChild = (cells: readonly string[]): boolean => {
-    const cell = (role: ColumnRole) => cellOf(cells, role);
+  /**
+   * True where a row holds what only a child's row does, in the column for
+   * it: a day, a phone, an email, a parent's name, or a number in the roll
+   * number or admission number column. `left` are cells already read as a
+   * heading's Class or Section, which say nothing of a child.
+   */
+  const holdsAChild = (cells: readonly string[], left: ReadonlySet<number> = new Set()): boolean => {
+    const cell = (role: ColumnRole) => (index[role] !== null && left.has(index[role]!) ? "" : cellOf(cells, role));
     const day = (["dateOfBirth", "admittedOn"] as const).some((role) => {
       const found = cell(role) === "" ? null : readDay(cell(role));
       return found !== null && found !== "bad";
@@ -800,14 +884,28 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       if (Array.from(said.replace(/[^\p{L}]/gu, "")).length < 2 || notAName(said) || isFooter(said)) return false;
       return withoutPrefix(said).word === null && !SECTION_PREFIX.test(said) && readClassAndSection(said, choices, "capitals") === null;
     });
-    return day || phone || email || parent;
+    // A number of the child's own, not a label's ("Strength: 42" in the cell under "Adm No").
+    const number = (["rollNo", "admissionNo"] as const).some((role) => /\p{N}/u.test(cell(role)) && !/[:：=]/.test(cell(role)));
+    return day || phone || email || parent || number;
   };
-  /** True where a cell outside the columns Rahat reads holds a Class in words ("IX", "VIII-B", "LKG"): what a heading kept across cells looks like. */
-  const namesAClass = (cells: readonly string[]): boolean =>
-    cells.slice(0, STUDENT_LIST_MAX_COLUMNS).some((w, c) => {
-      const said = withoutAsides(tidy(w));
-      return (columns.find((col) => col.index === c)?.role ?? "skip") === "skip" && /\p{L}/u.test(said) && readClassAndSection(said, choices, "capitals") !== null;
-    });
+  /** The columns whose words are a person's name, a Class or a Section in a child's own row: a Class's numeral there is not a heading's. */
+  const OWN_WORDS: ReadonlySet<ColumnRole> = new Set<ColumnRole>(["name", "firstName", "middleName", "lastName", "fatherName", "motherName", "guardianName", "guardianRelation", "class", "section", "admittedClass"]);
+  const roleAt = (c: number): ColumnRole => columns.find((col) => col.index === c)?.role ?? "skip";
+  /** True where a cell's words are a Class, with or without a Section of one plain word, in letters ("IX", "VIII-B", "LKG"): never a bare number, and never a number with more after it ("V/2019/014"). */
+  const isAClass = (words: string): boolean => {
+    const said = withoutAsides(tidy(words));
+    if (!/\p{L}/u.test(said)) return false;
+    const found = readClassAndSection(said, choices, "capitals");
+    if (!found) return false;
+    const section = found.section === null ? null : sectionName(found.section);
+    return section === null || found.said === true || plainSection(section);
+  };
+  /** True where a cell outside a child's own words holds a Class in words: what a heading kept across cells looks like. `first` asks it of the row's first filled cell only. */
+  const namesAClass = (cells: readonly string[], first = false): boolean => {
+    const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS);
+    const at = held.findIndex((w) => tidy(w) !== "");
+    return held.some((w, c) => (!first || c === at) && !OWN_WORDS.has(roleAt(c)) && isAClass(w));
+  };
 
   /** The heading the rows under it belong to: its words, and what Rahat read in them; null where it could not. */
   type Group = { words: string; found: ClassFound | null };
@@ -815,6 +913,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   const NAME_ROLES: ColumnRole[] = ["name", ...NAME_PARTS];
   /** A cell of a name column that may be a child's name: letters, and not a footer's or a label's words ("Class Teacher: Mrs Rao"). */
   const mayBeAName = (words: string) => /\p{L}/u.test(words) && !notAName(words) && !isFooter(words);
+  /** True where a row, without the cells read as a heading's, is a child's: a name in a name column, and something only a child's row holds. */
+  const isAChildsRow = (cells: readonly string[], left: ReadonlySet<number>): boolean =>
+    NAME_ROLES.some((role) => index[role] !== null && !left.has(index[role]!) && mayBeAName(tidy(cells[index[role]!] ?? ""))) && holdsAChild(cells, left);
 
   /**
    * The Section a Section cell names, in a Class. A cell that repeats the
@@ -836,6 +937,56 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   };
 
   /**
+   * A heading's words as the Rahat team answered for them, where the answer
+   * names the Section too (`withSection`); else what Rahat read in them, or
+   * nothing. An answer that names only a Class is never taken as naming the
+   * words after it: the Section of a heading is a Section's own cell, one
+   * plain word, or what the Rahat team said it is.
+   */
+  const settled = (words: string, found: ClassFound | null): Group => {
+    const told = readClassAndSection(words, choices, "capitals");
+    if (told?.said) return { words, found: tooLong(told.section === null ? null : sectionName(told.section)) ? null : told };
+    return { words, found };
+  };
+  /** True where the words after a Class in a heading are a Section Rahat takes: none, or one plain word. */
+  const plainOrNone = (found: ClassFound) => found.section === null || plainSection(sectionName(found.section) ?? "");
+
+  /** True where a cell's words start with the school's word for Class or for Section and go on: "Class VIII-B", "Std 8", "Sec. B". */
+  const startsWithClassWord = (words: string): boolean => {
+    const said = withoutPrefix(words);
+    return (said.word !== null && said.rest !== "" && !isFooter(words)) || (SECTION_PREFIX.test(words) && !SECTION_LABEL.test(words));
+  };
+  /**
+   * The columns that hold each child's Class or Section in words Rahat was
+   * not told to read ("Batch", with cells such as "Class VIII-B"). A list
+   * kept under headings has a few rows that start with such words and many
+   * that do not; where at least four in five of the rows that hold a name
+   * start with them in one column, the column is the children's own, and no
+   * row that starts with it is a heading.
+   */
+  const untold = new Set<number>();
+  {
+    const starts = new Map<number, number>();
+    let nameRows = 0;
+    for (const cells of read) {
+      const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
+      const at = held.findIndex((w) => w !== "");
+      if (at < 0 || held.filter((w) => w !== "").length < 2) continue;
+      const named = NAME_ROLES.some((role) => {
+        const c = index[role];
+        const said = c === null || c === at ? "" : (held[c] ?? "");
+        return Array.from(said.replace(/[^\p{L}]/gu, "")).length >= 2 && mayBeAName(said);
+      });
+      if (!named) continue;
+      nameRows += 1;
+      if (startsWithClassWord(held[at]!) && !OWN_WORDS.has(roleAt(at))) starts.set(at, (starts.get(at) ?? 0) + 1);
+    }
+    for (const [c, n] of starts) if (n * 5 >= nameRows * 4) untold.add(c);
+  }
+  /** True where a row holds its Class in a column Rahat was not told of. */
+  const inUntold = (cells: readonly string[]) => [...untold].some((c) => startsWithClassWord(tidy(cells[c] ?? "")));
+
+  /**
    * What a row's filled cells say when they name a Class and Section, not a
    * child.
    *
@@ -850,14 +1001,18 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
    *
    * In several cells, the row starts with the Class ("Class IX-A", or
    * "Class:" beside "IX-A") and may name the Section beside the word
-   * "Section" ("Class : IX" | "Section : A"). Only those cells are read: a
-   * count or a teacher beside them ("Strength: 42", "Class Teacher: Mrs
-   * Rao") is never part of a Section's name.
+   * "Section" ("Class : IX" | "Section : A") or in a cell of its own
+   * ("Class:" | "IX" | "A", "Class XI" | "Science"): the one other cell that
+   * is one plain word. A count or a teacher beside them ("Strength: 42",
+   * "Class Teacher: Mrs Rao") is never part of a Section's name, and where
+   * two other cells are each one plain word Rahat does not choose.
    *
-   * A heading whose Class the Rahat team has answered for is read with the
-   * Section that follows, whatever its words: they said what it is. A
-   * heading that says "Class" and cannot be read is one the Rahat team
-   * places ("Class Prep-II B"): it comes back with nothing read.
+   * A heading the Rahat team has answered for with the Section named
+   * (`withSection`) is read as they said. An answer that names only the
+   * Class leaves the words after it to the same test: they are a Section
+   * only as one plain word. A heading that says "Class" and cannot be read
+   * is one the Rahat team places ("Class Prep-II B"): it comes back with
+   * nothing read.
    */
   const groupOf = (cells: readonly string[]): Group | null => {
     const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
@@ -869,8 +1024,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       if (found) {
         const section = found.section === null ? null : sectionName(found.section);
         if (tooLong(section)) return null;
-        if (answered(found.hit)) return { words, found };
-        if (found.word !== null) return { words, found: section === null || plainSection(section) ? found : null };
+        if (found.said) return { words, found };
+        if (answered(found.hit)) return { words, found: plainOrNone(found) ? found : null };
+        if (found.word !== null) return { words, found: plainOrNone(found) ? found : null };
         if (section === null) return found.hit.kind === "numbered" ? null : { words, found };
         return /^\p{L}$/u.test(section) && plainSection(section) ? { words, found } : null;
       }
@@ -879,7 +1035,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     }
     // Several cells. The first says "Class", outside the Class column, where the word alone is a child's row with a Class Rahat cannot read.
     const at = held.findIndex((w) => w !== "");
-    if (at === index.class || at === index.admittedClass) return null;
+    if (at === index.class || at === index.admittedClass || untold.has(at)) return null;
     const next = (c: number) => held.findIndex((w, n) => n > c && w !== "");
     const used = new Set<number>([at]);
     let classWords: string;
@@ -909,37 +1065,84 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
         }
       }
     }
-    // A name beside the words, in a row that holds what a child's row does (a day, a phone, a parent's name): a child's row that starts
-    // with "Class", in a list whose Class column Rahat was not told of. A name alone beside a heading is its teacher's ("Class IX-A" | "Mrs Rao").
-    if (NAME_ROLES.some((role) => index[role] !== null && !used.has(index[role]!) && mayBeAName(held[index[role]!] ?? "")) && holdsAChild(cells)) return null;
+    // A name beside the words, in a row that holds what a child's row does (a day, a phone, a parent's name, a roll number): a child's row
+    // that starts with "Class", in a list whose Class column Rahat was not told of. A name alone beside a heading is its teacher's ("Class IX-A" | "Mrs Rao").
+    if (isAChildsRow(cells, used)) return null;
     classWords = withoutAsides(classWords);
+    // No cell says "Section": the Section may have a cell of its own beside the Class ("Class:" | "IX" | "A"). It is the one other
+    // cell that is one plain word; with two such cells ("A" | "Rao", "Science" | "A") Rahat cannot tell which names the Section.
+    if (sectionWords === null) {
+      const plain = held.filter((w, c) => !used.has(c) && w !== "" && plainSection(sectionName(w) ?? ""));
+      if (plain.length > 1) return settled(`${classWords} ${plain.join(" ")}`, null);
+      if (plain.length === 1) sectionWords = plain[0]!;
+    }
     const words = sectionWords === null ? classWords : `${classWords} ${sectionWords}`;
     const found = readClassAndSection(classWords, choices, "capitals");
-    if (!found) return { words, found: null };
+    if (!found) return settled(words, null);
+    if (found.said && sectionWords === null) return { words, found };
     const inCell = found.section === null ? null : sectionName(found.section);
-    if (sectionWords === null) {
-      if (tooLong(inCell)) return { words, found: null };
-      return { words, found: answered(found.hit) || inCell === null || plainSection(inCell) ? found : null };
-    }
+    if (sectionWords === null) return settled(words, tooLong(inCell) || !plainOrNone(found) ? null : found);
     // The Section has a cell of its own: it is the Section as written, and must be the one the Class's cell names, where that names one.
     const own = sectionIn(found.hit, sectionWords);
-    if (own === "other" || (own !== null && inCell !== null && wordsKey(own) !== wordsKey(inCell))) return { words, found: null };
+    if (own === "other" || (own !== null && inCell !== null && wordsKey(own) !== wordsKey(inCell))) return settled(words, null);
     const section = own ?? inCell;
-    return { words, found: tooLong(section) ? null : { ...found, section } };
+    return settled(words, tooLong(section) ? null : { ...found, section });
   };
+
+  /**
+   * A row that names only a Section ("Section A", "Sec. B", "Section:"
+   * beside "A"), for a list that names the Class once and each Section
+   * under it. `section` is the Section's name where it is one plain word;
+   * null where Rahat cannot take it ("Section Rose Garden"). Null for any
+   * other row: one that also says "Class", a child's own row, a row that
+   * starts in a column of a child's own words (a name, the Section column),
+   * and "Sec" or "Div" with no dot or colon before more than a letter ("Div
+   * Kumar" is a person).
+   */
+  const sectionOnly = (cells: readonly string[]): { said: string; section: string | null } | null => {
+    const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
+    const at = held.findIndex((w) => w !== "");
+    if (at < 0) return null;
+    const lone = held.filter((w) => w !== "").length === 1;
+    if (!lone && (OWN_WORDS.has(roleAt(at)) || untold.has(at))) return null;
+    const used = new Set<number>([at]);
+    let sectionWords: string;
+    if (SECTION_LABEL.test(held[at]!)) {
+      const beside = held.findIndex((w, n) => n > at && w !== "");
+      if (beside < 0) return null;
+      used.add(beside);
+      sectionWords = held[beside]!;
+    } else {
+      const m = SECTION_PREFIX.exec(held[at]!);
+      if (!m || held[at]!.length <= m[0].length) return null;
+      sectionWords = held[at]!.slice(m[0].length).trim();
+      if (/^(sec|div)\s+$/i.test(m[0]) && !/^\p{L}$/u.test(sectionName(sectionWords) ?? "")) return null;
+    }
+    // The row names a Class as well ("Section A" | "Class IX", "Section A, Class IX"): not a Section alone, and read as a whole.
+    if (held.some((w, c) => c !== at && !isFooter(w) && (CLASS_LABEL.test(w) || withoutPrefix(w).word !== null)) || new RegExp(`(?<![a-z])(${CLASS_WORD})(?![a-z])`, "i").test(sectionWords)) return null;
+    if (isAChildsRow(cells, used)) return null;
+    const said = [...used].sort((a, b) => a - b).map((c) => held[c]!).join(" ");
+    const section = sectionName(withoutAsides(sectionWords));
+    return { said, section: section !== null && plainSection(section) && !tooLong(section) ? section : null };
+  };
+
+  /** True where the Rahat team said a possible heading's words name no Class (`none`): the row ends nothing. */
+  const namesNothing = (words: string) => choices?.get(classKey(words))?.kind === "none";
 
   /**
    * A row that is no child's and no heading Rahat reads: it may still be the
    * next Section's heading, written a way Rahat does not know ("KG A", "8th
    * Rose", "IX" beside "A"). The rows under it carry its words, never the
    * Section above; once the Rahat team has answered for those words, it is
-   * read as the heading they said it is. Null where it holds no words.
+   * read as the heading they said it is. Null where it names nothing.
    */
   const waiting = (said: string): Group | null => {
     const words = withoutAsides(said);
-    if (!/\p{L}/u.test(words)) return null;
     const found = readClassAndSection(words, choices, "capitals");
-    const ok = found !== null && answered(found.hit) && !tooLong(found.section === null ? null : sectionName(found.section));
+    // Words with no letter name nothing (a page's "45", a rule of dashes, a date), unless they are a Class's number and nothing else ("8"): that may be a heading.
+    if (!/\p{L}/u.test(words) && (found === null || found.section !== null)) return null;
+    if (found?.said) return settled(words, null);
+    const ok = found !== null && answered(found.hit) && plainOrNone(found) && !tooLong(found.section === null ? null : sectionName(found.section));
     return { words, found: ok ? found : null };
   };
 
@@ -979,6 +1182,11 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     admittedAs: string | null;
     /** A phone that is nobody's (9999999999), left off. */
     placeholder: boolean;
+    /**
+     * Every phone and email the row holds, kept or left off, with the names of the parents it may be: the one whose column it
+     * is in, or every parent the row names where the column does not say. No name where the row names none for it.
+     */
+    carried: Record<"phone" | "email", Map<string, Set<string>>>;
     /** A phone or an email the row does not say whose it is, left off. */
     ofWhom: ("phone" | "email")[];
     /** Another phone or email for a parent the guardian column names again, left off. */
@@ -1001,31 +1209,60 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   // What stands alone above the headings: the list's title, which a list printed page by page repeats, and perhaps the Class and Section the whole sheet is for.
   const titles = new Set<string>();
   let group: Group | null = null;
+  // The last row that named a Class, read or not: a row that names only a Section ("Section B") is a Section of that Class.
+  let above: Group | null = null;
   if (options.under !== undefined) {
     const words = withoutAsides(tidy(options.under));
-    if (words !== "") group = { words, found: readClassAndSection(words, choices) };
+    if (words !== "") group = above = { words, found: readClassAndSection(words, choices) };
   }
+  /**
+   * The heading a row that names only a Section makes: that Section of the
+   * Class named above it. Where the Class above is not read yet, the rows
+   * carry its words, so the Rahat team is asked once for the Class; where
+   * the Section's words are more than one plain word, they carry the Class's
+   * words and the Section's together, which only an answer that names the
+   * Section settles. Null where no row above names a Class: the rows have
+   * none, and no answer for "Section A" alone could say which Class's.
+   */
+  const sectionUnder = (part: { said: string; section: string | null }): Group | null => {
+    if (above === null) return null;
+    if (above.found === null) return { words: above.words, found: null };
+    const { hit, word, as } = above.found;
+    return settled(`${above.words} ${part.said}`, part.section === null ? null : { hit, word, as, section: part.section });
+  };
   rows.slice(0, headings).forEach((cells, i) => {
     const filled = filledOf(cells);
     if (filled.length !== 1) return;
-    const heading = options.under === undefined ? groupOf(cells) : null;
+    const part = options.under === undefined ? sectionOnly(cells) : null;
+    const heading = part ? sectionUnder(part) : options.under === undefined ? groupOf(cells) : null;
     if (heading?.found) {
       notes.push({ kind: "group", row: i + 1, words: heading.words });
       group = heading;
+      if (!part) above = heading;
     } else titles.add(headingKey(filled[0]!));
   });
+  /** The rows that hold their Class in a column Rahat was not told of, by that column. */
+  const untoldRows = new Map<number, number[]>();
 
   read.forEach((cells, i) => {
     const row = headings + 2 + i;
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
+    const part = sectionOnly(cells);
+    if (part) {
+      // A row that names only a Section: the next Section of the Class named above it.
+      group = sectionUnder(part);
+      if (group?.found) notes.push({ kind: "group", row, words: group.words });
+      else if (filled.length > 1 || group === null) problems.push({ row, kind: "notAChild", words: cut(part.said, SHOWN_CHARS) });
+      return;
+    }
     const heading = groupOf(cells);
     if (heading) {
       // A heading Rahat cannot read still ends the Section above it: the rows under it carry its words until the Rahat team places them.
       if (heading.found) notes.push({ kind: "group", row, words: heading.words });
-      else if (filled.length > 1) problems.push({ row, kind: "notAChild", words: cut(heading.words, SHOWN_CHARS) });
-      group = heading;
+      else if (filled.length > 1 || namesNothing(heading.words)) problems.push({ row, kind: "notAChild", words: cut(heading.words, SHOWN_CHARS) });
+      if (heading.found || !namesNothing(heading.words)) group = above = heading;
       return;
     }
     if (filled.length === 1 && titles.has(headingKey(filled[0]!))) return;
@@ -1037,23 +1274,46 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const footer = filled.find((w) => /[:：]$/.test(w)) ?? [filled[0]!, name].find(isFooter);
     if (footer !== undefined || filled.length === 1) {
       problems.push({ row, kind: "notAChild", words: cut(footer ?? filled[0]!, SHOWN_CHARS) });
-      // One cell of words alone may be the next Section's heading, written a way Rahat does not know ("KG A", "8th Rose"): the rows under it carry its words, never the Section above.
-      const under = footer === undefined ? waiting(filled[0]!) : null;
-      group = under === null ? null : { words: under.words, found: null };
+      // A footer ends the Section above it. One cell of words alone may be the next Section's heading, written a way Rahat does not
+      // know ("KG A", "8th Rose"), and so may a Class's number alone ("8"): the rows under it carry its words, never the Section
+      // above. One cell that names nothing (a page's "45", a rule of dashes), or that the Rahat team said names no Class, ends nothing.
+      if (footer !== undefined) group = null;
+      else {
+        const under = waiting(filled[0]!);
+        if (under !== null && !namesNothing(under.words)) group = above = { words: under.words, found: null };
+      }
       return;
     }
     const cell = (role: ColumnRole) => cellOf(cells, role);
-    // A row with no child's name and no Class of its own, that holds nothing a child's row does (a day, a phone, an email, a parent's
-    // name) or holds a Class in words in a column Rahat does not read, is not a child with the name left out: it may be the next Section's
-    // heading kept across cells ("IX" beside "A"). It ends the Section above it, as a lone cell does, and the rows under it carry its
-    // words until the Rahat team says which Class they are.
-    if (Array.from(name.replace(/[^\p{L}]/gu, "")).length < 2 && cell("class") === "" && (!holdsAChild(cells) || namesAClass(cells))) {
-      const said = filled.join(" ");
-      const under = waiting(said);
-      if (under?.found) notes.push({ kind: "group", row, words: under.words });
-      else problems.push({ row, kind: "notAChild", words: cut(said, SHOWN_CHARS) });
-      group = under;
+    const said = filled.join(" ");
+    // A row with no letter in it (the column numbers a register prints under its headings, a struck-out row of dashes) is no
+    // child and no heading: it is named, and the Section above it carries on.
+    if (!/\p{L}/u.test(said)) {
+      problems.push({ row, kind: "notAChild", words: cut(said, SHOWN_CHARS) });
       return;
+    }
+    const inColumn = cell("class") === "" && inUntold(cells);
+    if (cell("class") === "" && !inColumn) {
+      const nameless = Array.from(name.replace(/[^\p{L}]/gu, "")).length < 2;
+      const child = holdsAChild(cells);
+      // A row that may be the next Section's heading kept across cells ("IX" beside "A"), not a child's: it ends the Section above
+      // it, as a lone cell does, and the rows under it carry its words until the Rahat team says what they are. With no child's
+      // name, that is a row with letters that holds nothing a child's row does (a day, a phone, an email, a parent's name, a roll or
+      // admission number), or that names a Class in words outside a child's own columns, or whose cells together are a Class and
+      // one letter ("9" beside "A"). With a name, only a row that holds nothing a child's row does and starts with a Class in
+      // words ("IX" beside "Rose"). A row with the name left out and a number of its own is a child's, named as "no name".
+      const joined = readClassAndSection(withoutAsides(said), choices, "capitals");
+      const classAndLetter = joined !== null && joined.section !== null && /^\p{L}$/u.test(sectionName(joined.section) ?? "");
+      // Where the Rahat team said such a row's words name no Class and the row holds a name, it is a child's after all (a serial
+      // number written "ix" beside a child called Rose): it is read as one, under the Section above.
+      const aChildAfterAll = !nameless && namesNothing(withoutAsides(said));
+      if (!aChildAfterAll && (nameless ? !child || namesAClass(cells) || classAndLetter : !child && namesAClass(cells, true))) {
+        const under = waiting(said);
+        if (under?.found) notes.push({ kind: "group", row, words: under.words });
+        else problems.push({ row, kind: "notAChild", words: cut(said, SHOWN_CHARS) });
+        if (under !== null && (under.found || !namesNothing(under.words))) group = above = under;
+        return;
+      }
     }
 
     if (!/\p{L}/u.test(name)) problems.push({ row, kind: "noName" });
@@ -1067,6 +1327,16 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const rollNo = whole(cell("rollNo")) || null;
     if (rollNo !== null && Array.from(rollNo).length > FIELD_LIMITS.rollNo) problems.push({ row, kind: "longRollNo", words: cut(rollNo, FIELD_LIMITS.rollNo) });
 
+    // A child's row that names a Class or a Section itself, in a column Rahat was not told to read (it starts "Class IX-A", "Sec. B"
+    // or "IX-A"), is never placed by the heading above it: its own words may say otherwise, and Rahat does not choose.
+    if (inColumn) for (const c of untold) if (startsWithClassWord(tidy(cells[c] ?? ""))) untoldRows.set(c, [...(untoldRows.get(c) ?? []), row]);
+    // The rows after it are not placed by that heading either: this row may be where the next Section starts. A bare numeral in the
+    // first cell is not such words (a serial number written "ii").
+    const firstAt = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).findIndex((w) => tidy(w) !== "");
+    const firstWords = tidy(cells[firstAt] ?? "");
+    const ownWords =
+      cell("class") === "" && !OWN_WORDS.has(roleAt(firstAt)) && (startsWithClassWord(firstWords) || (isAClass(firstWords) && readClassOnly(withoutAsides(firstWords), undefined)?.kind !== "numbered"));
+    if (inColumn || ownWords) group = above = null;
     const placed = placeOf(cells, group);
     let hit: ClassHit | null = null;
     let section: string | null = null;
@@ -1134,21 +1404,34 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const late: LateParent[] = [];
     const noName: Parent[] = [];
     const second: ("phone" | "email")[] = [];
+    const carried = { phone: new Map<string, Set<string>>(), email: new Map<string, Set<string>>() };
+    const carry = (what: "phone" | "email", contact: string | null, names: readonly string[]) => {
+      if (contact === null) return;
+      const held = carried[what].get(contact) ?? new Set<string>();
+      for (const n of names) held.add(wordsKey(n));
+      carried[what].set(contact, held);
+    };
     for (const who of PARENTS) {
       const parentName = cell(`${who}Name`);
       const phone = phoneAt(`${who}Phone`);
       const email = emailAt(`${who}Email`);
+      // A parent the list marks as having died is no one the school calls or who signs in: no record, no phone, no email, and not a
+      // second parent when Rahat works out whose a shared number is. Their name stays on the child's record as the list writes it.
+      const gone = /\p{L}/u.test(parentName) && saysLate(parentName);
+      const tooLong = Array.from(parentName).length > FIELD_LIMITS.fatherName;
+      // The contact is this parent's where the row names them; in a row that does not, or names one who has died, it is nobody's Rahat knows.
+      const theirs = /\p{L}/u.test(parentName) && !gone && !tooLong ? [parentName] : [];
+      carry("phone", phone, theirs);
+      carry("email", email, theirs);
       if (!/\p{L}/u.test(parentName)) {
         if (phone !== null || email !== null) noName.push(who);
         continue;
       }
-      if (Array.from(parentName).length > FIELD_LIMITS.fatherName) {
+      if (tooLong) {
         problems.push({ row, kind: "longParentName", who, words: cut(parentName, FIELD_LIMITS.fatherName) });
         continue;
       }
-      // A parent the list marks as having died is no one the school calls or who signs in: no record, no phone, no email, and not a
-      // second parent when Rahat works out whose a shared number is. Their name stays on the child's record as the list writes it.
-      if (saysLate(parentName)) {
+      if (gone) {
         late.push({ who, name: parentName });
         continue;
       }
@@ -1182,6 +1465,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       if (only && (only.email === null || only.email === familyEmail)) only.email = familyEmail;
       else ofWhom.push("email");
     }
+    // Kept or left off, the family's contact may be any parent's the row names.
+    carry("phone", familyPhone, parents.map((p) => p.name));
+    carry("email", familyEmail, parents.map((p) => p.name));
 
     drafts.push({
       row,
@@ -1205,6 +1491,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       admittedWords,
       admittedAs: admitted?.as ?? null,
       placeholder,
+      carried,
       ofWhom,
       second,
       noName,
@@ -1352,23 +1639,20 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
 
   // A phone or an email joins two rows' parent only where one name carries it in every row that holds it. A number or an address that
   // rows naming different people also carry (the school's own, an agent's, a neighbour's) is nobody's in particular, and joins no one.
-  const joins = (pick: (p: ParentRead) => string | null): Set<string> => {
+  // Every row that was read counts, also one that does not fit, and so does a contact the row holds and Rahat left off: a shared
+  // "Mobile No." beside two parents' names is carried by both of them.
+  const joins = (what: "phone" | "email"): Set<string> => {
     const carriers = new Map<string, Set<string>>();
-    for (const d of fit) {
-      const here = new Map<string, Set<string>>();
-      for (const p of d.parents) {
-        const contact = pick(p);
-        if (contact !== null) here.set(contact, (here.get(contact) ?? new Set<string>()).add(wordsKey(p.name)));
-      }
-      for (const [contact, names] of here) {
+    for (const d of drafts) {
+      for (const [contact, names] of d.carried[what]) {
         const before = carriers.get(contact);
         carriers.set(contact, before === undefined ? names : new Set([...before].filter((n) => names.has(n))));
       }
     }
     return new Set([...carriers].filter(([, names]) => names.size > 0).map(([contact]) => contact));
   };
-  const joinPhones = joins((p) => p.phone);
-  const joinEmails = joins((p) => p.email);
+  const joinPhones = joins("phone");
+  const joinEmails = joins("email");
 
   const childRecords: ChildRecord[] = [];
   const placeRecords: PlaceRecord[] = [];
@@ -1434,6 +1718,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     guardiansOf.set(d.row, linked);
   }
 
+  for (const [c, held] of untoldRows) notes.push({ kind: "classColumn", heading: columns.find((col) => col.index === c)?.heading ?? "", rows: held });
   if (chosenRows.length > 0) notes.push({ kind: "admittedOnChosen", rows: chosenRows });
   if (guessedClass.length > 0) notes.push({ kind: "classOnAdmission", rows: guessedClass });
   for (const [what, held] of ofWhom) notes.push({ kind: "contactOfWhom", what, rows: held });
