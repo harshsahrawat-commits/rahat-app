@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-11-22 at d265ba6
+verified: 2026-11-25 at 76263b0
 ---
 
 # Database decisions
@@ -219,8 +219,10 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
    child's first place need `pupils.admit` (the office by default); every
    other place and every move needs `pupils.place` for the Section (Section
    allotment); subject choices are the office's and the child's Class
-   teacher's. The admin writes none of them, and the principal only if the
-   admin gives those abilities to the Principal kind or to that person.
+   teacher's. The admin, who holds `pupils.admit` and `pupils.place` for the
+   whole school (`admin_holds()`, #1025 and #1051), writes them too; the
+   principal only if the admin gives those abilities to the Principal kind or
+   to that person.
 5. **Accepted risk.** A stolen staff sign-in reads every child's identity in
    its own school, never another school's. Since the access rule's tidy-up it
    reads parents' contact details only for the children the family rule

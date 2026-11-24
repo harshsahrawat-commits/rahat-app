@@ -8,7 +8,7 @@
  * child's parents (it leaves the one who had it: one parent signs in for a
  * child), or takes it away. Each is asked once more in place, saying what it
  * will change, brothers and sisters included, since a parent's sign-in covers
- * all their children at the school. The admin sees it and changes nothing.
+ * all their children at the school. The admin changes it too (#1025).
  * The actions revalidate the school's pages, so the page redraws with the
  * change (useSetupAction). Arriving from "Admit a child" (step 9b), it first
  * says what admitting did to the sign-in (?signIn=). On a record whose

@@ -293,10 +293,12 @@ describe("can", () => {
     const teacher = { codes: ["attendance.mark", "marks.enter"] };
     expect(can(teacher, "attendance.mark")).toBe(true);
     expect(can(teacher, "health.manage")).toBe(false);
-    // The admin holds set-up and staff, and records no child's health.
-    const admin = { codes: ["setup.manage", "staff.manage"] };
+    // The admin holds set-up, staff and the codes the database lists for the
+    // admin (admin_holds(): a child's health since #1051), and no other.
+    const admin = { codes: ["setup.manage", "staff.manage", "health.manage"] };
     expect(can(admin, "staff.manage")).toBe(true);
-    expect(can(admin, "health.manage")).toBe(false);
+    expect(can(admin, "health.manage")).toBe(true);
+    expect(can(admin, "marks.enter")).toBe(false);
     expect(can(teacher, "nope" as never)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-24 at 4d8ea34
+verified: 2026-11-25 at 76263b0
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -177,12 +177,15 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 
 **The admin sees everything about the school** (the owner, 3 October 2026, reversing the 22
 September decision that the admin never sees health). The database admits the admin to every
-record's read rule (`schools_i_admin()`). The admin writes no attendance, no tests or marks
-and no health; unpublished marks stay the teacher's working copy, from the admin too. Since
-#1025 the admin also does the work of the staff who admit children, under the owner's rule of
-21 November 2026 that the admin may do anything in their school
-([school-architecture.md](school-architecture.md#10-what-the-admin-controls)). The Admin
-kind's card says this in words and shows no ticks; it cannot be changed.
+record's read rule (`schools_i_admin()`). Under the owner's rule of 21 November 2026 that the
+admin may do anything in their school, the admin also holds, for every child, the codes the
+access rule lists for the admin (`admin_holds()`;
+[school-architecture.md](school-architecture.md#10-what-the-admin-controls)): admitting
+children since #1025, and a child's record since #1051 (`pupils.details`, `pupils.family`,
+`pupils.place`, `health.manage` and `remarks.write`, with notes on record). The admin writes no
+attendance and no tests or marks yet (#1051 adds them); unpublished marks stay the teacher's
+working copy, from the admin too. The Admin kind's card says this in words and shows no ticks;
+it cannot be changed.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).
@@ -246,9 +249,9 @@ register opens for whoever takes that Section's attendance.
 - **Places:** a child's first place in a Section needs `pupils.admit` (the office places the
   child it admits); every other place, and every move, needs `pupils.place` for that Section
   (Section allotment for its Classes, or an ability). **Subject choices:** `pupils.admit` and
-  the child's Class teacher. The admin writes none of these, but for the children of a
-  teaching group the admin made, which the admin ticks (`set_group_children()`; the owner,
-  7 November 2026).
+  the child's Class teacher. The admin writes all of these too, holding `pupils.admit` and
+  `pupils.place` for the whole school (#1025, #1051), and ticks the children of a teaching
+  group the admin made (`set_group_children()`; the owner, 7 November 2026).
 - **Admission records** are read by the admin, by whoever holds `pupils.admit` or
   `pupils.place`, and by whoever the details rule reaches for the child; **subject
   memberships** by the admin, `pupils.admit`, the group's teachers and the details rule.
