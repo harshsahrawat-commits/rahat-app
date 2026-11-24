@@ -104,7 +104,7 @@ describe("what the model is shown", () => {
     // Both parents' emails in one cell: every email's name is hidden, however they are joined; where nothing
     // parts them, the first one's domain goes too.
     for (const joined of [" / ", ", ", " & "]) expect(shownCell(`father@gmail.com${joined}mother@gmail.com`)).toBe(`…@gmail.com${joined}…@gmail.com`);
-    for (const joined of ["/", "|", "&", ".", "-"]) expect(shownCell(`father@gmail.com${joined}mother@gmail.com`)).toBe("…@…@gmail.com");
+    for (const joined of ["/", "|", "&", ".", "-", ",", ";"]) expect(shownCell(`father@gmail.com${joined}mother@gmail.com`)).toBe("…@…@gmail.com");
     expect(shownCell("rakesh.kumar@gmail.com|sunita@yahoo.com")).toBe("…@…@yahoo.com");
     expect(shownCell("Rakesh <rakesh@gmail.com>")).toBe("Rakesh …@gmail.com>");
     // A typing slip, a name with "&" or "/", and an email in Hindi keep no name either.
@@ -112,6 +112,12 @@ describe("what the model is shown", () => {
     expect(shownCell("ram&sita@gmail.com")).toBe("…@gmail.com");
     expect(shownCell("a/b@x.com")).toBe("…@x.com");
     expect(shownCell("राकेश@उदाहरण.भारत")).toBe("…@उदाहरण.भारत");
+    // A space typed before the "@", a non-breaking one included, or a comma typed for a dot.
+    expect(shownCell("ramesh.kumar @gmail.com")).toBe("…@gmail.com");
+    expect(shownCell("ramesh.kumar @ gmail.com")).toBe("…@ gmail.com");
+    expect(shownCell("ramesh.kumar\u00a0@gmail.com")).toBe("…@gmail.com");
+    expect(shownCell("rakesh @gmail.com, sunita @yahoo.com")).toBe("…@gmail.com, …@yahoo.com");
+    expect(shownCell("ramesh,kumar@gmail.com")).toBe("…@gmail.com");
     expect(shownCell("12/05/2013")).toBe("12/05/2013");
     expect(shownCell("2013-11-30")).toBe("2013-11-30");
     expect(shownCell("GV/2019/014")).toBe("GV/2019/014");

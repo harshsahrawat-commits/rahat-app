@@ -166,9 +166,10 @@ const CELL_CHARS = 60;
 /** A cell as the model sees it: one line, cut short, a phone number's digits after the first two and an email's name hidden. */
 export function shownCell(cell: string): string {
   let t = String(cell).replace(/\s+/g, " ").trim();
-  // Everything before every "@", back to a space, comma or semicolon, is hidden: two emails run together
-  // ("father@gmail.com/mother@gmail.com") cannot be told apart, so the first one's domain goes too ("…@…@gmail.com").
-  t = t.replace(/[^\s@,;]+@/g, "…@");
+  // Everything before every "@", back to a space and across one space typed before the "@" ("ramesh @gmail.com"),
+  // is hidden: two emails run together ("father@gmail.com/mother@gmail.com") cannot be told apart, so the first
+  // one's domain goes too ("…@…@gmail.com").
+  t = t.replace(/[^\s@]+ ?@/g, "…@");
   t = t.replace(/\+?\(?\d[\d ().-]{5,}\d/g, (m) => {
     // A date written with hyphens or dots (2013-11-30, 30.11.2013) is a date, not a phone.
     if (/^\d{1,4}[-.]\d{1,2}[-.]\d{1,4}$/.test(m)) return m;
