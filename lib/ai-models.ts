@@ -39,6 +39,18 @@ export const DEFAULT_EFFORT = "low";
 export const PLANNER_EFFORT = "medium";
 
 /**
+ * Sent with DEFAULT_MODEL when Rahat reads the layout of a school's student
+ * list for its onboarding case (lib/adapting/student-layout-reader.ts; the
+ * owner's answer 4a of 24 November 2026): which row holds the headings, what
+ * each column holds and which Class some words are, where Rahat's code could
+ * not tell. "medium", as the year planner: a few dozen rows to think
+ * through, where a wrong column costs the Rahat team a correction, and code
+ * checks every answer against the sheet. To be measured on the reader's
+ * made-up lists before it is changed (`npm run layouts:read`).
+ */
+export const LIST_LAYOUT_EFFORT = "medium";
+
+/**
  * The model that rebuilds a school's own report card as a layout ("Show Rahat
  * your card", lib/documents/example-reader.ts): Claude Opus 5.5, the owner's
  * pick (3 November 2026: "lets go with opus then") after Sonnet 5.5, Opus 5.5

@@ -1,0 +1,270 @@
+import { describe, expect, it } from "vitest";
+import type { StudentListAnswers } from "./list-proposals";
+import { adoptLayout, layoutAsks, layoutAskText, readsBetter, sampleRows, sampleText, shownCell, showsNumber, type ListRead, type ProposedLayout } from "./student-layout";
+import { findHeadings, readColumns, readStudentList } from "./student-list";
+
+/**
+ * The pure half of a model reading a student list's layout (A4, part 2):
+ * when the model is asked, what it is shown, and how every answer it gives
+ * is checked against the sheet before it joins the Rahat team's answers.
+ * No model runs here: each answer is written out as the model might give it.
+ */
+
+const NONE: StudentListAnswers = { headingsRow: null, columns: null, admittedOn: null, classes: [], under: null, classWord: null };
+
+/** Reads the rows with a set of answers, as readList does. */
+function readerFor(rows: string[][]) {
+  return (answers: StudentListAnswers): ListRead => {
+    const at = answers.headingsRow !== null ? answers.headingsRow - 1 : findHeadings(rows);
+    if (at === null || at < 0 || at >= rows.length || !rows[at]!.some((w) => w.trim() !== "")) return null;
+    const columns = readColumns(rows[at]!, answers.columns);
+    const reading = readStudentList(rows, at, columns, {
+      session: { id: "session-2026-27", startsOn: "2026-04-01" },
+      classes: new Map(answers.classes.map((a) => [a.key, a.choice])),
+      ...(answers.under ? { under: answers.under } : {}),
+    });
+    return { headings: at, columns, reading };
+  };
+}
+
+const layout = (over: Partial<ProposedLayout> = {}): ProposedLayout => ({ headings_row: null, columns: [], classes: [], under: null, unsure: [], ...over });
+
+/** Asks the code what is left, then checks the model's answer as readList does. */
+function adopt(rows: string[][], proposed: ProposedLayout, answers: StudentListAnswers = NONE, fileName = "list.csv") {
+  const read = readerFor(rows);
+  const first = read(answers);
+  const asks = layoutAsks(first, answers);
+  if (!asks) throw new Error("nothing was left to ask");
+  return { first, asks, ...adoptLayout(proposed, { rows, answers, first, asks, fileName, read }) };
+}
+
+// Headings the code does not know: "Learner", "Form" and "Group".
+const ODD_HEADINGS = [
+  ["Learner", "Form", "Group", "Date of Admission"],
+  ["Asha Rani", "8", "B", "06/04/2026"],
+  ["Ravi Kumar", "8", "A", "06/04/2026"],
+];
+
+// A Class the code cannot read by itself.
+const PREP = [
+  ["Name", "Class", "Section", "Date of Admission"],
+  ["Rose Thomas", "Prep-II", "A", "06/04/2026"],
+  ["Kabir Jain", "VIII", "A", "06/04/2026"],
+];
+
+// A list for one Section, which only its file's name gives.
+const ONE_SECTION = [
+  ["Green Valley School - Student List"],
+  ["Name", "Date of Admission"],
+  ["Asha Rani", "06/04/2026"],
+  ["Ravi Kumar", "06/04/2026"],
+];
+
+describe("when the model is asked", () => {
+  it("is not asked when the code read everything", () => {
+    const rows = [["Name", "Class", "Section", "Date of Admission"], ["Asha Rani", "VIII", "B", "06/04/2026"]];
+    expect(layoutAsks(readerFor(rows)(NONE), NONE)).toBeNull();
+  });
+
+  it("is asked for the headings, the columns and the Classes where no headings were found", () => {
+    expect(layoutAsks(readerFor(ODD_HEADINGS)(NONE), NONE)).toEqual({ headingsRow: true, columns: true, classes: true, under: false });
+  });
+
+  it("is asked only for the Class words where they alone are left", () => {
+    expect(layoutAsks(readerFor(PREP)(NONE), NONE)).toEqual({ headingsRow: false, columns: false, classes: true, under: false });
+  });
+
+  it("is not asked for words the Rahat team answered", () => {
+    const answers: StudentListAnswers = { ...NONE, classes: [{ key: "prep ii", words: "Prep-II", choice: { kind: "named", level: -1 } }] };
+    expect(layoutAsks(readerFor(PREP)(answers), answers)).toBeNull();
+  });
+
+  it("is asked for the columns and the sheet's Class where rows name no Class", () => {
+    expect(layoutAsks(readerFor(ONE_SECTION)(NONE), NONE)).toEqual({ headingsRow: false, columns: true, classes: true, under: true });
+  });
+
+  it("is not asked when the headings row the Rahat team named is empty: that row is theirs to correct", () => {
+    const answers: StudentListAnswers = { ...NONE, headingsRow: 40 };
+    expect(layoutAsks(readerFor(PREP)(answers), answers)).toBeNull();
+  });
+
+  it("is not asked for the headings or the columns the Rahat team gave", () => {
+    const answers: StudentListAnswers = { ...NONE, columns: ["name", "skip"] };
+    expect(layoutAsks(readerFor(ONE_SECTION)(answers), answers)).toEqual({ headingsRow: false, columns: false, classes: false, under: true });
+  });
+});
+
+describe("what the model is shown", () => {
+  it("hides a phone number's digits after the first two and an email's name, and keeps dates", () => {
+    expect(shownCell("+91 98100 00002")).toBe("91XXXXXXXXXX");
+    expect(shownCell("98100 00001")).toBe("98XXXXXXXX");
+    expect(shownCell("das.family@example.test")).toBe("…@example.test");
+    expect(shownCell("12/05/2013")).toBe("12/05/2013");
+    expect(shownCell("2013-11-30")).toBe("2013-11-30");
+    expect(shownCell("GV/2019/014")).toBe("GV/2019/014");
+    expect(shownCell("  Aarav   Sharma ")).toBe("Aarav Sharma");
+    expect(Array.from(shownCell("x".repeat(100)))).toHaveLength(60);
+  });
+
+  it("shows the title, the headings, the first rows and the rows the code could not place, with a mark where rows are skipped", () => {
+    const rows = [
+      ["Green Valley Public School"],
+      [],
+      ["Name", "Class", "Father's Mobile", "Date of Admission"],
+      ...Array.from({ length: 8 }, (_, i) => [`Child ${String.fromCharCode(65 + i)}`, "VIII", "9810000001", "06/04/2026"]),
+      ["Rose Thomas", "Prep-II", "9810000002", "06/04/2026"],
+    ];
+    const first = readerFor(rows)(NONE);
+    const picked = sampleRows(rows, first);
+    expect(picked).toEqual([0, 2, 3, 4, 5, 6, 7, 11]);
+    const text = sampleText(rows, picked);
+    expect(text.split("\n")).toEqual([
+      'Row 1: A "Green Valley Public School"',
+      "…",
+      'Row 3: A "Name" | B "Class" | C "Father\'s Mobile" | D "Date of Admission"',
+      'Row 4: A "Child A" | B "VIII" | C "98XXXXXXXX" | D "06/04/2026"',
+      'Row 5: A "Child B" | B "VIII" | C "98XXXXXXXX" | D "06/04/2026"',
+      'Row 6: A "Child C" | B "VIII" | C "98XXXXXXXX" | D "06/04/2026"',
+      'Row 7: A "Child D" | B "VIII" | C "98XXXXXXXX" | D "06/04/2026"',
+      'Row 8: A "Child E" | B "VIII" | C "98XXXXXXXX" | D "06/04/2026"',
+      "…",
+      'Row 12: A "Rose Thomas" | B "Prep-II" | C "98XXXXXXXX" | D "06/04/2026"',
+    ]);
+  });
+
+  it("tells the model what the code read, what the team answered, and only what to answer", () => {
+    const answers: StudentListAnswers = { ...NONE, admittedOn: "2026-04-01" };
+    const first = readerFor(PREP)(answers);
+    const text = layoutAskText(PREP, first, answers, layoutAsks(first, answers)!, "class lists.csv");
+    expect(text).toContain('The file: "class lists.csv".');
+    expect(text).toContain("- The headings are on row 1.");
+    expect(text).toContain('- Words it could not read as a Class: "Prep-II" (rows 2).');
+    expect(text).toContain("Answer: classes. Leave everything else empty or null.");
+    // The roles are listed only when the columns are asked for.
+    expect(text).not.toContain("What a column can hold");
+    const odd = readerFor(ODD_HEADINGS)(NONE);
+    const asked = layoutAskText(ODD_HEADINGS, odd, NONE, layoutAsks(odd, NONE)!, "list.csv");
+    expect(asked).toContain("- It found no row of headings it knows.");
+    expect(asked).toContain("Answer: headings_row, columns, classes.");
+    expect(asked).toContain("- admissionNo: the admission, registration, scholar or student ID number");
+  });
+});
+
+describe("checking the model's answer", () => {
+  it("takes a headings row and columns the code could not find, and the list reads", () => {
+    const got = adopt(
+      ODD_HEADINGS,
+      layout({ headings_row: 1, columns: [{ column: "A", holds: "name" }, { column: "B", holds: "class" }, { column: "c", holds: "section" }] }),
+    );
+    expect(got.first).toBeNull();
+    expect(got.answers).toEqual({ ...NONE, headingsRow: 1, columns: ["name", "class", "section", "admittedOn"] });
+    expect(got.read?.reading.records.children).toHaveLength(2);
+    expect(got.note).toEqual({ read: true, proposed: [{ what: "headingsRow", row: 1 }, { what: "columns", letters: ["A", "B", "C"] }], unsure: [], dropped: [] });
+  });
+
+  it("takes an answer for Class words the code could not read, and places the child", () => {
+    const got = adopt(PREP, layout({ classes: [{ words: "Prep-II", kind: "named", level: -1, short_name: null, class_words: null, section: null }] }));
+    expect(got.answers.classes).toEqual([{ key: "prep ii", words: "Prep-II", choice: { kind: "named", level: -1 } }]);
+    expect(got.read?.reading.records.children).toHaveLength(2);
+    expect(got.note).toEqual({ read: true, proposed: [{ what: "class", key: "prep ii", words: "Prep-II" }], unsure: [], dropped: [] });
+  });
+
+  it("passes over words the code read by itself, without a note", () => {
+    const got = adopt(
+      PREP,
+      layout({
+        classes: [
+          { words: "VIII", kind: "numbered", level: 8, short_name: null, class_words: null, section: null },
+          { words: "Prep-II", kind: "named", level: 0, short_name: null, class_words: null, section: null },
+        ],
+      }),
+    );
+    expect(got.answers.classes.map((a) => a.key)).toEqual(["prep ii"]);
+    expect(got.note.read && got.note.dropped).toEqual([]);
+  });
+
+  it("leaves out a Class I to XII for words that show no such number", () => {
+    const got = adopt(PREP, layout({ classes: [{ words: "Prep-II", kind: "numbered", level: 8, short_name: null, class_words: null, section: null }] }));
+    expect(got.answers).toBe(NONE);
+    expect(got.note).toEqual({ read: true, proposed: [], unsure: [], dropped: [{ what: "class", words: "Prep-II", why: "noNumber" }] });
+  });
+
+  it("leaves out a Class of the school's own placed after Class I, and a Section the words do not hold", () => {
+    const after = adopt(PREP, layout({ classes: [{ words: "Prep-II", kind: "named", level: 3, short_name: null, class_words: null, section: null }] }));
+    expect(after.note.read && after.note.dropped).toEqual([{ what: "class", words: "Prep-II", why: "bad" }]);
+    const section = adopt(PREP, layout({ classes: [{ words: "Prep-II", kind: "with_section", level: null, short_name: null, class_words: "Prep", section: "Rose" }] }));
+    expect(section.answers).toBe(NONE);
+    expect(section.note.read && section.note.dropped).toEqual([{ what: "class", words: "Prep-II", why: "notInSheet" }]);
+  });
+
+  it("takes the sheet's Class and Section from its file's name, and never one the sheet and its name do not show", () => {
+    const got = adopt(ONE_SECTION, layout({ under: "VIII-B" }), NONE, "VIII-B students.xlsx");
+    expect(got.answers.under).toBe("VIII-B");
+    expect(got.read?.reading.records.children).toHaveLength(2);
+    expect(got.note.read && got.note.proposed).toEqual([{ what: "under", words: "VIII-B" }]);
+    const made = adopt(ONE_SECTION, layout({ under: "IX-A" }), NONE, "VIII-B students.xlsx");
+    expect(made.answers).toBe(NONE);
+    expect(made.note.read && made.note.dropped).toEqual([{ what: "under", words: "IX-A", why: "notInSheet" }]);
+  });
+
+  it("leaves out a headings row the sheet does not have, and a column no heading names", () => {
+    const got = adopt(
+      ODD_HEADINGS,
+      layout({ headings_row: 99, columns: [{ column: "A", holds: "name" }] }),
+    );
+    expect(got.answers).toBe(NONE);
+    expect(got.read).toBeNull();
+    expect(got.note.read && got.note.dropped).toEqual([
+      { what: "headingsRow", words: "99", why: "notInSheet" },
+      { what: "columns", words: "", why: "notInSheet" },
+    ]);
+    const stray = adopt(ODD_HEADINGS, layout({ headings_row: 1, columns: [{ column: "A", holds: "name" }, { column: "B", holds: "class" }, { column: "Z", holds: "section" }] }));
+    expect(stray.answers.columns).toEqual(["name", "class", "skip", "admittedOn"]);
+    expect(stray.note.read && stray.note.dropped).toEqual([{ what: "columns", words: "Z", why: "notInSheet" }]);
+  });
+
+  it("leaves out a reading that places no more children: a children's row taken for the headings", () => {
+    const got = adopt(ODD_HEADINGS, layout({ headings_row: 2 }));
+    expect(got.answers).toBe(NONE);
+    expect(got.read).toBeNull();
+    expect(got.note).toEqual({ read: true, proposed: [], unsure: [], dropped: [{ what: "headingsRow", words: "2", why: "readNoBetter" }] });
+  });
+
+  it("keeps the sheet's Class and Section when the columns it proposed read worse", () => {
+    const got = adopt(ONE_SECTION, layout({ columns: [{ column: "A", holds: "skip" }], under: "VIII-B" }), NONE, "VIII-B.csv");
+    // Without a name column no child reads, so the columns are left out, and the sheet's Section is kept on the code's own columns.
+    expect(got.answers).toEqual({ ...NONE, under: "VIII-B" });
+    expect(got.read?.reading.records.children).toHaveLength(2);
+    expect(got.note.read && got.note.proposed).toEqual([{ what: "under", words: "VIII-B" }]);
+    expect(got.note.read && got.note.dropped).toEqual([{ what: "columns", words: "A", why: "readNoBetter" }]);
+  });
+
+  it("keeps the model's own notes, trimmed and at most ten", () => {
+    const got = adopt(PREP, layout({ unsure: Array.from({ length: 12 }, (_, i) => ({ about: ` Row ${i + 2} `, why: "x".repeat(400) })) }));
+    if (!got.note.read) throw new Error("read");
+    expect(got.note.unsure).toHaveLength(10);
+    expect(got.note.unsure[0]).toEqual({ about: "Row 2", why: "x".repeat(300) });
+  });
+});
+
+describe("the small checks", () => {
+  it("knows the number of a Class in its words", () => {
+    expect(showsNumber("8th", 8)).toBe(true);
+    expect(showsNumber("Class VIII Science", 8)).toBe(true);
+    expect(showsNumber("Eighth", 8)).toBe(true);
+    expect(showsNumber("Std. eight", 8)).toBe(true);
+    expect(showsNumber("Prep-II", 8)).toBe(false);
+    expect(showsNumber("18", 8)).toBe(false);
+  });
+
+  it("calls a reading better only when it places more children, or as many with fewer rows to fix", () => {
+    const read = readerFor(PREP);
+    const none = read(NONE);
+    const answered = read({ ...NONE, classes: [{ key: "prep ii", words: "Prep-II", choice: { kind: "named", level: -1 } }] });
+    expect(readsBetter(answered, none)).toBe(true);
+    expect(readsBetter(none, answered)).toBe(false);
+    expect(readsBetter(none, none)).toBe(false);
+    expect(readsBetter(none, null)).toBe(true);
+    expect(readsBetter(null, none)).toBe(false);
+  });
+});

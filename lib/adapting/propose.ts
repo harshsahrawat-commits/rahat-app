@@ -93,6 +93,8 @@ import {
   STUDENT_LIST_MAX_COLUMNS,
   STUDENT_LIST_MAX_ROWS,
 } from "./student-list";
+import { adoptLayout, layoutAskText, layoutAsks, type LayoutNote, type ListRead } from "./student-layout";
+import { readStudentLayout } from "./student-layout-reader";
 
 /** One file from the case as it was kept: its name, its type as the browser gave it, and its bytes. */
 export type CaseFile = { name: string; type: string; bytes: Uint8Array };
@@ -106,7 +108,8 @@ export type ProposeRequest =
   | { reader: "letterhead"; file: CaseFile }
   | { reader: "salary_sheet"; file: CaseFile; roles?: readonly Role[] }
   | { reader: "staff_list"; file: CaseFile; answers: StaffListAnswers }
-  | { reader: "student_list"; file: CaseFile; session: ProposalSession; answers: StudentListAnswers };
+  /** `layout`: where the code leaves something unread, a model reads the sheet's layout and proposes answers (student-layout.ts). Only a reading the Rahat team asks for sets it; the download never does. */
+  | { reader: "student_list"; file: CaseFile; session: ProposalSession; answers: StudentListAnswers; layout?: boolean };
 
 export type ProposeFailure =
   /** A file of a kind this reader does not take, or a document kind Rahat does not know. */
@@ -360,8 +363,8 @@ type ListRequest = Extract<ProposeRequest, { reader: "staff_list" | "student_lis
 
 /** A list's reading, with its records as the import format's files (list-proposals.ts) for the case file's download. */
 export type ListResult =
-  | { ok: true; proposal: StaffListProposal | StudentListProposal; files: Record<string, string> }
-  | { ok: false; reason: ProposeFailure };
+  | { ok: true; proposal: StaffListProposal | StudentListProposal; files: Record<string, string>; model: string | null; usage: ExampleUsage | null }
+  | { ok: false; reason: ProposeFailure; model?: string; usage?: ExampleUsage };
 
 /** The headings row: the one the Rahat team named (counted from 1), else the one the reader finds; null where there is none to read. */
 function headingsOf(rows: readonly (readonly string[])[], named: number | null, find: (rows: readonly (readonly string[])[]) => number | null): number | null {
@@ -391,24 +394,59 @@ export async function readList(request: ListRequest): Promise<ListResult> {
       const sheet = await sheetRows(request.file, STUDENT_LIST_SHEET);
       if (!sheet.ok) return { ok: false, reason: sheet.reason };
       if (sheet.rows.length === 0) return { ok: false, reason: "empty" };
-      const answers = request.answers;
-      const headings = headingsOf(sheet.rows, answers.headingsRow, findStudentHeadings);
-      if (headings === null) return { ok: false, reason: "no_headings" };
-      const columns = readStudentColumns(sheet.rows[headings]!, answers.columns);
+      const rows = sheet.rows;
       const named = { name, startsOn: session.startsOn, endsOn: session.endsOn };
-      const reading = readStudentList(sheet.rows, headings, columns, {
-        session: { id: sessionRecordId(name), startsOn: named.startsOn },
-        ...(answers.admittedOn ? { admittedOn: answers.admittedOn } : {}),
-        classes: new Map(answers.classes.map((a) => [a.key, a.choice])),
-        ...(answers.under ? { under: answers.under } : {}),
-        ...(answers.classWord ? { classWord: answers.classWord } : {}),
-      });
-      if (reading.children.length === 0 && reading.problems.length === 0) return { ok: false, reason: "empty" };
+      const readWith = (answers: StudentListAnswers): ListRead => {
+        const headings = headingsOf(rows, answers.headingsRow, findStudentHeadings);
+        if (headings === null) return null;
+        const columns = readStudentColumns(rows[headings]!, answers.columns);
+        const reading = readStudentList(rows, headings, columns, {
+          session: { id: sessionRecordId(name), startsOn: named.startsOn },
+          ...(answers.admittedOn ? { admittedOn: answers.admittedOn } : {}),
+          classes: new Map(answers.classes.map((a) => [a.key, a.choice])),
+          ...(answers.under ? { under: answers.under } : {}),
+          ...(answers.classWord ? { classWord: answers.classWord } : {}),
+        });
+        return { headings, columns, reading };
+      };
+      let answers = request.answers;
+      let read = readWith(answers);
+      let layout: LayoutNote | null = null;
+      let model: string | undefined;
+      let usage: ExampleUsage | undefined;
+      const asks = request.layout ? layoutAsks(read, answers) : null;
+      if (asks) {
+        const asked = await readStudentLayout(layoutAskText(rows, read, answers, asks, request.file.name));
+        model = asked.model;
+        usage = asked.usage;
+        if (asked.ok) {
+          const adopted = adoptLayout(asked.layout, { rows, answers, first: read, asks, fileName: request.file.name, read: readWith });
+          answers = adopted.answers;
+          read = adopted.read;
+          layout = adopted.note;
+        } else {
+          layout = { read: false, reason: asked.reason };
+        }
+      }
+      const spent = { ...(model ? { model } : {}), ...(usage ? { usage } : {}) };
+      if (read === null) return { ok: false, reason: "no_headings", ...spent };
+      const { headings, columns, reading } = read;
+      if (reading.children.length === 0 && reading.problems.length === 0) return { ok: false, reason: "empty", ...spent };
       const files = studentListFiles(named, reading.records);
       return {
         ok: true,
-        proposal: studentListProposal(reading, { session: named, headings, columns, columnProblems: studentColumnProblems(columns), answers, fingerprint: listFingerprint(files) }),
+        proposal: studentListProposal(reading, {
+          session: named,
+          headings,
+          columns,
+          columnProblems: studentColumnProblems(columns),
+          answers,
+          fingerprint: listFingerprint(files),
+          ...(layout ? { layout } : {}),
+        }),
         files,
+        model: model ?? null,
+        usage: usage ?? null,
       };
     }
     const sheet = await sheetRows(request.file, STAFF_LIST_SHEET);
@@ -424,6 +462,8 @@ export async function readList(request: ListRequest): Promise<ListResult> {
       ok: true,
       proposal: staffListProposal(reading, { headings, columns, columnProblems: staffColumnProblems(columns), answers }),
       files: staffListFiles(reading.records),
+      model: null,
+      usage: null,
     };
   } catch (error) {
     console.error("[adapting-propose] reading a list failed:", error);
@@ -452,7 +492,7 @@ export async function proposeSetUp(request: ProposeRequest): Promise<ProposeResu
       case "staff_list":
       case "student_list": {
         const read = await readList(request);
-        return read.ok ? { ok: true, proposal: read.proposal, pictures: [], model: null, usage: null } : read;
+        return read.ok ? { ok: true, proposal: read.proposal, pictures: [], model: read.model, usage: read.usage } : read;
       }
       default:
         return { ok: false, reason: "type" };

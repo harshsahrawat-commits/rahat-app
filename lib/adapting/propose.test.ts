@@ -28,7 +28,8 @@ import { bodyFromHtml } from "@/lib/documents/editor/import-html";
 import { WORD_TYPE } from "@/lib/documents/example";
 import { letterheadPicture } from "@/lib/documents/letterhead-reader";
 import { documentWord } from "@/lib/documents/print/word";
-import { proposeSetUp, type CaseFile, type ProposeRequest } from "./propose";
+import { proposeSetUp, readList, type CaseFile, type ProposeRequest } from "./propose";
+import { LAYOUT_PROMPT } from "./student-layout-reader";
 
 const USAGE = { input_tokens: 12000, output_tokens: 900 };
 const SESSION = { name: "2026-27", startsOn: "2026-04-01", endsOn: "2027-03-31" };
@@ -349,6 +350,83 @@ describe("the salary sheet", () => {
     const chosen = await proposeSetUp({ reader: "salary_sheet", file: csv("november.csv", MONTH), roles: ["name", "earning", "skip", "deduction", "net"] });
     expect(chosen).toMatchObject({ ok: true, proposal: { earnings: ["Basic Pay"], deductions: ["PF"] } });
     expect(await proposeSetUp({ reader: "salary_sheet", file: csv("november.csv", "Month,November\n") })).toEqual({ ok: false, reason: "no_headings" });
+  });
+});
+
+describe("a student list's layout, read by a model where the code leaves something unread", () => {
+  const NONE = { headingsRow: null, columns: null, admittedOn: null, classes: [], under: null, classWord: null };
+  const PREP = csv("Class lists.csv", ["Name,Class,Section,Date of Admission,Father's Mobile", "Rose Thomas,Prep-II,A,06/04/2026,98100 00001", "Kabir Jain,VIII,A,06/04/2026,98100 00002"].join("\n"));
+  const LAYOUT = {
+    headings_row: null,
+    columns: [],
+    classes: [{ words: "Prep-II", kind: "named", level: -1, short_name: null, class_words: null, section: null }],
+    under: null,
+    unsure: [{ about: "Prep-II", why: "Prep-II could also be the school's UKG." }],
+  };
+  const list = (over: Partial<Extract<ProposeRequest, { reader: "student_list" }>> = {}): Extract<ProposeRequest, { reader: "student_list" }> => ({ reader: "student_list", file: PREP, session: SESSION, answers: NONE, layout: true, ...over });
+
+  it("asks the model for the Class words alone, keeps its checked answer in the reading's answers, and makes the same records again without it", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: LAYOUT, usage: USAGE });
+    const result = await proposeSetUp(list());
+    expect(result).toMatchObject({ ok: true, model: DEFAULT_MODEL, usage: { inputTokens: 12000, outputTokens: 900 } });
+    if (!result.ok || result.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(result.proposal.counts.children).toBe(2);
+    expect(result.proposal.answers.classes).toEqual([{ key: "prep ii", words: "Prep-II", choice: { kind: "named", level: -1 } }]);
+    expect(result.proposal.layout).toEqual({ read: true, proposed: [{ what: "class", key: "prep ii", words: "Prep-II" }], unsure: LAYOUT.unsure, dropped: [] });
+    const call = mockParse.mock.calls[0]![0];
+    expect(call).toMatchObject({ model: DEFAULT_MODEL, system: LAYOUT_PROMPT, output_config: { effort: "medium" } });
+    const sent = call.messages[0].content as string;
+    expect(sent).toContain('Row 2: A "Rose Thomas" | B "Prep-II" | C "A" | D "06/04/2026" | E "98XXXXXXXX"');
+    expect(sent).not.toContain("98100");
+    expect(sent).toContain("Answer: classes.");
+    // The download reads the file again with the answers kept, and no model: the same records, so the fingerprint matches.
+    const again = await readList({ reader: "student_list", file: PREP, session: SESSION, answers: result.proposal.answers });
+    if (!again.ok || again.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(again.proposal.fingerprint).toBe(result.proposal.fingerprint);
+    expect(again.model).toBeNull();
+    expect(mockParse).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks no model when the reading is not the Rahat team's, or nothing is left", async () => {
+    const plain = await proposeSetUp(list({ layout: undefined }));
+    expect(plain).toMatchObject({ ok: true, model: null, usage: null });
+    const answered = await proposeSetUp(list({ answers: { ...NONE, classes: [{ key: "prep ii", words: "Prep-II", choice: { kind: "named", level: -1 } }] } }));
+    expect(answered).toMatchObject({ ok: true, model: null, usage: null });
+    if (!answered.ok || answered.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(answered.proposal.layout).toBeUndefined();
+    expect(mockParse).not.toHaveBeenCalled();
+  });
+
+  it("keeps the code's reading, with a note, when the model refuses, fails or has no key", async () => {
+    mockParse.mockResolvedValue({ stop_reason: "refusal", parsed_output: null, usage: USAGE });
+    const refused = await proposeSetUp(list());
+    expect(refused).toMatchObject({ ok: true, model: DEFAULT_MODEL, usage: { inputTokens: 12000, outputTokens: 900 } });
+    if (!refused.ok || refused.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(refused.proposal.layout).toEqual({ read: false, reason: "refused" });
+    expect(refused.proposal.answers).toEqual(NONE);
+    expect(refused.proposal.counts.children).toBe(1);
+    mockParse.mockRejectedValue(new MockAPIError("overloaded"));
+    const failed = await proposeSetUp(list());
+    expect(failed).toMatchObject({ ok: true, model: null, usage: null, proposal: { layout: { read: false, reason: "failed" } } });
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    const noKey = await proposeSetUp(list());
+    expect(noKey).toMatchObject({ ok: true, model: null, proposal: { layout: { read: false, reason: "no_key" } } });
+  });
+
+  it("reads a list whose headings the code could not find, from the model's headings and columns", async () => {
+    const odd = csv("list.csv", ["Learner,Form,Group,Date of Admission", "Asha Rani,8,B,06/04/2026", "Ravi Kumar,8,A,06/04/2026"].join("\n"));
+    mockParse.mockResolvedValue({
+      stop_reason: "end_turn",
+      parsed_output: { headings_row: 1, columns: [{ column: "A", holds: "name" }, { column: "B", holds: "class" }, { column: "C", holds: "section" }], classes: [], under: null, unsure: [] },
+      usage: USAGE,
+    });
+    const result = await proposeSetUp(list({ file: odd }));
+    if (!result.ok || result.proposal.kind !== "student_list") throw new Error("expected a student list");
+    expect(result.proposal.answers).toMatchObject({ headingsRow: 1, columns: ["name", "class", "section", "admittedOn"] });
+    expect(result.proposal.counts.children).toBe(2);
+    // Without the model, the same list has no headings Rahat knows, and the reading's cost is still recorded.
+    mockParse.mockResolvedValue({ stop_reason: "end_turn", parsed_output: { headings_row: null, columns: [], classes: [], under: null, unsure: [] }, usage: USAGE });
+    expect(await proposeSetUp(list({ file: odd }))).toEqual({ ok: false, reason: "no_headings", model: DEFAULT_MODEL, usage: { inputTokens: 12000, outputTokens: 900 } });
   });
 });
 

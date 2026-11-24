@@ -514,6 +514,34 @@ already take both kinds of reading.
   differently, nothing is given and the member is asked to read it again.
   A reading set aside, or one from a removed source, gives nothing. Nothing
   is saved.
+- **A model reads a student list's layout where the code leaves something
+  unread.** When the Rahat team reads a student list and the code finds no
+  headings, finds a column problem or rows with no Class, or leaves words it
+  could not read as a Class, one call to Sonnet 5.5 at medium
+  (`LIST_LAYOUT_EFFORT`, `lib/adapting/student-layout-reader.ts`) is shown
+  the rows above and at the headings, the first five rows under them and up
+  to twenty rows the code could not place, each cell cut short, with a
+  phone's digits after the first two and an email's name hidden, and what
+  the code read. It answers only what the team has not answered: the
+  headings row, what each column holds, which Class each unread word is, and
+  the Class and Section a sheet with none in its rows is for; never an
+  admission day. Code checks every answer against the sheet
+  (`lib/adapting/student-layout.ts`): a row or column the sheet has, a Class
+  I to XII only for words that show its number, a Class of the school's own
+  only before Class I, a Section and the sheet's Class only in words the
+  sheet or its file's name holds. The answers are tried from the most to the
+  least (the whole structure, without its columns, the sheet's Class alone,
+  the Class words alone) and the first reading that places more children, or
+  as many with fewer rows to fix, is kept; nothing else is. Kept answers join
+  the team's answers in the reading, so the download, which never calls the
+  model, makes the same records and the fingerprint holds. The page shows
+  "Rahat's reading of the layout": each answer as Rahat's, filled in for the
+  team to check, what the model was unsure of, and what the checks left out;
+  a call that fails leaves the code's reading with a note. What the model is
+  unsure of goes to the Rahat team for now; a doubt only the school can
+  settle goes to the person at the school once emailed questions are built
+  (A9, A10). `npm run layouts:read` tries it on every sheet the reader's
+  tests read, against the readings those tests made with their own answers.
 - **A timetable and a year planner are told what the lists say.** A
   timetable sheet read from the case is told the people of the staff list
   in use, so each teacher on the sheet is matched to their record by email,
@@ -771,7 +799,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
 | A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
-| A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
+| A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |

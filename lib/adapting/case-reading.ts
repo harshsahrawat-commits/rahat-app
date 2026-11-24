@@ -317,8 +317,14 @@ export function caseListsFrom(proposals: readonly CaseRow[], sources: readonly {
   return lists;
 }
 
-/** The request a reader is run with: what was asked, on the source's files in page order. */
-export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[], lists: CaseLists = {}): ProposeRequest {
+/**
+ * The request a reader is run with: what was asked, on the source's files in
+ * page order. `layout` lets a model read a student list's layout where the
+ * code leaves something unread: the Rahat team's reading sets it, and the
+ * download, which must make the same records again from the answers kept,
+ * never does.
+ */
+export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[], lists: CaseLists = {}, options: { layout?: boolean } = {}): ProposeRequest {
   const given = files.map(readerFile);
   const first = given[0]!;
   switch (ask.reader) {
@@ -329,7 +335,7 @@ export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[], l
     case "staff_list":
       return { reader: "staff_list", file: first, answers: ask.answers };
     case "student_list":
-      return { reader: "student_list", file: first, session: ask.session, answers: ask.answers };
+      return options.layout ? { reader: "student_list", file: first, session: ask.session, answers: ask.answers, layout: true } : { reader: "student_list", file: first, session: ask.session, answers: ask.answers };
     case "document":
       return { reader: "document", file: first, kind: ask.kind };
     case "salary_sheet":
@@ -435,6 +441,7 @@ export function keptProposal(kind: string, body: unknown): Proposal | null {
         typeof body.fingerprint === "string" &&
         typeof body.headingsRow === "number" &&
         typeof body.rows === "number" &&
+        (body.layout === undefined || isObject(body.layout)) &&
         ["columns", "columnProblems", "problems", "notes", "classes", "unread"].every((k) => isList(body[k]))
         ? (body as unknown as Proposal)
         : null;

@@ -388,6 +388,63 @@ describe("a student list whose Class cells hold nothing of a Class", () => {
   });
 });
 
+describe("a student list whose layout a model read", () => {
+  const PREP_LIST = ["Adm No,Student Name,Class,Section,Date of Admission", "1,Rose Thomas,Prep-II,A,2020-04-01", "2,Kabir Jain,VIII,A,2020-04-01"].join("\n");
+  const prep = { key: "prep ii", words: "Prep-II", choice: { kind: "named" as const, level: -1 } };
+
+  it("says which answers are Rahat's from the layout, what it was unsure of and what its checks left out", async () => {
+    const read = await readList({
+      reader: "student_list",
+      session: SESSION,
+      file: csv(PREP_LIST),
+      answers: { headingsRow: 1, columns: null, admittedOn: null, classes: [prep], under: null, classWord: null },
+    });
+    if (!read.ok || read.proposal.kind !== "student_list") throw new Error("should read");
+    const body = {
+      ...read.proposal,
+      layout: {
+        read: true as const,
+        proposed: [{ what: "headingsRow" as const, row: 1 }, { what: "columns" as const, letters: ["A"] }, { what: "class" as const, key: "prep ii", words: "Prep-II" }],
+        unsure: [{ about: "Prep-II", why: "It could also be the school's UKG." }],
+        dropped: [{ what: "under" as const, words: "IX-A", why: "notInSheet" as const }],
+      },
+    };
+    const view = proposalView(row({ kind: "student_list", body }), [], CASE);
+    expect(view.sections[0]).toEqual({
+      title: READ_COPY.layout.title,
+      lines: [
+        READ_COPY.layout.proposed,
+        "The headings are on row 1.",
+        "What column A holds.",
+        `"Prep-II" is a Class of the school's own, at the level of ${READ_COPY.lists.levels["-1"]}.`,
+        "Unsure: Prep-II. It could also be the school's UKG.",
+        "Left out by Rahat's checks: the whole sheet for IX-A, as the sheet does not show it there.",
+      ],
+      table: null,
+      words: null,
+    });
+    const answers = view.sections.find((x) => x.title === "The session and your answers")!;
+    expect(answers.lines.some((l) => l.includes("for words Rahat could not read as a Class"))).toBe(false);
+    expect(view.sections.find((x) => x.title === "How Rahat read the columns")!.lines[0]).toBe(`The headings are on row 1${READ_COPY.layout.asProposed}.`);
+    const classes = view.sections.find((x) => x.title === "Classes and Sections")!;
+    expect(classes.table!.rows.find((r) => r[0] === "Prep-II")?.[4]).toBe(READ_COPY.layout.readFrom);
+    expect(classes.table!.rows.find((r) => r[1] === "VIII")?.[4]).toBe("Its numeral");
+  });
+
+  it("says when the layout could not be read, and when it added nothing", async () => {
+    const read = await readList({ reader: "student_list", session: SESSION, file: csv(PREP_LIST), answers: { headingsRow: null, columns: null, admittedOn: null, classes: [], under: null, classWord: null } });
+    if (!read.ok || read.proposal.kind !== "student_list") throw new Error("should read");
+    const failed = proposalView(row({ kind: "student_list", body: { ...read.proposal, layout: { read: false, reason: "no_key" } } }), [], CASE);
+    expect(failed.sections[0]).toEqual({ title: READ_COPY.layout.title, lines: [READ_COPY.layout.failed.no_key], table: null, words: null });
+    const odd = proposalView(row({ kind: "student_list", body: { ...read.proposal, layout: { read: false, reason: "odd" } } as never }), [], CASE);
+    expect(odd.sections[0]!.lines).toEqual([READ_COPY.layout.failed.failed]);
+    const nothing = proposalView(row({ kind: "student_list", body: { ...read.proposal, layout: { read: true, proposed: [], unsure: [], dropped: [{ what: "class", words: "Prep-II", why: "readNoBetter" }] } } }), [], CASE);
+    expect(nothing.sections[0]!.lines).toEqual([READ_COPY.layout.nothing, `Left out by Rahat's checks: which Class "Prep-II" is, as read with it, the list placed no more children.`]);
+    // A reading no model was asked for has no such section.
+    expect(proposalView(row({ kind: "student_list", body: read.proposal }), [], CASE).sections[0]!.title).toBe("The session and your answers");
+  });
+});
+
 describe("a list's reading with nothing ready", () => {
   it("offers no download", async () => {
     const none = await readList({ reader: "staff_list", file: csv("Name,Designation\n,TGT\n"), answers: { headingsRow: null, columns: null, kinds: [] } });
