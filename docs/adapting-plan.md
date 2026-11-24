@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at 14d6345
+verified: 2026-11-24 at 8b75dd5
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -257,8 +257,10 @@ three steps:
    heading above it, and the Rahat team is told which column it is; a
    column Rahat does read (the admission number, the roll number) is never
    taken for one, nor for a heading, however the school writes its numbers
-   ("STD001", "STD 001" where most of the column starts so, "11A"), also in
-   a list that gives nothing beside the name. A
+   ("STD001", "STD 001", "11A"), also in a list that gives nothing beside
+   the name, while a heading kept in that column ("Class-8th" beside the
+   Class teacher) still reads, since the children's numbers do not start
+   with its words. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee

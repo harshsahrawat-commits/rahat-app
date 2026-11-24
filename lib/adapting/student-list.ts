@@ -913,19 +913,18 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
 
   /**
    * True where a cell in the admission or roll number column is a child's own
-   * number that starts with a short word for Class or Section, never a
-   * heading: glued to the word ("STD001", "SEC-101", "STD/2024/001"), or
-   * apart from it ("STD 001", "Div. 12") where most of the column's numbers
-   * start with that same word, which a heading ("Std 8" | "B") does not show.
+   * number that starts with a short word for Class or Section ("STD001",
+   * "SEC-101", "STD/2024/001", "STD 001", "Div. 12"), never a heading: where
+   * most of the column's numbers start with that same word. A heading kept in
+   * that column ("Class-8th" | "Mrs Rao", "Std 8" | "B") starts with a word
+   * the children's numbers do not, and is still read as one.
    */
   const ID_SHAPE = /^(\p{L}+)\.?\s*[-/]?\s*\d/u;
   /** The word most of a number column's cells start with, by column (filled in with the columns below). */
   const idWord = new Map<number, string>();
   const childsNumber = (c: number, w: string) => {
     if (roleAt(c) !== "admissionNo" && roleAt(c) !== "rollNo") return false;
-    const said = tidy(w);
-    if (/^\p{L}+[-/]?\d/u.test(said)) return true;
-    const shape = ID_SHAPE.exec(said);
+    const shape = ID_SHAPE.exec(tidy(w));
     return shape !== null && idWord.get(c) === shape[1]!.toLowerCase();
   };
   /** The heading the rows under it belong to: its words, and what Rahat read in them; null where it could not. */
@@ -1203,6 +1202,8 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       // Class cell says "VIII"). A heading Rahat cannot read yet is asked about first; a heading that names a Section of another
       // Class contradicts the row, and Rahat does not choose.
       const under = group.found;
+      // A row above with nothing of a Class in it ("Std.", "Class") names no Section either: the row is placed by its own Class (#1024).
+      if (!under && classKey(group.words) === "") return { hit: found.hit, section: null, words: classWords, word: found.word, as: found.as };
       if (!under) return { unread: group.words };
       const named = under.section === null ? null : sectionName(under.section);
       if (named !== null && identityOf(under.hit) !== identityOf(found.hit)) return { unread: group.words, twice: classWords };
