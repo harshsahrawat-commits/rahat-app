@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at 3ca2e09
+verified: 2026-11-24 at c6bbc4e
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -207,8 +207,9 @@ The case file stays open after go-live: feedback lands in it (5.8).
   on the team, or taken off it, only by Rahat's own tools (`npm run team:add`
   and `team:end`; [the runbook](operations.md), "The Rahat team's accounts"),
   never from a screen, and an account that works at a school or is a
-  parent's is refused. A member signs in at `/sign-in/team` with the emailed
-  code and lands on `/team`, which lists every school and whether its case
+  parent's is refused. A member signs in with a password at
+  `/sign-in/team/password` (or at `/sign-in/team` with the emailed code; the
+  password came after A1, below) and lands on `/team`, which lists every school and whether its case
   file is open; anyone else who types that address is told the page doesn't
   exist. `team` joined Rahat's own page names, which no school's address may
   take. The team reads the case files and the list of schools (name and
@@ -831,10 +832,14 @@ below. Each can be changed in the planning session that opens the build.
   only by a Rahat-team command; every member reads every school's case, and
   for the first five schools the team is the owner alone. The team account
   reads the case files and the list of schools, never a school's own Rahat.
-- The team account signs in like everyone else, with the emailed code, while
-  production holds no real school; a stronger sign-in for it is on the
-  checklist before the first real school (#1003, on #135's list). This one is
-  with the owner (asked 24 November 2026).
+- The team account signs in with a password (the owner, 24 November 2026: a
+  password for now, neither the emailed code nor an authenticator app). Rahat
+  gives one only to a team account, by `npm run team:password` ([the
+  runbook](operations.md), "The Rahat team's accounts"), and the emailed code
+  still works for it, so a forgotten password locks nobody out. A stronger
+  sign-in for it stays on the checklist before the first real school (#1003,
+  on #135's list), with whether Rahat refuses a password a person sets on
+  their own account (#1022).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.
