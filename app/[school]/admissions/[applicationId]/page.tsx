@@ -187,6 +187,9 @@ export default async function ApplicationPage({
   const decides = can(actor, "pupils.admit");
   // Memory's notes on the application (the memory plan, pull request 6):
   // whoever admits children writes them; the admin reads them and removes one.
+  // The admin admits children too since #1025, but writes no note on record
+  // (record_note_checks() refuses the admin), so the admin is offered no box.
+  const writesNotes = decides && !isAdminRole(actor.role);
   const noteRows = await notesOnApplication(supabase, schoolId, app.id);
 
   // An accepted application's parent sign-in (steps 9 and 9a): who signs in
@@ -524,7 +527,7 @@ export default async function ApplicationPage({
           recordHint={NOTES_COPY.recordHintApplication}
           recordLead={NOTES_COPY.onRecordLeadApplication}
           sourcePlace="application page"
-          canWrite={decides}
+          canWrite={writesNotes}
           isAdmin={isAdminRole(actor.role)}
           today={today}
         />

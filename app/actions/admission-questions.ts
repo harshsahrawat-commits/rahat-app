@@ -3,14 +3,14 @@
 /**
  * Answering a family's question about its entry-level points
  * (docs/admissions.md, step 18). Whoever holds "admit children"
- * (pupils.admit) answers, once; the admin only sees (the owner, 8 October
- * 2026). The database holds the rules (answer_admission_question, migration
- * 20261008140000) and says why it refuses; a refusal arrives here in plain
- * words. Then the answer is emailed to the family's sign-in address, best
- * effort: the answer is saved and shows on the family's own page whatever
- * happens, and whether the email went is recorded with it
- * (note_admission_answer_email), so the Questions page says so. The school
- * comes from the address (#34).
+ * (pupils.admit) answers, once (the owner, 8 October 2026), the admin among
+ * them since #1025 (the owner, 21 November 2026). The database holds the
+ * rules (answer_admission_question, migration 20261008140000) and says why it
+ * refuses; a refusal arrives here in plain words. Then the answer is emailed
+ * to the family's sign-in address, best effort: the answer is saved and shows
+ * on the family's own page whatever happens, and whether the email went is
+ * recorded with it (note_admission_answer_email), so the Questions page says
+ * so. The school comes from the address (#34).
  */
 
 import { revalidatePath } from "next/cache";

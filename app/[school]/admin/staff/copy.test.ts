@@ -214,9 +214,10 @@ describe("what the page pins", () => {
     expect(copy.kinds.neverProposed).toMatch(/Admin/);
     expect(copy.errors.adminOnly).toMatch(/Admin/);
     expect(copy.kinds.adminFixed).toMatch(/cannot be changed/);
-    // The admin sees everything and changes no child's records (the owner, 3 October 2026).
+    // The admin sees everything (the owner, 3 October 2026) and admits children too (#1025).
     expect(copy.kinds.adminFixed).toMatch(/sees every record of the school, health included/);
-    expect(copy.kinds.adminFixed).toMatch(/changes no child's records/);
+    expect(copy.kinds.adminFixed).toMatch(/the work of the staff who admit children/);
+    expect(copy.kinds.adminFixed).toMatch(/such as attendance and marks, stay with the staff who keep them/);
   });
 });
 

@@ -135,7 +135,7 @@ const catalogue = () =>
     return `${code}: ${sentenceOf(code)}${p && "notBuilt" in p ? ` (${p.notBuilt})` : ""}`;
   });
 
-const ADMIN_FIXED = "The Admin kind is fixed: it sets the school up and manages staff, sees every record and changes no child's, and cannot be changed or retired.";
+const ADMIN_FIXED = "The Admin kind is fixed: it sets the school up, manages staff, admits children and sees every record, and cannot be changed or retired.";
 const NOT_FOR_ADMIN = "The Admin's account does what the Admin kind gives; abilities are for other staff.";
 const NO_SIGN_IN = "never signs in, so there is nothing to give or take away.";
 
