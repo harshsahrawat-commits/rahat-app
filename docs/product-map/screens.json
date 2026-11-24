@@ -14721,11 +14721,11 @@
    "route": "/team",
    "name": "Rahat team",
    "area": "Getting in",
-   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open. For everyone else the page does not exist.",
+   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. For everyone else the page does not exist.",
    "shows": [
     "For a member of the Rahat team: a bar across the top with the wordmark 'Rahat', 'Rahat team' beside it, the member's name as the team recorded it, and a 'Sign out' button",
-    "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. A case file is the Rahat team's alone: nobody at the school reads it.'",
-    "A table across the page, one row for each school in order of name: 'School' (its name), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
+    "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. Choose a school to open its case file. A case file is the Rahat team's alone: nobody at the school reads it.'",
+    "A table across the page, one row for each school in order of name: 'School' (its name, a link to its case file), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
     "With no school on Rahat: 'No school is on Rahat yet.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Go to your Rahat home'; the tab says 'Page not found — Rahat'",
     "If the list can't be read: 'Couldn't reach Rahat just now.' with 'Try again'"
@@ -14738,7 +14738,14 @@
      "at": "app/team/layout.tsx:78"
     }
    ],
-   "leadsTo": [],
+   "leadsTo": [
+    {
+     "label": "A school's name (the table)",
+     "to": "/team/[school]",
+     "when": null,
+     "at": "app/team/page.tsx:50"
+    }
+   ],
    "access": [
     {
      "people": [
@@ -14767,7 +14774,136 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees the list; every other signed-in person sees 'This page doesn't exist.' The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "Who is on the team is is_rahat_team() in the database (migration 20261124010000), asked by the layout and again by the page; the list is team_schools(), which answers nothing for anyone else. The not-found view is returned by the layout, never thrown. A member is put on the team only by `npm run team:add`, never by a screen. 'team' is one of Rahat's own page names, which no school's address may take (lib/school/reserved-slugs.ts). The case file's own screens come in later pull requests (docs/adapting-plan.md, section 8, A2). Not indexed by search engines."
+   "asBuilt": "Who is on the team is is_rahat_team() in the database (migration 20261124010000), asked by the layout and again by the page; the list is team_schools(), which answers nothing for anyone else. The not-found view is returned by the layout, never thrown. A member is put on the team only by `npm run team:add`, never by a screen. 'team' is one of Rahat's own page names, which no school's address may take (lib/school/reserved-slugs.ts). A school's case file is at /team/<the school's address> (docs/adapting-plan.md, section 5.1). Not indexed by search engines."
+  },
+  {
+   "route": "/team/[school]",
+   "name": "A school's case file",
+   "area": "Getting in",
+   "purpose": "A school's onboarding case file, for the Rahat team: the one private place that holds everything learned about the school while it is being set up. A member opens the case, names the people the owner and the school's heads chose to be asked, types a note of what was said on a visit, and uploads the documents and photos the school handed over. Nobody at the school, its admin and principal included, can open it or learn that it exists.",
+   "shows": [
+    "The team's bar, then '← Schools', the school's name as the heading and 'Case file, open since 12 Nov 2026' (just 'Case file' before one is opened)",
+    "Before a case is opened: 'No case file is open for this school yet.', 'Opening one makes the private place where the people you chose, your notes and the school's documents are kept. Nothing at the school changes, and nobody there is told.' and the button 'Open the case file'",
+    "Once open: 'Everything Rahat learns about this school while it is being set up: who you chose to ask, what was said on your visits, and what the school handed over. Only the Rahat team reads it; nobody at the school does.'",
+    "Across a wide screen, two columns: 'Notes and documents' in the wider one and 'People chosen' beside it",
+    "'Add a note' ('What you learned on a visit or a call, typed as you would tell it.'): 'What you learned', 'Heading' (optional), 'Who told you' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save the note'. A note's words stay as saved: one saved by mistake is removed and written again",
+    "'Add documents and photos' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), 'Who gave them' ('Nobody in particular' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3…', then 'Keeping them in the case file…', then '3 files added.', with a line for each file that was not added and why",
+    "The list, newest first by the day it was said or received: each with its kind ('Note', 'Document', 'Photo', 'Emailed answer'), its day and who it came from ('Mrs Kapoor told you', 'Your own observation', 'Handed over by Mr Verma', 'Handed over'), its title (a note with none is 'Note of 12 Nov 2026'; a document with none takes its file's name), a note's words whole, and a document's or photo's files by name and size ('340 KB'), each a link that opens the file in a new tab; 'Rename' and 'Remove' on each",
+    "'Remove' asks 'Remove this from the case file? It is kept and marked removed, and any question it had answered is open again.' with an optional 'Why'; what was removed is listed under 'Removed' ('Removed on 12 Nov 2026', 'Why: …') with 'Put back'",
+    "With nothing yet: 'Nothing is in the case file yet. Add a note or a document above.' With more than 500: 'The newest 500 of 512 are shown.'",
+    "'People chosen' ('The people you and the school's heads agreed Rahat may ask how the school works. Never a parent.'): each person's name, 'One of the heads' on a head, their role and email address (or 'Asked in person only'), and 'Said stop on 12 Nov 2026: no more emailed questions' on one who said stop; the heads first, then by name; 'Change', 'They said stop' (or 'May be asked again') and 'Take off the list' on each. With nobody: 'Nobody is named yet.'",
+    "'Add a person': 'Full name', 'Role' ('As you would say it: Class teacher, PGT (Maths), Accountant.'), 'Role, for several of them' (optional), 'Email address' (optional: 'Leave empty for someone you ask in person only.'), a tick for 'One of the school's heads', and 'Add'",
+    "'Taken off the list': those taken off, each with 'Put back'. What they already said stays in the case file",
+    "For an address no school has: '← Schools' and 'No school on Rahat has that address.'",
+    "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, as on /team",
+    "Problems in words beside what caused them, such as 'Type what you learned.', 'Choose the day: today or earlier, within the last five years.', 'Someone on this list already has that email address.', 'One of those is over 25 MB.', 'It isn't the kind of file its name says.' 'Rahat didn't answer, so some of these may not be kept. Check the list below, then upload any that are missing.' or 'Rahat couldn't save that. Try again.'"
+   ],
+   "actions": [
+    {
+     "label": "Open the case file",
+     "does": "Opens the school's one case file. Nothing at the school changes and nobody there is told. Opening one that is already open changes nothing.",
+     "calls": "app/actions/case-file.openCase",
+     "at": "app/team/[school]/OpenCaseButton.tsx:19"
+    },
+    {
+     "label": "Add (a person), or Change then Save",
+     "does": "Names a person the owner chose, or changes their name, role, email address or whether they are one of the heads. An email address already on the list is refused.",
+     "calls": "app/actions/case-file.saveCasePerson",
+     "at": "app/team/[school]/PeopleChosen.tsx:53"
+    },
+    {
+     "label": "They said stop / May be asked again / Take off the list",
+     "does": "Records that a person asked for no more emailed questions, or takes that back; or takes a person off the list after asking. Nobody is deleted: what they said stays in the case file.",
+     "calls": "app/actions/case-file.markCasePerson",
+     "at": "app/team/[school]/PeopleChosen.tsx:146"
+    },
+    {
+     "label": "Put back (a person)",
+     "does": "Puts a person taken off the list back on it.",
+     "calls": "app/actions/case-file.markCasePerson",
+     "at": "app/team/[school]/PeopleChosen.tsx:210"
+    },
+    {
+     "label": "Save the note",
+     "does": "Keeps what the member typed as a note in the case file, with its day and who said it. The words never change afterwards.",
+     "calls": "app/actions/case-file.addCaseNote",
+     "at": "app/team/[school]/AddNote.tsx:41"
+    },
+    {
+     "label": "Upload (first step)",
+     "does": "Checks the files chosen (how many, their kinds and sizes), the day and who gave them, and only then makes a one-time place in the case's own folder for each, to which the browser sends the file. A day or a person that is refused stops the upload before any file travels.",
+     "calls": "app/actions/case-file.caseUploadLinks",
+     "at": "app/team/[school]/UploadFiles.tsx:53"
+    },
+    {
+     "label": "Upload (second step)",
+     "does": "For each file that arrived, checks its size and that it is the kind its name says, takes its fingerprint, and keeps it in the case as a document or a photo with its day and who gave it. A file that fails is named with the reason; the rest are kept. A file refused for what it is (empty, too big, not the kind its name says) is taken back out of storage, since the case keeps no record of it.",
+     "calls": "app/actions/case-file.recordCaseUploads",
+     "at": "app/team/[school]/UploadFiles.tsx:85"
+    },
+    {
+     "label": "Rename, then Save",
+     "does": "Gives a note or a document a title that says what it is. An empty title is refused: 'Type a title of up to 300 characters.'",
+     "calls": "app/actions/case-file.renameCaseSource",
+     "at": "app/team/[school]/SourceList.tsx:63"
+    },
+    {
+     "label": "Remove, then Remove",
+     "does": "Marks a note or a document removed, with the reason when one is typed. It is kept, never deleted, and a question it had answered is open again.",
+     "calls": "app/actions/case-file.markCaseSourceRemoved",
+     "at": "app/team/[school]/SourceList.tsx:129"
+    },
+    {
+     "label": "Put back (a note or a document)",
+     "does": "Takes the removed mark off.",
+     "calls": "app/actions/case-file.markCaseSourceRemoved",
+     "at": "app/team/[school]/SourceList.tsx:169"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Schools",
+     "to": "/team",
+     "when": null,
+     "at": "app/team/[school]/page.tsx:45"
+    },
+    {
+     "label": "A file's name (a document or a photo)",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/team/[school]/SourceList.tsx:30",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and the case file's address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', for a school with a case file and a school with none, so nobody at a school learns one is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the case file.",
+     "at": "app/team/layout.tsx:45",
+     "text": "if (!(await isRahatTeam())) {"
+    }
+   ],
+   "differences": "Only a member of the Rahat team sees the case file; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing for every school. The Rahat team is not one of the kinds of person this map shows (#1004).",
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built (app/team/layout.tsx), and the page and every action ask is_rahat_team() again. Nobody holds a right on a case table: the page reads through case_rows() and the actions write through case_add() and case_change(), the Rahat team's own functions, as the signed-in member (lib/adapting/case-db.ts; migration 20261124010000), and the database stamps who added or marked each row. A file goes from the browser straight to storage through a one-time link, into <school>/case/<case>/, a folder no member of a school's staff reads; the server then reads it back, checks it and records it in case_files, not among the school's files. A file opens through /api/team/files/<file>?case=<case>, which sends the browser to a ten-minute link and tells anyone not on the team the page doesn't exist; a refusal there is plain words in the new tab ('Sign in again to carry on.', 'That file is not in this case file.'). A note is typed only: speaking one needs a database change (#1010). What Rahat makes of the notes and documents (the readers, the nightly run, the plan) comes in later pull requests (docs/adapting-plan.md, section 8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",

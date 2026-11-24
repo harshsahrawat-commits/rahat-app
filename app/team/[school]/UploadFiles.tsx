@@ -1,0 +1,164 @@
+"use client";
+
+/**
+ * "Add documents and photos", on a school's case file (docs/adapting-plan.md,
+ * sections 5.1 and 5.2): what the school handed over, up to ten files at a
+ * time, each up to 25 MB, of the kinds Rahat takes. Each file goes from the
+ * browser straight to the private bucket with a one-time link, so a 25 MB
+ * handbook never passes through Rahat's server, and is then kept in the case
+ * as a document or a photo of its own (app/actions/case-file.ts). A file
+ * that fails is named with the reason; the others are kept. Nothing is read
+ * here: the readers come with the next pull requests (A3 to A5).
+ */
+
+import { useRef, useState } from "react";
+import { caseUploadLinks, recordCaseUploads } from "@/app/actions/case-file";
+import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
+import { FieldFrame, SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
+import { useRefreshPage } from "@/components/app/use-refresh-page";
+import { UPLOAD_ACCEPT, WORKSPACE_BUCKET, uploadProblem, uploadTypeOf, type UploadType } from "@/lib/documents/rules";
+import { createClient } from "@/lib/supabase/client";
+import { CASE_COPY } from "./case-view";
+import { useCaseDay } from "./useCaseDay";
+
+const words = CASE_COPY.upload;
+
+type State = { busy: boolean; progress: string | null; done: string | null; problems: string[] };
+const IDLE: State = { busy: false, progress: null, done: null, problems: [] };
+
+export default function UploadFiles({ slug, people, today: serverToday, drawnAt }: { slug: string; people: readonly { id: string; name: string }[]; today: string; drawnAt: number }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [from, setFrom] = useState("");
+  const { day, today, earliest, setDay, dayToSend } = useCaseDay(serverToday, drawnAt);
+  const [state, setState] = useState<State>(IDLE);
+  const refresh = useRefreshPage();
+  // Someone chosen a moment ago and since taken off the list is no longer offered.
+  const chosen = from === "" || people.some((p) => p.id === from) ? from : "";
+
+  async function upload() {
+    if (state.busy) return;
+    const files = Array.from(picker.current?.files ?? []).map((file) => ({ file, type: uploadTypeOf(file) }));
+    const problem = uploadProblem(files.map((f) => ({ type: f.type ?? "", size: f.file.size })));
+    if (problem) {
+      setState({ ...IDLE, problems: [words.errors[problem]] });
+      return;
+    }
+    const typed = files as { file: File; type: UploadType }[];
+    setState({ ...IDLE, busy: true, progress: words.sending(0, typed.length) });
+
+    // Who gave them and the day are checked with the links, before a file travels.
+    const on = dayToSend();
+    let start: Awaited<ReturnType<typeof caseUploadLinks>>;
+    try {
+      start = await caseUploadLinks(slug, { files: typed.map((f) => ({ type: f.type, size: f.file.size })), from: chosen, day: on });
+    } catch {
+      // The connection dropped, or the server did not answer: nothing was sent.
+      setState({ ...IDLE, problems: [words.errors.start] });
+      return;
+    }
+    if (!start.ok) {
+      setState({ ...IDLE, problems: [start.error] });
+      return;
+    }
+    const storage = createClient().storage.from(WORKSPACE_BUCKET);
+    const arrived: { fileId: string; type: UploadType; name: string }[] = [];
+    const problems: string[] = [];
+    for (const [i, link] of start.value.entries()) {
+      const { file, type } = typed[i]!;
+      try {
+        const { error } = await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: type });
+        if (error) throw error;
+        arrived.push({ fileId: link.fileId, type, name: file.name });
+      } catch {
+        problems.push(words.notAdded(file.name, words.errors.send));
+      }
+      setState((s) => ({ ...s, progress: words.sending(i + 1, typed.length) }));
+    }
+    if (arrived.length === 0) {
+      setState({ ...IDLE, problems });
+      return;
+    }
+
+    setState((s) => ({ ...s, progress: words.keeping }));
+    let recorded: Awaited<ReturnType<typeof recordCaseUploads>>;
+    try {
+      recorded = await recordCaseUploads(slug, { files: arrived, from: chosen, day: on });
+    } catch {
+      // No answer came back, so some may be kept and some not: the list below shows which once the page is drawn again.
+      setState({ ...IDLE, problems: [...problems, words.errors.noAnswer] });
+      refresh();
+      return;
+    }
+    if (!recorded.ok) {
+      setState({ ...IDLE, problems: [...problems, recorded.error] });
+      return;
+    }
+    const names = new Map(arrived.map((a) => [a.fileId, a.name]));
+    for (const f of recorded.value.failed) problems.push(words.notAdded(names.get(f.fileId) ?? "", f.error));
+    const added = recorded.value.added.length;
+    setState({ ...IDLE, done: added > 0 ? words.added(added) : null, problems });
+    if (added > 0) {
+      if (picker.current) picker.current.value = "";
+      refresh();
+    }
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void upload();
+      }}
+      className="flex flex-col gap-4"
+    >
+      <FieldFrame id="upload-files" label={words.files} hint={words.filesHint}>
+        <input
+          ref={picker}
+          id="upload-files"
+          type="file"
+          multiple
+          accept={`${UPLOAD_ACCEPT},.jpeg`}
+          aria-describedby="upload-files-hint"
+          onChange={() => setState(IDLE)}
+          className="w-full rounded-md border border-edge bg-bg px-3 py-2 text-[15px] text-text file:mr-4 file:cursor-pointer file:rounded-md file:border file:border-edge file:bg-bg file:px-3 file:py-1.5 file:text-[15px] file:font-medium file:text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        />
+      </FieldFrame>
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        <SelectField id="upload-from" label={words.from} value={chosen} onChange={(e) => setFrom(e.target.value)} width="w-full">
+          <option value="">{words.fromNobody}</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </SelectField>
+        <TextField id="upload-day" label={words.day} type="date" min={earliest} max={today} value={day} onChange={(e) => setDay(e.target.value)} readOnly={state.busy} width={WIDTH.date} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <PrimaryButton type="submit" busy={state.busy}>
+          {words.send}
+        </PrimaryButton>
+        {state.progress ? (
+          <p role="status" className="text-[15px] text-muted">
+            {state.progress}
+          </p>
+        ) : null}
+        {state.done ? (
+          <p role="status" className="text-[15px] text-muted">
+            {state.done}
+          </p>
+        ) : null}
+      </div>
+      {state.problems.length > 0 ? (
+        <ul role="alert" className="flex flex-col gap-1 text-[15px] text-primary-hover">
+          {state.problems.map((p, i) => (
+            <li key={i} className="[overflow-wrap:anywhere]">
+              {p}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </form>
+  );
+}
