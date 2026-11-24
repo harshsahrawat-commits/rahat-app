@@ -82,6 +82,10 @@ describe("childRules", () => {
     // Up to 16 November: 10 present of 11 marked, 90%, final.
     expect(rules.rules[0]!.standing).toMatchObject({ band: "met", marked: 11, percent: 90, final: true, toCome: 0, canMiss: null });
     expect(rules.openDays).toEqual([]);
+    // The register for 16 November can be corrected until 22 November: by 23 November the figure is final.
+    expect(rules.rules[0]!.correctableUntil).toBeNull();
+    expect(childRules([row({ counted_until: "2026-11-20" })], days, [place], TODAY).rules[0]!.correctableUntil).toBe("2026-11-26");
+    expect(childRules([row({})], days, [place], TODAY).rules[0]!.correctableUntil).toBeNull();
   });
 
   it("gives nothing for a child with no rule this year", () => {

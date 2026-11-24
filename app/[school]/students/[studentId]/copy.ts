@@ -82,7 +82,9 @@ export const LEAVING_COPY = {
   recordYes: "Record it",
   recording: "Recording…",
   cancel: "Cancel",
-  left: (child: string, day: string) => `${child} left the school on ${day}.`,
+  /** "leaves" up to and including the last day, when the child is still at school, and "left" from the day after (#1026). Days are yyyy-mm-dd. */
+  left: (child: string, lastDay: string, today: string, day: string) =>
+    lastDay >= today ? `${child} leaves the school on ${day}.` : `${child} left the school on ${day}.`,
   leftReason: (reason: string) => `Reason: ${reason}`,
   recorded: "Recorded. Make the transfer certificate below when you are ready.",
   tc: {
@@ -104,6 +106,7 @@ export const LEAVING_COPY = {
     notAdmitted: "This child's leaving is already recorded.",
     tooEarly: "That day is before the child's place or admission began. Choose a later day.",
     placeAfter: "The child has a place in a Section starting after that day. Choose a later day, or ask the admin about that place.",
+    marksAfter: "The child has marks in a test held after that day. Choose a later day, or ask the teacher to correct the mark first.",
     notAllowed: "Only whoever admits children (the office) records a child leaving.",
     signIn: "Your sign-in has ended. Sign in again, then try once more.",
     tryAgain: "Rahat couldn't record it just now. Try again in a moment.",

@@ -28,8 +28,11 @@ export default function AddNote({ slug, people, today: serverToday, drawnAt }: {
   const [from, setFrom] = useState<string>(NOTE_FROM_OWNER);
   const { day, today, earliest, setDay, dayToSend } = useCaseDay(serverToday, drawnAt);
   const { pending, at, rest, done, run, clear } = useCaseAction();
-  // Someone chosen a moment ago and since taken off the list is no longer offered.
-  const chosen = from === NOTE_FROM_OWNER || from === NOTE_FROM_SOMEONE || people.some((p) => p.id === from) ? from : NOTE_FROM_OWNER;
+  // Someone chosen a moment ago and since taken off the list is no longer
+  // offered. The box asks for a fresh choice rather than falling back to
+  // another source, because a note's source never changes once saved; a save
+  // sent anyway is refused by the server in the same words.
+  const gone = from !== NOTE_FROM_OWNER && from !== NOTE_FROM_SOMEONE && !people.some((p) => p.id === from);
 
   return (
     <form
@@ -38,7 +41,7 @@ export default function AddNote({ slug, people, today: serverToday, drawnAt }: {
         e.preventDefault();
         if (pending) return;
         const on = dayToSend();
-        run(() => addCaseNote(slug, { words: text, heading, from: chosen, day: on }), {
+        run(() => addCaseNote(slug, { words: text, heading, from, day: on }), {
           doneMessage: words.saved,
           onDone: () => {
             setText("");
@@ -63,8 +66,24 @@ export default function AddNote({ slug, people, today: serverToday, drawnAt }: {
         readOnly={pending}
         width="w-full"
       />
-      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <SelectField id="note-from" label={words.from} value={chosen} onChange={(e) => setFrom(e.target.value)} error={at("from")} width="w-full">
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_11.5rem]">
+        <SelectField
+          id="note-from"
+          label={words.from}
+          value={gone ? "" : from}
+          onChange={(e) => {
+            setFrom(e.target.value);
+            // A fresh choice answers "choose again".
+            if (at("from")) clear();
+          }}
+          error={at("from") ?? (gone ? words.errors.person : null)}
+          width="w-full"
+        >
+          {gone ? (
+            <option value="" disabled>
+              {words.fromAgain}
+            </option>
+          ) : null}
           <option value={NOTE_FROM_OWNER}>{words.fromOwner}</option>
           {people.map((p) => (
             <option key={p.id} value={p.id}>

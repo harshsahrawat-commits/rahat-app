@@ -12,7 +12,6 @@ import PeopleChosen from "./PeopleChosen";
 import SourceList from "./SourceList";
 import UploadFiles from "./UploadFiles";
 import { CASE_COPY, caseSchool, peopleView, sourcesView } from "./case-view";
-import { findingsLines } from "./findings-view";
 import { readLines } from "./reading-view";
 
 /**
@@ -85,22 +84,18 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
   }
 
   // Through the team's own functions: nobody holds a right on a case table.
-  const [peopleRead, sourcesRead, filesRead, proposalsRead, findingsRead, readingsRead] = await Promise.all([
+  const [peopleRead, sourcesRead, filesRead, proposalsRead] = await Promise.all([
     caseRows(supabase, "case_people", school.caseId),
     caseRows(supabase, "case_sources", school.caseId),
     caseRows(supabase, "case_files", school.caseId),
     caseRows(supabase, "case_proposals", school.caseId),
-    caseRows(supabase, "case_findings", school.caseId),
-    caseRows(supabase, "case_readings", school.caseId),
   ]);
   const peopleRows = readData(peopleRead) ?? [];
   const people = peopleView(peopleRows);
   const sourceRows = readData(sourcesRead) ?? [];
   const sources = sourcesView(sourceRows, readData(filesRead) ?? [], peopleRows, school.caseId);
-  // What Rahat has read in each document and photo: a line for each reading in use, and one for what it found (A5).
-  const proposalLines = readLines(sourceRows, readData(proposalsRead) ?? []);
-  const foundLines = findingsLines(sourceRows, readData(findingsRead) ?? [], readData(readingsRead) ?? []);
-  const read = Object.fromEntries([...proposalLines].map(([id, lines]) => [id, [...(foundLines.has(id) ? [{ line: foundLines.get(id)!, checked: null }] : []), ...lines]]));
+  // What Rahat has read in each document and photo, a line for each reading in use.
+  const read = Object.fromEntries(readLines(sourceRows, readData(proposalsRead) ?? []));
   const cut = sources.all > sources.shown ? CASE_COPY.sources.cut(sources.shown, sources.all) : null;
   const askable = people.chosen.map((p) => ({ id: p.id, name: p.name }));
   // The server's moment this page was drawn: the forms work out today from it on a page left open past midnight.

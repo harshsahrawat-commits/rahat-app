@@ -1,5 +1,5 @@
 /**
- * The re-check registry (docs/recheck.md; docs/groundwork-plan.md, 3.3):
+ * The re-check registry (docs/recheck.md, "The registry"):
  * for each thing Rahat arranges, what it stands on, and what happens when
  * that changes. One of three answers:
  *
@@ -14,7 +14,8 @@
  * Each entry names its finder: where "what of mine stands on this change?"
  * is answered from the flow's own records, so nothing keeps a second copy.
  * A flow built later adds its rows here in the pull request that builds it,
- * and registry.test.ts holds every "ask" row to the cards it can raise. C1
+ * with its cases in cases.ts (cases.test.ts fails on a row with none), and
+ * registry.test.ts holds every "ask" row to the cards it can raise. C1
  * registers the first: a cover on a day the calendar closes, whose cards the
  * database keeps (recheck_cards). C2 adds the rest of what is dated, whose
  * cards are worked out as they are read (lib/recheck/dated-cards.ts), with
@@ -202,7 +203,7 @@ export const RECHECKS: readonly RecheckEntry[] = [
     change: "group",
     answer: "recount",
     owner: null,
-    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section is invited by their new Section and groups and no longer by the old",
+    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section is invited by their new Section and groups and no longer by the old, and one who leaves the school leaves the groups the admin ticked them into on their last day (left_child_leaves_groups(), migration 20261124003000), or a group's closing day when it closes first, a whole Section's own group included (teaching_groups_closed_ends_memberships(), migration 20261124200000)",
   },
 ];
 

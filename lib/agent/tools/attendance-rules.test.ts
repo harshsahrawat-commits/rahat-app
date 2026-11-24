@@ -311,6 +311,8 @@ describe("attendance_rules for one Section", () => {
     expect(board.closeToIt.map((c: { name: string }) => c.name)).toEqual(["Kabir Test"]);
     expect(board.meetIt).toBe(1);
     expect(board.tooFewDaysToSay).toEqual(["Meera Test"]);
+    // Said outright, so the bar never counts the names itself (#998).
+    expect([board.childrenCounted, board.verdicts]).toEqual([4, "1 of the 4 children counted has too few days marked for a verdict yet."]);
     expect(own.belowTheLine.map((c: { name: string }) => c.name)).toEqual(["Aarav Test", "Kabir Test"]);
   });
 
@@ -325,6 +327,9 @@ describe("attendance_rules for the whole school", () => {
   it("counts each Class's children under each rule by Section, naming those under the line and close to it", async () => {
     const answer = out(await ask({}));
     expect(answer.school).toBe("1 below the line, 1 close to it, 1 meet it, 1 with too few days marked to say.");
+    // The children counted and those with too few days marked, said outright so the bar never works either out (#998).
+    expect([answer.childrenCounted, answer.verdicts]).toEqual([4, "1 of the 4 children counted has too few days marked for a verdict yet."]);
+    expect([answer.classes[0].childrenCounted, answer.classes[0].rules[0].childrenCounted]).toEqual([4, 4]);
     expect(answer.classes[0].className).toBe("Class 10");
     const rule = answer.classes[0].rules[0];
     expect(rule.sections).toEqual([{ section: "10-A", summary: "1 below the line, 1 close to it, 1 meet it, 1 with too few days marked to say." }]);
@@ -416,6 +421,41 @@ describe("attendance_rules for the whole school", () => {
     const bareAnswer = out(await ask({}, reads({ school: vi.fn(async () => onlyBare) })));
     expect(bareAnswer.note).toBeUndefined();
     expect(bareAnswer.classes[0].noSection).toBe(T.noSection("Class 12"));
+  });
+});
+
+describe("attendance_rules says how many children it counts (#998)", () => {
+  it("says every child counted has a verdict when none has too few days marked, and none has when all do", async () => {
+    const counted = (counts: typeof COUNTS) =>
+      schoolRules({
+        sessionStarts: "2026-04-01",
+        sessionEnds: "2027-03-31",
+        classes: [{ id: "c4", name: "Class 4", sortOrder: 4, boardExam: false }],
+        sections: [{ id: "s4a", classLevelId: "c4", label: "4-A" }],
+        sectionsPerClass: new Map([["c4", 1]]),
+        rules: [{ ...rows[0]!, id: "r-4", class_level_id: "c4" }],
+        counts: new Map([["r-4", counts.map((c) => ({ ...c, section_id: "s4a" }))]]),
+        names: new Map(CHILDREN.map((c) => [c.studentId, c.name])),
+        open: (_klass, day) => open(day),
+        markedToday: new Set(),
+        placedToday: new Set(),
+        leaves: [],
+        warnings: [],
+        today: TODAY,
+      });
+    const all = reads({ access: vi.fn(async () => new Set(["s4a"])), school: vi.fn(async () => counted(COUNTS.slice(0, 3))) });
+    const answer = out(await ask({}, all));
+    // Class IV of the Mac check: three children, every one with enough days marked.
+    expect([answer.childrenCounted, answer.verdicts]).toEqual([3, T.allHaveVerdict]);
+    expect([answer.classes[0].childrenCounted, answer.classes[0].verdicts]).toEqual([3, T.allHaveVerdict]);
+    expect([answer.classes[0].rules[0].childrenCounted, answer.classes[0].rules[0].verdicts]).toEqual([3, T.allHaveVerdict]);
+    const early = reads({ access: vi.fn(async () => new Set(["s4a"])), school: vi.fn(async () => counted([count("meera", 3, 0)])) });
+    expect(out(await ask({}, early)).verdicts).toBe("The 1 child counted has too few days marked for a verdict yet.");
+    expect(T.someEarly(2, 2)).toBe("None of the 2 children counted has enough days marked for a verdict yet.");
+  });
+
+  it("tells the bar to say those numbers as given, never work them out", () => {
+    expect(tool().description).toContain("say those numbers as given and never work them out");
   });
 });
 

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-23 at cfaeee0
+verified: 2026-11-24 at 7477f78
 ---
 
 # How Rahat understands a school
@@ -438,6 +438,45 @@ families of the children in it, read each day, so a child ticked in later gets
 the next class. The Rahat bar does the same by a card (`change_teaching_group`,
 `set_group_children`).
 
+A child who leaves the school leaves these groups on their last day (#981).
+When the office records the leaving, each open `chosen` membership of a group
+in that day's session ends on that day, as the child's place does, or is
+removed when it began after that day, so it never held
+(`left_child_leaves_groups()`, called by a trigger on the admission's last
+day, migration `20261124003000`). So the group's classes and notices stop
+reaching the family from the next day, and the admin can save the group's list
+without first unticking the child. A mark in the group on a test held after
+that day refuses the leaving, as it does for a whole Section's subject, and
+the form says so. A move to another Section leaves a ticked membership as it
+is: the child is still at the school.
+
+A last day can be recorded up to sixty days ahead, and until it the child is
+still in their groups. A child ticked into a group after that, or a choice
+given its group after that, gets a membership that ends on the same last day
+(`subject_enrollments_leaver_ends()`), so none is left open behind the
+leaving; a tick saved in the same moment as a leaving dated before it is
+refused, as a child with no place is. Both happen only for those the table's
+rules let write the row (the admin, whoever admits children, the child's
+Class teacher): the trigger runs before those rules, and anyone else must
+get "not allowed" whatever the day, never a refusal that tells them the
+child has left. And the admin can still take such a
+child out of a group sooner: the end of a ticked membership that is today or
+still to come may be brought earlier, never later and never taken away, an
+exception to "ended once" for a ticked membership (`subject_enrollments_guard()`); an end already
+past stays as it is, and so does the end of an exemption or of a choice with
+no group, whatever its day. A group that closes before the child's last day
+takes them out on its closing day, as it does everyone else
+(`teaching_groups_closed_ends_memberships()`), and so does a whole Section's
+own subject group (migration `20261124200000`, #1006): the end Rahat gave
+that membership with the child's place is brought to the closing day. That
+is the guard's other exception to "ended once", and the only change to a
+whole-Section membership's end it allows: only to the closing day, and only
+from the closing itself. The
+school loader writes history as the database's owner, so it ends a leaver's
+choices itself, each on its own day when the package gives one that is not
+after the child's last day, and on the child's last day otherwise
+([the import format](school-import-format.md#subject_choices)).
+
 ### Subject choices
 
 Choices are most common from Class IX on, but a subject can be marked as chosen
@@ -722,7 +761,10 @@ next Section. A year-end promotion screen is designed but not built yet
   frozen once published. When it is empty the screens count the date set for
   the exam week the test is in (the school calendar's "Marks due by", the
   owner's answer 4a of 30 October 2026), or else a week after the test, moved
-  to the next school day when that is a holiday (`lib/marks/sheet.ts`).
+  to the next school day when that is a holiday (`lib/marks/sheet.ts`). When
+  the calendar later closes a test's own day, or the day an exam week's marks
+  are due, Rahat asks whoever owns it to move it and changes nothing by itself
+  ([the re-check](recheck.md), "Everything else dated").
 - **Through the Rahat bar** (the bar's pull request 10; the owner's decision
   1a, 4 November 2026), a teacher types "Unit Test 2 maths 3-A: Aarav 18,
   Riya 15, Ishaan absent" and approves a card, "Save these marks"; each mark
@@ -1096,7 +1138,9 @@ Children and their records:
   sees a child whose place has ended (#78). Built in 5a: `end_enrollment` ends
   a place, marked "withdrawn" from that Section while the admission stays
   open; `withdraw_student` ends the place and the admission with the last day
-  and the reason; the parent functions still list the child. The screens are
+  and the reason, and with them the child's memberships of the groups they
+  were ticked into ([below](#the-children-of-a-group-the-admin-made)); the
+  parent functions still list the child. The screens are
   5b; withdrawing is "Record leaving" on the child's record (documents'
   signing, S3).
 - **A child is never deleted.** Adding a child becomes one database step, so
@@ -1843,7 +1887,7 @@ another trigger), and dropped the three helpers.
 | Department (a team the admin sets up), its members, head and named jobs | `departments` (`name`, `purpose`, `is_on`, `work_goes_to`, Rahat's `built_in_key`), `department_members` (`staff_id`, `valid_from`, `valid_to`, `is_head`, and since `20261121120000` the head's own days `head_from` and `head_to`, inside the place), `department_jobs` and `department_member_jobs`; a subject's department is worked out by `subject_department_staff()`. A switched-on department never has nobody who can sign in (`department_would_be_empty`, `department_needs_member`; #901), the Office is never switched off (`office_stays_on`) and holds every admin (`office_takes_its_people()`) and, once on, everyone who joins or moves to a kind that admits children and never had a place in it (`office_takes_new_clerks()`; a removal's `department.member_removed` line, which only the database writes, keeps someone taken out out; #929). Written by the admin, read by the school's staff. A request can reach a department (`request_recipients.department_id`, `job_id`, and `handed_at` when the head or the admin hands it to someone), read by everyone in it today and by the admin. A place's `carries_access` (true unless the admin unticks it) gives Finance's `pay.manage` and Medical's `health.manage` (`department_gives()`, read by `my_abilities()`); a salary question goes to Finance through `pay_finance_route()`; a staff notice reaches one through `notices.department_id`. `docs/departments.md`. Migrations `20261120220000_departments.sql`, `20261121120000_department_heads_dated.sql`, `20261121180000_work_reaches_departments.sql`, `20261121211000_hand_over_waits_for_its_person.sql`, `20261122040000_office_takes_new_clerks.sql`, `20261122050000_acceptance_follows_handler.sql`, `20261122070000_departments_carry_access.sql`, `20261122080000_pay_goes_to_finance.sql`, `20261122090000_notice_to_a_department.sql` | Groundwork D1 to D7, #929, #948 |
 | Teaching group | `teaching_groups` (`session_id`, `subject_id`, `kind` `whole_section` or `custom`, `class_subject_id` for a whole-section group, `name` for a custom one, `closed_on`) and `teaching_group_sections` (one row per Section the group draws from, sharing the group's session through `unique (id, session_id, school_id)`). A group keeps its session, subject, kind and school (`group_moves`); a custom group needs a name (`group_needs_name`); a group is closed, never deleted by a person (no delete grant or policy); the one exception is an empty Section's own whole-section groups, which go with the Section (`sections_remove_teaching`, below), and closing a group ends its teachers on that day (`teaching_groups_closed_ends_assignments`): a row with no last day, or a last day still ahead, is brought to the closing day, or to the row's own first day when that is later, and one that already ends sooner is left as it is (#652). Migrations `20260930120000`, `20261108010000` | 4b |
 | Teaching assignment | `teaching_assignments` (`staff_id`, `teaching_group_id`, `valid_from`, `valid_to`, `note`); one open row per teacher and group; keeps its teacher and group (`assignment_moves`), is not made on a closed group (`group_closed`), and is ended, never deleted. `teaches_group(g)` says whether the signed-in person holds, today, an assignment on a group (date-aware since step 5a); it decides who adds and changes a group's tests (#73). Migration `20260930120000` | 4b |
-| How whole-Section subjects fill themselves | `sync_section_teaching(section)`, trigger-only, called after a Section is added and after a `class_subjects` row is added, changes `taught_to` or is removed: one open whole-section group per subject taught to the whole Section, closed (on the day in India) when the subject stops being taught that way, never touching a custom group. Removing a `class_subjects` row whose group has any teaching assignment is refused (`subject_in_use`); an empty Section still goes and takes its own whole-section groups with it (`sections_remove_teaching`), and one with a teacher or a Class teacher on record refuses through its foreign key. Step 5a adds the children: `sync_student_subjects(student, session)`, trigger-only, run when a place is made or ended, when a whole-section group gains a Section (`teaching_group_sections_follow`) and when an exemption is recorded or ended, keeps one open `section_default` membership per open whole-section group of each Section the child holds an open place in, ending it with the place, with the group (`teaching_groups_closed_ends_memberships`) or the day before an exemption; it never touches a `chosen` row, and a signed-in person cannot write a `section_default` one (`membership_section_default`) | 4b and 5a |
+| How whole-Section subjects fill themselves | `sync_section_teaching(section)`, trigger-only, called after a Section is added and after a `class_subjects` row is added, changes `taught_to` or is removed: one open whole-section group per subject taught to the whole Section, closed (on the day in India) when the subject stops being taught that way, never touching a custom group. Removing a `class_subjects` row whose group has any teaching assignment is refused (`subject_in_use`); an empty Section still goes and takes its own whole-section groups with it (`sections_remove_teaching`), and one with a teacher or a Class teacher on record refuses through its foreign key. Step 5a adds the children: `sync_student_subjects(student, session)`, trigger-only, run when a place is made or ended, when a whole-section group gains a Section (`teaching_group_sections_follow`) and when an exemption is recorded or ended, keeps one open `section_default` membership per open whole-section group of each Section the child holds an open place in, ending it with the place, with the group (`teaching_groups_closed_ends_memberships`, which also brings an end still to come, such as a leaver's last day, to the closing day: `20261124200000`) or the day before an exemption; it never touches a `chosen` row, and a signed-in person cannot write a `section_default` one (`membership_section_default`) | 4b and 5a |
 | Admission | `student_admissions` (`admitted_on`, `class_level_id`, the Class admitted into, empty only for a child a form added by itself until their first place fills it, `left_on`, `leaving_reason`, and since `20261120200000` the four `entered_in_error_` columns that mark an admission taken back as a mistake: when, by whom, their note and the admission number the record gave back; `docs/admissions.md`, "An admission entered in error"); one open admission per child, never overlapping. The admission number stays on the child (`students.admission_no`), not on the admission: the owner's decision that a returning child keeps it (23 September 2026) makes it the child's. It is unique per school through `students_admission_no_uq` on `normalize_admission_no()`, which compares it the way the form reader's `normalizeAdmissionNo` does; blanks are ignored (#86). An uploaded form still writes its number to `identity_claims` too, as the register alarm and as provenance. Since the access rule's tidy-up, read by the admin, whoever holds `pupils.admit` or `pupils.place` and those the details rule reaches; written with `pupils.admit` | 5a, #64 |
 | Place in a Section | `enrollments`, rebuilt: `admission_id`, `section_id`, `session_id` (from the Section), `status` (`active`, `section_changed`, `promoted`, `repeated`, `withdrawn`, `completed`, and since `20261120200000` `entered_in_error`; open means active), `valid_from`, `valid_to`, `roll_no`; one open place per child per session (`enrollments_open_uq`), places never overlap and lie inside their admission and session; a place entered in error is the one place that ends the day before it began, so that no day finds the child in it, and only `enter_admission_in_error()` makes one; an open place lasts at most to its session's last day, so next session's places can be made before this session's are ended. No `position`: a roster is ordered by roll number. The stream or combination label arrives with step 6. Read by every member of staff (the catalogue's "every child's name and Section"); since the access rule's tidy-up, a child's first place is written with `pupils.admit` (`child_never_placed`) and every other place and move with `pupils.place` for the Section (`sections_in_scope`) | 5a, #64 |
 | Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side. Since the access rule's tidy-up, read by the admin, `pupils.admit`, the group's teachers and those the details rule reaches; written with `pupils.admit` and by the child's Class teacher (`children_i_class_teach()`). The admin ticks the children of a group they made through `set_group_children(group, children)` (security definer, signed-in only, admin of the group's school only; it repeats the place, exemption and marks checks of `subject_enrollments_guard()`, which steps aside for a caller with neither `pupils.admit` nor the child's Class; hints `group_fills_itself`, `group_session_over`, `group_children_too_many`, `group_child_not_placed`, `group_child_exempt`, `group_child_has_marks`). Migration `20261109120000`, reverse `supabase/reverse/20261109120000_group_children.sql` | 5a, #64, My calendar 7 |

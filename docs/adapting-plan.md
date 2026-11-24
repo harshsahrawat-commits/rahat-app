@@ -3,14 +3,15 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at 14d6345
+verified: 2026-11-24 at dbe45ce
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
 Agreed with the owner on 20 November 2026. He named it ("Rahat adapts and
 molds itself according to your school"), called it very important, and sees
 it as a possible moat. [The build plan](build-plan.md) places it (step 8):
-straight after [the groundwork](groundwork-plan.md) and before the next type
+straight after the groundwork ([departments](departments.md) and
+[the re-check](recheck.md)) and before the next type
 of user. This file is the detail.
 
 Words used here. **Set-up** is the choices and lists a school already has in
@@ -36,9 +37,13 @@ one private place per school that holds everything learned about it.
 - **Each night of week one.** Rahat goes through the day's new answers and
   documents, connects them, finds contradictions and gaps, and writes the
   next day's questions. The handbook says a lunch-duty rota exists; Mrs
-  Sharma says nobody has followed it for two years; so tomorrow's question to
-  the vice principal is "which is right?". Nothing in the school's Rahat
-  changes, and nobody at the school is asked to approve anything.
+  Sharma says nobody has followed it for two years. Rahat first looks at
+  what everyone else has said; when that does not settle it, tomorrow's
+  question to the vice principal asks plainly how lunch duty is shared out
+  today, never "which is right?" and never who said what (decision 20). The
+  disagreement itself waits for the heads in week two's plan. Nothing in the
+  school's Rahat changes, and nobody at the school is asked to approve
+  anything.
 - **Start of week two: one plan.** The nightly notes become one final plan:
   what Rahat will set up, the procedures it has written down, and what Rahat
   does not do yet. For the first five schools the owner checks it first. He
@@ -75,7 +80,8 @@ not reopened.
 | 16 | A photo can be uploaded in place of a digital file: a paper rota, a register, a circular | "instead of uploading digital files, someone clicking a photo and then uploading that photo inside Rahat, and then we extract the relevant details." Agreed in the chat: Rahat shows the owner what it read with the unsure parts marked, and the photo stays in the case file |
 | 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
 | 18 | The case file stays the Rahat team's alone, also now that the admin is the all-powerful user of each school (21 November 2026): the admin, like the principal, reads the plan and the rulebook with no names, never who said what | 21 November 2026, 20:16 UTC: "yes to both your recommendations (option A for both questions)", answering whether the admin reads the case file, with the recommendation that the case file is Rahat's own record about the school and not part of the school's Rahat |
-| 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips (D6 of [the groundwork plan](groundwork-plan.md)) | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
+| 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips ([departments](departments.md), "Salary questions go to Finance") | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
+| 20 | Rahat does not cross-question. A doubt raised by one person's answers is first settled from everything the case holds about the same school: every interviewee's answers, the owner's notes and the documents. Only a doubt the school must still answer becomes a question, asked fresh to the person most likely to know, never mentioning or hinting at what anyone said and never "which is right?". Who is asked is chosen by the Rahat team and the school's decision makers | 24 November 2026, 13:30 UTC: "rahat will not be asking such niche questions. The people we decide to interview will be decided by the Rahat team and the decision makers of the School we will be onboarding. If we get stuck in the process of cross questioning people based on other people's answers it would result in a very complicated onboarding questioning." 13:38 UTC: "For doubts that actually require teh school to answer Rahat can send the question to the relevant person ... Some doubts that we might have because of the answers of one person during onboarding can be possibly answered by looking at answers from other people that we interview in the same school" |
 
 ## 3. What this changes in earlier decisions
 
@@ -88,7 +94,8 @@ changed decisions carries the same three with their sources.
    autonomous AI interviewer is not selected"
    ([the onboarding plan](school-onboarding-plan.md), "Outcome and product
    boundaries"). Now: Rahat itself writes to the chosen people by email, in
-   its own name, reads their replies and writes the follow-up questions; the
+   its own name, reads their replies and writes the next questions, only for
+   what the case cannot settle from everyone's answers (decision 20); the
    owner still asks in person. What did not change: there is still no live
    voice or chat interviewer; the people are chosen by the owner, never by
    Rahat; and questions are about how the school works, never about a
@@ -124,17 +131,16 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **The case file is read one file at a time, by a member's hand.** Its records
+- **Only the set-up readers read what the case file holds.** Its records
   exist since A1, and since A2 the Rahat team opens a case, names the people
   chosen, types a note and uploads documents and photos from a screen
   (section 5.1, "As built"). A note is typed only: speaking one waits for
   issue #1010. Since A3 a member has a document or a photo in the case read
   by one of the set-up readers above, and the reading is kept in the case as
-  proposed set-up (section 5.2, "As built"). Since A4 the staff list and
-  the student list are read there too, with the Rahat team's answers, and
-  their records come out in the import format. Since A5 every other paper
-  (a handbook, a circular, a rota, photos of one paper) is read into
-  findings, which the team corrects or strikes out beside the original.
+  proposed set-up (section 5.2, "As built"). The staff list, the student
+  list and every other paper are not read from the case yet (A4, A5).
+- **No reading of a general document.** Each reader above reads one kind of
+  document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
   thinks about a school.
 - **No reading of an email reply.** Rahat sends email through Resend
@@ -156,8 +162,7 @@ upload takes HEIC, the format an iPhone saves by default
 (`lib/admissions/documents.test.ts`, `lib/documents/rules.test.ts`), and no
 upload button opens the camera. So a photo taken on the phone and chosen as
 JPEG works where pictures are taken at all; the case file's upload has to add
-the rest (section 5.2). Since A5 it keeps several photos as the pages of one
-document, and HEIC comes in its own pull request.
+the rest (section 5.2).
 
 ## 5. The design
 
@@ -294,9 +299,7 @@ The case file stays open after go-live: feedback lands in it (5.8).
   person only, whether they are one of the heads), records that one said
   stop, and takes one off the list or puts them back; types a note with its
   day and who said it; and uploads up to ten documents and photos at a time,
-  25 MB each, with their day and who gave them (since A5, two or more photos
-  may be kept as the pages of one document, section 5.2, "As built: step
-  3"). Notes and documents are
+  25 MB each, with their day and who gave them. Notes and documents are
   listed newest first, a note's words whole and a file opened by its name; a
   member gives one a title, and removes one added by mistake, which marks it
   and keeps it. Every read and write goes through the team's functions as
@@ -389,8 +392,15 @@ three steps:
    heading above it, and the Rahat team is told which column it is; a
    column Rahat does read (the admission number, the roll number) is never
    taken for one, nor for a heading, however the school writes its numbers
-   ("STD001", "STD 001" where most of the column starts so, "11A"), also in
-   a list that gives nothing beside the name. A
+   ("STD001", "STD 001", "11A"), also in a list that gives nothing beside
+   the name, while a heading kept in that column ("Class-8th" beside the
+   Class teacher) still reads, since the children's numbers do not start
+   with its words. A child's number alone in its row, the name left out,
+   is listed and ends no Section; where its words also read as a Class
+   ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
+   Rahat team's answer. The sheet's own heading above the column headings
+   ("Std 8-B") is never taken for a number, nor where a later page prints
+   it again. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
@@ -466,174 +476,10 @@ It is the page steps 2 and 3 add to.
   very picture it reads, and School set-up draws a PDF's first page in the
   browser first (issue #1014). The case file's list fetches every reading
   whole to show a line for each, which a database change will lighten (issue
-  #1015). The timetable reader is told the school's staff, and the year
-  planner its Classes, since step 2 (A4, below).
-
-**As built: step 2 (A4).** The source's page offers two more readers for
-one Excel or CSV file of up to 10 MB: the staff list and the student list.
-They are the readers of N2 and N3, run by code with no model, through
-`readList` in `lib/adapting/propose.ts`; what is kept of each is
-`lib/adapting/list-proposals.ts`. No database change: A1's case tables
-already take both kinds of reading.
-
-- **A staff list's reading holds its records.** It keeps the columns as
-  read, each post title with the kind of account it is placed under, every
-  row that does not fit and why, what to look at (the admin's row, two
-  people with one name, a post placed by its department), and the staff
-  records themselves, as `staff.jsonl` holds them (up to 2,000 people).
-- **A student list's reading holds no child's record.** Ten thousand
-  children would not fit in a reading (4 MB), and the case keeps the file
-  whole. So the reading keeps the session, the columns, the Classes and
-  Sections, the words Rahat could not read as a Class, every row that does
-  not fit, what to look at, how many records of each kind are ready, and a
-  fingerprint of the records (the sha256 of the import format's files). The
-  session is typed as for a year planner; an admission day for children
-  whose row gives none may be named, or those rows wait.
-- **The Rahat team's answers are read again.** Under a list's reading,
-  "Read it again with your answers" takes the row of the headings, what
-  each column holds, the kind of account for each post title (a staff
-  list), and for a student list the admission day, the Class the whole
-  sheet is for, the school's word for Class, and one of the four answers
-  above for each of the words Rahat could not read as a Class. The answers
-  are checked on the server (`cleanReading`), kept in the reading, and the
-  new reading sets the earlier one aside as in step 1. With another
-  headings row named, that row's columns are read afresh rather than given
-  the choices made for the old one. A list in which Rahat finds no headings
-  asks for the headings' row, beside its field. Words with nothing of a
-  Class in them ("Std.", "?") are rows with no Class, not words to answer:
-  those rows are corrected in the list.
-- **The records are downloaded in the import format.** A reading in use
-  with records ready offers "Download the records":
-  `GET /api/team/readings/<the reading>?case=<the case>`
-  (`app/api/team/readings/[proposalId]/route.ts`) gives one .zip of the
-  import format's .jsonl files, for a member of the Rahat team only (anyone
-  else is told the page doesn't exist), at most 20 a minute for one member.
-  The link opens in a new tab, so a refusal is read there in plain words.
-  A staff list's come from its reading. A student list's are made again
-  from the file the case recorded, whose fingerprint is checked first, with
-  the answers the reading was made with, and are given only when they carry
-  the fingerprint the reading kept: if Rahat would now read the list
-  differently, nothing is given and the member is asked to read it again.
-  A reading set aside, or one from a removed source, gives nothing. Nothing
-  is saved.
-- **A model reads a student list's layout where the code leaves something
-  unread.** When the Rahat team reads a student list and the code finds no
-  headings, finds a column problem or rows with no Class, or leaves words it
-  could not read as a Class, one call to Sonnet 5.5 at medium
-  (`LIST_LAYOUT_EFFORT`, `lib/adapting/student-layout-reader.ts`) is shown
-  the rows above and at the headings, the first five rows under them and up
-  to twenty rows the code could not place, each cell cut short, with a
-  phone's digits after the first two and an email's name hidden, and what
-  the code read. It answers only what the team has not answered: the
-  headings row, what each column holds, which Class each unread word is, and
-  the Class and Section a sheet with none in its rows is for; never an
-  admission day. Code checks every answer against the sheet
-  (`lib/adapting/student-layout.ts`): a row or column the sheet has, a Class
-  I to XII only for words that show its number, a Class of the school's own
-  only before Class I, a Section and the sheet's Class only in words the
-  sheet or its file's name holds, as whole words. An answer that names a
-  Class with its Section is also taken in the two shapes the paid try of
-  24 November 2026 showed the model gives: with the Section left at the end
-  of the Class words ("Class IX-A" with Section "A"), read without it; and
-  with Class words the code cannot read alone ("KG" of "KG Lotus", which may
-  be LKG or UKG), which then get an answer of their own, a Class of the
-  school's own at the level the model gave or none, never for words that
-  show a Class I to XII. The answers are tried
-  from the most to the least (the whole structure, without its columns, the
-  sheet's Class alone, the Class words alone) and the first reading that
-  places more children, or as many with fewer rows to fix, is taken. Then
-  each piece earns its place: what the code could not read (a column it left
-  out, the sheet's Class, a Class word) stays unless the list reads better
-  without it, and what overrides the code (a column it had named, a headings
-  row it had found) stays only where the list reads worse without it, so a
-  relabelled column that changes nothing (a father's phone made the
-  mother's) is never kept. Kept answers join
-  the team's answers in the reading, so the download, which never calls the
-  model, makes the same records and the fingerprint holds. The page shows
-  "Rahat's reading of the layout": each answer as Rahat's, filled in for the
-  team to check, what the model was unsure of, and what the checks left out;
-  a call that fails leaves the code's reading with a note. What the model is
-  unsure of goes to the Rahat team for now; a doubt only the school can
-  settle goes to the person at the school once emailed questions are built
-  (A9, A10). `npm run layouts:read` tries it on every sheet the reader's
-  tests read, against the readings those tests made with their own answers;
-  its first run (24 November 2026, US$0.54 for 73 calls) read 29 sheets as
-  the tests did and placed more children on about 30.
-- **A timetable and a year planner are told what the lists say.** A
-  timetable sheet read from the case is told the people of the staff list
-  in use, so each teacher on the sheet is matched to their record by email,
-  then by name, and two who share a name are flagged rather than joined; a
-  year planner is told the Classes of the student list in use. The newest
-  list in use, of a source not removed, counts (`caseListsFrom` in
-  `lib/adapting/case-reading.ts`).
-
-**As built: step 3 (A5).** The source's page reads anything else into
-findings: "Something else: a handbook, a circular, a notice, a rota or a
-register's page" is offered beside the set-up readers for one PDF, one Word
-file (.docx) or one text file, or for photos (JPEG, PNG, WebP) read as the
-pages of one document, each within the case's 25 MB (`findingsMisfit` in
-`lib/adapting/case-findings.ts`). The reader takes up to 20 photos; one
-upload takes ten files, so a document has at most ten pages today. It is the general
-reader of N5 (`readCaseDocument` in `lib/adapting/document-reader.ts`), run
-by `readCaseFindings` in `app/actions/case-findings.ts`. No database change:
-A1's `case_findings` and `case_readings` already take it.
-
-- **The file is made into the reader's document before the model is
-  asked** (`lib/adapting/case-findings-document.ts`), so a refusal costs
-  nothing and leaves no record. A PDF's pages are counted (pdf-lib), and a
-  PDF locked with a password, or of more than 100 pages (the limit
-  Anthropic's PDF support gives a model whose window is under a million
-  tokens), is refused in words that say what to upload instead; a PDF
-  pdf-lib cannot open goes to the model with its pages not known. A Word
-  file goes as its words and tables in HTML with each picture named
-  "[picture]", a text file as its paragraphs, escaped; one with no words,
-  or over 400,000 characters, is refused. The files are fetched from the
-  case's own folder and refused when their fingerprint is not the one the
-  case recorded, as for the set-up readers (`fetchCaseFiles` in
-  `lib/adapting/case-source-files.ts`, which both now use).
-- **Each finding is kept as it is read.** A finding is one row of
-  `case_findings`, written through `case_add` as the member: the page it
-  came from, its kind (a written policy, what people do today, one person's
-  preference, something the school wishes for), the sentence, the
-  document's own words and what Rahat was unsure of, clipped to the case's
-  limits (the words' clipping is said in what to look at). The database
-  keeps Rahat's own sentence and kind beside them (`read_sentence`,
-  `read_kind`), whatever a member later changes.
-- **Every reading is written down.** `case_readings` gets a row with the
-  reader `findings`, the outcome (`read`; the reader's reason when it
-  failed; `not_school_document` when Rahat read a photo of a person or a
-  page from a book, which keeps nothing; `not_kept` when the findings could
-  not all be kept, and those of that attempt are struck out), what Rahat
-  read the document as, whether it was cut short, the model and what it
-  cost.
-- **Reading it again keeps what the team corrected.** A new reading adds its
-  findings, then strikes out the earlier ones nobody corrected; a corrected
-  one stays, and a new finding that says again, on the same page, the very
-  words a member corrected (however they are spaced or quoted) is left
-  out, and the member is told how many. Nothing is deleted: a struck-out
-  finding is listed apart, folded away, with "Put back".
-- **A member corrects or strikes out each finding beside the original.** The
-  findings are numbered in the document's order, one with no page last,
-  each with its page, its kind, the sentence and the document's own words.
-  What Rahat was unsure of is marked "To look at" until a member corrects
-  it; "Correct" changes the sentence or the kind, stamps who and when
-  (`corrected_at`, `corrected_by`, by the database) and shows Rahat's own
-  words beside the correction; "Strike out" marks a wrong one. The box says
-  when the last reading found nothing, did not finish (and the findings
-  shown are from before it), read the file as something other than a
-  school's document, or was cut short at 60 findings. The case file lists,
-  under the document, "Findings: 12, 2 to look at".
-- **Several photos are one document.** Choosing two or more photos to upload
-  offers "These photos are the pages of one document": they are kept as one
-  source, a photo, with a file for each page in their files' name order,
-  every page or none (`recordCaseUploads` in `app/actions/case-file.ts`).
-- **Left for later, each written down.** A finding read right that Rahat was
-  unsure of stays marked until it can be stamped as checked, which is a
-  database change (issue #1027). A long file is read in one call: a PDF of
-  more than 100 pages is refused, and a reading stops at 60 findings and
-  says so, until Rahat reads a long file in parts (issue #1028). HEIC comes
-  in its own pull request, after a check on a real iPhone and a real
-  Android phone.
+  #1015). The timetable reader is not yet told the school's staff
+  (two teachers who share a name stay unmatched), and the year planner is
+  not yet told the school's Classes; both come from the staff and student
+  lists of step 2 (A4).
 
 ### 5.3 The nightly run
 
@@ -645,10 +491,21 @@ that the case has anything new:
 2. It connects them with what the case already holds and sorts each finding
    into one of three outcomes (section 6): it fits, it is written down, or it
    is a gap. It lists contradictions as contradictions and never settles one.
-3. It writes tomorrow's questions and whom each is for. A question a document
-   already answered is not asked.
+3. It writes tomorrow's questions and whom each is for. A doubt is first
+   settled from everything the case holds, every person's answers included;
+   only what the school must still answer is asked, fresh and plain, never
+   mentioning what anyone said and naming nobody (decision 20). A question a
+   document already answered is not asked.
 4. It leaves a short brief for the owner: what was learned, what is
    contradicted, what is still open, what Rahat cannot do.
+
+Since N7 (section 8) the thinking itself is library code: the case goes to
+the model with short names for its rows, and code checks the answer before
+anyone sees it (a place a finding fits must be one of Rahat's, a
+contradiction sets findings of two sources against each other, a question
+goes to a chosen person who has not said stop, at most three each, and names
+nobody else among the chosen). A6 adds the clock, the record of each night and
+the saving.
 
 It sends nothing at night. Questions go out the next morning, after the
 school's quiet hours. The run starts in the evening so that it is finished
@@ -724,6 +581,10 @@ names them: "three Clerks say" where three clerks were chosen names all
 three, and "two Headmistresses say" tells the third which two. Code applies
 this rule when the plan is made, from the case's list of chosen people; it is
 not left to the wording of a model.
+
+Since N8 (section 8) the plan is made by plain code with no model, so the
+same case always makes the same plan, and code says what still keeps it from
+the heads.
 
 The owner checks it first (decision 4), shows it to the heads, and records
 their go-ahead in the case. Only then is anything applied: through the same
@@ -884,13 +745,13 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
 | A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
-| A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
-| A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
+| A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
+| A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
-| A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
+| A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
@@ -913,6 +774,8 @@ Each pull request that wires them into the case uses them as they are:
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
+| N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, only for what the case cannot settle, asked fresh and naming nobody), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
+| N8 | The week-two plan's making, with no screen and no database: plain code, no model, from the case's sorted findings and the documents' checked lines, in the four parts of section 5.5 under a short heading for each place, who backs a line only by N1's rule, findings the heads must choose between held out of the other parts until they choose (and what they turned down in one choice never offered again in another), what still keeps the plan from the heads (an unsorted or unplaced finding, a gap with no answer from the owner, the accounts of an open choice included, a choice that picks what another turned down, nobody in Finance who can sign in), the finding lines that hold a chosen person's name listed for the owner's check, and the document the heads read | A11 | `lib/adapting/plan.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the

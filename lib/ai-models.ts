@@ -39,18 +39,6 @@ export const DEFAULT_EFFORT = "low";
 export const PLANNER_EFFORT = "medium";
 
 /**
- * Sent with DEFAULT_MODEL when Rahat reads the layout of a school's student
- * list for its onboarding case (lib/adapting/student-layout-reader.ts; the
- * owner's answer 4a of 24 November 2026): which row holds the headings, what
- * each column holds and which Class some words are, where Rahat's code could
- * not tell. "medium", as the year planner: a few dozen rows to think
- * through, where a wrong column costs the Rahat team a correction, and code
- * checks every answer against the sheet. To be measured on the reader's
- * made-up lists before it is changed (`npm run layouts:read`).
- */
-export const LIST_LAYOUT_EFFORT = "medium";
-
-/**
  * The model that rebuilds a school's own report card as a layout ("Show Rahat
  * your card", lib/documents/example-reader.ts): Claude Opus 5.5, the owner's
  * pick (3 November 2026: "lets go with opus then") after Sonnet 5.5, Opus 5.5
@@ -141,6 +129,28 @@ export const CASE_DOCUMENT_MODEL: string = EXAMPLE_DOCUMENT_MODEL;
 
 /** Sent with CASE_DOCUMENT_MODEL: the documents' effort, until the rehearsal measures it. */
 export const CASE_DOCUMENT_EFFORT = EXAMPLE_DOCUMENT_EFFORT;
+
+/**
+ * The model of the nightly run of a school's onboarding (lib/adapting/night.ts):
+ * each night of week one it reads the day's new answers and notes beside
+ * everything the case already holds, sorts what it learned, lists the
+ * contradictions and writes the next day's questions. Opus 5.5, as the plan
+ * proposes (docs/adapting-plan.md, section 7): it is the careful step, nobody
+ * is waiting for it, and it goes through Message Batches, which cost half the
+ * usual price (Anthropic's batch processing page, read through the claude-api
+ * skill on 24 November 2026). A proposal until the rehearsal on NextGen's
+ * documents (the plan's A8) settles it with the owner; no paid run has used it
+ * yet.
+ */
+export const NIGHTLY_RUN_MODEL = "claude-opus-5-5";
+
+/**
+ * Sent with NIGHTLY_RUN_MODEL. "high", as the plan proposes: connecting a
+ * week of answers and finding where they disagree is the thinking the run is
+ * for. Opus 5.5 defaults to "medium", so it is set here; the rehearsal
+ * measures it.
+ */
+export const NIGHTLY_RUN_EFFORT = "high";
 
 /**
  * The model that reads a school's letterhead from a picture of its own paper

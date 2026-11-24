@@ -2,10 +2,10 @@
  * Rahat reads one of a school's own documents into findings for its
  * onboarding case file (docs/adapting-plan.md, section 5.2, step 3): the staff
  * handbook, a circular, the fee notice, a paper rota, a page of a register.
- * This is the core with no screen and no database (N5 of the plan's section
- * 8); A5 (app/actions/case-findings.ts) reads a file of the case with it,
- * keeps each finding in the case as it is read and shows it beside the
- * original, where the Rahat team corrects or strikes it.
+ * This is the core of the plan's A5 with no screen and no database (N5 of the
+ * plan's section 8): A5 keeps the file in the case, shows "What Rahat read"
+ * beside the original and saves the findings once the Rahat team has checked
+ * them.
  *
  * The shape every Rahat reader has (docs/ai-execution-rules.md, "a direct
  * model call"): one bounded call, the document in and findings out in a fixed
@@ -15,7 +15,7 @@
  * is (the case file's four kinds, section 5.1) and, when the model was not
  * sure, why. One call gives at most MAX_FINDINGS findings, so it stays well
  * inside the call's limits; a document that says more comes back marked cut
- * short, and the page says so until a reading in parts is built (issue #1028).
+ * short, for A5 to read in parts.
  *
  * What a document says is information, never an instruction to Rahat (section
  * 5.2): the document is sent inside its own tags and the instructions say so,
@@ -27,7 +27,7 @@
  * each upright and within Claude's long edge, in order, as the pages of one
  * document (several photos of one paper are one document, section 5.2); a
  * Word file as its words and tables in HTML (lib/documents/reading/word.ts).
- * HEIC comes in its own later pull request.
+ * HEIC is settled in A5, not here.
  *
  * The model is CASE_DOCUMENT_MODEL at CASE_DOCUMENT_EFFORT, as the plan's
  * section 7 proposes, until the rehearsal (A8) settles it with the owner.
@@ -45,28 +45,31 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { CASE_DOCUMENT_EFFORT, CASE_DOCUMENT_MODEL } from "@/lib/ai-models";
 import { preparePhoto } from "@/lib/documents/example-reader";
-import { comparable, FINDING_KINDS, MAX_PHOTOS, type FindingKind } from "./case-findings";
-
-// Kept with the case's findings (lib/adapting/case-findings.ts), which the page in the browser reads too.
-export { FINDING_KINDS, MAX_PHOTOS, type FindingKind };
 
 /**
  * The document as the model is given it. A PDF's pages are checked only when
- * the caller knows how many it has (A5 counts them before it reads, where
- * the file lets it); otherwise any page from 1 up is taken.
+ * the caller knows how many it has (A5 may count them when it shows the
+ * pages); otherwise any page from 1 up is taken.
  */
 export type CaseDocument = { kind: "pdf"; data: Buffer; pages?: number } | { kind: "photos"; pages: Buffer[] } | { kind: "html"; html: string };
+
+/** Photos of one paper read as one document; more is several documents. */
+export const MAX_PHOTOS = 20;
 
 /**
  * Findings from one call, the same number the instructions give the model.
  * Sixty short findings stay well inside MAX_TOKENS and the time a call may
- * take; a document that says more comes back cut short rather than failing
- * whole.
+ * take; a document that says more comes back cut short, and is read again in
+ * parts (A5), rather than failing whole.
  */
 export const MAX_FINDINGS = 60;
 
 /** Room for MAX_FINDINGS findings and the thinking before them; below the size the SDK asks to be streamed. */
 const MAX_TOKENS = 20000;
+
+/** The case file's four kinds of statement (section 5.1). */
+export const FINDING_KINDS = ["written_policy", "practice", "preference", "wish"] as const;
+export type FindingKind = (typeof FINDING_KINDS)[number];
 
 const FindingSchema = z.object({
   page: z.number(),
@@ -199,6 +202,18 @@ export function textOfHtml(html: string): string {
     .replace(/&amp;/g, "&");
 }
 
+/** Words compared as a reader compares them: one kind of space, quotes and dashes alike, any case. */
+function comparable(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 const PAGE_UNKNOWN = "Rahat could not tell which page this is on.";
 const WORDS_NOT_FOUND = "These words are not in the document as written.";
 const UNSURE_DEFAULT = "Rahat was not sure of this; check it against the document.";
@@ -270,6 +285,16 @@ function tidyForChecks(text: string): string {
 }
 
 /**
+ * Whether these words look like a child's or a family's details, by the
+ * checks above: for any reader of the case (the nightly run's findings from
+ * an answer or a note, lib/adapting/night.ts, as well as a document's).
+ */
+export function looksPersonal(text: string): boolean {
+  const tidy = tidyForChecks(text);
+  return LOOKS_PERSONAL.some((re) => re.test(tidy));
+}
+
+/**
  * What code checks in the model's answer before anyone sees it: no empty
  * finding, no finding twice, a page that is one of the document's pages, and,
  * for a Word file, words that are really in it. A finding that fails a check
@@ -313,8 +338,7 @@ export function checkReading(answer: CaseReadingAnswer, pages: number | null, te
     if (!pageOk && pages !== 0) notes.push(PAGE_UNKNOWN);
     if (!words) notes.push(NO_WORDS);
     else if (haystack !== null && !haystack.includes(comparable(words))) notes.push(WORDS_NOT_FOUND);
-    const checked = [tidyForChecks(words), tidyForChecks(sentence)];
-    if (LOOKS_PERSONAL.some((re) => checked.some((t) => re.test(t)))) notes.push(PERSONAL);
+    if (looksPersonal(words) || looksPersonal(sentence)) notes.push(PERSONAL);
     findings.push({ page, kind: f.kind, sentence, words, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
   return { isSchoolDocument: true, title, findings, dropped, cutShort };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_DAYS } from "@/lib/admissions/entered-in-error";
-import { ERROR_COPY, joinNames, relationWord, SIGN_IN_COPY } from "./copy";
+import { ERROR_COPY, joinNames, LEAVING_COPY, relationWord, SIGN_IN_COPY } from "./copy";
 
 describe("the words of a child's parent sign-in", () => {
   it("names relations as people say them", () => {
@@ -70,5 +70,16 @@ describe("the words of an admission entered in error (#575)", () => {
     );
     expect(ERROR_COPY.was("Anaya", "20 November 2026", null)).toContain("taken back on 20 November 2026. Anaya");
     expect(ERROR_COPY.number("ADM-777")).toBe("Admission number ADM-777 went back to the school to give again.");
+  });
+});
+
+describe("the words of a child's leaving (#1026)", () => {
+  it("says leaves while the child is still at school, the last day included", () => {
+    expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-24", "29 November 2026")).toBe("Aarav leaves the school on 29 November 2026.");
+    expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-29", "29 November 2026")).toBe("Aarav leaves the school on 29 November 2026.");
+  });
+
+  it("says left from the day after the last day", () => {
+    expect(LEAVING_COPY.left("Aarav", "2026-11-29", "2026-11-30", "29 November 2026")).toBe("Aarav left the school on 29 November 2026.");
   });
 });

@@ -1699,11 +1699,65 @@ describe("readStudentList, after the fourth review", () => {
     expect(nameless.problems.map((p) => [p.row, p.kind])).toEqual([[4, "noName"]]);
   });
 
+  it("reads a column as the children's numbers where most of its numbers start with one word, whatever the other rows hold (#1018)", () => {
+    const short = ["Adm No", "Student Name", "Gender"];
+    const pad = (n: number) => String(n).padStart(3, "0");
+    const names = ["Asha", "Bina", "Chitra", "Diya", "Esha", "Farah", "Gita", "Hema", "Indu", "Jaya", "Kavya", "Lata", "Meena", "Nisha", "Oindrila"];
+    const kids = (numbers: string[]) => numbers.map((n, i) => [n, `${names[i % names.length]} ${names[(i * 7 + 3) % names.length]}`, "F"]);
+    const numbered = (shape: (n: number) => string, count: number, from = 1) => Array.from({ length: count }, (_, i) => shape(from + i));
+    // New admissions numbered another way ("NEW-1"), or an older plain number ("2019/001"), beside most children's "STD001".
+    for (const others of [numbered((n) => `NEW-${n}`, 6), numbered((n) => `2019/${pad(n)}`, 8)]) {
+      const all = sections([short, ["Class VIII-B"], ...kids([...numbered((n) => `STD${pad(n)}`, 20), ...others])]);
+      expect(all, others[0]).toEqual({ sections: Array(20 + others.length).fill("class-8/b"), problems: [], unread: [] });
+    }
+    // Each Section's heading beside its Class teacher's name, which is no child's.
+    const teachers = sections([short, ["Class VIII-A", "Mrs Rao"], ...kids(numbered((n) => `STD ${pad(n)}`, 3)), ["Class VIII-B", "Mrs Sen"], ...kids(numbered((n) => `STD ${pad(n)}`, 3, 4))]);
+    expect(teachers).toEqual({ sections: [...Array(3).fill("class-8/a"), ...Array(3).fill("class-8/b")], problems: [], unread: [] });
+  });
+
+  it("lists a child's own number alone in its row, and keeps the rows after it in the Section above (#1018)", () => {
+    for (const [a, b, c] of [
+      ["STD001", "STD002", "STD003"],
+      ["GV/051", "GV/052", "GV/053"],
+      ["SEC-101", "SEC-102", "SEC-103"],
+      ["DIV 1", "DIV 2", "DIV 3"],
+    ]) {
+      expect(sections([["Adm No", "Student Name"], ["Class VIII-B"], [a, "Asha Rani"], [b, ""], [c, "Bina Das"]]), b).toEqual({ ...inB, problems: [[4, "notAChild"]] });
+    }
+    // Where the lone words read as a Class as well ("Std 8 C" among "STD 001" numbers), Rahat does not choose: the rows under it wait.
+    const rows = [["Adm No", "Student Name"], ["Class VIII-B"], ["STD 001", "Asha Rani"], ["STD 002", "Bina Das"], ["Std 8 C"], ["STD 003", "Chitra Sen"]];
+    expect(sections(rows)).toEqual({ sections: ["class-8/b", "class-8/b", null], problems: [[5, "notAChild"], [6, "class"]], unread: [["8 c", [6]]] });
+    // Answered, the child is placed as the Rahat team said: in Section C, or in the Section above where the words name no Class.
+    expect(sections(rows, [["8 c", { kind: "withSection", classWords: "8", section: "C" }]]).sections).toEqual(["class-8/b", "class-8/b", "class-8/c"]);
+    expect(sections(rows, [["8 c", { kind: "none" }]]).sections).toEqual(["class-8/b", "class-8/b", "class-8/b"]);
+  });
+
+  it("reads the sheet's own heading above the column headings, also where the children's numbers start with its word", () => {
+    const H = ["Adm No", "Student Name", "Gender"];
+    const kids = [["STD001", "Asha Rani", "F"], ["STD002", "Bina Das", "F"], ["STD003", "Chitra Sen", "F"]];
+    const inB3 = { sections: ["class-8/b", "class-8/b", "class-8/b"], problems: [], unread: [] };
+    for (const title of ["Std 8-B", "Std. 8th B", "STD 8-B"]) {
+      expect(sections([[title], H, ...kids]), title).toEqual(inB3);
+      expect(sections([["Green Valley School"], [title], H, ...kids]), title).toEqual(inB3);
+    }
+    expect(sections([["Std 8"], H, ...kids]).sections).toEqual(["class-8/-", "class-8/-", "class-8/-"]);
+    // Printed again on a later page, the sheet's heading is that heading again: nothing waits.
+    expect(sections([["Std 8-B"], H, kids[0]!, kids[1]!, ["Std 8-B"], H, kids[2]!])).toEqual(inB3);
+  });
+
   it("still reads a heading kept in the admission number's column, and waits where it looks like the children's own numbers", () => {
     const short = ["Adm No", "Student Name", "Gender"];
     expect(sections([short, ["Class VIII-B", "Mrs Rao"], ["GV/051", "Asha Rani", "F"], ["GV/052", "Bina Das", "F"]])).toEqual(inB);
     expect(sections([short, ["Std 8", "B"], ["GV/051", "Asha Rani", "F"], ["Std 8", "C"], ["GV/052", "Bina Das", "F"]]).sections).toEqual(["class-8/b", "class-8/c"]);
     expect(sections([short, ["Class VIII"], ["Sec:", "B"], ["GV/051", "Asha Rani", "F"], ["GV/052", "Bina Das", "F"]])).toEqual(inB);
+    // A heading glued to its Class ("Class-8th", beside the Class teacher's name) starts with a word the children's numbers do not:
+    // it is still a heading, never a child, and the child under it is listed as having no Section rather than kept in VIII-A.
+    const glued = read([short, ["Class VIII-A"], ["GV/051", "Asha Rani", "F"], ["Class-8th", "Mrs Rao"], ["GV/052", "Bina Das", "F"]], { admittedOn: "2026-04-06" });
+    expect(glued.children.map((c) => [c.name, c.sectionId])).toEqual([
+      ["Asha Rani", "class-8/a"],
+      ["Bina Das", null],
+    ]);
+    expect(glued.problems.map((p) => [p.row, p.kind])).toEqual([[5, "noSection"]]);
     // Where the children's own numbers start "STD" too, a heading "Std 8" | "B" in that column cannot be told from a number:
     // Rahat does not choose, and the children wait on the heading's words, which the Rahat team can answer.
     const alike = sections([short, ["Std 8", "B"], ["STD 001", "Asha Rani", "F"], ["STD 002", "Bina Das", "F"], ["Std 8", "C"], ["STD 003", "Chitra Sen", "F"]]);
@@ -1725,6 +1779,8 @@ describe("readStudentList, after the fourth review", () => {
     expect(heading.sections).toEqual(["class-8/b", null]);
     expect(heading.problems).toContainEqual([5, "noClass"]);
     expect(heading.unread).toEqual([]);
+    // A row that says only "Std." between two children names no Section either: the child below is placed by their own Class.
+    expect(sections([H, ["Asha Rani", "VIII", "Hari Om"], ["Std."], ["Bina Das", "VIII", "Om Das"]])).toEqual({ sections: ["class-8/-", "class-8/-"], problems: [[3, "notAChild"]], unread: [] });
     // In the "admitted in" column the words say no more than a blank: the child joined in the Class they are in now.
     const admitted = (words: string) => read([["Name", "Class", "Admitted in Class", "Date of Admission"], ["Asha Rani", "VIII-B", words, "06/04/2022"]]);
     for (const words of ["?", "Std."]) {

@@ -35,6 +35,7 @@
  * Pure: no Supabase, no React.
  */
 
+import { CHANGEABLE_DAYS } from "@/lib/attendance/register";
 import { addDays } from "@/lib/calendar/days";
 import type { AttendanceDay } from "@/lib/parent/attendance";
 
@@ -216,6 +217,18 @@ export function leaveEffect(
   const days = leaveSchoolDays.filter((d) => d >= first && d <= rule.countedUntil).length;
   if (days === 0) return null;
   return { days, canMissAfter: standing.canMiss - days };
+}
+
+/**
+ * The last day the register up to a rule's day can still be corrected, once
+ * that day has passed and while it can; null before the rule's day and after.
+ * The register keeps each day open for CHANGEABLE_DAYS days
+ * (lib/attendance/register.ts), so the figure on the rule's day is final only
+ * once this day has passed too.
+ */
+export function correctableUntil(countedUntil: string, today: string): string | null {
+  const last = addDays(countedUntil, CHANGEABLE_DAYS - 1);
+  return today > countedUntil && today <= last ? last : null;
 }
 
 /** The stricter of two bands, for a child under more than one rule. */

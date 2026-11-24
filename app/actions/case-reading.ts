@@ -6,11 +6,7 @@
  * (docs/adapting-plan.md, section 5.2, step 1; pull request A3). The readers
  * are the five that exist (lib/adapting/propose.ts): the year planner, the
  * timetable sheet, the report card and the school's other documents, the
- * letterhead and the salary sheet; and, since A4 (step 2), the school's
- * staff list and student list, read by code with the Rahat team's answers
- * (lib/adapting/list-proposals.ts). A timetable is told the staff of the
- * staff list in use, and a planner the Classes of the student list in use,
- * where the case holds them.
+ * letterhead and the salary sheet.
  *
  * NOTHING AT THE SCHOOL CHANGES. A reading is kept in the case as a
  * proposal, and the school's own set-up is touched only when the week-two
@@ -41,19 +37,7 @@ import { READ_COPY } from "@/app/team/[school]/reading-copy";
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
-import {
-  caseListsFrom,
-  cleanReading,
-  isAReading,
-  pictureMissing,
-  proposalFits,
-  proposeRequest,
-  READER_KIND,
-  readerMisfit,
-  type CaseLists,
-  type ReadingInput,
-} from "@/lib/adapting/case-reading";
-import { fetchCaseFiles } from "@/lib/adapting/case-source-files";
+import { cleanReading, isAReading, pictureMissing, proposalFits, proposeRequest, READER_KIND, readerMisfit, type FetchedFile, type ReadingInput } from "@/lib/adapting/case-reading";
 import { proposeSetUp, type ProposalPicture } from "@/lib/adapting/propose";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -61,7 +45,7 @@ import type { TablesInsert } from "@/lib/supabase/database.types";
 
 const words = READ_COPY;
 
-export type ReadField = "reader" | "sessionName" | "sessionStartsOn" | "sessionEndsOn" | "documentKind" | "headingsRow" | "admittedOn" | "under" | "classWord" | "answers";
+export type ReadField = "reader" | "sessionName" | "sessionStartsOn" | "sessionEndsOn" | "documentKind";
 type Refusal = CaseRefusal<ReadField>;
 export type ReadResult<T = undefined> = { ok: true; value: T } | Refusal;
 
@@ -76,13 +60,6 @@ const READING_FIELD = {
   sessionOrder: "sessionEndsOn",
   documentKind: "documentKind",
   roles: "reader",
-  headingsRow: "headingsRow",
-  listColumns: "answers",
-  postKinds: "answers",
-  admittedOn: "admittedOn",
-  classAnswers: "answers",
-  under: "under",
-  classWord: "classWord",
 } as const;
 
 type Of = CaseMember & { caseId: string };
@@ -198,18 +175,26 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     console.error("[case-reading] admin client unavailable:", error);
     return refuse(words.refusals.fetch);
   }
-  const fetched = await fetchCaseFiles(admin, pages);
-  if (fetched === "fetch") return refuse(words.refusals.fetch);
-  if (fetched === "changed") return refuse(words.refusals.changed);
-
-  let lists: CaseLists = {};
-  if (ask.reader === "timetable" || ask.reader === "planner") {
-    const proposals = await caseRows(m.supabase, "case_proposals", m.caseId);
-    if (proposals.error) return failed("reading the case's readings", proposals.error);
-    lists = caseListsFrom(proposals.data, sources.data);
+  const fetched: FetchedFile[] = [];
+  // One at a time: a file is up to 25 MB in memory while it is read.
+  for (const page of pages) {
+    let bytes: Buffer;
+    try {
+      const got = await admin.storage.from(WORKSPACE_BUCKET).download(page.storage_path);
+      if (got.error || !got.data) throw got.error ?? new Error("no bytes");
+      bytes = Buffer.from(await got.data.arrayBuffer());
+    } catch (error) {
+      console.error("[case-reading] fetching a file failed:", error);
+      return refuse(words.refusals.fetch);
+    }
+    if (createHash("sha256").update(bytes).digest("hex") !== page.sha256) {
+      console.error("[case-reading] a stored file no longer carries the fingerprint the case recorded:", page.file_id);
+      return refuse(words.refusals.changed);
+    }
+    fetched.push({ contentType: page.content_type, bytes });
   }
-  // A student list's layout may be read by a model where the code leaves something unread (lib/adapting/student-layout.ts).
-  const read = await proposeSetUp(proposeRequest(ask, fetched, lists, { layout: true }));
+
+  const read = await proposeSetUp(proposeRequest(ask, fetched));
   const kind = READER_KIND[ask.reader];
   const reading = { case_id: m.caseId, school_id: m.school.id, source_id: source.id, reader: kind, model: read.model ?? null, input_tokens: read.usage?.inputTokens ?? null, output_tokens: read.usage?.outputTokens ?? null };
 
@@ -217,10 +202,6 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     if (isAReading(read.reason)) {
       const noted = await caseAdd(m.supabase, "case_readings", { ...reading, outcome: read.reason });
       if (noted.error) console.error("[case-reading] recording a reading that failed did not save:", noted.error);
-    }
-    if ((ask.reader === "staff_list" || ask.reader === "student_list") && read.reason === "no_headings") {
-      // A row the member named that holds nothing is said as such, not as a row Rahat failed to find.
-      return refuse(ask.answers.headingsRow !== null ? words.noListHeadingsAt(ask.answers.headingsRow) : words.noListHeadings, "headingsRow");
     }
     return refuse(words.failures[read.reason], "reader");
   }

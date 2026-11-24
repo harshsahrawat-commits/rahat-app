@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-24 at 69d2d0a
+verified: 2026-11-24 at bfd7646
 ---
 
 # The re-check
@@ -29,12 +29,14 @@ a card is offered back:
 > That day is a school day again for 4-A, and Mr Mehta is still away.
 > [Leave it off] [Put back]
 
-This is C1 of [the groundwork plan](groundwork-plan.md) (section 3), which
-holds the cases still to come. C2 adds the same card for a meeting or class,
-a test and an exam week's "Marks due by" ([Everything else
+That card was the first case, built in the first of the layer's five pull
+requests, C1 to C5. C2 added the same card for a meeting or class, a test and
+an exam week's "Marks due by" ([Everything else
 dated](#everything-else-dated)), C3 a person's last day ([A person's last
-day](#a-persons-last-day)), and C4 who is in a group ([A Section or a child
-changes](#a-section-or-a-child-changes)).
+day](#a-persons-last-day)), C4 who is in a group ([A Section or a child
+changes](#a-section-or-a-child-changes)), and C5 the table that holds every
+case to a test ([The table of cases](#the-table-of-cases)). Why the layer
+exists, in the owner's words, is [near the end](#why-it-exists).
 
 ## The registry
 
@@ -78,6 +80,25 @@ Substitution page's words for its buttons, and a row of the second to a
 finder `lib/recheck/dated-cards.ts` exports and the words of
 `lib/recheck/copy.ts`, so a flow added later adds its row, its steps and its
 words together.
+
+## The table of cases
+
+`lib/recheck/cases.ts` writes the cases down as a table: for each row of the
+registry, a change, what had been arranged, what Rahat does, and the test that
+holds it to that. "The admin makes a day inside the leave a holiday, and later
+takes it back; an approved leave of a kind counted on school days; the day
+stops counting against her leave and counts again once the holiday is taken
+back" is one row, and its test is in the tenant suite.
+
+Every test the table names runs in CI with no model: beside its source under
+`npm test` (`Quality gates`), or in the files `npm run test:rls` lists when it
+needs a database (`RLS integration`). `lib/recheck/cases.test.ts` fails when a
+row of the registry has no case, when a case names a flow the registry does
+not hold, when the test a case names is renamed, removed or commented out,
+when a file the table names holds a test switched off (`it.skip`, `it.todo`,
+`it.only`), or when it sits in a file CI does not run. So a flow built later
+adds its row to the registry, its cases to the table and their tests in the
+same pull request, and a case cannot outlive the test that proves it.
 
 ## The record of cards
 
@@ -200,7 +221,7 @@ day its lesson is not taught, and standing again if the holiday is taken back.
 
 ## Everything else dated
 
-C2 of the plan. On Monday Mrs Sharma sets up her weekly Olympiad
+C2, the layer's second pull request. On Monday Mrs Sharma sets up her weekly Olympiad
 Maths class for Saturdays. On Friday the admin adds a winter break over two
 of them. Her "Waiting for you" (and the bell, from two school days before
 the first) then holds:
@@ -328,7 +349,7 @@ the deadline is still to come.
 off at its own time, whether the school is open or not
 (`lib/reminders/view.ts`), so a day the calendar closes gets its owner no
 note: the owner's choice on 23 November 2026, in place of the note to a
-reminder's owner the plan listed on 20 November.
+reminder's owner the layer's plan listed on 20 November.
 
 **Answering** (`answerDatedRecheck()`, `app/actions/recheck-dated.ts`, under
 the person's own sign-in). The card is worked out again before anything
@@ -348,7 +369,7 @@ page and the admin's page and in the bell (`WaitingItem.datedRecheck`).
 
 ## A person's last day
 
-C3 of the plan, with #921. On Monday the admin gives Mr Arun a last day,
+C3, the layer's third pull request, with #921. On Monday the admin gives Mr Arun a last day,
 Monday 30 November. The moment it is saved, his page in School set-up
 (`app/[school]/admin/staff/[staffId]`) shows, under his details:
 
@@ -440,7 +461,7 @@ holds it on the day.
 
 ## A Section or a child changes
 
-C4 of the plan. Mrs Sharma's Saturday Olympiad Maths class invites the
+C4, the layer's fourth pull request. Mrs Sharma's Saturday Olympiad Maths class invites the
 families of the Maths Olympiad group, a group the admin made for the batch.
 On Monday 30 November, the batch's last day, the admin closes the group in
 School set-up (a group closes on the day it is closed, and its children's
@@ -455,7 +476,10 @@ information", tagged "From Rahat":
 
 When she opens Change after the closing day, the form names the closed group
 above the choices ("No longer invited: Parents of Maths Olympiad. …") and
-leaves it out, so she can invite others, or only move the time, and save: a
+leaves it out, so she can invite others and save, or only move the time when
+the class still invites someone else. A class whose only invitation was the
+closed group opens with nobody chosen, and saves once she invites someone
+("Invite someone: a colleague, a staff group or families." until then). A
 closed group is no longer offered, and `change_meeting()` refuses a save that
 still sends it ([My calendar](my-calendar.md), "Adding to it by hand").
 
@@ -463,9 +487,12 @@ Whom a meeting invites is a group read each day (`audience_children()`), so
 the rest of a group's changes need nothing: a child who moves Section, or is
 placed in a group later, is invited by their new Section and groups, and one
 ticked out of a group stops being invited. A group that closes, though,
-leaves the class held for nobody from it. (A child withdrawn from the school
-stays in a group the admin ticked them into until they are ticked out, so
-their family is still invited to its classes: #981.)
+leaves the class held for nobody from it. A child who leaves the school
+leaves the groups the admin ticked them into on their last day, as their
+place ends (`left_child_leaves_groups()`, migration `20261124003000`, #981),
+so their family stops being invited from the next day; a mark in such a
+group on a test held after that day refuses the leaving, as it does for a
+whole Section's subject, and the form says so.
 
 `meetingReachNotes()` (`lib/recheck/reach-notes.ts`, read by
 `readReachNotes()` in `app/[school]/recheck-reads.ts`) finds, among the
@@ -488,9 +515,45 @@ group's substitutions still to come are called off when it closes
 it reached when it was sent; and a family's open request stays with the
 Class teacher it was sent to, who can still answer it.
 
+## Why it exists
+
+The re-check was agreed with the owner on 20 November 2026 as one of two
+pieces of groundwork built before the next type of user
+([the build plan](build-plan.md), decision 15; the other is
+[departments](departments.md)). His words, about a substitution left standing
+on a day the school later closed (#868): "I would definitely want Rahat to
+deal with it smartly. I would definitely want us to build the groundwork to
+handle such similar edge cases before the launch video or the demo video."
+The plan that held the design, the groundwork plan, was deleted once its last
+pull request merged; what lasts of it is here.
+
+Much of what Rahat holds is arranged for a **day**, a **Section** or a
+**person**: a substitution, a leave day, a marks deadline, a notice with a
+date, a reminder, a consent form, a test, a meeting. When the day changes (a
+holiday, a half closure, an exam week moved), the Section changes (a child
+moves, a group closes) or the person changes (a teacher leaves, goes on
+leave, hands over a responsibility), whatever was arranged on top can quietly
+become wrong. Before this layer Rahat handled these one case at a time, each
+found by a review or a walkthrough after its flow was built: a request moving
+when a Class teacher changes (`requests_upkeep()`), a leaver's posts and
+teaching ending on their last day (#323), a substitution on a day its lesson
+is not taught left out of the counts (`coversTaught()`). The layer makes the
+question part of building a flow: "what does this stand on, and what should
+happen when that changes?"
+
+Two readings were taken with the plan, and both are built as they read:
+
+- #868 was settled on 17 November 2026 as "the substitution stays on the
+  record and is not counted", with no database change. The card at the top of
+  this document replaced that settlement, and
+  [the timetable document](timetable.md) says so.
+- A substitution the in-charge keeps stays as it was: on the record, not
+  counted on a day its lesson is not taught, and standing again if the
+  holiday is taken back.
+
 ## Still to build
 
-The rest of the plan's section 3.5: a notice's bring-back once the clock
-sends it two school days before the deadline (not built yet; [the build
-plan](build-plan.md), the school calendar's row), and the table of cases with
-each flow's document brought level (C5).
+A notice's bring-back joins once the clock sends it two school days before
+the deadline (not built yet; [the build plan](build-plan.md), the school
+calendar's row). It adds its row to the registry and its cases to the table
+then.

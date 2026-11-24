@@ -32,7 +32,7 @@ export function useCaseAction<F extends string = CaseField>() {
   const [answered, setAnswered] = useState(false);
   useRedrawNudge(pending, answered);
 
-  function run<T>(action: () => Promise<Answered<T, F>>, options: { doneMessage?: string | ((value: T) => string); onDone?: (value: T) => void } = {}) {
+  function run<T>(action: () => Promise<Answered<T, F>>, options: { doneMessage?: string; onDone?: (value: T) => void } = {}) {
     setAnswered(false);
     startTransition(async () => {
       setRefusal(null);
@@ -51,9 +51,7 @@ export function useCaseAction<F extends string = CaseField>() {
         setRefusal({ message: result.error, field: result.field });
         return;
       }
-      // A done message may depend on what the action answered (how many findings were left out, say).
-      const doneMessage = typeof options.doneMessage === "function" ? options.doneMessage(result.value) : options.doneMessage;
-      if (doneMessage) setDone(doneMessage);
+      if (options.doneMessage) setDone(options.doneMessage);
       options.onDone?.(result.value);
     });
   }

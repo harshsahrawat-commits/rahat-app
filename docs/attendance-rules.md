@@ -2,7 +2,7 @@
 purpose: Attendance rules for each Class as built. The least attendance a Class needs in a school year, set by its board or by the school; how Rahat counts a child against it; who sees what; the warnings sent to families; and what is still to come
 read_when: Changing attendance_rules, attendance_warnings, the home page's Attendance rules tile, Classes › Attendance rules, a Board rule's shortage list, save_attendance_rule(), remove_attendance_rule(), record_attendance_warning(), attendance_rule_counts(), parent_child_attendance_rules() or parent_child_tests(), lib/attendance-rules/, School set-up › Attendance rules, the Rahat bar's attendance_rules or child_attendance_rules, or any screen or Rahat bar answer that says where a child stands against a rule
 kind: living
-verified: 2026-11-23 at cfaeee0
+verified: 2026-11-24 at a0d8d97
 ---
 # Attendance rules for each Class
 
@@ -47,7 +47,10 @@ to the Board's own process, and the text "CBSE" alone switches nothing on.
   carries it along), how many school days left to miss count as "close" (5
   unless the school says otherwise), and where it comes from in words.
 - **The admin sets it** in School set-up › Attendance rules, one row for each
-  Class, the board's rule and the school's own side by side
+  Class, the board's rule and the school's own side by side, under a note
+  that says who sees where a child stands (the family, the Class teacher for
+  their own Section, the principal and the admin on Classes › Attendance
+  rules)
   (`app/[school]/admin/attendance/`, `app/actions/setup-attendance-rules.ts`).
 - **A board's rule for a Class numbered 10 or 12 is never under 75%**; a
   school's own rule beside a board's rule is stricter than it. Classes 10 and
@@ -115,7 +118,10 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   close or under the line in the warning colour, "and meets it, with no
   school days left up to 1 January 2027" once no school day is left to miss,
   no verdict before 10 days are marked, the final figure once the day has
-  passed, and "That counts the 3
+  passed (with "The register for the last few days up to 1 January 2027 can
+  still be corrected until 7 January 2027, and the figure is final after
+  that." for the week the register stays open, so the figure is not taken as
+  closed while it can still change), and "That counts the 3
   school days of leave already told" when a leave told ahead takes some of
   the days still to come; when such a leave takes more days than the child
   has to spare, the page says the line can no longer be met, as the leave
@@ -155,7 +161,11 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   it", or "83%, can no longer meet it, after 3 school days of leave already
   told" when a leave told ahead takes more days than the child has to
   spare), the warning already kept ("Family warned on 20 November 2026,
-  close"), and "Write to the family". The children's list marks a child close
+  close"), and "Write to the family", whose name for a screen reader says
+  which rule the letter is about ("Write to the family of Aarav Sharma about
+  the Board's rule", starting with the button's own words for a person who
+  clicks by voice), since a child under two rules has one for each. The
+  children's list marks a child close
   or below beside the name, by the stricter of the Class's rules
   (`app/[school]/your-class/page.tsx`, words in
   `lib/attendance-rules/staff.ts`).
@@ -174,7 +184,9 @@ so every screen and the Rahat bar agree; `attendance_rule_counts()` and
   Rahat drafts it from the register, by the child's first name and never a
   pronoun: the figure up to today, the rule (with "A child under it may not
   be allowed to sit the Board exams." for the Board's rule of Class 10 or 12),
-  what the child can still miss or that the line is out of reach, the leave
+  what the child can still miss or that the line is out of reach (once the
+  rule's day has passed, "Aarav was under it on 1 January 2027, the day it is
+  counted up to."), the leave
   already told and the medical days, the ask, and the sender's name with
   "Class teacher, 10-A". She edits it and presses "Send to the family": it
   goes to the family in Messages as a message about the child
@@ -270,6 +282,9 @@ download. The Board's own form comes later, as its own small flow.
   register the person reads are counted, as the list counts them.
 - **Before the day** it says "The list is made once the rule's day has
   passed, on 2 January 2027." and counts nothing.
+- **Above the table** it says once "Leaves and warnings up to 1 January 2027,
+  the rule's day.", since the list (rightly, for the Board) leaves out a
+  warning kept after that day, which the list by Class still shows.
 - **From the day after**, the children counted under the rule who were under
   the line on its day, by Section and then name, each in the Section the
   register had them in on that day: the name, the admission number, the
@@ -290,9 +305,9 @@ download. The Board's own form comes later, as its own small flow.
   in a Class whose register alone the person reads, both say "Not shown to
   you. The principal or the admin sees them." on the page and in the file,
   rather than "None".
-- **The register stays open for seven days**, so until 7 January the page says
-  the register for these days can still be corrected, and the list always
-  follows the register as it stands.
+- **Each day of the register stays open for seven days**, so until 7 January
+  the page says the register for the last few days up to 1 January 2027 can
+  still be corrected, and the list always follows the register as it stands.
 - **Download the list** saves "Shortage list, Class 10, 1 January 2027.csv":
   one row a child with the page's columns, the days in school and the days
   marked in columns of their own, the leaves and the warnings each in one
@@ -340,7 +355,12 @@ download. The Board's own form comes later, as its own small flow.
   register the person reads are answered (`sections_in_scope()`, the admin
   every one); another is said to be one they don't read, never shown empty,
   and in the school's answer a Class none of whose Sections they read is said
-  to be one, apart from a Class with no Section this school year.
+  to be one, apart from a Class with no Section this school year. The
+  school's answer, each Class's and each rule's, and each rule of a
+  Section's answer, say how many children are counted and how many of them
+  have too few days marked for a verdict ("Every
+  child counted has enough days marked for a verdict."), so the bar repeats
+  those numbers rather than working them out.
 - **Whether the family was warned, and the leave they told,** are read under
   the person's sign-in too, and fewer people read those than read a register:
   the child's Class teacher or in-charge, the principal and the admin (the
@@ -360,8 +380,15 @@ download. The Board's own form comes later, as its own small flow.
 - **Parents ask `child_attendance_rules`** (`lib/agent/tools/parent-rules.ts`),
   through the reads the child's page makes: each rule and where the child
   stands, in the page's words (`ruleLines()`); with a leave's days, what it
-  would do and any test inside it, with buttons to the child's attendance and
-  leave, where telling the school stays the family's own press.
+  would do, how many school days still to come it holds by the calendar of
+  the child's Class (and which of those days are not school days), and any
+  test inside it, with buttons to the child's attendance and leave, where
+  telling the school stays the family's own press. Asked about a number of
+  days ("three days off next week"), the bar takes that many first school
+  days of the week (from today, for this week), says which it took and counts
+  them, rather than asking for the days; the days the answer names and counts
+  both start at the first day still to come. When a holiday falls inside, it
+  asks once more with the leave made longer.
 - **A missed test** is the school's own rule, kept in its rulebook (the
   owner's answer 5a). Rahat is not given the rulebook yet (capability 6, A12),
   so the parent's answer says the Class teacher can say; once the rulebook

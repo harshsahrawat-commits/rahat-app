@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * School set-up › Departments (docs/departments.md; the groundwork plan, D2):
+ * School set-up › Departments (docs/departments.md, "The Departments page"):
  * the admin adds and renames departments, switches them on and off with
  * where their work goes, puts people in them with dates, names a head,
  * gives named jobs, and unticks a department's access for one person (D5).

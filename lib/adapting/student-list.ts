@@ -395,16 +395,6 @@ function readClassOnly(words: string, choices: ReadonlyMap<string, ClassChoice> 
   return before === undefined ? null : { kind: "known", level: before.level, words: rest, family: before.family };
 }
 
-/**
- * Whether words are a Class and nothing more, read by Rahat itself or by an
- * answer it holds, as the Class words of a `withSection` answer are read
- * (readClassAndSection): how a model's answer for them is checked
- * (lib/adapting/student-layout.ts).
- */
-export function readsAsClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
-  return readClassOnly(withoutPrefix(words).rest, choices) !== null;
-}
-
 /** True where the Rahat team's answer, not Rahat's own reading, says which Class the words are. */
 function answered(hit: ClassHit): boolean {
   return hit.kind === "chosen" || (hit.kind === "numbered" && hit.chosen);
@@ -923,19 +913,18 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
 
   /**
    * True where a cell in the admission or roll number column is a child's own
-   * number that starts with a short word for Class or Section, never a
-   * heading: glued to the word ("STD001", "SEC-101", "STD/2024/001"), or
-   * apart from it ("STD 001", "Div. 12") where most of the column's numbers
-   * start with that same word, which a heading ("Std 8" | "B") does not show.
+   * number that starts with a short word for Class or Section ("STD001",
+   * "SEC-101", "STD/2024/001", "STD 001", "Div. 12"), never a heading: where
+   * most of the column's numbers start with that same word. A heading kept in
+   * that column ("Class-8th" | "Mrs Rao", "Std 8" | "B") starts with a word
+   * the children's numbers do not, and is still read as one.
    */
   const ID_SHAPE = /^(\p{L}+)\.?\s*[-/]?\s*\d/u;
   /** The word most of a number column's cells start with, by column (filled in with the columns below). */
   const idWord = new Map<number, string>();
   const childsNumber = (c: number, w: string) => {
     if (roleAt(c) !== "admissionNo" && roleAt(c) !== "rollNo") return false;
-    const said = tidy(w);
-    if (/^\p{L}+[-/]?\d/u.test(said)) return true;
-    const shape = ID_SHAPE.exec(said);
+    const shape = ID_SHAPE.exec(tidy(w));
     return shape !== null && idWord.get(c) === shape[1]!.toLowerCase();
   };
   /** The heading the rows under it belong to: its words, and what Rahat read in them; null where it could not. */
@@ -1001,6 +990,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   {
     const starts = new Map<number, number>();
     const idStarts = new Map<string, number>();
+    const idFilled = new Map<number, number>();
     let nameRows = 0;
     for (const cells of read) {
       const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
@@ -1017,6 +1007,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       if (startsWithClassWord(held[at]!) && roleAt(at) === "skip") starts.set(at, (starts.get(at) ?? 0) + 1);
       // The word the children's own numbers start with, in the admission and roll number columns ("STD 001", "Div. 12").
       for (const c of [index.admissionNo, index.rollNo]) {
+        if (c !== null && (held[c] ?? "") !== "") idFilled.set(c, (idFilled.get(c) ?? 0) + 1);
         const shape = c === null ? null : ID_SHAPE.exec(held[c] ?? "");
         if (shape) idStarts.set(`${c} ${shape[1]!.toLowerCase()}`, (idStarts.get(`${c} ${shape[1]!.toLowerCase()}`) ?? 0) + 1);
       }
@@ -1024,7 +1015,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     for (const [c, n] of starts) if (n * 5 >= nameRows * 4) untold.add(c);
     for (const [key, n] of idStarts) {
       const [c, word] = [Number(key.slice(0, key.indexOf(" "))), key.slice(key.indexOf(" ") + 1)];
-      if (n * 5 >= nameRows * 4) idWord.set(c, word);
+      // Most of the column's own numbers, counted among the filled cells of that column: new admissions numbered another way, or a
+      // heading beside its Class teacher's name, do not stop the rest from being read as the children's numbers.
+      if (n * 2 > (idFilled.get(c) ?? 0)) idWord.set(c, word);
     }
   }
   /** True where a row holds its Class in a column Rahat was not told of. */
@@ -1058,13 +1051,18 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
    * is one the Rahat team places ("Class Prep-II B"): it comes back with
    * nothing read.
    */
-  const groupOf = (cells: readonly string[]): Group | null => {
+  const groupOf = (cells: readonly string[], overHeadings = false): Group | null => {
     const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
     const filled = held.filter((w) => w !== "");
     if (filled.length === 0) return null;
     if (filled.length === 1) {
       const words = withoutAsides(filled[0]!);
       const found = readClassAndSection(words, choices, "capitals");
+      // A child's own number alone in its row is never read as a heading here, unless the Rahat team said what its words are (#1018).
+      // Above the column headings no row is a child's, and a heading read there and printed again on a later page is that heading.
+      const lone = held.findIndex((w) => w !== "");
+      const title = overHeadings || headingsAbove.has(headingKey(filled[0]!));
+      if (!title && childsNumber(lone, held[lone]!) && !(found !== null && (found.said || answered(found.hit)))) return null;
       if (found) {
         const section = found.section === null ? null : sectionName(found.section);
         if (tooLong(section)) return null;
@@ -1213,6 +1211,8 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       // Class cell says "VIII"). A heading Rahat cannot read yet is asked about first; a heading that names a Section of another
       // Class contradicts the row, and Rahat does not choose.
       const under = group.found;
+      // A row above with nothing of a Class in it ("Std.", "Class") names no Section either: the row is placed by its own Class (#1024).
+      if (!under && classKey(group.words) === "") return { hit: found.hit, section: null, words: classWords, word: found.word, as: found.as };
       if (!under) return { unread: group.words };
       const named = under.section === null ? null : sectionName(under.section);
       if (named !== null && identityOf(under.hit) !== identityOf(found.hit)) return { unread: group.words, twice: classWords };
@@ -1267,6 +1267,8 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   const filledOf = (cells: readonly string[]) => cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy).filter((w) => w !== "");
   // What stands alone above the headings: the list's title, which a list printed page by page repeats, and perhaps the Class and Section the whole sheet is for.
   const titles = new Set<string>();
+  // What stands alone above the headings and reads as a Class: the sheet's own heading ("Std 8-B"), which a later page may print again.
+  const headingsAbove = new Set<string>();
   let group: Group | null = null;
   // The last row that named a Class, read or not: a row that names only a Section ("Section B") is a Section of that Class.
   let above: Group | null = null;
@@ -1293,11 +1295,14 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length !== 1) return;
     const part = options.under === undefined ? sectionOnly(cells) : null;
-    const heading = part ? sectionUnder(part) : options.under === undefined ? groupOf(cells) : null;
+    const heading = part ? sectionUnder(part) : options.under === undefined ? groupOf(cells, true) : null;
     if (heading?.found) {
       notes.push({ kind: "group", row: i + 1, words: heading.words });
       group = heading;
-      if (!part) above = heading;
+      if (!part) {
+        above = heading;
+        headingsAbove.add(headingKey(filled[0]!));
+      }
     } else titles.add(headingKey(filled[0]!));
   });
   /** The rows that hold their Class in a column Rahat was not told of, by that column. */
@@ -1308,6 +1313,16 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
+    // A child's own number alone in its row, the name left out ("STD002" among "STD001" numbers): listed, and never a heading for the
+    // rows after it, which stay in the Section above (#1018). Where its words read as a Class or a Section as well ("Std 8 C" among
+    // "STD 001" numbers), Rahat does not choose: it is listed, and the rows under it wait on its words, as for any lone cell below.
+    if (filled.length === 1 && !titles.has(headingKey(filled[0]!)) && !headingsAbove.has(headingKey(filled[0]!))) {
+      const at = cells.findIndex((w) => tidy(w) !== "");
+      if (childsNumber(at, filled[0]!) && readClassAndSection(withoutAsides(filled[0]!), choices, "capitals") === null && !sectionOnly(cells)?.section) {
+        problems.push({ row, kind: "notAChild", words: cut(filled[0]!, SHOWN_CHARS) });
+        return;
+      }
+    }
     // What stood alone above the headings, printed again on a later page.
     const titleAgain = filled.length === 1 && titles.has(headingKey(filled[0]!));
     const part = sectionOnly(cells);
