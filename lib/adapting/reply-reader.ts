@@ -71,14 +71,19 @@ const SENT_FROM = [
   /^get outlook for (ios|android)\b.*$/i,
 ];
 
-/** The ways a short reply says stop, without punctuation, case or extra spaces. */
+/** The ways a short reply says stop, without punctuation, case or extra spaces; isStop also reads each with "please" or "kindly". */
 const STOP_WORDS = new Set([
   "stop",
   "stop please",
   "please stop",
   "stop it",
+  "stop emailing",
   "stop emailing me",
   "please stop emailing me",
+  "stop sending these emails",
+  "stop sending me these emails",
+  "stop sending these",
+  "stop these questions",
   "stop sending me emails",
   "stop sending emails",
   "stop these emails",
@@ -158,6 +163,11 @@ function ownLines(above: readonly string[]): string[] {
   return (sigAt >= 0 ? above.slice(0, sigAt) : above).filter(isOwn);
 }
 
+/** Whether words in STOP_WORDS' form say stop, also with a "please" or "kindly" before or a "please" after ("Please stop sending these emails"). */
+function isStop(words: string): boolean {
+  return STOP_WORDS.has(words) || STOP_WORDS.has(words.replace(/^(please|kindly|pls|plz) /, "").replace(/ (please|pls|plz)$/, ""));
+}
+
 /** Text as STOP_WORDS holds it: small letters, no punctuation, one space between words. */
 function stopForm(text: string): string {
   return text
@@ -229,6 +239,6 @@ export function readReply(body: string, subject = ""): ReadReply {
   // Stop: the person's own lines say it, less a greeting and a sign-off, or they wrote nothing and the subject says it.
   const own = kept.filter((l) => l.trim() !== "" && !isQuoted(l));
   const words = stopWords(own);
-  const stop = STOP_WORDS.has(words) || (own.length === 0 && STOP_WORDS.has(stopForm(subject.replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/i, ""))));
+  const stop = isStop(words) || (own.length === 0 && isStop(stopForm(subject.replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/i, ""))));
   return { text, stop, cutShort };
 }
