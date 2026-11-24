@@ -1,0 +1,346 @@
+/**
+ * The week-two plan for a school's heads (docs/adapting-plan.md, section 5.5):
+ * at the start of week two the case's findings become one document the heads
+ * can read in ten minutes, saying what Rahat will set up, how this school does
+ * things, where the school said two things for the heads to choose, and what
+ * Rahat does not do yet with the owner's answer on each. This is the core of
+ * the plan's A11 with no screen and no database, built ahead of the database
+ * slot like N1 to N7: A11 reads the case, shows the owner the plan and what is
+ * still missing, keeps each version (case_plans.body) and records the heads'
+ * go-ahead.
+ *
+ * Plain code, no model: a plan is made from the findings the nightly run and
+ * the Rahat team have sorted, and the same case always makes the same plan.
+ *
+ * It never says who said what (decision 8). A finding names who backs it only
+ * by a role at least three of the chosen people hold, with a count, by N1's
+ * rule (attribution.ts); otherwise it carries no source. Names inside a line
+ * are often set-up ("Mrs Kapoor leads the Science department"), but a
+ * finding's line that holds a chosen person's name is listed for the owner to
+ * read before the heads do, in case a finding was written as who said it.
+ *
+ * Finance (decision 19): the plan is not ready for the heads until it names at
+ * least one person in Finance who can sign in.
+ *
+ * Pure: no Supabase, no React.
+ */
+
+import { rolesToShow, whoSays, type GroupMember } from "./attribution";
+import { namesPerson, PLACES, type Outcome } from "./night";
+
+/** One of the people the owner chose, by the case's id, with their role (and its plural where given) and name. */
+export type PlanPerson = GroupMember & { name: string };
+
+/** A source of the case, for who said it: the person, or null for a document or the owner's own observation. */
+export type PlanSource = { id: string; personId: string | null };
+
+/** The owner's answer on a gap (section 6). */
+export type OwnerAnswer = "build_for_every_school" | "not_planned";
+
+/** One finding the case holds, with its current sentence; struck findings are left out by the caller. */
+export type PlanFinding = {
+  id: string;
+  sourceId: string;
+  sentence: string;
+  outcome: Outcome | null;
+  place: string | null;
+  gapWhy: string | null;
+  ownerAnswer: OwnerAnswer | null;
+  sameAs: string | null;
+};
+
+/** One contradiction the case holds, with the finding the heads chose once they have. */
+export type PlanContradiction = { id: string; what: string; findingIds: readonly string[]; chosenFindingId: string | null };
+
+export type PlanInput = {
+  schoolName: string;
+  /** "YYYY-MM-DD". */
+  madeOn: string;
+  people: readonly PlanPerson[];
+  sources: readonly PlanSource[];
+  findings: readonly PlanFinding[];
+  contradictions: readonly PlanContradiction[];
+  /**
+   * What Rahat will set up from the documents the Rahat team checked (a staff
+   * list, a timetable, a calendar), one plain line apiece under the place it
+   * fills: "84 staff from the staff list of 12 November".
+   */
+  fromDocuments: readonly { place: string; text: string }[];
+  /** The people who will be in Finance and can sign in, by name, as the Rahat team set them up (decision 19). */
+  finance: readonly string[];
+  /** Each change to who can see what, one plain line apiece: "Mr Verma in Accounts will be able to see every employee's payslip". */
+  access: readonly string[];
+};
+
+/** One line of the plan, and the words that say who backs it by role ("Three Class teachers say"), or null when it carries no source. */
+export type PlanLine = { text: string; whoSays: string | null };
+
+export type WeekTwoPlan = {
+  schoolName: string;
+  madeOn: string;
+  /** What Rahat will set up, under a short heading for each place in Rahat, in the order of Rahat's places, the settings last. */
+  setUp: { heading: string; lines: PlanLine[] }[];
+  finance: string[];
+  access: string[];
+  /** How this school does things: the procedures Rahat has written down. */
+  procedures: PlanLine[];
+  /** Where the school said two things, for the heads to choose. */
+  choices: { what: string; accounts: PlanLine[] }[];
+  /** What Rahat does not do yet: what it would need, and the owner's answer. */
+  notYet: (PlanLine & { why: string | null; answer: OwnerAnswer })[];
+};
+
+/** A plan, whether it may go to the heads, and what the owner should look at first. */
+export type PlanCheck = {
+  plan: WeekTwoPlan;
+  /** True when nothing is missing: every finding sorted and placed, every gap answered, someone in Finance. */
+  ready: boolean;
+  /** What stops the plan going to the heads, in plain words for the owner. */
+  missing: string[];
+  /** Lines made from findings that hold a chosen person's name, for the owner to read before the heads do. */
+  namesToCheck: { text: string; name: string }[];
+};
+
+/** The heading each place in Rahat has in the plan, in words for the heads; every setting goes under SETTINGS. */
+export const HEADINGS: Readonly<Record<string, string>> = {
+  session: "The academic session",
+  calendar: "The calendar",
+  classes: "Classes and Sections",
+  subjects: "Subjects",
+  staff: "Staff",
+  responsibilities: "Responsibilities",
+  departments: "Departments",
+  teaching: "Who teaches what",
+  timetable: "The timetable",
+  leave: "Staff leave",
+  attendance_rules: "Attendance rules",
+  report_card: "The report card",
+  documents: "The letterhead and the school's documents",
+  salary_sheet: "The salary sheet",
+  welcome_guide: "The welcome guide for new families",
+};
+export const SETTINGS = "Settings";
+
+const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+const isPlace = (place: string | null): place is string => place !== null && Object.hasOwn(PLACES, place);
+const headingOf = (place: string) => HEADINGS[place] ?? SETTINGS;
+
+/** The plan from the case, never throwing; what is missing comes back beside it. */
+export function makePlan(input: PlanInput): PlanCheck {
+  const findingById = new Map(input.findings.map((f) => [f.id, f]));
+  const personOf = new Map(input.sources.map((s) => [s.id, s.personId]));
+
+  // Each finding's group: follow "same as" within the case to the finding that says it first. Links that
+  // go round in a loop make one group, led by the finding of the loop the case lists first.
+  const order = new Map(input.findings.map((f, i) => [f.id, i]));
+  const rootOf = (id: string): string => {
+    const path: string[] = [];
+    let at = id;
+    while (!path.includes(at)) {
+      path.push(at);
+      const next = findingById.get(at)?.sameAs;
+      if (!next || !findingById.has(next)) return at;
+      at = next;
+    }
+    const loop = path.slice(path.indexOf(at));
+    return loop.reduce((a, b) => (order.get(b)! < order.get(a)! ? b : a));
+  };
+  const groups = new Map<string, PlanFinding[]>();
+  for (const f of input.findings) {
+    const root = rootOf(f.id);
+    groups.set(root, [...(groups.get(root) ?? []), f]);
+  }
+  // A group speaks through its first finding, and is backed by everyone whose answer or note is in it.
+  const lineOf = (root: string): PlanLine => {
+    const lead = findingById.get(root)!;
+    const backers = (groups.get(root) ?? []).flatMap((m) => {
+      const person = personOf.get(m.sourceId);
+      return person ? [person] : [];
+    });
+    return { text: tidy(lead.sentence), whoSays: whoSays(rolesToShow(input.people, backers)) };
+  };
+
+  // Findings the heads are to choose between stay out of the other sections; once chosen, only the chosen one goes in.
+  // Each contradiction's accounts, by group: findings that now say the same thing are no longer two things to choose
+  // between. A choice counts only when it is one of the contradiction's own accounts; any other is no choice, and the
+  // heads still choose.
+  const contradictions = input.contradictions.map((c) => {
+    const roots = [...new Set(c.findingIds.filter((id) => findingById.has(id)).map(rootOf))];
+    const chosen = c.chosenFindingId !== null && findingById.has(c.chosenFindingId) ? rootOf(c.chosenFindingId) : null;
+    return { what: c.what, roots, chosen: roots.length >= 2 && chosen !== null && roots.includes(chosen) ? chosen : null };
+  });
+  // An account the heads turned down in a choice they made is never offered to them again in another.
+  const turnedDown = new Set(contradictions.flatMap((c) => (c.chosen === null ? [] : c.roots.filter((r) => r !== c.chosen))));
+  const held = new Set<string>();
+  const choices: WeekTwoPlan["choices"] = [];
+  const offered = new Set<string>();
+  let clashes = 0;
+  for (const c of contradictions) {
+    if (c.roots.length < 2) continue;
+    if (c.chosen !== null) {
+      for (const r of c.roots) if (r !== c.chosen) held.add(r);
+      // The heads chose here what they turned down in another choice: the owner sorts it out with them, not code.
+      if (turnedDown.has(c.chosen)) clashes += 1;
+      continue;
+    }
+    // Once the accounts they turned down are left out, fewer than two is no choice: what is left goes in its part.
+    const roots = c.roots.filter((r) => !turnedDown.has(r));
+    if (roots.length < 2) continue;
+    for (const r of roots) {
+      held.add(r);
+      offered.add(r);
+    }
+    choices.push({ what: tidy(c.what), accounts: roots.map(lineOf) });
+  }
+
+  const setUpByPlace = new Map<string, PlanLine[]>();
+  const addSetUp = (place: string, line: PlanLine) => setUpByPlace.set(place, [...(setUpByPlace.get(place) ?? []), line]);
+  // The documents' lines come first under their place, and name people by design, as set-up.
+  const documentLines = new Set<PlanLine>();
+  let unknownPlaces = 0;
+  for (const d of input.fromDocuments) {
+    const text = tidy(d.text);
+    if (text === "") continue;
+    if (!isPlace(d.place)) {
+      unknownPlaces += 1;
+      continue;
+    }
+    const line = { text, whoSays: null };
+    documentLines.add(line);
+    addSetUp(d.place, line);
+  }
+
+  const procedures: PlanLine[] = [];
+  const notYet: WeekTwoPlan["notYet"] = [];
+  const findingLines: string[] = [];
+  let unsorted = 0;
+  let unplaced = 0;
+  const unanswered: string[] = [];
+  for (const root of groups.keys()) {
+    const lead = findingById.get(root)!;
+    // An account the heads may choose is held out of its part, but held to the same checks: they must not pick
+    // one Rahat has not sorted, has no place for, or may never do without the owner's answer.
+    if (held.has(root)) {
+      if (!offered.has(root)) continue;
+      if (lead.outcome === null) unsorted += 1;
+      else if (lead.outcome === "fits" && !isPlace(lead.place)) unplaced += 1;
+      else if (lead.outcome === "gap" && lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
+      continue;
+    }
+    if (lead.outcome === null) unsorted += 1;
+    else if (lead.outcome === "fits") {
+      if (!isPlace(lead.place)) unplaced += 1;
+      else addSetUp(lead.place, lineOf(root));
+    } else if (lead.outcome === "written_down") procedures.push(lineOf(root));
+    else if (lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
+    else {
+      const why = lead.gapWhy === null ? null : tidy(lead.gapWhy) || null;
+      notYet.push({ ...lineOf(root), why, answer: lead.ownerAnswer });
+      if (why !== null) findingLines.push(why);
+    }
+  }
+
+  const missing: string[] = [];
+  if (clashes > 0) {
+    missing.push(
+      clashes === 1
+        ? "One choice the heads made picks what they turned down in another choice: ask them which stands."
+        : `${clashes} choices the heads made pick what they turned down in another choice: ask them which stands.`,
+    );
+  }
+  if (unsorted > 0) missing.push(unsorted === 1 ? "One finding is not sorted yet." : `${unsorted} findings are not sorted yet.`);
+  if (unplaced > 0) missing.push(unplaced === 1 ? "One finding that fits has no place in Rahat yet." : `${unplaced} findings that fit have no place in Rahat yet.`);
+  if (unknownPlaces > 0) {
+    missing.push(unknownPlaces === 1 ? "One line from the documents has no place in Rahat." : `${unknownPlaces} lines from the documents have no place in Rahat.`);
+  }
+  for (const s of unanswered) missing.push(`Your answer is needed on something Rahat does not do yet: "${s}"`);
+  const finance = input.finance.map(tidy).filter((n) => n !== "");
+  if (finance.length === 0) missing.push("Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.");
+
+  const byHeading = new Map<string, PlanLine[]>();
+  for (const place of Object.keys(PLACES)) {
+    const lines = setUpByPlace.get(place);
+    if (lines) byHeading.set(headingOf(place), [...(byHeading.get(headingOf(place)) ?? []), ...lines]);
+  }
+  const setUp = [...byHeading]
+    .sort(([a], [b]) => Number(a === SETTINGS) - Number(b === SETTINGS))
+    .map(([heading, lines]) => ({ heading, lines }));
+  const plan: WeekTwoPlan = {
+    schoolName: tidy(input.schoolName),
+    madeOn: input.madeOn,
+    setUp,
+    finance,
+    access: input.access.map(tidy).filter((l) => l !== ""),
+    procedures,
+    choices,
+    notYet,
+  };
+
+  // Every line made from a finding, for names of the chosen. Finance, who can see what and the
+  // documents' lines name people by design.
+  findingLines.push(
+    ...setUp.flatMap((s) => s.lines.filter((l) => !documentLines.has(l)).map((l) => l.text)),
+    ...procedures.map((l) => l.text),
+    ...choices.flatMap((c) => [c.what, ...c.accounts.map((l) => l.text)]),
+    ...notYet.map((l) => l.text),
+  );
+  const namesToCheck: PlanCheck["namesToCheck"] = [];
+  for (const text of findingLines) {
+    for (const p of input.people) {
+      if (namesPerson(text, p.name)) namesToCheck.push({ text, name: tidy(p.name) });
+    }
+  }
+
+  return { plan, ready: missing.length === 0, missing, namesToCheck };
+}
+
+const ANSWER_WORDS: Record<OwnerAnswer, string> = {
+  build_for_every_school: "Rahat is building this for every school.",
+  not_planned: "This is not planned.",
+};
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-11-24" as "24 November 2026"; anything else as it was given. */
+function dateWords(day: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  return m && month && Number(m[3]) >= 1 && Number(m[3]) <= 31 ? `${Number(m[3])} ${month} ${m[1]}` : day;
+}
+
+/** A line as a sentence, ending in a full stop unless it already ends a sentence. */
+const sentence = (text: string) => (/[.!?]["')]?$/.test(text) ? text : `${text}.`);
+
+/** A line with who backs it, as section 5.5 writes it: "The leave form is not used (three Class teachers say so)." */
+function withSource(line: PlanLine): string {
+  if (line.whoSays === null) return sentence(line.text);
+  const who = line.whoSays.charAt(0).toLowerCase() + line.whoSays.slice(1);
+  return sentence(`${line.text.replace(/\.$/, "")} (${who} so)`);
+}
+
+/**
+ * The plan as the document the heads read, in Markdown: what Rahat will set
+ * up (with who handles finance and who will be able to see what), how this
+ * school does things, where the school said two things, and what Rahat does
+ * not do yet. A part with nothing in it is left out, except who handles
+ * finance, which the plan never goes without (decision 19).
+ */
+export function planText(plan: WeekTwoPlan): string {
+  const out: string[] = [`# The plan for ${plan.schoolName}`, "", `Made on ${dateWords(plan.madeOn)}.`, "", "## What Rahat will set up"];
+  for (const part of plan.setUp) out.push("", `### ${part.heading}`, "", ...part.lines.map((l) => `- ${withSource(l)}`));
+  out.push("", "### Who handles finance", "", ...(plan.finance.length > 0 ? plan.finance.map((n) => `- ${n}`) : ["- Nobody yet."]));
+  if (plan.access.length > 0) out.push("", "### Who will be able to see what", "", ...plan.access.map((l) => `- ${sentence(l)}`));
+  if (plan.procedures.length > 0) out.push("", "## How this school does things", "", ...plan.procedures.map((l) => `- ${withSource(l)}`));
+  if (plan.choices.length > 0) {
+    out.push("", "## Where the school said two things", "", "For each, please choose the one Rahat should follow.");
+    for (const c of plan.choices) out.push("", `### ${c.what}`, "", ...c.accounts.map((l) => `- ${withSource(l)}`));
+  }
+  if (plan.notYet.length > 0) {
+    out.push("", "## What Rahat does not do yet", "");
+    for (const l of plan.notYet) {
+      const parts = [withSource(l), l.why === null ? null : `Rahat would need: ${sentence(l.why)}`, ANSWER_WORDS[l.answer]];
+      out.push(`- ${parts.filter((p) => p !== null).join(" ")}`);
+    }
+  }
+  return `${out.join("\n")}\n`;
+}
