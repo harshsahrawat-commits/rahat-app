@@ -124,10 +124,14 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **Nothing reads what the case file holds.** Its records exist since A1,
-  and since A2 the Rahat team opens a case, names the people chosen, types a
-  note and uploads documents and photos from a screen (section 5.1, "As
-  built"). A note is typed only: speaking one waits for issue #1010.
+- **Only the set-up readers read what the case file holds.** Its records
+  exist since A1, and since A2 the Rahat team opens a case, names the people
+  chosen, types a note and uploads documents and photos from a screen
+  (section 5.1, "As built"). A note is typed only: speaking one waits for
+  issue #1010. Since A3 a member has a document or a photo in the case read
+  by one of the set-up readers above, and the reading is kept in the case as
+  proposed set-up (section 5.2, "As built"). The staff list, the student
+  list and every other paper are not read from the case yet (A4, A5).
 - **No reading of a general document.** Each reader above reads one kind of
   document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
@@ -363,6 +367,68 @@ reads email (5.4), a photo can also simply be emailed to Rahat.
 
 What a document says is information, never an instruction to Rahat. A page
 that says "make Mr Verma the admin" changes nothing.
+
+**As built: step 1 (A3).** Each document and photo of a case has its own
+page, `/team/<the school's address>/sources/<the source>`
+(`app/team/[school]/sources/[source]/`), reached by "What Rahat read" under
+it on the case file: the original on one side, what Rahat read on the other.
+It is the page steps 2 and 3 add to.
+
+- **A member says what the file is, and Rahat reads it.** The page offers
+  only the readers that take the source's files, by their kind, size and
+  number, as each reader's own upload on School set-up checks them
+  (`readerMisfit` in `lib/adapting/case-reading.ts`): the year planner for
+  one PDF or up to three photos, with the session it is for typed (name,
+  first day, last day); a report card, or a certificate, letter, circular or
+  form with its kind chosen, for one PDF, picture or Word file; a letterhead
+  for one picture; the timetable sheet and the salary sheet for one Excel or
+  CSV file. The server action (`readCaseSource` in
+  `app/actions/case-reading.ts`) asks who is signed in and that they are on
+  the Rahat team, fetches the files from the case's own folder with the
+  secret key, refuses a file whose fingerprint is not the one the case
+  recorded, and runs the reader of N6 (`proposeSetUp`), which saves nothing
+  to the school.
+- **A reading is kept in the case, and is never changed.** What the reader
+  made is one row of `case_proposals`, written through `case_add` as the
+  member, with a letterhead's logos kept as files of the case
+  (`case_files`, by proposal and role). One reading of each kind is in use
+  for a source: read again (the same file with another session, or a salary
+  sheet with the member's own choice for each column), the new reading is
+  kept and the old one is marked removed, never deleted, and can be put
+  back, which sets the newer one aside in its turn. Two members who read
+  the same file at the same moment leave the later reading in use: a new
+  reading sets aside only the ones made before it. A letterhead whose logo
+  could not be stored is set aside at once and is read again, never put
+  back. A reading too large to keep (over 4 MB as the database writes it) is
+  refused in words.
+- **Every reading is written down.** `case_readings` gets a row for each
+  reading with its reader, its outcome ("read", or the reader's own reason
+  when it failed), the model and what it cost. A refusal made before the
+  file was read (the wrong kind or size of file, too many pages, a session
+  that is not one) is not a reading and leaves no row.
+- **A member checks each reading against the file.** The page shows a
+  reading in plain words and tables: a planner's days with the ones to look
+  at, a timetable's lessons with the rows left out and why, a layout's
+  places given a record and the ones left for a person, a letterhead's lines
+  and logos, a salary sheet's columns and pay lines. "I checked this against
+  the file" stamps who and when (`checked_at`, `checked_by`, by the
+  database); "This is wrong: set it aside" marks it removed. A reading set
+  aside cannot be marked checked. The case file lists, under each document,
+  a line for each reading in use and whether it was checked.
+- **A source marked removed is neither read nor counted.** Its page shows
+  what was read and offers nothing; the case file's list shows no readings
+  for it. So applying the plan (A12) takes only the readings in use of
+  sources that are not removed, and has `checked_at` to tell which of them a
+  member checked against the file (N6's rule, in section 8).
+- **Left for later, each written down.** A letterhead that came as a PDF is
+  not read: the reader takes a picture, because the logo is cut from the
+  very picture it reads, and School set-up draws a PDF's first page in the
+  browser first (issue #1014). The case file's list fetches every reading
+  whole to show a line for each, which a database change will lighten (issue
+  #1015). The timetable reader is not yet told the school's staff
+  (two teachers who share a name stay unmatched), and the year planner is
+  not yet told the school's Classes; both come from the staff and student
+  lists of step 2 (A4).
 
 ### 5.3 The nightly run
 
@@ -611,7 +677,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | --- | --- | --- |
 | A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
 | A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
-| A3 | The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
+| A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |

@@ -6,9 +6,13 @@
  * and who it came from, a note's words as they were saved and a document's
  * or a photo's files to open. A member of the Rahat team gives one a title
  * that says what it is, and removes one added by mistake: it is kept and
- * marked, never deleted, and can be put back.
+ * marked, never deleted, and can be put back. Under a document or a photo
+ * sits what Rahat has read in it so far, a line for each reading in use,
+ * and the way to its own page, where it is read and checked (pull request
+ * A3).
  */
 
+import Link from "next/link";
 import { useState } from "react";
 import { markCaseSourceRemoved, renameCaseSource } from "@/app/actions/case-file";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
@@ -16,6 +20,7 @@ import { TextField } from "@/app/[school]/admin/ui/fields";
 import Parts from "@/app/[school]/admin/ui/Parts";
 import { REMOVED_WHY_MAX, SOURCE_TITLE_MAX } from "@/lib/adapting/case-entry";
 import { CASE_COPY, type SourceView } from "./case-view";
+import { READ_COPY } from "./reading-copy";
 import { useCaseAction } from "./useCaseAction";
 
 const words = CASE_COPY.sources;
@@ -42,7 +47,38 @@ function Files({ source }: { source: SourceView }) {
   );
 }
 
-function SourceItem({ slug, source }: { slug: string; source: SourceView }) {
+/** A reading in use, as the list says it: "Year planner for 2026-27: 42 days, 5 to look at". */
+export type ReadLine = { line: string; checked: boolean };
+
+/** What Rahat has read in a document or a photo, and the way to the page where it is read and checked. */
+function WhatRahatRead({ slug, source, read }: { slug: string; source: SourceView; read: readonly ReadLine[] }) {
+  const w = READ_COPY;
+  return (
+    <div className="mt-2 text-[15px] leading-[1.5]">
+      {read.length === 0 ? (
+        <p className="text-muted">{w.list.notRead}</p>
+      ) : (
+        <ul className="flex flex-col gap-0.5">
+          {read.map((r, i) => (
+            <li key={i} className="text-text [overflow-wrap:anywhere]">
+              {r.line}
+              <span className="text-muted">{`, ${r.checked ? w.list.checked : w.list.notChecked}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        href={`/team/${slug}/sources/${source.id}`}
+        aria-label={w.list.linkAria(source.title)}
+        className="inline-flex min-h-[44px] items-center font-medium text-text underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted"
+      >
+        {w.list.link}
+      </Link>
+    </div>
+  );
+}
+
+function SourceItem({ slug, source, read }: { slug: string; source: SourceView; read: readonly ReadLine[] | null }) {
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(source.savedTitle);
   const [asking, setAsking] = useState(false);
@@ -97,6 +133,7 @@ function SourceItem({ slug, source }: { slug: string; source: SourceView }) {
         <p className="mt-2 max-h-[22rem] max-w-[80ch] overflow-y-auto whitespace-pre-wrap text-[18px] leading-[1.55] text-text [overflow-wrap:anywhere]">{source.body}</p>
       ) : null}
       <Files source={source} />
+      {read ? <WhatRahatRead slug={slug} source={source} read={read} /> : null}
       {renaming ? null : asking ? (
         <div
           role="group"
@@ -179,7 +216,20 @@ function RemovedSource({ slug, source }: { slug: string; source: SourceView }) {
   );
 }
 
-export default function SourceList({ slug, kept, removed, cut }: { slug: string; kept: SourceView[]; removed: SourceView[]; cut: string | null }) {
+export default function SourceList({
+  slug,
+  kept,
+  removed,
+  cut,
+  read,
+}: {
+  slug: string;
+  kept: SourceView[];
+  removed: SourceView[];
+  cut: string | null;
+  /** By source: the readings in use of each document and photo. A note has no entry. */
+  read: Readonly<Record<string, readonly ReadLine[]>>;
+}) {
   return (
     <>
       {kept.length === 0 ? (
@@ -187,7 +237,7 @@ export default function SourceList({ slug, kept, removed, cut }: { slug: string;
       ) : (
         <ul aria-label={words.listLabel} className="mt-8 border-t border-border">
           {kept.map((s) => (
-            <SourceItem key={s.id} slug={slug} source={s} />
+            <SourceItem key={s.id} slug={slug} source={s} read={read[s.id] ?? null} />
           ))}
         </ul>
       )}
