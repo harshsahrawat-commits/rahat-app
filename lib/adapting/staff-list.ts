@@ -38,6 +38,8 @@ export const STAFF_LIST_MAX_COLUMNS = 60;
 const HEADING_ROWS = 15;
 /** A post title is at most this long, as staff_designations takes. */
 export const POST_TITLE_CHARS = 40;
+/** A post cell longer than this is not read at all: no title is that long, and reading a cell of many brackets is slow. */
+const READ_CHARS = 200;
 /** A name longer than this is not a name: most often a note typed into the name column. */
 export const NAME_CHARS = 120;
 /** An import record's id is at most this long (docs/school-import-format.md). */
@@ -169,14 +171,23 @@ const QUALIFIER_WORDS = new Set([
   ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "wing", "section", "school", "block", "kg", "nursery"],
 ]);
 
-/** Words that, at the end of a title, only say how the post is held: "Principal I/C", "Vice Principal Acting". */
-const STATUS_WORDS = new Set(["acting", "officiating", "offg", "i", "c", "ic"]);
+/**
+ * Words that, at the end of a title, only say how the post is held: "Vice
+ * Principal Acting", "Principal IC". "I" and "C" count only as the pair of
+ * "I/C": a lone "I" ends "Vice Principal I", which is no more the Vice
+ * Principal than "Vice Principal II" is.
+ */
+const STATUS_WORDS = new Set(["acting", "officiating", "offg", "ic"]);
 
 /** A post's key without its bracketed part, and without status words at its end ("principal i c" is "principal"), unless nothing is left. */
 function bareKey(post: string): string {
   const words = baseKey(post).split(" ");
   let end = words.length;
-  while (end > 1 && STATUS_WORDS.has(words[end - 1]!)) end -= 1;
+  for (;;) {
+    if (end > 2 && words[end - 2] === "i" && words[end - 1] === "c") end -= 2;
+    else if (end > 1 && STATUS_WORDS.has(words[end - 1]!)) end -= 1;
+    else break;
+  }
   return words.slice(0, end).join(" ");
 }
 
@@ -278,12 +289,17 @@ export type PostRead = { placed: { kind: Placement; title: string } | null; coul
  * "(Primary Wing)") or follows a teaching grade is no part of it.
  */
 export function readPost(post: string): PostRead {
-  // "Driver cum Electrician" or "Clerk/Peon" is two posts in one title: each
-  // is read, and the title is placed only when they agree ("Electrician cum
-  // Plumber").
-  const parts = postsIn(post);
-  if (parts.length > 1 && !PRESETS.has(postKey(post)) && !PRESETS.has(baseKey(post))) {
-    const reads = parts.map((part, i) => readOnePost(i < parts.length - 1 ? sharedPost(part, parts.at(-1)!) : part));
+  // A cell too long to be a post title is not read: its length is named (longPost), and reading it could take long.
+  if (Array.from(post).length > READ_CHARS) return { placed: null, couldBe: [] };
+  // "Driver cum Electrician", "Clerk/Peon" or "Accountant & Peon" is two posts
+  // in one title: each is read, and the title is placed only when they agree
+  // ("Electrician cum Plumber").
+  const parts = PRESETS.has(postKey(post)) || PRESETS.has(baseKey(post)) ? [post] : postsIn(post).flatMap(postsJoinedBy);
+  if (parts.length > 1) {
+    const reads = parts.map((part, i) => {
+      const before = i < parts.length - 1 ? sharedPost(part, parts.at(-1)!) : part;
+      return readOnePost(before === part && i > 0 ? sharedAfter(part, parts[0]!) : before);
+    });
     const kinds = new Set(reads.map((r) => r.placed?.kind ?? null));
     const kind = reads[0]!.placed?.kind;
     // The school's own wording is kept: no one title of Rahat's names both posts ("TGT/PGT").
@@ -342,9 +358,22 @@ function postsIn(post: string): string[] {
 const readsAsPost = (read: PostRead) => read.placed !== null || read.couldBe.length > 0;
 
 /**
- * Words that only say which post of a kind, written before it: a subject
- * ("Hindi/Sanskrit Teacher"), a level or seniority ("Sr./Jr. Clerk") or
- * whom it serves ("Male/Female Guard"). Never a post or a place of work.
+ * "Accountant & Peon" or "Nurse and Receptionist": two posts joined by "&" or
+ * "and" outside a bracket, but only when each side reads as a post on its
+ * own, since "&" and "and" also join subjects before one post ("Health &
+ * Physical Education Teacher", "Hindi and Sanskrit Teacher").
+ */
+function postsJoinedBy(part: string): string[] {
+  const sides = splitJoins(part, /\s*&\s*|\s+and\s+/i);
+  return sides.length > 1 && sides.every((side) => readsAsPost(readOnePost(side))) ? sides : [part];
+}
+
+/**
+ * Words that only say which post of a kind, written before or after it: a
+ * subject ("Hindi/Sanskrit Teacher", "TGT Maths/Science"), a level or
+ * seniority ("Sr./Jr. Clerk", "LKG/UKG Teacher"), whom it serves
+ * ("Male/Female Guard") or the room it works in ("Lab/Library Assistant").
+ * Never a post on its own.
  */
 const SHARED_WORDS = new Set([
   ...["pre", "primary", "middle", "secondary", "senior", "junior", "sr", "jr", "sec", "higher", "hr", "kg", "nursery"],
@@ -357,6 +386,7 @@ const SHARED_WORDS = new Set([
   ...["computer", "computers", "it", "music", "art", "arts", "craft", "dance", "drama", "social", "studies", "sst", "evs"],
   ...["environmental", "psychology", "sociology", "political", "home", "yoga", "physical", "health", "education"],
   ...["eng", "engl", "hin", "skt", "phy", "chem", "bio", "geo", "hist", "eco", "comp", "sci", "pol"],
+  ...["lkg", "ukg", "games", "sports", "lab", "laboratory", "library"],
 ]);
 
 const onlyShared = (words: string) => headingKey(words.replace(/\./g, "")).split(" ").every((w) => SHARED_WORDS.has(w));
@@ -375,6 +405,21 @@ function sharedPost(part: string, last: string): string {
   const words = last.split(/\s+/);
   if (words.length <= width || !onlyShared(words.slice(0, width).join(" "))) return part;
   return `${part} ${words.slice(width).join(" ")}`;
+}
+
+/**
+ * "TGT Maths/Science" and "PGT Physics/Chemistry" join subjects after one
+ * post, not two posts. So a part after the first that reads as no post and
+ * holds only SHARED_WORDS, after a first part whose last words (as many as
+ * the part has) hold only them too, is read with the post those words follow:
+ * "TGT Science".
+ */
+function sharedAfter(part: string, first: string): string {
+  if (readsAsPost(readOnePost(part)) || !onlyShared(part)) return part;
+  const width = part.split(/\s+/).length;
+  const words = first.split(/\s+/);
+  if (words.length <= width || !onlyShared(words.slice(-width).join(" "))) return part;
+  return [...words.slice(0, -width), part].join(" ");
 }
 
 /**
@@ -466,12 +511,25 @@ function teachingFrom(words: string): boolean | null {
   return null;
 }
 
-/** A row that names a group of the list ("TEACHING STAFF", "Primary wing", "ACCOUNTS"), not a person. */
+/**
+ * Words that make a lone cell naming a department a note on the sheet, not a
+ * group's heading: "Office copy", "Accounts total", "Office signature".
+ * Anything else beside the department's word ("FRONT OFFICE", "ADMISSION
+ * CELL", "Medical room") still heads a group.
+ */
+const NOTE_WORDS = new Set(["copy", "copies", "total", "totals", "subtotal", "signature", "signatures", "sign", "signed", "seal", "stamp", "page", "date", "dated", "remark", "remarks", "note", "notes", "continued", "contd", "printed", "draft", "file", "use", "only"]);
+
+/**
+ * A row that names a group of the list ("TEACHING STAFF", "Primary wing",
+ * "ACCOUNTS"), not a person: it holds a word for a group of staff, or names
+ * a department and nothing else. A stray cell that only holds a department's
+ * word ("Office copy") is not a heading.
+ */
 function isGroupLabel(words: string): boolean {
   const key = headingKey(words);
   return (
     /\bstaff\b|\bteaching\b|\bfaculty\b|\bdepartment\b|\bwing\b|\bsection\b|\badministration\b|\bemployees\b|\bministerial\b/.test(key) ||
-    DEPARTMENTS.some((d) => d.pattern.test(key))
+    (DEPARTMENTS.some((d) => d.pattern.test(key)) && !key.split(" ").some((w) => NOTE_WORDS.has(w)))
   );
 }
 
@@ -679,17 +737,21 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
     const chosen = post !== null ? options.kinds?.get(postKey(post)) : undefined;
     const reading = post !== null ? readTitle(post) : null;
     const placed = reading?.placed ?? null;
-    // A title Rahat reads two ways is left to the Rahat team, with no guess.
-    const unclear = chosen === undefined && (reading?.couldBe.length ?? 0) > 0;
+    const hint = (words: string) => DEPARTMENTS.find((d) => d.pattern.test(headingKey(words)))?.kind ?? null;
+    // A title Rahat reads two ways is left to the Rahat team, with no guess,
+    // unless every reading that places it gives the row's own department
+    // ("Supervisor (Transport)" in Transport): then the department places it.
+    const ownDepartment = hint(cell("department"));
+    const settledByDepartment = chosen === undefined && ownDepartment !== null && (reading?.couldBe.length ?? 0) > 0 && reading!.couldBe.every((k) => k === ownDepartment);
+    const unclear = chosen === undefined && (reading?.couldBe.length ?? 0) > 0 && !settledByDepartment;
     let kind: Placement | null = chosen ?? placed?.kind ?? null;
     let placedBy: StaffRow["placedBy"] = chosen !== undefined ? "chosen" : placed ? "title" : null;
     if (kind === null && !unclear) {
       // A post Rahat cannot place by itself: the row's department, then its
       // group's heading, then whether it teaches. Each is a guess, and noted.
-      const hint = (words: string) => DEPARTMENTS.find((d) => d.pattern.test(headingKey(words)))?.kind ?? null;
       const teaches = teachingFrom(cell("category"));
       const guesses: [Placement | null, "department" | "group" | "category"][] = [
-        [hint(cell("department")), "department"],
+        [ownDepartment, "department"],
         [hint(group), "group"],
         [teaches === true ? "teacher" : null, "category"],
         [teaches === null && teachingFrom(group) === true ? "teacher" : null, "group"],

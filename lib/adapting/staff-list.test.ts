@@ -676,3 +676,74 @@ describe("readStaffList, other lists", () => {
     expect(reading.problems.map((p) => p.kind)).toEqual(["longCode"]);
   });
 });
+
+describe("titles the first readings left to the Rahat team or placed too readily (issue #954)", () => {
+  it("reads two posts joined by '&' or 'and' as two, only when each side is a post on its own", () => {
+    for (const post of ["Accountant & Peon", "Clerk & Accountant", "Nurse and Receptionist", "Teacher & Counsellor"]) {
+      expect(readPost(post).placed).toBeNull();
+    }
+    expect(readPost("Accountant & Peon").couldBe).toEqual(["accounts", "support"]);
+    expect(placePost("Electrician & Plumber")).toEqual({ kind: "support", title: "Electrician & Plumber" });
+    // "&" and "and" also join subjects before one post, and a preset title holds one.
+    expect(placePost("Health & Physical Education Teacher")?.kind).toBe("teacher");
+    expect(placePost("Hindi and Sanskrit Teacher")?.kind).toBe("teacher");
+    expect(placePost("Counsellor & Wellness Teacher")).toEqual({ kind: "counselor", title: "Counsellor & Wellness Teacher" });
+  });
+
+  it("reads the room or the subjects shared by a slash as one post, before the post or after it", () => {
+    expect(placePost("Lab/Library Assistant")).toEqual({ kind: "library_lab", title: "Lab/Library Assistant" });
+    expect(placePost("Library/Lab Assistant")?.kind).toBe("library_lab");
+    for (const post of ["TGT Maths/Science", "PGT Physics/Chemistry", "TGT - Maths/Science", "LKG/UKG Teacher", "Games/Sports Teacher"]) {
+      expect(readPost(post), post).toEqual({ placed: { kind: "teacher", title: post }, couldBe: [] });
+    }
+    // An unknown word after a post is still not a subject.
+    expect(placePost("Teacher/Warden")).toBeNull();
+  });
+
+  it("reads a lone 'I' or 'C' at the end of a title as part of it, and only the pair 'I/C' as in charge", () => {
+    expect(placePost("Vice Principal I")).toBeNull();
+    expect(placePost("Vice Principal II")).toBeNull();
+    expect(placePost("Principal I/C")?.kind).toBe("principal");
+    expect(placePost("Vice Principal Acting")?.kind).toBe("principal");
+    expect(placePost("Principal IC")?.kind).toBe("principal");
+  });
+
+  it("reads a lone cell that names a department as a heading, unless it is a note on the sheet like \"Office copy\"", () => {
+    const reading = read([
+      ["Name", "Designation"],
+      ["Office copy", ""],
+      ["ACCOUNTS", ""],
+      ["Gopal Das", "Assistant"],
+      ["Library & Lab", ""],
+      ["FRONT OFFICE", ""],
+      ["Ravi Kumar", "Assistant"],
+      ["ADMISSION CELL", ""],
+    ]);
+    expect(reading.notes.filter((n) => n.kind === "group").map((n) => n.words)).toEqual(["ACCOUNTS", "Library & Lab", "FRONT OFFICE", "ADMISSION CELL"]);
+    expect(reading.problems).toEqual([{ row: 2, kind: "post", words: "" }]);
+  });
+
+  it("places a title read two ways by the row's department when every reading that places it gives that department", () => {
+    const reading = read([
+      ["Name", "Designation", "Department"],
+      ["Ravi Kumar", "Supervisor (Transport)", "Transport"],
+      ["Sita Devi", "Supervisor (Transport)", "Accounts"],
+    ]);
+    expect(reading.people.map((p) => [p.kind, p.placedBy])).toEqual([
+      ["transport", "department"],
+      [null, null],
+    ]);
+    expect(reading.notes).toContainEqual({ kind: "guessed", row: 2, placedBy: "department" });
+    expect(reading.problems).toEqual([{ row: 3, kind: "post", words: "Supervisor (Transport)", couldBe: ["transport"] }]);
+  });
+
+  it("does not read a cell far too long to be a post, and names it", () => {
+    const brackets = "(".repeat(15_000) + ")".repeat(15_000);
+    expect(readPost(brackets)).toEqual({ placed: null, couldBe: [] });
+    const reading = read([
+      ["Name", "Designation"],
+      ["Ravi Kumar", brackets],
+    ]);
+    expect(reading.problems).toContainEqual({ row: 2, kind: "longPost", words: brackets });
+  });
+});
