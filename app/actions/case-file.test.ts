@@ -514,7 +514,8 @@ describe("recordCaseUploads, photos kept as one document", () => {
   it("keeps none of them when one page did not arrive, naming that page and the others as not kept", async () => {
     const supabase = setup();
     const download = vi.fn(async (path: string) => (path.includes(P2) ? { data: null, error: { message: "not found" } } : { data: new Blob([JPEG]), error: null }));
-    mockAdmin.mockReturnValue({ storage: { from: () => ({ download, remove: vi.fn() }) } });
+    const remove = vi.fn(async () => ({ data: [], error: null }));
+    mockAdmin.mockReturnValue({ storage: { from: () => ({ download, remove }) } });
     expect(await recordCaseUploads("sunrise", pages)).toEqual({
       ok: true,
       value: {
@@ -529,6 +530,43 @@ describe("recordCaseUploads, photos kept as one document", () => {
     expect(added(supabase, "case_sources")).toEqual([]);
     expect(added(supabase, "case_files")).toEqual([]);
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+    // The pages that did arrive are taken back: the member uploads them again under new names, so none would ever be seen there.
+    expect(remove.mock.calls.map((c) => (c as unknown[])[0])).toEqual([[`${SCHOOL}/case/${CASE}/${P1}.jpg`], [`${SCHOOL}/case/${CASE}/${P2}.jpg`], [`${SCHOOL}/case/${CASE}/${P3}.jpg`]]);
+  });
+
+  it("takes back the pages of a document not kept, all but a page that was recorded before a later one failed", async () => {
+    let reads = 0;
+    let adds = 0;
+    const answers: Record<string, Answer> = {
+      // Read once before keeping (nothing yet), and again before taking back (page 1 recorded).
+      get "case_rows:case_files"() {
+        return reads++ === 0 ? { data: [] } : { data: [{ file_id: P1 }] };
+      },
+      get "case_add:case_files"() {
+        return adds++ === 0 ? (undefined as unknown as Answer) : { error: { code: "23514", message: "refused" } };
+      },
+    };
+    const supabase = setup(answers);
+    const a = photos();
+    const result = await recordCaseUploads("sunrise", pages);
+    expect(result.ok && result.value.added).toEqual([]);
+    expect(changed(supabase, "case_sources")).toEqual([{ removed_at: expect.any(String), removed_why: "Its pages could not all be kept." }]);
+    expect(a.remove.mock.calls.map((c) => (c as unknown[])[0])).toEqual([[`${SCHOOL}/case/${CASE}/${P2}.jpg`], [`${SCHOOL}/case/${CASE}/${P3}.jpg`]]);
+  });
+
+  it("takes nothing back when it cannot tell which pages are recorded", async () => {
+    let reads = 0;
+    const answers: Record<string, Answer> = {
+      get "case_rows:case_files"() {
+        return reads++ === 0 ? { data: [] } : { error: { code: "57P01", message: "down" } };
+      },
+    };
+    setup(answers);
+    const a = admin({ download: { data: new Blob([new Uint8Array(0)]), error: null } });
+    const result = await recordCaseUploads("sunrise", pages);
+    expect(result.ok && result.value.failed.map((f) => f.error)).toEqual([w.upload.errors.empty, w.upload.errors.pageNotKept, w.upload.errors.pageNotKept]);
+    // Only the empty page, refused for what it is, is taken back.
+    expect(a.remove.mock.calls.map((c) => (c as unknown[])[0])).toEqual([[`${SCHOOL}/case/${CASE}/${P1}.jpg`]]);
   });
 
   it("sets the document aside when a page's record fails, so a second try starts clean", async () => {

@@ -230,7 +230,9 @@ export type CaseUploadsRecorded = { added: string[]; failed: { fileId: string; e
  * rest are kept. Asking twice for the same file keeps it once.
  *
  * With `together`, two or more photos are kept as the pages of one document,
- * in the order given (keepPages), all or none.
+ * in the order given (keepPages), all or none. The page in the browser sends
+ * every page chosen, also one that did not arrive, so a missing page stops
+ * the whole document rather than leaving it a page short.
  */
 export async function recordCaseUploads(
   slug: string,
@@ -421,7 +423,10 @@ async function keepPages(
 ): Promise<CaseUploadsRecorded> {
   const e = words.upload.errors;
   const arrived: Arrived[] = [];
-  const allFail = (why: Map<string, string>) => ({ added: [], failed: files.map((f) => ({ fileId: f.fileId, error: why.get(f.fileId) ?? e.pageNotKept })) });
+  const allFail = async (why: Map<string, string>) => {
+    await takeBackUnrecorded(m, admin, files);
+    return { added: [], failed: files.map((f) => ({ fileId: f.fileId, error: why.get(f.fileId) ?? e.pageNotKept })) };
+  };
   // One at a time: each page is up to 25 MB in memory while it is checked and fingerprinted.
   for (const file of files) {
     const got = await arrivedFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
@@ -436,6 +441,27 @@ async function keepPages(
     return allFail(new Map(files.map((f) => [f.fileId, e.keep])));
   }
   return { added: files.map((f) => f.fileId), failed: [] };
+}
+
+/**
+ * Takes the bytes of a set of pages that was not kept back out of the case's
+ * folder, all but the pages that have a record: the member uploads the pages
+ * again, under new names, so a page left there could never be seen or
+ * removed. The case's files are read again first, so a page another request
+ * recorded meanwhile keeps its bytes, and a page recorded before a later one
+ * failed stays with the source set aside.
+ */
+async function takeBackUnrecorded(m: CaseMember & { caseId: string }, admin: ReturnType<typeof createAdminClient>, files: readonly Kept[]): Promise<void> {
+  const inCase = await caseRows(m.supabase, "case_files", m.caseId);
+  if (inCase.error) {
+    // Not knowing which are recorded, none is taken back: bytes left behind are untidy, a record without its bytes is a lost page.
+    console.error("[case-file] couldn't read the case's files to take back a set of pages:", inCase.error);
+    return;
+  }
+  const recorded = new Set(inCase.data.map((f) => f.file_id));
+  for (const file of files) {
+    if (!recorded.has(file.fileId)) await forgetRefusedFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type));
+  }
 }
 
 // ─── a source's title, and removing one ──────────────────────────────────────

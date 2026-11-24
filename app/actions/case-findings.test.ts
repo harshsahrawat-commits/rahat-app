@@ -269,6 +269,29 @@ describe("reading a file of the case into findings", () => {
     expect(Object.keys(strikes[0]![1] as object)).toEqual(["struck_at"]);
   });
 
+  it("keeps a correction a member saved while Rahat was reading, and does not say again what it corrected", async () => {
+    const standing: Record<string, unknown>[] = [findingRow({ id: id(40), sentence: "Half-day leave needs the vice principal's sign-off.", read_sentence: "Half-day leave needs the vice principal's sign-off." })];
+    mockRead.mockImplementation(async () => {
+      // A member corrects finding 40 in the minute the reading takes.
+      standing[0] = { ...standing[0]!, sentence: "Half-day leave needs the principal's sign-off.", corrected_at: "2026-11-24T10:00:30+00:00" };
+      return reading([finding()]);
+    });
+    const supabase = setup({}, { findings: standing });
+    admin();
+    expect(await readCaseFindings("sunrise", { sourceId: SOURCE })).toEqual({ ok: true, value: { added: 0, repeated: 1, schoolDocument: true } });
+    expect(added(supabase, "case_findings")).toEqual([]);
+    expect(changed(supabase, "case_findings")).toEqual([]);
+  });
+
+  it("strikes nothing and keeps nothing when the case's findings cannot be read after the model answers, and records that", async () => {
+    const supabase = setup({ "case_rows:case_findings": { error: { message: "down", code: "57P01" } } }, { findings: [findingRow()] });
+    admin();
+    expect(await readCaseFindings("sunrise", { sourceId: SOURCE })).toEqual({ ok: false, error: f.errors.keep, field: "reader" });
+    expect(added(supabase, "case_findings")).toEqual([]);
+    expect(changed(supabase, "case_findings")).toEqual([]);
+    expect(added(supabase, "case_readings")[0]).toMatchObject({ outcome: "not_kept" });
+  });
+
   it("records a reading that failed with what it cost, keeps and strikes nothing, and says why", async () => {
     mockRead.mockResolvedValue({ ok: false, reason: "too_long", model: "claude-test", usage: { inputTokens: 9000, outputTokens: 20000 } });
     const supabase = setup({}, { findings: [findingRow()] });
