@@ -12,7 +12,7 @@ export const TEAM_COPY = {
   area: "Rahat team",
   signOut: "Sign out",
   title: "Schools",
-  lead: "Every school on Rahat, and whether its case file is open. A case file is the Rahat team's alone: nobody at the school reads it.",
+  lead: "Every school on Rahat, and whether its case file is open. Choose a school to open its case file. A case file is the Rahat team's alone: nobody at the school reads it.",
   empty: "No school is on Rahat yet.",
   columns: { school: "School", address: "Web address", caseFile: "Case file" },
   caseOpen: (day: string) => `Open since ${day}`,
@@ -34,6 +34,8 @@ export type TeamSchool = {
   name: string;
   /** The school's address in Rahat, as it is typed: /dev-school. */
   address: string;
+  /** Where its case file is: /team/dev-school. */
+  caseHref: string;
   caseOpen: boolean;
   /** "Open since 12 Nov 2026", or "Not opened yet". */
   caseWords: string;
@@ -61,6 +63,7 @@ export function teamSchools(rows: readonly TeamSchoolRow[]): TeamSchool[] {
       id: r.school_id,
       name: r.name,
       address: `/${r.slug}`,
+      caseHref: `/team/${r.slug}`,
       caseOpen: openedAt !== null,
       caseWords: openedAt !== null ? TEAM_COPY.caseOpen(dayInIndia(openedAt)) : TEAM_COPY.caseNone,
     };
