@@ -5,7 +5,9 @@
  * staff_meetings() answers whom the meeting is theirs, and change_meeting()
  * refuses anyone else, the principal and the admin included. A meeting
  * that is over or cancelled can't be changed, so the page says so and leads
- * back to the calendar.
+ * back to the calendar. An invitation the organiser can no longer make (a
+ * teaching group that has closed) is left out of the form and named there,
+ * so the rest can still be saved (readInvitesStanding()).
  */
 
 import Link from "next/link";
@@ -15,7 +17,7 @@ import { seriesOver } from "@/lib/my-calendar/meetings";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
-import { readStaffMeetings } from "../../meeting-reads";
+import { readInvitesStanding, readStaffMeetings } from "../../meeting-reads";
 import MeetingForm from "../MeetingForm";
 import { readMeetingPageFacts } from "../page-facts";
 
@@ -31,6 +33,7 @@ export default async function ChangeMeetingPage({ params }: { params: Promise<{ 
   const facts = await readMeetingPageFacts(actor, meeting.startsOn);
   const back = `/${school}/calendar?on=${meeting.startsOn >= facts.today ? meeting.startsOn : facts.today}`;
   const closed = meeting.cancelledAt !== null ? F.errors.cancelled : seriesOver(meeting, new Date()) ? F.errors.over : null;
+  const standing = closed ? { kept: [], gone: [] } : await readInvitesStanding(actor, meeting.invited ?? []);
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -64,7 +67,8 @@ export default async function ChangeMeetingPage({ params }: { params: Promise<{ 
               link: meeting.link ?? "",
               place: meeting.place ?? "",
               note: meeting.note,
-              invites: meeting.invited ?? [],
+              invites: standing.kept,
+              gone: standing.gone,
             }}
           />
         </>

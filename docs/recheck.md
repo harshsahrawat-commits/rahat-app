@@ -453,6 +453,12 @@ information", tagged "From Rahat":
 > calendar to invite others, or cancel it.
 > [Open My calendar]
 
+When she opens Change after the closing day, the form names the closed group
+above the choices ("No longer invited: Parents of Maths Olympiad. …") and
+leaves it out, so she can invite others, or only move the time, and save: a
+closed group is no longer offered, and `change_meeting()` refuses a save that
+still sends it ([My calendar](my-calendar.md), "Adding to it by hand").
+
 Whom a meeting invites is a group read each day (`audience_children()`), so
 the rest of a group's changes need nothing: a child who moves Section, or is
 placed in a group later, is invited by their new Section and groups, and one

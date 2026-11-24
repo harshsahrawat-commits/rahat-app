@@ -19,7 +19,9 @@
  * school, Classes, Sections, teaching groups, one child found by name). As
  * the choice changes, Rahat counts who it reaches today
  * (GET /api/meetings/reach) and says so above Add, which names the count:
- * "Add and invite 12 families".
+ * "Add and invite 12 families". A meeting being changed that invited what
+ * can no longer be invited (a teaching group that has closed) says so above
+ * the choices and leaves it out, so the rest still saves.
  *
  * Adding carries a request key made once, so a second press adds nothing
  * more. On success the calendar opens on the meeting's first day, by a full
@@ -50,7 +52,10 @@ export type MeetingDraft = {
   link: string;
   place: string;
   note: string;
+  /** The invitations that can still be made today. */
   invites: { audience: string; targets: string[]; label: string }[];
+  /** The words of those it had that can no longer be made: left out, and said above the choices. */
+  gone: string[];
 };
 
 /** A closed day ahead, with its reason, for the form's note. */
@@ -449,6 +454,9 @@ export default function MeetingForm({
           {F.who}
         </h2>
         <div id={fieldId("invites")} tabIndex={-1} className="space-y-6 focus:outline-none">
+          {draft && draft.gone.length > 0 ? (
+            <p className="max-w-[60ch] rounded-md border border-border bg-bg px-4 py-3 text-[15px] leading-[1.5] text-text">{F.gone(draft.gone)}</p>
+          ) : null}
           <ColleagueFinder
             colleagues={colleagues}
             chosen={chosen.colleagues}
