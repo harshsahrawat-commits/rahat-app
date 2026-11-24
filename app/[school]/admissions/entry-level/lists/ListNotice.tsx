@@ -2,13 +2,12 @@
 
 /**
  * A published list going up for everyone (docs/admissions.md, steps 17 and
- * 21b):
- * the day it is up on the school's public admissions page, and the email that
- * tells each family its child's place. Publishing sends the email when the
- * day has come; otherwise whoever admits children sends it from here that
- * day, asked once more, since it goes once. The admin only sees. The save
- * lives here, so its hook keeps waking a redraw Next.js 15.5 leaves stuck
- * (useSetupAction, #252).
+ * 21b): the day it is up on the school's public admissions page, and the
+ * email that tells each family its child's place. Publishing sends the email
+ * when the day has come; otherwise whoever admits children sends it from here
+ * that day, asked once more, since it goes once. The admin admits children
+ * too (#1025). The save lives here, so its hook keeps waking a redraw Next.js
+ * 15.5 leaves stuck (useSetupAction, #252).
  */
 
 import { useState } from "react";

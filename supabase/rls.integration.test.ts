@@ -1184,12 +1184,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     expect(ids).toContain(s.stuPriB);
   });
 
-  it("only whoever admits children (the office) corrects a child's record; a teacher, the principal and the admin do not (#64)", async () => {
-    for (const child of [s.stuPriB, s.stuSec]) {
-      const ok = await asUser(OFF, (c) => c.query("update students set full_name = 'edited' where id = $1", [child]));
-      expect(ok.rowCount).toBe(1);
+  it("only whoever admits children (the office, and the admin since #1025) corrects a child's record; a teacher and the principal do not (#64)", async () => {
+    for (const uid of [OFF, ADM]) {
+      for (const child of [s.stuPriB, s.stuSec]) {
+        const ok = await asUser(uid, (c) => c.query("update students set full_name = 'edited' where id = $1", [child]));
+        expect(ok.rowCount, uid).toBe(1);
+      }
     }
-    for (const uid of [TPRI, P1, ADM, CNS]) {
+    for (const uid of [TPRI, P1, CNS]) {
       const blocked = await asUser(uid, (c) =>
         c.query("update students set full_name = 'edited' where id = $1", [s.stuPriB]),
       );
@@ -4193,16 +4195,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     }
   });
 
-  it("only the office records the family (pupils.admit); the principal and counsellor read it and write nothing (#64)", async () => {
-    const ins = await asUser(OFF, (c) =>
-      c.query(`insert into guardians (school_id, full_name) values ($1, 'New Parent')`, [S1]),
-    );
-    expect(ins.rowCount).toBe(1);
-    const upd = await asUser(OFF, (c) =>
-      c.query("update guardians set phone = '9222222222' where id = $1", [s.gdnS1]),
-    );
-    expect(upd.rowCount).toBe(1);
-    for (const uid of [P1, CNS, ADM, TPRI] as const) {
+  it("only the office records the family (pupils.admit), and the admin since #1025; the principal and counsellor read it and write nothing (#64)", async () => {
+    for (const uid of [OFF, ADM]) {
+      const ins = await asUser(uid, (c) =>
+        c.query(`insert into guardians (school_id, full_name) values ($1, 'New Parent')`, [S1]),
+      );
+      expect(ins.rowCount, uid).toBe(1);
+      const upd = await asUser(uid, (c) =>
+        c.query("update guardians set phone = '9222222222' where id = $1", [s.gdnS1]),
+      );
+      expect(upd.rowCount, uid).toBe(1);
+    }
+    for (const uid of [P1, CNS, TPRI] as const) {
       await expect(
         asUser(uid, (c) => c.query(`insert into guardians (school_id, full_name) values ($1, 'New Parent')`, [S1])),
         uid,
@@ -7541,6 +7545,47 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the school's admin admits a child, corrects their details and records their leaving, as the office does (#1025)", async () => {
+        await inTx(async (as) => {
+          await as(ADM);
+          const r = (
+            await rowOf<{ r: { student_id: string; admission_id: string; enrollment_id: string } }>(
+              "select public.admit_and_place_student($1, 'Admin Added', '2018-01-01', null, null, 'ADM-1', null, '2026-06-01', $2, null) as r",
+              [S1, s.secSec],
+            )
+          ).r;
+          // A child's details: the row rule reaches every child of the admin's school for "admit children".
+          const corrected = await client.query("update students set full_name = 'Admin Corrected' where id = $1", [r.student_id]);
+          expect(corrected.rowCount).toBe(1);
+          await client.query("select public.withdraw_student($1, '2026-06-30', 'Moved to Pune')", [r.student_id]);
+          await as(null);
+          expect(
+            await rowOf("select left_on::text, leaving_reason from student_admissions where id = $1", [r.admission_id]),
+          ).toEqual({ left_on: "2026-06-30", leaving_reason: "Moved to Pune" });
+          expect(
+            await rowOf("select valid_to::text, status from enrollments where id = $1", [r.enrollment_id]),
+          ).toEqual({ valid_to: "2026-06-30", status: "withdrawn" });
+          expect(await rowOf("select full_name from students where id = $1", [r.student_id])).toEqual({ full_name: "Admin Corrected" });
+          const adm = await staffIdOf(ADM);
+          const events = await client.query<{ action: string; actor_id: string }>(
+            "select action, actor_id from events where entity_id = $1 and action in ('student.admitted', 'student.withdrawn') order by action",
+            [r.student_id],
+          );
+          expect(events.rows).toEqual([
+            { action: "student.admitted", actor_id: adm },
+            { action: "student.withdrawn", actor_id: adm },
+          ]);
+          // Nobody of another school admits a child here.
+          await as(P2);
+          expect(
+            (await attempt(
+              "select public.admit_and_place_student($1, 'Foreign Admin', null, null, null, null, $2, '2026-06-01', $3, null)",
+              [S1, s.lvl3, s.secPriB],
+            ))?.hint,
+          ).toBe("class_unknown");
+        });
+      });
+
       // Step 1 of the admissions plan (docs/admissions.md): the office admits a
       // child with the family's contacts in one step (20261005120000).
       it("admit_child_with_family: the office admits a child and records the family in one step", async () => {
@@ -7674,9 +7719,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("admit_child_with_family is the office's: a teacher, the admin and a school-added kind admit no one", async () => {
+      it("admit_child_with_family is the office's, and the admin's since #1025: a teacher and a school-added kind admit no one", async () => {
         await inTx(async (as) => {
-          for (const uid of [TPRI, ADM, CUSTK]) {
+          for (const uid of [TPRI, CUSTK]) {
             await as(uid);
             const tried = await attempt(
               "select public.admit_child_with_family($1, 'Not Theirs', null, null, null, null, $2, '2026-06-01', null, null, '[]'::jsonb)",
@@ -7690,7 +7735,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("possible_same_child: the office finds a child by admission number, or by name and date of birth; no one else hears anything", async () => {
+      it("possible_same_child: the office (and the admin since #1025) finds a child by admission number, or by name and date of birth; no one else hears anything", async () => {
         await inTx(async (as) => {
           await as(OFF);
           const r = (
@@ -7712,10 +7757,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // The same name on another day, or another name on the same day, is a different child.
           expect((await look("Asha Verma", "2017-07-08", null)).rowCount).toBe(0);
           expect((await look("Asha Varma", "2017-07-07", null)).rowCount).toBe(0);
-          for (const uid of [TPRI, ADM, CUSTK, P2]) {
+          for (const uid of [TPRI, CUSTK, P2]) {
             await as(uid);
             expect((await look("Someone Else", null, "DUP-42")).rowCount, uid).toBe(0);
           }
+          // The admin admits children too since #1025, so hears the same.
+          await as(ADM);
+          expect((await look(" asha verma ", "2017-07-07", "NEW-77")).rowCount).toBe(1);
         });
       });
 
@@ -8757,8 +8805,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const claimId = async (app: string, kind: string) =>
             (await rowOf<{ id: string }>("select id from admission_application_claims where application_id = $1 and kind = $2", [app, kind])).id;
 
-          // Only whoever admits children runs the checks: not the admin, a teacher, a parent or another school.
-          for (const uid of [ADM, TPRI, GPAR, P2]) {
+          // Only whoever admits children runs the checks (the admin among them since #1025): not a teacher, a parent or another school.
+          for (const uid of [TPRI, GPAR, P2]) {
             await as(uid);
             expect(await hintFrom("select public.check_entry_claims($1)", [scheme]), uid).toBe("entry_claims_not_allowed");
           }
@@ -8794,7 +8842,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const typedClaim = await claimId(kabirId, "distance");
           const alumniClaim = await claimId(kabirId, "alumni");
           const siblingClaim = await claimId(kabirId, "sibling");
-          for (const uid of [ADM, TPRI, GPAR, P2]) {
+          for (const uid of [TPRI, GPAR, P2]) {
             await as(uid);
             expect(await decide(alumniClaim, "unchecked", "accepted"), uid).toMatch(/entry_claims_not_allowed|entry_claim_unknown/);
           }
@@ -8955,7 +9003,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
           // Nobody but whoever admits children builds; and not while a claim is unchecked.
           const build = (klass: string) => hintFrom("select public.build_entry_list($1, $2)", [scheme, klass]);
-          for (const uid of [ADM, TPRI, GPAR, P2]) {
+          for (const uid of [TPRI, GPAR, P2]) {
             await as(uid);
             expect(await build(nursery), uid).toBe("entry_lists_not_allowed");
           }
@@ -9025,7 +9073,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
           // Twins: the office confirms them; Rahat refuses what can't be twins.
           const confirm = (ids: string[]) => hintFrom("select public.confirm_entry_twins($1::uuid[])", [ids]);
-          await as(ADM);
+          await as(TPRI);
           expect(await confirm([id("Tara"), id("Tarun")])).toBe("entry_lists_not_allowed");
           await as(OFF);
           expect(await confirm([id("Tara")])).toBe("entry_twins_invalid");
@@ -9088,7 +9136,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ]);
           const kgList = await listId(kg);
           const kgBuilt = await builtAt(kg);
-          for (const uid of [ADM, TPRI, GPAR, P2]) {
+          for (const uid of [TPRI, GPAR, P2]) {
             await as(uid);
             expect(await hintFrom("select public.publish_entry_list($1, $2::timestamptz)", [kgList, kgBuilt]), uid).toBe("entry_lists_not_allowed");
           }
@@ -9117,7 +9165,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select public.separate_entry_twins($1)", [kgTwins])).toBe("entry_list_published");
           // A draft's twins can be separated.
           const nurseryTwins = (await rowOf<{ twin_set: string }>("select twin_set from entry_twins where application_id = $1", [id("Tara")])).twin_set;
-          await as(ADM);
+          await as(TPRI);
           expect(await hintFrom("select public.separate_entry_twins($1)", [nurseryTwins])).toBe("entry_lists_not_allowed");
           await as(OFF);
           expect(await hintFrom("select public.separate_entry_twins($1)", [nurseryTwins])).toBe("no error");
@@ -9287,7 +9335,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Scheduling: only whoever admits children, for a time to come, at a place; every draw the list needs.
           const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
           const schedule = (at: string, place: string) => hintFrom("select public.schedule_entry_draws($1, $2, $3::timestamptz, $4)", [scheme, nursery, at, place]);
-          for (const uid of [ADM, TPRI, GPAR, P2]) {
+          for (const uid of [TPRI, GPAR, P2]) {
             await as(uid);
             expect(await schedule(later, "School hall"), uid).toBe("entry_draws_not_allowed");
           }
@@ -9340,7 +9388,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await record(tie70, ["Farah", "Bina", "Chen"])).toBe("entry_draw_early");
           await as(null);
           await client.query("update entry_draws set held_at = now() - interval '1 hour' where scheme_id = $1", [scheme]);
-          for (const uid of [ADM, TPRI, GPAR, P2]) {
+          for (const uid of [TPRI, GPAR, P2]) {
             await as(uid);
             expect(await record(tie70, ["Farah", "Bina", "Chen"]), uid).toBe("entry_draws_not_allowed");
           }
@@ -9579,8 +9627,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await nurseryOf()).toMatchObject({ stage: "points", list_due: true });
           await client.query("update entry_lists set status = 'published', published_at = now() where id = $1", [list]);
 
-          // The families' email: once, by whoever admits children; not the admin, a teacher or another school.
-          for (const uid of [ADM, TPRI, P2]) {
+          // The families' email: once, by whoever admits children (the admin among them since #1025); not a teacher or another school.
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             expect(await hintFrom("select public.start_entry_list_notice($1)", [list]), uid).toBe("entry_lists_not_allowed");
             expect(await hintFrom("select public.note_entry_list_notice($1, 1, 0)", [list]), uid).toBe("entry_lists_not_allowed");
@@ -9775,8 +9823,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect((await attempt("update admission_questions set answer = 'x' where school_id = $1", [S1]))?.message).toMatch(/permission denied/i);
           expect((await attempt("insert into admission_questions (school_id, application_id, round, question) select school_id, application_id, round, 'x' from admission_questions limit 1"))?.message).toMatch(/permission denied/i);
 
-          // The office answers, once; not the admin, a teacher or another school.
-          for (const uid of [ADM, TPRI, P2]) {
+          // The office answers, once (the admin too since #1025); not a teacher or another school.
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             expect(await hintFrom("select public.answer_admission_question($1, 'An answer')", [first.id]), uid).toBe("admission_questions_not_allowed");
           }
@@ -9789,7 +9837,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select public.note_admission_answer_email($1, true)", [second])).toBe("admission_question_unanswered");
           await client.query("select public.note_admission_answer_email($1, false)", [first.id]);
           expect((await rowOf<{ answer_emailed: boolean }>("select answer_emailed from admission_questions where id = $1", [first.id])).answer_emailed).toBe(false);
-          await as(ADM);
+          await as(TPRI);
           expect(await hintFrom("select public.note_admission_answer_email($1, true)", [first.id])).toBe("admission_questions_not_allowed");
           await as(null);
           v = (await view(gita, "AAAA2222"))!;
@@ -9916,7 +9964,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select public.end_entry_offer($1, 'turned_down')", [app("Gita")])).toBe("entry_offer_closed");
 
           // Only whoever admits children ends an offer or sees originals; never directly.
-          for (const uid of [ADM, TPRI, P2]) {
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             expect(await hintFrom("select public.end_entry_offer($1, 'turned_down')", [app("Chen")]), uid).toBe("entry_offers_not_allowed");
             expect(await hintFrom("select public.record_entry_originals($1, array['distance'])", [app("Chen")]), uid).toBe("entry_offers_not_allowed");
@@ -10197,7 +10245,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select public.schedule_entry_draws($1, $2, now() + interval '3 days', 'The hall')", [scheme, nursery])).toBe("entry_list_published");
 
           // Only whoever admits children builds the lists; the rounds' helpers are Rahat's own.
-          for (const uid of [ADM, TPRI, P2]) {
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             expect(await hintFrom("select public.build_entry_list($1, $2)", [scheme, nursery]), uid).toBe("entry_lists_not_allowed");
           }
@@ -10275,7 +10323,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Scheduled on screen, through the new five-argument scheduling; the four-argument one stays for slips.
           const later = new Date(Date.now() + 3 * 86_400_000).toISOString();
           expect(await hintFrom("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'The hall', 'by magic')", [scheme, nursery, later])).toBe("entry_draw_method");
-          for (const uid of [ADM, TPRI, P2]) {
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             expect(await hintFrom("select public.schedule_entry_draws($1, $2, $3::timestamptz, 'The hall', 'on_screen')", [scheme, nursery, later]), uid).toBe("entry_draws_not_allowed");
           }
@@ -10291,7 +10339,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await screen("470291")).toBe("entry_draw_early");
           await as(null);
           await client.query("update entry_draws set held_at = now() where id = $1", [draw]);
-          for (const uid of [ADM, TPRI, P2]) {
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             expect(await screen("470291"), uid).toBe("entry_draws_not_allowed");
           }
@@ -10564,8 +10612,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           const appId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [sent.reference])).id;
           const decide = "select public.decide_admission_application($1, $2, $3, $4) as s";
-          // The admin sees applications but doesn't decide; nor does a teacher, or another school.
-          for (const uid of [ADM, TPRI, CUSTK, P2]) {
+          // A teacher, a school-added kind and another school don't decide (the admin does since #1025).
+          for (const uid of [TPRI, CUSTK, P2]) {
             await as(uid);
             expect(await hintFrom(decide, [appId, "submitted", "under_review", null]), uid).toBe("application_decide_not_allowed");
           }
@@ -10611,7 +10659,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const xi = await submit(childApplication({ first_name: "Zara", class_level_id: lvl11, stream: "Science" }));
           await as(null);
           const xiId = (await rowOf<{ id: string }>("select id from admission_applications where reference = $1", [xi.reference])).id;
-          await as(ADM);
+          await as(TPRI);
           expect(await hintFrom("select public.record_application_test_result($1, '62/100')", [xiId])).toBe("application_decide_not_allowed");
           await as(OFF);
           await client.query("select public.record_application_test_result($1, '  62/100 ')", [xiId]);
@@ -10658,8 +10706,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "41",
             JSON.stringify(over.links ?? [{ person_id: mother, guardian_id: known }]),
           ];
-          // The admin sees applications but doesn't accept; nor does a teacher, a school-added kind or another school.
-          for (const uid of [ADM, TPRI, CUSTK, P2]) {
+          // A teacher, a school-added kind and another school don't accept (the admin does since #1025).
+          for (const uid of [TPRI, CUSTK, P2]) {
             await as(uid);
             expect(await hintFrom(accept, args()), uid).toBe("application_decide_not_allowed");
           }
@@ -10788,8 +10836,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect((await rowOf<{ n: number }>("select count(*)::int as n from subject_enrollments where student_id = $1", [child])).n).toBe(1);
 
-          // The admin, a teacher, a school-added kind and another school do not; a child that is not there answers the same.
-          for (const uid of [ADM, TPRI, CUSTK, P2]) {
+          // A teacher, a school-added kind and another school do not (the admin does since #1025); a child that is not there answers the same.
+          for (const uid of [TPRI, CUSTK, P2]) {
             await as(uid);
             expect(await hintFrom(error, [child, null]), uid).toBe("admission_error_not_allowed");
           }
@@ -10916,7 +10964,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ]);
           // Whoever may not admit children learns nothing of it: the table rules refuse them, as for any child.
           const direct = "insert into student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-06-01', $3)";
-          for (const uid of [TPRI, ADM, P2]) {
+          for (const uid of [TPRI, P2]) {
             await as(uid);
             const refused = await attempt(direct, [S1, child, s.lvl3]);
             expect(refused?.code, uid).toBe("42501");
@@ -12542,8 +12590,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
     it("Rahat's ten kinds hold the new ticks and reach in every school, as the catalogue says", async () => {
       for (const school of [S1, S2]) {
-        const rows = await client.query<{ built_in_key: string; codes: string[]; reach: string }>(
-          "select built_in_key, codes, reach from staff_kinds where school_id = $1 and built_in_key is not null",
+        const rows = await client.query<{ built_in_key: string; codes: string[]; reach: string; description: string }>(
+          "select built_in_key, codes, reach, description from staff_kinds where school_id = $1 and built_in_key is not null",
           [school],
         );
         expect(rows.rows).toHaveLength(DEFAULT_KINDS.length);
@@ -12551,6 +12599,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const row = rows.rows.find((r) => r.built_in_key === k.key);
           expect([...(row?.codes ?? [])].sort(), k.key).toEqual([...k.codes].sort());
           expect(row?.reach, k.key).toBe(k.reach);
+          // The words too: the Admin's said "changes no child's" until #1025.
+          expect(row?.description, k.key).toBe(k.description);
         }
       }
       // The codes it replaced are no longer accepted since the tidy-up.
@@ -12592,7 +12642,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("what each person holds anywhere in the school", async () => {
-      expect(await codesOf(ADM)).toEqual(["setup.manage", "staff.manage"]);
+      // The admin holds "admit children" by being the admin (#1025), and only that beyond set-up and staff.
+      expect(await codesOf(ADM)).toEqual(["setup.manage", "staff.manage", "pupils.admit"]);
       // Looking after salaries came to the Accounts kind on 15 November 2026 (20261115220000).
       expect(await codesOf(ACC)).toEqual(["pay.manage", "fees.manage"]);
       expect(await codesOf(MED)).toEqual(["health.manage"]);
@@ -12606,6 +12657,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await codesOf(TPRI)).not.toContain("pupils.place");
       expect(await codesOf(LEFT)).toEqual([]);
       expect(await codesOf(P2)).toEqual([]);
+    });
+
+    it("the admin may do the office's work but is not asked to: my_own_codes leaves out what only the admin holds (#1025)", async () => {
+      const ownOf = async (uid: string) =>
+        one(await asUser(uid, (c) => c.query<{ c: string[] }>("select my_own_codes($1) as c", [S1]))).c;
+      expect(await ownOf(ADM)).toEqual(["setup.manage", "staff.manage"]);
+      // For everyone else it is my_codes itself.
+      for (const uid of [OFF, TPRI, HOD, ALLOT, ACC, MED, LEFT, P2]) {
+        expect(await ownOf(uid), uid).toEqual(await codesOf(uid));
+      }
+      // Every child and every Section of the admin's school, for "admit children" only;
+      // the codes the admin is still refused reach nothing.
+      const reach = async (fn: string, code: string) =>
+        (await asUser(ADM, (c) => c.query<{ id: string }>(`select id from public.${fn}($1) as id`, [code]))).rows
+          .map((r) => r.id)
+          .sort();
+      const children = (await client.query<{ id: string }>("select id from students where school_id = $1", [S1])).rows.map((r) => r.id).sort();
+      const sections = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id).sort();
+      expect(children.length).toBeGreaterThan(0);
+      expect(await reach("children_in_scope", "pupils.admit")).toEqual(children);
+      expect(await reach("sections_in_scope", "pupils.admit")).toEqual(sections);
+      for (const code of ["attendance.mark", "marks.enter", "health.manage", "pupils.place"]) {
+        expect(await reach("children_in_scope", code), code).toEqual([]);
+        expect(await reach("sections_in_scope", code), code).toEqual([]);
+      }
     });
 
     it("a test's marks are its teacher's own until published; then the principal, office, counsellor and admin see them, and nobody changes them", async () => {
@@ -13088,7 +13164,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await forChild(OFF, s.stuSec)).toEqual([
         "pupils.details", "pupils.family", "pupils.admit", "attendance.see", "marks.see_published",
       ]);
-      expect(await forChild(ADM, s.stuSec)).toEqual([]);
+      // The admin reads every record by being the admin; of the codes, only "admit children" reaches the child (#1025).
+      expect(await forChild(ADM, s.stuSec)).toEqual(["pupils.admit"]);
       expect(await forChild(P1, s.stuS2)).toEqual([]);
       const forSection = async (uid: string, section: string) =>
         one(await asUser(uid, (c) => c.query<{ c: string[] }>("select codes_for_section($1, $2) as c", [S1, section]))).c;
@@ -15133,7 +15210,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("an application's notes: for staff who handle admissions and the admin", async () => {
+    it("an application's notes: written by staff who handle admissions, read by them and the admin, who admits children since #1025 but writes no note", async () => {
       await inTx(async (as) => {
         const app = await application();
         await as(OFF);
@@ -15147,6 +15224,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         await as(ADM);
         expect(await ids("select id from record_notes")).toEqual([note]);
+        // The admin admits children since #1025 but still only reads and removes
+        // notes on record, so the application page offers the admin no box.
+        expect(await noteHint({ student: null, application: app })).toBe("memory_not_member");
         await as(TPRI);
         expect(await noteHint({ student: null, application: app })).toBe("memory_out_of_reach");
         expect(await hintFrom("select remember($1, gen_random_uuid(), 'staff', 'note', 'x', null, null, null, null, $2)", [S1, app]))

@@ -3,7 +3,7 @@
  * each carried out by the application's or the child's record's own action,
  * under the person's own sign-in in the school of the address, so the
  * database decides exactly as for the page (only whoever holds "admit
- * children" decides; the admin only sees).
+ * children" decides, the admin among them since #1025).
  *
  * - A move goes through decideApplication(), from the status the card was
  *   proposed at, so an application someone moved since is refused, not moved

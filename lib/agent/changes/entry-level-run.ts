@@ -3,7 +3,8 @@
  * the pure half): each carried out by the Claims, Lists or Questions page's
  * own action, or the application page's, under the person's own sign-in in
  * the school of the address, so the database decides exactly as for the page
- * (only whoever holds "admit children" decides; the admin only sees).
+ * (only whoever holds "admit children" decides, the admin among them since
+ * #1025).
  *
  * - Rahat's checks go through checkClaims(), which settles every unchecked
  *   claim its records answer and never changes a decision already made. Many
