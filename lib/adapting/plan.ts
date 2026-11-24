@@ -161,19 +161,35 @@ export function makePlan(input: PlanInput): PlanCheck {
   };
 
   // Findings the heads are to choose between stay out of the other sections; once chosen, only the chosen one goes in.
+  // Each contradiction's accounts, by group: findings that now say the same thing are no longer two things to choose
+  // between. A choice counts only when it is one of the contradiction's own accounts; any other is no choice, and the
+  // heads still choose.
+  const contradictions = input.contradictions.map((c) => {
+    const roots = [...new Set(c.findingIds.filter((id) => findingById.has(id)).map(rootOf))];
+    const chosen = c.chosenFindingId !== null && findingById.has(c.chosenFindingId) ? rootOf(c.chosenFindingId) : null;
+    return { what: c.what, roots, chosen: roots.length >= 2 && chosen !== null && roots.includes(chosen) ? chosen : null };
+  });
+  // An account the heads turned down in a choice they made is never offered to them again in another.
+  const turnedDown = new Set(contradictions.flatMap((c) => (c.chosen === null ? [] : c.roots.filter((r) => r !== c.chosen))));
   const held = new Set<string>();
   const choices: WeekTwoPlan["choices"] = [];
-  for (const c of input.contradictions) {
-    const roots = [...new Set(c.findingIds.filter((id) => findingById.has(id)).map(rootOf))];
-    // Findings that now say the same thing are no longer two things to choose between.
-    if (roots.length < 2) continue;
-    // A choice counts only when it is one of the contradiction's own accounts; any other is no choice, and the heads still choose.
-    const chosen = c.chosenFindingId !== null && findingById.has(c.chosenFindingId) ? rootOf(c.chosenFindingId) : null;
-    if (chosen !== null && roots.includes(chosen)) {
-      for (const r of roots) if (r !== chosen) held.add(r);
+  const offered = new Set<string>();
+  let clashes = 0;
+  for (const c of contradictions) {
+    if (c.roots.length < 2) continue;
+    if (c.chosen !== null) {
+      for (const r of c.roots) if (r !== c.chosen) held.add(r);
+      // The heads chose here what they turned down in another choice: the owner sorts it out with them, not code.
+      if (turnedDown.has(c.chosen)) clashes += 1;
       continue;
     }
-    for (const r of roots) held.add(r);
+    // Once the accounts they turned down are left out, fewer than two is no choice: what is left goes in its part.
+    const roots = c.roots.filter((r) => !turnedDown.has(r));
+    if (roots.length < 2) continue;
+    for (const r of roots) {
+      held.add(r);
+      offered.add(r);
+    }
     choices.push({ what: tidy(c.what), accounts: roots.map(lineOf) });
   }
 
@@ -201,8 +217,16 @@ export function makePlan(input: PlanInput): PlanCheck {
   let unplaced = 0;
   const unanswered: string[] = [];
   for (const root of groups.keys()) {
-    if (held.has(root)) continue;
     const lead = findingById.get(root)!;
+    // An account the heads may choose is held out of its part, but held to the same checks: they must not pick
+    // one Rahat has not sorted, has no place for, or may never do without the owner's answer.
+    if (held.has(root)) {
+      if (!offered.has(root)) continue;
+      if (lead.outcome === null) unsorted += 1;
+      else if (lead.outcome === "fits" && !isPlace(lead.place)) unplaced += 1;
+      else if (lead.outcome === "gap" && lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
+      continue;
+    }
     if (lead.outcome === null) unsorted += 1;
     else if (lead.outcome === "fits") {
       if (!isPlace(lead.place)) unplaced += 1;
@@ -217,6 +241,13 @@ export function makePlan(input: PlanInput): PlanCheck {
   }
 
   const missing: string[] = [];
+  if (clashes > 0) {
+    missing.push(
+      clashes === 1
+        ? "One choice the heads made picks what they turned down in another choice: ask them which stands."
+        : `${clashes} choices the heads made pick what they turned down in another choice: ask them which stands.`,
+    );
+  }
   if (unsorted > 0) missing.push(unsorted === 1 ? "One finding is not sorted yet." : `${unsorted} findings are not sorted yet.`);
   if (unplaced > 0) missing.push(unplaced === 1 ? "One finding that fits has no place in Rahat yet." : `${unplaced} findings that fit have no place in Rahat yet.`);
   if (unknownPlaces > 0) {

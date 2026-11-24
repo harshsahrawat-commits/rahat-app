@@ -120,6 +120,57 @@ describe("making the plan", () => {
     expect(stray.setUp.find((s) => s.heading === "Staff leave")).toBeUndefined();
   });
 
+  it("never offers the heads again what they turned down in another choice, and leaves a clash to the owner", () => {
+    const leave = [
+      ...FINDINGS.filter((f) => !f.id.startsWith("f-sign")),
+      finding({ id: "f-paper", sentence: "Leave is asked on the paper form.", outcome: "fits", place: "leave" }),
+      finding({ id: "f-chat", sentence: "Leave is asked on WhatsApp to the Class teacher.", outcome: "fits", place: "leave" }),
+      finding({ id: "f-mail", sentence: "Leave is asked by email to the office.", outcome: "fits", place: "leave" }),
+    ];
+    const two = (second: string | null) =>
+      makePlan(
+        input({
+          findings: leave,
+          contradictions: [
+            { id: "c1", what: "How leave is asked", findingIds: ["f-paper", "f-chat"], chosenFindingId: "f-paper" },
+            { id: "c2", what: "Who leave goes to", findingIds: ["f-chat", "f-mail"], chosenFindingId: second },
+          ],
+        }),
+      );
+    // WhatsApp was turned down in the first choice, so the second is no choice: email goes in beside the paper form.
+    const open = two(null);
+    expect(open.plan.choices).toEqual([]);
+    expect(open.plan.setUp.find((s) => s.heading === "Staff leave")!.lines.map((l) => l.text)).toEqual([
+      "Leave is asked on the paper form.",
+      "Leave is asked by email to the office.",
+    ]);
+    expect(open.ready).toBe(true);
+    // Choosing in the second what they turned down in the first is for the owner to settle with them.
+    const clash = two("f-chat");
+    expect(clash.ready).toBe(false);
+    expect(clash.missing).toContain("One choice the heads made picks what they turned down in another choice: ask them which stands.");
+  });
+
+  it("is not ready while an account the heads may choose is unsorted, has no place, or is a gap with no answer", () => {
+    const accounts = [
+      ...FINDINGS.filter((f) => !f.id.startsWith("f-sign")),
+      finding({ id: "f-a", sentence: "Leave is asked on the paper form.", outcome: "fits", place: "leave" }),
+      finding({ id: "f-b", sentence: "Leave is asked on WhatsApp.", outcome: null }),
+      finding({ id: "f-c", sentence: "Leave is asked in a register.", outcome: "fits", place: null }),
+      finding({ id: "f-g", sentence: "Leave is asked through the school's own app.", outcome: "gap", gapWhy: "a link to the app" }),
+    ];
+    const { plan, ready, missing } = makePlan(
+      input({ findings: accounts, contradictions: [{ id: "c", what: "How leave is asked", findingIds: ["f-a", "f-b", "f-c", "f-g"], chosenFindingId: null }] }),
+    );
+    expect(plan.choices.map((c) => c.accounts.length)).toEqual([4]);
+    expect(ready).toBe(false);
+    expect(missing).toEqual([
+      "One finding is not sorted yet.",
+      "One finding that fits has no place in Rahat yet.",
+      'Your answer is needed on something Rahat does not do yet: "Leave is asked through the school\'s own app."',
+    ]);
+  });
+
   it("makes one line of findings whose same-as links go round in a loop, backed by all of them", () => {
     const loop = [
       ...FINDINGS.filter((f) => !f.id.startsWith("f-form")),
