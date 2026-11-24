@@ -4,6 +4,7 @@ import {
   columnProblems,
   findHeadings,
   guessColumn,
+  isPlaceholderPhone,
   placePost,
   postKey,
   readColumns,
@@ -372,6 +373,13 @@ describe("readPhone", () => {
   });
 });
 
+describe("isPlaceholderPhone", () => {
+  it("knows a number an office types where it has none: one digit repeated, or the digits in order", () => {
+    for (const phone of ["9999999999", "0000000000", "1111111111", "1234567890", "0123456789", "9876543210"]) expect(isPlaceholderPhone(phone)).toBe(true);
+    for (const phone of ["9810000001", "9999999998", "01123456789"]) expect(isPlaceholderPhone(phone)).toBe(false);
+  });
+});
+
 describe("readStaffList", () => {
   const reading = read(LIST);
   const person = (row: number) => reading.people.find((p) => p.row === row)!;
@@ -403,6 +411,20 @@ describe("readStaffList", () => {
     expect(person(8)).toMatchObject({ kind: "teacher", title: "Art & Craft", placedBy: "group" });
     expect(reading.notes).toContainEqual({ kind: "guessed", row: 8, placedBy: "group" });
     expect(person(6).placedBy).toBe("title");
+  });
+
+  it("leaves a phone that is nobody's off the person, and names its rows", () => {
+    const listed = read([
+      ["Name", "Designation", "Mobile"],
+      ["Asha Rani", "TGT Maths", "9999999999"],
+      ["Ravi Kumar", "PRT", "+91 98765 43210"],
+      ["Meena Arora", "Accountant", "0000000000"],
+      ["Sunil Das", "Clerk", "98100 00001"],
+    ]);
+    expect(listed.people.map((p) => p.phone)).toEqual([null, null, null, "9810000001"]);
+    expect(listed.notes).toContainEqual({ kind: "placeholderPhone", rows: [2, 3, 4] });
+    expect(listed.problems).toEqual([]);
+    expect(reading.notes.filter((n) => n.kind === "placeholderPhone")).toEqual([]);
   });
 
   it("names every row that does not fit, with why", () => {
