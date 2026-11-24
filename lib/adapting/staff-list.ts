@@ -90,7 +90,7 @@ know("joinedOn", "date of joining", "joining date", "doj", "joined on", "date jo
 know("leftOn", "date of leaving", "leaving date", "dol", "left on", "relieving date", "date of relieving", "relieved on", "last working day", "last working date");
 
 /** Text as Rahat keeps it: one line, no control characters, no spaces at the ends. */
-function tidy(words: string): string {
+export function tidy(words: string): string {
   return words.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
@@ -481,7 +481,7 @@ function isVacant(words: string): boolean {
 }
 
 /** A cell that says it holds nothing: "-" (or an en or em dash), "NA", "N/A", "Nil", "Not available". */
-function isBlank(words: string): boolean {
+export function isBlank(words: string): boolean {
   return words === "" || /^[-\u2013\u2014]+$/.test(words) || /^(na|n a|nil|none|not available)$/.test(headingKey(words));
 }
 
@@ -490,10 +490,11 @@ function isBlank(words: string): boolean {
  * leading 0 dropped; "bad" for anything not 10 to 15 digits. A leading 0 is
  * a mobile's only when no separator follows it within five digits, so a
  * landline written with its city code ("080-2345 6789", "0612 234 5678")
- * keeps its 0.
+ * keeps its 0. A number a spreadsheet wrote as a decimal ("9810000001.0")
+ * is the number, never its digits with the 0 added.
  */
 export function readPhone(words: string): string | null | "bad" {
-  const t = words.trim();
+  const t = words.trim().replace(/^(\d+)\.0+$/, "$1");
   if (isBlank(t)) return null;
   if (/[^0-9+\s().-]/.test(t)) return "bad";
   const digits = t.replace(/\D/g, "");
