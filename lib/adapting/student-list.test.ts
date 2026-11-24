@@ -1793,10 +1793,14 @@ describe("readStudentList, after the fourth review", () => {
   it("never places a child silently by a Section heading a later page prints again (#1019)", () => {
     const H = ["S.No", "Adm No", "Student Name", "DOB", "Father's Name", "Mobile No."];
     const child = (n: number, name: string) => [String(n), `GV/0${50 + n}`, name, "12/05/2013", "", ""];
-    // The Class in two cells above a "Section A" page header: Rahat reads no Class above it, so the header is kept as a title.
+    // The Class in two cells above a "Section A" page header, both printed again on the next page: the sheet is 8-A's throughout (#1035).
     const twoCells = sections([["Class:", "VIII"], ["Section A"], H, child(1, "Asha Rao"), ["Class:", "VIII"], ["Section A"], H, child(2, "Bina Das")]);
-    expect(twoCells.sections).toEqual([null, null]);
-    expect(twoCells.unread).toEqual([["section a", [8]]]);
+    expect(twoCells).toEqual({ sections: ["class-8/a", "class-8/a"], problems: [], unread: [] });
+    // With Section B begun in between, the "Section A" printed again may be a new page's top or Section A again: the child waits.
+    const rows = [["Class:", "VIII"], ["Section A"], H, child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Class:", "VIII"], ["Section A"], H, child(3, "Ravi Kumar")];
+    expect(sections(rows)).toEqual({ sections: ["class-8/a", "class-8/b", null], problems: [[10, "class"]], unread: [["section a", [10]]] });
+    expect(sections(rows, [["section a", { kind: "withSection", classWords: "VIII", section: "A" }]]).sections).toEqual(["class-8/a", "class-8/b", "class-8/a"]);
+    expect(sections(rows, [["section a", { kind: "none" }]]).sections).toEqual(["class-8/a", "class-8/b", "class-8/b"]);
     // Told the list is Class VIII's, with a page per Section: the third page's child waits rather than staying in Section B.
     const pages = sections([["Section A"], H, child(1, "Asha Rao"), ["Section B"], H, child(2, "Bina Das"), ["Section A"], H, child(3, "Ravi Kumar")], undefined, "VIII");
     expect(pages.sections).toEqual([null, "class-8/b", null]);
@@ -1804,5 +1808,131 @@ describe("readStudentList, after the fourth review", () => {
     // Answered with the Section the words name, the child is placed there.
     const answered = sections([["Section A"], H, child(1, "Asha Rao"), ["Section B"], H, child(2, "Bina Das"), ["Section A"], H, child(3, "Ravi Kumar")], [["section a", { kind: "withSection", classWords: "VIII", section: "A" }]], "VIII");
     expect(answered.sections[2]).toBe("class-8/a");
+  });
+});
+
+describe("readStudentList, the sheet's own heading above the column headings (#1034, #1035)", () => {
+  const H = ["S.No", "Adm No", "Student Name", "DOB", "Father's Name", "Mobile No."];
+  const child = (n: number, name: string) => [String(n), `GV/0${50 + n}`, name, "12/05/2013", "", ""];
+  const sections = (rows: string[][], classes?: [string, ClassChoice][]) => {
+    const reading = read(rows, { admittedOn: "2026-04-06", classes: classes && new Map<string, ClassChoice>(classes) });
+    return { sections: reading.children.map((c) => c.sectionId), problems: reading.problems.map((p) => [p.row, p.kind]), unread: reading.unread.map((u) => [u.key, u.rows]) };
+  };
+  const placed = (...ids: (string | null)[]) => ({ sections: ids, problems: [], unread: [] });
+
+  it("keeps the Section a page break fell in when a title naming only the Class is printed again with the headings (#1034)", () => {
+    const sectionsUnder = (title: string[], a: string[], b: string[]) => [title, H, a, child(1, "Asha Rao"), b, child(2, "Bina Das"), title, H, child(3, "Ravi Kumar"), child(4, "Uma Sen")];
+    expect(sections(sectionsUnder(["Std 8"], ["Section A"], ["Section B"]))).toEqual(placed("class-8/a", "class-8/b", "class-8/b", "class-8/b"));
+    expect(sections(sectionsUnder(["Class VIII"], ["Class VIII-A"], ["Class VIII-B"]))).toEqual(placed("class-8/a", "class-8/b", "class-8/b", "class-8/b"));
+    expect(sections(sectionsUnder(["Class :", "VIII"], ["Section A"], ["Section B"]))).toEqual(placed("class-8/a", "class-8/b", "class-8/b", "class-8/b"));
+    // The school's name printed above it on every page as well.
+    const school = [["Green Valley School"], ["Std 8"], H, ["Section A"], child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Green Valley School"], ["Std 8"], H, child(3, "Ravi Kumar")];
+    expect(sections(school)).toEqual(placed("class-8/a", "class-8/b", "class-8/b"));
+    // Children numbered "STD001", whose numbers start with the title's own word.
+    const std = (n: number, name: string) => [String(n), `STD00${n}`, name, "12/05/2013", "", ""];
+    const numbered = [["Std 8"], H, ["Section A"], std(1, "Asha Rao"), std(2, "Mira Jain"), ["Section B"], std(3, "Bina Das"), std(4, "Kiran Pal"), ["Std 8"], H, std(5, "Ravi Kumar")];
+    expect(sections(numbered)).toEqual(placed("class-8/a", "class-8/a", "class-8/b", "class-8/b", "class-8/b"));
+    // The school's name and session in two cells under the title, printed again too: no child's row, and the Section carries on.
+    const twoCells = [["Std 8"], ["Green Valley School", "2026-27"], H, ["Section A"], child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Std 8"], ["Green Valley School", "2026-27"], H, child(3, "Ravi Kumar")];
+    expect(sections(twoCells)).toEqual(placed("class-8/a", "class-8/b", "class-8/b"));
+  });
+
+  it("still reads the sheet's heading written again with no headings after it as that heading", () => {
+    // Late admissions to 8-A written at the end under its heading again.
+    expect(sections([["Class VIII-A"], H, child(1, "Asha Rao"), ["Class VIII-B"], child(2, "Bina Das"), ["Class VIII-A"], child(3, "Ravi Kumar")])).toEqual(
+      placed("class-8/a", "class-8/b", "class-8/a"),
+    );
+    // A title naming only the Class, written again with no headings after it, is Class VIII with no Section named, as before:
+    // the child is listed for the Rahat team, never left in Section B.
+    expect(sections([["Std 8"], H, ["Section A"], child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Std 8"], child(3, "Ravi Kumar")])).toEqual({
+      sections: ["class-8/a", "class-8/b", null],
+      problems: [[8, "noSection"]],
+      unread: [],
+    });
+  });
+
+  it("reads a Class and Section given above the headings in several cells (#1035)", () => {
+    const short = ["Adm No", "Student Name", "Gender"];
+    const kids = [["GV/001", "Asha Rani", "F"], ["GV/002", "Bina Das", "F"]];
+    const tops: string[][][] = [
+      [["Class : VIII", "Section : B"]],
+      [["Green Valley School"], ["Class : VIII", "Section : B"]],
+      [["Class :", "VIII", "Section :", "B"]],
+      [["Class VIII-B", "Class Teacher: Mrs Rao"]],
+      [["Class VIII", "", "Section B"]],
+    ];
+    for (const top of tops) expect(sections([...top, short, ...kids]), JSON.stringify(top)).toEqual(placed("class-8/b", "class-8/b"));
+    // Above the headings no cell sits under a column: the row is read where it begins in the Class column too.
+    expect(sections([["Class : VIII", "Section : B"], ["Class", "Roll No", "Student Name"], ["", "1", "Asha Rani"], ["", "2", "Bina Das"]])).toEqual(placed("class-8/b", "class-8/b"));
+    // A Section in a row of its own, under the Class in two cells.
+    expect(sections([["Class :", "VIII"], ["Section :", "B"], short, ...kids])).toEqual(placed("class-8/b", "class-8/b"));
+    // A Section's name of more than one word beside "Section" is not taken by itself, above the headings or under them.
+    expect(sections([["Class : VIII", "Section : Rose Garden"], short, ...kids]).sections).toEqual([null, null]);
+    expect(sections([short, ["Class : VIII", "Section : Rose Garden"], ...kids]).unread).toEqual([["viii rose garden", [3, 4]]]);
+    // A row of several cells that names no Class is left alone, as before.
+    const school = sections([["Green Valley School", "Session 2026-27"], short, ...kids]);
+    expect(school.sections).toEqual([null, null]);
+    expect(school.unread).toEqual([]);
+    // A word beside the Class that may be a board, a medium or a label is never taken for the Section: the row is left alone.
+    for (const top of [["Class : VIII", "Date :", "01/04/2026"], ["Class : VIII", "CBSE"], ["Class : VIII", "Term :", "2"], ["Class:", "VIII", "English"]]) {
+      const reading = sections([top, short, ...kids]);
+      expect(reading.sections, top.join(" | ")).toEqual([null, null]);
+      expect(reading.problems, top.join(" | ")).toEqual([[3, "noClass"], [4, "noClass"]]);
+    }
+  });
+});
+
+describe("readStudentList, a school system's filter line and a Section heading under the next Class (#1043)", () => {
+  const H = ["S.No", "Adm No", "Student Name", "DOB", "Father's Name", "Mobile No."];
+  const child = (n: number, name: string) => [String(n), `GV/0${50 + n}`, name, "12/05/2013", "", ""];
+  const short = ["Adm No", "Student Name", "Gender"];
+  const kids = [["GV/001", "Asha Rani", "F"], ["GV/002", "Bina Das", "F"]];
+  const withSection = ["Adm No", "Student Name", "Section"];
+  const kidsAB = [["GV/001", "Asha Rani", "A"], ["GV/002", "Bina Das", "B"]];
+  const sections = (rows: string[][]) => {
+    const reading = read(rows, { admittedOn: "2026-04-06" });
+    return { sections: reading.children.map((c) => c.sectionId), problems: reading.problems.map((p) => [p.row, p.kind]), unread: reading.unread.map((u) => [u.key, u.rows]) };
+  };
+  const placed = (...ids: (string | null)[]) => ({ sections: ids, problems: [], unread: [] });
+
+  it("reads words that name no one Section as the Class alone, never as a Section called \"All\"", () => {
+    for (const words of ["All", "--All--", "All Sections", "--Select--", "A to D", "A, B", "A-D", "N/A"]) {
+      // Above the headings, as the line a school system prints a list's filter on.
+      expect(sections([["Class : VIII", `Section : ${words}`], short, ...kids]), words).toEqual(placed("class-8/-", "class-8/-"));
+      // With a Section column, each child is placed by it, with no clash.
+      expect(sections([["Class : VIII", `Section : ${words}`], withSection, ...kidsAB]), words).toEqual(placed("class-8/a", "class-8/b"));
+      // Under the headings, and in one cell, the same.
+      expect(sections([short, ["Class : VIII", `Section : ${words}`], ...kids]), words).toEqual(placed("class-8/-", "class-8/-"));
+    }
+    expect(sections([["Class : VIII Section : All"], short, ...kids])).toEqual(placed("class-8/-", "class-8/-"));
+    expect(sections([short, ["Class VIII Section All"], ...kids])).toEqual(placed("class-8/-", "class-8/-"));
+    // A child's own Section cell that says "All" says no more than a blank: the child takes the heading's Section.
+    expect(sections([["Class VIII-B"], withSection, ["GV/001", "Asha Rani", "All"], ["GV/002", "Bina Das", "B"]])).toEqual(placed("class-8/b", "class-8/b"));
+  });
+
+  it("reads no heading from a row that names two Classes", () => {
+    for (const top of [["Class VIII", "Class IX", "Class X"], ["Class : VIII", "Class : IX"], ["Class :", "VIII", "Class :", "IX"]]) {
+      const reading = sections([top, short, ...kids]);
+      expect(reading.sections, top.join(" | ")).toEqual([null, null]);
+      expect(reading.problems, top.join(" | ")).toEqual([[3, "noClass"], [4, "noClass"]]);
+    }
+    // The Class teacher beside the Class names no second Class.
+    expect(sections([["Class VIII-B", "Class Teacher: Mrs Rao"], short, ...kids])).toEqual(placed("class-8/b", "class-8/b"));
+  });
+
+  it("reads a Section heading under the next Class, or with no headings after it, as that Class's Section", () => {
+    // A whole-school list: "Section A" under Class IX is 9-A, never a wait shared by every later Class.
+    const school = [["Class VIII"], ["Section A"], H, child(1, "Asha Rao"), ["Class IX"], ["Section A"], child(2, "Bina Das"), ["Class X"], ["Section A"], child(3, "Ravi Kumar")];
+    expect(sections(school)).toEqual(placed("class-8/a", "class-9/a", "class-10/a"));
+    // Late admissions to 8-A at the end, under its heading again with no headings after it.
+    expect(sections([["Class VIII"], ["Section A"], H, child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Section A"], child(3, "Ravi Kumar")])).toEqual(
+      placed("class-8/a", "class-8/b", "class-8/a"),
+    );
+    // The same words with the column headings after them, after Section B began, are a new page's top or Section A again: the child waits.
+    expect(sections([["Class VIII"], ["Section A"], H, child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Section A"], H, child(3, "Ravi Kumar")])).toEqual({
+      sections: ["class-8/a", "class-8/b", null],
+      problems: [[9, "class"]],
+      unread: [["section a", [9]]],
+    });
   });
 });

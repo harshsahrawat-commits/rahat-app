@@ -5,7 +5,8 @@
  * move it one step (under review, waiting list, seat offered, declined,
  * withdrawn, reopened), and record the admission test result for Classes IX
  * and XI. The owner decided on 5 October 2026 that whoever holds "admit
- * children" (pupils.admit) decides and the admin only sees; the database
+ * children" (pupils.admit) decides, and the admin holds it too since #1025
+ * (the owner, 21 November 2026); the database
  * holds the same rule (decide_admission_application and
  * record_application_test_result, migration 20261005200000), and the checks
  * here come first so a refusal arrives in plain words.

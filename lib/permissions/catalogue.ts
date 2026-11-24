@@ -191,16 +191,17 @@ export type DefaultKind = {
  * every school (seed_default_staff_kinds), and "Back to Rahat's default" on the Kinds
  * screen writes these codes and reach back.
  *
- * The Admin holds only set-up and staff: the admin reads every record of the
- * school by being the admin (the database's schools_i_admin()) and changes
- * none of a child's, so no tick could say more.
+ * The Admin's ticks are set-up and staff only: the admin reads every record
+ * of the school by being the admin (the database's schools_i_admin()), and
+ * admits children by being the admin too (admin_holds(), #1025), so no tick
+ * could say more.
  */
 export const DEFAULT_KINDS: readonly DefaultKind[] = [
   {
     key: "admin",
     role: "admin",
     name: "Admin",
-    description: "The school's control centre in Rahat: sets the school up and manages staff. Sees every record, and changes no child's.",
+    description: "The school's control centre in Rahat: sets the school up, manages staff and admits children. Sees every record.",
     codes: ["setup.manage", "staff.manage"],
     reach: "school",
   },

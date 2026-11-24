@@ -8,7 +8,8 @@
  * no; those past the family's last day are marked lapsed here in one go,
  * asked once more, each family emailed. With none left it says so, and stays
  * on the page, so the message of the last save (who couldn't be emailed)
- * stays too. The admin only sees. The save lives here, so its hook keeps
+ * stays too. Whoever admits children does this, the admin too (#1025). The
+ * save lives here, so its hook keeps
  * waking a redraw Next.js 15.5 leaves stuck (useSetupAction, #252).
  */
 

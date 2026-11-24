@@ -5,7 +5,7 @@
  * applications Rahat thinks are twins, for the office to confirm, and the
  * twins already confirmed, to separate if Rahat was wrong. Twins go through
  * the list together (the owner, 7 October 2026). Nothing changes once the
- * list is published; the admin only sees.
+ * list is published.
  */
 
 import { SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";

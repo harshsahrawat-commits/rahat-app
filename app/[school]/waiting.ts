@@ -8,8 +8,9 @@
  *   - today's register of each Section the person is Class teacher of, for
  *     someone who takes attendance, on a day the school is open for its
  *     Class (lib/waiting/register-item.ts);
- *   - the admissions work, for whoever holds "admit children": new
- *     applications, parents' questions and claims to check
+ *   - the admissions work, for whoever holds "admit children" by their
+ *     own place in the school (the admin, who may do it too, is not asked
+ *     to: #1025): new applications, parents' questions and claims to check
  *     (lib/waiting/admissions-items.ts), and a parent's "This isn't my
  *     child" until the email is put right (lib/waiting/not-their-child.ts;
  *     requests, R9). Answers Rahat drafted to a window's questions (R12) are
@@ -94,7 +95,7 @@
 
 import { cache } from "react";
 import { readCount, readData } from "@/lib/supabase/read-guard";
-import { staffForPage, type StaffActor } from "@/lib/school/staff-actor";
+import { ownCodes, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
 import { sectionLabel } from "@/lib/school/labels";
 import { takesAttendance, todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
@@ -176,7 +177,8 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const calendars = await schoolCalendars(actor.schoolId);
   const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings] = await Promise.all([
     takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
-    can(actor, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,
+    // The office's, by the person's own codes: the admin may admit children but is not asked to (#1025).
+    ownCodes(actor).then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? skillsToAnswer(actor, slug) : [],
     staffNotices(slug),

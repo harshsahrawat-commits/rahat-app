@@ -41,7 +41,7 @@ import { opensPage } from "@/app/[school]/quick-links";
 import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { isAdminRole } from "@/lib/roles";
-import { staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
+import { ownCodes, staffActorAt, staffForAction, type StaffActor, type StaffRefusal } from "@/lib/school/staff-actor";
 import type { ApiSession } from "@/lib/supabase/api-session";
 import { adapterFor } from "./adapters";
 import { decideCard } from "./card-decide";
@@ -65,7 +65,10 @@ type StaffAsking = {
   deps: SocketDeps;
   tools: AnyRahatTool[];
   db: ServerSupabase;
-  /** Whether the person admits children (pupils.admit), for the answers Rahat drafts for the office (prepare-answers.ts). */
+  /**
+   * Whether the person admits children (pupils.admit) by their own place in the school, for the answers Rahat drafts for the
+   * office (prepare-answers.ts): the admin may admit children but is not asked to, so gets no drafts (#1025).
+   */
   admits: boolean;
 };
 
@@ -125,7 +128,7 @@ export async function presentAsker(
  * and each question asked on a document's page says which document that is
  * (tools/documents.ts, screenNote); none for a run Rahat's clock starts.
  */
-function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; place?: string | null }): StaffAsking {
+async function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; place?: string | null }): Promise<StaffAsking> {
   const asker: Asker = { userId, schoolId: actor.schoolId, side: "staff", staffId: actor.staffId };
   const ctx = staffToolContext(actor.supabase, { id: actor.schoolId, slug: actor.slug }, todayInIndia(), { admin: isAdminRole(actor.role), codes: actor.codes }, userId, o.place ?? null);
   const pages: SocketDeps["pages"] = async (question) => {
@@ -162,7 +165,8 @@ function staffAsking(actor: StaffActor, userId: string, o: { present: boolean; p
     tools: staffTools(ctx),
     // The person's own client, for what a caller reads beside the question (a scheduled task's run, due.ts).
     db: actor.supabase,
-    admits: can(actor, "pupils.admit"),
+    // A failed read drafts nothing on this visit; the next visit asks again.
+    admits: can({ codes: await ownCodes(actor).catch(() => []) }, "pupils.admit"),
   };
 }
 
