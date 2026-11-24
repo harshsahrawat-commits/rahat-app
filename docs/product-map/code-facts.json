@@ -78289,19 +78289,36 @@
    "links": [
     {
      "kind": "link",
+     "written": "/team/${slug}/sources/${source.id}",
+     "pattern": "/team/*/sources/*",
+     "at": "app/team/[school]/SourceList.tsx:71",
+     "from": "screen",
+     "targets": [
+      "/team/[school]/sources/[source]"
+     ]
+    },
+    {
+     "kind": "link",
      "computed": "f.href",
-     "at": "app/team/[school]/SourceList.tsx:30",
+     "at": "app/team/[school]/SourceList.tsx:35",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/page.tsx:45",
+     "at": "app/team/[school]/page.tsx:48",
      "from": "screen",
      "targets": [
       "/team"
      ]
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -78404,12 +78421,12 @@
     },
     {
      "action": "case-file.markCaseSourceRemoved",
-     "at": "app/team/[school]/SourceList.tsx:13",
+     "at": "app/team/[school]/SourceList.tsx:17",
      "from": "screen"
     },
     {
      "action": "case-file.renameCaseSource",
-     "at": "app/team/[school]/SourceList.tsx:13",
+     "at": "app/team/[school]/SourceList.tsx:17",
      "from": "screen"
     },
     {
@@ -78420,6 +78437,164 @@
     {
      "action": "case-file.recordCaseUploads",
      "at": "app/team/[school]/UploadFiles.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "app/team/layout.tsx:4",
+     "from": "layout"
+    }
+   ],
+   "api": []
+  },
+  {
+   "route": "/team/[school]/sources/[source]",
+   "file": "app/team/[school]/sources/[source]/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/team/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/team",
+     "pattern": "/team",
+     "at": "app/team/[school]/sources/[source]/page.tsx:55",
+     "from": "screen",
+     "targets": [
+      "/team"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/team/${school.slug}",
+     "pattern": "/team/*",
+     "at": "app/team/[school]/sources/[source]/page.tsx:79",
+     "from": "screen",
+     "targets": [
+      "/team/[school]"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "f.href",
+     "at": "app/team/[school]/sources/[source]/page.tsx:125",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/team",
+     "pattern": "/team",
+     "at": "app/team/layout.tsx:67",
+     "from": "layout",
+     "targets": [
+      "/team"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/team/layout.tsx:43",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:31",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "components/app/NotFoundView.tsx:51",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/team/layout.tsx:43",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "case-reading.markCaseProposal",
+     "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.ReadField",
+     "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:12",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.ReadField",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/SalaryColumns.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.ReadField",
+     "at": "app/team/[school]/sources/[source]/SalaryColumns.tsx:13",
      "from": "screen"
     },
     {
