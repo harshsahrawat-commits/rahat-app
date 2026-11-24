@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at 300de0d
+verified: 2026-11-24 at 3ca2e09
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -840,7 +840,7 @@ in section 8:
 | Job | Proposed | Why |
 | --- | --- | --- |
 | Reading a document or a photo into findings | Opus 5.5 at low, one bounded call per document | What the report card's reader uses today (`lib/ai-models.ts`) |
-| Reading a student list's layout (A4) | Sonnet 5.5 at medium, one bounded call per sheet | The owner's choice of 24 November 2026: the model reads only the headings, the first rows and the odd rows, never copies a child; about US$0.02 to 0.05 a sheet at US$2 in and US$10 out per million tokens; tested on the reader's made-up layouts before it is settled |
+| Reading a student list's layout (A4) | Sonnet 5.5 at medium, one bounded call per sheet | The owner's choice of 24 November 2026: the model reads only the headings, the first rows and the odd rows, never copies a child; about US$0.0075 a sheet at US$2 in and US$10 out per million tokens, as its first try on the reader's made-up layouts measured (24 November 2026: US$0.54 for 73 calls) |
 | The nightly run | Opus 5.5 at high, as a few bounded calls sent through Anthropic's Message Batches, started in the evening | It is the careful step and nobody is waiting, so it can run at the batch price; each answer must fit a fixed shape that code checks. Anthropic's batch page (read 20 November 2026) says most batches finish within an hour and one can take up to 24 hours, so the run has a fallback: whatever has not come back by the early morning is cancelled and asked again as direct calls, at the full price, so the morning's questions and the owner's brief are never a day late |
 | Writing the questions and reading the replies | Sonnet 5.5 at medium | Rahat's default for words |
 | Applying and counting | No model | Applying a change is never left to a model |
