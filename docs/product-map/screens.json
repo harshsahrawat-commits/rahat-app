@@ -14791,6 +14791,7 @@
     "'Add a note' ('What you learned on a visit or a call, typed as you would tell it.'): 'What you learned', 'Heading' (optional), 'Who told you' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save the note'. A note's words stay as saved: one saved by mistake is removed and written again",
     "'Add documents and photos' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), 'Who gave them' ('Nobody in particular' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3…', then 'Keeping them in the case file…', then '3 files added.', with a line for each file that was not added and why",
     "The list, newest first by the day it was said or received: each with its kind ('Note', 'Document', 'Photo', 'Emailed answer'), its day and who it came from ('Mrs Kapoor told you', 'Your own observation', 'Handed over by Mr Verma', 'Handed over'), its title (a note with none is 'Note of 12 Nov 2026'; a document with none takes its file's name), a note's words whole, and a document's or photo's files by name and size ('340 KB'), each a link that opens the file in a new tab; 'Rename' and 'Remove' on each",
+    "Under each document and photo, what Rahat has read in it so far, a line for each reading in use ('Year planner for 2026-27: 212 days, 5 to look at, not checked yet', 'Timetable: 480 lessons for 24 Sections, 41 teachers, checked') or 'Rahat has not read this yet.', and the link 'What Rahat read' to the page where the file is read and checked",
     "'Remove' asks 'Remove this from the case file? It is kept and marked removed, and any question it had answered is open again.' with an optional 'Why'; what was removed is listed under 'Removed' ('Removed on 12 Nov 2026', 'Why: …') with 'Put back'",
     "With nothing yet: 'Nothing is in the case file yet. Add a note or a document above.' With more than 500: 'The newest 500 of 512 are shown.'",
     "'People chosen' ('The people you and the school's heads agreed Rahat may ask how the school works. Never a parent.'): each person's name, 'One of the heads' on a head, their role and email address (or 'Asked in person only'), and 'Said stop on 12 Nov 2026: no more emailed questions' on one who said stop; the heads first, then by name; 'Change', 'They said stop' (or 'May be asked again') and 'Take off the list' on each. With nobody: 'Nobody is named yet.'",
@@ -14847,19 +14848,19 @@
      "label": "Rename, then Save",
      "does": "Gives a note or a document a title that says what it is. An empty title is refused: 'Type a title of up to 300 characters.'",
      "calls": "app/actions/case-file.renameCaseSource",
-     "at": "app/team/[school]/SourceList.tsx:63"
+     "at": "app/team/[school]/SourceList.tsx:99"
     },
     {
      "label": "Remove, then Remove",
      "does": "Marks a note or a document removed, with the reason when one is typed. It is kept, never deleted, and a question it had answered is open again.",
      "calls": "app/actions/case-file.markCaseSourceRemoved",
-     "at": "app/team/[school]/SourceList.tsx:129"
+     "at": "app/team/[school]/SourceList.tsx:166"
     },
     {
      "label": "Put back (a note or a document)",
      "does": "Takes the removed mark off.",
      "calls": "app/actions/case-file.markCaseSourceRemoved",
-     "at": "app/team/[school]/SourceList.tsx:169"
+     "at": "app/team/[school]/SourceList.tsx:206"
     }
    ],
    "leadsTo": [
@@ -14867,14 +14868,20 @@
      "label": "← Schools",
      "to": "/team",
      "when": null,
-     "at": "app/team/[school]/page.tsx:45"
+     "at": "app/team/[school]/page.tsx:48"
     },
     {
      "label": "A file's name (a document or a photo)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/team/[school]/SourceList.tsx:30",
+     "at": "app/team/[school]/SourceList.tsx:35",
      "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "What Rahat read (under a document or a photo)",
+     "to": "/team/[school]/sources/[source]",
+     "when": null,
+     "at": "app/team/[school]/SourceList.tsx:71"
     }
    ],
    "access": [
@@ -14905,7 +14912,99 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees the case file; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing for every school. The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built (app/team/layout.tsx), and the page and every action ask is_rahat_team() again. Nobody holds a right on a case table: the page reads through case_rows() and the actions write through case_add() and case_change(), the Rahat team's own functions, as the signed-in member (lib/adapting/case-db.ts; migration 20261124010000), and the database stamps who added or marked each row. A file goes from the browser straight to storage through a one-time link, into <school>/case/<case>/, a folder no member of a school's staff reads; the server then reads it back, checks it and records it in case_files, not among the school's files. A file opens through /api/team/files/<file>?case=<case>, which sends the browser to a ten-minute link and tells anyone not on the team the page doesn't exist; a refusal there is plain words in the new tab ('Sign in again to carry on.', 'That file is not in this case file.'). A note is typed only: speaking one needs a database change (#1010). What Rahat makes of the notes and documents (the readers, the nightly run, the plan) comes in later pull requests (docs/adapting-plan.md, section 8). Not indexed by search engines."
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built (app/team/layout.tsx), and the page and every action ask is_rahat_team() again. Nobody holds a right on a case table: the page reads through case_rows() and the actions write through case_add() and case_change(), the Rahat team's own functions, as the signed-in member (lib/adapting/case-db.ts; migration 20261124010000), and the database stamps who added or marked each row. A file goes from the browser straight to storage through a one-time link, into <school>/case/<case>/, a folder no member of a school's staff reads; the server then reads it back, checks it and records it in case_files, not among the school's files. A file opens through /api/team/files/<file>?case=<case>, which sends the browser to a ten-minute link and tells anyone not on the team the page doesn't exist; a refusal there is plain words in the new tab ('Sign in again to carry on.', 'That file is not in this case file.'). A note is typed only: speaking one needs a database change (#1010). The lines under a document come from the readings kept in case_proposals, read through case_rows() like the rest (app/team/[school]/reading-view.ts); a reading is asked for and checked on the document's own page. The staff and student lists, any other document read into findings, the nightly run and the plan come in later pull requests (docs/adapting-plan.md, section 8). Not indexed by search engines."
+  },
+  {
+   "route": "/team/[school]/sources/[source]",
+   "name": "What Rahat read in a document",
+   "area": "Getting in",
+   "purpose": "One document or photo of a school's case file, for the Rahat team: the original as the school handed it over on one side, and on the other what Rahat read in it, kept as proposed set-up. A member says what the file is (a year planner, a timetable sheet, a report card, a certificate or a letter, a letterhead, a salary sheet), Rahat reads it the way School set-up does, and the member checks the reading against the file. Nothing is saved to the school: a reading is applied only with the week-two plan, after the heads' go-ahead.",
+   "shows": [
+    "The team's bar, then '← Demo Public School, case file', the source's kind, day and who it came from ('Document · 12 Nov 2026 · Handed over by Mr Verma') and its title as the heading",
+    "Across a wide screen, two columns: 'The original' ('Kept as it was handed over.') and, wider, 'What Rahat read'",
+    "'The original': each file by name and size, a link that opens it in a new tab ('Page 1: planner.jpg' when there are several), and a picture shown whole under its name",
+    "'What Rahat read' ('What one of Rahat's readers made of this file, kept here as proposed set-up for you to check against the original. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.'); with none yet, 'Rahat has not read this yet.'",
+    "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
+    "Under each reading: 'I checked this against the file' (then 'Not checked after all') and 'This is wrong: set it aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
+    "Under a salary sheet's reading, 'Read the columns your way' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read it again with these'",
+    "'Read this file' ('Read it again' once there is a reading): 'Choose what this file is. Rahat reads it the way School set-up does and keeps what it read here.', then 'This is a' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading… this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Kind of document'. When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'",
+    "A file no set-up reader takes says why in place of the choice: 'None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable and the salary sheet are Excel (.xlsx) or CSV.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate or a letter, and 2 MB for a timetable sheet or a salary sheet.'; and for several files where one is read, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.' A letterhead that came as a PDF can be chosen beside the readers that fit and says 'Rahat reads a letterhead from a picture, because the logo is cut from the very picture it reads. Upload a photo or a screenshot of this page and read that.'",
+    "'Earlier readings' ('Kept, and no longer the reading in use.'): each reading set aside, by its line, the day it was read and 'Set aside on 24 Nov 2026', with 'Put back'",
+    "For a note: its words under 'The original' and 'A note is your own words, kept whole. There is no file for Rahat to read.' For a source marked removed: 'This was removed from the case file, so nothing is read from it. Put it back on the case file's page to read it.', with its readings shown and no buttons",
+    "For an address that names nothing in this school's case file: the way back and 'That is not in this school's case file.'",
+    "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, as on /team",
+    "Problems in words beside what caused them, such as 'Choose what this file is.', 'Type the session, as the school writes it: 2026-27.', 'The last day must be on or after the first.', 'Rahat read the file and it is not that kind of paper. Choose what it is and read it again.', 'Rahat could not find the headings row in this sheet.', 'The stored file is not the one the case recorded, so Rahat did not read it. Upload it again.', 'Rahat couldn't read it this time. Try again.' or, when the page never hears back, 'Rahat didn't answer. Reload the page to see whether that was kept, then try again.'"
+   ],
+   "actions": [
+    {
+     "label": "Read it",
+     "does": "Reads the source's files with the reader chosen, as that reader's own page on School set-up would, and keeps what it read in the case as a proposed set-up. Nothing at the school changes. A reading of the same kind already in use is set aside, never deleted. Every reading is recorded in the case with its outcome, also one that failed.",
+     "calls": "app/actions/case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:42"
+    },
+    {
+     "label": "Read it again with these",
+     "does": "Reads a salary sheet again with the member's own choice of what each column holds, and keeps that reading in place of the last.",
+     "calls": "app/actions/case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/SalaryColumns.tsx:34"
+    },
+    {
+     "label": "I checked this against the file / Not checked after all / Set aside / Put back",
+     "does": "Records that the member checked a reading against the original, or takes that back; sets a wrong reading aside, or puts one back as the reading in use, which sets aside the one that had taken its place. A reading set aside cannot be marked checked, nothing read from a source marked removed is marked at all, and a letterhead set aside because its logo could not be kept is read again, never put back.",
+     "calls": "app/actions/case-reading.markCaseProposal",
+     "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:22"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← the school's name, case file",
+     "to": "/team/[school]",
+     "when": null,
+     "at": "app/team/[school]/sources/[source]/page.tsx:79"
+    },
+    {
+     "label": "← Schools",
+     "to": "/team",
+     "when": "when the address names no school with a case file",
+     "at": "app/team/[school]/sources/[source]/page.tsx:55"
+    },
+    {
+     "label": "A file's name (under 'The original')",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/team/[school]/sources/[source]/page.tsx:125",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this page's address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
+     "at": "app/team/layout.tsx:45",
+     "text": "if (!(await isRahatTeam())) {"
+    }
+   ],
+   "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and both actions ask is_rahat_team() again (lib/adapting/case-member.ts). The readers are the ones School set-up runs (lib/adapting/propose.ts): the year planner, the report card, a document and the letterhead are read by a model; the timetable sheet and the salary sheet by code, with no model. The server fetches the file from the case's own folder with its secret key, checks its fingerprint against the one the case recorded, and reads it; what was read is kept in case_proposals through case_add(), with a letterhead's logos as files of the case, and every reading is written down in case_readings with its outcome and what it cost. One reading of each kind is in use for a source: read again, the new one is kept and the old one marked removed, never deleted (app/actions/case-reading.ts). A source marked removed is neither read nor shown as read. Which reader takes which file is decided by the file's kind, size and number (lib/adapting/case-reading.ts). A letterhead that came as a PDF is not read here yet (#1014). The staff list and the student list (A4) and any other document read into findings (A5) come to this same page (docs/adapting-plan.md, section 8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",
