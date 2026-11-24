@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at dbe45ce
+verified: 2026-11-24 at cfc0a96
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -362,8 +362,13 @@ three steps:
    names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
    never joined as one: the Rahat team places each. A child is placed in a
    Section only by words that name it. A heading's Section is read beside
-   the word "Section", in a cell of its own beside the Class ("Class:" |
-   "IX" | "A"), or as one plain word after the Class; a row that names only
+   the word "Section" (one word: "Section : Rose Garden" waits for the
+   Rahat team), in a cell of its own beside the Class ("Class:" | "IX" |
+   "A"), or as one plain word after the Class. Words that name no one
+   Section, as a school system prints the filter a list was made with
+   ("Section : All", "--Select--", "A to D"), name the Class alone, also in
+   a child's own Section cell, and a row that names two Classes ("Class :
+   VIII" | "Class : IX") is no heading. A row that names only
    a Section ("Section B") is that Section of the Class named above it;
    where it is also the list's own title printed again on a later page
    ("Section: Primary", or a "Section A" page header above a Class Rahat
@@ -396,7 +401,18 @@ three steps:
    ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
    Rahat team's answer. The sheet's own heading above the column headings
    ("Std 8-B") is never taken for a number, nor where a later page prints
-   it again. A
+   it again. That heading is read in one cell or across several ("Class :
+   VIII" | "Section : B"); across several, a word beside the Class is never
+   taken for the Section unless a cell says "Section" ("CBSE" or "Date :"
+   beside "Class : VIII" leaves the row alone). Where it names only the Class and a later page
+   prints it again with the column headings after it, the children after it
+   stay in the Section the page break fell in; written again with no
+   headings after it (late admissions at the end), it is that heading again.
+   A Section's heading read above the column headings and printed again
+   with the column headings after it, under the same Class, changes
+   nothing while the children above are in that Section; otherwise the
+   children after it wait for the Rahat team's answer. Under another
+   Class, or with no headings after it, it is that Class's Section. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
