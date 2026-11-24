@@ -161,7 +161,9 @@ const CELL_CHARS = 60;
 export function shownCell(cell: string): string {
   let t = String(cell).replace(/\s+/g, " ").trim();
   t = t.replace(/[^\s@,;]+@([^\s@,;]+)/g, "…@$1");
-  t = t.replace(/\+?\d[\d ]{5,}\d/g, (m) => {
+  t = t.replace(/\+?\(?\d[\d ().-]{5,}\d/g, (m) => {
+    // A date written with hyphens or dots (2013-11-30, 30.11.2013) is a date, not a phone.
+    if (/^\d{1,4}[-.]\d{1,2}[-.]\d{1,4}$/.test(m)) return m;
     const digits = m.replace(/\D/g, "");
     return digits.length >= 7 ? digits.slice(0, 2) + "X".repeat(digits.length - 2) : m;
   });
@@ -322,9 +324,13 @@ const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seven
 const CARDINALS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const ROMANS = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"];
 
-/** Whether words show the number of Class `level`: 8, 8th, VIII, eight or eighth, as a word of their own. */
+/** Words that name a Class before Class I: "Prep-II" or "KG 2" is not Class II. */
+const PRE_PRIMARY_WORDS = new Set(["prep", "pre", "preprimary", "kg", "lkg", "ukg", "nursery", "nur", "play", "playgroup", "playschool", "balvatika", "bal", "vatika", "pp", "kindergarten", "montessori", "toddlers"]);
+
+/** Whether words show the number of Class `level`: 8, 8th, VIII, eight or eighth, as a word of their own, and name no Class before Class I. */
 export function showsNumber(words: string, level: number): boolean {
   const tokens = plain(words).split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.some((t) => PRE_PRIMARY_WORDS.has(t))) return false;
   const n = String(level);
   return tokens.some((t) => t === n || t.replace(/(st|nd|rd|th)$/, "") === n || t === ROMANS[level - 1] || t === CARDINALS[level - 1] || t === ORDINALS[level - 1]);
 }
@@ -342,12 +348,17 @@ function proposedColumns(rows: readonly (readonly string[])[], headings: number,
 
 /** The model's answers for Class words, checked against the words the reading could not read. */
 function proposedClasses(proposed: ProposedLayout["classes"], read: NonNullable<ListRead>, answers: StudentListAnswers): { classes: ClassAnswer[]; dropped: LayoutDrop[] } {
-  const open = new Map(unanswered(read.reading, answers).map((u) => [u.key, u]));
+  // The model is shown words cut short past 60 characters, and copies them as shown: its answer is matched on either.
+  const open = new Map<string, UnreadClass>();
+  for (const u of unanswered(read.reading, answers)) {
+    open.set(u.key, u);
+    const shown = classKey(shownCell(u.words));
+    if (shown !== "" && !open.has(shown)) open.set(shown, u);
+  }
   const classes = new Map<string, ClassAnswer>();
   const dropped: LayoutDrop[] = [];
   for (const c of proposed) {
-    const key = classKey(c.words);
-    const unread = open.get(key);
+    const unread = open.get(classKey(c.words));
     // Words the code read by itself, or the Rahat team answered, are not the model's to answer: passed over without a note.
     if (!unread) continue;
     let choice: ReturnType<typeof cleanClassChoice> = null;
@@ -362,7 +373,7 @@ function proposedClasses(proposed: ProposedLayout["classes"], read: NonNullable<
         if (c.level === null || (c.level >= -3 && c.level <= 0)) choice = cleanClassChoice({ kind: "named", level: c.level, shortName: c.short_name });
         break;
       case "with_section": {
-        const inWords = (part: string | null) => part === null || (tidy(part) !== "" && plain(unread.words).includes(plain(part)));
+        const inWords = (part: string | null) => part === null || wordsRunIn(part, unread.words);
         if (c.class_words !== null && inWords(c.class_words) && inWords(c.section)) choice = cleanClassChoice({ kind: "withSection", classWords: c.class_words, section: c.section });
         else why = "notInSheet";
         break;
@@ -372,7 +383,7 @@ function proposedClasses(proposed: ProposedLayout["classes"], read: NonNullable<
         break;
     }
     if (choice === null) dropped.push({ what: "class", words: unread.words, why });
-    else classes.set(key, { key, words: unread.words, choice });
+    else classes.set(unread.key, { key: unread.key, words: unread.words, choice });
   }
   return { classes: [...classes.values()], dropped };
 }
@@ -387,21 +398,46 @@ export function readsBetter(a: ListRead, b: ListRead): boolean {
   return ca > cb || (ca === cb && new Set(a.reading.problems.map((p) => p.row)).size < new Set(b.reading.problems.map((p) => p.row)).size);
 }
 
-/** Every token of words appears in the text: how "VIII-B" is known to come from the sheet's title or its file's name. */
-function tokensIn(words: string, text: string): boolean {
-  const tokens = plain(words).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const hay = plain(text);
-  return tokens.length > 0 && tokens.every((t) => hay.includes(t));
+/** Words as their own tokens: letters and digits, without case. */
+function tokensOf(words: string): string[] {
+  return plain(words).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
+/** Every word of `words` is a word of the text, or all of them run together are ("8-B" in "8B.xlsx"): how "VIII-B" is known to come from the sheet's title or its file's name. */
+function wordsIn(words: string, text: string): boolean {
+  const tokens = tokensOf(words);
+  const hay = new Set(tokensOf(text));
+  return tokens.length > 0 && (tokens.every((t) => hay.has(t)) || hay.has(tokens.join("")));
+}
+
+/** The words of `part` stand together, in order, among the words of `words`: "VIII" and "B" in "Class VIII-B Student List", never "A" in "Class Rose". */
+function wordsRunIn(part: string, words: string): boolean {
+  const need = tokensOf(part);
+  const have = tokensOf(words);
+  if (need.length === 0) return false;
+  for (let i = 0; i + need.length <= have.length; i++) if (need.every((t, j) => have[i + j] === t)) return true;
+  return false;
+}
+
+/** The Rahat team's answers with some of the model's: the structure pieces and Class answers chosen. */
+type Chosen = { headings: boolean; columns: Map<string, ColumnRole>; under: boolean; classes: ClassAnswer[] };
+
 /**
- * Checks the model's answer against the sheet and keeps what makes a better
- * reading. The structure it proposes (the headings row, the columns, the
- * sheet's Class and Section) and its answers for Class words are tried
- * together; if that reads no better than the code alone, its answers for
- * Class words are tried on the code's own structure. What reads no better
- * is left out, and so is anything not asked, not in the sheet or not an
- * answer: the reading and its answers come back with a note of each.
+ * Checks the model's answer against the sheet and keeps only what makes a
+ * better reading. Anything not in the sheet or not an answer is left out
+ * first. Then the structure it proposes is tried from the most to the least
+ * (the headings row, the columns and the sheet's Class and Section; then
+ * without the columns; then the sheet's Class and Section alone; then none),
+ * each with its answers for the Class words that reading leaves unread, and
+ * the first that reads better than the code alone is taken. Each of its
+ * pieces must then earn its place, taken away in turn: what the code could
+ * not read (a column it left out, the sheet's Class, a Class word) stays
+ * unless the reading is better without it, and what overrides the code's own
+ * reading (a column it had named, a headings row it had found) stays only
+ * where the reading is worse without it, so a column the model relabelled
+ * for nothing (a father's phone made the mother's) is never kept beside an
+ * answer that helped. The reading and its answers come back with a note of
+ * what was kept and what was left out.
  */
 export function adoptLayout(
   proposed: ProposedLayout,
@@ -416,92 +452,114 @@ export function adoptLayout(
 ): { answers: StudentListAnswers; read: ListRead; note: LayoutNote } {
   const { rows, answers, first, asks } = context;
   const dropped: LayoutDrop[] = [];
-  const structure: Partial<Pick<StudentListAnswers, "headingsRow" | "columns" | "under">> = {};
-  const structureProposals: LayoutProposal[] = [];
 
-  let headings = first?.headings ?? null;
+  // The headings row (counted from 1), where the model moved it.
+  let modelRow: number | null = null;
   if (asks.headingsRow && proposed.headings_row !== null) {
     const n = proposed.headings_row;
     const inSheet = Number.isInteger(n) && n >= 1 && n <= Math.min(rows.length, HEADINGS_ROW_MAX) && rows[n - 1]!.some((w) => String(w).trim() !== "");
     if (!inSheet) dropped.push({ what: "headingsRow", words: String(n), why: "notInSheet" });
-    else if (first === null || n !== first.headings + 1) {
-      structure.headingsRow = n;
-      headings = n - 1;
-      structureProposals.push({ what: "headingsRow", row: n });
-    }
+    else if (first === null || n !== first.headings + 1) modelRow = n;
   }
+  // The columns it relabelled, on the headings row in use.
+  const columns = new Map<string, ColumnRole>();
+  const rowAt = modelRow !== null ? modelRow - 1 : (first?.headings ?? null);
   if (asks.columns && proposed.columns.length > 0) {
-    if (headings === null) {
+    if (rowAt === null) {
       dropped.push({ what: "columns", words: "", why: "notInSheet" });
     } else {
-      const { roles, changed, strays } = proposedColumns(rows, headings, proposed.columns);
+      const { roles, changed, strays } = proposedColumns(rows, rowAt, proposed.columns);
       for (const letter of strays) dropped.push({ what: "columns", words: letter, why: "notInSheet" });
-      if (changed.length > 0) {
-        structure.columns = roles;
-        structureProposals.push({ what: "columns", letters: changed });
-      }
+      const guessed = readColumns(rows[rowAt]!);
+      guessed.forEach((c, i) => {
+        if (changed.includes(letterOf(c.index))) columns.set(letterOf(c.index), roles[i]!);
+      });
     }
   }
+  // The Class and Section of the whole sheet, in words its title rows or its file's name hold.
+  let under: string | null = null;
   if (asks.under && proposed.under !== null && tidy(proposed.under) !== "") {
-    const under = cleanUnder(proposed.under);
-    const top = rows.slice(0, Math.max(1, (headings ?? 0) + 1)).map((r) => r.join(" ")).join(" ");
-    if (under === "bad" || under === null) dropped.push({ what: "under", words: proposed.under, why: "bad" });
-    else if (!tokensIn(under, `${top} ${context.fileName}`)) dropped.push({ what: "under", words: under, why: "notInSheet" });
-    else {
-      structure.under = under;
-      structureProposals.push({ what: "under", words: under });
-    }
+    const cleaned = cleanUnder(proposed.under);
+    const top = rows.slice(0, Math.max(1, (rowAt ?? 0) + 1)).map((r) => r.join(" ")).join(" ");
+    if (cleaned === "bad" || cleaned === null) dropped.push({ what: "under", words: proposed.under, why: "bad" });
+    else if (!wordsIn(cleaned, `${top} ${context.fileName}`)) dropped.push({ what: "under", words: cleaned, why: "notInSheet" });
+    else under = cleaned;
   }
 
   const unsure = proposed.unsure
     .filter((u) => tidy(u.about) !== "" || tidy(u.why) !== "")
     .slice(0, UNSURE_MAX)
     .map((u) => ({ about: Array.from(tidy(u.about)).slice(0, UNSURE_CHARS).join(""), why: Array.from(tidy(u.why)).slice(0, UNSURE_CHARS).join("") }));
-  const withClasses = (base: StudentListAnswers, read: NonNullable<ListRead>) => {
-    const found = proposedClasses(asks.classes ? proposed.classes : [], read, base);
-    return { answers: found.classes.length > 0 ? { ...base, classes: [...base.classes, ...found.classes] } : base, classes: found.classes, dropped: found.dropped };
-  };
-  const classProposals = (classes: readonly ClassAnswer[]): LayoutProposal[] => classes.map((c) => ({ what: "class", key: c.key, words: c.words }));
 
-  // Tried from the most the model proposed to the least: its whole structure,
-  // then without its columns, then its sheet's Class and Section alone, then
-  // none of its structure; each with its answers for the Class words that
-  // reading leaves unread. The first that reads better than the code alone is kept.
-  type Piece = "headingsRow" | "columns" | "under";
-  const pieces = Object.keys(structure) as Piece[];
-  const subsets: Piece[][] = [];
-  for (const subset of [pieces, pieces.filter((k) => k !== "columns"), pieces.filter((k) => k === "under"), []]) {
-    if (!subsets.some((x) => x.length === subset.length && x.every((k) => subset.includes(k)))) subsets.push(subset);
+  const answersOf = (c: Chosen): StudentListAnswers => {
+    const out: StudentListAnswers = { ...answers };
+    if (c.headings) out.headingsRow = modelRow;
+    // Columns are relabelled on the row the model named, so they go only with it.
+    if (c.columns.size > 0 && rowAt !== null) out.columns = readColumns(rows[rowAt]!).map((col) => c.columns.get(letterOf(col.index)) ?? col.role);
+    if (c.under) out.under = under;
+    if (c.classes.length > 0) out.classes = [...answers.classes, ...c.classes];
+    return out;
+  };
+  const atoms = (c: Chosen) => Number(c.headings) + c.columns.size + Number(c.under) + c.classes.length;
+  const proposalsOf = (c: Chosen): LayoutProposal[] => [
+    ...(c.headings && modelRow !== null ? [{ what: "headingsRow" as const, row: modelRow }] : []),
+    ...(c.columns.size > 0 ? [{ what: "columns" as const, letters: [...c.columns.keys()] }] : []),
+    ...(c.under && under !== null ? [{ what: "under" as const, words: under }] : []),
+    ...c.classes.map((x) => ({ what: "class" as const, key: x.key, words: x.words })),
+  ];
+  const leftOut = (all: Chosen, kept: Chosen): LayoutDrop[] => {
+    const kept_ = new Set(proposalsOf(kept).map((p) => (p.what === "class" ? `class:${p.key}` : p.what)));
+    const gone = [...all.columns.keys()].filter((l) => !kept.columns.has(l));
+    return [
+      ...(all.headings && !kept.headings ? [{ what: "headingsRow" as const, words: String(modelRow), why: "readNoBetter" as const }] : []),
+      ...(gone.length > 0 ? [{ what: "columns" as const, words: gone.join(", "), why: "readNoBetter" as const }] : []),
+      ...(all.under && !kept.under ? [{ what: "under" as const, words: under ?? "", why: "readNoBetter" as const }] : []),
+      ...all.classes.filter((x) => !kept_.has(`class:${x.key}`)).map((x) => ({ what: "class" as const, words: x.words, why: "readNoBetter" as const })),
+    ];
+  };
+  const whole: Chosen = { headings: modelRow !== null, columns, under: under !== null, classes: [] };
+  const tried = new Map<string, ClassAnswer>();
+  let classDrops: LayoutDrop[] = [];
+
+  const candidates: Chosen[] = [];
+  for (const c of [whole, { ...whole, columns: new Map<string, ColumnRole>() }, { headings: false, columns: new Map<string, ColumnRole>(), under: whole.under, classes: [] }, { headings: false, columns: new Map<string, ColumnRole>(), under: false, classes: [] }]) {
+    if (!candidates.some((x) => x.headings === c.headings && x.columns.size === c.columns.size && x.under === c.under)) candidates.push(c);
   }
-  let lastDropped: LayoutDrop[] = [];
-  for (const subset of subsets) {
-    const shaped: StudentListAnswers = { ...answers, ...Object.fromEntries(subset.map((k) => [k, structure[k]])) };
-    const shapedRead = subset.length > 0 ? context.read(shaped) : first;
+  for (const candidate of candidates) {
+    const shapedRead = atoms(candidate) > 0 ? context.read(answersOf(candidate)) : first;
     if (shapedRead === null) continue;
-    const found = withClasses(shaped, shapedRead);
-    lastDropped = found.dropped;
-    const proposals = [...structureProposals.filter((p) => (subset as string[]).includes(p.what)), ...classProposals(found.classes)];
-    if (proposals.length === 0) continue;
-    const read = found.classes.length > 0 ? context.read(found.answers) : shapedRead;
+    const found = proposedClasses(asks.classes ? proposed.classes : [], shapedRead, answersOf(candidate));
+    classDrops = found.dropped;
+    for (const x of found.classes) tried.set(x.key, x);
+    let chosen: Chosen = { ...candidate, classes: found.classes };
+    if (atoms(chosen) === 0) continue;
+    let read = found.classes.length > 0 ? context.read(answersOf(chosen)) : shapedRead;
     if (!readsBetter(read, first)) continue;
-    const left = structureProposals.filter((p) => !(subset as string[]).includes(p.what)).map((p): LayoutDrop => ({ what: p.what, words: proposalWords(p), why: "readNoBetter" }));
-    return { answers: found.answers, read, note: { read: true, proposed: proposals, unsure, dropped: [...dropped, ...found.dropped, ...left] } };
+    // Each piece earns its place, taken away in turn. What the code could not
+    // read (a column it left out, the sheet's Class, a Class word, headings it
+    // never found) stays unless the reading is better without it; what
+    // overrides the code's own reading (a column it had named, its headings
+    // row) stays only where the reading is worse without it.
+    const guessed = new Map(rowAt === null ? [] : readColumns(rows[rowAt]!).map((col) => [letterOf(col.index), col.role]));
+    const without = (next: Chosen, overrides: boolean) => {
+      const again = context.read(answersOf(next));
+      if (overrides ? !readsBetter(read, again) : readsBetter(again, read)) {
+        chosen = next;
+        read = again;
+      }
+    };
+    for (const letter of [...chosen.columns.keys()]) {
+      const fewer = new Map(chosen.columns);
+      fewer.delete(letter);
+      without({ ...chosen, columns: fewer }, (guessed.get(letter) ?? "skip") !== "skip");
+    }
+    if (chosen.under) without({ ...chosen, under: false }, false);
+    if (chosen.headings && chosen.columns.size === 0) without({ ...chosen, headings: false }, first !== null);
+    for (const x of [...chosen.classes]) without({ ...chosen, classes: chosen.classes.filter((y) => y !== x) }, false);
+    const all: Chosen = { ...whole, classes: found.classes };
+    return { answers: answersOf(chosen), read, note: { read: true, proposed: proposalsOf(chosen), unsure, dropped: [...dropped, ...classDrops, ...leftOut(all, chosen)] } };
   }
   // Nothing read better: every answer that passed the checks is left out, and said so.
-  const tried = first !== null ? withClasses(answers, first) : { classes: [], dropped: lastDropped };
-  const notBetter = [...structureProposals, ...classProposals(tried.classes)].map((p): LayoutDrop => ({ what: p.what, words: proposalWords(p), why: "readNoBetter" }));
-  return { answers, read: first, note: { read: true, proposed: [], unsure, dropped: [...dropped, ...tried.dropped, ...notBetter] } };
-}
-
-/** A proposal's words, for a note of it left out. */
-function proposalWords(p: LayoutProposal): string {
-  switch (p.what) {
-    case "headingsRow":
-      return String(p.row);
-    case "columns":
-      return p.letters.join(", ");
-    case "class":
-    case "under":
-      return p.words;
-  }
+  const nothing: Chosen = { headings: false, columns: new Map(), under: false, classes: [] };
+  return { answers, read: first, note: { read: true, proposed: [], unsure, dropped: [...dropped, ...classDrops, ...leftOut({ ...whole, classes: [...tried.values()] }, nothing)] } };
 }

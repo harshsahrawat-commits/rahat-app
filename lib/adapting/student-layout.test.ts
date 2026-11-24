@@ -102,6 +102,12 @@ describe("what the model is shown", () => {
     expect(shownCell("12/05/2013")).toBe("12/05/2013");
     expect(shownCell("2013-11-30")).toBe("2013-11-30");
     expect(shownCell("GV/2019/014")).toBe("GV/2019/014");
+    expect(shownCell("98765-43210")).toBe("98XXXXXXXX");
+    expect(shownCell("987-654-3210")).toBe("98XXXXXXXX");
+    expect(shownCell("98765.43210")).toBe("98XXXXXXXX");
+    expect(shownCell("(011) 2345 6789")).toBe("01XXXXXXXXX");
+    expect(shownCell("30-11-2013")).toBe("30-11-2013");
+    expect(shownCell("30.11.2013")).toBe("30.11.2013");
     expect(shownCell("  Aarav   Sharma ")).toBe("Aarav Sharma");
     expect(Array.from(shownCell("x".repeat(100)))).toHaveLength(60);
   });
@@ -239,6 +245,71 @@ describe("checking the model's answer", () => {
     expect(got.note.read && got.note.dropped).toEqual([{ what: "columns", words: "A", why: "readNoBetter" }]);
   });
 
+  it("never keeps a column the code had named that the model relabelled for nothing, beside an answer that helped", () => {
+    const rows = [
+      ["Green Valley School - Student List"],
+      ["Name", "Father's Mobile", "Mother's Mobile", "Date of Admission"],
+      ["Asha Rani", "9810000001", "9810000002", "06/04/2026"],
+      ["Ravi Kumar", "9810000003", "9810000004", "06/04/2026"],
+    ];
+    const got = adopt(rows, layout({ columns: [{ column: "B", holds: "motherPhone" }, { column: "C", holds: "fatherPhone" }], under: "VIII-B" }), NONE, "VIII-B.xlsx");
+    expect(got.answers).toEqual({ ...NONE, under: "VIII-B" });
+    expect(got.read?.reading.records.children).toHaveLength(2);
+    expect(got.note.read && got.note.proposed).toEqual([{ what: "under", words: "VIII-B" }]);
+    expect(got.note.read && got.note.dropped).toEqual([{ what: "columns", words: "B, C", why: "readNoBetter" }]);
+  });
+
+  it("takes the sheet's Class only as whole words of its title or file's name", () => {
+    const rows = [["Vivekananda Vidyalaya Student List"], ...ONE_SECTION.slice(1)];
+    const made = adopt(rows, layout({ under: "V-A" }), NONE, "students.xlsx");
+    expect(made.note.read && made.note.dropped).toEqual([{ what: "under", words: "V-A", why: "notInSheet" }]);
+    const joined = adopt(rows, layout({ under: "8-B" }), NONE, "8B.xlsx");
+    expect(joined.answers.under).toBe("8-B");
+  });
+
+  it("takes a Class with its Section only as whole words of the words it answers", () => {
+    const rows = [["Name", "Class", "Date of Admission"], ["Asha Rani", "Rose House 8", "06/04/2026"]];
+    const first = readerFor(rows)(NONE);
+    expect(first?.reading.unread.map((u) => u.words)).toEqual(["Rose House 8"]);
+    const part = adopt(rows, layout({ classes: [{ words: "Rose House 8", kind: "with_section", level: null, short_name: null, class_words: "8", section: "Ho" }] }));
+    expect(part.note.read && part.note.dropped).toEqual([{ what: "class", words: "Rose House 8", why: "notInSheet" }]);
+    const whole = adopt(rows, layout({ classes: [{ words: "Rose House 8", kind: "with_section", level: null, short_name: null, class_words: "8", section: "Rose" }] }));
+    expect(whole.answers.classes).toEqual([{ key: "rose house 8", words: "Rose House 8", choice: { kind: "withSection", classWords: "8", section: "Rose" } }]);
+    expect(whole.read?.reading.records.children).toHaveLength(1);
+  });
+
+  it("matches an answer for long words on the words as the model was shown them", () => {
+    const long = "Rose House of the Senior Wing, Morning Shift, Session 2026-27, Class 8";
+    const rows = [["Name", "Class", "Date of Admission"], ["Asha Rani", long, "06/04/2026"]];
+    expect(readerFor(rows)(NONE)?.reading.unread.map((u) => u.words)).toEqual([long]);
+    const got = adopt(rows, layout({ classes: [{ words: shownCell(long), kind: "with_section", level: null, short_name: null, class_words: "Class 8", section: "Rose" }] }));
+    expect(got.answers.classes.map((a) => a.words)).toEqual([long]);
+    expect(got.read?.reading.records.children).toHaveLength(1);
+  });
+
+  it("leaves out a Class I to XII for a Class before Class I that ends in a numeral", () => {
+    const got = adopt(PREP, layout({ classes: [{ words: "Prep-II", kind: "numbered", level: 2, short_name: null, class_words: null, section: null }] }));
+    expect(got.answers).toBe(NONE);
+    expect(got.note.read && got.note.dropped).toEqual([{ what: "class", words: "Prep-II", why: "noNumber" }]);
+  });
+
+  it("says each answer left out when nothing it proposed reads better, Class answers included", () => {
+    const rows = [["Learner", "Form"], ["Asha Rani", "Prep-II"]];
+    const got = adopt(rows, layout({ headings_row: 1, columns: [{ column: "A", holds: "name" }, { column: "B", holds: "class" }], classes: [{ words: "Prep-II", kind: "named", level: -1, short_name: null, class_words: null, section: null }] }));
+    // No admission day in the list, so no child reads either way.
+    expect(got.read).toBeNull();
+    expect(got.note).toEqual({
+      read: true,
+      proposed: [],
+      unsure: [],
+      dropped: [
+        { what: "headingsRow", words: "1", why: "readNoBetter" },
+        { what: "columns", words: "A, B", why: "readNoBetter" },
+        { what: "class", words: "Prep-II", why: "readNoBetter" },
+      ],
+    });
+  });
+
   it("keeps the model's own notes, trimmed and at most ten", () => {
     const got = adopt(PREP, layout({ unsure: Array.from({ length: 12 }, (_, i) => ({ about: ` Row ${i + 2} `, why: "x".repeat(400) })) }));
     if (!got.note.read) throw new Error("read");
@@ -255,6 +326,8 @@ describe("the small checks", () => {
     expect(showsNumber("Std. eight", 8)).toBe(true);
     expect(showsNumber("Prep-II", 8)).toBe(false);
     expect(showsNumber("18", 8)).toBe(false);
+    expect(showsNumber("Prep-II", 2)).toBe(false);
+    expect(showsNumber("KG 2", 2)).toBe(false);
   });
 
   it("calls a reading better only when it places more children, or as many with fewer rows to fix", () => {

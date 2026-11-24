@@ -529,10 +529,16 @@ already take both kinds of reading.
   (`lib/adapting/student-layout.ts`): a row or column the sheet has, a Class
   I to XII only for words that show its number, a Class of the school's own
   only before Class I, a Section and the sheet's Class only in words the
-  sheet or its file's name holds. The answers are tried from the most to the
-  least (the whole structure, without its columns, the sheet's Class alone,
-  the Class words alone) and the first reading that places more children, or
-  as many with fewer rows to fix, is kept; nothing else is. Kept answers join
+  sheet or its file's name holds, as whole words. The answers are tried
+  from the most to the least (the whole structure, without its columns, the
+  sheet's Class alone, the Class words alone) and the first reading that
+  places more children, or as many with fewer rows to fix, is taken. Then
+  each piece earns its place: what the code could not read (a column it left
+  out, the sheet's Class, a Class word) stays unless the list reads better
+  without it, and what overrides the code (a column it had named, a headings
+  row it had found) stays only where the list reads worse without it, so a
+  relabelled column that changes nothing (a father's phone made the
+  mother's) is never kept. Kept answers join
   the team's answers in the reading, so the download, which never calls the
   model, makes the same records and the fingerprint holds. The page shows
   "Rahat's reading of the layout": each answer as Rahat's, filled in for the
