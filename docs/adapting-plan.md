@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at a8e60d4
+verified: 2026-11-24 at ad5ae6e
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -304,7 +304,15 @@ three steps:
 2. **The staff list and the student list**, from Excel or CSV, read by code
    with no model, as the timetable and salary sheets are, with every row that
    does not fit named. They come out in the import format the loader already
-   takes. The student list is children's and families' data, so its reader
+   takes. For the student list, A4 adds one bounded model call that reads
+   only the sheet's layout: which column holds what, and what each title,
+   heading and odd row means ("Student ID" is the admission number, "Class
+   VIII-B" is Class 8, Section B, "Section: Middle" is the list's title). It
+   proposes the answers the Rahat team gives today; code checks each against
+   the sheet's own words and still copies every child, phone and date; and
+   what the model is unsure of goes to the Rahat team or, where only the
+   school can say, to the person at the school who handles it (the owner,
+   24 November 2026; see section 7). The student list is children's and families' data, so its reader
    writes only what the list says: an admission day the list does not give
    is one day the Rahat team names for those children, each of them listed;
    the Class a child first joined is the Class they are in now where the
@@ -322,15 +330,21 @@ three steps:
    on the child's record and gets no parent record, no phone and no email;
    and words Rahat cannot read as a Class ("KG", "Prep-II"), in the Class
    column, a heading or the "admitted in" column, wait for the Rahat team to
-   say which Class they are. Two Classes before Class I that go by different
+   say which Class they are, while words with nothing of a Class in them
+   ("Std.", "?") name none and ask nothing. Two Classes before Class I that go by different
    names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
    never joined as one: the Rahat team places each. A child is placed in a
    Section only by words that name it. A heading's Section is read beside
    the word "Section", in a cell of its own beside the Class ("Class:" |
    "IX" | "A"), or as one plain word after the Class; a row that names only
-   a Section ("Section B") is that Section of the Class named above it,
-   unless it is the list's own title printed again on a later page
-   ("Section: Primary"). A
+   a Section ("Section B") is that Section of the Class named above it;
+   where it is also the list's own title printed again on a later page
+   ("Section: Primary", or a "Section A" page header above a Class Rahat
+   could not read), its words cannot say which, so the children after it
+   wait for the Rahat team's answer. A child's row that holds its own Class and no
+   Section ("VIII" under the heading "Class VIII-A") takes the Section of
+   the heading above it; it waits where that heading is not read yet, and
+   is listed where the heading names a Section of another Class. A
    heading Rahat cannot read, in one cell or across several, ends the
    Section above it and the children under it wait; words after a Class
    that are not a Section's name ("Class VIII-B Student List") never become
@@ -346,7 +360,16 @@ three steps:
    "Class VIII-B") is never read as a heading and never placed by the
    heading above it, and the Rahat team is told which column it is; a
    column Rahat does read (the admission number, the roll number) is never
-   taken for one, however the school writes its numbers ("STD001", "11A"). A
+   taken for one, nor for a heading, however the school writes its numbers
+   ("STD001", "STD 001", "11A"), also in a list that gives nothing beside
+   the name, while a heading kept in that column ("Class-8th" beside the
+   Class teacher) still reads, since the children's numbers do not start
+   with its words. A child's number alone in its row, the name left out,
+   is listed and ends no Section; where its words also read as a Class
+   ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
+   Rahat team's answer. The sheet's own heading above the column headings
+   ("Std 8-B") is never taken for a number, nor where a later page prints
+   it again. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
@@ -605,6 +628,7 @@ in section 8:
 | Job | Proposed | Why |
 | --- | --- | --- |
 | Reading a document or a photo into findings | Opus 5.5 at low, one bounded call per document | What the report card's reader uses today (`lib/ai-models.ts`) |
+| Reading a student list's layout (A4) | Sonnet 5.5 at medium, one bounded call per sheet | The owner's choice of 24 November 2026: the model reads only the headings, the first rows and the odd rows, never copies a child; about US$0.02 to 0.05 a sheet at US$2 in and US$10 out per million tokens; tested on the reader's made-up layouts before it is settled |
 | The nightly run | Opus 5.5 at high, as a few bounded calls sent through Anthropic's Message Batches, started in the evening | It is the careful step and nobody is waiting, so it can run at the batch price; each answer must fit a fixed shape that code checks. Anthropic's batch page (read 20 November 2026) says most batches finish within an hour and one can take up to 24 hours, so the run has a fallback: whatever has not come back by the early morning is cancelled and asked again as direct calls, at the full price, so the morning's questions and the owner's brief are never a day late |
 | Writing the questions and reading the replies | Sonnet 5.5 at medium | Rahat's default for words |
 | Applying and counting | No model | Applying a change is never left to a model |
