@@ -263,9 +263,6 @@ const LOOKS_PERSONAL = [
     String.raw`\b(?:(?:adm(?:n|ission)?|roll|enrol+(?:ment)?|scholar(?:'?s)?)(?:(?![a-z])\.?\s*|(?=no|num|id))${NUMBER_WORD}${LABEL_END}${NUMBER}|(?:adm(?:n|ission)?|enrol+(?:ment)?|scholar(?:'?s)?)(?![a-z])${LABEL_END}${NOT_A_YEAR}${BARE_NUMBER}|roll(?![a-z])${LABEL_END}${BARE_NUMBER})`,
     "i",
   ),
-  // The same labels joined to the number by a slash, or by a dash and the year of joining: "ADMN/2019/045", "Admn/4512",
-  // "Admission-2019-045", "DPS/ADMN/2019/045". A session after a dash is not one ("Admission-2026-27", "Admission-2026-2027").
-  new RegExp(String.raw`\b(?:adm(?:n|ission)?|enrol+(?:ment)?)(?:\/\d|[\/\-](?:19|20)\d\d[\/\-](?!(?:19|20)\d\d(?!\d))\d{3})`, "i"),
   // Labels that are a child's number only with "No." or "ID" after them: "S.R. No. 45", "Regn No: NG/2021/045", "Student ID 778".
   // "Sr. No." is marked too, though a numbered table writes it, since code cannot tell the table's row from the scholar register's.
   new RegExp(String.raw`\b(?:s\.?\s?r|g\.?\s?r|reg(?:n|d|istration)?|student|pupil|apaar|pen|udise|ledger|folio)\.?\s*${NUMBER_WORD}${LABEL_END}${NUMBER}`, "i"),
@@ -299,6 +296,25 @@ const LANDLINES = new RegExp(
   "gim",
 );
 
+// The same labels joined to the number by a slash or a dash, as many schools write an admission number: "ADMN/2019/045",
+// "Admn/4512", "Admission-2019-045", "ADMN-2019-45", "DPS-ADMN-2021-2003". After a dash, only a year or a session
+// standing alone is not one ("Admission-2026 opens", "Admission-2026-27 forms", "Admission-1999-2000 batch").
+const JOINED = /\b(?:adm(?:n|ission)?|enrol+(?:ment)?)(?:\/\d|-([\da-z/\-]*\d|\d))/gi;
+
+/** Whether a label joined to its number marks a child's number: anything after a slash, and after a dash all but a year or a session. */
+function joinedNumber(tidy: string): boolean {
+  for (const [, run] of tidy.matchAll(JOINED)) {
+    if (run === undefined) return true;
+    const session = /^((?:19|20)\d\d)(?:[/\-](\d\d|\d{4}))?$/.exec(run);
+    if (!session) return true;
+    const [, year, next] = session;
+    // A session's second year is the next one, in two digits or four ("2019-20", "2019-2020"); any other is a serial.
+    const y = Number(year);
+    if (next !== undefined && next !== String((y + 1) % 100).padStart(2, "0") && Number(next) !== y + 1) return true;
+  }
+  return false;
+}
+
 /**
  * Words as the checks above read them: one form of each character, every
  * dash as "-", and the digits of every Indian script as 0-9, since a Hindi
@@ -322,7 +338,7 @@ function tidyForChecks(text: string): string {
  */
 export function looksPersonal(text: string): boolean {
   const tidy = tidyForChecks(text).replace(LANDLINES, " ");
-  return LOOKS_PERSONAL.some((re) => re.test(tidy));
+  return LOOKS_PERSONAL.some((re) => re.test(tidy)) || joinedNumber(tidy);
 }
 
 /**
