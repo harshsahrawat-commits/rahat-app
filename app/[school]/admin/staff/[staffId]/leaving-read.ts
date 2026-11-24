@@ -1,6 +1,6 @@
 /**
- * The reads behind a member of staff's last day on their page (docs/
- * groundwork-plan.md 3.5, C3; #921): what still stands on them after it, by
+ * The reads behind a member of staff's last day on their page (docs/recheck.md,
+ * "A person's last day"; #921): what still stands on them after it, by
  * the database's own rules (staff_leaving_stands(), migration
  * 20261123120000, the admin's alone), with the names the words need; and
  * what a save that moved the day later or cleared it gave back

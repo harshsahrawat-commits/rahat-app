@@ -1,6 +1,6 @@
 /**
  * The words for a member of staff's last day on their page in School set-up
- * (docs/groundwork-plan.md 3.5, C3; #921): what still stands on them after
+ * (docs/recheck.md, "A person's last day"; #921): what still stands on them after
  * it, each with who takes it on (staff_leaving_stands(), migration
  * 20261123120000), and, when the admin moves the day later or clears it,
  * what came back (staff_left_back(), the same migration).

@@ -1,7 +1,6 @@
 /**
  * The principal's "Departments" tile on the home page (docs/departments.md,
- * "A notice to a department, and the principal's tile"; the groundwork plan,
- * "The principal's view"): one line for each switched-on department, with
+ * "A notice to a department, and the principal's tile"): one line for each switched-on department, with
  * how many messages to it are open and how long the oldest has waited.
  * Counts only, never a name or a word of a message, from
  * department_work_counts(), which answers the admin and the Principal kind

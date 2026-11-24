@@ -33068,7 +33068,7 @@
      "kind": "link",
      "written": "/${school}/students/${c.studentId}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:139",
+     "at": "app/[school]/classes/attendance-rules/[ruleId]/page.tsx:141",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",

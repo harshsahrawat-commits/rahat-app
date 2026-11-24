@@ -5,7 +5,7 @@ import type { ServerSupabase, StaffToolContext } from "./context";
 import { departmentNamed, setupDepartmentTools, type DepartmentReads } from "./setup-departments";
 import type { AnyRahatTool } from "./shape";
 
-/** Departments in the Rahat bar (the groundwork plan's D8): the read for everyone, and the admin's cards with what the database would refuse said first. */
+/** Departments in the Rahat bar (docs/departments.md, "Departments in the Rahat bar"): the read for everyone, and the admin's cards with what the database would refuse said first. */
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const TODAY = "2026-11-22";
