@@ -73,6 +73,10 @@ function groupRefusal(error: { code?: string; message?: string; hint?: string },
         : /section/i.test(error.message ?? "")
           ? { ok: false, error: copy.errors.sectionGone, field: "sections" }
           : { ok: false, error: copy.errors.sessionGone };
+    case "membership_would_strand_marks":
+      // Closing the group would leave a child's mark in a test dated after
+      // today on a day they are no longer in it (#1020).
+      return { ok: false, error: copy.errors.closeHasMarks };
     case "not_admin":
       return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
     default:
