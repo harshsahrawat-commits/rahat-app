@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at dbe45ce
+verified: 2026-11-24 at cfc0a96
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -706,7 +706,7 @@ Each pull request that wires them into the case uses them as they are:
 | Part | What | Of | Where |
 | --- | --- | --- | --- |
 | N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
-| N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named | A4 | `lib/adapting/staff-list.ts` |
+| N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named, and a head of one part of the school ("In-charge (Primary Wing)", a Headmistress under a "JUNIOR WING" heading) kept on the principal's side and marked for the Rahat team to give "In charge of a part of the school" with its Classes (decision of 24 November 2026) | A4 | `lib/adapting/staff-list.ts` |
 | N3 | The student list reader: a school's own list of its children into import records (the Classes and Sections the list holds, each child with their place, their parents and the links), every row that does not fit named, and nothing about a child or a family made up | A4 | `lib/adapting/student-list.ts` |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
