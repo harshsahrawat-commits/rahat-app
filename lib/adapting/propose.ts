@@ -12,7 +12,10 @@
  * Word file, one model call each), the letterhead (a picture, one model call;
  * a PDF's first page is drawn into a picture by the browser first, as School
  * set-up does), the timetable sheet and the salary sheet (Excel or CSV, read
- * by code with no model). What each read is made a proposal by
+ * by code with no model). A school's staff list and student list (A4) are
+ * read here too, by code, with the readers of lib/adapting/staff-list.ts and
+ * student-list.ts; readList also gives back their records in the import
+ * format's files, for the case file's download. What each read is made a proposal by
  * lib/adapting/proposals.ts, the pure half; the logos cut from a letterhead
  * come back beside the proposal as pictures, made ready as an uploaded logo
  * is.
@@ -43,6 +46,7 @@ import { readExampleCard, readExampleDocument, type ExampleInput, type ExampleUs
 import { cutLogo } from "@/lib/documents/letterhead-cut";
 import { letterheadPicture, letterheadWords, readLetterhead, type LetterheadPicture, type LogoBoxReading } from "@/lib/documents/letterhead-reader";
 import { prepareLogo } from "@/lib/documents/logo";
+import { createHash } from "node:crypto";
 import { cellWords, eachCsvRow, openWorkbook } from "@/lib/documents/reading/sheet";
 import { readWord } from "@/lib/documents/reading/word";
 import { isSchoolDocumentKind, type SchoolDocumentKind } from "@/lib/documents/school-documents";
@@ -50,6 +54,19 @@ import { isValidISODate } from "@/lib/dates";
 import { SHEET_MAX_BYTES, SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, type Role } from "@/lib/pay/sheet";
 import { pagesProblem } from "@/lib/school/welcome-guide-rules";
 import { UPLOAD_MAX_BYTES, UPLOAD_MAX_ROWS } from "@/lib/timetable/upload";
+import {
+  LIST_MAX_BYTES,
+  listFingerprintText,
+  sessionRecordId,
+  staffListFiles,
+  staffListProposal,
+  studentListFiles,
+  studentListProposal,
+  type StaffListAnswers,
+  type StaffListProposal,
+  type StudentListAnswers,
+  type StudentListProposal,
+} from "./list-proposals";
 import {
   calendarProposal,
   layoutProposal,
@@ -60,6 +77,22 @@ import {
   type ProposalSession,
   type StaffName,
 } from "./proposals";
+import {
+  columnProblems as staffColumnProblems,
+  findHeadings as findStaffHeadings,
+  readColumns as readStaffColumns,
+  readStaffList,
+  STAFF_LIST_MAX_COLUMNS,
+  STAFF_LIST_MAX_ROWS,
+} from "./staff-list";
+import {
+  columnProblems as studentColumnProblems,
+  findHeadings as findStudentHeadings,
+  readColumns as readStudentColumns,
+  readStudentList,
+  STUDENT_LIST_MAX_COLUMNS,
+  STUDENT_LIST_MAX_ROWS,
+} from "./student-list";
 
 /** One file from the case as it was kept: its name, its type as the browser gave it, and its bytes. */
 export type CaseFile = { name: string; type: string; bytes: Uint8Array };
@@ -71,7 +104,9 @@ export type ProposeRequest =
   | { reader: "report_card"; file: CaseFile }
   | { reader: "document"; file: CaseFile; kind: SchoolDocumentKind }
   | { reader: "letterhead"; file: CaseFile }
-  | { reader: "salary_sheet"; file: CaseFile; roles?: readonly Role[] };
+  | { reader: "salary_sheet"; file: CaseFile; roles?: readonly Role[] }
+  | { reader: "staff_list"; file: CaseFile; answers: StaffListAnswers }
+  | { reader: "student_list"; file: CaseFile; session: ProposalSession; answers: StudentListAnswers };
 
 export type ProposeFailure =
   /** A file of a kind this reader does not take, or a document kind Rahat does not know. */
@@ -122,6 +157,15 @@ type SheetWay = { bytes: number; filled: number; columns: number; merged: "every
 
 const TIMETABLE_SHEET: SheetWay = { bytes: UPLOAD_MAX_BYTES, filled: UPLOAD_MAX_ROWS, columns: TIMETABLE_COLUMNS, merged: "every", blankRun: false };
 const SALARY_SHEET: SheetWay = { bytes: SHEET_MAX_BYTES, filled: SHEET_MAX_ROWS, columns: SHEET_MAX_COLUMNS, merged: "first", blankRun: true };
+/**
+ * A staff list and a student list are read as the salary sheet is: a merged
+ * block's words in its first cell only, so a Section's heading merged across
+ * the row ("Class VIII-B") is the one cell its reader looks for. Past the
+ * rows the reader reads, a few more are kept for it to know the list is cut
+ * short.
+ */
+const STAFF_LIST_SHEET: SheetWay = { bytes: LIST_MAX_BYTES, filled: STAFF_LIST_MAX_ROWS + 15, columns: STAFF_LIST_MAX_COLUMNS, merged: "first", blankRun: true };
+const STUDENT_LIST_SHEET: SheetWay = { bytes: LIST_MAX_BYTES, filled: STUDENT_LIST_MAX_ROWS + 15, columns: STUDENT_LIST_MAX_COLUMNS, merged: "first", blankRun: true };
 
 /**
  * A sheet's rows of words: an Excel file's first visible sheet, or a CSV,
@@ -312,6 +356,81 @@ async function proposeSalaryLayout(request: Extract<ProposeRequest, { reader: "s
   return { ok: true, proposal: read.proposal, pictures: [], model: null, usage: null };
 }
 
+type ListRequest = Extract<ProposeRequest, { reader: "staff_list" | "student_list" }>;
+
+/** A list's reading, with its records as the import format's files (list-proposals.ts) for the case file's download. */
+export type ListResult =
+  | { ok: true; proposal: StaffListProposal | StudentListProposal; files: Record<string, string> }
+  | { ok: false; reason: ProposeFailure };
+
+/** The headings row: the one the Rahat team named (counted from 1), else the one the reader finds; null where there is none to read. */
+function headingsOf(rows: readonly (readonly string[])[], named: number | null, find: (rows: readonly (readonly string[])[]) => number | null): number | null {
+  const at = named !== null ? named - 1 : find(rows);
+  if (at === null || at < 0 || at >= rows.length) return null;
+  return rows[at]!.some((w) => w.trim() !== "") ? at : null;
+}
+
+/** The sha256 of a list's files, as the student list's proposal keeps it. */
+export function listFingerprint(files: Readonly<Record<string, string>>): string {
+  return createHash("sha256").update(listFingerprintText(files)).digest("hex");
+}
+
+/**
+ * Reads a staff list or a student list with the Rahat team's answers and
+ * returns its proposal and its records in the import format's files. The
+ * same file read with the same answers gives the same files, which is how a
+ * student list's records, not kept in the case, are made again for the
+ * download and checked against the fingerprint the case kept. Never throws.
+ */
+export async function readList(request: ListRequest): Promise<ListResult> {
+  try {
+    if (request.reader === "student_list") {
+      const session = request.session;
+      const name = String(session?.name ?? "").trim();
+      if (!name || !isValidISODate(String(session?.startsOn)) || !isValidISODate(String(session?.endsOn)) || session.endsOn < session.startsOn) return { ok: false, reason: "session" };
+      const sheet = await sheetRows(request.file, STUDENT_LIST_SHEET);
+      if (!sheet.ok) return { ok: false, reason: sheet.reason };
+      if (sheet.rows.length === 0) return { ok: false, reason: "empty" };
+      const answers = request.answers;
+      const headings = headingsOf(sheet.rows, answers.headingsRow, findStudentHeadings);
+      if (headings === null) return { ok: false, reason: "no_headings" };
+      const columns = readStudentColumns(sheet.rows[headings]!, answers.columns);
+      const named = { name, startsOn: session.startsOn, endsOn: session.endsOn };
+      const reading = readStudentList(sheet.rows, headings, columns, {
+        session: { id: sessionRecordId(name), startsOn: named.startsOn },
+        ...(answers.admittedOn ? { admittedOn: answers.admittedOn } : {}),
+        classes: new Map(answers.classes.map((a) => [a.key, a.choice])),
+        ...(answers.under ? { under: answers.under } : {}),
+        ...(answers.classWord ? { classWord: answers.classWord } : {}),
+      });
+      if (reading.children.length === 0 && reading.problems.length === 0) return { ok: false, reason: "empty" };
+      const files = studentListFiles(named, reading.records);
+      return {
+        ok: true,
+        proposal: studentListProposal(reading, { session: named, headings, columns, columnProblems: studentColumnProblems(columns), answers, fingerprint: listFingerprint(files) }),
+        files,
+      };
+    }
+    const sheet = await sheetRows(request.file, STAFF_LIST_SHEET);
+    if (!sheet.ok) return { ok: false, reason: sheet.reason };
+    if (sheet.rows.length === 0) return { ok: false, reason: "empty" };
+    const answers = request.answers;
+    const headings = headingsOf(sheet.rows, answers.headingsRow, findStaffHeadings);
+    if (headings === null) return { ok: false, reason: "no_headings" };
+    const columns = readStaffColumns(sheet.rows[headings]!, answers.columns);
+    const reading = readStaffList(sheet.rows, headings, columns, { kinds: new Map(answers.kinds.map((k) => [k.key, k.kind])) });
+    if (reading.people.length === 0 && reading.problems.length === 0) return { ok: false, reason: "empty" };
+    return {
+      ok: true,
+      proposal: staffListProposal(reading, { headings, columns, columnProblems: staffColumnProblems(columns), answers }),
+      files: staffListFiles(reading.records),
+    };
+  } catch (error) {
+    console.error("[adapting-propose] reading a list failed:", error);
+    return { ok: false, reason: "failed" };
+  }
+}
+
 /**
  * Runs the reader the request names on its file and returns the proposed
  * set-up. Saves nothing. Never throws.
@@ -330,6 +449,11 @@ export async function proposeSetUp(request: ProposeRequest): Promise<ProposeResu
         return await proposeTimetable(request);
       case "salary_sheet":
         return await proposeSalaryLayout(request);
+      case "staff_list":
+      case "student_list": {
+        const read = await readList(request);
+        return read.ok ? { ok: true, proposal: read.proposal, pictures: [], model: null, usage: null } : read;
+      }
       default:
         return { ok: false, reason: "type" };
     }

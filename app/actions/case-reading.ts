@@ -6,7 +6,11 @@
  * (docs/adapting-plan.md, section 5.2, step 1; pull request A3). The readers
  * are the five that exist (lib/adapting/propose.ts): the year planner, the
  * timetable sheet, the report card and the school's other documents, the
- * letterhead and the salary sheet.
+ * letterhead and the salary sheet; and, since A4 (step 2), the school's
+ * staff list and student list, read by code with the Rahat team's answers
+ * (lib/adapting/list-proposals.ts). A timetable is told the staff of the
+ * staff list in use, and a planner the Classes of the student list in use,
+ * where the case holds them.
  *
  * NOTHING AT THE SCHOOL CHANGES. A reading is kept in the case as a
  * proposal, and the school's own set-up is touched only when the week-two
@@ -37,7 +41,19 @@ import { READ_COPY } from "@/app/team/[school]/reading-copy";
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
-import { cleanReading, isAReading, pictureMissing, proposalFits, proposeRequest, READER_KIND, readerMisfit, type FetchedFile, type ReadingInput } from "@/lib/adapting/case-reading";
+import {
+  caseListsFrom,
+  cleanReading,
+  isAReading,
+  pictureMissing,
+  proposalFits,
+  proposeRequest,
+  READER_KIND,
+  readerMisfit,
+  type CaseLists,
+  type FetchedFile,
+  type ReadingInput,
+} from "@/lib/adapting/case-reading";
 import { proposeSetUp, type ProposalPicture } from "@/lib/adapting/propose";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -45,7 +61,7 @@ import type { TablesInsert } from "@/lib/supabase/database.types";
 
 const words = READ_COPY;
 
-export type ReadField = "reader" | "sessionName" | "sessionStartsOn" | "sessionEndsOn" | "documentKind";
+export type ReadField = "reader" | "sessionName" | "sessionStartsOn" | "sessionEndsOn" | "documentKind" | "headingsRow" | "admittedOn" | "under" | "classWord" | "answers";
 type Refusal = CaseRefusal<ReadField>;
 export type ReadResult<T = undefined> = { ok: true; value: T } | Refusal;
 
@@ -60,6 +76,13 @@ const READING_FIELD = {
   sessionOrder: "sessionEndsOn",
   documentKind: "documentKind",
   roles: "reader",
+  headingsRow: "headingsRow",
+  listColumns: "answers",
+  postKinds: "answers",
+  admittedOn: "admittedOn",
+  classAnswers: "answers",
+  under: "under",
+  classWord: "classWord",
 } as const;
 
 type Of = CaseMember & { caseId: string };
@@ -194,7 +217,13 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     fetched.push({ contentType: page.content_type, bytes });
   }
 
-  const read = await proposeSetUp(proposeRequest(ask, fetched));
+  let lists: CaseLists = {};
+  if (ask.reader === "timetable" || ask.reader === "planner") {
+    const proposals = await caseRows(m.supabase, "case_proposals", m.caseId);
+    if (proposals.error) return failed("reading the case's readings", proposals.error);
+    lists = caseListsFrom(proposals.data, sources.data);
+  }
+  const read = await proposeSetUp(proposeRequest(ask, fetched, lists));
   const kind = READER_KIND[ask.reader];
   const reading = { case_id: m.caseId, school_id: m.school.id, source_id: source.id, reader: kind, model: read.model ?? null, input_tokens: read.usage?.inputTokens ?? null, output_tokens: read.usage?.outputTokens ?? null };
 
@@ -202,6 +231,10 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     if (isAReading(read.reason)) {
       const noted = await caseAdd(m.supabase, "case_readings", { ...reading, outcome: read.reason });
       if (noted.error) console.error("[case-reading] recording a reading that failed did not save:", noted.error);
+    }
+    if ((ask.reader === "staff_list" || ask.reader === "student_list") && read.reason === "no_headings") {
+      // A row the member named that holds nothing is said as such, not as a row Rahat failed to find.
+      return refuse(ask.answers.headingsRow !== null ? words.noListHeadingsAt(ask.answers.headingsRow) : words.noListHeadings, "headingsRow");
     }
     return refuse(words.failures[read.reason], "reader");
   }

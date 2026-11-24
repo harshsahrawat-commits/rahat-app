@@ -1,6 +1,50 @@
 import { describe, expect, it } from "vitest";
 import { calendarProposal, readTimetableNames, salaryLayoutProposal } from "./proposals";
-import { CASE_READERS, cleanReading, isAReading, jsonbBytes, keptProposal, pictureMissing, PROPOSAL_MAX_BYTES, proposalFits, proposeRequest, READER_KIND, readerMisfit, readersFor } from "./case-reading";
+import {
+  CASE_READERS,
+  caseListsFrom,
+  cleanReading,
+  isAReading,
+  jsonbBytes,
+  keptProposal,
+  pictureMissing,
+  PROPOSAL_MAX_BYTES,
+  proposalFits,
+  proposeRequest,
+  READER_KIND,
+  readerMisfit,
+  readersFor,
+} from "./case-reading";
+import { staffListProposal, studentListProposal } from "./list-proposals";
+import { findHeadings as findStaffHeadings, readColumns as readStaffColumns, readStaffList } from "./staff-list";
+import { findHeadings as findStudentHeadings, readColumns as readStudentColumns, readStudentList } from "./student-list";
+
+const LIST_SESSION = { name: "2026-27", startsOn: "2026-04-01", endsOn: "2027-03-31" };
+const NO_STAFF_ANSWERS = { headingsRow: null, columns: null, kinds: [] };
+const NO_STUDENT_ANSWERS = { headingsRow: null, columns: null, admittedOn: null, classes: [], under: null, classWord: null };
+
+/** A staff list's and a student list's readings, as the case keeps them, from rows of words. */
+function staffFixture(rows: string[][]) {
+  const headings = findStaffHeadings(rows)!;
+  const columns = readStaffColumns(rows[headings]!);
+  return staffListProposal(readStaffList(rows, headings, columns), { headings, columns, columnProblems: [], answers: NO_STAFF_ANSWERS });
+}
+function studentFixture(rows: string[][]) {
+  const headings = findStudentHeadings(rows)!;
+  const columns = readStudentColumns(rows[headings]!);
+  const reading = readStudentList(rows, headings, columns, { session: { id: "session-2026-27", startsOn: LIST_SESSION.startsOn } });
+  return studentListProposal(reading, { session: LIST_SESSION, headings, columns, columnProblems: [], answers: NO_STUDENT_ANSWERS, fingerprint: "f".repeat(64) });
+}
+const STAFF = staffFixture([
+  ["Employee Code", "Name", "Designation", "Email"],
+  ["E1", "Sara Khan", "PRT", "sara@sunrise.test"],
+  ["E2", "Asha Rao", "TGT", ""],
+]);
+const STUDENTS = studentFixture([
+  ["Adm No", "Student Name", "Class", "Section", "Date of Admission"],
+  ["101", "Aarav Sharma", "VIII", "B", "2019-04-01"],
+  ["102", "Diya Verma", "IV", "A", "2020-04-01"],
+]);
 
 /**
  * Asking a set-up reader to read a file of a school's case (case-reading.ts):
@@ -29,9 +73,18 @@ describe("which reader takes which files", () => {
     expect(readersFor([file("image/webp")])).toEqual(["report_card", "document", "letterhead"]);
   });
 
-  it("offers an Excel or CSV sheet the timetable and the salary sheet only", () => {
-    expect(readersFor([file(XLSX)])).toEqual(["timetable", "salary_sheet"]);
-    expect(readersFor([file("text/csv")])).toEqual(["timetable", "salary_sheet"]);
+  it("offers an Excel or CSV sheet the timetable, the salary sheet, the staff list and the student list", () => {
+    expect(readersFor([file(XLSX)])).toEqual(["timetable", "salary_sheet", "staff_list", "student_list"]);
+    expect(readersFor([file("text/csv")])).toEqual(["timetable", "salary_sheet", "staff_list", "student_list"]);
+  });
+
+  it("offers a list of up to 10 MB, larger than the timetable and the salary sheet take", () => {
+    expect(readersFor([file("text/csv", 3 * 1024 * 1024)])).toEqual(["staff_list", "student_list"]);
+    expect(readersFor([file(XLSX, 10 * 1024 * 1024)])).toEqual(["staff_list", "student_list"]);
+    expect(readersFor([file(XLSX, 10 * 1024 * 1024 + 1)])).toEqual([]);
+    expect(readerMisfit("student_list", [file(XLSX, 10 * 1024 * 1024 + 1)])).toBe("size");
+    expect(readerMisfit("staff_list", [file(PDF)])).toBe("type");
+    expect(readerMisfit("student_list", [file("text/csv"), file("text/csv")])).toBe("several");
   });
 
   it("offers a Word file the report card and the school's documents", () => {
@@ -68,7 +121,7 @@ describe("which reader takes which files", () => {
   });
 
   it("names a kind of proposal the case takes for every reader", () => {
-    expect(CASE_READERS.map((r) => READER_KIND[r])).toEqual(["calendar", "timetable", "report_card", "document", "letterhead", "salary_sheet"]);
+    expect(CASE_READERS.map((r) => READER_KIND[r])).toEqual(["calendar", "timetable", "report_card", "document", "letterhead", "salary_sheet", "staff_list", "student_list"]);
   });
 });
 
@@ -109,6 +162,39 @@ describe("what the Rahat team types for a reading", () => {
     expect(cleanReading(null as never)).toEqual({ ok: false, problem: "reader" });
   });
 
+  it("takes a staff list with the Rahat team's answers, or none", () => {
+    expect(cleanReading({ reader: "staff_list" })).toEqual({ ok: true, ask: { reader: "staff_list", answers: NO_STAFF_ANSWERS } });
+    expect(cleanReading({ reader: "staff_list", headingsRow: "3", listColumns: ["name", "post"], postKinds: [{ key: "bus wala", kind: "transport" }] })).toEqual({
+      ok: true,
+      ask: { reader: "staff_list", answers: { headingsRow: 3, columns: ["name", "post"], kinds: [{ key: "bus wala", kind: "transport" }] } },
+    });
+    expect(cleanReading({ reader: "staff_list", headingsRow: "0" })).toEqual({ ok: false, problem: "headingsRow" });
+    expect(cleanReading({ reader: "staff_list", listColumns: ["name", "admissionNo"] })).toEqual({ ok: false, problem: "listColumns" });
+    expect(cleanReading({ reader: "staff_list", postKinds: [{ key: "x", kind: "driver" }] })).toEqual({ ok: false, problem: "postKinds" });
+  });
+
+  it("takes a student list with the session its children are in and the Rahat team's answers", () => {
+    const list = { reader: "student_list", sessionName: " 2026-27 ", sessionStartsOn: "2026-04-01", sessionEndsOn: "2027-03-31" };
+    expect(cleanReading(list)).toEqual({ ok: true, ask: { reader: "student_list", session: LIST_SESSION, answers: NO_STUDENT_ANSWERS } });
+    expect(
+      cleanReading({ ...list, admittedOn: "2026-04-01", under: " VIII-B ", classWord: "Grade", listColumns: ["name", "class"], classAnswers: [{ key: "kg", words: "KG", choice: { kind: "named", level: 0 } }] }),
+    ).toEqual({
+      ok: true,
+      ask: {
+        reader: "student_list",
+        session: LIST_SESSION,
+        answers: { headingsRow: null, columns: ["name", "class"], admittedOn: "2026-04-01", classes: [{ key: "kg", words: "KG", choice: { kind: "named", level: 0 } }], under: "VIII-B", classWord: "Grade" },
+      },
+    });
+    expect(cleanReading({ ...list, sessionName: "" })).toEqual({ ok: false, problem: "sessionName" });
+    expect(cleanReading({ ...list, sessionEndsOn: "2026-03-31" })).toEqual({ ok: false, problem: "sessionOrder" });
+    expect(cleanReading({ ...list, admittedOn: "1 April" })).toEqual({ ok: false, problem: "admittedOn" });
+    expect(cleanReading({ ...list, classAnswers: [{ key: "kg", choice: { kind: "numbered", level: 0 } }] })).toEqual({ ok: false, problem: "classAnswers" });
+    expect(cleanReading({ ...list, under: "x".repeat(41) })).toEqual({ ok: false, problem: "under" });
+    expect(cleanReading({ ...list, classWord: "Year" })).toEqual({ ok: false, problem: "classWord" });
+    expect(cleanReading({ ...list, listColumns: ["name", "post"] })).toEqual({ ok: false, problem: "listColumns" });
+  });
+
   it("asks nothing more for a timetable, a report card or a letterhead, and ignores what does not belong", () => {
     expect(cleanReading({ reader: "timetable", sessionName: "2026-27", roles: ["name"] })).toEqual({ ok: true, ask: { reader: "timetable" } });
     expect(cleanReading({ reader: "report_card" })).toEqual({ ok: true, ask: { reader: "report_card" } });
@@ -141,6 +227,63 @@ describe("the request a reader is run with", () => {
     });
     expect(proposeRequest({ reader: "document", kind: "letter" }, [{ contentType: PDF, bytes }])).toEqual({ reader: "document", kind: "letter", file: { name: "file.pdf", type: PDF, bytes } });
     expect(proposeRequest({ reader: "letterhead" }, [{ contentType: "image/webp", bytes }])).toEqual({ reader: "letterhead", file: { name: "file.webp", type: "image/webp", bytes } });
+  });
+
+  it("passes a list's answers, and a student list's session", () => {
+    const answers = { ...NO_STAFF_ANSWERS, headingsRow: 2 };
+    expect(proposeRequest({ reader: "staff_list", answers }, [{ contentType: XLSX, bytes }])).toEqual({ reader: "staff_list", answers, file: { name: "file.xlsx", type: XLSX, bytes } });
+    expect(proposeRequest({ reader: "student_list", session: LIST_SESSION, answers: NO_STUDENT_ANSWERS }, [{ contentType: "text/csv", bytes }])).toEqual({
+      reader: "student_list",
+      session: LIST_SESSION,
+      answers: NO_STUDENT_ANSWERS,
+      file: { name: "file.csv", type: "text/csv", bytes },
+    });
+  });
+
+  it("tells a timetable the staff, and a planner the Classes, of the lists the case holds", () => {
+    const staff = [{ id: "E1", name: "Sara Khan", email: "sara@sunrise.test" }];
+    const classes = [{ id: "class-8", name: "Class VIII" }];
+    expect(proposeRequest({ reader: "timetable" }, [{ contentType: "text/csv", bytes }], { staff, classes })).toEqual({ reader: "timetable", staff, file: { name: "file.csv", type: "text/csv", bytes } });
+    expect(proposeRequest({ reader: "planner", session: LIST_SESSION }, [{ contentType: PDF, bytes }], { staff, classes })).toMatchObject({ reader: "planner", classes });
+    // No list in the case: read as before, by names alone and for the whole school.
+    expect(proposeRequest({ reader: "timetable" }, [{ contentType: "text/csv", bytes }], { staff: [] })).not.toHaveProperty("staff");
+    expect(proposeRequest({ reader: "planner", session: LIST_SESSION }, [{ contentType: PDF, bytes }], {})).not.toHaveProperty("classes");
+    expect(proposeRequest({ reader: "salary_sheet", roles: null }, [{ contentType: "text/csv", bytes }], { staff })).not.toHaveProperty("staff");
+  });
+});
+
+describe("the lists a case holds", () => {
+  const live = { id: "s1", removed_at: null };
+  const kept = (over: Record<string, unknown>) => ({ id: "p1", source_id: "s1", kind: "staff_list", body: STAFF as unknown, added_at: "2026-11-24T05:00:00Z", removed_at: null as string | null, ...over });
+
+  it("takes the staff and the Classes of the newest lists in use", () => {
+    const older = staffFixture([
+      ["Name", "Designation"],
+      ["Old Name", "PRT"],
+    ]);
+    const lists = caseListsFrom(
+      [
+        kept({ id: "p0", body: older, added_at: "2026-11-23T05:00:00Z" }),
+        kept({}),
+        kept({ id: "p2", kind: "student_list", body: STUDENTS }),
+      ],
+      [live],
+    );
+    expect(lists.staff).toEqual([
+      { id: "E1", name: "Sara Khan", email: "sara@sunrise.test" },
+      { id: "E2", name: "Asha Rao", email: null },
+    ]);
+    expect(lists.classes).toEqual([
+      { id: "class-4", name: "Class IV" },
+      { id: "class-8", name: "Class VIII" },
+    ]);
+  });
+
+  it("leaves out a reading set aside, a source removed, a body it cannot read and a record no reader makes", () => {
+    expect(caseListsFrom([kept({ removed_at: "2026-11-24T06:00:00Z" })], [live])).toEqual({});
+    expect(caseListsFrom([kept({})], [{ id: "s1", removed_at: "2026-11-24T06:00:00Z" }])).toEqual({});
+    expect(caseListsFrom([kept({ body: { kind: "staff_list" } })], [live])).toEqual({});
+    expect(caseListsFrom([kept({ body: { ...STAFF, records: [null, { id: 7 }, { id: "E9", full_name: "Kept" }] } })], [live]).staff).toEqual([{ id: "E9", name: "Kept", email: null }]);
   });
 });
 
@@ -183,8 +326,16 @@ describe("a kept proposal, read back", () => {
     for (const body of [null, [], "calendar", 7]) expect(keptProposal("calendar", body)).toBeNull();
   });
 
-  it("knows no kind of its own yet for a staff list or a student list", () => {
+  it("takes a staff list's and a student list's readings after a trip through the database's JSON, and refuses one missing a part", () => {
+    expect(keptProposal("staff_list", viaJson(STAFF))).toEqual(STAFF);
+    expect(keptProposal("student_list", viaJson(STUDENTS))).toEqual(STUDENTS);
     expect(keptProposal("staff_list", { kind: "staff_list" })).toBeNull();
+    expect(keptProposal("staff_list", { ...STAFF, records: {} })).toBeNull();
+    expect(keptProposal("staff_list", { ...STAFF, answers: [] })).toBeNull();
+    expect(keptProposal("student_list", { ...STUDENTS, fingerprint: null })).toBeNull();
+    expect(keptProposal("student_list", { ...STUDENTS, counts: [] })).toBeNull();
+    expect(keptProposal("student_list", { ...STUDENTS, unread: null })).toBeNull();
+    expect(keptProposal("student_list", viaJson(STAFF))).toBeNull();
   });
 
   it("measures a proposal against what the case takes", () => {
