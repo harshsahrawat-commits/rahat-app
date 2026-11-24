@@ -21062,7 +21062,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:208",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:211",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -21072,7 +21072,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:233",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:236",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -21085,7 +21085,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:371",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:374",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -21096,7 +21096,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:452",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:455",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -21106,13 +21106,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:475",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:478",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "checkHref",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:628",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
      "from": "screen"
     },
     {
@@ -21538,7 +21538,12 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:528",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:192",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:531",
      "from": "screen"
     },
     {

@@ -9093,13 +9093,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:208"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:211"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:233",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:236",
      "toNote": "that application's own page"
     },
     {
@@ -9112,26 +9112,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:371"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:374"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:452"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:455"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:628",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:475",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:478",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
