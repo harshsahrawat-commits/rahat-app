@@ -14,7 +14,7 @@
 import { CASE_READERS, keptProposal, readerMisfit, type CaseReader } from "@/lib/adapting/case-reading";
 import type { ClassAnswer, StaffListProposal, StudentListProposal } from "@/lib/adapting/list-proposals";
 import type { ColumnRole as StaffColumnRole, Placement, RowNote as StaffRowNote, RowProblem as StaffRowProblem } from "@/lib/adapting/staff-list";
-import type { ClassChoice, ColumnRole as StudentColumnRole, RowNote as StudentRowNote, RowProblem as StudentRowProblem } from "@/lib/adapting/student-list";
+import { classKey, type ClassChoice, type ColumnRole as StudentColumnRole, type RowNote as StudentRowNote, type RowProblem as StudentRowProblem } from "@/lib/adapting/student-list";
 import type { ClassWord } from "@/lib/settings/registry";
 import type {
   CalendarProposal,
@@ -487,6 +487,7 @@ export type ListAnswersView =
     };
 
 const isText = (v: unknown): v is string => typeof v === "string";
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function staffListView(p: StaffListProposal): { title: string; line: string; sections: ReadSection[] } {
   // The admin's row is not a mistake to fix: school:create makes that
@@ -569,22 +570,64 @@ function staffListView(p: StaffListProposal): { title: string; line: string; sec
   };
 }
 
+/** What a model proposed for a student list's layout, as the reading kept it: which answers are Rahat's, not the team's. */
+function layoutProposals(p: StudentListProposal): { headingsRow: boolean; under: boolean; classes: Set<string> } {
+  const proposed = isObject(p.layout) && p.layout.read === true && Array.isArray(p.layout.proposed) ? p.layout.proposed.filter(isObject) : [];
+  return {
+    headingsRow: proposed.some((x) => x.what === "headingsRow"),
+    under: proposed.some((x) => x.what === "under"),
+    classes: new Set(proposed.flatMap((x) => (x.what === "class" && isText(x.key) ? [x.key] : []))),
+  };
+}
+
+/** The section on a model's reading of a student list's layout; null where no model was asked. */
+function layoutSection(p: StudentListProposal): ReadSection | null {
+  const note = p.layout;
+  if (!isObject(note)) return null;
+  if (note.read !== true) return section(w.layout.title, [w.layout.failed[String((note as { reason?: unknown }).reason)] ?? w.layout.failed.failed!]);
+  const answers = new Map(p.answers.classes.filter((a) => isText(a?.key)).map((a) => [a.key, a.choice]));
+  const proposed = (Array.isArray(note.proposed) ? note.proposed : []).filter(isObject).flatMap((x): string[] => {
+    switch (x.what) {
+      case "headingsRow":
+        return typeof x.row === "number" ? [w.layout.headingsRow(x.row)] : [];
+      case "columns":
+        return Array.isArray(x.letters) && x.letters.every(isText) ? [w.layout.columns(x.letters)] : [];
+      case "class": {
+        const choice = isText(x.key) ? answers.get(x.key) : undefined;
+        return isText(x.words) && choice ? [w.layout.classAnswer(x.words, classChoiceWords(choice).replace(/^A /, "a "))] : [];
+      }
+      case "under":
+        return isText(x.words) ? [w.layout.under(x.words)] : [];
+      default:
+        return [];
+    }
+  });
+  const unsure = (Array.isArray(note.unsure) ? note.unsure : []).filter(isObject).map((u) => w.layout.unsure(isText(u.about) ? u.about : "", isText(u.why) ? u.why : "")).filter((line) => line !== "Unsure: ");
+  const dropped = (Array.isArray(note.dropped) ? note.dropped : [])
+    .filter(isObject)
+    .flatMap((d) => (isText(d.what) && w.layout.what[d.what] && isText(d.why) && w.layout.why[d.why] ? [w.layout.dropped(w.layout.what[d.what]!(isText(d.words) ? d.words : ""), w.layout.why[d.why]!)] : []));
+  return section(w.layout.title, [proposed.length > 0 ? w.layout.proposed : w.layout.nothing, ...proposed, ...unsure, ...dropped]);
+}
+
 function studentListView(p: StudentListProposal): { title: string; line: string; sections: ReadSection[] } {
   const blocked = new Set(p.problems.map((x) => x.row)).size;
   const c = p.counts;
-  const answered = p.answers.classes.length;
+  const byLayout = layoutProposals(p);
+  const answered = p.answers.classes.filter((a) => !byLayout.classes.has(a?.key)).length;
+  const layout = layoutSection(p);
   const sections: ReadSection[] = [
+    ...(layout ? [layout] : []),
     section("The session and your answers", [
       `The children's places are in ${p.session.name}, from ${dayInWords(p.session.startsOn) ?? p.session.startsOn}.`,
       p.answers.admittedOn ? `Children whose row gives no admission day: ${dayInWords(p.answers.admittedOn) ?? p.answers.admittedOn}, as you named it.` : "No admission day is named for children whose row gives none, so those rows wait.",
-      ...(p.answers.under ? [`The whole sheet is for ${p.answers.under}, as you said.`] : []),
+      ...(p.answers.under ? [`The whole sheet is for ${p.answers.under}${byLayout.under ? w.layout.asProposed : ", as you said"}.`] : []),
       ...(p.answers.classWord ? [`The school's word for Class: ${p.answers.classWord}.`] : []),
       ...(answered > 0 ? [`${count(answered, "answer", "answers")} for words Rahat could not read as a Class.`] : []),
     ]),
     section(
       "How Rahat read the columns",
       [
-        `The headings are on row ${p.headingsRow}${p.answers.headingsRow !== null ? ", as you said" : ""}.`,
+        `The headings are on row ${p.headingsRow}${p.answers.headingsRow !== null ? (byLayout.headingsRow ? w.layout.asProposed : ", as you said") : ""}.`,
         ...p.columnProblems.map((x) => (x.kind === "noName" ? "No column holds the child's name: choose the one that does below." : `Two columns hold the ${studentColumnName(x.role).toLowerCase()}: choose one below.`)),
       ],
       table(
@@ -607,7 +650,7 @@ function studentListView(p: StudentListProposal): { title: string; line: string;
             k.spellings.filter(isText).join(", "),
             k.sections.map((s2) => s2 ?? "One, unnamed").join(", "),
             String(k.rows.length),
-            k.placedBy === "numeral" ? "Its numeral" : k.placedBy === "name" ? "A name Rahat knows" : "Your answer",
+            k.placedBy === "numeral" ? "Its numeral" : k.placedBy === "name" ? "A name Rahat knows" : k.spellings.some((x) => isText(x) && byLayout.classes.has(classKey(x))) ? w.layout.readFrom : "Your answer",
           ]),
         ),
       ),

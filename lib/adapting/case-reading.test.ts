@@ -238,6 +238,9 @@ describe("the request a reader is run with", () => {
       answers: NO_STUDENT_ANSWERS,
       file: { name: "file.csv", type: "text/csv", bytes },
     });
+    // Only the Rahat team's reading lets a model read a student list's layout; the download never does.
+    expect(proposeRequest({ reader: "student_list", session: LIST_SESSION, answers: NO_STUDENT_ANSWERS }, [{ contentType: "text/csv", bytes }], {}, { layout: true })).toMatchObject({ reader: "student_list", layout: true });
+    expect(proposeRequest({ reader: "staff_list", answers: NO_STAFF_ANSWERS }, [{ contentType: "text/csv", bytes }], {}, { layout: true })).not.toHaveProperty("layout");
   });
 
   it("tells a timetable the staff, and a planner the Classes, of the lists the case holds", () => {
@@ -335,6 +338,9 @@ describe("a kept proposal, read back", () => {
     expect(keptProposal("student_list", { ...STUDENTS, fingerprint: null })).toBeNull();
     expect(keptProposal("student_list", { ...STUDENTS, counts: [] })).toBeNull();
     expect(keptProposal("student_list", { ...STUDENTS, unread: null })).toBeNull();
+    const withLayout = { ...STUDENTS, layout: { read: true, proposed: [], unsure: [], dropped: [] } };
+    expect(keptProposal("student_list", viaJson(withLayout))).toEqual(withLayout);
+    expect(keptProposal("student_list", { ...STUDENTS, layout: "read" })).toBeNull();
     expect(keptProposal("student_list", viaJson(STAFF))).toBeNull();
   });
 

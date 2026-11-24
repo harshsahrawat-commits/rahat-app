@@ -309,6 +309,8 @@ describe("reading a staff list or a student list of the case", () => {
       file: { name: "file.csv", type: "text/csv", bytes: Buffer.from(STAFF) },
       session: SESSION,
       answers: { headingsRow: null, columns: null, admittedOn: "2026-04-01", classes: [{ key: "prep ii", words: "Prep-II", choice: { kind: "numbered", level: 1 } }], under: null, classWord: null },
+      // The Rahat team's reading lets a model read the layout where the code leaves something unread.
+      layout: true,
     });
   });
 

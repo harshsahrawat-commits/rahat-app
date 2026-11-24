@@ -223,7 +223,8 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     if (proposals.error) return failed("reading the case's readings", proposals.error);
     lists = caseListsFrom(proposals.data, sources.data);
   }
-  const read = await proposeSetUp(proposeRequest(ask, fetched, lists));
+  // A student list's layout may be read by a model where the code leaves something unread (lib/adapting/student-layout.ts).
+  const read = await proposeSetUp(proposeRequest(ask, fetched, lists, { layout: true }));
   const kind = READER_KIND[ask.reader];
   const reading = { case_id: m.caseId, school_id: m.school.id, source_id: source.id, reader: kind, model: read.model ?? null, input_tokens: read.usage?.inputTokens ?? null, output_tokens: read.usage?.outputTokens ?? null };
 

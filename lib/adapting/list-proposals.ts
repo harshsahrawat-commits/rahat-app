@@ -29,6 +29,7 @@ import { isValidISODate } from "@/lib/dates";
 import { CLASS_WORDS, type ClassWord } from "@/lib/settings/registry";
 import { LEVEL_RANGE } from "@/lib/school/usual-classes";
 import type { ProposalSession } from "./proposals";
+import type { LayoutNote } from "./student-layout";
 import {
   STAFF_KINDS,
   tidy,
@@ -257,6 +258,8 @@ export type StudentListProposal = {
   classes: ClassReading[];
   unread: UnreadClass[];
   cutShort: boolean;
+  /** Where the code left something unread and the Rahat team's reading asked a model to read the layout: what it proposed (now in `answers`), was unsure of, and what was left out. Absent where no model was asked. */
+  layout?: LayoutNote;
 };
 
 export type ListProposal = StaffListProposal | StudentListProposal;
@@ -282,7 +285,7 @@ export function staffListProposal(reading: StaffListReading, read: { headings: n
 /** A student list's reading, kept with what it was read with and its records' fingerprint; the records themselves are not kept. */
 export function studentListProposal(
   reading: StudentListReading,
-  read: { session: ProposalSession; headings: number; columns: StudentColumn[]; columnProblems: StudentColumnProblem[]; answers: StudentListAnswers; fingerprint: string },
+  read: { session: ProposalSession; headings: number; columns: StudentColumn[]; columnProblems: StudentColumnProblem[]; answers: StudentListAnswers; fingerprint: string; layout?: LayoutNote },
 ): StudentListProposal {
   const r = reading.records;
   return {
@@ -308,6 +311,7 @@ export function studentListProposal(
     classes: reading.classes,
     unread: reading.unread,
     cutShort: reading.cutShort,
+    ...(read.layout ? { layout: read.layout } : {}),
   };
 }
 
