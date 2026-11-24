@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-24 at a8e60d4
+verified: 2026-11-24 at c6bbc4e
 ---
 # Staff leave
 
@@ -396,6 +396,18 @@ the follow-up of #919):
   leave, never the days that were leave without pay from the start because
   her paid days ran out, and says nothing once the emergency counts no leave
   at all (taken back before school began, or back on its first day).
+- **The days it counts, once she came back early.** Her approver's card
+  and her news name the days the emergency still counts, never the days she
+  first reported, and each piece ends on the last day before she came back
+  that the school as a whole was open (`countedLeave()`, by
+  `schoolDayIn(calendars, day, null)`, the twin of `school_open_on()`): Mrs
+  Rao, away from Saturday at short notice and back on Monday morning, reads
+  "Saturday 21 November", never "21 to 22 November" with the Sunday between
+  (#1041). The calendar is read only when some piece ended early. A piece
+  begins on an open day, so one with no open day before she came back (its
+  first day made a holiday since) counts nothing, as
+  `leave_emergency_reports()` says its report no longer stands (#1040). A
+  last day named ahead stays the one she named ("The Leave page").
 - **What the screens promise.** An emergency comes off the kinds of leave
   the school takes sick days from (`emergency_order`), while one of them
   has the day left, so the words say that, not "your paid leave". The row on
