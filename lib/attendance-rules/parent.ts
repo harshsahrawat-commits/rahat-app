@@ -15,7 +15,7 @@
 import { addDays } from "@/lib/calendar/days";
 import { childDay, type ChildPlace } from "@/lib/calendar/parent";
 import type { AttendanceDay } from "@/lib/parent/attendance";
-import { countsFromDays, schoolDaysToCome, standingOf, type AttendanceRule, type RuleKind, type Standing } from "./count";
+import { correctableUntil, countsFromDays, schoolDaysToCome, standingOf, type AttendanceRule, type RuleKind, type Standing } from "./count";
 
 /** One row of parent_child_attendance_rules(). */
 export type ParentRuleRow = {
@@ -37,6 +37,12 @@ export type ChildRule = AttendanceRule & {
   standing: Standing;
   /** The school days still to come before the rule's day that a leave already told takes the child away on. */
   toldAhead: number;
+  /**
+   * Once the rule's day has passed, the last day the register for those days
+   * can still be corrected, while it can: until then the figure can still
+   * change. Null otherwise; childRules() always sets it.
+   */
+  correctableUntil?: string | null;
 };
 
 /** A leave of the child's as the family reads it: its days, and whether it was taken back. */
@@ -94,7 +100,13 @@ export function childRules(
     const inYear = (day: string) => day >= r.session_starts && open(day);
     const toCome = schoolDaysToCome(inYear, today, r.counted_until, markedToday);
     const toldAhead = schoolDaysToCome((day) => inYear(day) && told(day), today, r.counted_until, markedToday);
-    return { ...rule, className: r.class_name, standing: standingOf(counts, rule, today, toCome, toldAhead), toldAhead };
+    return {
+      ...rule,
+      className: r.class_name,
+      standing: standingOf(counts, rule, today, toCome, toldAhead),
+      toldAhead,
+      correctableUntil: correctableUntil(r.counted_until, today),
+    };
   });
 
   const last = rules.reduce<string | null>((m, r) => (m === null || r.countedUntil > m ? r.countedUntil : m), null);

@@ -57,6 +57,12 @@ export const RULE_WORDS = {
     `${child} is at ${percent}% today, but can no longer meet the line by ${until}, even in school on every other day left. Speak to the Class teacher about it.`,
   finalMet: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, meeting it.`,
   finalBelow: (child: string, percent: number, until: string) => `Counted up to ${until}, ${child} was at ${percent}%, under the line.`,
+  /**
+   * After the final figure, while the register for the last days up to the rule's day can still be corrected: each
+   * day stays open for a week (lib/attendance/register.ts), so only those last few, not the whole year.
+   */
+  correctable: (day: string, until: string) =>
+    `The register for the last few days up to ${day} can still be corrected until ${until}, and the figure is final after that.`,
   /** Every day away counts against the rule, leave included (the owner's answer 3a). */
   away: (parts: readonly string[]) => `Every day away counts, leave included: ${parts.join(", ")}.`,
   absent: (n: number) => `${n} absent`,
@@ -118,6 +124,8 @@ export function ruleLines(child: string, rule: ChildRule): RuleLines {
   else if (s.canMiss === 0) standing = W.metNoneLeft(child, percent, until, rule.toldAhead > 0);
   else standing = W.met(child, percent, s.canMiss ?? 0, until);
   if (!s.final && s.marked > 0 && s.band !== "early" && rule.toldAhead > 0) standing = `${standing} ${W.told(rule.toldAhead)}`;
+  // For a week after the rule's day the register for those days can still be corrected, so the final figure can still move (#996).
+  if (s.final && s.marked > 0 && rule.correctableUntil) standing = `${standing} ${W.correctable(until, inWords(rule.correctableUntil))}`;
 
   const parts = [
     s.absent > 0 ? W.absent(s.absent) : null,
