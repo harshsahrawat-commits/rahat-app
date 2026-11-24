@@ -911,6 +911,23 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     return held.some((w, c) => (!first || c === at) && !OWN_WORDS.has(roleAt(c)) && isAClass(w));
   };
 
+  /**
+   * True where a cell in the admission or roll number column is a child's own
+   * number that starts with a short word for Class or Section, never a
+   * heading: glued to the word ("STD001", "SEC-101", "STD/2024/001"), or
+   * apart from it ("STD 001", "Div. 12") where most of the column's numbers
+   * start with that same word, which a heading ("Std 8" | "B") does not show.
+   */
+  const ID_SHAPE = /^(\p{L}+)\.?\s*[-/]?\s*\d/u;
+  /** The word most of a number column's cells start with, by column (filled in with the columns below). */
+  const idWord = new Map<number, string>();
+  const childsNumber = (c: number, w: string) => {
+    if (roleAt(c) !== "admissionNo" && roleAt(c) !== "rollNo") return false;
+    const said = tidy(w);
+    if (/^\p{L}+[-/]?\d/u.test(said)) return true;
+    const shape = ID_SHAPE.exec(said);
+    return shape !== null && idWord.get(c) === shape[1]!.toLowerCase();
+  };
   /** The heading the rows under it belong to: its words, and what Rahat read in them; null where it could not. */
   type Group = { words: string; found: ClassFound | null };
   const tooLong = (section: string | null) => section !== null && Array.from(section).length > FIELD_LIMITS.sectionName;
@@ -973,6 +990,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
   const untold = new Set<number>();
   {
     const starts = new Map<number, number>();
+    const idStarts = new Map<string, number>();
     let nameRows = 0;
     for (const cells of read) {
       const held = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).map(tidy);
@@ -987,8 +1005,17 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       nameRows += 1;
       // Only of a column Rahat leaves out: a child's own admission or roll number may start with such a word ("STD001", "SEC-101").
       if (startsWithClassWord(held[at]!) && roleAt(at) === "skip") starts.set(at, (starts.get(at) ?? 0) + 1);
+      // The word the children's own numbers start with, in the admission and roll number columns ("STD 001", "Div. 12").
+      for (const c of [index.admissionNo, index.rollNo]) {
+        const shape = c === null ? null : ID_SHAPE.exec(held[c] ?? "");
+        if (shape) idStarts.set(`${c} ${shape[1]!.toLowerCase()}`, (idStarts.get(`${c} ${shape[1]!.toLowerCase()}`) ?? 0) + 1);
+      }
     }
     for (const [c, n] of starts) if (n * 5 >= nameRows * 4) untold.add(c);
+    for (const [key, n] of idStarts) {
+      const [c, word] = [Number(key.slice(0, key.indexOf(" "))), key.slice(key.indexOf(" ") + 1)];
+      if (n * 5 >= nameRows * 4) idWord.set(c, word);
+    }
   }
   /** True where a row holds its Class in a column Rahat was not told of. */
   const inUntold = (cells: readonly string[]) => [...untold].some((c) => startsWithClassWord(tidy(cells[c] ?? "")));
@@ -1042,7 +1069,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     }
     // Several cells. The first says "Class", outside the Class column, where the word alone is a child's row with a Class Rahat cannot read.
     const at = held.findIndex((w) => w !== "");
-    if (at === index.class || at === index.admittedClass || untold.has(at)) return null;
+    if (at === index.class || at === index.admittedClass || untold.has(at) || childsNumber(at, held[at]!)) return null;
     const next = (c: number) => held.findIndex((w, n) => n > c && w !== "");
     const used = new Set<number>([at]);
     let classWords: string;
@@ -1111,7 +1138,7 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const at = held.findIndex((w) => w !== "");
     if (at < 0) return null;
     const lone = held.filter((w) => w !== "").length === 1;
-    if (!lone && (OWN_WORDS.has(roleAt(at)) || untold.has(at))) return null;
+    if (!lone && (OWN_WORDS.has(roleAt(at)) || untold.has(at) || childsNumber(at, held[at]!))) return null;
     const used = new Set<number>([at]);
     let sectionWords: string;
     if (SECTION_LABEL.test(held[at]!)) {
@@ -1266,9 +1293,19 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
-    // The list's own title, printed again on a later page, is no Section's heading though it starts with the word ("Section: Primary").
+    // What stood alone above the headings, printed again on a later page.
     const titleAgain = filled.length === 1 && titles.has(headingKey(filled[0]!));
-    const part = titleAgain ? null : sectionOnly(cells);
+    const part = sectionOnly(cells);
+    if (part && titleAgain) {
+      // The list's own title printed again ("Section: Primary") or a Section's page header ("Section A") above a Class Rahat could not
+      // read: the words cannot tell, so Rahat does not choose. The rows after it wait under its words, unless the Rahat team said
+      // they name nothing (#1019).
+      if (!namesNothing(filled[0]!)) {
+        const w = waiting(filled[0]!);
+        if (w) group = w;
+      }
+      return;
+    }
     if (part) {
       // A row that names only a Section: the next Section of the Class named above it.
       group = sectionUnder(part);
