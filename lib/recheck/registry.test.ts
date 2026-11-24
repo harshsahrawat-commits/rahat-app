@@ -11,6 +11,7 @@ import { DEFAULT_TERMS } from "@/lib/terms";
 import { DATED_COPY } from "./copy";
 import * as datedCards from "./dated-cards";
 import { DATED_FLOWS } from "./dated";
+import * as reachNotes from "./reach-notes";
 import { RECHECKS, recheckFor } from "./registry";
 
 const MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations/20261121150000_recheck_covers_on_closed_days.sql"), "utf8");
@@ -91,5 +92,17 @@ describe("the re-check registry", () => {
       const finder = r.finder.match(/^([a-z_]+)\(\), migration 20261123120000/)?.[1] ?? "";
       expect(LAST_DAY).toContain(`create or replace function public.${finder}(`);
     }
+  });
+
+  it("tells a meeting's organiser when a group it invites closes, and recounts whom it invites (C4)", () => {
+    const group = RECHECKS.filter((x) => x.change === "group");
+    expect(group.map((r) => [r.flow, r.answer])).toEqual([
+      ["meeting", "note"],
+      ["whom a meeting invites", "recount"],
+    ]);
+    const finder = group[0]!.finder.match(/^([A-Za-z]+)\(\)/)?.[1] ?? "";
+    expect(typeof (reachNotes as Record<string, unknown>)[finder]).toBe("function");
+    expect(group[0]!.owner).toBeTruthy();
+    expect(DATED_COPY.reach.action).toBeTruthy();
   });
 });

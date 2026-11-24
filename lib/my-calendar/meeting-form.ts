@@ -140,6 +140,47 @@ export function tidyInvites(invites: readonly InviteInput[]): InviteInput[] {
   return out;
 }
 
+/** One invitation of a kept meeting: the database's row, with its words. */
+export type KeptInvite = { audience: string; targets: string[]; label: string };
+
+/**
+ * A kept meeting's invitations in parts, one for each target (and one for
+ * an invitation that names none, such as all staff), so the database can be
+ * asked about each by itself. `of` is the invitation's place in the list.
+ */
+export function inviteParts(invites: readonly KeptInvite[]): { of: number; audience: string; targets: string[] }[] {
+  return invites.flatMap((i, of) =>
+    i.targets.length <= 1 ? [{ of, audience: i.audience, targets: [...i.targets] }] : i.targets.map((t) => ({ of, audience: i.audience, targets: [t] })),
+  );
+}
+
+/**
+ * The invitations of a meeting being changed that can still be made, and
+ * the words of those that cannot. `refused` answers for each part of
+ * inviteParts(), in its order: true where the database refuses it today (a
+ * teaching group that has closed, a Section no longer the organiser's, a
+ * colleague who has left). The Change form leaves those out and says so,
+ * because change_meeting() checks every invitation again and one it refuses
+ * refuses the whole save, even a save that only moves the time. A Class
+ * list that lost some of its Classes keeps the rest.
+ */
+export function invitesStanding(invites: readonly KeptInvite[], refused: readonly boolean[]): { kept: KeptInvite[]; gone: string[] } {
+  const parts = inviteParts(invites);
+  const kept: KeptInvite[] = [];
+  const gone: string[] = [];
+  invites.forEach((invite, of) => {
+    const mine = parts.map((p, n) => ({ p, no: refused[n] === true })).filter((x) => x.p.of === of);
+    const lost = mine.filter((x) => x.no);
+    if (lost.length === 0) kept.push({ ...invite, targets: [...invite.targets] });
+    else if (lost.length === mine.length) gone.push(invite.label);
+    else {
+      kept.push({ ...invite, targets: mine.filter((x) => !x.no).flatMap((x) => x.p.targets) });
+      gone.push(MEETING_FORM_WORDS.goneSome(invite.label));
+    }
+  });
+  return { kept, gone };
+}
+
 /**
  * The form's meeting, checked as add_meeting() will check it. `keepsStart`
  * is the first day of the meeting being changed: it may stay as it was even
@@ -278,6 +319,10 @@ export const MEETING_FORM_WORDS = {
   findNone: "No child by that name within your reach.",
   findMore: "More children match. Type more of the name.",
   shownOf: (shown: number, all: number) => `${shown} of ${all} chosen`,
+  /** Above the choices of a meeting being changed: what it invited that can no longer be invited. */
+  gone: (labels: readonly string[]) =>
+    `No longer invited: ${labels.join("; ")}. What has closed or left, or is no longer within your reach, can't be invited, so saving leaves ${labels.length === 1 ? "it" : "them"} out.`,
+  goneSome: (label: string) => `some of ${label}`,
   reachChecking: "Counting who it reaches…",
   reachNobody: "Choose who is invited.",
   reachFailed: "Couldn't count who it reaches just now.",
