@@ -2,17 +2,17 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-23 at cfaeee0
+verified: 2026-11-24 at bfd7646
 ---
 # Departments
 
 A department is a team the school's admin sets up: Finance, the Office,
 Medical. Mrs Sharma does not know who in Accounts handles her salary query;
 she walks to the accounts window and whoever is free helps her. A department
-is that window. The owner decided what a department is on 20 November 2026;
-the decisions and the whole design are in
-[the groundwork plan](groundwork-plan.md), section 2. This document says what
-is built, D1 to D8, and, at the end, what is not built yet.
+is that window. The owner decided what a department is on 20 November 2026
+([What the owner decided](#what-the-owner-decided), near the end). This
+document says what is built, in the eight pull requests it took, D1 to D8,
+and, at the end, what is not built yet.
 
 ## What is built: the records (D1)
 
@@ -524,7 +524,7 @@ Migration `20261122070000_departments_carry_access.sql`. Ms Kapoor teaches
 Class 8 and sits in Finance, where she holds Payslips: being in Finance lets
 her see every employee's salary and record each month's, as the Accounts kind
 does, so she can answer the salary questions that reach her. The owner
-decided this on 20 November 2026 (decision 5 of the groundwork plan), with
+decided this on 20 November 2026 ([decision 5](#what-the-owner-decided)), with
 one exception the admin can make for one person: "Ms Kapoor joins Finance for
 fee receipts but should not see salaries" (answer (a)).
 
@@ -572,7 +572,7 @@ puts someone in, under the picker: "Joining Finance lets Ms Kapoor see and
 record every employee's salary." (or "Once Finance is switched on…"), for
 someone who can sign in; for someone the Staff page took that access away
 from: "Joining Finance won't let Ms Kapoor see and record every employee's
-salary: that was taken away on their Staff page." The groundwork plan's line
+salary: that was taken away on their Staff page." The plan's line
 said "see every employee's salary"; the page adds "and record", because a
 place in Finance lets a person record each month's pay too. Each member's row who can sign in has a box, "Sees salaries" or
 "Sees health information", ticked while their place carries it, saved as it
@@ -744,6 +744,95 @@ teacher's message reaching Finance's "Nobody handling yet". It found one
 fault, fixed before merging: the bar told the principal that being in
 Finance let both its members see salaries, without the admin's unticking
 (the paragraph on what everyone else is told, above).
+
+## What the owner decided
+
+Departments were agreed with the owner on 20 November 2026, in the planning
+discussion that followed the progress review, as one of two pieces of
+groundwork built before the next type of user
+([the build plan](build-plan.md), decision 14; the other is
+[the re-check](recheck.md)). His words: "Disturbing the principal regarding
+one teacher's pay is really not what I want. I would rather have just the
+finance department handle this." The plan that held the design, the
+groundwork plan, was deleted once its last pull request merged; what lasts of
+it is here.
+
+The decisions, answered by number in the project chat on 20 November 2026.
+They are not reopened.
+
+| # | Decision | The owner's words |
+| --- | --- | --- |
+| 1 | A department is a team the admin sets up. Any member of staff can be in it, and one person can be in several | "1. a". His own description: "another subcategory under which we can place multiple users, and they would have a bunch of common responsibilities, such as ... a finance department, HR, a medical department, or a sports department" |
+| 2 | Every school starts with Finance, HR, Office, Medical, Sports, Exam cell, Transport, Library and IT. Estate is not on the list. The admin creates, renames, switches off and staffs every department, and this is set up when a school is onboarded | "I agree with finance, HR, office, medical, and sports ... I also agree with transport, library, and IT ... this should be something that is configurable through the admin account." The Exam cell (the staff who run exams: the exam timetable, invigilation, question papers and result sheets) stayed on the list after it was explained to him |
+| 3 | Work reaches a department's shared inbox: everyone in it sees it, the first to open it takes it, and the others see who has it. Inside a department the admin can also set a hierarchy: an optional head, and named jobs such as a "Payslips" person in Finance | "Yes, I agree with your recommendation, which is option A, but we should also have the option to set the hierarchy within the departments as well. For example, there could be a finance department head, or there could be a person specifically in finance that handles the payslips for all the teachers" |
+| 4 | A department with nobody in it must never happen. Rahat is designed so that it cannot | "This should never be a case, and I wanted to make sure it never is." |
+| 5 | Being in a department carries the access its work needs, unless a school wants otherwise | "Yes, until a school specifically wants ... certain people to see certain something" |
+| 6 | A department may have a head | "we should have an option to have a department head" |
+| 7 | Subject departments (Hindi, Science) are departments too, filled automatically from who teaches what, as staff notices already are | "7. a" |
+| With these | The principal sees a department as counts only. A salary question goes to Finance and never to the principal | The owner's message that opened the discussion, quoted above |
+
+Later answers that changed how these were built are beside what they changed,
+above: no "take it" button (21 November 2026), the admin reading every
+department's requests (21 November 2026), and no school going live with
+nobody to handle finance (22 November 2026; decision 19 of
+[capability 6's plan](adapting-plan.md)).
+
+What departments do not change: Arrangement in-charge (15 November 2026) and
+Leave approver (17 November 2026; [leave](leave.md)) stay responsibilities
+given to named people. A leave application still goes to the person's Leave
+approver.
+
+### Readings taken
+
+Where the owner's answers left a detail open, the plan took the reading
+below, and each is built as it reads.
+
+- The admin, and nobody else, sets up departments, in School set-up and
+  through the Rahat bar by card. A head runs the department's inbox but does
+  not add or remove members.
+- A new school starts with the Office switched on, holding its admin and
+  whoever admits children, and the other eight ready to switch on as the admin
+  names their first member. Onboarding ([capability 6](adapting-plan.md)) asks
+  the school who is in each.
+- Named jobs the admin adds in the school's own words are labels a colleague
+  can see ("Ms Kapoor: Fee receipts"). Only the named jobs Rahat ships change
+  where work goes, because routing by a free-typed label would be a guess.
+- Parents write to the Office, as before departments. Other departments reach
+  a family only when a flow built for that department says so (Medical telling
+  a parent a child is unwell, when that user is built).
+- Every member of staff can see which departments exist and who is in them,
+  as they can see who holds a responsibility.
+- The principal's tile shows work departments. Subject departments get a line
+  only once work is routed to them.
+- Taken while building D3 (the owner agreed reading 2, and said readings 3 to
+  8 stand unless he says otherwise, 21 November 2026): the admin reads and
+  acts on every department's requests, the office's included, because the
+  admin is "the all powerful who can view anything and do anything inside a
+  school" (his wider rule for the admin, beyond departments, is later work);
+  an item goes back to the others when whoever is handling it is away past
+  the day it is needed by, or at once when it names no such day; a salary
+  question is already with the Payslips holder only when exactly one holder
+  is at work that day; the counts are read by the principal and the admin;
+  a department is offered in the picker only while it is on with someone on
+  Rahat in it; only someone who can sign in keeps a department staffed
+  (#901), including when their kind of account changes; and requests already
+  open with one person about a salary are not moved to Finance.
+
+### Sources
+
+- The owner's messages in the project chat on 20 November 2026 (17:30, 17:45
+  and 17:55 UTC), and the homework prepared for that discussion (the project's
+  files, `progress/next-plan-homework-20-nov.md`).
+- Issues #860 (a salary question reaching one person, and moved to the
+  admissions office when that person left) and #310 (a member of staff
+  reading a parent's link to a child the parent had denied), which went in
+  ahead of departments because they widen who reads what (migration
+  `20261120210000_staff_do_not_read_denied_links.sql`).
+- How others send work to a team: help desks route a ticket to a group and
+  any agent in it picks it up (Freshdesk and Zendesk groups); Microsoft 365
+  has shared mailboxes a team owns together; school ERPs such as Fedena keep
+  employee departments for records and payroll, not for routing
+  (fedena.com/feature-tour, read 20 November 2026).
 
 ## Not built yet
 

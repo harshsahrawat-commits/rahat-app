@@ -1,6 +1,6 @@
 /**
  * What still stands on a member of staff after their last day, on their page
- * in School set-up (docs/groundwork-plan.md 3.5, C3): each thing with what
+ * in School set-up (docs/recheck.md, "A person's last day"): each thing with what
  * happens to it the day after, read by the database's own rules
  * (staff_leaving_stands(), through ./leaving-read.ts). Shown once a last day
  * is saved, while anything stands; it only tells, and offers nothing to press.

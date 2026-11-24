@@ -11,7 +11,7 @@ import { departmentsCopy } from "./copy";
 import DepartmentsManager from "./DepartmentsManager";
 import { readDepartmentsPage } from "./read";
 
-// School set-up › Departments (docs/departments.md; the groundwork plan, D2):
+// School set-up › Departments (docs/departments.md, "The Departments page"):
 // the school's work departments, which the admin keeps on the cards below,
 // and the subject departments, which fill themselves from who teaches what
 // and are only shown here. Changes are made by the client component through

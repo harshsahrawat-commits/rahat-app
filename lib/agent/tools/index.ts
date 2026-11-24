@@ -76,8 +76,8 @@
  * (./cover.ts). Then leave (the leave flow's pull request 5): the person's
  * own days left and leave still to come, who is on leave (names and dates
  * only), and an application for leave by card, which a later day in "I
- * can't come" becomes (./leave.ts). Then departments (the groundwork plan's
- * D8): the school's departments, who is in each and who holds its named jobs
+ * can't come" becomes (./leave.ts). Then departments (docs/departments.md,
+ * "Departments in the Rahat bar"): the school's departments, who is in each and who holds its named jobs
  * ("who handles payslips?"), for everyone, and the admin's cards to add,
  * rename and switch a department, put people in it, name its head and give
  * its jobs (./setup-departments.ts). Then attendance rules (their flow's pull
