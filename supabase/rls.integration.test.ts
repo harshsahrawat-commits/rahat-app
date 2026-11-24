@@ -15210,7 +15210,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("an application's notes: for staff who handle admissions and the admin", async () => {
+    it("an application's notes: written by staff who handle admissions, read by them and the admin, who admits children since #1025 but writes no note", async () => {
       await inTx(async (as) => {
         const app = await application();
         await as(OFF);
@@ -15224,6 +15224,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ]);
         await as(ADM);
         expect(await ids("select id from record_notes")).toEqual([note]);
+        // The admin admits children since #1025 but still only reads and removes
+        // notes on record, so the application page offers the admin no box.
+        expect(await noteHint({ student: null, application: app })).toBe("memory_not_member");
         await as(TPRI);
         expect(await noteHint({ student: null, application: app })).toBe("memory_out_of_reach");
         expect(await hintFrom("select remember($1, gen_random_uuid(), 'staff', 'note', 'x', null, null, null, null, $2)", [S1, app]))
