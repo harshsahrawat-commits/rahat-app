@@ -779,13 +779,17 @@ describe("titles the first readings left to the Rahat team or placed too readily
       ["Sunil Mehta", "Vice Principal", "Whole School"],
       ["Kavita Rao", "Headmistress", "Administration"],
       ["Rohan Das", "Vice Principal", "Admin"],
-      ["Neha Jain", "Headmistress", "Preparatory"],
-      ["Arjun Sen", "Vice Principal", "Middle"],
+      ["Neha Jain", "Headmistress", "LKG-UKG"],
+      ["Arjun Sen", "Vice Principal", "Montessori"],
+      ["Pooja Iyer", "Headmistress", "Classes I-V"],
+      ["Vikram Bose", "Vice Principal", "Office"],
+      ["Sara Khan", "Headmistress", "School"],
     ]);
     expect(byWing.notes.filter((n) => n.kind === "partOfSchool")).toEqual([
       { kind: "partOfSchool", row: 2, words: "Senior", from: "department" },
-      { kind: "partOfSchool", row: 8, words: "Preparatory", from: "department" },
-      { kind: "partOfSchool", row: 9, words: "Middle", from: "department" },
+      { kind: "partOfSchool", row: 8, words: "LKG-UKG", from: "department" },
+      { kind: "partOfSchool", row: 9, words: "Montessori", from: "department" },
+      { kind: "partOfSchool", row: 10, words: "Classes I-V", from: "department" },
     ]);
     const byGroup = read([
       ["Name", "Designation"],

@@ -545,6 +545,8 @@ const STAGE_WORDS = new Set(["primary", "secondary", "sec", "kg", "nursery", "ki
  */
 const LEVEL_WORDS = new Set(["senior", "junior", "middle", "higher", "sr", "jr", "hr"]);
 const PART_WORDS = new Set(["wing", "block", "school", "section", "stage"]);
+/** A wing column cell that names the whole school or its office, not one part. */
+const WHOLE_SCHOOL = /^(all|all wings|all classes|all sections|whole|whole school|entire school|school|both|common|general|administration|admin|office|management)$/;
 
 /**
  * True when the words name a part of the school. In a post's own bracket
@@ -566,15 +568,15 @@ function namesPart(words: string, loose: boolean): boolean {
  * The part of the school a head's row ties them to, if any: a bracket of the
  * post ("In-charge (Primary Wing)"), the post's own words ("Junior Wing
  * Head", once the Rahat team has placed it), the row's department or wing
- * column, or the group heading it sits under ("PRIMARY WING"). A wing
- * column's cell is read as loosely as the post's bracket, never taken as a
- * part just for being filled in: "All", "Whole School" or "Administration"
- * beside the Principal names no part.
+ * column, or the group heading it sits under ("PRIMARY WING"). A filled
+ * wing column cell names a part whatever its words ("LKG-UKG", "Montessori",
+ * "Classes I-V"), since a missed note costs more than an extra one, unless
+ * it names the whole school ("All", "Whole School", "Administration").
  */
 function partOfSchool(post: string | null, department: string, wingColumn: boolean, group: string): { words: string; from: "post" | "department" | "group" } | null {
   for (const m of (post ?? "").matchAll(/\(([^()]*)\)/g)) if (namesPart(m[1]!, true)) return { words: tidy(m[1]!), from: "post" };
   if (post !== null && namesPart(post.replace(/\([^()]*\)/g, " "), false)) return { words: post, from: "post" };
-  if (!isBlank(department) && namesPart(department, wingColumn)) return { words: department, from: "department" };
+  if (!isBlank(department) && (wingColumn ? !WHOLE_SCHOOL.test(headingKey(department)) : namesPart(department, false))) return { words: department, from: "department" };
   if (group !== "" && namesPart(group, false)) return { words: group, from: "group" };
   return null;
 }
@@ -732,7 +734,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
   const index = Object.fromEntries(COLUMN_ROLES.map((r) => [r, at(r)])) as Record<ColumnRole, number | null>;
   const headingOf = (role: ColumnRole) => columns.find((c) => c.role === role)?.heading ?? role;
   const headingKeys = (rows[headings] ?? []).map((w) => headingKey(w));
-  // A column headed "Wing" names a part of the school in every cell ("Primary", "Senior").
+  // A column headed "Wing" names a part of the school in every cell ("Primary", "Senior"), unless the cell names the whole school ("All").
   const wingColumn = index.department !== null && headingKey(headingOf("department")).split(" ").includes("wing");
 
   const people: StaffRow[] = [];
