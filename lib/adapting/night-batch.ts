@@ -19,7 +19,7 @@
 
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { NIGHTLY_RUN_EFFORT, NIGHTLY_RUN_MODEL } from "@/lib/ai-models";
-import { hasAnythingNew, MAX_CASE_CHARS, nightParams, readNightMessage, type NightCase, type NightResult } from "./night";
+import { caseTokens, hasAnythingNew, MAX_CASE_TOKENS, nightParams, readNightMessage, type NightCase, type NightResult } from "./night";
 
 /** One school's night in the batch: its custom_id (the case's id, which A6 chooses) and its case. */
 export type NightRequest = { customId: string; night: NightCase };
@@ -64,7 +64,7 @@ export async function startNights(
       continue;
     }
     const params = nightParams(night, model, effort);
-    if (params.messages[0]!.content.length > MAX_CASE_CHARS) skip("too_big");
+    if (caseTokens(params.messages[0]!.content) > MAX_CASE_TOKENS) skip("too_big");
     else batch.push({ custom_id: customId, params });
   }
   if (batch.length === 0) return { ok: false, reason: "nothing_to_send", skipped };

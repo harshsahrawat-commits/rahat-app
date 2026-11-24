@@ -22,7 +22,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 import { NIGHTLY_RUN_MODEL } from "@/lib/ai-models";
 import { collectNights, startNights } from "./night-batch";
-import { MAX_CASE_CHARS, nightParams, type NightAnswer, type NightCase } from "./night";
+import { MAX_CASE_TOKENS, nightParams, type NightAnswer, type NightCase } from "./night";
 
 const night = (over: Partial<NightCase> = {}): NightCase => ({
   schoolName: "Green Valley School",
@@ -84,7 +84,7 @@ describe("sending tonight's nights", () => {
 
   it("leaves out a night with nothing new, an id the API would refuse or one already used, and a case too long", async () => {
     batches.create.mockResolvedValue({ id: "msgbatch_2" });
-    const huge = night({ sources: [{ ...night().sources[0]!, text: "x".repeat(MAX_CASE_CHARS) }] });
+    const huge = night({ sources: [{ ...night().sources[0]!, text: "x".repeat(MAX_CASE_TOKENS * 4) }] });
     const result = await startNights([
       { customId: "case-a", night: night() },
       { customId: "case-a", night: night() },
@@ -163,7 +163,7 @@ describe("reading the batch in the morning", () => {
     expect(result.nights.map((n) => n.customId)).toEqual(["case-a", "case-b", "case-c", "case-d"]);
     const [a, b, c, d] = result.nights;
     expect(a).toMatchObject({ customId: "case-a", read: { ok: true, batch: true, model: "claude-opus-5-5", usage: { inputTokens: 9000, outputTokens: 2000 } } });
-    expect("read" in a! && a.read.ok && a.read.thought.questions).toEqual([{ personId: "p1", text: "Which Saturdays are open?", why: "The calendar.", about: [] }]);
+    expect("read" in a! && a.read.ok && a.read.thought.questions).toEqual([{ personId: "p1", text: "Which Saturdays are open?", why: "The calendar.", about: [], unsure: null }]);
     expect(b).toEqual({ customId: "case-b", again: "errored" });
     expect(c).toEqual({ customId: "case-c", again: "canceled" });
     expect(d).toEqual({ customId: "case-d", again: "missing" });

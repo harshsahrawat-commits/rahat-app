@@ -169,12 +169,24 @@ export const MAX_QUESTION_CHARS = 400;
 /** At most this many lines under each heading of the brief. */
 export const MAX_BRIEF_LINES = 20;
 /**
- * The longest case one night reads, in characters: about half of the model's
- * million-token window, with room for its thinking and answer. A case this
- * long is a sign something went wrong (the same handbook added fifty times),
- * so it waits for the Rahat team instead of costing a large call.
+ * The longest case one night reads, in tokens as caseTokens estimates them:
+ * well under half of the model's million-token window, with room for its
+ * thinking and answer. A case this long is a sign something went wrong (the
+ * same handbook added fifty times), so it waits for the Rahat team instead of
+ * costing a large call.
  */
-export const MAX_CASE_CHARS = 1_600_000;
+export const MAX_CASE_TOKENS = 400_000;
+
+/**
+ * A cautious count of the tokens in a case's text: four characters of English
+ * to a token, and a token for every other character, since Hindi and the other
+ * Indian scripts run one to two characters to a token. So a case written in
+ * Hindi is never let through as if it were English.
+ */
+export function caseTokens(text: string): number {
+  const other = text.replace(/[\t\n\r -~]/g, "").length;
+  return Math.ceil((text.length - other) / 4) + other;
+}
 
 /** Room for a long night's answer and the thinking before it; the direct call streams. */
 const MAX_TOKENS = 64000;
@@ -263,7 +275,14 @@ export type Answered = { questionId: string; sourceId: string };
 export type Withdrawn = { questionId: string; why: string };
 
 /** One of the next morning's questions, for the owner to see before it goes. */
-export type NextQuestion = { personId: string; text: string; why: string; about: FindingRef[] };
+export type NextQuestion = {
+  personId: string;
+  text: string;
+  why: string;
+  about: FindingRef[];
+  /** Why the owner should look at it closely before it is sent, in plain words; null when nothing stands out. */
+  unsure: string | null;
+};
 
 /** The owner's morning brief: short lines that may name people, for the Rahat team alone. */
 export type Brief = { learned: string[]; contradicted: string[]; stillOpen: string[]; cannotDo: string[] };
@@ -455,10 +474,30 @@ export function nameWords(name: string): string[] {
     .filter((w) => w.length >= 3 && !TITLES.has(w.toLowerCase()) && /\p{L}/u.test(w));
 }
 
-/** Whether the text holds the word, whole and in any case. */
-function holdsWord(text: string, word: string): boolean {
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![\\p{L}\\p{M}])${escaped}(?![\\p{L}\\p{M}])`, "iu").test(text.normalize("NFC"));
+/** A title just before a word, in any case: "mr verma" names Verma as surely as "Mr Verma". */
+const AFTER_TITLE = new RegExp(`(?:^|[^\\p{L}\\p{M}])(?:${[...TITLES].join("|")})\\.?\\s+$`, "iu");
+
+/**
+ * Whether the text names the person: holds a word of their name whole, or
+ * with the "ji" of respect ("Sharmaji"), written as a name is written: with a
+ * capital (or in a script with no capitals), or after a title. So "the pass
+ * mark" does not name Mark, while "ask Mark", "MARK" and "mr mark" do. Words
+ * in except (lower case) are passed over: the words of the addressee's own
+ * name, so a question that greets Mrs Sharma is not taken to name another
+ * Sharma among the chosen.
+ */
+export function namesPerson(text: string, name: string, except: ReadonlySet<string> = new Set()): boolean {
+  const tidyText = text.normalize("NFC");
+  return nameWords(name).some((word) => {
+    if (except.has(word.toLowerCase())) return false;
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const whole = new RegExp(`(?<![\\p{L}\\p{M}])${escaped}(?:-?ji)?(?![\\p{L}\\p{M}])`, "giu");
+    for (const m of tidyText.matchAll(whole)) {
+      const first = m[0].charAt(0);
+      if (first === first.toUpperCase() || AFTER_TITLE.test(tidyText.slice(0, m.index))) return true;
+    }
+    return false;
+  });
 }
 
 const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -467,6 +506,7 @@ const WORDS_NOT_FOUND = "These words are not in the answer or note as written.";
 const NO_WORDS = "Rahat gave none of the source's words for this.";
 const UNSURE_DEFAULT = "Rahat was not sure of this; check it against the source.";
 const PERSONAL = "This may hold a child's or a family's details; check it before keeping it.";
+const PERSONAL_QUESTION = "This may hold a child's or a family's details; check it before it is sent.";
 const NO_PLACE = "Rahat said this fits but not where in Rahat; check where it goes.";
 const NO_GAP_WHY = "Rahat did not say what it would need for this.";
 
@@ -476,12 +516,15 @@ const NO_GAP_WHY = "Rahat did not say what it would need for this.";
  * answer or note, with words that are really in it; a finding is sorted once,
  * and only when it was not sorted before; a place must be one of PLACES; a
  * contradiction sets two findings of different sources against each other and
- * is not one already listed; a question goes to a chosen person who has not
- * said stop, at most QUESTIONS_PER_PERSON each and MAX_QUESTIONS in all, is
- * short, names nobody else among the chosen, and is not one already written.
- * A finding that fails a check on its words or its place is kept and marked
- * for a person's eye, never quietly corrected; anything else that fails is
- * left out and counted.
+ * is not one already listed; "same as" always leads to the first finding of a
+ * group, never round in a loop; an emailed answer answers only a question that
+ * was sent; a question goes to a chosen person who has not said stop, at most
+ * QUESTIONS_PER_PERSON each and MAX_QUESTIONS in all with the questions still
+ * waiting, is short, names nobody else among the chosen, and is not one
+ * already written. A finding or a question that may hold a child's or a
+ * family's details, and a finding that fails a check on its words or its
+ * place, is kept and marked for a person's eye, never quietly corrected;
+ * anything else that fails is left out and counted.
  */
 export function checkNight(answer: NightAnswer, night: NightCase): NightThought {
   const refs = refsOf(night);
@@ -493,19 +536,6 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
   const questions = byRef(night.questions, refs.question);
   const findingById = new Map(night.findings.map((f) => [f.id, f]));
   const dropped = { newFindings: 0, sorted: 0, contradictions: 0, answered: 0, withdrawn: 0, questions: 0 };
-
-  // The first finding of a case finding's group, following its "same as" links.
-  const caseRoot = (id: string): string => {
-    const seen = new Set<string>();
-    let at = id;
-    while (!seen.has(at)) {
-      seen.add(at);
-      const next = findingById.get(at)?.sameAs;
-      if (!next || !findingById.has(next)) return at;
-      at = next;
-    }
-    return id;
-  };
 
   // New findings: kept in order, each under the ref the model gave it.
   const newFindings: NewFinding[] = [];
@@ -551,32 +581,36 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
   const refKey = (r: FindingRef) => (r.kind === "case" ? `c:${r.id}` : `n:${r.index}`);
   const sourceOf = (r: FindingRef) => (r.kind === "case" ? findingById.get(r.id)!.sourceId : newFindings[r.index]!.sourceId);
 
-  // "Same as" on a new finding: to a case finding's group, or to the first new finding of its own group; a loop links nothing.
-  newFindings.forEach((f, i) => {
-    const target = toRef(rawSameAs[i]!);
-    if (target === null) return;
-    if (target.kind === "case") {
-      f.sameAs = { kind: "case", id: caseRoot(target.id) };
-      return;
+  // "Same as" links, the case's and tonight's, from a finding to the finding it says the same as.
+  const link = new Map<string, FindingRef>();
+  for (const f of night.findings) if (f.sameAs !== null && findingById.has(f.sameAs)) link.set(`c:${f.id}`, { kind: "case", id: f.sameAs });
+  // The first finding of a finding's group, following the links.
+  const rootOf = (r: FindingRef): FindingRef => {
+    const seen = new Set<string>();
+    let at = r;
+    while (!seen.has(refKey(at))) {
+      seen.add(refKey(at));
+      const next = link.get(refKey(at));
+      if (!next) return at;
+      at = next;
     }
-    const seen = new Set<number>([i]);
-    let at = target.index;
-    let root: FindingRef | null = null;
-    while (!seen.has(at)) {
-      seen.add(at);
-      const next = toRef(rawSameAs[at]!);
-      if (next === null) {
-        root = { kind: "new", index: at };
-        break;
-      }
-      if (next.kind === "case") {
-        root = { kind: "case", id: caseRoot(next.id) };
-        break;
-      }
-      at = next.index;
-    }
-    f.sameAs = root;
-  });
+    return at;
+  };
+  // Tonight's link from a finding, in place of any it had, unless it would lead back to the finding itself.
+  const relink = (from: FindingRef, to: FindingRef | null) => {
+    if (to === null) return;
+    const key = refKey(from);
+    const before = link.get(key);
+    link.delete(key);
+    if (refKey(rootOf(to)) !== key) link.set(key, to);
+    else if (before) link.set(key, before);
+  };
+  // A finding's "same as" once every link is in: the first of its group, or null when it is the first.
+  const sameAsOf = (r: FindingRef): FindingRef | null => {
+    const root = rootOf(r);
+    return refKey(root) === refKey(r) ? null : root;
+  };
+  newFindings.forEach((_, i) => relink({ kind: "new", index: i }, toRef(rawSameAs[i]!)));
 
   // Sorting of findings the case held unsorted.
   const sorted: Sorting[] = [];
@@ -590,14 +624,12 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     sortedIds.add(f.id);
     const notes: string[] = [];
     const { place, gapWhy } = placeAndGap(s.outcome, s.place, s.gap_why, notes);
-    // "Same as" to the first finding of the target's group, never back to this finding's own group.
-    const target = toRef(s.same_as);
-    let sameAs: FindingRef | null = null;
-    if (target?.kind === "case") sameAs = { kind: "case", id: caseRoot(target.id) };
-    else if (target?.kind === "new") sameAs = newFindings[target.index]!.sameAs ?? target;
-    if (sameAs?.kind === "case" && sameAs.id === caseRoot(f.id)) sameAs = null;
-    sorted.push({ findingId: f.id, outcome: s.outcome, place, gapWhy, sameAs, unsure: notes.length > 0 ? notes.join(" ") : null });
+    relink({ kind: "case", id: f.id }, toRef(s.same_as));
+    sorted.push({ findingId: f.id, outcome: s.outcome, place, gapWhy, sameAs: null, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
+  // Each "same as" to the first finding of its group, now that tonight's links are all in: never a loop, never a long chain.
+  newFindings.forEach((f, i) => (f.sameAs = sameAsOf({ kind: "new", index: i })));
+  for (const s of sorted) s.sameAs = sameAsOf({ kind: "case", id: s.findingId });
 
   // Contradictions: two findings or more, from two sources or more, not one already listed.
   const listed = new Set(night.contradictions.map((c) => [...new Set(c.findingIds)].map((id) => `c:${id}`).sort().join("|")));
@@ -616,6 +648,7 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
   }
 
   // Questions a new answer or note answers: from the person asked, by a source that names no question yet, each once.
+  // An emailed answer answers only a question that was sent; the owner's note on a talk may answer one still waiting.
   const answered: Answered[] = [];
   const closed = new Set<string>();
   const usedSources = new Set<string>();
@@ -627,7 +660,7 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
       open(q) &&
       s !== undefined &&
       s.isNew &&
-      (s.kind === "email_answer" || s.kind === "owner_note") &&
+      (s.kind === "owner_note" || (s.kind === "email_answer" && q.state === "asked")) &&
       s.answersQuestionId === null &&
       s.personId === q.personId &&
       !usedSources.has(s.id);
@@ -653,15 +686,21 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
     withdrawn.push({ questionId: q.id, why });
   }
 
-  // Tomorrow's questions.
+  // Tomorrow's questions. The questions still waiting go out the same morning, so they count towards both limits.
   const asked = new Set(night.questions.map((q) => `${q.personId}|${comparable(q.text)}`));
   const perPerson = new Map<string, number>();
+  let morning = 0;
+  for (const q of night.questions) {
+    if (q.state !== "waiting" || closed.has(q.id)) continue;
+    perPerson.set(q.personId, (perPerson.get(q.personId) ?? 0) + 1);
+    morning += 1;
+  }
   const nextQuestions: NextQuestion[] = [];
   for (const q of answer.questions) {
     const to = people.get(q.to.trim());
     const text = tidy(q.question);
-    const namesSomeone =
-      to !== undefined && night.people.some((p) => p.id !== to.id && nameWords(p.name).some((w) => holdsWord(text, w)));
+    const own = new Set(nameWords(to?.name ?? "").map((w) => w.toLowerCase()));
+    const namesSomeone = to !== undefined && night.people.some((p) => p.id !== to.id && namesPerson(text, p.name, own));
     const key = to === undefined ? "" : `${to.id}|${comparable(text)}`;
     const count = to === undefined ? 0 : (perPerson.get(to.id) ?? 0);
     if (
@@ -672,15 +711,16 @@ export function checkNight(answer: NightAnswer, night: NightCase): NightThought 
       namesSomeone ||
       asked.has(key) ||
       count >= QUESTIONS_PER_PERSON ||
-      nextQuestions.length >= MAX_QUESTIONS
+      morning >= MAX_QUESTIONS
     ) {
       dropped.questions += 1;
       continue;
     }
     asked.add(key);
     perPerson.set(to.id, count + 1);
+    morning += 1;
     const about = [...new Map(q.about.map(toRef).filter((r): r is FindingRef => r !== null).map((r) => [refKey(r), r])).values()];
-    nextQuestions.push({ personId: to.id, text, why: tidy(q.why), about });
+    nextQuestions.push({ personId: to.id, text, why: tidy(q.why), about, unsure: looksPersonal(text) ? PERSONAL_QUESTION : null });
   }
 
   const lines = (list: string[]) => list.map(tidy).filter((l) => l !== "").slice(0, MAX_BRIEF_LINES);
@@ -754,7 +794,7 @@ export async function thinkNight(
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key" };
   if (!hasAnythingNew(night)) return { ok: false, reason: "nothing_new" };
   const params = nightParams(night, model, effort);
-  if (params.messages[0]!.content.length > MAX_CASE_CHARS) return { ok: false, reason: "too_big" };
+  if (caseTokens(params.messages[0]!.content) > MAX_CASE_TOKENS) return { ok: false, reason: "too_big" };
   try {
     const client = new Anthropic({ timeout: 15 * 60_000, maxRetries: 0 });
     const message = await client.messages.stream(params).finalMessage();

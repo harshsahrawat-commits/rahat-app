@@ -25,10 +25,11 @@ vi.mock("@anthropic-ai/sdk", () => {
 import { NIGHTLY_RUN_EFFORT, NIGHTLY_RUN_MODEL } from "@/lib/ai-models";
 import { SETTING_KEYS } from "@/lib/settings/registry";
 import {
+  caseTokens,
   checkNight,
   hasAnythingNew,
   MAX_BRIEF_LINES,
-  MAX_CASE_CHARS,
+  MAX_CASE_TOKENS,
   MAX_QUESTION_CHARS,
   MAX_QUESTIONS,
   nameWords,
@@ -301,7 +302,7 @@ describe("new findings from answers and notes", () => {
     expect(newFindings.map((f) => f.sameAs)).toEqual([
       { kind: "case", id: "f-leave" },
       { kind: "case", id: "f-leave" },
-      null,
+      { kind: "new", index: 3 },
       null,
       null,
       { kind: "new", index: 6 },
@@ -335,6 +336,26 @@ describe("sorting the findings the case held", () => {
       ],
     });
     expect(sorted.map((s) => s.sameAs)).toEqual([null, { kind: "new", index: 1 }]);
+  });
+
+  it("never lets tonight's links make a loop, and leads each to the first of its group", () => {
+    const loop = check({
+      sorted: [
+        { finding: "F1", outcome: "written_down", place: "", gap_why: "", same_as: "F4" },
+        { finding: "F4", outcome: "written_down", place: "", gap_why: "", same_as: "F1" },
+      ],
+    });
+    expect(loop.sorted.map((s) => s.sameAs)).toEqual([{ kind: "case", id: "f-photo" }, null]);
+
+    const chain = check({
+      new_findings: [newFinding({ ref: "N1" })],
+      sorted: [
+        { finding: "F1", outcome: "written_down", place: "", gap_why: "", same_as: "F4" },
+        { finding: "F4", outcome: "written_down", place: "", gap_why: "", same_as: "N1" },
+      ],
+    });
+    expect(chain.sorted.map((s) => s.sameAs)).toEqual([{ kind: "new", index: 0 }, { kind: "new", index: 0 }]);
+    expect(chain.newFindings[0]!.sameAs).toBeNull();
   });
 });
 
@@ -378,6 +399,14 @@ describe("questions answered or taken back", () => {
     expect(dropped.answered).toBe(7);
   });
 
+  it("lets an emailed answer answer only a question that was sent, and the owner's note on a talk one still waiting", () => {
+    const talk = (id: string, kind: "email_answer" | "owner_note") =>
+      ({ id, kind, personId: "p-kapoor", receivedAt: "2026-11-24", title: null, text: "The open Saturdays are the first of each month.", answersQuestionId: null, isNew: true }) as const;
+    const night = { ...CASE, sources: [...CASE.sources, talk("s-kap-mail", "email_answer"), talk("s-kap-note", "owner_note")] };
+    const { answered } = check({ answered: [{ question: "Q3", source: "S6" }, { question: "Q3", source: "S7" }] }, night);
+    expect(answered).toEqual([{ questionId: "q-wait", sourceId: "s-kap-note" }]);
+  });
+
   it("takes back an open question with why, once, never one answered or already taken back", () => {
     const { withdrawn, dropped } = check({
       withdrawn: [
@@ -410,8 +439,14 @@ describe("tomorrow's questions", () => {
         text: "The staff handbook says there is a lunch-duty rota. Is it followed today?",
         why: "Two accounts of the rota disagree.",
         about: [{ kind: "case", id: "f-rota" }],
+        unsure: null,
       },
     ]);
+  });
+
+  it("marks a question that may hold a child's or a family's details for the owner's eye", () => {
+    const { questions } = check({ questions: [question({ question: "Is Adm. No. 4512 in 4-A or 4-B?" })] });
+    expect(questions[0]!.unsure).toMatch(/child's or a family's details/);
   });
 
   it("leaves out a question to someone who said stop or is not chosen, an empty or long one, and one already written", () => {
@@ -432,33 +467,57 @@ describe("tomorrow's questions", () => {
     expect(dropped.questions).toBe(8);
   });
 
-  it("leaves out a question that names another of the chosen people, in any case, but not one that only shares a title", () => {
+  it("leaves out a question that names another of the chosen people, as a name or after a title, but not one that only shares a title", () => {
     const { questions } = check({
       questions: [
         question({ question: "Sunita says the rota is not followed. Is that right?" }),
         question({ question: "Does mr verma prepare the payslips?" }),
         question({ question: "Does Mrs Joshi keep the register?" }),
+        question({ question: "Do Sharmaji's classes start at 8?" }),
         question({ to: "P1", question: "Mrs Sharma, which register do you keep?" }),
         question({ question: "Does the Mrs in Accounts keep a register?" }),
-        question({ question: "Do Sharmaji's classes start at 8?" }),
       ],
     });
-    expect(questions.map((q) => q.text)).toEqual([
-      "Mrs Sharma, which register do you keep?",
-      "Does the Mrs in Accounts keep a register?",
-      "Do Sharmaji's classes start at 8?",
-    ]);
+    expect(questions.map((q) => q.text)).toEqual(["Mrs Sharma, which register do you keep?", "Does the Mrs in Accounts keep a register?"]);
+  });
+
+  it("keeps a question whose word only looks like a name, or that greets its own reader by a surname another chosen person shares", () => {
+    const people = [
+      { id: "p-mark", name: "Mark D'Souza", role: "Exam in charge", stopped: false },
+      { id: "p-asha", name: "Mrs Asha Sharma", role: "Class teacher", stopped: false },
+      { id: "p-ravi", name: "Mr Ravi Sharma", role: "Class teacher", stopped: false },
+    ];
+    const { questions } = check(
+      {
+        questions: [
+          question({ to: "P2", question: "What is the pass mark for Class 9?" }),
+          question({ to: "P2", question: "Mrs Sharma, who sets the timetable?" }),
+          question({ to: "P2", question: "Does Mark set the papers?" }),
+          question({ to: "P2", question: "Does Ravi take 4-B?" }),
+        ],
+      },
+      { ...CASE, people, questions: [] },
+    );
+    expect(questions.map((q) => q.text)).toEqual(["What is the pass mark for Class 9?", "Mrs Sharma, who sets the timetable?"]);
   });
 
   it("asks one person a few questions at most, and the morning a fixed number at most", () => {
     const many = Array.from({ length: QUESTIONS_PER_PERSON + 2 }, (_, i) => question({ question: `Question ${i}?` }));
-    expect(check({ questions: many }).questions).toHaveLength(QUESTIONS_PER_PERSON);
+    expect(check({ questions: many }, { ...CASE, questions: [] }).questions).toHaveLength(QUESTIONS_PER_PERSON);
+    // A question still waiting goes out the same morning, so it counts, unless it is taken back tonight.
+    expect(check({ questions: many }).questions).toHaveLength(QUESTIONS_PER_PERSON - 1);
+    expect(check({ questions: many, withdrawn: [{ question: "Q3", why: "Needless now." }] }).questions).toHaveLength(QUESTIONS_PER_PERSON);
 
     const people = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, name: `Person ${i}`, role: "Teacher", stopped: false }));
     const lots = people.flatMap((_, p) => Array.from({ length: 2 }, (_, i) => question({ to: `P${p + 1}`, question: `Question ${p}-${i}?` })));
     const { questions, dropped } = check({ questions: lots }, { ...CASE, people, questions: [] });
     expect(questions).toHaveLength(MAX_QUESTIONS);
     expect(dropped.questions).toBe(lots.length - MAX_QUESTIONS);
+  });
+
+  it("counts a case in Hindi as more tokens than the same length in English", () => {
+    expect(caseTokens("abcd".repeat(10))).toBe(10);
+    expect(caseTokens("नमस्ते")).toBe(6);
   });
 
   it("reads a name's words without its titles or initials", () => {
@@ -533,7 +592,7 @@ describe("a night as a direct call", () => {
     expect(await thinkNight(CASE)).toEqual({ ok: false, reason: "no_key" });
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     expect(await thinkNight({ ...CASE, sources: CASE.sources.map((s) => ({ ...s, isNew: false })) })).toEqual({ ok: false, reason: "nothing_new" });
-    const huge = { ...CASE, sources: [{ ...CASE.sources[1]!, text: "x".repeat(MAX_CASE_CHARS) }] };
+    const huge = { ...CASE, sources: [{ ...CASE.sources[1]!, text: "x".repeat(MAX_CASE_TOKENS * 4) }] };
     expect(await thinkNight(huge)).toEqual({ ok: false, reason: "too_big" });
     expect(mockStream).not.toHaveBeenCalled();
   });
