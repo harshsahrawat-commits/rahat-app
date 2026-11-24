@@ -27,19 +27,25 @@
 --      An account is put on the team, and taken off it, only by Rahat's own
 --      tools (add_rahat_team_member(), end_rahat_team_member(); the service
 --      role), never from a screen. An account that is a school's staff or a
---      parent cannot be put on the team. 'team', the team's own address, is
---      one more name no school's web address may take.
+--      parent cannot be put on the team, and an account on the team cannot
+--      be made a school's staff or a parent (rahat_team_account_guard(), on
+--      staff and guardians). 'team', the team's own address, is one more
+--      name no school's web address may take.
 --   §2 The stamps every case table shares: case_row_guard() fixes what must
---      never change on a row, stamps who added it, and stamps who made each
---      mark (checked, removed, approved, corrected, the go-ahead).
+--      never change on a row, stamps who added it, stamps who made each
+--      mark (checked, removed, approved, the go-ahead), and stamps a
+--      correction itself, the moment the words change.
 --   §3 onboarding_cases: one case per school. case_people: the people the
 --      owner chose for Rahat to ask, with their role and email address.
 --   §4 case_nights: each night's notes, the brief Rahat leaves the owner.
---      case_questions: what was asked, of whom, how, and why.
+--      case_questions: what was asked, of whom, how, and why, and the
+--      source that answered it.
 --   §5 case_sources: everything learned, each kept whole with its date and
 --      where it came from: a document, a photo, an emailed answer, a note
---      the owner typed or spoke after a visit. An answer is a source that
---      names the question it answers. case_proposals: what one of Rahat's
+--      the owner typed or spoke after a visit. case_source_replies: the
+--      questions of the email a reply came back to. One reply can answer
+--      several questions; each question names the one source that answered
+--      it (case_questions_answer()). case_proposals: what one of Rahat's
 --      readers made of a file (the year planner, the timetable, a report
 --      card, the staff list), kept as proposed set-up and saved to nothing.
 --      case_files: the files of a source, in page order, and the pictures
@@ -61,7 +67,14 @@
 --     school: a row can never sit in one school's case and point into
 --     another's.
 --   A source is kept whole: its kind, who said it, its words and its date
---     never change. Added by mistake, it is marked removed, with why.
+--     never change. Added by mistake, it is marked removed, with why, and
+--     the questions it had answered are open again.
+--   A question's words and the way it is asked are fixed once the owner has
+--     approved it, and for good once it is sent: what a person was asked is
+--     what the case says they were asked.
+--   Who added a row, and who made a mark on it, is stamped here and never
+--     written or emptied by hand; it goes empty only when that account is
+--     deleted.
 --   What Rahat first read stays beside what the team corrected it to
 --     (read_sentence, read_kind).
 --   Nothing is deleted. The only delete here unlinks a finding from a
@@ -81,15 +94,18 @@
 -- The service role: nothing yet; the nightly run (A6) and the reading of
 -- replies (A9, A10) each grant what they need in their own migration.
 --
--- HINTS raised here: case_row_fixed, case_file_place, team_member_account,
--- team_member_name, team_member_school_account.
+-- HINTS raised here: case_row_fixed, case_file_place, case_answer_source,
+-- team_member_account, team_member_name, team_member_school_account,
+-- rahat_team_account.
 --
--- SAFE FOR THE APP DEPLOYED BEFORE IT. Fourteen new tables that app never
--- reads and new functions it never calls. Three existing things change, each
+-- SAFE FOR THE APP DEPLOYED BEFORE IT. Fifteen new tables that app never
+-- reads and new functions it never calls. Four existing things change, each
 -- without changing an answer that app gets today: documents_file_in_use()
 -- also counts a case's files, of which there are none; files gains a second
--- read rule that is true for nobody until someone is on the Rahat team; and
--- school_slug_is_allowed() refuses 'team', which no school holds.
+-- read rule that is true for nobody until someone is on the Rahat team;
+-- school_slug_is_allowed() refuses 'team', which no school holds; and staff
+-- and guardians each gain a trigger that refuses only an account on the
+-- Rahat team, of which there are none.
 --
 -- REVERSE: supabase/reverse/20261124010000_case_file_and_rahat_team.sql.
 
@@ -141,6 +157,10 @@ begin
     raise exception 'a name is one to 200 characters'
       using errcode = 'check_violation', hint = 'team_member_name';
   end if;
+  -- One at a time for an account, with rahat_team_account_guard(): a school
+  -- giving this account a place at this very moment waits here, and then
+  -- sees the team's row, or is seen by the check below.
+  perform pg_advisory_xact_lock(hashtextextended('rahat_team_account:' || p_user::text, 0));
   if exists (select 1 from public.staff st where st.user_id = p_user)
      or exists (select 1 from public.guardians g where g.user_id = p_user) then
     raise exception 'an account that belongs to a school or a family is never put on the Rahat team'
@@ -155,7 +175,39 @@ $$;
 revoke execute on function public.add_rahat_team_member(uuid, text) from public, anon, authenticated;
 grant execute on function public.add_rahat_team_member(uuid, text) to service_role;
 comment on function public.add_rahat_team_member(uuid, text) is
-  'Puts an account on the Rahat team with the name the team sees, or brings back a member who had left. Refuses an account that has a staff record at any school or is a parent''s (hint team_member_school_account). The service role only: Rahat''s own tools call it, never a screen (docs/operations.md, "The Rahat team''s accounts").';
+  'Puts an account on the Rahat team with the name the team sees, or brings back a member who had left. Refuses an account that has a staff record at any school or is a parent''s (hint team_member_school_account); rahat_team_account_guard() refuses the same the other way round. The service role only: Rahat''s own tools call it, never a screen (docs/operations.md, "The Rahat team''s accounts").';
+
+-- The other half of that rule: an account on the Rahat team is never made a
+-- school's staff or a parent. Without it a school's admin could add the
+-- team's address as a member of staff, and one account would then read
+-- every school's case file from inside a school.
+create or replace function public.rahat_team_account_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.user_id is null then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and new.user_id is not distinct from old.user_id then
+    return new;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('rahat_team_account:' || new.user_id::text, 0));
+  if exists (
+    select 1 from public.rahat_team_members m
+     where m.user_id = new.user_id and m.ended_at is null
+  ) then
+    raise exception 'an account on the Rahat team is never a school''s or a family''s'
+      using errcode = 'check_violation', hint = 'rahat_team_account';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.rahat_team_account_guard() from public, anon, authenticated, service_role;
+comment on function public.rahat_team_account_guard() is
+  'Refuses giving a member of staff or a guardian the sign-in of an account that is on the Rahat team today (hint rahat_team_account), whoever writes it: the team''s account belongs to no school and no family (docs/adapting-plan.md, section 5.1). Takes the same per-account lock as add_rahat_team_member(), so the two cannot pass each other. Fired only by the triggers on staff and guardians.';
+create trigger staff_rahat_team_account before insert or update of user_id on public.staff
+  for each row execute function public.rahat_team_account_guard();
+create trigger guardians_rahat_team_account before insert or update of user_id on public.guardians
+  for each row execute function public.rahat_team_account_guard();
 
 -- Take an account off the Rahat team: from this moment it reads no case.
 create or replace function public.end_rahat_team_member(p_user uuid) returns boolean
@@ -194,22 +246,35 @@ grant execute on function public.school_slug_is_allowed(text) to authenticated;
 --   once:<column>         the column is filled once, and then never changes.
 --   keep:<column>:<kept>  <kept> is <column> as the row was first made, and
 --                         never changes: what Rahat read, beside a correction.
+--   lock:<column>:<at>…   the column never changes while any <at> is filled:
+--                         a question's words, once approved or sent.
 --   mark:<at>:<by>        <by> is whoever set or changed <at>, stamped here;
 --                         cleared with it; never set by hand.
+--   edit:<at>:<by>:<column>…  a change to any <column> is a correction: <at>
+--                         and <by> are stamped here the moment one changes,
+--                         and are never set by hand.
 -- For every table: id, case_id, school_id and added_at never change, and
--- added_by is whoever made the row, stamped here. A "who" column may always
--- go empty, which is what deleting that person's account does to it. With
--- nobody signed in (Rahat's own server) the "who" columns stay as given.
+-- added_by is whoever made the row, stamped here. A "who" column is never
+-- written or emptied by hand: it goes empty only once that account is
+-- deleted, which is what the tie to the account then does to it. With
+-- nobody signed in (Rahat's own server) a new stamp stays as given.
+--
+-- It runs with its owner's rights for one reason: to see whether an account
+-- still exists, which the Rahat team's own role cannot read.
 create or replace function public.case_row_guard() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 declare
   v_me uuid := (select auth.uid());
   v_new jsonb := to_jsonb(new);
   v_old jsonb;
   v_set jsonb := '{}'::jsonb;
+  -- The "who" columns this change did not stamp: each must stay as it was.
+  v_who text[] := '{}';
   v_part text[];
   v_col text;
+  v_changed boolean;
   i integer;
+  j integer;
 begin
   if tg_op = 'INSERT' then
     if v_new ? 'added_by' and v_me is not null then
@@ -223,9 +288,8 @@ begin
           using errcode = 'check_violation', hint = 'case_row_fixed';
       end if;
     end loop;
-    if v_new -> 'added_by' is distinct from v_old -> 'added_by' and v_new ->> 'added_by' is not null then
-      raise exception 'who added a case row never changes'
-        using errcode = 'check_violation', hint = 'case_row_fixed';
+    if v_new ? 'added_by' then
+      v_who := v_who || 'added_by'::text;
     end if;
   end if;
 
@@ -249,16 +313,60 @@ begin
         raise exception 'a case row never changes its %', v_part[3]
           using errcode = 'check_violation', hint = 'case_row_fixed';
       end if;
+    elsif v_part[1] = 'lock' then
+      if tg_op = 'UPDATE' and v_new -> v_part[2] is distinct from v_old -> v_part[2] then
+        for j in 3 .. array_length(v_part, 1) loop
+          if v_old ->> v_part[j] is not null then
+            raise exception 'a case row''s % never changes once its % is set', v_part[2], v_part[j]
+              using errcode = 'check_violation', hint = 'case_row_fixed';
+          end if;
+        end loop;
+      end if;
     elsif v_part[1] = 'mark' then
       if tg_op = 'INSERT' or v_new -> v_part[2] is distinct from v_old -> v_part[2] then
         v_set := v_set || jsonb_build_object(
           v_part[3],
           case when v_new ->> v_part[2] is null then null else coalesce(v_me::text, v_new ->> v_part[3]) end
         );
-      elsif v_new -> v_part[3] is distinct from v_old -> v_part[3] and v_new ->> v_part[3] is not null then
-        raise exception 'who made a mark on a case row is never set by hand'
-          using errcode = 'check_violation', hint = 'case_row_fixed';
+      else
+        v_who := v_who || v_part[3];
       end if;
+    elsif v_part[1] = 'edit' then
+      if tg_op = 'INSERT' then
+        -- A row is never born corrected.
+        v_set := v_set || jsonb_build_object(v_part[2], null, v_part[3], null);
+      else
+        v_changed := false;
+        for j in 4 .. array_length(v_part, 1) loop
+          v_changed := v_changed or v_new -> v_part[j] is distinct from v_old -> v_part[j];
+        end loop;
+        if v_changed then
+          v_set := v_set || jsonb_build_object(
+            v_part[2], now(),
+            v_part[3], case
+              when v_me is not null then v_me::text
+              when v_new -> v_part[3] is distinct from v_old -> v_part[3] then v_new ->> v_part[3]
+            end
+          );
+        else
+          if v_new -> v_part[2] is distinct from v_old -> v_part[2] then
+            raise exception 'a case row''s % is stamped when its words change, never set by hand', v_part[2]
+              using errcode = 'check_violation', hint = 'case_row_fixed';
+          end if;
+          v_who := v_who || v_part[3];
+        end if;
+      end if;
+    end if;
+  end loop;
+
+  foreach v_col in array v_who loop
+    if v_new -> v_col is distinct from v_old -> v_col
+       and (
+         v_new ->> v_col is not null
+         or exists (select 1 from auth.users u where u.id = (v_old ->> v_col)::uuid)
+       ) then
+      raise exception 'a case row''s % is stamped by Rahat, never written or emptied by hand', v_col
+        using errcode = 'check_violation', hint = 'case_row_fixed';
     end if;
   end loop;
 
@@ -268,9 +376,9 @@ begin
   return new;
 end;
 $$;
-revoke execute on function public.case_row_guard() from public, anon, authenticated;
+revoke execute on function public.case_row_guard() from public, anon, authenticated, service_role;
 comment on function public.case_row_guard() is
-  'The guard on every case table (docs/adapting-plan.md, section 5.1): stamps who added a row and who made each mark on it, and refuses a change to what must stay as it was (hint case_row_fixed). Each table names its own rules where the trigger is made. Fired only by those triggers.';
+  'The guard on every case table (docs/adapting-plan.md, section 5.1): stamps who added a row, who made each mark on it and who corrected it, and refuses a change to what must stay as it was, a stamp written or emptied by hand included (hint case_row_fixed). Each table names its own rules where the trigger is made. Fired only by those triggers.';
 
 -- ─── §3 the case and the people chosen ──────────────────────────────────────
 
@@ -383,6 +491,10 @@ create table public.case_questions (
   approved_by uuid references auth.users(id) on delete set null,
   -- When it was emailed, or asked in person.
   sent_at timestamptz,
+  -- The source that answered it: the person's emailed reply, or the owner's
+  -- note of what was said. One reply can answer several questions; a
+  -- question has one answer. Tied to case_sources below, once that exists.
+  answered_by_source_id uuid,
   -- Not to be asked after all: a document answered it, or it was a mistake.
   withdrawn_at timestamptz,
   withdrawn_by uuid references auth.users(id) on delete set null,
@@ -402,14 +514,21 @@ create table public.case_questions (
   )
 );
 comment on table public.case_questions is
-  'Every question of a case (docs/adapting-plan.md, sections 5.1 and 5.4): what was asked, of which chosen person, by email or in person, why, which night wrote it, the owner''s look before it went, and when it was sent. It is answered when a source names it (case_sources.answers_question_id). Questions are about how the school works, never about a colleague. Read and written by the Rahat team only; a question not to be asked is marked withdrawn.';
+  'Every question of a case (docs/adapting-plan.md, sections 5.1 and 5.4): what was asked, of which chosen person, by email or in person, why, which night wrote it, the owner''s look before it went, when it was sent, and the source that answered it. Its words and the way it is asked are fixed once the owner has approved it, and for good once it is sent. Questions are about how the school works, never about a colleague. Read and written by the Rahat team only; a question not to be asked is marked withdrawn.';
 alter table public.case_questions enable row level security;
 create index case_questions_case_idx on public.case_questions (case_id, school_id);
 create index case_questions_person_idx on public.case_questions (person_id);
 create index case_questions_night_idx on public.case_questions (night_id) where night_id is not null;
+create index case_questions_answer_idx on public.case_questions (answered_by_source_id)
+  where answered_by_source_id is not null;
+-- What the owner approved is what goes, and what went is what the case says
+-- was asked: the words and the way are fixed while the question is approved
+-- (taking the approval back opens them again) and for good once it is sent.
 create trigger case_questions_guard before insert or update on public.case_questions
   for each row execute function public.case_row_guard(
-    'fixed:person_id', 'fixed:night_id', 'mark:approved_at:approved_by', 'mark:withdrawn_at:withdrawn_by'
+    'fixed:person_id', 'fixed:night_id',
+    'lock:body:approved_at:sent_at', 'lock:via:approved_at:sent_at', 'once:sent_at',
+    'mark:approved_at:approved_by', 'mark:withdrawn_at:withdrawn_by'
   );
 
 -- ─── §5 sources, proposals, files and readings ──────────────────────────────
@@ -433,8 +552,6 @@ create table public.case_sources (
   -- An answer's or a note's words, whole. A document's and a photo's
   -- content is in its files and its findings.
   body text,
-  -- The question this answers, when it answers one.
-  answers_question_id uuid,
   -- When it was said or received, which may be before it was added: a note
   -- typed in the evening about a morning visit.
   received_at timestamptz not null default now(),
@@ -447,7 +564,6 @@ create table public.case_sources (
   unique (id, case_id),
   foreign key (case_id, school_id) references public.onboarding_cases (id, school_id) on delete cascade,
   foreign key (person_id, case_id) references public.case_people (id, case_id),
-  foreign key (answers_question_id, case_id) references public.case_questions (id, case_id),
   constraint case_sources_kind_check check (kind in ('document', 'photo', 'email_answer', 'owner_note')),
   constraint case_sources_via_check check (
     case kind
@@ -472,16 +588,83 @@ create table public.case_sources (
   )
 );
 comment on table public.case_sources is
-  'Everything learned about a school, each source kept whole with its date and where it came from (docs/adapting-plan.md, section 5.1): a document, a photo of paper, an emailed answer, a note the owner typed or spoke after a visit, with who said it. An answer is a source that names its question. Its kind, who said it, its words and its date never change; added by mistake, it is marked removed. Read and written by the Rahat team only: this is where who said what is kept, and nobody at the school reads it (the owner''s decisions 8 and 18).';
+  'Everything learned about a school, each source kept whole with its date and where it came from (docs/adapting-plan.md, section 5.1): a document, a photo of paper, an emailed answer, a note the owner typed or spoke after a visit, with who said it. A question names the source that answered it (case_questions.answered_by_source_id), and a reply names the questions of the email it came back to (case_source_replies). Its kind, who said it, its words and its date never change; added by mistake, it is marked removed, and the questions it had answered are open again. Read and written by the Rahat team only: this is where who said what is kept, and nobody at the school reads it (the owner''s decisions 8 and 18).';
 alter table public.case_sources enable row level security;
 create index case_sources_case_idx on public.case_sources (case_id, school_id);
 create index case_sources_person_idx on public.case_sources (person_id) where person_id is not null;
-create index case_sources_question_idx on public.case_sources (answers_question_id) where answers_question_id is not null;
 create trigger case_sources_guard before insert or update on public.case_sources
   for each row execute function public.case_row_guard(
     'fixed:kind', 'fixed:via', 'fixed:person_id', 'fixed:body', 'fixed:received_at',
-    'once:answers_question_id', 'mark:removed_at:removed_by'
+    'mark:removed_at:removed_by'
   );
+
+-- A question's answer is a source of its own case: the reply of the person
+-- who was asked, or the owner's note of what was said (he may have heard it
+-- from someone else on a visit). Never a source marked removed.
+alter table public.case_questions
+  add foreign key (answered_by_source_id, case_id) references public.case_sources (id, case_id);
+
+create or replace function public.case_questions_answer() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.answered_by_source_id is null then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and new.answered_by_source_id is not distinct from old.answered_by_source_id then
+    return new;
+  end if;
+  -- The source is held still while this is decided, so that marking it
+  -- removed at the same moment waits, and then opens this question again.
+  perform 1 from public.case_sources s
+    where s.id = new.answered_by_source_id and s.case_id = new.case_id
+      and s.removed_at is null
+      and (s.kind = 'owner_note' or (s.kind = 'email_answer' and s.person_id = new.person_id))
+      for share;
+  if not found then
+    raise exception 'a question is answered by a reply from the person asked, or by the owner''s note'
+      using errcode = 'check_violation', hint = 'case_answer_source';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.case_questions_answer() from public, anon, authenticated, service_role;
+comment on function public.case_questions_answer() is
+  'Refuses an answer to a question that is not a source of the same case, still in the case, and either an emailed reply from the person who was asked or an owner''s note (hint case_answer_source). The answer may be taken off a question and given again: which source answered what is the nightly run''s reading, and the Rahat team corrects it. Fired only by the trigger on case_questions.';
+create trigger case_questions_answer before insert or update of answered_by_source_id on public.case_questions
+  for each row execute function public.case_questions_answer();
+
+-- A source marked removed answers nothing: its questions are open again.
+create or replace function public.case_sources_removed() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.case_questions q set answered_by_source_id = null
+   where q.answered_by_source_id = new.id;
+  return null;
+end;
+$$;
+revoke execute on function public.case_sources_removed() from public, anon, authenticated, service_role;
+comment on function public.case_sources_removed() is
+  'When a source is marked removed, the questions it had answered are open again. Fired only by the trigger on case_sources.';
+create trigger case_sources_removed after update of removed_at on public.case_sources
+  for each row when (old.removed_at is null and new.removed_at is not null)
+  execute function public.case_sources_removed();
+
+create table public.case_source_replies (
+  source_id uuid not null,
+  question_id uuid not null,
+  case_id uuid not null,
+  school_id uuid not null,
+  added_at timestamptz not null default now(),
+  primary key (source_id, question_id),
+  foreign key (case_id, school_id) references public.onboarding_cases (id, school_id) on delete cascade,
+  foreign key (source_id, case_id) references public.case_sources (id, case_id),
+  foreign key (question_id, case_id) references public.case_questions (id, case_id)
+);
+comment on table public.case_source_replies is
+  'The questions of the email a reply came back to: Rahat''s morning email asks a person up to three questions, and the reply to it may answer any of them (docs/adapting-plan.md, section 5.4). Filled when the reply is matched to the email it answers; which of those questions it did answer is on each question (case_questions.answered_by_source_id). A record: read and added by the Rahat team only, never changed.';
+alter table public.case_source_replies enable row level security;
+create index case_source_replies_question_idx on public.case_source_replies (question_id);
+create index case_source_replies_case_idx on public.case_source_replies (case_id, school_id);
 
 create table public.case_proposals (
   id uuid primary key default gen_random_uuid(),
@@ -690,7 +873,7 @@ create table public.case_findings (
   constraint case_findings_same_check check (same_as is null or same_as <> id)
 );
 comment on table public.case_findings is
-  'Every finding of a case: one plain sentence about how the school works, the source and page it came from, the source''s own words, what kind of statement it is, and why it needs a person''s eye when Rahat was not sure (docs/adapting-plan.md, section 5.1). The sentence and kind as Rahat first read them stay beside the Rahat team''s correction; a wrong finding is marked struck. The nightly run sorts each into fits, written down or gap (section 6), and links one that says the same as an earlier one. Read and written by the Rahat team only.';
+  'Every finding of a case: one plain sentence about how the school works, the source and page it came from, the source''s own words, what kind of statement it is, and why it needs a person''s eye when Rahat was not sure (docs/adapting-plan.md, section 5.1). The sentence and kind as Rahat first read them stay beside the Rahat team''s correction, which is stamped with who made it the moment either changes; a wrong finding is marked struck. The nightly run sorts each into fits, written down or gap (section 6), and links one that says the same as an earlier one. Read and written by the Rahat team only.';
 alter table public.case_findings enable row level security;
 create index case_findings_case_idx on public.case_findings (case_id, school_id);
 create index case_findings_source_idx on public.case_findings (source_id);
@@ -700,7 +883,7 @@ create trigger case_findings_guard before insert or update on public.case_findin
   for each row execute function public.case_row_guard(
     'fixed:source_id', 'fixed:page', 'fixed:words',
     'keep:sentence:read_sentence', 'keep:kind:read_kind',
-    'mark:corrected_at:corrected_by', 'mark:struck_at:struck_by'
+    'edit:corrected_at:corrected_by:sentence:kind', 'mark:struck_at:struck_by'
   );
 
 create table public.case_contradictions (
@@ -811,6 +994,7 @@ revoke all on public.case_people from anon, authenticated, service_role;
 revoke all on public.case_nights from anon, authenticated, service_role;
 revoke all on public.case_questions from anon, authenticated, service_role;
 revoke all on public.case_sources from anon, authenticated, service_role;
+revoke all on public.case_source_replies from anon, authenticated, service_role;
 revoke all on public.case_proposals from anon, authenticated, service_role;
 revoke all on public.case_files from anon, authenticated, service_role;
 revoke all on public.case_readings from anon, authenticated, service_role;
@@ -829,6 +1013,7 @@ grant select, insert, update on public.case_people to authenticated;
 grant select, insert, update on public.case_nights to authenticated;
 grant select, insert, update on public.case_questions to authenticated;
 grant select, insert, update on public.case_sources to authenticated;
+grant select, insert on public.case_source_replies to authenticated;
 grant select, insert, update on public.case_proposals to authenticated;
 grant select, insert on public.case_files to authenticated;
 grant select, insert on public.case_readings to authenticated;
@@ -873,6 +1058,11 @@ create policy case_sources_team_add on public.case_sources
   for insert to authenticated with check ((select public.is_rahat_team()));
 create policy case_sources_team_change on public.case_sources
   for update to authenticated using ((select public.is_rahat_team())) with check ((select public.is_rahat_team()));
+
+create policy case_source_replies_team_read on public.case_source_replies
+  for select to authenticated using ((select public.is_rahat_team()));
+create policy case_source_replies_team_add on public.case_source_replies
+  for insert to authenticated with check ((select public.is_rahat_team()));
 
 create policy case_proposals_team_read on public.case_proposals
   for select to authenticated using ((select public.is_rahat_team()));

@@ -48,13 +48,17 @@ drop table public.case_findings;
 drop table public.case_readings;
 drop table public.case_files;
 drop table public.case_proposals;
-drop table public.case_sources;
+drop table public.case_source_replies;
+-- The questions first: each names the source that answered it.
 drop table public.case_questions;
+drop table public.case_sources;
 drop table public.case_nights;
 drop table public.case_people;
 drop table public.onboarding_cases;
 
 drop function public.case_files_place();
+drop function public.case_questions_answer();
+drop function public.case_sources_removed();
 drop function public.case_row_guard();
 
 -- As 20261103120000 made it: 'team' is an address a school may take again.
@@ -72,6 +76,11 @@ comment on function public.school_slug_is_allowed(text) is
   'A school''s web address: lowercase letters, digits and single hyphens, at most 63 characters, and not one of Rahat''s own page names (the same list as lib/school/reserved-slugs.ts) (#32).';
 revoke execute on function public.school_slug_is_allowed(text) from public, anon;
 grant execute on function public.school_slug_is_allowed(text) to authenticated;
+
+-- A school may again give any account a place: nobody is on the team.
+drop trigger staff_rahat_team_account on public.staff;
+drop trigger guardians_rahat_team_account on public.guardians;
+drop function public.rahat_team_account_guard();
 
 drop function public.end_rahat_team_member(uuid);
 drop function public.add_rahat_team_member(uuid, text);

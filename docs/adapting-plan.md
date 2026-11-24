@@ -202,11 +202,12 @@ The case file stays open after go-live: feedback lands in it (5.8).
   take. The team reads the case files and the list of schools (name and
   address) and nothing else of a school: it does not open a school's own
   Rahat.
-- **The case file** is thirteen tables, one case per school
+- **The case file** is fourteen tables, one case per school
   (`onboarding_cases`): the people chosen (`case_people`), sources
   (`case_sources`) with their files (`case_files`) and what a reader made of
   them ("What Rahat read", `case_readings`; proposed set-up,
-  `case_proposals`), questions (`case_questions`), findings (`case_findings`),
+  `case_proposals`), questions (`case_questions`) and the email each reply
+  came back to (`case_source_replies`), findings (`case_findings`),
   contradictions (`case_contradictions`), each night's notes (`case_nights`)
   and the plan with its check and go-ahead (`case_plans`). The libraries
   of `lib/adapting/` take and return plain objects that map straight onto
@@ -224,17 +225,35 @@ The case file stays open after go-live: feedback lands in it (5.8).
   correction by the team), a proposal and a plan never change. Nothing is
   deleted: a person, a source or a proposal is marked removed, a finding
   struck, a question withdrawn. Who added a row and who made each mark is
-  stamped by the database, never given. A row cannot point into another
-  school's case. The heads' go-ahead stands only on a plan the owner checked,
-  names who gave it, and is on one version of a case's plan at a time.
+  stamped by the database, never given, and never emptied by hand: a stamp
+  goes empty only when that member's account is deleted. A correction to a
+  finding's sentence or kind is stamped the moment it is made, with nothing
+  asked of the screen. A question's words and the way it is asked are fixed
+  once the owner approved it (taking the approval back opens them again) and
+  for good once it is sent. A row cannot point into another school's case.
+  The heads' go-ahead stands only on a plan the owner checked, names who gave
+  it, and is on one version of a case's plan at a time.
 - **A case's files** are stored by Rahat's server in the Workspace's bucket
   under `<school>/case/<case>/`, outside every folder the school's staff
   read, and a case can hold no other file. While a case names a file the
   clock never erases it: the photo stays in the case file (decision 16).
 - **Nothing in the school's ledger.** The case writes no `events` row: the
   school's own record must not show that a case exists.
-- **Whether a question is answered** is not a column: an answer is a source
-  whose `answers_question_id` names the question.
+- **One reply, several questions.** Rahat's morning email asks a person up
+  to three questions, and one reply may answer any of them. So a reply keeps
+  the questions of the email it came back to (`case_source_replies`), and
+  each question names the one source that answered it
+  (`case_questions.answered_by_source_id`): an emailed reply from the person
+  who was asked, or the owner's note of what was said. Which source answered
+  what is the nightly run's reading, so the team can take an answer off a
+  question and give it again; and a source marked removed answers nothing,
+  so its questions are open again.
+- **The team's account stays the team's.** An account on the Rahat team
+  cannot be made a member of staff or a parent at any school, by any screen
+  or tool, and an account that is either cannot be put on the team: the
+  database refuses both ways round (`rahat_team_account_guard()`,
+  `add_rahat_team_member()`). The Staff page and a parent's sign-in say only
+  that the address cannot be used, not whose it is.
 
 ### 5.2 The document reader
 

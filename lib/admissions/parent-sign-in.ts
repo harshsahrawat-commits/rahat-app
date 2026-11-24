@@ -431,6 +431,7 @@ async function clearOldAnswers(supabase: Supabase, schoolId: string, guardianId:
 /** The words for a link the database refused, by the reason it gave. */
 function refusal(error: { code?: string; hint?: string | null }): string {
   if (error.hint === "parent_is_admin") return words.admin;
+  if (error.hint === "rahat_team_account") return words.notForFamilies;
   if (error.code === "23505") return words.otherParent;
   if (error.code === "42501") return words.notAllowed;
   console.error("[parent-sign-in] link failed:", error);

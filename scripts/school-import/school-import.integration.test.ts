@@ -134,6 +134,20 @@ dbDescribe("school:create", () => {
     );
     expect(onTeam.rows[0].n).toBe(0);
   });
+
+  it("school:create refuses an admin who is on the Rahat team, and the database refuses it by any other way", async () => {
+    await expect(
+      createSchool(db, parseCreateArgs(["--slug", "team-school", "--name", "Team School", "--admin-email", "harsh@rahat.test"])),
+    ).rejects.toThrow(/is on the Rahat team/);
+    expect((await db.query("select count(*)::int as n from public.schools where slug = 'team-school'")).rows[0].n).toBe(0);
+    await expect(
+      db.query(
+        `insert into public.staff (school_id, user_id, role, full_name, email)
+         select s.id, u.id, 'teacher', 'Harsh', u.email from public.schools s, auth.users u
+          where s.slug = 'mini-school' and u.email = 'harsh@rahat.test'`,
+      ),
+    ).rejects.toMatchObject({ hint: "rahat_team_account" });
+  });
 });
 
 dbDescribe("school:import", () => {

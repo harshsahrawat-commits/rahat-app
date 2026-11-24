@@ -2088,6 +2088,7 @@ export type Database = {
         Row: {
           added_at: string
           added_by: string | null
+          answered_by_source_id: string | null
           approved_at: string | null
           approved_by: string | null
           body: string
@@ -2106,6 +2107,7 @@ export type Database = {
         Insert: {
           added_at?: string
           added_by?: string | null
+          answered_by_source_id?: string | null
           approved_at?: string | null
           approved_by?: string | null
           body: string
@@ -2124,6 +2126,7 @@ export type Database = {
         Update: {
           added_at?: string
           added_by?: string | null
+          answered_by_source_id?: string | null
           approved_at?: string | null
           approved_by?: string | null
           body?: string
@@ -2140,6 +2143,13 @@ export type Database = {
           withdrawn_why?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "case_questions_answered_by_source_id_case_id_fkey"
+            columns: ["answered_by_source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
           {
             foreignKeyName: "case_questions_case_id_school_id_fkey"
             columns: ["case_id", "school_id"]
@@ -2226,11 +2236,56 @@ export type Database = {
           },
         ]
       }
+      case_source_replies: {
+        Row: {
+          added_at: string
+          case_id: string
+          question_id: string
+          school_id: string
+          source_id: string
+        }
+        Insert: {
+          added_at?: string
+          case_id: string
+          question_id: string
+          school_id: string
+          source_id: string
+        }
+        Update: {
+          added_at?: string
+          case_id?: string
+          question_id?: string
+          school_id?: string
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_source_replies_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_source_replies_question_id_case_id_fkey"
+            columns: ["question_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_questions"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_source_replies_source_id_case_id_fkey"
+            columns: ["source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
       case_sources: {
         Row: {
           added_at: string
           added_by: string | null
-          answers_question_id: string | null
           body: string | null
           case_id: string
           id: string
@@ -2247,7 +2302,6 @@ export type Database = {
         Insert: {
           added_at?: string
           added_by?: string | null
-          answers_question_id?: string | null
           body?: string | null
           case_id: string
           id?: string
@@ -2264,7 +2318,6 @@ export type Database = {
         Update: {
           added_at?: string
           added_by?: string | null
-          answers_question_id?: string | null
           body?: string | null
           case_id?: string
           id?: string
@@ -2279,13 +2332,6 @@ export type Database = {
           via?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "case_sources_answers_question_id_case_id_fkey"
-            columns: ["answers_question_id", "case_id"]
-            isOneToOne: false
-            referencedRelation: "case_questions"
-            referencedColumns: ["id", "case_id"]
-          },
           {
             foreignKeyName: "case_sources_case_id_school_id_fkey"
             columns: ["case_id", "school_id"]

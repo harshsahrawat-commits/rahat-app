@@ -29600,6 +29600,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       "case_nights",
       "case_questions",
       "case_sources",
+      "case_source_replies",
       "case_proposals",
       "case_files",
       "case_readings",
@@ -29682,10 +29683,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         [id, school, sharma],
       );
       const answer = await insId(
-        `insert into case_sources (case_id, school_id, kind, via, person_id, body, answers_question_id)
-         values ($1, $2, 'email_answer', 'email', $3, 'It is followed on paper only.', $4) returning id`,
-        [id, school, verma, question],
+        `insert into case_sources (case_id, school_id, kind, via, person_id, body)
+         values ($1, $2, 'email_answer', 'email', $3, 'It is followed on paper only.') returning id`,
+        [id, school, verma],
       );
+      // The reply came back to the email that asked the question, and answered it.
+      await client.query("insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [
+        answer, question, id, school,
+      ]);
+      await client.query("update case_questions set answered_by_source_id = $2 where id = $1", [question, answer]);
       const proposal = await insId(
         `insert into case_proposals (case_id, school_id, source_id, kind, body)
          values ($1, $2, $3, 'staff_list', '{"records": []}') returning id`,
@@ -29844,6 +29850,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["insert into case_nights (case_id, school_id, night_on, brief) values ($1, $2, '2026-11-25', '{}')", [c.id, S1]],
           ["insert into case_questions (case_id, school_id, person_id, body, via) values ($1, $2, $3, 'Who said it?', 'email')", [c.id, S1, c.sharma]],
           ["insert into case_sources (case_id, school_id, kind, via, body) values ($1, $2, 'owner_note', 'owner', 'x')", [c.id, S1]],
+          ["insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [c.note, c.question, c.id, S1]],
           ["insert into case_proposals (case_id, school_id, source_id, kind, body) values ($1, $2, $3, 'calendar', '{}')", [c.id, S1, c.handbook]],
           ["insert into case_files (file_id, case_id, school_id, source_id, part_no) values ($1, $2, $3, $4, 2)", [c.file, c.id, S1, c.handbook]],
           ["insert into case_readings (case_id, school_id, source_id, reader, outcome) values ($1, $2, $3, 'findings', 'read')", [c.id, S1, c.handbook]],
@@ -29857,6 +29864,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "update case_people set full_name = 'Changed'",
           "update case_nights set brief = '{}'",
           "update case_questions set body = 'Changed'",
+          "update case_questions set answered_by_source_id = null",
           "update case_sources set title = 'Changed'",
           "update case_proposals set checked_at = now()",
           "update case_findings set sentence = 'Changed'",
@@ -29898,7 +29906,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // Another case's person, question, source, finding, night.
           ["insert into case_questions (case_id, school_id, person_id, body, via) values ($1, $2, $3, 'x', 'email')", [c.id, S1, other.sharma]],
           ["insert into case_sources (case_id, school_id, kind, via, person_id, body) values ($1, $2, 'owner_note', 'in_person', $3, 'x')", [c.id, S1, other.sharma]],
-          ["insert into case_sources (case_id, school_id, kind, via, body, answers_question_id) values ($1, $2, 'owner_note', 'owner', 'x', $3)", [c.id, S1, other.question]],
+          ["insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [other.answer, c.question, c.id, S1]],
+          ["insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [c.answer, other.question, c.id, S1]],
           ["insert into case_findings (case_id, school_id, source_id, kind, sentence) values ($1, $2, $3, 'wish', 'x')", [c.id, S1, other.handbook]],
           ["insert into case_findings (case_id, school_id, source_id, kind, sentence, same_as) values ($1, $2, $3, 'wish', 'x', $4)", [c.id, S1, c.handbook, other.fNote]],
           ["insert into case_proposals (case_id, school_id, source_id, kind, body) values ($1, $2, $3, 'calendar', '{}')", [c.id, S1, other.handbook]],
@@ -29909,6 +29918,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ] as const) {
           expect((await attempt(sql, [...params]))?.code, sql).toBe("23503");
         }
+        // Nor is a question answered by another case's reply.
+        expect(await hintFrom("update case_questions set answered_by_source_id = $2 where id = $1", [c.question, other.answer])).toBe(
+          "case_answer_source",
+        );
       });
     });
 
@@ -29982,7 +29995,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["update case_sources set received_at = now() - interval '1 day' where id = $1", [c.note]],
           ["update case_sources set added_at = now() - interval '1 day' where id = $1", [c.note]],
           ["update case_sources set added_by = $2 where id = $1", [c.note, TEAM2]],
-          ["update case_sources set answers_question_id = null where id = $1", [c.answer]],
           ["update case_findings set read_sentence = 'Never said.' where id = $1", [c.fNote]],
           ["update case_findings set read_kind = 'wish' where id = $1", [c.fNote]],
           ["update case_findings set words = 'other words' where id = $1", [c.fNote]],
@@ -30001,20 +30013,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const [sql, params] of fixed) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
 
         // A correction: the sentence and kind change, and the first reading stays.
-        await client.query("update case_findings set sentence = 'The rota is on paper only.', kind = 'written_policy', corrected_at = now() where id = $1", [c.fNote]);
+        await client.query("update case_findings set sentence = 'The rota is on paper only.', kind = 'written_policy' where id = $1", [c.fNote]);
         expect(
-          one(await client.query("select sentence, kind, read_sentence, read_kind, corrected_by, added_by from case_findings where id = $1", [c.fNote])),
+          one(
+            await client.query(
+              "select sentence, kind, read_sentence, read_kind, corrected_at is not null as corrected, corrected_by, added_by from case_findings where id = $1",
+              [c.fNote],
+            ),
+          ),
         ).toEqual({
           sentence: "The rota is on paper only.",
           kind: "written_policy",
           read_sentence: "Nobody follows the lunch-duty rota.",
           read_kind: "practice",
+          corrected: true,
           corrected_by: TEAM2,
           added_by: TEAM,
         });
-        // A note linked to its question later is linked once.
-        await client.query("update case_sources set answers_question_id = $2 where id = $1", [c.note, c.question]);
-        expect(await hintFrom("update case_sources set answers_question_id = null where id = $1", [c.note])).toBe("case_row_fixed");
         // A source added by mistake is marked, with why, and stays.
         await client.query("update case_sources set removed_at = now(), removed_why = 'Another school''s handbook.' where id = $1", [c.handbook]);
         expect(one(await client.query("select removed_by, title from case_sources where id = $1", [c.handbook]))).toEqual({
@@ -30066,7 +30081,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await mark("case_sources", "removed_at", "removed_by", c.note);
         await mark("case_proposals", "checked_at", "checked_by", c.proposal);
         await mark("case_proposals", "removed_at", "removed_by", c.proposal);
-        await mark("case_findings", "corrected_at", "corrected_by", c.fNote);
         await mark("case_findings", "struck_at", "struck_by", c.fNote);
         await mark("case_plans", "checked_at", "checked_by", c.plan);
 
@@ -30079,12 +30093,235 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         // A member's account removed: their name leaves the rows, and the rows stay.
         await as(null);
+        // Until then nobody empties a stamp by hand: not a member, not Rahat's own server.
+        const BLANKS: [string, unknown[]][] = [
+          ["update case_plans set checked_by = null where id = $1", [c.plan]],
+          ["update case_plans set added_by = null where id = $1", [forged]],
+          ["update case_people set removed_by = null where id = $1", [c.sharma]],
+          ["update case_findings set struck_by = null where id = $1", [c.fNote]],
+          ["update onboarding_cases set added_by = null where id = $1", [c.id]],
+        ];
+        await as(TEAM);
+        for (const [sql, params] of BLANKS.slice(0, 4)) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
+        // (A case itself takes no change at all from a member.)
+        expect((await attempt(BLANKS[4][0], BLANKS[4][1]))?.code).toBe("42501");
+        await as(null);
+        for (const [sql, params] of BLANKS) expect(await hintFrom(sql, params), sql).toBe("case_row_fixed");
+
         await client.query("delete from auth.users where id = $1", [TEAM2]);
         expect(one(await client.query("select checked_at is not null as checked, checked_by from case_plans where id = $1", [c.plan]))).toEqual({
           checked: true,
           checked_by: null,
         });
         expect(one(await client.query("select added_by from case_plans where id = $1", [forged])).added_by).toBeNull();
+        expect(one(await client.query("select removed_at is not null as removed, removed_by from case_people where id = $1", [c.sharma]))).toEqual({
+          removed: true,
+          removed_by: null,
+        });
+      });
+    });
+
+    it("a correction to a finding is stamped the moment its words change, and never written by hand", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        const stamp = async (id: string) =>
+          one(await client.query("select corrected_at is not null as corrected, corrected_by from case_findings where id = $1", [id]));
+        await as(TEAM2);
+        // Never born corrected, whatever the row says.
+        const born = await insId(
+          `insert into case_findings (case_id, school_id, source_id, kind, sentence, corrected_at, corrected_by)
+           values ($1, $2, $3, 'wish', 'A wish.', now(), $4) returning id`,
+          [c.id, S1, c.handbook, TEAM],
+        );
+        expect(await stamp(born)).toEqual({ corrected: false, corrected_by: null });
+        // A stamp with no change of words is refused; so is a correction in another's name.
+        expect(await hintFrom("update case_findings set corrected_at = now() where id = $1", [c.fNote])).toBe("case_row_fixed");
+        expect(await hintFrom("update case_findings set corrected_by = $2 where id = $1", [c.fNote, TEAM])).toBe("case_row_fixed");
+        // Sorting a finding is not a correction.
+        await client.query("update case_findings set outcome = 'gap', gap_why = 'Rahat has no rota.' where id = $1", [c.fNote]);
+        expect(await stamp(c.fNote)).toEqual({ corrected: false, corrected_by: null });
+        // The words change, or the kind: stamped with who did it, with nothing asked of the caller.
+        await client.query("update case_findings set sentence = 'The rota is on paper only.' where id = $1", [c.fNote]);
+        expect(await stamp(c.fNote)).toEqual({ corrected: true, corrected_by: TEAM2 });
+        await client.query("update case_findings set kind = 'wish', corrected_at = null, corrected_by = $2 where id = $1", [c.fHandbook, TEAM]);
+        expect(await stamp(c.fHandbook)).toEqual({ corrected: true, corrected_by: TEAM2 });
+        // Once corrected, the stamp is not taken off.
+        expect(await hintFrom("update case_findings set corrected_at = null where id = $1", [c.fNote])).toBe("case_row_fixed");
+        expect(await hintFrom("update case_findings set corrected_by = null where id = $1", [c.fNote])).toBe("case_row_fixed");
+        // A second correction, by another member, is theirs.
+        await as(TEAM);
+        await client.query("update case_findings set sentence = 'The rota exists on paper only.' where id = $1", [c.fNote]);
+        expect(await stamp(c.fNote)).toEqual({ corrected: true, corrected_by: TEAM });
+        expect(one(await client.query("select read_sentence from case_findings where id = $1", [c.fNote])).read_sentence).toBe(
+          "Nobody follows the lunch-duty rota.",
+        );
+      });
+    });
+
+    it("a question's words and the way it is asked are fixed once the owner approved it, and for good once it is sent", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        await as(TEAM);
+        const BODY = "update case_questions set body = $2 where id = $1";
+        const VIA = "update case_questions set via = $2 where id = $1";
+        // Before the owner's look, the question is still being written.
+        await client.query(BODY, [c.question, "Is the lunch-duty rota still followed?"]);
+        await client.query("update case_questions set why = 'Two sources disagree.' where id = $1", [c.question]);
+        // Approving it with a last change of words is one step.
+        await client.query("update case_questions set body = 'Is the lunch-duty rota followed today?', approved_at = now() where id = $1", [c.question]);
+        expect(await hintFrom(BODY, [c.question, "Who told you the rota is ignored?"])).toBe("case_row_fixed");
+        expect(await hintFrom(VIA, [c.question, "in_person"])).toBe("case_row_fixed");
+        // Nor in the same step as taking the approval back.
+        expect(await hintFrom("update case_questions set body = 'x', approved_at = null where id = $1", [c.question])).toBe("case_row_fixed");
+        // The approval taken back, it is being written again; then approved and sent.
+        await client.query("update case_questions set approved_at = null where id = $1", [c.question]);
+        await client.query(VIA, [c.question, "in_person"]);
+        await client.query(VIA, [c.question, "email"]);
+        await client.query("update case_questions set approved_at = now(), sent_at = now() where id = $1", [c.question]);
+        // Sent: what the person was asked is what the case says, whatever happens to the approval.
+        await client.query("update case_questions set approved_at = null where id = $1", [c.question]);
+        expect(await hintFrom(BODY, [c.question, "Who told you the rota is ignored?"])).toBe("case_row_fixed");
+        expect(await hintFrom(VIA, [c.question, "in_person"])).toBe("case_row_fixed");
+        for (const sent of ["null", "now() - interval '1 day'"]) {
+          expect(await hintFrom(`update case_questions set sent_at = ${sent} where id = $1`, [c.question]), sent).toBe("case_row_fixed");
+        }
+        expect(one(await client.query("select body, via from case_questions where id = $1", [c.question]))).toEqual({
+          body: "Is the lunch-duty rota followed today?",
+          via: "email",
+        });
+        // A question the Rahat team never put to the owner's look is sent as written, and then fixed too.
+        const direct = await insId(
+          "insert into case_questions (case_id, school_id, person_id, body, via, sent_at) values ($1, $2, $3, 'When does the day start?', 'in_person', now()) returning id",
+          [c.id, S1, c.sharma],
+        );
+        expect(await hintFrom(BODY, [direct, "x"])).toBe("case_row_fixed");
+        // Rahat's own server is held to the same.
+        await as(null);
+        expect(await hintFrom(BODY, [c.question, "x"])).toBe("case_row_fixed");
+      });
+    });
+
+    it("one reply answers several questions, each question has one answer, and only from the person asked or the owner's note", async () => {
+      await inTx(async (as) => {
+        const c = await fullCase(as);
+        await as(TEAM);
+        const ANSWER = "update case_questions set answered_by_source_id = $2 where id = $1";
+        const answerOf = async (q: string) =>
+          one(await client.query("select answered_by_source_id as a from case_questions where id = $1", [q])).a;
+        const ask = (person: string, body: string) =>
+          insId("insert into case_questions (case_id, school_id, person_id, body, via) values ($1, $2, $3, $4, 'email') returning id", [
+            c.id, S1, person, body,
+          ]);
+        expect(await answerOf(c.question)).toBe(c.answer);
+        // The morning's email asked Mr Verma two more; his one reply answers one of them too.
+        const second = await ask(c.verma, "Who signs half-day leave?");
+        const third = await ask(c.verma, "When is the staff meeting?");
+        for (const q of [second, third]) {
+          await client.query("insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [
+            c.answer, q, c.id, S1,
+          ]);
+        }
+        await client.query(ANSWER, [second, c.answer]);
+        expect(await answerOf(second)).toBe(c.answer);
+        expect(await answerOf(third)).toBeNull();
+        expect(
+          one(await client.query<{ n: number }>("select count(*)::int as n from case_source_replies where source_id = $1", [c.answer])).n,
+        ).toBe(3);
+        // A reply is linked to a question of its email once; the link is a record.
+        expect(
+          (await attempt("insert into case_source_replies (source_id, question_id, case_id, school_id) values ($1, $2, $3, $4)", [c.answer, second, c.id, S1]))?.code,
+        ).toBe("23505");
+        expect((await attempt("update case_source_replies set question_id = $1", [third]))?.code).toBe("42501");
+        expect((await attempt("delete from case_source_replies"))?.code).toBe("42501");
+
+        // Not a document, and not somebody else's reply: Mrs Sharma's question is not answered by Mr Verma's email.
+        const sharmas = await ask(c.sharma, "Is the rota followed?");
+        for (const source of [c.handbook, c.answer]) {
+          expect(await hintFrom(ANSWER, [sharmas, source]), source).toBe("case_answer_source");
+        }
+        expect(
+          await hintFrom(
+            "insert into case_questions (case_id, school_id, person_id, body, via, answered_by_source_id) values ($1, $2, $3, 'x', 'email', $4)",
+            [c.id, S1, c.sharma, c.answer],
+          ),
+        ).toBe("case_answer_source");
+        // Her own reply answers it; so does the owner's note of what was said on a visit, whoever said it.
+        const hers = await insId(
+          "insert into case_sources (case_id, school_id, kind, via, person_id, body) values ($1, $2, 'email_answer', 'email', $3, 'No.') returning id",
+          [c.id, S1, c.sharma],
+        );
+        await client.query(ANSWER, [sharmas, hers]);
+        // Which source answered is a reading the team corrects: taken off, and given again.
+        await client.query(ANSWER, [sharmas, null]);
+        await client.query(ANSWER, [sharmas, c.note]);
+        const visit = await insId(
+          "insert into case_sources (case_id, school_id, kind, via, body) values ($1, $2, 'owner_note', 'owner', 'The staff meeting is on Fridays.') returning id",
+          [c.id, S1],
+        );
+        await client.query(ANSWER, [third, visit]);
+        expect(await answerOf(third)).toBe(visit);
+
+        // A reply filed by mistake is marked removed: its questions are open again, and it answers nothing more.
+        await as(TEAM2);
+        await client.query("update case_sources set removed_at = now(), removed_why = 'Another Mr Verma.' where id = $1", [c.answer]);
+        expect(await answerOf(c.question)).toBeNull();
+        expect(await answerOf(second)).toBeNull();
+        expect(await answerOf(third)).toBe(visit);
+        expect(await answerOf(sharmas)).toBe(c.note);
+        expect(await hintFrom(ANSWER, [second, c.answer])).toBe("case_answer_source");
+        // Put back by the team, it may answer again; nothing is answered behind the team's back.
+        await client.query("update case_sources set removed_at = null, removed_why = null where id = $1", [c.answer]);
+        expect(await answerOf(second)).toBeNull();
+        await client.query(ANSWER, [second, c.answer]);
+        expect(await answerOf(second)).toBe(c.answer);
+      });
+    });
+
+    it("an account on the Rahat team is never made a school's staff or a parent, whoever writes it", async () => {
+      await inTx(async (as) => {
+        await makeTeam();
+        const bare = await insId("insert into staff (school_id, role, full_name) values ($1, 'teacher', 'No Sign-in Yet') returning id", [S1]);
+        const family = await insId("insert into guardians (school_id, full_name) values ($1, 'No Sign-in Yet') returning id", [S1]);
+        const tries: [string, unknown[]][] = [
+          ["insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'teacher', 'Team As Teacher', 'team@example.test')", [S1, TEAM]],
+          ["insert into staff (school_id, user_id, role, full_name, email) values ($1, $2, 'admin', 'Team As Admin', 'team@example.test')", [S2, TEAM]],
+          ["update staff set user_id = $2 where id = $1", [bare, TEAM]],
+          ["insert into guardians (school_id, full_name, user_id) values ($1, 'Team As Parent', $2)", [S1, TEAM2]],
+          ["update guardians set user_id = $2 where id = $1", [family, TEAM2]],
+        ];
+        // The database's owner, whom no other rule stops: this one holds for every caller.
+        for (const [sql, params] of tries) expect(await hintFrom(sql, params), sql).toBe("rahat_team_account");
+        // The school's admin, adding the team's address as a member of staff.
+        const teacherKind = one(
+          await client.query<{ id: string }>("select id from staff_kinds where school_id = $1 and built_in_key = 'teacher'", [S1]),
+        ).id;
+        await as(ADM);
+        expect(
+          await hintFrom(
+            "insert into staff (school_id, user_id, role, kind_id, full_name, email) values ($1, $2, 'teacher', $3, 'Team As Teacher', 'team@example.test')",
+            [S1, TEAM, teacherKind],
+          ),
+        ).toBe("rahat_team_account");
+        await as(null);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from staff where user_id in ($1, $2)", [TEAM, TEAM2])).n).toBe(0);
+        expect(one(await client.query<{ n: number }>("select count(*)::int as n from guardians where user_id in ($1, $2)", [TEAM, TEAM2])).n).toBe(0);
+        // A row that keeps its sign-in, or has none, is not looked at: the school's own changes go through.
+        await client.query("update staff set full_name = 'Renamed' where id = $1", [bare]);
+        await client.query("update guardians set full_name = full_name where user_id = $1", [GPAR]);
+
+        // Someone who left the team may join a school; from then the team is closed to that account.
+        await client.query("update staff set user_id = $2, email = 'ex@example.test' where id = $1", [bare, EX]);
+        await asRahat(async () => {
+          expect(await hintFrom("select add_rahat_team_member($1, 'Back Again')", [EX])).toBe("team_member_school_account");
+        });
+        // And a member who is taken off the team may then be given a place at a school.
+        await asRahat(async () => {
+          await client.query("select end_rahat_team_member($1)", [TEAM2]);
+        });
+        await client.query("update guardians set user_id = $2 where id = $1", [family, TEAM2]);
+        await as(TEAM2);
+        expect(await isTeam()).toBe(false);
+        expect(await count("onboarding_cases")).toBe(0);
       });
     });
 
@@ -30206,6 +30443,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         case_nights: ["select", "insert", "update"],
         case_questions: ["select", "insert", "update"],
         case_sources: ["select", "insert", "update"],
+        case_source_replies: ["select", "insert"],
         case_proposals: ["select", "insert", "update"],
         case_files: ["select", "insert"],
         case_readings: ["select", "insert"],
@@ -30236,8 +30474,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("service_role", fn), fn).toBe(true);
         for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
-      for (const fn of ["case_row_guard()", "case_files_place()", "documents_file_in_use(uuid)"]) {
-        for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      for (const fn of [
+        "case_row_guard()",
+        "case_files_place()",
+        "case_questions_answer()",
+        "case_sources_removed()",
+        "rahat_team_account_guard()",
+        "documents_file_in_use(uuid)",
+      ]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
   });

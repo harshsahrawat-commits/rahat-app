@@ -151,6 +151,6 @@
     "20261122090000_notice_to_a_department.sql": "sha256:a7ea48498e4a5abf70e258cab9ce2dd82db6947e881a6534b012ce22e145e317",
     "20261122100000_attendance_rules.sql": "sha256:7358ceed0cbcaa6c3f70e1dc557ae8310a291eee05a9b5fa1ef0d1e6c86caf52",
     "20261123120000_last_day_gives_back.sql": "sha256:7433ca269fac1eb861abd3214a2567f0a9214da8d71baa2267d44a7efe4e528a",
-    "20261124010000_case_file_and_rahat_team.sql": "sha256:d21fa452905110f260c68d5c7e1f89a27c41a57ece045298a4b29ffab6326395"
+    "20261124010000_case_file_and_rahat_team.sql": "sha256:1bbff2537fa4dce36bc886f7ab1c69e6349c420aa2de88ab79f8ff39b6c83e61"
   }
 }

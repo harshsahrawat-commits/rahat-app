@@ -379,7 +379,7 @@ A team member whose sign-in has ended (12 hours, or 90 days on a remembered devi
     npm run team:add -- --email <address> --name "<full name>"
     npm run team:end -- --email <address>
 
-Both read `DATABASE_URL` and refuse any database that is not on this machine, like the loading tools (`scripts/school-import/db.mjs`). `team:add` makes the account when the address has none, puts it on the team, and on a second run only updates the name or brings back someone who had left. It refuses an address that works at a school or signs in as a parent, and then leaves no account behind: a team member's account is its own. `team:end` marks the member as having left; from that moment the account reads no case, and its row and its account are kept as the record of who once could.
+Both read `DATABASE_URL` and refuse any database that is not on this machine, like the loading tools (`scripts/school-import/db.mjs`). `team:add` makes the account when the address has none, puts it on the team, and on a second run only updates the name or brings back someone who had left. It refuses an address that works at a school or signs in as a parent, and then leaves no account behind: a team member's account is its own. The database holds the same line from the other side: while an account is on the team, no screen or tool can make it a member of staff or a parent at any school (`rahat_team_account_guard()`; `school:create` and `school:signin` say so in words). `team:end` marks the member as having left; from that moment the account reads no case, and its row and its account are kept as the record of who once could.
 
 The local seed has one team member, `team@rahat.test`, with Dev School's case file open and Other School's not.
 
