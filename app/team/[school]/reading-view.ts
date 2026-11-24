@@ -613,7 +613,7 @@ function studentListView(p: StudentListProposal): { title: string; line: string;
       ),
     );
   }
-  // Words with nothing of a Class in them ("Std.", "?") reduce to no key, so no answer can name them: they are fixed in the list.
+  // A reading made before the reader listed words with nothing of a Class in them ("Std.", "?") as rows with no Class (#1024) may still hold them with an empty key, which no answer can name: they are fixed in the list.
   const unanswerable = p.unread.filter((u) => u.key === "");
   const answerable = p.unread.filter((u) => u.key !== "");
   const fixInList = new Set(unanswerable.flatMap((u) => u.rows));

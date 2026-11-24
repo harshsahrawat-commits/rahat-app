@@ -528,8 +528,8 @@ already take both kinds of reading.
   headings row named, that row's columns are read afresh rather than given
   the choices made for the old one. A list in which Rahat finds no headings
   asks for the headings' row, beside its field. Words with nothing of a
-  Class in them ("Std.", "?") take no answer: those rows are corrected in
-  the list.
+  Class in them ("Std.", "?") are rows with no Class, not words to answer:
+  those rows are corrected in the list.
 - **The records are downloaded in the import format.** A reading in use
   with records ready offers "Download the records":
   `GET /api/team/readings/<the reading>?case=<the case>`
