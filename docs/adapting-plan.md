@@ -369,7 +369,15 @@ three steps:
    ("Std 8 C" among "STD 001" numbers), the rows under it wait for the
    Rahat team's answer. The sheet's own heading above the column headings
    ("Std 8-B") is never taken for a number, nor where a later page prints
-   it again. A
+   it again. That heading is read in one cell or across several ("Class :
+   VIII" | "Section : B"). Where it names only the Class and a later page
+   prints it again with the column headings after it, the children after it
+   stay in the Section the page break fell in; written again with no
+   headings after it (late admissions at the end), it is that heading again.
+   A Section's heading read above the column headings and printed again on
+   a later page changes nothing while the children above are in that
+   Section; otherwise the children after it wait for the Rahat team's
+   answer. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
