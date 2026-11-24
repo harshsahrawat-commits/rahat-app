@@ -99,7 +99,7 @@ export const READ_COPY = {
       student_list: "Student list",
     } satisfies Record<CaseReader, string>,
     findings: "Something else: a handbook, a circular, a notice, a rota or a register's page",
-    findingsLead: "Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. A PDF of up to 100 pages, a Word file, a text file, or up to 20 photos read as one document.",
+    findingsLead: "Rahat reads it into findings: one plain sentence each about how the school works, with the page it is on and the document's own words. A PDF of up to 100 pages, a Word file, a text file, or the photos of one paper uploaded together as its pages.",
     findingsReplaces: "Reading it again strikes out the findings below that you have not corrected, and keeps the ones you have.",
     choose: "Choose",
     noneFit:
@@ -279,6 +279,7 @@ export const READ_COPY = {
     toLook: (n: number) => (n === 1 ? "1 to look at" : `${n} to look at`),
     noneToLook: "none to look at",
     line: (n: number, toLook: number) => `Findings: ${n === 0 ? "none" : n}${toLook > 0 ? `, ${toLook} to look at` : ""}`,
+    lineUnfinished: "Findings: the last reading did not finish",
     page: (n: number) => `Page ${n}`,
     noPage: "No page",
     kinds: {
@@ -321,13 +322,13 @@ export const READ_COPY = {
     } as Record<string, string>,
     misfit: {
       none: "This has no file to read.",
-      type: "Rahat reads a PDF, a Word file (.docx), a text file, or up to 20 photos into findings.",
+      type: "Rahat reads a PDF, a Word file (.docx), a text file, or photos into findings.",
       size: "This file is larger than Rahat reads.",
       pages: "Rahat reads up to 20 photos as one document.",
       several: "Rahat reads one PDF, Word or text file at a time, or photos on their own.",
     } satisfies Record<FindingsMisfit, string>,
     problems: {
-      type: "Rahat reads a PDF, a Word file (.docx), a text file, or up to 20 photos into findings.",
+      type: "Rahat reads a PDF, a Word file (.docx), a text file, or photos into findings.",
       unreadable: "Rahat could not open this file. It may be damaged, or not the kind its name says.",
       locked: "This PDF is locked with a password, so Rahat can't read it. Upload it without the password, or photos of its pages.",
       empty: "Rahat found no words in this file to read.",

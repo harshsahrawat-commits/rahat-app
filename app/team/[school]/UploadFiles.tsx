@@ -81,14 +81,18 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
     }
     const storage = createClient().storage.from(WORKSPACE_BUCKET);
     const arrived: { fileId: string; type: UploadType; name: string }[] = [];
+    const all: { fileId: string; type: UploadType; name: string }[] = [];
+    const notSent = new Set<string>();
     const problems: string[] = [];
     for (const [i, link] of start.value.entries()) {
       const { file, type } = typed[i]!;
+      all.push({ fileId: link.fileId, type, name: file.name });
       try {
         const { error } = await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: type });
         if (error) throw error;
         arrived.push({ fileId: link.fileId, type, name: file.name });
       } catch {
+        notSent.add(link.fileId);
         problems.push(words.notAdded(file.name, words.errors.send));
       }
       setState((s) => ({ ...s, progress: words.sending(i + 1, typed.length) }));
@@ -101,7 +105,8 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
     setState((s) => ({ ...s, progress: words.keeping }));
     let recorded: Awaited<ReturnType<typeof recordCaseUploads>>;
     try {
-      recorded = await recordCaseUploads(slug, { files: arrived, from, day: on, ...(join ? { together: true } : {}) });
+      // The pages of one document are sent whole, also one that did not arrive: the server keeps them all or none, and takes back what arrived.
+      recorded = await recordCaseUploads(slug, join ? { files: all, from, day: on, together: true } : { files: arrived, from, day: on });
     } catch {
       // No answer came back, so some may be kept and some not: the list below shows which once the page is drawn again.
       setState({ ...IDLE, problems: [...problems, words.errors.noAnswer] });
@@ -112,8 +117,9 @@ export default function UploadFiles({ slug, people, today: serverToday, drawnAt 
       setState({ ...IDLE, problems: [...problems, recorded.error] });
       return;
     }
-    const names = new Map(arrived.map((a) => [a.fileId, a.name]));
-    for (const f of recorded.value.failed) problems.push(words.notAdded(names.get(f.fileId) ?? "", f.error));
+    const names = new Map(all.map((a) => [a.fileId, a.name]));
+    // A page that did not arrive is already named above, with why.
+    for (const f of recorded.value.failed.filter((x) => !notSent.has(x.fileId))) problems.push(words.notAdded(names.get(f.fileId) ?? "", f.error));
     const added = recorded.value.added.length;
     setState({ ...IDLE, done: added > 0 ? (join ? words.addedTogether(added) : words.added(added)) : null, problems });
     if (added > 0) {

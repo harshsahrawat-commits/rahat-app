@@ -608,9 +608,10 @@ already take both kinds of reading.
 **As built: step 3 (A5).** The source's page reads anything else into
 findings: "Something else: a handbook, a circular, a notice, a rota or a
 register's page" is offered beside the set-up readers for one PDF, one Word
-file (.docx) or one text file, or for up to 20 photos (JPEG, PNG, WebP) read
-as the pages of one document, each within the case's 25 MB
-(`findingsMisfit` in `lib/adapting/case-findings.ts`). It is the general
+file (.docx) or one text file, or for photos (JPEG, PNG, WebP) read as the
+pages of one document, each within the case's 25 MB (`findingsMisfit` in
+`lib/adapting/case-findings.ts`). The reader takes up to 20 photos; one
+upload takes ten files, so a document has at most ten pages today. It is the general
 reader of N5 (`readCaseDocument` in `lib/adapting/document-reader.ts`), run
 by `readCaseFindings` in `app/actions/case-findings.ts`. No database change:
 A1's `case_findings` and `case_readings` already take it.

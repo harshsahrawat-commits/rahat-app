@@ -81,14 +81,9 @@ export async function readCaseFindings(slug: string, input: { sourceId?: unknown
   const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
 
-  const [sources, files, findings] = await Promise.all([
-    caseRows(m.supabase, "case_sources", m.caseId),
-    caseRows(m.supabase, "case_files", m.caseId),
-    caseRows(m.supabase, "case_findings", m.caseId),
-  ]);
+  const [sources, files] = await Promise.all([caseRows(m.supabase, "case_sources", m.caseId), caseRows(m.supabase, "case_files", m.caseId)]);
   if (sources.error) return failed("reading the case's sources", sources.error);
   if (files.error) return failed("reading the case's files", files.error);
-  if (findings.error) return failed("reading the case's findings", findings.error);
   const source = sources.data.find((s) => s.id === sourceId.toLowerCase());
   if (!source) return refuse(words.refusals.gone);
   if (source.removed_at !== null) return refuse(words.refusals.removed);
@@ -110,8 +105,6 @@ export async function readCaseFindings(slug: string, input: { sourceId?: unknown
   const doc = await findingsDocument(fetched);
   if (!doc.ok) return refuse(doc.problem === "pages" ? f.problems.pages(doc.pages ?? 0) : f.problems[doc.problem], "reader");
 
-  // The source's standing findings as they were before this reading: the ones it may strike out, and the corrections it must not repeat.
-  const earlier = findings.data.filter((x) => x.source_id === source.id && x.struck_at === null);
   const read = await readCaseDocument(doc.doc);
   const reading = {
     case_id: m.caseId,
@@ -140,6 +133,18 @@ export async function readCaseFindings(slug: string, input: { sourceId?: unknown
     return { ok: true, value: { added: 0, repeated: 0, schoolDocument: false } };
   }
 
+  // The source's standing findings as they are now the model has answered, not
+  // as they were when it was asked a minute or two ago: a correction a member
+  // saved meanwhile is kept and not said again, and a reading that finished
+  // meanwhile is struck out in its turn rather than left standing beside this one.
+  const now = await caseRows(m.supabase, "case_findings", m.caseId);
+  if (now.error) {
+    console.error("[case-findings] reading the case's findings failed:", now.error);
+    await record("not_kept", { title, cut_short: read.reading.cutShort });
+    refresh(m, source.id);
+    return refuse(f.errors.keep, "reader");
+  }
+  const earlier = now.data.filter((x) => x.source_id === source.id && x.struck_at === null);
   const { rows, repeated } = findingRows(read.reading.findings, earlier);
   const kept: string[] = [];
   // One at a time, in the document's order, so the case keeps them in that order.

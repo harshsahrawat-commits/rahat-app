@@ -133,8 +133,8 @@ export function findingsOf(sourceId: string, findings: readonly FindingRead[], r
 
 /**
  * For the case's list: one line on what Rahat found in a document or a
- * photo ("Findings: 23, 4 to look at"), or null when it was never read into
- * findings. A note has none, and nor does a source that was removed.
+ * photo ("Findings: 23, 4 to look at", or that the last reading did not
+ * finish when nothing stands), or none when it was never read into findings. A note has none, and nor does a source that was removed.
  */
 export function findingsLines(
   sources: readonly { id: string; kind: string; removed_at: string | null }[],
@@ -147,7 +147,10 @@ export function findingsLines(
     const view = findingsOf(s.id, findings, readings);
     if (!view.asked) continue;
     const standing = findings.filter((f) => f.source_id === s.id && f.struck_at === null);
-    lines.set(s.id, w.line(standing.length, toLookAt(standing)));
+    // A reading that did not finish found nothing: "none" would say it did.
+    const last = readings.filter((r) => r.source_id === s.id && r.reader === "findings").sort(newestFirst)[0];
+    const unfinished = last !== undefined && last.outcome !== "read" && last.outcome !== NOT_A_SCHOOL_DOCUMENT;
+    lines.set(s.id, standing.length === 0 && unfinished ? w.lineUnfinished : w.line(standing.length, toLookAt(standing)));
   }
   return lines;
 }

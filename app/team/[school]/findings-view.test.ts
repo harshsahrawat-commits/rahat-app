@@ -123,6 +123,16 @@ describe("the case's list", () => {
       [id(8), "Findings: none"],
     ]);
   });
+
+  it("says the last reading did not finish when nothing stands, rather than that it found nothing", () => {
+    const sources = [{ id: SOURCE, kind: "document", removed_at: null }];
+    const failed = reading({ id: id(51), outcome: "no_key", title: null, added_at: "2026-11-25T05:00:00+00:00" });
+    expect(findingsLines(sources, [], [failed]).get(SOURCE)).toBe(w.lineUnfinished);
+    // What a reading before it found still stands, and is counted.
+    expect(findingsLines(sources, [finding()], [reading(), failed]).get(SOURCE)).toBe("Findings: 1");
+    // A file read as no school's document did finish, and found nothing.
+    expect(findingsLines(sources, [], [reading({ outcome: "not_school_document" })]).get(SOURCE)).toBe("Findings: none");
+  });
 });
 
 describe("the words", () => {
