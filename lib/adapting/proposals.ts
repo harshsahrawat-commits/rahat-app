@@ -45,6 +45,7 @@ import type { DocumentFont } from "@/lib/documents/fonts";
 import type { LetterheadPreset } from "@/lib/documents/look";
 import type { SchoolDocumentKind } from "@/lib/documents/school-documents";
 import { EMAIL_REGEX } from "@/lib/contact";
+import type { StaffListProposal, StudentListProposal } from "./list-proposals";
 import {
   columnProblems,
   cut,
@@ -205,8 +206,8 @@ export type SalaryProposal = {
   problems: ColumnProblem[];
 };
 
-/** What one file proposes for the school's set-up, by kind. */
-export type Proposal = CalendarProposal | TimetableProposal | ReportCardProposal | DocumentProposal | LetterheadProposal | SalaryProposal;
+/** What one file proposes for the school's set-up, by kind; a staff list and a student list (A4) are lib/adapting/list-proposals.ts. */
+export type Proposal = CalendarProposal | TimetableProposal | ReportCardProposal | DocumentProposal | LetterheadProposal | SalaryProposal | StaffListProposal | StudentListProposal;
 
 /** A planner's reading, checked against the session the Rahat team named and the Classes given (none: the whole school). */
 export function calendarProposal(raw: RawReading, session: ProposalSession, classes: readonly ProposalClass[]): CalendarProposal {
