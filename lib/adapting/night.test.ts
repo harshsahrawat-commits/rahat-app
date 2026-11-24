@@ -695,6 +695,23 @@ describe("tomorrow's questions", () => {
     ]);
   });
 
+  it("lets no school's name excuse a colleague when the name is all words of theirs", () => {
+    const sharma = { id: "p-sharma", name: "Mrs Sunita Sharma", role: "Class teacher", stopped: false };
+    const ask = (schoolName: string, colleague: string, text: string) =>
+      check({ questions: [question({ to: "P1", question: text })] }, { ...CASE, schoolName, people: [sharma, { id: "p-other", name: colleague, role: "Teacher", stopped: false }], questions: [] });
+    for (const [schoolName, colleague, text] of [
+      ["Sanskriti", "Ms Sanskriti Rao", "Sanskriti says lunch duty is shared by rota. Is that how it works?"],
+      ["Kapoor", "Mrs Kapoor", "Kapoor says the rota is unused. Is that so?"],
+      ["Thomas", "Mr Thomas Mathew", "Thomas signs the half-day leave. Is that right?"],
+    ]) {
+      expect(ask(schoolName!, colleague!, text!).questions, schoolName).toEqual([]);
+    }
+    // Two words, both the colleague's: never passed clean, even written in full.
+    expect(ask("Guru Nanak", "Mr Guru Nanak Singh", "Guru Nanak says the rota is unused. Is that so?").questions.map((q) => q.unsure !== null)).toEqual([true]);
+    // A school's name with a word of its own still excuses the name inside it.
+    expect(ask("Guru Nanak School", "Mr Guru Nanak Singh", "Does Guru Nanak School keep a house system?").questions.map((q) => q.unsure)).toEqual([null]);
+  });
+
   it("asks one person a few questions at most, and the morning a fixed number at most", () => {
     const many = Array.from({ length: QUESTIONS_PER_PERSON + 2 }, (_, i) => question({ question: `Question ${i}?` }));
     expect(check({ questions: many }, { ...CASE, questions: [] }).questions).toHaveLength(QUESTIONS_PER_PERSON);

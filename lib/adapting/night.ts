@@ -560,7 +560,10 @@ const titlesOf = (name: string) => new Set(nameParts(name).titles);
  * also a word of the school's name passes inside the school's name written in
  * full ("At St. Thomas School ..."), and is marked beside a word of the
  * school's name outside it ("Kapoor, the school coordinator" at Kapoor Public
- * School).
+ * School). A school's name that is itself all words of a colleague's name (a
+ * school stored as "Sanskriti" beside Ms Sanskriti Rao, or "Guru Nanak" beside
+ * Mr Guru Nanak Singh) excuses nothing, since it reads as them as much as the
+ * school.
  */
 function questionNames(text: string, to: NightPerson, people: readonly NightPerson[], schoolName: string): "names" | "maybe" | "clear" {
   const tidied = text.normalize("NFC");
@@ -580,11 +583,12 @@ function questionNames(text: string, to: NightPerson, people: readonly NightPers
   const others = people.filter((p) => p.id !== to.id).map((p) => ({ words: lower(nameWords(p.name)), titles: titlesOf(p.name), name: p.name }));
   let found: "names" | "maybe" | "clear" = "clear";
   for (const p of others) {
+    const schoolIsTheirName = schoolWords.every((w) => p.words.has(w.toLowerCase()));
     for (const word of nameWords(p.name)) {
       const key = word.toLowerCase();
       for (const { start, end } of nameAt(tidied, word)) {
         if (school.has(key)) {
-          if (fullName.some((f) => f.start <= start && end <= f.end)) continue;
+          if (!schoolIsTheirName && fullName.some((f) => f.start <= start && end <= f.end)) continue;
           if (school.has(wordBefore(tidied, start).toLowerCase()) || school.has(wordAfter(tidied, end).toLowerCase())) {
             found = "maybe";
             continue;
