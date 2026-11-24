@@ -73,7 +73,11 @@ export const STAFF_RULE_WORDS = {
   },
   warned: (band: "close" | "below", on: string) => (band === "below" ? `Family warned on ${on}, below the line` : `Family warned on ${on}, close`),
   write: "Write to the family",
-  writeLabel: (name: string) => `Write to ${name}'s family about attendance`,
+  /**
+   * Names the child and the rule, since a child under two rules has a letter for each and a screen reader hears only
+   * this; it starts with the button's own words, so a person who clicks by voice can say what they see.
+   */
+  writeLabel: (name: string, kind: RuleKind) => `Write to the family of ${name} about ${STAFF_RULE_WORDS.kindsInline[kind]} rule`,
   item: {
     close: (name: string, kind: string, percent: number) => `${name} is close to ${kind} ${percent}%`,
     below: (name: string, kind: string, percent: number) => `${name} is under ${kind} ${percent}%`,
@@ -139,6 +143,8 @@ export const LETTER_WORDS = {
       : `${first} is under it now. Being in school on all but ${canMiss} of the ${left} ${kind} days left up to then brings ${first} back to it.`;
   },
   belowCannot: (first: string, until: string) => `${first} is under it now and can no longer reach it by ${until}. Please speak to me about it.`,
+  /** The rule's day has passed: the figure is the one on that day, so nothing is said of days to come. */
+  belowFinal: (first: string, until: string) => `${first} was under it on ${until}, the day it is counted up to. Please speak to me about it.`,
   /** Meeting it today, but a leave already told takes more school days than the child has to spare. */
   toldCannot: (first: string, until: string) =>
     `${first} meets it today, but can no longer meet it by ${until}, even in school on every other day left. Please speak to me about it.`,
@@ -169,9 +175,11 @@ export function draftLetter(input: {
   const ruleLine = [L.rule(W.kinds[rule.setBy], rule.className, rule.minPercent, until), input.boardExam ? L.boardExam : null].filter(Boolean).join(" ");
   const where =
     s.band === "below"
-      ? (s.canMiss ?? -1) >= 0
-        ? L.belowCanReach(first, s.canMiss ?? 0, s.toCome - child.toldAhead, child.toldAhead > 0)
-        : L.belowCannot(first, until)
+      ? s.final
+        ? L.belowFinal(first, until)
+        : (s.canMiss ?? -1) >= 0
+          ? L.belowCanReach(first, s.canMiss ?? 0, s.toCome - child.toldAhead, child.toldAhead > 0)
+          : L.belowCannot(first, until)
       : (s.canMiss ?? 0) < 0
         ? L.toldCannot(first, until)
         : L.close(first, s.canMiss ?? 0);

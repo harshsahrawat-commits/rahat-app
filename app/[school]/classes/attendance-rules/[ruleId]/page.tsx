@@ -92,7 +92,7 @@ export default async function ShortageListPage({ params }: { params: Params }) {
       ) : (
         <>
           {list.correctableUntil ? (
-            <p className={`mt-6 rounded-md border border-border bg-primary-tint px-4 py-3 text-[16px] text-text ${PROSE}`}>{W.correctable(inWords(list.correctableUntil))}</p>
+            <p className={`mt-6 rounded-md border border-border bg-primary-tint px-4 py-3 text-[16px] text-text ${PROSE}`}>{W.correctable(until, inWords(list.correctableUntil))}</p>
           ) : null}
           <p className="mt-6 text-[18px] text-text tabular-nums">{W.summary(list.below.length, list.counted, rule.minPercent, until)}</p>
           {list.below.length > 0 ? (
@@ -101,8 +101,10 @@ export default async function ShortageListPage({ params }: { params: Params }) {
                 <DownloadList csv={shortageCsv(list)} fileName={W.fileName(list.className, until)} label={W.download} />
                 <p className="text-[15px] text-muted">{W.downloadHint}</p>
               </div>
+              {/* Said once: Classes › Attendance rules also shows a warning kept after the rule's day, which this list leaves out. */}
+              <p className="mt-6 text-[16px] text-text">{W.evidenceUpTo(until)}</p>
               {/* Each child's days on one row and, under it, the leaves and warnings behind them, so the page fits a laptop's width. */}
-              <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-surface">
+              <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-surface">
                 <table className="w-full border-collapse text-left text-[16px]">
                   <thead>
                     <tr className="text-[15px] text-muted">
