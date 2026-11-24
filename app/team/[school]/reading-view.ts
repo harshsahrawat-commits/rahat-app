@@ -11,6 +11,7 @@
  * these words are never shown to anyone at a school.
  */
 
+import { findingsMisfit } from "@/lib/adapting/case-findings";
 import { CASE_READERS, keptProposal, readerMisfit, type CaseReader } from "@/lib/adapting/case-reading";
 import type { ClassAnswer, StaffListProposal, StudentListProposal } from "@/lib/adapting/list-proposals";
 import type { ColumnRole as StaffColumnRole, Placement, RowNote as StaffRowNote, RowProblem as StaffRowProblem } from "@/lib/adapting/staff-list";
@@ -884,22 +885,27 @@ export function readLines(sources: readonly Pick<SourceRead, "id" | "kind" | "re
 
 // ─── what a file can be read as ──────────────────────────────────────────────
 
+/** The reader that reads any other document or photo into findings (A5), offered last beside the set-up readers. */
+export const FINDINGS_CHOICE = "findings";
+
 /** A reader the form offers; `blocked` says why it cannot read this file after all, in words the member can act on. */
-export type ReaderChoice = { reader: CaseReader; label: string; blocked: string | null };
+export type ReaderChoice = { reader: CaseReader | typeof FINDINGS_CHOICE; label: string; blocked: string | null };
 
 /**
  * The readers the form offers for a source's files, and, when none fits,
  * why not in words. A letterhead that came as a PDF is offered and then
  * explained, because the way round it (a picture of the page) is the
- * member's to take.
+ * member's to take. Last comes the reading into findings, for a handbook, a
+ * circular, a rota or anything else no set-up reader is for.
  */
 export function readerChoices(files: readonly { content_type: string; size_bytes: number }[]): { choices: ReaderChoice[]; hint: string | null } {
   const sized = files.map((f) => ({ contentType: f.content_type, sizeBytes: f.size_bytes }));
   if (sized.length === 0) return { choices: [], hint: w.misfit.none };
   const misfits = CASE_READERS.map((reader) => ({ reader, misfit: readerMisfit(reader, sized) }));
+  const findings = findingsMisfit(sized) === null;
   // With no reader that fits, the reason is said once and nothing is offered:
   // a file too large for the readers of its kind, several files where one is read, or a kind none of them takes.
-  if (misfits.every((m) => m.misfit !== null)) {
+  if (misfits.every((m) => m.misfit !== null) && !findings) {
     const hint = misfits.some((m) => m.misfit === "size") ? w.ask.tooLarge : sized.length > 1 ? w.ask.several : w.ask.noneFit;
     return { choices: [], hint };
   }
@@ -908,6 +914,7 @@ export function readerChoices(files: readonly { content_type: string; size_bytes
     if (misfit === null) choices.push({ reader, label: w.ask.readers[reader], blocked: null });
     else if (misfit === "letterheadPdf") choices.push({ reader, label: w.ask.readers[reader], blocked: w.misfit.letterheadPdf });
   }
+  if (findings) choices.push({ reader: FINDINGS_CHOICE, label: w.ask.findings, blocked: null });
   return { choices, hint: null };
 }
 

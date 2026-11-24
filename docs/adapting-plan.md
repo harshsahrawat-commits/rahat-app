@@ -131,7 +131,7 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **Only the set-up readers read what the case file holds.** Its records
+- **The case file is read one file at a time, by a member's hand.** Its records
   exist since A1, and since A2 the Rahat team opens a case, names the people
   chosen, types a note and uploads documents and photos from a screen
   (section 5.1, "As built"). A note is typed only: speaking one waits for
@@ -139,10 +139,9 @@ What is missing is the part that holds an onboarding together:
   by one of the set-up readers above, and the reading is kept in the case as
   proposed set-up (section 5.2, "As built"). Since A4 the staff list and
   the student list are read there too, with the Rahat team's answers, and
-  their records come out in the import format. Every other paper is not
-  read from the case yet (A5).
-- **No reading of a general document.** Each reader above reads one kind of
-  document for one screen. Nothing reads a staff handbook or a circular.
+  their records come out in the import format. Since A5 every other paper
+  (a handbook, a circular, a rota, photos of one paper) is read into
+  findings, which the team corrects or strikes out beside the original.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
   thinks about a school.
 - **No reading of an email reply.** Rahat sends email through Resend
@@ -164,7 +163,8 @@ upload takes HEIC, the format an iPhone saves by default
 (`lib/admissions/documents.test.ts`, `lib/documents/rules.test.ts`), and no
 upload button opens the camera. So a photo taken on the phone and chosen as
 JPEG works where pictures are taken at all; the case file's upload has to add
-the rest (section 5.2).
+the rest (section 5.2). Since A5 it keeps several photos as the pages of one
+document, and HEIC comes in its own pull request.
 
 ## 5. The design
 
@@ -302,7 +302,9 @@ The case file stays open after go-live: feedback lands in it (5.8).
   person only, whether they are one of the heads), records that one said
   stop, and takes one off the list or puts them back; types a note with its
   day and who said it; and uploads up to ten documents and photos at a time,
-  25 MB each, with their day and who gave them. Notes and documents are
+  25 MB each, with their day and who gave them (since A5, two or more photos
+  may be kept as the pages of one document, section 5.2, "As built: step
+  3"). Notes and documents are
   listed newest first, a note's words whole and a file opened by its name; a
   member gives one a title, and removes one added by mistake, which marks it
   and keeps it. Every read and write goes through the team's functions as
@@ -603,6 +605,73 @@ already take both kinds of reading.
   list in use, of a source not removed, counts (`caseListsFrom` in
   `lib/adapting/case-reading.ts`).
 
+**As built: step 3 (A5).** The source's page reads anything else into
+findings: "Something else: a handbook, a circular, a notice, a rota or a
+register's page" is offered beside the set-up readers for one PDF, one Word
+file (.docx) or one text file, or for up to 20 photos (JPEG, PNG, WebP) read
+as the pages of one document, each within the case's 25 MB
+(`findingsMisfit` in `lib/adapting/case-findings.ts`). It is the general
+reader of N5 (`readCaseDocument` in `lib/adapting/document-reader.ts`), run
+by `readCaseFindings` in `app/actions/case-findings.ts`. No database change:
+A1's `case_findings` and `case_readings` already take it.
+
+- **The file is made into the reader's document before the model is
+  asked** (`lib/adapting/case-findings-document.ts`), so a refusal costs
+  nothing and leaves no record. A PDF's pages are counted (pdf-lib), and a
+  PDF locked with a password, or of more than 100 pages (the limit
+  Anthropic's PDF support gives a model whose window is under a million
+  tokens), is refused in words that say what to upload instead; a PDF
+  pdf-lib cannot open goes to the model with its pages not known. A Word
+  file goes as its words and tables in HTML with each picture named
+  "[picture]", a text file as its paragraphs, escaped; one with no words,
+  or over 400,000 characters, is refused. The files are fetched from the
+  case's own folder and refused when their fingerprint is not the one the
+  case recorded, as for the set-up readers (`fetchCaseFiles` in
+  `lib/adapting/case-source-files.ts`, which both now use).
+- **Each finding is kept as it is read.** A finding is one row of
+  `case_findings`, written through `case_add` as the member: the page it
+  came from, its kind (a written policy, what people do today, one person's
+  preference, something the school wishes for), the sentence, the
+  document's own words and what Rahat was unsure of, clipped to the case's
+  limits (the words' clipping is said in what to look at). The database
+  keeps Rahat's own sentence and kind beside them (`read_sentence`,
+  `read_kind`), whatever a member later changes.
+- **Every reading is written down.** `case_readings` gets a row with the
+  reader `findings`, the outcome (`read`; the reader's reason when it
+  failed; `not_school_document` when Rahat read a photo of a person or a
+  page from a book, which keeps nothing; `not_kept` when the findings could
+  not all be kept, and those of that attempt are struck out), what Rahat
+  read the document as, whether it was cut short, the model and what it
+  cost.
+- **Reading it again keeps what the team corrected.** A new reading adds its
+  findings, then strikes out the earlier ones nobody corrected; a corrected
+  one stays, and a new finding that says again, on the same page, the very
+  words a member corrected (however they are spaced or quoted) is left
+  out, and the member is told how many. Nothing is deleted: a struck-out
+  finding is listed apart, folded away, with "Put back".
+- **A member corrects or strikes out each finding beside the original.** The
+  findings are numbered in the document's order, one with no page last,
+  each with its page, its kind, the sentence and the document's own words.
+  What Rahat was unsure of is marked "To look at" until a member corrects
+  it; "Correct" changes the sentence or the kind, stamps who and when
+  (`corrected_at`, `corrected_by`, by the database) and shows Rahat's own
+  words beside the correction; "Strike out" marks a wrong one. The box says
+  when the last reading found nothing, did not finish (and the findings
+  shown are from before it), read the file as something other than a
+  school's document, or was cut short at 60 findings. The case file lists,
+  under the document, "Findings: 12, 2 to look at".
+- **Several photos are one document.** Choosing two or more photos to upload
+  offers "These photos are the pages of one document": they are kept as one
+  source, a photo, with a file for each page in their files' name order,
+  every page or none (`recordCaseUploads` in `app/actions/case-file.ts`).
+- **Left for later, each written down.** A finding read right that Rahat was
+  unsure of stays marked until it can be stamped as checked, which is a
+  database change (issue #1027). A long file is read in one call: a PDF of
+  more than 100 pages is refused, and a reading stops at 60 findings and
+  says so, until Rahat reads a long file in parts (issue #1028). HEIC comes
+  in its own pull request, after a check on a real iPhone and a real
+  Android phone.
+
 ### 5.3 The nightly run
 
 Each night of week one, on Rahat's own clock (the scheduler that already runs
@@ -871,7 +940,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
-| A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
+| A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |

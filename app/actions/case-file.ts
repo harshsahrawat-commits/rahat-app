@@ -53,6 +53,7 @@ import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { caseMember, caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
 import { todayInIndia } from "@/lib/attendance/register";
 import { UPLOAD_MAX_BYTES, WORKSPACE_BUCKET, cleanFileName, isUploadType, titleFromFileName, uploadProblem, type UploadType } from "@/lib/documents/rules";
+import { FINDINGS_PICTURE_TYPES } from "@/lib/adapting/case-findings";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const words = CASE_COPY;
@@ -62,6 +63,9 @@ type Refusal = CaseRefusal<CaseField>;
 export type CaseResult<T = undefined> = { ok: true; value: T } | Refusal;
 
 const done: CaseResult = { ok: true, value: undefined };
+
+/** A photo that can be a page of one document: the pictures Rahat's readers take. */
+const isPagePicture = (type: string) => (FINDINGS_PICTURE_TYPES as readonly string[]).includes(type);
 
 /** Opens a school's case file. Opening one that is already open changes nothing. */
 export async function openCase(slug: string): Promise<CaseResult> {
@@ -224,15 +228,22 @@ export type CaseUploadsRecorded = { added: string[]; failed: { fileId: string; e
  * received and naming who gave it when someone did. A file that did not
  * arrive, or is not the kind its name says, is answered in `failed` and the
  * rest are kept. Asking twice for the same file keeps it once.
+ *
+ * With `together`, two or more photos are kept as the pages of one document,
+ * in the order given (keepPages), all or none.
  */
 export async function recordCaseUploads(
   slug: string,
-  input: { files: { fileId: string; type: string; name: string }[]; from: string; day: string },
+  input: { files: { fileId: string; type: string; name: string }[]; from: string; day: string; together?: boolean },
 ): Promise<CaseResult<CaseUploadsRecorded>> {
   const files = Array.isArray(input?.files) ? input.files : [];
   if (files.length === 0) return refuse(words.upload.errors.none);
   if (uploadProblem(files.map((f) => ({ type: String(f?.type ?? ""), size: 1 }))) === "too_many") return refuse(words.upload.errors.too_many);
   if (files.some((f) => !isCaseId(f?.fileId) || !isUploadType(f?.type))) return refuse(words.upload.errors.arrived);
+  const together = input?.together === true;
+  if (together && (files.length < 2 || !files.every((f) => isPagePicture(f.type)) || new Set(files.map((f) => f.fileId.toLowerCase())).size !== files.length)) {
+    return refuse(words.upload.errors.together);
+  }
   const checked = uploadFromAndDay(input);
   if (!checked.ok) return checked;
   const { personId, at } = checked;
@@ -253,6 +264,17 @@ export async function recordCaseUploads(
   const inCase = await caseRows(m.supabase, "case_files", m.caseId);
   if (inCase.error) return failed("reading the case's files", inCase.error);
   const already = new Set(inCase.data.map((f) => f.file_id));
+
+  if (together) {
+    const pages = files.map((f) => ({ fileId: f.fileId.toLowerCase(), type: f.type as UploadType, name: cleanFileName(f.name) }));
+    const before = pages.filter((p) => already.has(p.fileId)).length;
+    // Asked twice: the document was kept whole the first time, or not at all (a page kept alone would have its source set aside).
+    if (before === pages.length) return { ok: true, value: { added: pages.map((p) => p.fileId), failed: [] } };
+    if (before > 0) return refuse(words.upload.errors.keep);
+    const kept = await keepPages(m, admin, pages, personId, at);
+    if (kept.added.length > 0) refreshCase(m.school.slug);
+    return { ok: true, value: kept };
+  }
 
   const added: string[] = [];
   const failures: { fileId: string; error: string }[] = [];
@@ -290,14 +312,16 @@ async function forgetRefusedFile(admin: ReturnType<typeof createAdminClient>, pa
   }
 }
 
-/** Keeps one arrived file in the case. Null when it is kept; otherwise why not, in the screen's words. */
-async function keepFile(
-  m: CaseMember & { caseId: string },
-  admin: ReturnType<typeof createAdminClient>,
-  file: { fileId: string; type: UploadType; name: string; personId: string | null; at: string },
-): Promise<string | null> {
+/** An arrived file's size and fingerprint, measured once it is checked; its bytes are let go. */
+type Arrived = { size: number; sha256: string };
+
+/**
+ * Fetches one arrived file and checks it is the kind its name says, within
+ * the case's size. Its size and fingerprint when it is; otherwise why not,
+ * in the screen's words, with a refused file's bytes taken back.
+ */
+async function arrivedFile(admin: ReturnType<typeof createAdminClient>, path: string, type: UploadType): Promise<Arrived | string> {
   const e = words.upload.errors;
-  const path = caseFilePath(m.school.id, m.caseId, file.fileId, file.type);
   let bytes: Buffer;
   try {
     const got = await admin.storage.from(WORKSPACE_BUCKET).download(path);
@@ -307,48 +331,111 @@ async function keepFile(
     console.error("[case-file] fetching the file failed:", error);
     return e.arrived;
   }
-  const refusal = bytes.byteLength === 0 ? e.empty : bytes.byteLength > UPLOAD_MAX_BYTES ? e.size : !caseBytesAreType(bytes, file.type) ? e.notThatKind : null;
+  const refusal = bytes.byteLength === 0 ? e.empty : bytes.byteLength > UPLOAD_MAX_BYTES ? e.size : !caseBytesAreType(bytes, type) ? e.notThatKind : null;
   if (refusal !== null) {
     await forgetRefusedFile(admin, path);
     return refusal;
   }
+  return { size: bytes.byteLength, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
 
+/** A file's record in the case, as the page in the browser named it. */
+type Kept = { fileId: string; type: UploadType; name: string };
+
+/** Adds the source the files are kept under; its id, or null when it could not be added. */
+async function addSource(m: CaseMember & { caseId: string }, first: Kept, kind: "document" | "photo", personId: string | null, at: string): Promise<string | null> {
   const source = await caseAdd(m.supabase, "case_sources", {
     case_id: m.caseId,
     school_id: m.school.id,
-    kind: caseSourceKind(file.type),
+    kind,
     via: "document",
-    person_id: file.personId,
-    title: titleFromFileName(file.name),
-    received_at: file.at,
+    person_id: personId,
+    title: titleFromFileName(first.name),
+    received_at: at,
   });
   if (source.error) {
     console.error("[case-file] adding the source failed:", source.error);
-    return e.keep;
+    return null;
   }
+  return source.data.id;
+}
+
+/** Records one file of a source, as its page partNo; true when it is recorded. */
+async function addFileRecord(m: CaseMember & { caseId: string }, sourceId: string, partNo: number, file: Kept, arrived: Arrived): Promise<boolean> {
   const recorded = await caseAdd(m.supabase, "case_files", {
     file_id: file.fileId,
     case_id: m.caseId,
     school_id: m.school.id,
-    source_id: source.data.id,
-    part_no: 1,
-    storage_path: path,
+    source_id: sourceId,
+    part_no: partNo,
+    storage_path: caseFilePath(m.school.id, m.caseId, file.fileId, file.type),
     content_type: file.type,
-    size_bytes: bytes.byteLength,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
+    size_bytes: arrived.size,
+    sha256: arrived.sha256,
     original_name: file.name,
   });
-  if (recorded.error) {
-    console.error("[case-file] recording the file failed:", recorded.error);
-    // A document with no file says nothing: it is marked removed, so a second try starts clean.
-    const undone = await caseChange(m.supabase, "case_sources", m.caseId, source.data.id, {
-      removed_at: new Date().toISOString(),
-      removed_why: "Its file could not be kept.",
-    });
-    if (undone.error) console.error("[case-file] marking the empty source removed failed:", undone.error);
+  if (recorded.error) console.error("[case-file] recording the file failed:", recorded.error);
+  return !recorded.error;
+}
+
+/** Marks a source whose files could not all be kept removed: a document missing its file, or a page, says less than it seems, so a second try starts clean. */
+async function setEmptySourceAside(m: CaseMember & { caseId: string }, sourceId: string, why: string): Promise<void> {
+  const undone = await caseChange(m.supabase, "case_sources", m.caseId, sourceId, {
+    removed_at: new Date().toISOString(),
+    removed_why: why,
+  });
+  if (undone.error) console.error("[case-file] marking the empty source removed failed:", undone.error);
+}
+
+/** Keeps one arrived file in the case as a source of its own. Null when it is kept; otherwise why not, in the screen's words. */
+async function keepFile(
+  m: CaseMember & { caseId: string },
+  admin: ReturnType<typeof createAdminClient>,
+  file: Kept & { personId: string | null; at: string },
+): Promise<string | null> {
+  const e = words.upload.errors;
+  const arrived = await arrivedFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
+  if (typeof arrived === "string") return arrived;
+  const sourceId = await addSource(m, file, caseSourceKind(file.type), file.personId, file.at);
+  if (sourceId === null) return e.keep;
+  if (!(await addFileRecord(m, sourceId, 1, file, arrived))) {
+    await setEmptySourceAside(m, sourceId, "Its file could not be kept.");
     return e.keep;
   }
   return null;
+}
+
+/**
+ * Keeps photos of one paper as one document (section 5.2; A5), its pages in
+ * the order given: one source, a photo, with a file for each page. Every
+ * page must arrive and be a picture, or none is kept: a document missing a
+ * page would read as whole. A refusal names the page that failed and why,
+ * and every other page as not kept because of it.
+ */
+async function keepPages(
+  m: CaseMember & { caseId: string },
+  admin: ReturnType<typeof createAdminClient>,
+  files: readonly Kept[],
+  personId: string | null,
+  at: string,
+): Promise<CaseUploadsRecorded> {
+  const e = words.upload.errors;
+  const arrived: Arrived[] = [];
+  const allFail = (why: Map<string, string>) => ({ added: [], failed: files.map((f) => ({ fileId: f.fileId, error: why.get(f.fileId) ?? e.pageNotKept })) });
+  // One at a time: each page is up to 25 MB in memory while it is checked and fingerprinted.
+  for (const file of files) {
+    const got = await arrivedFile(admin, caseFilePath(m.school.id, m.caseId, file.fileId, file.type), file.type);
+    if (typeof got === "string") return allFail(new Map([[file.fileId, got]]));
+    arrived.push(got);
+  }
+  const sourceId = await addSource(m, files[0]!, "photo", personId, at);
+  if (sourceId === null) return allFail(new Map(files.map((f) => [f.fileId, e.keep])));
+  for (const [i, file] of files.entries()) {
+    if (await addFileRecord(m, sourceId, i + 1, file, arrived[i]!)) continue;
+    await setEmptySourceAside(m, sourceId, "Its pages could not all be kept.");
+    return allFail(new Map(files.map((f) => [f.fileId, e.keep])));
+  }
+  return { added: files.map((f) => f.fileId), failed: [] };
 }
 
 // ─── a source's title, and removing one ──────────────────────────────────────
