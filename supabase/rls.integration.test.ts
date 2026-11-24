@@ -25778,6 +25778,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a report taken back the morning after a closed day stood to the school's last open day before it, never the closed day (#1040)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        // The latest closed stretch of the last fortnight with an open day on each side, all in one leave year,
+        // so the test reads the same on every weekday (the one above crossed a Sunday only on Wednesdays).
+        const days = (
+          await client.query<{ d: string; open: boolean; y: string }>(
+            `select g::date::text as d, school_open_on($1, g::date) as open, leave_year_start($1, g::date)::text as y
+               from generate_series(${TODAY} - 13, ${TODAY} - 1, interval '1 day') g order by g`,
+            [S1],
+          )
+        ).rows;
+        let span: { before: string; closed: string; after: string } | null = null;
+        days.forEach((day, i) => {
+          if (i === 0 || day.open || !days[i - 1]!.open) return;
+          const after = days.find((r, k) => k > i && r.open);
+          if (after && after.y === days[i - 1]!.y) span = { before: days[i - 1]!.d, closed: day.d, after: after.d };
+        });
+        expect(span).not.toBeNull();
+        const { before, closed, after } = span!;
+        await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 7', '13:00', '13:40') returning id",
+          [S1, s.sess1],
+        );
+        const REPORTS = "select absence_id, period_ids, stands, last_on::text, came_back from leave_emergency_reports($1::uuid[])";
+        const stands = async (absence: string) => {
+          await as(P1);
+          const rows = (await client.query(REPORTS, [[absence]])).rows;
+          await as(null);
+          return rows;
+        };
+        const back = (absence: string, staff: string) =>
+          client.query("update staff_absences set withdrawn_at = $2::timestamptz, withdrawn_by = $3 where id = $1", [absence, `${after} 12:59+05:30`, staff]);
+        // From the open day before the closed stretch to the open day after it, taken back on that day before its
+        // first period: it stood to the open day before, never to the closed day.
+        const across = await pastEmergency(p.tsec, before, after, "unwell", "A fever.");
+        await back(across, p.tsec);
+        expect(await stands(across)).toEqual([{ absence_id: across, period_ids: null, stands: true, last_on: before, came_back: true }]);
+        // Taken back on the closed day itself, after its first bell time: still the open day before.
+        await client.query("update staff_absences set withdrawn_at = $2::timestamptz where id = $1", [across, `${closed} 15:00+05:30`]);
+        expect(await stands(across)).toEqual([{ absence_id: across, period_ids: null, stands: true, last_on: before, came_back: true }]);
+        // Never taken back, with its last day closed: it stands to the open day before.
+        const toClosed = await pastEmergency(p.off, before, closed, "other", "The house flooded.");
+        expect(await stands(toClosed)).toEqual([{ absence_id: toClosed, period_ids: null, stands: true, last_on: before, came_back: false }]);
+        // One that began on the closed day itself covered no open day before she came back, so it no longer stands.
+        const fromClosed = await pastEmergency(p.tpri, closed, after, "family_emergency", "My father is in hospital.");
+        await back(fromClosed, p.tpri);
+        expect(await stands(fromClosed)).toEqual([{ absence_id: fromClosed, period_ids: null, stands: false, last_on: null, came_back: true }]);
+      });
+    });
+
     it("a principal nobody approves ends her own leave at any time, also once someone else has arranged her cover; the cover is called off (#895)", async () => {
       await inTx(async (as) => {
         const p = await people();

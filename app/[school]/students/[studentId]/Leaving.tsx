@@ -5,8 +5,9 @@
  * S3). Whoever admits children (the office by default) records the last day
  * and the reason with "Record leaving", which asks once, because the child's
  * place and admission end that day (app/actions/leaving.ts). Once recorded,
- * the part says when and why the child left, for everyone who may read the
- * child's admission, and offers "Make the transfer certificate" to the
+ * the part says when and why the child leaves (or left, from the day after
+ * the last day: #1026), for everyone who may read the child's admission,
+ * and offers "Make the transfer certificate" to the
  * office and to whoever may issue for the child: a new document in their
  * Workspace filled in from the school's own format, as New document does
  * (createWorkspaceDocumentFromFormat), which opens for them to check. Its
@@ -21,7 +22,6 @@ import { createWorkspaceDocumentFromFormat } from "@/app/actions/documents";
 import { recordLeaving } from "@/app/actions/leaving";
 import Button from "@/components/ui/Button";
 import { addDays } from "@/lib/calendar/days";
-import { todayInIndia } from "@/lib/attendance/register";
 import { LEAVING_DAYS_AHEAD, LEAVING_REASON_MAX, type Leaving as LeavingState } from "@/lib/admissions/leaving";
 import type { CardTermChoice } from "@/lib/documents/card-records";
 import type { SchoolFormat } from "@/lib/documents/layouts";
@@ -41,6 +41,7 @@ export default function Leaving({
   leaving,
   mayRecord,
   tc,
+  today,
 }: {
   school: string;
   studentId: string;
@@ -51,8 +52,9 @@ export default function Leaving({
   mayRecord: boolean;
   /** The school's certificates a transfer certificate can be made from, transfer certificates first; null when the person may not make one. */
   tc: { formats: SchoolFormat[]; terms: CardTermChoice[]; firstTerm: string | null } | null;
+  /** Today in India, as the page worked it out on the server, so "leaves" or "left" never depends on the viewer's clock. */
+  today: string;
 }) {
-  const today = todayInIndia();
   const [asking, setAsking] = useState(false);
   const [lastDay, setLastDay] = useState(today);
   const [reason, setReason] = useState("");
@@ -112,7 +114,7 @@ export default function Leaving({
 
       {left ? (
         <div className="mt-3 flex flex-col gap-1 text-[18px] leading-[1.5] text-text">
-          <p>{w.left(first, dayInWords(left) ?? left)}</p>
+          <p>{w.left(first, left, today, dayInWords(left) ?? left)}</p>
           {leaving?.reason ? <p className="text-[15px] text-muted">{w.leftReason(leaving.reason)}</p> : null}
         </div>
       ) : mayRecord ? (
