@@ -226,7 +226,10 @@ three steps:
    "IX" | "A"), or as one plain word after the Class; a row that names only
    a Section ("Section B") is that Section of the Class named above it,
    unless it is the list's own title printed again on a later page
-   ("Section: Primary"). A
+   ("Section: Primary"). A child's row that holds its own Class and no
+   Section ("VIII" under the heading "Class VIII-A") takes the Section of
+   the heading above it; it waits where that heading is not read yet, and
+   is listed where the heading names a Section of another Class. A
    heading Rahat cannot read, in one cell or across several, ends the
    Section above it and the children under it wait; words after a Class
    that are not a Section's name ("Class VIII-B Student List") never become
