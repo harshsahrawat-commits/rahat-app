@@ -395,6 +395,16 @@ function readClassOnly(words: string, choices: ReadonlyMap<string, ClassChoice> 
   return before === undefined ? null : { kind: "known", level: before.level, words: rest, family: before.family };
 }
 
+/**
+ * Whether words are a Class and nothing more, read by Rahat itself or by an
+ * answer it holds, as the Class words of a `withSection` answer are read
+ * (readClassAndSection): how a model's answer for them is checked
+ * (lib/adapting/student-layout.ts).
+ */
+export function readsAsClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  return readClassOnly(withoutPrefix(words).rest, choices) !== null;
+}
+
 /** True where the Rahat team's answer, not Rahat's own reading, says which Class the words are. */
 function answered(hit: ClassHit): boolean {
   return hit.kind === "chosen" || (hit.kind === "numbered" && hit.chosen);

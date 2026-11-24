@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_MODEL, LIST_LAYOUT_EFFORT, MODEL_PRICES } from "@/lib/ai-models";
 import { testLimit } from "@/lib/test-time";
 import type { StudentListAnswers } from "./list-proposals";
-import { adoptLayout, layoutAskText, layoutAsks, type ListRead } from "./student-layout";
+import { adoptLayout, layoutAskText, layoutAsks, LayoutSchema, type ListRead, type ProposedLayout } from "./student-layout";
 import { LAYOUT_PROMPT, readStudentLayout } from "./student-layout-reader";
 import type { Column, ReadOptions, StudentListReading } from "./student-list";
 
@@ -37,13 +37,16 @@ import type { Column, ReadOptions, StudentListReading } from "./student-list";
  *
  * LAYOUTS_DRY=1 sends nothing and writes what would be sent, with each
  * message's size, for the cost to be said first (no key needed).
+ * LAYOUTS_REPLAY names an earlier run's report.json: nothing is sent, and
+ * each sheet's message takes the answer the model gave it then, so a change
+ * to the checks is measured on real answers for nothing (no key needed).
  * LAYOUTS_OUT names the folder (default: the system's temporary folder);
  * LAYOUTS_BUDGET (US dollars, default 1) stops the run before a call that
  * could pass it. It asserts only that every sheet asked was answered or
  * stopped by the budget; the rest is for the owner to judge.
  */
 
-if (!process.env.ANTHROPIC_API_KEY && process.env.LAYOUTS_DRY !== "1") {
+if (!process.env.ANTHROPIC_API_KEY && process.env.LAYOUTS_DRY !== "1" && !process.env.LAYOUTS_REPLAY) {
   try {
     const match = readFileSync(".env.local", "utf8").match(/^ANTHROPIC_API_KEY=(.+)$/m);
     if (match) process.env.ANTHROPIC_API_KEY = match[1]!.trim().replace(/^["']|["']$/g, "");
@@ -53,7 +56,8 @@ if (!process.env.ANTHROPIC_API_KEY && process.env.LAYOUTS_DRY !== "1") {
 }
 
 const DRY = process.env.LAYOUTS_DRY === "1";
-const SKIP = process.env.SKIP_LAYOUT_READING !== "0" || (!DRY && !process.env.ANTHROPIC_API_KEY);
+const REPLAY = process.env.LAYOUTS_REPLAY || "";
+const SKIP = process.env.SKIP_LAYOUT_READING !== "0" || (!DRY && !REPLAY && !process.env.ANTHROPIC_API_KEY);
 const OUT = process.env.LAYOUTS_OUT || join(tmpdir(), "rahat-layouts");
 const BUDGET = Number(process.env.LAYOUTS_BUDGET || "1");
 /** The most a call could cost: its message, and up to the max_tokens it may write, priced as Sonnet 5.5's. */
@@ -110,6 +114,12 @@ describe.skipIf(SKIP)("Rahat reading the layout of the reader's made-up student 
         if (!seen || reading.records.children.length > seen.best.records.children.length) sheets.set(key, { ...c, best: reading });
       }
       const session = { id: "session-2026-27", startsOn: "2026-04-01" };
+      // An earlier run's answers, by the message each was given for.
+      const replayed = new Map<string, unknown>();
+      if (REPLAY) {
+        const earlier = JSON.parse(readFileSync(REPLAY, "utf8")) as { readings?: { message?: unknown; answer?: unknown }[] };
+        for (const r of earlier.readings ?? []) if (typeof r.message === "string" && r.answer !== undefined) replayed.set(r.message, r.answer);
+      }
       mkdirSync(OUT, { recursive: true });
       const report: Record<string, unknown>[] = [];
       let spent = 0;
@@ -117,7 +127,7 @@ describe.skipIf(SKIP)("Rahat reading the layout of the reader's made-up student 
       const save = () =>
         writeFileSync(
           join(OUT, "report.json"),
-          JSON.stringify({ model: DEFAULT_MODEL, effort: LIST_LAYOUT_EFFORT, dry: DRY, budget: BUDGET, spent, system: LAYOUT_PROMPT, sheets: sheets.size, readings: report }, null, 2),
+          JSON.stringify({ model: DEFAULT_MODEL, effort: LIST_LAYOUT_EFFORT, dry: DRY, replay: REPLAY || null, budget: BUDGET, spent, system: LAYOUT_PROMPT, sheets: sheets.size, readings: report }, null, 2),
         );
       for (const sheet of sheets.values()) {
         index++;
@@ -156,31 +166,44 @@ describe.skipIf(SKIP)("Rahat reading the layout of the reader's made-up student 
           save();
           continue;
         }
-        // Roughly four characters a token: a call is not sent if, at its worst, it could pass the budget.
-        const worst = dollars(Math.ceil((message.length + LAYOUT_PROMPT.length) / 3) + 500, WORST_OUTPUT);
-        if (spent + worst > BUDGET) {
-          report.push({ ...entry, stopped: "budget" });
-          save();
-          continue;
+        let layout: ProposedLayout;
+        if (REPLAY) {
+          const parsed = LayoutSchema.safeParse(replayed.get(message));
+          if (!parsed.success) {
+            report.push({ ...entry, failed: "noEarlierAnswer" });
+            save();
+            continue;
+          }
+          layout = parsed.data;
+          entry.replayed = true;
+        } else {
+          // Roughly four characters a token: a call is not sent if, at its worst, it could pass the budget.
+          const worst = dollars(Math.ceil((message.length + LAYOUT_PROMPT.length) / 3) + 500, WORST_OUTPUT);
+          if (spent + worst > BUDGET) {
+            report.push({ ...entry, stopped: "budget" });
+            save();
+            continue;
+          }
+          const started = Date.now();
+          const answer = await readStudentLayout(message);
+          entry.seconds = Math.round((Date.now() - started) / 100) / 10;
+          if (answer.usage) {
+            entry.usage = answer.usage;
+            entry.dollars = dollars(answer.usage.inputTokens, answer.usage.outputTokens);
+            spent += entry.dollars as number;
+          }
+          if (!answer.ok) {
+            report.push({ ...entry, failed: answer.reason });
+            save();
+            continue;
+          }
+          layout = answer.layout;
         }
-        const started = Date.now();
-        const answer = await readStudentLayout(message);
-        entry.seconds = Math.round((Date.now() - started) / 100) / 10;
-        if (answer.usage) {
-          entry.usage = answer.usage;
-          entry.dollars = dollars(answer.usage.inputTokens, answer.usage.outputTokens);
-          spent += entry.dollars as number;
-        }
-        if (!answer.ok) {
-          report.push({ ...entry, failed: answer.reason });
-          save();
-          continue;
-        }
-        const adopted = adoptLayout(answer.layout, { rows, answers, first, asks, fileName: "list.csv", read });
+        const adopted = adoptLayout(layout, { rows, answers, first, asks, fileName: "list.csv", read });
         const got = adopted.read ? places(adopted.read.reading) : new Map<number, string>();
         const rowsAll = new Set([...expected.keys(), ...got.keys()]);
         const differ = [...rowsAll].filter((r) => expected.get(r) !== got.get(r)).map((r) => ({ row: r, expected: expected.get(r) ?? "not placed", got: got.get(r) ?? "not placed" }));
-        report.push({ ...entry, answer: answer.layout, kept: adopted.note, answers: adopted.answers, gotPlaces: Object.fromEntries(got), same: differ.length === 0, differ });
+        report.push({ ...entry, answer: layout, kept: adopted.note, answers: adopted.answers, gotPlaces: Object.fromEntries(got), same: differ.length === 0, differ });
         save();
       }
       save();
@@ -194,6 +217,7 @@ describe.skipIf(SKIP)("Rahat reading the layout of the reader's made-up student 
         failed: asked.filter((r) => r.failed).length,
         stopped: asked.filter((r) => r.stopped).length,
         spent: Math.round(spent * 10000) / 10000,
+        ...(REPLAY ? { replayedFrom: REPLAY } : {}),
         ...(DRY ? { messageChars: asked.reduce((n, r) => n + (r.messageChars as number), 0) } : {}),
       };
       writeFileSync(join(OUT, "summary.json"), JSON.stringify(summary, null, 2));
