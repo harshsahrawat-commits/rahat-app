@@ -42,6 +42,10 @@
  *     VIII-B Student List") never become one, also after the Rahat team has
  *     said which Class they are: the answer for such words names the Section
  *     too, or says there is none.
+ *   - A child's row that holds its own Class and no Section takes the
+ *     Section of the heading above it ("VIII" under "Class VIII-A"), waits
+ *     where that heading is not read yet, and is listed where the heading
+ *     names a Section of another Class.
  *   - A child's row that names its own Class in a column Rahat was not told
  *     to read ("Batch": "Class VIII-B") is never read as a heading and never
  *     placed by the heading above it; the Rahat team is told of the column.
@@ -670,7 +674,7 @@ export type RowProblem =
   | { row: number; kind: "classShortName"; words: string }
   /** Two Classes of the list would get the same name or the same short name: the Rahat team gives one another. */
   | { row: number; kind: "sameClassName"; words: string }
-  /** The Class cell names one Section and the Section column another. */
+  /** The Class cell names one Section and the Section column another, or the heading above names a Section of one Class and the row's own cells another Class. */
   | { row: number; kind: "twoSections"; words: string; section: string }
   /** No Section, in a Class whose other rows name theirs. */
   | { row: number; kind: "noSection" }
@@ -1167,6 +1171,16 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const found = readClassAndSection(classWords, choices);
     if (!found) return { unread: classWords };
     const inCell = found.section === null ? null : sectionName(found.section);
+    if (sectionWords === "" && inCell === null && group !== null) {
+      // The row names its Class and no Section: the heading above may be where the list names it ("Class VIII-A" over rows whose
+      // Class cell says "VIII"). A heading Rahat cannot read yet is asked about first; a heading that names a Section of another
+      // Class contradicts the row, and Rahat does not choose.
+      const under = group.found;
+      if (!under) return { unread: group.words };
+      const named = under.section === null ? null : sectionName(under.section);
+      if (named !== null && identityOf(under.hit) !== identityOf(found.hit)) return { unread: group.words, twice: classWords };
+      return { hit: found.hit, section: named, words: classWords, word: found.word, as: found.as };
+    }
     if (sectionWords === "") return { hit: found.hit, section: inCell, words: classWords, word: found.word, as: found.as };
     const own = sectionIn(found.hit, sectionWords);
     // The Section cell names another Class, or the Class cell holds a Section that is not the Section column's: Rahat cannot tell which is right.
