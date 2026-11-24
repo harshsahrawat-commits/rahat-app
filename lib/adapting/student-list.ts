@@ -424,7 +424,8 @@ function sectionAfter(tokens: readonly string[], hit: ClassHit): string | null {
       const again = readClassOnly(t, undefined);
       return !(again && again.kind === "numbered" && again.level === hit.level && again.numerals !== hit.numerals);
     });
-  return kept.length === 0 ? null : kept.join(" ");
+  const said = kept.join(" ");
+  return kept.length === 0 || sectionName(said) === null ? null : said;
 }
 
 type ClassFound = {
@@ -518,11 +519,21 @@ function readClassAndSection(words: string, choices: ReadonlyMap<string, ClassCh
   return null;
 }
 
+/** Words a list writes where it names no one Section: every Section ("All", "--All--", "All Sections"), none chosen ("--Select--", "N/A"). */
+const NO_ONE_SECTION = new Set(["all", "all sections", "all section", "select", "select section", "none", "na", "n a", "nil", "tba", "unassigned", "not assigned"]);
+/** True for words that name several Sections at once, a filter's or a range's: "A to D", "A, B", "A-D", "A & B". */
+function severalSections(key: string): boolean {
+  const letters = key.split(" ").filter((w) => w !== "to" && w !== "and" && w !== "or");
+  return letters.length > 1 && letters.every((w) => /^\p{L}$/u.test(w));
+}
+
 /**
  * A Section's name as Rahat writes it, from a Section cell: without the word
  * "Section" before or after it ("Sec. B", "B Section"), without the quotes,
  * brackets or dot around it, and a single letter as a capital. Null for an
- * empty cell.
+ * empty cell, and for words that name no one Section ("All", "--Select--",
+ * "A to D"): a school system's filter line says which Sections a list was
+ * made from, never a child's (#1043).
  */
 function sectionName(words: string): string | null {
   let t = tidy(words);
@@ -535,6 +546,8 @@ function sectionName(words: string): string | null {
     if (t === was) break;
   }
   if (isBlank(t)) return null;
+  const key = wordsKey(t);
+  if (NO_ONE_SECTION.has(key) || severalSections(key)) return null;
   return /^[a-z]$/.test(t) ? t.toUpperCase() : t;
 }
 
@@ -1112,10 +1125,18 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     // A name beside the words, in a row that holds what a child's row does (a day, a phone, a parent's name, a roll number): a child's row
     // that starts with "Class", in a list whose Class column Rahat was not told of. A name alone beside a heading is its teacher's ("Class IX-A" | "Mrs Rao").
     if (!overHeadings && isAChildsRow(cells, used)) return null;
+    // A row that names a second Class ("Class VIII" | "Class IX", a filter's "Class : VIII" | "Class : IX") is no one Class's heading,
+    // and Rahat does not choose. "Class Teacher: Mrs Rao" names no Class.
+    const anotherClass = (w: string) => CLASS_LABEL.test(w) || (withoutPrefix(w).word !== null && readClassAndSection(withoutAsides(w), choices, "capitals") !== null);
+    if (held.some((w, c) => !used.has(c) && w !== "" && anotherClass(w))) return settled(filled.join(" "), null);
+    // Words beside "Section" that name no one Section ("All", "--Select--", "A to D") are a school system's filter: the row names the
+    // Class alone, and no other cell is taken for its Section (#1043).
+    const filter = sectionWords !== null && sectionName(sectionWords) === null;
+    if (filter) sectionWords = null;
     classWords = withoutAsides(classWords);
     // No cell says "Section": the Section may have a cell of its own beside the Class ("Class:" | "IX" | "A"). It is the one other
     // cell that is one plain word; with two such cells ("A" | "Rao", "Science" | "A") Rahat cannot tell which names the Section.
-    if (sectionWords === null) {
+    if (sectionWords === null && !filter) {
       const plain = held.filter((w, c) => !used.has(c) && w !== "" && plainSection(sectionName(w) ?? ""));
       // Above the column headings such a word is as often a board, a medium or a label ("CBSE", "Date :" beside a day): Rahat does
       // not take it for the Section, and leaves the row alone.
@@ -1129,9 +1150,11 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     if (found.said && sectionWords === null) return { words, found };
     const inCell = found.section === null ? null : sectionName(found.section);
     if (sectionWords === null) return settled(words, tooLong(inCell) || !plainOrNone(found) ? null : found);
-    // The Section has a cell of its own: it is the Section as written, and must be the one the Class's cell names, where that names one.
+    // The Section has a cell of its own: it is the Section as written, one word ("B", "Rose", "1"), and must be the one the Class's
+    // cell names, where that names one. More words ("Rose Garden", "Not yet given") wait for the Rahat team (#1043).
     const own = sectionIn(found.hit, sectionWords);
     if (own === "other" || (own !== null && inCell !== null && wordsKey(own) !== wordsKey(inCell))) return settled(words, null);
+    if (own !== null && wordsKey(own).includes(" ")) return settled(words, null);
     const section = own ?? inCell;
     return settled(words, tooLong(section) ? null : { ...found, section });
   };
@@ -1356,11 +1379,13 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       group = above = again;
       return;
     }
-    // A Section's heading read above the headings, printed again. Where the rows above are in that very Section, nothing changes.
-    // Else its words cannot tell a new page's top from that Section starting again, so Rahat does not choose: the rows after it
-    // wait on its words, unless the Rahat team said they name nothing (#1019).
+    // A Section's heading read above the headings, printed again with the column headings after it while the Class named last is
+    // still the one it stood under: a new page's top. Where the rows above are in that very Section, nothing changes. Else its words
+    // cannot tell a page's top from that Section starting again, so Rahat does not choose: the rows after it wait on its words, unless
+    // the Rahat team said they name nothing (#1019). Under another Class ("Class IX", then "Section A"), or with no headings after it
+    // (late admissions), it is that Class's Section, as any Section's heading is.
     const partAgain = partsAbove.get(rowKey(cells));
-    if (partAgain?.found) {
+    if (partAgain?.found && above?.found && identityOf(above.found.hit) === identityOf(partAgain.found.hit) && headingsNext(i)) {
       const { hit, section } = partAgain.found;
       const inIt = group?.found && identityOf(group.found.hit) === identityOf(hit) && wordsKey(group.found.section ?? "") === wordsKey(section ?? "");
       if (inIt) return;

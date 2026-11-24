@@ -335,8 +335,13 @@ three steps:
    names on one level (a Play Group and a Pre-Nursery, a Prep and a UKG) are
    never joined as one: the Rahat team places each. A child is placed in a
    Section only by words that name it. A heading's Section is read beside
-   the word "Section", in a cell of its own beside the Class ("Class:" |
-   "IX" | "A"), or as one plain word after the Class; a row that names only
+   the word "Section" (one word: "Section : Rose Garden" waits for the
+   Rahat team), in a cell of its own beside the Class ("Class:" | "IX" |
+   "A"), or as one plain word after the Class. Words that name no one
+   Section, as a school system prints the filter a list was made with
+   ("Section : All", "--Select--", "A to D"), name the Class alone, also in
+   a child's own Section cell, and a row that names two Classes ("Class :
+   VIII" | "Class : IX") is no heading. A row that names only
    a Section ("Section B") is that Section of the Class named above it;
    where it is also the list's own title printed again on a later page
    ("Section: Primary", or a "Section A" page header above a Class Rahat
@@ -376,10 +381,11 @@ three steps:
    prints it again with the column headings after it, the children after it
    stay in the Section the page break fell in; written again with no
    headings after it (late admissions at the end), it is that heading again.
-   A Section's heading read above the column headings and printed again on
-   a later page changes nothing while the children above are in that
-   Section; otherwise the children after it wait for the Rahat team's
-   answer. A
+   A Section's heading read above the column headings and printed again
+   with the column headings after it, under the same Class, changes
+   nothing while the children above are in that Section; otherwise the
+   children after it wait for the Rahat team's answer. Under another
+   Class, or with no headings after it, it is that Class's Section. A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee
