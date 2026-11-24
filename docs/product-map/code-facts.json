@@ -78772,6 +78772,12 @@
      "computed": "viaEntry(next)",
      "at": "components/auth/AuthForm.tsx:204",
      "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "passwordHref",
+     "at": "components/auth/SignInScreen.tsx:43",
+     "from": "screen"
     }
    ],
    "gates": [],
@@ -78789,6 +78795,36 @@
      "kind": "assign",
      "computed": "viaEntry(next)",
      "at": "components/auth/AuthForm.tsx:204",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "passwordHref",
+     "at": "components/auth/SignInScreen.tsx:43",
+     "from": "screen"
+    }
+   ],
+   "gates": [],
+   "actions": [],
+   "api": []
+  },
+  {
+   "route": "/sign-in/team/password",
+   "file": "app/sign-in/team/password/page.tsx",
+   "layouts": [
+    "app/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "computed": "codeHref",
+     "at": "app/sign-in/team/password/page.tsx:37",
+     "from": "screen"
+    },
+    {
+     "kind": "assign",
+     "computed": "viaEntry(next)",
+     "at": "components/auth/PasswordForm.tsx:99",
      "from": "screen"
     }
    ],

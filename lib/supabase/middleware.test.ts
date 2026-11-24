@@ -65,7 +65,7 @@ describe("updateSession — a deployment with no Supabase settings (a Preview)",
 
   it("opens the public pages without making a client, which would throw", async () => {
     withoutSettings();
-    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/sign-in/team", "/api/health"]) {
+    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/sign-in/team", "/sign-in/team/password", "/api/health"]) {
       const res = await updateSession(req(path));
       expect(res.status, path).toBe(200);
       expect(location(res), path).toBeNull();
@@ -116,7 +116,7 @@ describe("updateSession — a signed-out visitor", () => {
   });
 
   it("passes straight through the public pages", async () => {
-    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/sign-in/team", "/auth/callback", "/api/waitlist", "/apply/sunrise", "/check", "/check/K7P29QXM4DHT"]) {
+    for (const path of ["/", "/meet-rahat", "/our-journey", "/trust", "/privacy", "/terms", "/sign-in", "/sign-up", "/sign-in/team", "/sign-in/team/password", "/auth/callback", "/api/waitlist", "/apply/sunrise", "/check", "/check/K7P29QXM4DHT"]) {
       wire(null);
       const res = await updateSession(req(path));
       expect(location(res), path).toBeNull();
@@ -143,7 +143,7 @@ describe("updateSession — a signed-out visitor", () => {
 
   it("treats a path that only LOOKS public as private", async () => {
     // /authors starts with "/auth" and /apiary with "/api"; neither is public.
-    for (const path of ["/authors", "/apiary", "/checkout", "/auth-settings", "/trust/students", "/meet-rahat-school", "/our-journey/admin", "/sign-in/teams", "/sign-in/team/x"]) {
+    for (const path of ["/authors", "/apiary", "/checkout", "/auth-settings", "/trust/students", "/meet-rahat-school", "/our-journey/admin", "/sign-in/teams", "/sign-in/team/x", "/sign-in/team/passwords", "/sign-in/team/password/x"]) {
       wire(null);
       const res = await updateSession(req(path));
       expect(location(res), path).toBe(
@@ -179,6 +179,12 @@ describe("updateSession — a signed-in person on the sign-in page", () => {
     wire({ id: "user-1" });
     const res = await updateSession(req("/sign-in/team?next=%2Fsunrise"));
     expect(location(res)).toBe("http://localhost/app?next=%2Fsunrise");
+  });
+
+  it("does the same from the Rahat team's password sign-in, /sign-in/team/password", async () => {
+    wire({ id: "user-1" });
+    const res = await updateSession(req("/sign-in/team/password?next=%2Fteam%2Fdev-school"));
+    expect(location(res)).toBe("http://localhost/app?next=%2Fteam%2Fdev-school");
   });
 
   it("does the same from /sign-up, encoding a real address once", async () => {

@@ -5,7 +5,8 @@
 // package's moments, adds nothing on a second run, carries on when the
 // loading day moves, and names each record a rule refuses; school:signin
 // gives a member of staff and a parent a sign-in; team:add and team:end put an
-// account on the Rahat team and take it off. Runs on a database of its own
+// account on the Rahat team and take it off, and team:password gives a team
+// account a password and refuses any other. Runs on a database of its own
 // on the RLS suite's disposable server, with the real migrations replayed.
 //
 // Self-skips when RLS_TEST_DATABASE_URL is unset, so `npm test` stays green
@@ -20,7 +21,7 @@ import { testLimit } from "@/lib/test-time";
 import { createSchool, parseCreateArgs } from "./school-create.mjs";
 import { importPackage } from "./school-import.mjs";
 import { readPeople, signIn } from "./school-signin.mjs";
-import { addTeamMember, endTeamMember } from "../team/team-member.mjs";
+import { addTeamMember, endTeamMember, setTeamPassword } from "../team/team-member.mjs";
 import { freshDatabase } from "./test-database";
 
 type Report = Awaited<ReturnType<typeof importPackage>>;
@@ -133,6 +134,76 @@ dbDescribe("school:create", () => {
         where u.email = 'admin@mini-school.test'`,
     );
     expect(onTeam.rows[0].n).toBe(0);
+  });
+
+  it("team:password gives a team account a password Supabase Auth can check, and team:end takes it away", async () => {
+    const email = "pw@rahat.test";
+    const { userId } = await addTeamMember(db, { email, name: "Priya Password" });
+    /** Whether the stored hash is bcrypt's and matches this password, as Supabase Auth checks it. */
+    const matches = async (password: string) =>
+      (
+        await db.query(
+          `select encrypted_password like '$2a$10$%' and encrypted_password = extensions.crypt($2, encrypted_password) as ok
+             from auth.users where id = $1`,
+          [userId, password],
+        )
+      ).rows[0].ok;
+    const stored = async () => (await db.query("select encrypted_password from auth.users where id = $1", [userId])).rows[0].encrypted_password;
+
+    expect(await stored()).toBeNull();
+    await setTeamPassword(db, { email: "PW@Rahat.Test", password: "a long first secret" });
+    expect(await matches("a long first secret")).toBe(true);
+    expect(await matches("a long other secret")).toBe(false);
+    // Never the password itself.
+    expect(await stored()).not.toContain("secret");
+
+    // A new one replaces it.
+    await setTeamPassword(db, { email, password: "the second secret" });
+    expect(await matches("the second secret")).toBe(true);
+    expect(await matches("a long first secret")).toBe(false);
+
+    // A password the command does not take changes nothing.
+    await expect(setTeamPassword(db, { email, password: "too short" })).rejects.toThrow(/at least 12 characters/);
+    expect(await matches("the second secret")).toBe(true);
+
+    // Off the team, the password goes, and none can be given until they are back.
+    expect(await endTeamMember(db, { email })).toEqual({ ended: true });
+    expect(await stored()).toBeNull();
+    await expect(setTeamPassword(db, { email, password: "the third secret" })).rejects.toThrow(/not on the Rahat team/);
+    expect(await stored()).toBeNull();
+  });
+
+  it("team:password gives no password to an account that is not on the team, or to an address with no account", async () => {
+    await expect(setTeamPassword(db, { email: "admin@mini-school.test", password: "a school admin's secret" })).rejects.toThrow(
+      /admin@mini-school\.test is not on the Rahat team/,
+    );
+    await expect(setTeamPassword(db, { email: "nobody@rahat.test", password: "nobody's long secret" })).rejects.toThrow(
+      /there is no account for nobody@rahat\.test/,
+    );
+    const admin = await db.query("select encrypted_password from auth.users where email = 'admin@mini-school.test'");
+    expect(admin.rows).toEqual([{ encrypted_password: null }]);
+    expect((await db.query("select count(*)::int as n from auth.users where email = 'nobody@rahat.test'")).rows[0].n).toBe(0);
+  });
+
+  it("team:end touches no password when it takes nobody off, whether or not the account was once on the team", async () => {
+    // Set by hand, as Supabase lets a signed-in person set their own (#1022).
+    const own = (email: string) =>
+      db.query("update auth.users set encrypted_password = extensions.crypt('own secret here', extensions.gen_salt('bf')) where email = $1", [
+        email,
+      ]);
+    const kept = async (email: string) =>
+      (await db.query("select encrypted_password is not null as kept from auth.users where email = $1", [email])).rows[0].kept;
+
+    await own("admin@mini-school.test");
+    expect(await endTeamMember(db, { email: "admin@mini-school.test" })).toEqual({ ended: false });
+    expect(await kept("admin@mini-school.test")).toBe(true);
+
+    // pw@rahat.test left the team in the test above.
+    await own("pw@rahat.test");
+    expect(await endTeamMember(db, { email: "pw@rahat.test" })).toEqual({ ended: false });
+    expect(await kept("pw@rahat.test")).toBe(true);
+
+    await db.query("update auth.users set encrypted_password = null where email in ('admin@mini-school.test', 'pw@rahat.test')");
   });
 
   it("school:create refuses an admin who is on the Rahat team, and the database refuses it by any other way", async () => {
