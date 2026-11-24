@@ -471,6 +471,7 @@ export default async function StudentRecordPage({
             leaving={leaving}
             mayRecord={mayRecordLeaving}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
+            today={today}
           />
         ) : null}
 

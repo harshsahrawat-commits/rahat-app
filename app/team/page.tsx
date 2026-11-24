@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PROSE } from "@/lib/page-frame";
 import { isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
@@ -6,9 +7,9 @@ import { TEAM_COPY, teamSchools } from "./team-view";
 
 /**
  * The Rahat team's home: every school on Rahat, and whether its onboarding
- * case file is open. The case file's own screens (opening a case, the people
- * chosen, notes, documents) are built on this in the pull requests that
- * follow (docs/adapting-plan.md, section 8, A2).
+ * case file is open. A school's name leads to its case file
+ * (app/team/[school]/page.tsx), where a case is opened and added to
+ * (docs/adapting-plan.md, section 5.1).
  *
  * The check is repeated here because Next builds this page whether or not the
  * layout renders it; for anyone else team_schools() answers nothing anyway.
@@ -46,7 +47,9 @@ export default async function TeamHome() {
             {schools.map((s) => (
               <tr key={s.id}>
                 <th scope="row" className={`${cell} font-medium text-text`}>
-                  {s.name}
+                  <Link href={s.caseHref} className="underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted">
+                    {s.name}
+                  </Link>
                 </th>
                 <td className={`${cell} text-muted`}>{s.address}</td>
                 <td className={`${cell} ${s.caseOpen ? "text-text" : "text-muted"}`}>{s.caseWords}</td>

@@ -56,6 +56,7 @@ const SHORT = {
   "/sign-up": "Getting an account",
   "/app": "After sign-in",
   "/team": "Rahat team",
+  "/team/[school]": "Case file",
   "/parent": "Parent home",
   "/parent/children/[studentId]": "A child, for a parent",
   "/parent/guide": "Welcome to the school",
