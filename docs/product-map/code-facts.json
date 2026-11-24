@@ -68243,7 +68243,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:100",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:102",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -68924,12 +68924,12 @@
     },
     {
      "action": "documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:20",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:21",
      "from": "screen"
     },
     {
      "action": "leaving.recordLeaving",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:21",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:22",
      "from": "screen"
     },
     {

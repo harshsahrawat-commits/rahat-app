@@ -82,7 +82,9 @@ export const LEAVING_COPY = {
   recordYes: "Record it",
   recording: "Recording…",
   cancel: "Cancel",
-  left: (child: string, day: string) => `${child} left the school on ${day}.`,
+  /** "leaves" up to and including the last day, when the child is still at school, and "left" from the day after (#1026). Days are yyyy-mm-dd. */
+  left: (child: string, lastDay: string, today: string, day: string) =>
+    lastDay >= today ? `${child} leaves the school on ${day}.` : `${child} left the school on ${day}.`,
   leftReason: (reason: string) => `Reason: ${reason}`,
   recorded: "Recorded. Make the transfer certificate below when you are ready.",
   tc: {
