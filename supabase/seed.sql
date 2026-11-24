@@ -33,11 +33,13 @@
 --   4. you land on http://localhost:3000/dev-school (the admin lands on
 --      http://localhost:3000/dev-school/admin)
 --
--- A MEMBER OF THE RAHAT TEAM signs in the same way, as   team@rahat.test   and
--- lands on /team: Rahat's own people, who are on no school's staff and are the
--- only ones who read a school's onboarding case file (docs/adapting-plan.md,
--- section 5.1). Dev School has a case file open and Other School has none, so
--- the team's home shows both.
+-- A MEMBER OF THE RAHAT TEAM signs in the same way, as   team@rahat.test   or
+-- with a password at http://localhost:3000/sign-in/team/password: that address
+-- and the password   rahat-team-local   (made up, for this stack only). Either
+-- way they land on /team: Rahat's own people, who are on no school's staff and
+-- are the only ones who read a school's onboarding case file
+-- (docs/adapting-plan.md, section 5.1). Dev School has a case file open and
+-- Other School has none, so the team's home shows both.
 --
 -- A PARENT signs in the same way, as   parent@dev-school.test   and lands on
 -- /parent, which opens Aarav Test's page: twelve weeks of attendance, drawn as
@@ -281,6 +283,12 @@ begin
   -- and Dev School's onboarding case file, opened and still empty. Other
   -- School has none, so the team's home shows both.
   perform public.add_rahat_team_member(team_user_id, 'Tara Team Test');
+  -- And a password, as `npm run team:password` gives one (the owner, 24
+  -- November 2026): stored as Supabase Auth stores one it sets itself, a
+  -- bcrypt hash. Nobody else here has a password.
+  update auth.users
+     set encrypted_password = extensions.crypt('rahat-team-local', extensions.gen_salt('bf', 10))
+   where id = team_user_id;
   insert into public.onboarding_cases (school_id) values (dev_school_id);
 
   -- 4. The school's structure (step 3): the session, which the trigger
