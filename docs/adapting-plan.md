@@ -37,9 +37,13 @@ one private place per school that holds everything learned about it.
 - **Each night of week one.** Rahat goes through the day's new answers and
   documents, connects them, finds contradictions and gaps, and writes the
   next day's questions. The handbook says a lunch-duty rota exists; Mrs
-  Sharma says nobody has followed it for two years; so tomorrow's question to
-  the vice principal is "which is right?". Nothing in the school's Rahat
-  changes, and nobody at the school is asked to approve anything.
+  Sharma says nobody has followed it for two years. Rahat first looks at
+  what everyone else has said; when that does not settle it, tomorrow's
+  question to the vice principal asks plainly how lunch duty is shared out
+  today, never "which is right?" and never who said what (decision 20). The
+  disagreement itself waits for the heads in week two's plan. Nothing in the
+  school's Rahat changes, and nobody at the school is asked to approve
+  anything.
 - **Start of week two: one plan.** The nightly notes become one final plan:
   what Rahat will set up, the procedures it has written down, and what Rahat
   does not do yet. For the first five schools the owner checks it first. He
@@ -77,6 +81,7 @@ not reopened.
 | 17 | The onboarding has its own namespace in Supermemory, holding the questions and every answer | "we should also keep a specific namespace in Supermemory for that agent ... all the questions that would be answered by all the employees of the school, their answers would also be stored there. Supermemory can also build relations and help us plan things better." |
 | 18 | The case file stays the Rahat team's alone, also now that the admin is the all-powerful user of each school (21 November 2026): the admin, like the principal, reads the plan and the rulebook with no names, never who said what | 21 November 2026, 20:16 UTC: "yes to both your recommendations (option A for both questions)", answering whether the admin reads the case file, with the recommendation that the case file is Rahat's own record about the school and not part of the school's Rahat |
 | 19 | No school goes live with nobody to handle finance: the onboarding makes sure at least one person handles finance-related questions and tasks, so Finance is switched on with someone in it who can sign in, and a salary question always reaches someone who can see payslips ([departments](departments.md), "Salary questions go to Finance") | 22 November 2026, 15:17 UTC: "I would like to avoid this case, the onboarding week should make sure that at least one person exists to handle finance related issues or tasks", answering what happens to "I have not received it" at a school that never switches Finance on |
+| 20 | Rahat does not cross-question. A doubt raised by one person's answers is first settled from everything the case holds about the same school: every interviewee's answers, the owner's notes and the documents. Only a doubt the school must still answer becomes a question, asked fresh to the person most likely to know, never mentioning or hinting at what anyone said and never "which is right?". Who is asked is chosen by the Rahat team and the school's decision makers | 24 November 2026, 13:30 UTC: "rahat will not be asking such niche questions. The people we decide to interview will be decided by the Rahat team and the decision makers of the School we will be onboarding. If we get stuck in the process of cross questioning people based on other people's answers it would result in a very complicated onboarding questioning." 13:38 UTC: "For doubts that actually require teh school to answer Rahat can send the question to the relevant person ... Some doubts that we might have because of the answers of one person during onboarding can be possibly answered by looking at answers from other people that we interview in the same school" |
 
 ## 3. What this changes in earlier decisions
 
@@ -89,7 +94,8 @@ changed decisions carries the same three with their sources.
    autonomous AI interviewer is not selected"
    ([the onboarding plan](school-onboarding-plan.md), "Outcome and product
    boundaries"). Now: Rahat itself writes to the chosen people by email, in
-   its own name, reads their replies and writes the follow-up questions; the
+   its own name, reads their replies and writes the next questions, only for
+   what the case cannot settle from everyone's answers (decision 20); the
    owner still asks in person. What did not change: there is still no live
    voice or chat interviewer; the people are chosen by the owner, never by
    Rahat; and questions are about how the school works, never about a
@@ -125,15 +131,17 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **No case file.** Nothing holds what a school said, who said it and when.
+- **No screens for the case file.** Its records exist since A1 (section 5.1,
+  "As built"): the database holds what a school said, who said it and when.
+  Nothing yet opens a case or adds to one from a screen (A2).
 - **No reading of a general document.** Each reader above reads one kind of
   document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
   thinks about a school.
 - **No reading of an email reply.** Rahat sends email through Resend
   (`lib/email/resend.ts`) from a no-reply address, and nothing receives mail.
-- **No sign-in for the Rahat team.** Every account in Rahat belongs to a
-  school or a family.
+- **The Rahat team's sign-in exists since A1** (section 5.1, "As built"):
+  an account of no school and no family, which lands on `/team`.
 - **No way to put a real school on the live system.** `school:create` and the
   loader work on a local database only, and a first school on production
   needs the owner's approval for each run (#135, "Before the first real
@@ -184,6 +192,101 @@ It is the first account in Rahat that is not a school's or a family's, so its
 pull request is a careful one.
 
 The case file stays open after go-live: feedback lands in it (5.8).
+
+**As built (A1, 24 November 2026).** Migration
+`20261124010000_case_file_and_rahat_team.sql`, with its reverse in
+`supabase/reverse/`.
+
+- **The Rahat team.** `rahat_team_members` lists the accounts on the team,
+  and `is_rahat_team()` answers for the person signed in. An account is put
+  on the team, or taken off it, only by Rahat's own tools (`npm run team:add`
+  and `team:end`; [the runbook](operations.md), "The Rahat team's accounts"),
+  never from a screen, and an account that works at a school or is a
+  parent's is refused. A member signs in at `/sign-in/team` with the emailed
+  code and lands on `/team`, which lists every school and whether its case
+  file is open; anyone else who types that address is told the page doesn't
+  exist. `team` joined Rahat's own page names, which no school's address may
+  take. The team reads the case files and the list of schools (name and
+  address) and nothing else of a school: it does not open a school's own
+  Rahat.
+- **The case file** is fourteen tables, one case per school
+  (`onboarding_cases`): the people chosen (`case_people`), sources
+  (`case_sources`) with their files (`case_files`) and what a reader made of
+  them ("What Rahat read", `case_readings`; proposed set-up,
+  `case_proposals`), questions (`case_questions`) and the email each reply
+  came back to (`case_source_replies`), findings (`case_findings`),
+  contradictions (`case_contradictions`), each night's notes (`case_nights`)
+  and the plan with its check and go-ahead (`case_plans`). The libraries
+  of `lib/adapting/` take and return plain objects that map straight onto
+  these tables' columns, each of which the migration comments.
+- **Who reads and writes it.** A member of the Rahat team reads and writes a
+  case, and nobody else does anything, the school's admin and principal
+  included. Nobody holds a right on a case table, a member included: the
+  team reaches a case only through four functions, each of which first asks
+  `is_rahat_team()` and refuses anyone else (error 42501, hint
+  `case_team_only`) before it looks at anything. `case_rows(table, case)`
+  reads one table's rows of one case, `case_add(table, row)` adds a row (and
+  opens a case), `case_change(table, case, id, change)` changes the columns
+  named on one row of that case, and `case_unlink(table, case, from,
+  finding)` takes a finding off a question or a contradiction, the one
+  delete. A row goes in and comes back as an object of its table's own
+  columns; a column the table does not have is refused, not dropped. The
+  functions take only the case tables, each only for what it is for: a case,
+  a file, a reading and a link never change. `team_member_name()` gives the
+  bar the member's own name. The screens of A2 to A11 therefore call these
+  functions as the signed-in member, with no new database change. Rahat's
+  server (the service role) holds nothing here yet: the nightly run (A6) and
+  the emailed questions (A9) each add exactly what they need.
+- **Why functions and not a rule on each table.** A table a person may read
+  at all gives them the database's own estimate of how many rows a question
+  would find (asked through the API with `Prefer: count=planned`), and that
+  estimate is made before the rule that hides the rows is applied. With a
+  right on the case tables and a rule that hid every row, a school's admin
+  would read no finding and still be told "about thirty findings on your
+  school": that a case exists, and roughly how much is in it (found in
+  review of A1, 24 November 2026). A table nobody holds a right on refuses
+  every question the same flat way, for a school with a case and a school
+  with none; `supabase/rls.integration.test.ts` proves it table by table,
+  the estimate included. The same question about Rahat's other tables is
+  issue #1012.
+- **What the database itself keeps true.** A source's words, a finding's
+  original sentence as Rahat first read it (`read_sentence`, kept beside any
+  correction by the team), a proposal and a plan never change. Nothing is
+  deleted: a person, a source or a proposal is marked removed, a finding
+  struck, a question withdrawn. Who added a row and who made each mark is
+  stamped by the database, never given, and never emptied by hand: a stamp
+  goes empty only when that member's account is deleted. A correction to a
+  finding's sentence or kind is stamped the moment it is made, with nothing
+  asked of the screen. A question's words and the way it is asked are fixed
+  once the owner approved it (taking the approval back opens them again) and
+  for good once it is sent. A row cannot point into another school's case.
+  The heads' go-ahead stands only on a plan the owner checked, names who gave
+  it, and is on one version of a case's plan at a time.
+- **A case's files** are stored by Rahat's server in the Workspace's bucket
+  under `<school>/case/<case>/<file>.<ending>`, outside every folder the
+  school's staff read, and a case can hold no other file: the database
+  checks the place on every row. Each file's record (where it is, its size,
+  its fingerprint, its name) is kept in the case itself (`case_files`), not
+  in the school's own list of files (`files`), which the school's staff hold
+  a right on. The clock erases only what that list holds, so it never erases
+  a case's file: the photo stays in the case file (decision 16).
+- **Nothing in the school's ledger.** The case writes no `events` row: the
+  school's own record must not show that a case exists.
+- **One reply, several questions.** Rahat's morning email asks a person up
+  to three questions, and one reply may answer any of them. So a reply keeps
+  the questions of the email it came back to (`case_source_replies`), and
+  each question names the one source that answered it
+  (`case_questions.answered_by_source_id`): an emailed reply from the person
+  who was asked, or the owner's note of what was said. Which source answered
+  what is the nightly run's reading, so the team can take an answer off a
+  question and give it again; and a source marked removed answers nothing,
+  so its questions are open again.
+- **The team's account stays the team's.** An account on the Rahat team
+  cannot be made a member of staff or a parent at any school, by any screen
+  or tool, and an account that is either cannot be put on the team: the
+  database refuses both ways round (`rahat_team_account_guard()`,
+  `add_rahat_team_member()`). The Staff page and a parent's sign-in say only
+  that the address cannot be used, not whose it is.
 
 ### 5.2 The document reader
 
@@ -272,10 +375,21 @@ that the case has anything new:
 2. It connects them with what the case already holds and sorts each finding
    into one of three outcomes (section 6): it fits, it is written down, or it
    is a gap. It lists contradictions as contradictions and never settles one.
-3. It writes tomorrow's questions and whom each is for. A question a document
-   already answered is not asked.
+3. It writes tomorrow's questions and whom each is for. A doubt is first
+   settled from everything the case holds, every person's answers included;
+   only what the school must still answer is asked, fresh and plain, never
+   mentioning what anyone said and naming nobody (decision 20). A question a
+   document already answered is not asked.
 4. It leaves a short brief for the owner: what was learned, what is
    contradicted, what is still open, what Rahat cannot do.
+
+Since N7 (section 8) the thinking itself is library code: the case goes to
+the model with short names for its rows, and code checks the answer before
+anyone sees it (a place a finding fits must be one of Rahat's, a
+contradiction sets findings of two sources against each other, a question
+goes to a chosen person who has not said stop, at most three each, and names
+nobody else among the chosen). A6 adds the clock, the record of each night and
+the saving.
 
 It sends nothing at night. Questions go out the next morning, after the
 school's quiet hours. The run starts in the evening so that it is finished
@@ -507,7 +621,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 
 | # | Pull request | Database |
 | --- | --- | --- |
-| A1 | The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
+| A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
 | A2 | The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing or speaking, upload documents and photos into it | No |
 | A3 | The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
@@ -516,7 +630,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
-| A10 | Reading replies: the signed webhook, the reply matched to its question and person, attachments into the case, a reply from an unknown address kept apart | No |
+| A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
@@ -539,6 +653,7 @@ Each pull request that wires them into the case uses them as they are:
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
+| N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, only for what the case cannot settle, asked fresh and naming nobody), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
@@ -569,6 +684,14 @@ below. Each can be changed in the planning session that opens the build.
   the owner said parents give feedback as users.
 - The owner sees each morning's questions before they are emailed, for the
   first five schools.
+- The Rahat team's area is `/team`. A team account is its own kind, made
+  only by a Rahat-team command; every member reads every school's case, and
+  for the first five schools the team is the owner alone. The team account
+  reads the case files and the list of schools, never a school's own Rahat.
+- The team account signs in like everyone else, with the emailed code, while
+  production holds no real school; a stronger sign-in for it is on the
+  checklist before the first real school (#1003, on #135's list). This one is
+  with the owner (asked 24 November 2026).
 
 With the owner, as always: every gap, the models of section 7, and the day a
 first real school goes on the live system.

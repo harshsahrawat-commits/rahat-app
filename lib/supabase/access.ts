@@ -127,3 +127,27 @@ export const schoolExists = cache(async (slug: string): Promise<boolean> => {
   const res = await supabase.rpc("school_exists", { p_slug: slug });
   return !res.error && res.data === true;
 });
+
+/**
+ * Whether the signed-in person is on the Rahat team: Rahat's own people, who
+ * hold each school's onboarding case file and are on no school's staff
+ * (is_rahat_team(), migration 20261124010000; docs/adapting-plan.md, section
+ * 5.1). The team's pages under /team are gated on it, and /app sends a
+ * member there.
+ *
+ * False when nobody is signed in. A failed read THROWS (issue #33): the team
+ * area must not say "This page doesn't exist" to its own member because the
+ * database hiccupped. This decides only what a page shows; what a person may
+ * read of a case is decided in the database, where the Rahat team's own
+ * functions ask the same question and nobody holds a right on a case table.
+ * Cached per request, so the layout and its page share one call (RSC-only,
+ * like schoolBySlug).
+ */
+export const isRahatTeam = cache(async (): Promise<boolean> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  return readData(await supabase.rpc("is_rahat_team")) === true;
+});

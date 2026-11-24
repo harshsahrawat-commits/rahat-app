@@ -49,6 +49,8 @@ the seed creates the accounts. Open http://localhost:3000/sign-in and enter:
   today's date, Classes Nursery to XII, Sections 4-A and 8-A, five subjects, six
   children: three in 4-A, two in 8-A and one not yet placed in a Section).
 - `parent@dev-school.test`: a parent; lands on `/parent`, which opens Aarav Test.
+- `team@rahat.test`: a member of the Rahat team, on no school's staff; lands on
+  `/team`, which lists the schools and whether each has an onboarding case file open.
 
 Then read the code in Mailpit at http://127.0.0.1:54324 and type it into the page.
 Local mail never leaves the machine. A code works for ten minutes, once, and asking

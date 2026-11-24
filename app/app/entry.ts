@@ -10,14 +10,19 @@
  * counts only when they work nowhere else, and then they go to it, where its
  * page tells them their time there has ended (#307). No school at all is a
  * parent, who goes to /parent: never /sign-in, which loops (see page.tsx).
+ *
+ * THE RAHAT TEAM. Someone on no school's staff today who is on the Rahat team
+ * goes to the team's own area, /team, and never to /parent: they are nobody's
+ * parent here. The page asks the database only for a person with no school
+ * to go to, which is why `onTeam` is false for everyone else.
  */
 
-import { destinationFor, schoolOfNext } from "@/lib/redirects";
+import { destinationFor, schoolOfNext, teamDestination } from "@/lib/redirects";
 import type { MySchool } from "@/lib/supabase/access";
 
 export type Entry = { goTo: string } | { choose: MySchool[] };
 
-export function entryFor(next: string | undefined, schools: readonly MySchool[]): Entry {
+export function entryFor(next: string | undefined, schools: readonly MySchool[], onTeam = false): Entry {
   const current = schools.filter((s) => !s.hasLeft);
 
   if (current.length > 1) {
@@ -29,6 +34,7 @@ export function entryFor(next: string | undefined, schools: readonly MySchool[])
 
   const only = current[0];
   if (only) return { goTo: destinationFor(next, only.slug, only.role === "admin") };
+  if (onTeam) return { goTo: teamDestination(next) };
   // A person who has left goes to the school's own address for its farewell,
   // never its set-up area, even if they were its admin.
   return { goTo: destinationFor(next, lastLeft(schools)?.slug ?? null) };

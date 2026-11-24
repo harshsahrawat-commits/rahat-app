@@ -285,6 +285,16 @@ function tidyForChecks(text: string): string {
 }
 
 /**
+ * Whether these words look like a child's or a family's details, by the
+ * checks above: for any reader of the case (the nightly run's findings from
+ * an answer or a note, lib/adapting/night.ts, as well as a document's).
+ */
+export function looksPersonal(text: string): boolean {
+  const tidy = tidyForChecks(text);
+  return LOOKS_PERSONAL.some((re) => re.test(tidy));
+}
+
+/**
  * What code checks in the model's answer before anyone sees it: no empty
  * finding, no finding twice, a page that is one of the document's pages, and,
  * for a Word file, words that are really in it. A finding that fails a check
@@ -328,8 +338,7 @@ export function checkReading(answer: CaseReadingAnswer, pages: number | null, te
     if (!pageOk && pages !== 0) notes.push(PAGE_UNKNOWN);
     if (!words) notes.push(NO_WORDS);
     else if (haystack !== null && !haystack.includes(comparable(words))) notes.push(WORDS_NOT_FOUND);
-    const checked = [tidyForChecks(words), tidyForChecks(sentence)];
-    if (LOOKS_PERSONAL.some((re) => checked.some((t) => re.test(t)))) notes.push(PERSONAL);
+    if (looksPersonal(words) || looksPersonal(sentence)) notes.push(PERSONAL);
     findings.push({ page, kind: f.kind, sentence, words, unsure: notes.length > 0 ? notes.join(" ") : null });
   }
   return { isSchoolDocument: true, title, findings, dropped, cutShort };
