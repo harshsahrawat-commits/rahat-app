@@ -224,7 +224,9 @@ three steps:
    Section only by words that name it. A heading's Section is read beside
    the word "Section", in a cell of its own beside the Class ("Class:" |
    "IX" | "A"), or as one plain word after the Class; a row that names only
-   a Section ("Section B") is that Section of the Class named above it. A
+   a Section ("Section B") is that Section of the Class named above it,
+   unless it is the list's own title printed again on a later page
+   ("Section: Primary"). A
    heading Rahat cannot read, in one cell or across several, ends the
    Section above it and the children under it wait; words after a Class
    that are not a Section's name ("Class VIII-B Student List") never become
@@ -238,7 +240,9 @@ three steps:
    written "ix" beside a child called Rose). A child's row that
    names its own Class in a column Rahat was not told to read ("Batch":
    "Class VIII-B") is never read as a heading and never placed by the
-   heading above it, and the Rahat team is told which column it is. A
+   heading above it, and the Rahat team is told which column it is; a
+   column Rahat does read (the admission number, the roll number) is never
+   taken for one, however the school writes its numbers ("STD001", "11A"). A
    footer, a total, a lone cell or a row with no letter in it never becomes
    a child, and a row of numbers or dashes ends no Section.
 3. **Any other document or photo**: the staff handbook, a circular, the fee

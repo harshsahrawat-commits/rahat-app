@@ -1356,6 +1356,29 @@ describe("readStudentList, headings as schools keep them (second review)", () =>
     expect(sections([H, ["Class VII-A"], ["i", "GV/051", "Asha Rani"], ["ii", "GV/052", "Ravi Kumar"]]).sections).toEqual(["class-7/a", "class-7/a"]);
   });
 
+  it("never takes a child's own admission or roll number for their Class, though it starts with a word for Class or looks like one (third review)", () => {
+    const placed = (reading: ReturnType<typeof read>) => ({ sections: reading.children.map((c) => c.sectionId), problems: reading.problems, notes: reading.notes.filter((n) => n.kind === "classColumn") });
+    const inB = { sections: ["class-8/b", "class-8/b", "class-8/b"], problems: [], notes: [] };
+    const names = ["Asha Rani", "Bina Das", "Chitra Sen"];
+    // The whole sheet is one Section's, and the school's own numbers start "STD".
+    const ids = [["Student ID", "Name", "D.O.B.", "Father's Name"], ...names.map((name, i) => [`STD00${i + 1}`, name, "12/05/2013", "Hari Om"])];
+    expect(guessColumn("Student ID")).toBe("admissionNo");
+    expect(placed(read(ids, { admittedOn: "2026-04-06", under: "VIII-B" }))).toEqual(inB);
+    // Under a heading row, with the number first, in the admission number's column or the roll number's.
+    for (const heading of ["Adm No", "Roll No"]) {
+      for (const numbers of [["STD/2024/001", "STD/2024/002", "STD/2024/003"], ["SEC-101", "SEC-102", "SEC-103"], ["DIV 1", "DIV 2", "DIV 3"], ["11A", "12A", "13A"]]) {
+        const rows = [[heading, "Student Name", "DOB"], ["Class VIII-B"], ...names.map((name, i) => [numbers[i]!, name, "12/05/2013"])];
+        expect(placed(read(rows, { admittedOn: "2026-04-06" })), `${heading}: ${numbers[0]}`).toEqual(inB);
+      }
+    }
+    // A column Rahat leaves out is still asked: the "Batch" list above, and a row that starts with its own Class there.
+    expect(sections([H, ["Class VII-A"], child(1, "Asha Rani"), ["IX-A", "GV/052", "Mala Roy"], child(3, "Ravi Kumar")]).sections).toEqual(["class-7/a", null, null]);
+    // And what may be a heading kept across cells still waits, with the admission number's column first.
+    const across = read([["Adm No", "Student Name", "DOB"], ["Class VIII-B"], ["GV/051", "Asha Rani", "12/05/2013"], ["IX", "A"], ["GV/052", "Ravi Kumar", "12/05/2013"]], { admittedOn: "2026-04-06" });
+    expect(across.children.map((c) => c.sectionId)).toEqual(["class-8/b", null]);
+    expect(across.unread.map((u) => [u.key, u.rows])).toEqual([["ix a", [5]]]);
+  });
+
   it("ends a Section only at a row that may be a heading: never at a row of numbers or dashes, or a child's row with the name left out", () => {
     const placed = { sections: ["class-8/b", "class-8/b"], unread: [] };
     // The column numbers a register prints under its headings.
@@ -1515,6 +1538,19 @@ describe("readStudentList, headings as schools keep them (second review)", () =>
     expect(sections([H, ["Class VIII-B"], child(1, "Asha Rani"), ["Div. Rose"], child(2, "Ravi Kumar"), ["Sec C"], child(3, "Gopal Das")]).sections).toEqual(["class-8/b", "class-8/rose", "class-8/c"]);
     // A row that names a Section and a Class together is read as a whole, never as a Section of the Class above.
     expect(sections([H, ["Class VIII-B"], child(1, "Asha Rani"), ["Section A", "Class IX"], child(2, "Ravi Kumar")]).unread).toEqual([["section a class ix", [5]]]);
+  });
+  it("never reads the list's own title as a Section when a later page prints it again (third review)", () => {
+    // "Section: Primary" is the part of the school the list is for, above the headings and again on page 2.
+    for (const title of ["Section: Primary", "Section Primary", "Sec. Primary"]) {
+      const pages = [[title], H, ["Class IV-A"], child(1, "Asha Rao"), [title], H, child(2, "Bina Das")];
+      expect(sections(pages), title).toEqual({ sections: ["class-4/a", "class-4/a"], problems: [], unread: [] });
+    }
+    // A Section named under a title that names the Class is still read, and so is one a later page names again.
+    expect(sections([["Class VIII"], ["Section A"], H, child(1, "Asha Rao"), ["Section B"], child(2, "Bina Das"), ["Section B"], H, child(3, "Ravi Kumar")])).toEqual({
+      sections: ["class-8/a", "class-8/b", "class-8/b"],
+      problems: [],
+      unread: [],
+    });
   });
 });
 

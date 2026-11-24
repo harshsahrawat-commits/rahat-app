@@ -962,7 +962,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
    * kept under headings has a few rows that start with such words and many
    * that do not; where at least four in five of the rows that hold a name
    * start with them in one column, the column is the children's own, and no
-   * row that starts with it is a heading.
+   * row that starts with it is a heading. Only a column Rahat leaves out is
+   * asked this: a column it reads (the admission number, the roll number)
+   * holds what its heading says, however a school writes its numbers.
    */
   const untold = new Set<number>();
   {
@@ -979,7 +981,8 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
       });
       if (!named) continue;
       nameRows += 1;
-      if (startsWithClassWord(held[at]!) && !OWN_WORDS.has(roleAt(at))) starts.set(at, (starts.get(at) ?? 0) + 1);
+      // Only of a column Rahat leaves out: a child's own admission or roll number may start with such a word ("STD001", "SEC-101").
+      if (startsWithClassWord(held[at]!) && roleAt(at) === "skip") starts.set(at, (starts.get(at) ?? 0) + 1);
     }
     for (const [c, n] of starts) if (n * 5 >= nameRows * 4) untold.add(c);
   }
@@ -1249,7 +1252,9 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     const filled = filledOf(cells);
     if (filled.length === 0) return;
     if (cells.every((w, c) => headingKey(w) === (headingKeys[c] ?? ""))) return;
-    const part = sectionOnly(cells);
+    // The list's own title, printed again on a later page, is no Section's heading though it starts with the word ("Section: Primary").
+    const titleAgain = filled.length === 1 && titles.has(headingKey(filled[0]!));
+    const part = titleAgain ? null : sectionOnly(cells);
     if (part) {
       // A row that names only a Section: the next Section of the Class named above it.
       group = sectionUnder(part);
@@ -1331,11 +1336,12 @@ export function readStudentList(rows: readonly (readonly string[])[], headings: 
     // or "IX-A"), is never placed by the heading above it: its own words may say otherwise, and Rahat does not choose.
     if (inColumn) for (const c of untold) if (startsWithClassWord(tidy(cells[c] ?? ""))) untoldRows.set(c, [...(untoldRows.get(c) ?? []), row]);
     // The rows after it are not placed by that heading either: this row may be where the next Section starts. A bare numeral in the
-    // first cell is not such words (a serial number written "ii").
+    // first cell is not such words (a serial number written "ii"), and nor is anything in a column Rahat reads: an admission number
+    // written "STD001" or "11A" is the child's number.
     const firstAt = cells.slice(0, STUDENT_LIST_MAX_COLUMNS).findIndex((w) => tidy(w) !== "");
     const firstWords = tidy(cells[firstAt] ?? "");
     const ownWords =
-      cell("class") === "" && !OWN_WORDS.has(roleAt(firstAt)) && (startsWithClassWord(firstWords) || (isAClass(firstWords) && readClassOnly(withoutAsides(firstWords), undefined)?.kind !== "numbered"));
+      cell("class") === "" && roleAt(firstAt) === "skip" && (startsWithClassWord(firstWords) || (isAClass(firstWords) && readClassOnly(withoutAsides(firstWords), undefined)?.kind !== "numbered"));
     if (inColumn || ownWords) group = above = null;
     const placed = placeOf(cells, group);
     let hit: ClassHit | null = null;
