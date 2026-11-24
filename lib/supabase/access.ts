@@ -138,7 +138,8 @@ export const schoolExists = cache(async (slug: string): Promise<boolean> => {
  * False when nobody is signed in. A failed read THROWS (issue #33): the team
  * area must not say "This page doesn't exist" to its own member because the
  * database hiccupped. This decides only what a page shows; what a person may
- * read of a case is the database's own rule, which asks the same question.
+ * read of a case is decided in the database, where the Rahat team's own
+ * functions ask the same question and nobody holds a right on a case table.
  * Cached per request, so the layout and its page share one call (RSC-only,
  * like schoolBySlug).
  */

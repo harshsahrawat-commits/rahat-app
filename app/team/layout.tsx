@@ -19,10 +19,10 @@ import { TEAM_COPY } from "./team-view";
  * principal included, is told the page doesn't exist: the case file is not
  * theirs to know of. That view is RETURNED, never raised with notFound(), for
  * the reason app/[school]/layout.tsx gives (a notFound() thrown from a layout
- * paints an unstyled page). It is not what keeps a case safe either: every
- * case table's own rule in the database asks the same question, so a page
- * beneath reads nothing for anyone else, and each page checks again because
- * Next builds a page whether or not its layout renders it.
+ * paints an unstyled page). It is not what keeps a case safe either: nobody
+ * holds a right on a case table, and the Rahat team's functions that reach
+ * one (case_rows() and the rest) ask the same question. Each page checks
+ * again because Next builds a page whether or not its layout renders it.
  *
  * Not indexed: this is Rahat's own working area behind a session.
  */
