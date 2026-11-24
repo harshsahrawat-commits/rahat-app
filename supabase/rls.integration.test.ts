@@ -20105,6 +20105,102 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("only a ticked membership's end may be brought earlier: an exemption's, and a choice's with no group, stay where they were put", async () => {
+        await inTx(async (as) => {
+          // The office ends Aarav's exemption ten days ahead: he is back in the Section's group from the day after.
+          const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (ends)') returning id", [S1]);
+          const french = await insId("insert into subjects (school_id, name) values ($1, 'French (ends)') returning id", [S1]);
+          const exemption = await insId(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, status, valid_from)
+             values ($1, $2, $3, $4, 'chosen', 'exempt', '2026-06-01') returning id`,
+            [S1, s.stuPriB, s.sess1, sanskrit],
+          );
+          const choice = await insId(
+            `insert into subject_enrollments (school_id, student_id, session_id, subject_id, source, valid_from)
+             values ($1, $2, $3, $4, 'chosen', '2026-06-01') returning id`,
+            [S1, s.stuPriB, s.sess1, french],
+          );
+          await asPlacer(as);
+          for (const id of [exemption, choice]) {
+            const move = (to: string) => hintFrom(`update subject_enrollments set valid_to = ${to} where id = $1`, [id]);
+            expect(await move(`${TODAY} + 10`), id).toBe("no error");
+            // Ended once: not earlier, not later, not taken away.
+            expect(await move(`${TODAY} + 2`), id).toBe("membership_is_dated");
+            expect(await move(`${TODAY} + 12`), id).toBe("membership_is_dated");
+            expect(await move("null"), id).toBe("membership_is_dated");
+          }
+          await as(null);
+          expect(await endOf(exemption)).toBe(10);
+          expect(await endOf(choice)).toBe(10);
+        });
+      });
+
+      it("a group that closes before a last day still to come takes the leaver out on its closing day, as it does everyone else", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          const staying = await tickedInJune(g, s.stuPriA);
+          const leaver = await tickedInJune(g, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(null);
+          expect(await endOf(leaver)).toBe(20);
+          // The admin closes the group today, as School set-up does.
+          await as(ADM);
+          await client.query(`update teaching_groups set closed_on = ${TODAY} where id = $1`, [g]);
+          await as(null);
+          expect(await endOf(staying)).toBe(0);
+          // Before, the leaver alone stayed in the closed group until their last day, their family still invited.
+          expect(await endOf(leaver)).toBe(0);
+        });
+        // One who left already keeps the day they left: an end already past is never moved.
+        await inTx(async (as) => {
+          const g = await club();
+          const left = await tickedInJune(g, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(ADM);
+          await client.query(`update teaching_groups set closed_on = ${TODAY} where id = $1`, [g]);
+          await as(null);
+          expect(await endOf(left)).toBe(-1);
+        });
+        // A mark in the group on a test after the closing day refuses the closing, for the leaver as for anyone.
+        await inTx(async (as) => {
+          const g = await club();
+          await tickedInJune(g, s.stuPriB);
+          const quiz = await insId(
+            `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+             values ($1, $2, 'Club quiz', 100, ${TODAY} + 3) returning id`,
+            [S1, g],
+          );
+          await insMark(S1, quiz, s.stuPriB);
+          await asPlacer(as);
+          await client.query(LEAVE_AHEAD, [s.stuPriB]);
+          await as(ADM);
+          expect(await hintFrom(`update teaching_groups set closed_on = ${TODAY} where id = $1`, [g])).toBe("membership_would_strand_marks");
+        });
+      });
+
+      it("a tick that lands after a leaving dated before it is refused, as the guard would have refused it", async () => {
+        await inTx(async (as) => {
+          const g = await club();
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(null);
+          // Two people in the same moment: the guard looked for the child's place before the leaving was there
+          // to see, then the row waited for the lock on the child. The guard is switched off here to stand
+          // where that row stands: past the guard, with the leaving now recorded.
+          await client.query("alter table subject_enrollments disable trigger subject_enrollments_guard");
+          await asPlacer(as);
+          const TICK = `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from)
+                        values ($1, $2, $3, $4, $5, 'chosen', ${TODAY})`;
+          expect(await hintFrom(TICK, [S1, s.stuPriB, s.sess1, s.subjS1, g])).toBe("membership_needs_place");
+          // A child who is staying goes in as ever.
+          expect(await hintFrom(TICK, [S1, s.stuPriA, s.sess1, s.subjS1, g])).toBe("no error");
+          await as(null);
+          expect((await members(g)).map((m) => m.student_id)).toEqual([s.stuPriA]);
+        });
+      });
+
       it("a mark in a test with no date yet refuses the leaving of a child ticked in after that day", async () => {
         await inTx(async (as) => {
           const g = await club();

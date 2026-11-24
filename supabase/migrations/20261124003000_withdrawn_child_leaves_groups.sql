@@ -27,9 +27,12 @@
 -- ticked into a group after their leaving is recorded gets a membership that
 -- ends on their last day too (subject_enrollments_leaver_ends()), or it
 -- would never end. And the admin can still take the child out of a group
--- before that day: the membership's end, still to come, may be brought
--- earlier (subject_enrollments_guard(), which until now let a membership be
--- ended once and never touched again).
+-- before that day: the end of a ticked membership, still to come, may be
+-- brought earlier (subject_enrollments_guard(), which until now let a
+-- membership be ended once and never touched again; an exemption and a
+-- choice with no group keep that rule whole). A group that closes before
+-- that day takes the child out on its closing day, as it does everyone else
+-- (teaching_groups_closed_ends_memberships()).
 --
 -- It hangs on the admission, not on the place: a place can also end while
 -- the child stays at the school (a move to another Section, the end of a
@@ -50,8 +53,8 @@
 -- already past.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Expand only: two new triggers with
--- their functions, and one guard replaced under the same name, refusing
--- nothing it allowed before. The deployed app records a leaving exactly as
+-- their functions, and the guard and the group's closing trigger replaced
+-- under the same names, refusing nothing they allowed before. The deployed app records a leaving exactly as
 -- before; a child who leaves simply stops being in those groups. Children
 -- who left before this migration are put right once, at the end of this
 -- file; production holds none.
@@ -139,7 +142,10 @@ create trigger student_admissions_left_ends_groups
 --
 -- It takes the lock on the child that recording a leaving takes
 -- (student_admissions_guard()), so a tick saved at the same moment as the
--- leaving is seen by one of the two.
+-- leaving is seen by one of the two. When this one is second and the last
+-- day lies before the membership's first day, the guard looked for the
+-- child's place before the leaving was there to see, so the row is refused
+-- here as the guard would have refused it.
 create or replace function public.subject_enrollments_leaver_ends()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -160,8 +166,12 @@ begin
    where a.student_id = new.student_id and a.school_id = new.school_id and a.entered_in_error_at is null
    order by a.admitted_on desc, a.id desc
    limit 1;
-  if v_left is null or v_left < new.valid_from then
+  if v_left is null then
     return new;
+  end if;
+  if v_left < new.valid_from then
+    raise exception 'the child left the school before that day (child %)', new.student_id
+      using errcode = 'check_violation', hint = 'membership_needs_place';
   end if;
   select ses.ends_on into v_ends
     from public.academic_sessions ses where ses.id = new.session_id and ses.school_id = new.school_id;
@@ -171,7 +181,7 @@ end;
 $$;
 revoke execute on function public.subject_enrollments_leaver_ends() from public, anon, authenticated, service_role;
 comment on function public.subject_enrollments_leaver_ends() is
-  'A membership of a group the admin ticks a child into, or a choice given its group, ends on the child''s last day at the school when one is already recorded (#981). Signed-in writers only; the loader ends a leaver''s choices itself.';
+  'A membership of a group the admin ticks a child into, or a choice given its group, ends on the child''s last day at the school when one is already recorded, and is refused when that day is before its first (hint membership_needs_place) (#981). Signed-in writers only; the loader ends a leaver''s choices itself.';
 
 -- After subject_enrollments_guard by name, so the guard checks the row as
 -- it was written and this only adds the end day.
@@ -180,12 +190,16 @@ create trigger subject_enrollments_leaver_ends
   for each row execute function public.subject_enrollments_leaver_ends();
 
 -- ─── An end still to come may be brought earlier ────────────────────────────
--- As 20261003230000 made it, with one rule loosened: a membership's end day
--- that is today or still to come may be brought earlier (never later, never
--- taken away), and the mark check an ending runs is run for that too. Until
--- now only a leaving recorded ahead could not happen to a ticked
--- membership, so none had an end still to come; now one does, and
--- set_group_children() ends an unticked child's membership yesterday.
+-- As 20261003230000 made it, with one rule loosened, for a membership of a
+-- group the child was ticked into and for no other row: its end day that is
+-- today or still to come may be brought earlier (never later, never taken
+-- away), and the mark check an ending runs is run for that too. Until now
+-- no ticked membership had an end still to come; now a leaving recorded
+-- ahead gives it one, set_group_children() ends an unticked child's
+-- membership yesterday, and a group that closes ends it on its closing day.
+-- An exemption's end stays where it was put: the child is back in the whole
+-- Section's group from the day after it (sync_student_subjects()), and
+-- moving the end would leave days with neither.
 create or replace function public.subject_enrollments_guard()
 returns trigger
 language plpgsql
@@ -217,13 +231,14 @@ begin
        or new.status is distinct from old.status
        or new.valid_from is distinct from old.valid_from
        or (old.teaching_group_id is not null and new.teaching_group_id is distinct from old.teaching_group_id)
-       -- Ended once. The one exception (#981): an end day that is today or
-       -- still to come may be brought earlier, never later and never taken
-       -- away. A child leaving the school on a day ahead leaves a group
-       -- they were ticked into on that day, and the admin may still take
-       -- them out of it sooner.
+       -- Ended once. The one exception (#981), for a membership of a group
+       -- the child was ticked into: an end day that is today or still to
+       -- come may be brought earlier, never later and never taken away. A
+       -- child leaving the school on a day ahead leaves such a group on
+       -- that day, and the admin may still take them out of it sooner.
        or (old.valid_to is not null and new.valid_to is distinct from old.valid_to
-           and not (new.valid_to is not null and new.valid_to < old.valid_to and old.valid_to >= v_today)) then
+           and not (old.teaching_group_id is not null and old.source = 'chosen' and old.status = 'active'
+                    and new.valid_to is not null and new.valid_to < old.valid_to and old.valid_to >= v_today)) then
       raise exception 'a subject membership is dated: it can be given its group once, and ended once (membership %)', old.id
         using errcode = 'check_violation', hint = 'membership_is_dated';
     end if;
@@ -328,6 +343,38 @@ begin
       using errcode = 'check_violation', hint = 'exemption_would_strand_marks';
   end if;
   return new;
+end;
+$$;
+
+-- ─── A group that closes before a leaver's last day ─────────────────────────
+-- As 20261001120000 made it (a closed group's memberships end on the day it
+-- closes, or on their own first day if that is later, and never after their
+-- session's last day), with one more case: a ticked membership whose end is
+-- still to come, which only a leaving recorded ahead gives it, is brought to
+-- the closing day too. Without it the child who is leaving would alone stay
+-- in a closed group until their last day, their family still invited to its
+-- classes. Only an end today or later is touched, which is what the guard
+-- above lets be brought earlier, so a group closed on a past day (the
+-- loader's history) leaves ended memberships as they are.
+create or replace function public.teaching_groups_closed_ends_memberships()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := (now() at time zone 'Asia/Kolkata')::date;
+begin
+  update public.subject_enrollments se
+  set valid_to = least(greatest(new.closed_on, se.valid_from), ses.ends_on)
+  from public.academic_sessions ses
+  where se.teaching_group_id = new.id and se.school_id = new.school_id
+    and ses.id = se.session_id and ses.school_id = se.school_id
+    and (se.valid_to is null
+         or (se.source = 'chosen' and se.status = 'active'
+             and se.valid_to >= v_today
+             and se.valid_to > least(greatest(new.closed_on, se.valid_from), ses.ends_on)));
+  return null;
 end;
 $$;
 

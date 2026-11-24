@@ -548,6 +548,11 @@ dbDescribe("school:import", () => {
       [1, "2026-07-31", ["2026-07-15", UP_TO], "2026-07-31"],
       // And never ended in the file, across the same two days.
       [2, undefined, ["2026-07-15", UP_TO], "2026-08-31"],
+      // The file ends it a month after he left: he holds no group after his last day.
+      [3, "2026-09-30", [UP_TO], "2026-08-31"],
+      // The same, first loaded while he was still at the school, and first loaded after he had left.
+      [4, "2026-09-30", ["2026-07-15", UP_TO], "2026-08-31"],
+      [5, "2026-09-30", ["2026-09-10", UP_TO], "2026-08-31"],
     ] as const) {
       const slug = `leaver-school-${n}`;
       const { dir, edit } = copyOfMini(slug);
@@ -556,6 +561,49 @@ dbDescribe("school:import", () => {
       for (const upTo of days) expect((await importPackage(db, dir, { upTo })).problems, slug).toEqual([]);
       expect(await hindi(leaver), slug).toEqual([{ source: "chosen", status: "active", f: "2026-04-01", t: ends }]);
     }
+  });
+
+  it("leaves a child admitted again since the leaving it loaded in the group they were ticked into (#981)", async () => {
+    const slug = "back-school";
+    const { dir } = copyOfMini(slug);
+    const school = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
+    expect((await importPackage(db, dir, { upTo: "2026-09-30" })).problems).toEqual([]);
+    // On the screens since: the office admits Ayaan again on 5 October, back into 5-A, and the admin ticks him
+    // into the Hindi group from the next day.
+    const was = (
+      await db.query(
+        `select s.id as child, a.class_level_id as class, e.section_id as section, e.session_id as session,
+                se.subject_id as subject, se.teaching_group_id as "group"
+           from public.students s
+           join public.student_admissions a on a.student_id = s.id
+           join public.enrollments e on e.student_id = s.id and e.valid_to = '2026-08-31'
+           join public.subject_enrollments se on se.student_id = s.id and se.source = 'chosen' and se.teaching_group_id is not null
+          where s.school_id = $1 and s.full_name = 'Ayaan Mini'`,
+        [school],
+      )
+    ).rows[0];
+    const again = (
+      await db.query(
+        "insert into public.student_admissions (school_id, student_id, admitted_on, class_level_id) values ($1, $2, '2026-10-05', $3) returning id",
+        [school, was.child, was.class],
+      )
+    ).rows[0].id;
+    await db.query(
+      `insert into public.enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+       values ($1, $2, $3, $4, $5, '2026-10-05')`,
+      [school, was.child, again, was.section, was.session],
+    );
+    await db.query(
+      `insert into public.subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from)
+       values ($1, $2, $3, $4, $5, 'chosen', 'active', '2026-10-06')`,
+      [school, was.child, was.session, was.subject, was.group],
+    );
+    // A later loading day carries on, and leaves what happened on the screens since as it is.
+    expect((await importPackage(db, dir, { upTo: UP_TO })).problems).toEqual([]);
+    expect(await subjectLines(school, "Ayaan Mini", "Hindi")).toEqual([
+      { source: "chosen", status: "active", f: "2026-04-01", t: "2026-08-31" },
+      { source: "chosen", status: "active", f: "2026-10-06", t: null },
+    ]);
   });
 
   it("keeps a child's admission open while one of their places is left out", async () => {

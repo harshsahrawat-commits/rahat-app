@@ -13,7 +13,8 @@
 -- its one-time catch-up, stay ended: they are ordinary dated rows, and a
 -- membership is ended once (subject_enrollments_guard()). One whose end is
 -- still to come can no longer be brought earlier by someone the guard
--- checks: taking such a child out of a group sooner waits for that day.
+-- checks: taking such a child out of a group sooner waits for that day, and
+-- a group that closes before it leaves that child in it until then.
 --
 -- HOW TO USE IT: copy this file to a new timestamped migration and promote
 -- it like any other. No deployed code calls what it removes.
@@ -22,6 +23,23 @@ set lock_timeout = '10s';
 
 drop trigger subject_enrollments_leaver_ends on public.subject_enrollments;
 drop function public.subject_enrollments_leaver_ends();
+
+-- A group's closing as 20261001120000 left it: only memberships with no end.
+create or replace function public.teaching_groups_closed_ends_memberships()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.subject_enrollments se
+  set valid_to = least(greatest(new.closed_on, se.valid_from), ses.ends_on)
+  from public.academic_sessions ses
+  where se.teaching_group_id = new.id and se.school_id = new.school_id and se.valid_to is null
+    and ses.id = se.session_id and ses.school_id = se.school_id;
+  return null;
+end;
+$$;
 
 -- The guard as 20261003230000 left it.
 create or replace function public.subject_enrollments_guard()

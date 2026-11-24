@@ -157,6 +157,8 @@ leaves that subject's whole-Section group the day before it starts and is back i
 the Section they are in the day after it ends, also when they changed Section in between. A
 choice of a group held by a child who has left ends on its own `to`, and on the child's
 `left_on` when it has none or a later one: a child holds no group after their last day (#981).
+A later loading day leaves a child the office has admitted again since as they are, in the
+groups they were ticked into since.
 
 ### guardians
 
