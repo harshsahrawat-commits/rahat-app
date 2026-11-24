@@ -105,29 +105,44 @@ const STOP_WORDS = new Set([
 ]);
 
 /** A line that is only a greeting, above the words: "Hi Rahat,", "Dear Sir", "नमस्ते". */
-const GREETING = /^(hi|hello|hey|dear|good (morning|afternoon|evening)|namaste|नमस्ते|नमस्कार)( (rahat|sir|madam|maam|team|all|rahat team))?$/;
+const GREETING = /^(hi|hello|hey|dear|respected|good (morning|afternoon|evening)|namaste|नमस्ते|नमस्कार)( (rahat|rahat team|team|all|sir|madam|maam|mam|sir madam|sir or madam))?$/;
 
-/** A line that is only a sign-off, above the person's name: "Thanks", "Kind regards", "धन्यवाद". */
-const CLOSING = /^(thanks?( you)?( so much| a lot)?|thanks( and)? regards|many thanks|regards|kind regards|best regards|warm regards|with regards|best|sincerely|yours sincerely|yours truly|cheers|dhanyavaad|dhanyawad|धन्यवाद|सादर|शुक्रिया)$/;
+/** A line that is only a sign-off, above the person's name: "Thanks", "Kind regards", "Thanking you", "धन्यवाद". */
+const CLOSING =
+  /^(thanks?( you)?( so much| a lot)?|thanking you|thanks( and)? regards|thank you and regards|many thanks|regards|kind regards|best regards|warm regards|with regards|with best regards|with warm regards|best|sincerely|yours sincerely|yours faithfully|yours truly|cheers|dhanyavaad|dhanyawad|धन्यवाद|सादर|शुक्रिया)( (sir|madam|maam|mam))?$/;
+
+/** The most lines a typed signature has under its sign-off: name, post, school and phone. */
+const SIGNED_LINES = 4;
 
 /**
- * The person's own lines as STOP_WORDS holds them, with a greeting line taken
- * off the top, a sign-off taken off the bottom (its line and, under it, up to
- * two short lines of name and post), and a sign-off said on the same line
- * ("Please stop, thank you").
+ * The person's own words, one entry a line as STOP_WORDS holds them: the
+ * phone's last line left out, a greeting line taken off the top ("Hi Rahat,",
+ * "Respected Sir"), and a sign-off taken off the bottom (its line and, under
+ * it, up to four short lines of name, post, school and phone, as a typed
+ * signature with no "-- " has them). Both the reading of stop and the test of
+ * whether the person wrote above the quoted email use it, so that lines that
+ * are only courtesy count as the person's words in neither.
  */
-function withoutCourtesy(own: readonly string[]): string {
-  let words = own.map(stopForm).filter((l) => l !== "");
-  if (words.length > 1 && GREETING.test(words[0]!)) words = words.slice(1);
-  for (let c = Math.max(1, words.length - 3); c < words.length; c++) {
+function ownWords(own: readonly string[]): string[] {
+  let words = own
+    .filter((l) => !SENT_FROM.some((re) => re.test(l.trim())))
+    .map(stopForm)
+    .filter((l) => l !== "");
+  if (words.length > 0 && GREETING.test(words[0]!)) words = words.slice(1);
+  for (let c = Math.max(0, words.length - 1 - SIGNED_LINES); c < words.length; c++) {
     if (CLOSING.test(words[c]!) && words.slice(c + 1).every((l) => l.split(" ").length <= 6)) {
       words = words.slice(0, c);
       break;
     }
   }
-  return words
+  return words;
+}
+
+/** The person's own words as one STOP_WORDS entry, with a sign-off said on the same line taken off too ("Please stop, thank you"). */
+function stopWords(own: readonly string[]): string {
+  return ownWords(own)
     .join(" ")
-    .replace(/( (thanks?( you)?( so much| a lot)?|regards|धन्यवाद|शुक्रिया))+$/, "")
+    .replace(/( (thanks?( you)?( so much| a lot)?|thanking you|regards|धन्यवाद|शुक्रिया)( (sir|madam|maam|mam))?)+$/, "")
     .trim();
 }
 
@@ -137,10 +152,10 @@ const isQuoted = (line: string) => line.trimStart().startsWith(">");
 /** Whether a line holds words of the person's own: not blank, not quoted, not the signature's mark. */
 const isOwn = (line: string) => line.trim() !== "" && !isQuoted(line) && line !== SIGNATURE;
 
-/** The person's own lines above the email replied to, leaving out their signature and the phone's last line. */
+/** The person's lines above the email replied to, leaving out their signature ("-- " and under it). */
 function ownLines(above: readonly string[]): string[] {
   const sigAt = above.indexOf(SIGNATURE);
-  return (sigAt >= 0 ? above.slice(0, sigAt) : above).filter((l) => isOwn(l) && !SENT_FROM.some((re) => re.test(l.trim())));
+  return (sigAt >= 0 ? above.slice(0, sigAt) : above).filter(isOwn);
 }
 
 /** Text as STOP_WORDS holds it: small letters, no punctuation, one space between words. */
@@ -182,7 +197,7 @@ export function readReply(body: string, subject = ""): ReadReply {
     // When the person wrote above the email too, a line of theirs counts as written between only when quoted lines
     // stand on both sides of it, so a footer or a disclaimer their mail adds under the quote does not keep Rahat's email.
     const after = lines.slice(i + 1);
-    const ownAbove = ownLines(lines.slice(0, i)).length > 0;
+    const ownAbove = ownWords(ownLines(lines.slice(0, i))).length > 0;
     const writtenBetween = after.some(
       (l, j) => isOwn(l) && after.slice(0, j).some(isQuoted) && (!ownAbove || after.slice(j + 1).some(isQuoted)),
     );
@@ -213,7 +228,7 @@ export function readReply(body: string, subject = ""): ReadReply {
 
   // Stop: the person's own lines say it, less a greeting and a sign-off, or they wrote nothing and the subject says it.
   const own = kept.filter((l) => l.trim() !== "" && !isQuoted(l));
-  const words = withoutCourtesy(own);
+  const words = stopWords(own);
   const stop = STOP_WORDS.has(words) || (own.length === 0 && STOP_WORDS.has(stopForm(subject.replace(/^\s*((re|fw|fwd|aw)\s*:\s*)+/i, ""))));
   return { text, stop, cutShort };
 }

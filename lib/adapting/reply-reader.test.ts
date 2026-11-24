@@ -69,6 +69,13 @@ describe("the person's own words", () => {
     expect(readReply(`Sent from my iPhone\n\n${quote}\n\nNo, not since March.`).text).toBe("Sent from my iPhone\n\n> Dear Anita,\n> 1. Is the rota followed?\n\nNo, not since March.");
   });
 
+  it("keeps an answer typed under the quoted email when only a greeting or a sign-off stands above it", () => {
+    const quote = "On Mon, 24 Nov 2026 at 09:12, Rahat <q@x.com> wrote:\n> Dear Anita,\n> 1. Is the rota followed?";
+    expect(readReply(`Hi Rahat,\n\n${quote}\n\nNo, not since March.`).text).toBe("Hi Rahat,\n\n> Dear Anita,\n> 1. Is the rota followed?\n\nNo, not since March.");
+    const outlook = `Regards,\nAnita Kapoor\nPGT Mathematics\n\n${quote}\n\nNo, not since March.`;
+    expect(readReply(outlook).text).toContain("No, not since March.");
+  });
+
   it("keeps a reply written between the quoted questions, with the questions beside each answer", () => {
     const between = [
       "On Mon, 24 Nov 2026 at 09:12, Rahat <questions@ask.userahat.com> wrote:",
@@ -120,6 +127,12 @@ describe("saying stop", () => {
       "बंद करें\nधन्यवाद",
       `Stop\n\n${quote}\n\nThis email and any attachments are confidential.`,
       `${quote}\n\nStop`,
+      `Sent from my iPhone\n\n${quote}\n\nStop`,
+      `Dear Sir,\n\n${quote}\n\nStop`,
+      "Please stop\n\nRegards,\nAnita Kapoor\nPGT Mathematics\nDelhi Public School, Rohini",
+      "Please stop\n\nRegards,\nAnita Kapoor\nPGT Mathematics\nDelhi Public School, Rohini\n9876543210",
+      "Respected Sir,\nPlease stop.",
+      "Stop\nThanking you\nAnita Kapoor",
     ]) {
       expect(readReply(said).stop, said).toBe(true);
     }
@@ -139,6 +152,7 @@ describe("saying stop", () => {
       "Stop the bus at the gate.\nThanks",
       "Thanks",
       "Stop\nThanks\nAlso the rota is on the staffroom wall now.",
+      "Stop the bus at the gate.\nThanks\nAnita Kapoor\nPGT\nDPS",
     ]) {
       expect(readReply(said).stop).toBe(false);
     }
