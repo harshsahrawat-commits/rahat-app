@@ -203,7 +203,7 @@ export const RECHECKS: readonly RecheckEntry[] = [
     change: "group",
     answer: "recount",
     owner: null,
-    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section is invited by their new Section and groups and no longer by the old, and one who leaves the school leaves the groups the admin ticked them into on their last day (left_child_leaves_groups(), migration 20261124003000)",
+    finder: "audience_children(), migration 20261029180000: a meeting's invitations name a group and are read each day, so a child who moves Section is invited by their new Section and groups and no longer by the old, and one who leaves the school leaves the groups the admin ticked them into on their last day (left_child_leaves_groups(), migration 20261124003000), or a group's closing day when it closes first, a whole Section's own group included (teaching_groups_closed_ends_memberships(), migration 20261124200000)",
   },
 ];
 

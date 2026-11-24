@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at ad5ae6e
+verified: 2026-11-24 at dbe45ce
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -131,9 +131,10 @@ Checked against `main` at `16256f1`.
 
 What is missing is the part that holds an onboarding together:
 
-- **No screens for the case file.** Its records exist since A1 (section 5.1,
-  "As built"): the database holds what a school said, who said it and when.
-  Nothing yet opens a case or adds to one from a screen (A2).
+- **Nothing reads what the case file holds.** Its records exist since A1,
+  and since A2 the Rahat team opens a case, names the people chosen, types a
+  note and uploads documents and photos from a screen (section 5.1, "As
+  built"). A note is typed only: speaking one waits for issue #1010.
 - **No reading of a general document.** Each reader above reads one kind of
   document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
@@ -287,6 +288,32 @@ The case file stays open after go-live: feedback lands in it (5.8).
   database refuses both ways round (`rahat_team_account_guard()`,
   `add_rahat_team_member()`). The Staff page and a parent's sign-in say only
   that the address cannot be used, not whose it is.
+- **The case file's screens** (A2). On `/team`, a school's name leads to its
+  case file at `/team/<the school's address>` (`app/team/[school]/`). There a
+  member opens the case, which changes nothing at the school; names the
+  people chosen (name, role, an email address or none for someone asked in
+  person only, whether they are one of the heads), records that one said
+  stop, and takes one off the list or puts them back; types a note with its
+  day and who said it; and uploads up to ten documents and photos at a time,
+  25 MB each, with their day and who gave them. Notes and documents are
+  listed newest first, a note's words whole and a file opened by its name; a
+  member gives one a title, and removes one added by mistake, which marks it
+  and keeps it. Every read and write goes through the team's functions as
+  the signed-in member (`lib/adapting/case-db.ts`, `app/actions/case-file.ts`),
+  and what a screen sent is checked again on the server
+  (`lib/adapting/case-entry.ts`). A file travels from the browser straight to
+  storage through a one-time link into the case's own folder; the server then
+  reads it back, checks its size and that its bytes are the kind its name
+  says, takes its fingerprint and records it. A file is opened through
+  `/api/team/files/<file>?case=<case>`, which sends a member to a ten-minute
+  link and tells anyone else the page doesn't exist. A file refused for what
+  it is (empty, too big, not the kind its name says) is taken back out of
+  storage, the one removal there is, since the case keeps no record of it. A
+  note or a document is dated today or an earlier day, up to five years back,
+  and the day never changes afterwards; "today" follows the real day on a
+  page left open overnight. A note is typed, not
+  spoken: a recording needs a place in the case, a database change (issue
+  #1010).
 
 ### 5.2 The document reader
 
@@ -653,7 +680,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | # | Pull request | Database |
 | --- | --- | --- |
 | A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
-| A2 | The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing or speaking, upload documents and photos into it | No |
+| A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |

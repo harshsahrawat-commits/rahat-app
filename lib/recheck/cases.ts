@@ -237,4 +237,12 @@ export const RECHECK_CASES: readonly RecheckCase[] = [
     then: "The child's place in the group ends on their last day, and what invites the group stops reaching the family",
     test: { file: RLS, name: "the membership ends on their last day, the group stops reaching the family, and the admin can save its list" },
   },
+  {
+    flow: "whom a meeting invites",
+    change: "group",
+    when: "A whole Section's subject group closes before a leaving child's last day",
+    given: "A child whose leaving the office recorded for a day ahead",
+    then: "The child leaves the group on its closing day with everyone else, so what invites the group stops reaching the family from then",
+    test: { file: RLS, name: "takes the leaver out on its closing day, as it does everyone else" },
+  },
 ];
