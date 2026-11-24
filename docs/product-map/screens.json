@@ -11,7 +11,7 @@
   {
    "id": "admin",
    "name": "Admin",
-   "plain": "The school's own control account: sets the school up and manages staff.",
+   "plain": "The school's own control account: sets the school up, manages staff and admits children (#1025).",
    "at": "lib/roles.ts:28",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
@@ -1592,9 +1592,9 @@
       "office"
      ],
      "result": "opens",
-     "note": "Opens with the admissions work, for whoever holds 'admit children' (the Office kind's tick by default): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:179",
-     "text": "can(actor, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS,"
+     "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
+     "at": "app/[school]/waiting.ts:181",
+     "text": "ownCodes(actor).then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up, and each skill a member of staff proposed for the whole school ('Approve a skill for the school: PTM slips', 'Proposed by Mrs Sunita Sharma', with 'Answer', which opens Your skills). The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach (and, the school day before a child starts in a Section they are Class teacher of, Rahat's note 'Aarav Mehta joins 4-A tomorrow', tagged 'From Rahat', with 'Open 4-A'), and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
@@ -9010,13 +9010,13 @@
    "route": "/[school]/admissions/[applicationId]",
    "name": "[child's name] (tab title: Application — Rahat)",
    "area": "Staff",
-   "purpose": "Shows one application or waiting-list entry: everything the family entered, the documents that arrived and the history of the office's decisions. Whoever holds 'admit children' (the office by default) moves it on: under review, the waiting list, a seat offered, declined, withdrawn or reopened, and records the admission test result for Classes IX and XI. The admin sees it and changes nothing.",
+   "purpose": "Shows one application or waiting-list entry: everything the family entered, the documents that arrived and the history of the office's decisions. Whoever holds 'admit children' (the office by default) moves it on: under review, the waiting list, a seat offered, declined, withdrawn or reopened, and records the admission test result for Classes IX and XI. The admin, who holds 'admit children' by being the admin (#1025), may do the same.",
    "shows": [
     "'← Applications', the child's name as the heading, the status ('New', 'Under review', 'Waiting list', 'Seat offered', 'Accepted', 'Declined', 'Withdrawn'), the Class and session ('Class VIII, 2026-27'), the reference ('ADM-5EED-0001') and 'Received 5 Oct, 10:42 am'; 'Joined the waiting list from the form' for a waiting-list entry",
     "'Possible duplicate' with the references of other applications that have the same name and date of birth, and 'Outside the Class's age rule: 3 years 2 months on the day it is counted. The form warned the family.' when it was",
     "On the left: 'The child' (name, date of birth, the age on the counting day when the Class has an age rule, gender); 'Parents or guardian', a card for each person with their relation, mobile and email, marked 'Main contact' and 'Sign-in email'; 'Home' (address, locality, pincode); 'Schooling so far' (the first school, or the current or last school, board, last Class, last result, Transfer Certificate and latest results, with 'Class X' details and the parent's transfer when given); 'Identity numbers' (APAAR ID, PEN, and Aadhaar showing only its last four digits, or 'Not given', or 'The parent chose not to give it')",
     "For an entry-level application, 'Points claimed': 'Applying in: Seats for brothers and sisters', then a row per claim with what the family said ('Pitampura, Up to 2 km'; 'name: Kabir Kapoor; Section: 2-A'; a typed locality 'not in your list, so it has no band yet' until it is placed), its points ('For the group' when it earns none), its proof ('Proof of address: uploaded', 'not uploaded', 'Your own records', or for a girl child 'The form (the birth certificate is seen at admission)') and its check ('To check', 'Accepted', 'Accepted (Rahat's records)', 'Accepted, placed in 2 to 5 km', 'Refused: no proof', with any note); 'Claimed: 90 of 95 points, if every claim is proved.', 'Points so far: 75, with 2 claims still to check.' or 'Points after checking: 85 of 95.', and 'A claim's points count once it is accepted.' with 'Check the claims'",
-    "On the right: 'Decide', with 'Accept and admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status (for the admin instead: 'The office decides on applications; as the admin you can see them.', and the test result for Classes IX and XI); 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
+    "On the right: 'Decide', with 'Accept and admit…' while the application is new, under review, on the waiting list or offered a seat, then the next steps open from the status; 'Documents', each with its size and 'Open', and 'Each link works for ten minutes; reload the page for new ones.', or 'No documents arrived. The family may bring them to the school.'; 'History': 'Received from the QR form', then each change ('New to Under review'), its note, when and by whom",
     "After a decision: 'Done.', 'Done. Email sent to ritika.kapoor@example.test.', or 'Done, but the email couldn't be sent: tell the family yourself.', and the page shows the new status and history",
     "Once accepted: 'This child has been admitted.' with 'Open the child's record', and 'New to Accepted' in the history; and 'Parent's sign-in': 'Pooja Parent Test (Mother) chose parent@dev-school.test on the form.' and, read as the child's record reads it, who signs in now: 'Pooja Parent Test has a Rahat sign-in, and hasn't confirmed that Anika is their child yet.', 'Pooja Parent Test signs in to Rahat, and confirmed Anika on 6 Oct, 9:10 am.', 'Pooja Parent Test said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.', or 'No parent signs in to Rahat for Anika yet.' (with 'Rahat couldn't give it when the application was accepted.' straight after a failed accept); for whoever admits children, 'To correct the email, give the sign-in to the other parent or take it away, use the child's record.' with 'Open the child's record'",
     "Arriving from accepting, the 'Parent's sign-in' part also says what happened, naming the address the sign-in uses: 'Done. The sign-in is ready, and a welcome email went to parent@dev-school.test.', 'Done. parent@dev-school.test already had a Rahat sign-in, so the child was added to it and an email went to them.', or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.'; when it couldn't be given, 'Give the sign-in'",
@@ -9093,13 +9093,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:208"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:211"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:233",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:236",
      "toNote": "that application's own page"
     },
     {
@@ -9112,26 +9112,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:371"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:374"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:452"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:455"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:628",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:475",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:478",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -9193,7 +9193,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "The admin (who sees it and changes nothing) and whoever holds 'admit children' (the Office kind by default, who decides), the only people row-level security lets read applications",
+     "note": "Whoever holds 'admit children' (the Office kind by default) and the admin, who holds it by being the admin (#1025): the only people row-level security lets read applications, and they decide",
      "at": "app/[school]/admissions/[applicationId]/page.tsx:86",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
@@ -9230,7 +9230,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' (the office by default) sees the application and decides; the admin sees the same page with 'The office decides on applications; as the admin you can see them.' in place of the buttons (the owner, 5 October 2026); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (the office only).",
+   "differences": "Whoever holds 'admit children' sees the application and decides: the office by default, and the admin by being the admin (#1025, in place of the owner's rule of 5 October 2026 that the admin only sees it); everyone else on staff is told who the page is for. The steps open follow the status: New → under review, waiting list, declined, withdrawn; Under review → waiting list, declined, withdrawn; Waiting list → under review, seat offered, declined, withdrawn; Seat offered → back to the waiting list, withdrawn; Declined or Withdrawn → reopened (under review). Accepting has its own page, opened by 'Accept and admit…' (whoever admits children only).",
    "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute document links with the secret key, as nobody reads the private bucket directly. A decision goes through decide_admission_application, which refuses unless the person holds 'admit children' and the application is still at the status the page showed, and keeps each step in admission_application_steps; the test result goes through record_application_test_result, for Classes IX and XI only (migration 20261005200000). A decline or a seat offered emails the family's sign-in address after the decision is saved, best effort. Possible duplicates are looked for among the school's applications only. An accepted application keeps the child it admitted (student_id, migration 20261005220000). Accepting gives the parent the family chose a Rahat sign-in and a plain welcome email (step 9, lib/admissions/parent-sign-in.ts); the section reads which guardian that person became (admission_application_people.guardian_id, migration 20261005240000), whether it signs in, and the parent's yes or no on the child. An entry-level application's claims are read through the person's own client from admission_application_claims and the scheme's options and localities (readApplicationClaims, step 14); they are checked on the claims page (step 15). An entry-level application's offer is read from entry_lists, entry_list_entries and entry_offer_ends (step 21a, migration 20261008160000); ending one is end_entry_offer. The offer is the latest list that is up (step 21b, migration 20261008180000)."
   },
   {
@@ -9288,7 +9288,7 @@
      "label": "← [child's name]'s application",
      "to": "/[school]/admissions/[applicationId]",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:75"
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:74"
     },
     {
      "label": "Accepted: the application's page",
@@ -9300,7 +9300,7 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is already accepted",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:90"
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:89"
     },
     {
      "label": "Open their record",
@@ -9311,7 +9311,7 @@
     {
      "label": "Go to your home",
      "to": "/app",
-     "when": "Staff who don't admit children (the admin included), a parent, or staff of another school",
+     "when": "Staff who don't admit children, a parent, or staff of another school",
      "at": "components/app/RefusalView.tsx:31"
     },
     {
@@ -9363,46 +9363,48 @@
     },
     {
      "people": [
+      "admin",
       "office"
      ],
      "result": "opens",
-     "note": "The Office kind holds 'admit children' (the owner, 3 October 2026)",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:49",
+     "note": "The Office kind holds 'admit children' (the owner, 3 October 2026), and the admin holds it by being the admin (#1025)",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:48",
      "text": "if (!can(actor, \"pupils.admit\")) {"
     },
     {
      "people": [
+      "admin",
       "office"
      ],
      "result": "not-found",
      "note": "An address that is not an application's id at all: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:56",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:55",
      "text": "if (!isUuid(applicationId)) notFound();"
     },
     {
      "people": [
+      "admin",
       "office"
      ],
      "result": "not-found",
      "note": "An application that is not this school's, or no application at all: the same 'This page doesn't exist.'",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:69",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:68",
      "text": "if (!app) notFound();"
     },
     {
      "people": [
-      "admin",
       "principal",
       "teacher",
       "counselor",
       "custom"
      ],
      "result": "refused",
-     "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Go to your home', beside the side menu (#228), whatever the address names. The admin sees applications but writes no child record",
-     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:54",
+     "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Go to your home', beside the side menu (#228), whatever the address names",
+     "at": "app/[school]/admissions/[applicationId]/accept/page.tsx:53",
      "text": "return <RefusalView words={refusalWords({ why: \"admitters_only\" }, who)} />;"
     }
    ],
-   "differences": "Only whoever holds 'admit children' (the office by default) accepts; the admin, who sees the application, and everyone else on staff are told who the page is for. The form is offered while the application is new, under review, on the waiting list or offered a seat; an accepted one links to its child, and a declined or withdrawn one is reopened on its page first.",
+   "differences": "Only whoever holds 'admit children' (the office by default, and the admin since #1025) accepts; everyone else on staff is told who the page is for. The form is offered while the application is new, under review, on the waiting list or offered a seat; an accepted one links to its child, and a declined or withdrawn one is reopened on its page first.",
    "asBuilt": "One database step, accept_admission_application (migration 20261005220000): it locks the application, refuses unless the person holds 'admit children' and the application is still at the status the page showed, admits the child through admit_and_place_student (the engine of 'Admit a child'), records each person on the application as a guardian or links the ones ticked to the school's existing guardian (unconfirmed, as every link starts), marks the application accepted with the child, and keeps the step in its history. A Section must be in the application's session. Possible parents are found by the same email (ignoring case) or mobile among the school's guardians. After accepting, lib/admissions/parent-sign-in.ts gives the parent the family chose (for_sign_in) their sign-in: a guardian who already signs in keeps it; otherwise the email's sign-in is found or made, as for staff, put on the guardian through the office's own session (only whoever admits children, never a school admin's sign-in, migration 20261005240000), and a plain welcome email with no link goes to them (#3). Every link starts unconfirmed until the parent says yes. If it fails, the child stays admitted and 'Try again' gives it again. For an entry Class (step 21a, migration 20261008160000): accept_admission_application admits only an open offer on a first list that is up, once record_entry_originals has recorded the original of every claim that earned points and is proved by a paper; 'Doesn't match…' is end_entry_offer."
   },
   {
@@ -9734,7 +9736,7 @@
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no claims to check.' when it has none",
     "With no Class chosen in the address, the Class the person chose here last is shown, if the scheme still has it; otherwise the first",
     "The counts: 'N claims to check', 'N accepted', 'N refused'",
-    "For whoever holds 'admit children': 'Check against Rahat's records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'; for the admin: 'The office checks claims; as the admin you can see them.'",
+    "For whoever holds 'admit children': 'Check against Rahat's records', with what it does, then 'Done: 3 accepted and 1 refused by Rahat's records; 2 claims are left for you.'",
     "The filters 'To check (N)', 'Refused (N)', 'Accepted (N)', and twenty claims at a time with '← Earlier' and 'Later →'",
     "A card per claim: the child's name, the reference and 'Open the application'; the claim with its points (or 'No points: it lets the child apply in the …'), what the family said ('Pitampura, Up to 2 km', 'Name: Kabir; Section: 2-A', a typed locality 'typed by the family: not in your list'), Rahat's finding ('Rahat's records: Pri A, 3-A, with a parent's mobile or email from this form.', '… but in a family with other contacts. Check with the family.', 'no child of that name …', 'No proof was uploaded.'); the family's address, parents and the seats they apply in; and beside it the proof itself (a photo, or the PDF in a frame) with 'Open', or 'Checked in the school's own records: no paper is needed.' or 'No proof uploaded.'",
     "To decide: 'Accept', or for a typed locality 'Place it in a band' and 'Accept in this band'; 'Refuse…' opens 'Why' (the reasons that fit the claim, such as 'The address doesn't match the form', 'Not a document the school accepts', 'Outside every distance band') and 'A note', then 'Refuse the claim' or 'Cancel'",
@@ -9853,7 +9855,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who decides",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), who decide (#1025)",
      "at": "app/[school]/admissions/entry-level/claims/page.tsx:60",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
@@ -9870,7 +9872,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' runs Rahat's checks and decides; the admin sees the same claims with 'The office checks claims; as the admin you can see them.' in place of the buttons.",
+   "differences": "Whoever holds 'admit children' runs Rahat's checks and decides: the office by default, and the admin by being the admin (#1025).",
    "asBuilt": "Everything is read through the person's own client (row-level security); only then does the server make the ten-minute links to the proofs. Rahat's checks are check_entry_claims and a decision is decide_entry_claim, only from the status the page showed (migration 20261006240000); the ledger records each run with its counts and each decision with its reason, never the note. No AI reads the proofs (the owner, 6 October 2026; the idea is on #268)."
   },
   {
@@ -9883,7 +9885,7 @@
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no lists.' when it has none",
     "Where the list stands: 'No applications for this Class yet.', 'N claims are still to check in this Class. The list is built once every claim is settled.' with 'Checking claims', 'Not built yet.', 'Built 7 Oct, 5:30 pm by <name>. Build it again after anything changes…' or 'Published … A published list is fixed for good.'; and 'The scheme's first list is on 23 Jan 2027.', and 'Draws of lots →' once a list is built or published",
     "Once published: 'It goes up on the school's public admissions page on 23 Jan 2027. That day, each family is emailed its child's place: come back here to send it.', then from that day 'Up on the school's public admissions page since 23 Jan 2027.' with 'Email the families their places…' (whoever admits children) or how it went: 'Each family was emailed its child's place on 23 Jan, 10:00 am: 12 families.', '… couldn't be reached, so tell them another way.'",
-    "For whoever holds 'admit children': 'Build the first list' (then 'Build it again') and 'Publish the first list…', with why it can't be published yet ('You can publish it once forms have closed on 27 Dec 2026.', 'This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.'); for the admin: 'The office builds and publishes the lists; as the admin you can see them.'",
+    "For whoever holds 'admit children': 'Build the first list' (then 'Build it again') and 'Publish the first list…', with why it can't be published yet ('You can publish it once forms have closed on 27 Dec 2026.', 'This list needs 2 draws of lots for 7 children before it can be published. Schedule and record them in Draws of lots.')",
     "Twins: the applications Rahat thinks are twins ('Tara Rao and Tarun Rao, born 2 Feb 2023', with why) and those confirmed, with 'They're twins' or 'Not twins'",
     "Seats: '<Class> declares N seats. N go to the Directorate's own lottery.' and the management quota's seats, which the school fills itself",
     "A part for each group of seats, the general seats last ('Seats for brothers and sisters', 'Seats for children of former students', 'Seats for children of the school's staff', 'General seats'): its seats and how they are filled ('20 seats, by points, 2 of them left empty by other groups.'), how many children applied, and a table: the place ('Offered a seat', 'Waiting list 2', 'In the draw', 'Tied at 70 for the last 2 seats: the draw decides', 'Tied at 50: waiting list 3 to 4, by the draw'), the child with the reference ('Twin of Tarun: together', 'Applied for the seats for children of former students; that claim was refused'), each criterion's points ('0, refused', '—' for no claim) and the total",
@@ -9929,7 +9931,7 @@
      "label": "Mark it lapsed… / Mark the N lapsed… (then 'Mark them lapsed')",
      "does": "Before a later list, once the families' last day has passed: asked once more, then marks those offers lapsed (twins together), withdrawing the applications, and Rahat emails each family; the page says how many couldn't be emailed",
      "calls": "app/actions/entry-offers.lapseOffers",
-     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:60"
+     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:61"
     }
    ],
    "leadsTo": [
@@ -9973,7 +9975,7 @@
      "label": "A child's name under 'Offers on the earlier lists'",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Before a later list, while an offer on an earlier list is open: the office admits the child or records the family's no there",
-     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:51"
+     "at": "app/[school]/admissions/entry-level/lists/OpenOffers.tsx:52"
     }
    ],
    "access": [
@@ -10010,7 +10012,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who builds and publishes",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), who build and publish (#1025)",
      "at": "app/[school]/admissions/entry-level/lists/page.tsx:55",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
@@ -10027,7 +10029,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' builds, publishes and confirms twins; the admin sees the same lists and twins with 'The office builds and publishes the lists; as the admin you can see them.' in place of the buttons.",
+   "differences": "Whoever holds 'admit children' builds, publishes and confirms twins: the office by default, and the admin by being the admin (#1025).",
    "asBuilt": "Everything is read through the person's own client (row-level security). Building is build_entry_list, which fills entry_list_entries from entry_list_compute; publishing is publish_entry_list, only from the draft the page showed, after forms close, with no draw left and still matching the data; since step 19 (migration 20261007140000) a draw recorded in Draws of lots settles its block, and the list follows the order the slips came out in; twins are confirm_entry_twins and separate_entry_twins (migration 20261007120000). The ledger records each build with its counts, each publishing and each twins decision. The owner decided (7 October 2026): draw first, every tie to the draw, twins together with one seat over. Since step 17 (migration 20261008120000) a published list is up on the school's public page from its first-list day, and publishing on or after that day, or the page's button, emails each family through start_entry_list_notice and note_entry_list_notice. Later lists (step 21b, migration 20261008180000): entry_lists.round is 'first', 'second' or 'later'; build_entry_list and publish_entry_list work on the next round (entry_list_next_round); entry_list_compute keeps the seats of children admitted or still holding an offer and places everyone else again; the open offers are read from entry_list_entries and entry_offer_ends, and lapsed through end_entry_offer."
   },
   {
@@ -10038,7 +10040,7 @@
    "shows": [
     "'← Lists', the heading 'Draws of lots' and what the page is for: a lottery with more children than seats, or children tied on equal points, is decided by a draw held in front of the parents and filmed with at least two days' notice (Delhi's circular of 22 November 2025, paragraph 16); Rahat emails every family and the school puts the notice on its board; print the slips, hold the draw, record the order; a recorded draw is fixed and a mistake is put right by recording it again, with a reason",
     "The session buttons (this session and later ones, the next one first chosen) and the Class buttons (the scheme's entry Classes); 'This session has no published entry-level scheme, so there are no draws.' when it has none",
-    "Where the Class stands, only when there is something to say: 'N claims are still to check in this Class. Draws are scheduled once every claim is settled.' with 'Checking claims', 'Build this Class's list first: it shows which draws are needed.', 'This Class's list needs no draw.' or 'This Class's list is published, so its draws are fixed.'; for the admin: 'The office schedules and records the draws; as the admin you can see them.'",
+    "Where the Class stands, only when there is something to say: 'N claims are still to check in this Class. Draws are scheduled once every claim is settled.' with 'Checking claims', 'Build this Class's list first: it shows which draws are needed.', 'This Class's list needs no draw.' or 'This Class's list is published, so its draws are fixed.'",
     "For whoever holds 'admit children', while the list is not published: 'Schedule the draws', with the draws not scheduled yet ('General seats: the lottery', 'Seats for brothers and sisters: tied at 70 points'), or 'Move the draws not held yet'; the date, the time and 'Where' ('Such as the school hall. Parents are welcome to attend.'); 'Schedule and email the families…', then 'Schedule the draws for Thursday, 21 January 2027, 10:00 am, at the school hall, and email every family in them?' with 'That is less than two days away: Delhi asks for at least two days' notice.' when it is, 'Schedule and email' and 'Cancel'; then 'Scheduled. Emailed 5 families.', '… couldn't email 1 family, so tell them another way.' or 'Scheduled, but couldn't email the 9 families, so tell them another way.'",
     "A card per draw, two side by side on a wide screen: its seats, 'Thursday, 21 January 2027, 10:00 am, at the school hall', 'Notice emailed to 5 families on 7 Oct, 5:30 pm.' (or 'The notice couldn't be emailed to the 4 families on …') and 'Scheduled by <name>.'; before it is recorded, its slips ('3 slips': each child, twins as one 'twins, one slip'); after, 'The order drawn' numbered, 'Held … Recorded … by <name>.', 'Video: …' and 'Present: …', and earlier results under 'Recorded before' with 'Recorded again because: …'",
     "On each card 'Print the slips', and for whoever admits children 'Record the draw' from the draw's day ('You can record it from Thursday, 21 January 2027, once it has been held.' before), or 'Record it again…' once recorded",
@@ -10151,7 +10153,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who schedules and records",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), who schedule and record (#1025)",
      "at": "app/[school]/admissions/entry-level/draws/page.tsx:51",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
@@ -10168,7 +10170,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' schedules, moves and records the draws while the list is not published; the admin sees the same draws and slips with 'The office schedules and records the draws; as the admin you can see them.' in place of the buttons.",
+   "differences": "Whoever holds 'admit children' schedules, moves and records the draws while the list is not published: the office by default, and the admin by being the admin (#1025).",
    "asBuilt": "Everything is read through the person's own client (row-level security). Scheduling is schedule_entry_draws (refused once the list is published, while a claim is unchecked, or for a time that has passed), then entry_draw_members and one email per family through Resend, counted by note_entry_draw_notice; recording is record_entry_draw, from the draw's day in India, every slip exactly once, a video place always and a reason when it is recorded again, then the draft list is built again (migration 20261007140000). Results are kept, never changed; the newest counts while it covers every child in the block, so a child added later sends the draw back to be held again. The ledger records each scheduling, notice and result. The owner decided (7 October 2026): Rahat emails the families, the office records where the video is kept, and a recorded draw is fixed, put right only by recording it again with a reason. Since step 21b the page follows the latest list built, so a draw the next list needs is scheduled and recorded while a list is left to build (migration 20261008180000). A draw's method is entry_draws.method; schedule_entry_draws takes it as a fifth argument, and record_entry_draw refuses a draw held on screen (step 20, migration 20261008200000)."
   },
   {
@@ -10181,7 +10183,7 @@
     "'3 children in this draw', 'In order of reference number. Twins are drawn together.', and each slip's reference and name in large type (twins together)",
     "For whoever admits children, from the draw's day: 'Before the draw', 'Where the video is kept', 'Who was present' (optional), to draw again 'Why it is drawn again', and 'The number the parents made' ('Six to twelve digits. For example, parents pick one token from each of six boxes numbered 0 to 9…'); 'Draw…' waits for the video and the number",
     "Once drawn: 'The order drawn', 'Drawn with the number 470291, Thursday, 21 January 2027, 10:32 am.', the slips numbered 1, 2, 3 in large type with their references, how anyone can check it, where the video is and who was present; earlier results under 'Recorded before', each with why it was drawn again",
-    "'This draw is held on Thursday, 21 January 2027.' before its day; 'The list is published, so this draw is fixed.'; 'This draw is held with paper slips. Record it on the draws page.' for a draw with slips; for the admin, 'The office schedules and records the draws; as the admin you can see them.'",
+    "'This draw is held on Thursday, 21 January 2027.' before its day; 'The list is published, so this draw is fixed.'; 'This draw is held with paper slips. Record it on the draws page.' for a draw with slips",
     "Refusals in words, such as 'Type the number the parents made: six to twelve digits.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -10302,7 +10304,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever admits children draws; the admin sees the children and the order, without the form.",
+   "differences": "Whoever admits children draws, the admin among them (#1025).",
    "asBuilt": "The draw is read through the person's own client, so a draw of another school is not found; its children come from entry_draw_members (twins as one slip), or once drawn from the newest result (#282). Drawing is draw_entry_on_screen, which keeps the number in entry_draw_results.seed (migration 20261008200000). The page opens again by a full page load after drawing, as accepting does (#252)."
   },
   {
@@ -10434,7 +10436,7 @@
     "'← Entry-level admissions', the heading 'Questions from parents', what the page is for, and that a mistake is put right in Checking claims and counts from the second list, the first list staying as it went up, with 'Checking claims →'",
     "'To answer (2)' and 'Answered (5)', side by side on a wide screen; 'No questions yet.' or 'Nothing to answer.'",
     "Each question: the child and the Class, 'Open the application', the reference, 'After the first list', when it was asked, and the question; answered, the answer, 'Answered 24 Jan, 11:00 am by <name>.' and 'Emailed to the family.' or 'The email couldn't go: tell the family another way.…'",
-    "For whoever holds 'admit children': 'Your answer' and 'Send the answer…', then 'Send this answer to the family? It can't be changed once sent.' with 'Send' and 'Cancel'; for the admin: 'The office answers parents' questions; as the admin you can see them.'",
+    "For whoever holds 'admit children': 'Your answer' and 'Send the answer…', then 'Send this answer to the family? It can't be changed once sent.' with 'Send' and 'Cancel'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [
@@ -10517,7 +10519,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "The admin, who sees, and whoever holds 'admit children' (the Office kind by default), who answers",
+     "note": "The admin and whoever holds 'admit children' (the Office kind by default), who answer (#1025)",
      "at": "app/[school]/admissions/entry-level/questions/page.tsx:45",
      "text": "if (!isAdminRole(actor.role) && !can(actor, \"pupils.admit\")) {"
     },
@@ -10534,7 +10536,7 @@
      "text": "return <RefusalView words={refusalWords({ why: \"admissions_only\" }, who)} />;"
     }
    ],
-   "differences": "Whoever holds 'admit children' answers; the admin sees the same questions and answers with 'The office answers parents' questions; as the admin you can see them.' in place of the box.",
+   "differences": "Whoever holds 'admit children' answers: the office by default, and the admin by being the admin (#1025).",
    "asBuilt": "Everything is read through the person's own client (row-level security on admission_questions: the admin and pupils.admit). Answering is answer_admission_question, once; then the server emails the family and note_admission_answer_email records whether it went (migration 20261008140000). Questions come only through ask_admission_question (Rahat's server only), in the scheme's first or second query window, at most three waiting per application. The ledger records each question and answer. The owner decided (8 October 2026): the office answers; a mistake is fixed in the next list. From two school days before a window's last day, Rahat drafts the answers still owed for whoever admits children and arrives first (capability 3, R12; lib/admissions/prepared-answers.ts): each shows under its question as 'Rahat prepared an answer', the bar's answer card with Approve, Edit and Decline, above the answer box, and 'Questions from parents' on the home page adds 'Rahat prepared 2 answers'."
   },
   {
@@ -10979,35 +10981,35 @@
     },
     {
      "people": [
+      "admin",
       "office"
      ],
      "result": "opens",
-     "note": "The Office kind holds 'admit children' (the owner, 3 October 2026)",
+     "note": "The Office kind holds 'admit children' (the owner, 3 October 2026), and the admin holds it by being the admin (#1025)",
      "at": "app/[school]/students/admit/page.tsx:33",
      "text": "if (!can(actor, \"pupils.admit\")) {"
     },
     {
      "people": [
-      "admin",
       "principal",
       "teacher",
       "counselor",
       "custom"
      ],
      "result": "refused",
-     "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). The admin can give the ability to a kind or a person; the admin's own account writes no child record",
+     "note": "They do not hold 'admit children': 'This page is for the staff who admit children.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). The admin can give the ability to a kind or a person",
      "at": "app/[school]/students/admit/page.tsx:38",
      "text": "return <RefusalView words={refusalWords({ why: \"admitters_only\" }, who)} />;"
     }
    ],
-   "differences": "Only whoever holds 'admit children' sees the form: the Office kind by default, and any kind or person the admin gives it to. Everyone else on staff, the admin included, is told 'This page is for the staff who admit children.' and who they are signed in as.",
+   "differences": "Only whoever holds 'admit children' sees the form: the Office kind by default, any kind or person the admin gives it to, and the admin (#1025). Everyone else on staff is told 'This page is for the staff who admit children.' and who they are signed in as.",
    "asBuilt": "The school comes from the address. The Sections offered are this session's and any later session's, so a child can be admitted ahead into next year's Sections once they exist. A child's place starts on the date of admission, or on the session's first day if that is later. The family's contacts are saved with the child in the same step; a parent's link starts unconfirmed, and giving a parent a Rahat sign-in comes later (docs/admissions.md, step 9). Re-admitting a child who left is not here yet; the duplicate check shows such a child with their last day."
   },
   {
    "route": "/[school]/students/[studentId]",
    "name": "[child's full name] (tab title: Student — Rahat)",
    "area": "Staff",
-   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; the admin sees it. It also lists the documents the school issued for the child, a corrected one with its earlier copy below it. Whoever admits children records the child leaving the school (the last day and the reason), and once they have left, the office and whoever may issue for the child make the transfer certificate from the school's own format.",
+   "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; so does the admin (#1025). It also lists the documents the school issued for the child, a corrected one with its earlier copy below it. Whoever admits children (the admin among them, #1025) records the child leaving the school (the last day and the reason), and once they have left, the office and whoever may issue for the child make the transfer certificate from the school's own format.",
    "shows": [
     "A '← Students' link",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
@@ -11015,7 +11017,7 @@
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
     "'Personal details': Date of birth, written as '21 Oct 2013', for those it reaches",
     "'Family': Father's name and Mother's name, and 'Parents and guardians on record' (each with relation, '(main contact)', phone and email) or 'None recorded yet.', for those it reaches",
-    "'Parent's sign-in', for whoever admits children and for the admin: 'One parent signs in to Rahat for Anika, and sees Anika only after confirming that Anika is their child.', then 'No parent signs in to Rahat for Anika yet.' when none does, and each parent on the record with their relation ('Pooja Parent Test (Mother, main contact)') and 'Signs in to Rahat with parent@dev-school.test.' (the sign-in's own address) or 'Doesn't sign in to Rahat.', and what they have answered: 'Hasn't confirmed that Anika is their child yet.', 'Confirmed Anika on 6 Oct, 9:10 am.' or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.' The admin sees 'The office gives and changes parents' sign-ins; as the admin you can see them.'",
+    "'Parent's sign-in', for whoever admits children and for the admin: 'One parent signs in to Rahat for Anika, and sees Anika only after confirming that Anika is their child.', then 'No parent signs in to Rahat for Anika yet.' when none does, and each parent on the record with their relation ('Pooja Parent Test (Mother, main contact)') and 'Signs in to Rahat with parent@dev-school.test.' (the sign-in's own address) or 'Doesn't sign in to Rahat.', and what they have answered: 'Hasn't confirmed that Anika is their child yet.', 'Confirmed Anika on 6 Oct, 9:10 am.' or 'Said on 6 Oct, 9:10 am that Anika isn't their child. Check the email with the family.'",
     "Arriving from 'Admit a child' (?signIn=), the part first says what admitting did: 'Done. The sign-in is ready, and a welcome email went to …', 'Done. … already had a Rahat sign-in, so the child was added to it and an email went to them.', 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', or 'Rahat couldn't give the sign-in when the child was admitted. Give it below.'",
     "Asked once more in place, under the parent: an email field ('The email Pooja signs in with', with 'Rahat sends it a welcome email saying how to sign in. There is no link in it.') and what it will change, brothers and sisters included: 'The old address then no longer sees Anika or Aarav Test (4-A). The new one confirms Anika first.', 'Pooja Parent Test then no longer signs in for Anika.', 'The sign-in also covers Aarav Test (4-A), once Vikram confirms them.' or 'Pooja Parent Test then no longer signs in for Anika. Their name, phone and email stay on the record.'",
     "After saving: 'Done. The sign-in is ready, and a welcome email went to …', 'Done. … already had a Rahat sign-in, so the child was added to it and an email went to them.' or 'Done, but the welcome email couldn't be sent: tell the family how to sign in yourself.', with 'Pooja Parent Test no longer signs in.' after a move, or 'Done. Pooja Parent Test no longer signs in to Rahat.'; refusals such as 'That email address doesn't look right.', 'That is already the email this parent signs in with.', 'That email is a school admin's sign-in, which is never also a parent's. Ask the family for another email.'",
@@ -11287,7 +11289,7 @@
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office), who changes it, and to the admin, who sees it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
+   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
@@ -14789,6 +14791,7 @@
     "'Add a note' ('What you learned on a visit or a call, typed as you would tell it.'): 'What you learned', 'Heading' (optional), 'Who told you' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save the note'. A note's words stay as saved: one saved by mistake is removed and written again",
     "'Add documents and photos' ('What the school handed over: a staff list, the timetable sheet, the handbook, a photo of a notice board. Each file is kept as it is.'): 'Files' (PDF, pictures, Word, Excel, PowerPoint, text and CSV; up to 10 at a time, 25 MB each), 'Who gave them' ('Nobody in particular' or a person chosen), 'Received on' and 'Upload'; 'Uploading 2 of 3…', then 'Keeping them in the case file…', then '3 files added.', with a line for each file that was not added and why",
     "The list, newest first by the day it was said or received: each with its kind ('Note', 'Document', 'Photo', 'Emailed answer'), its day and who it came from ('Mrs Kapoor told you', 'Your own observation', 'Handed over by Mr Verma', 'Handed over'), its title (a note with none is 'Note of 12 Nov 2026'; a document with none takes its file's name), a note's words whole, and a document's or photo's files by name and size ('340 KB'), each a link that opens the file in a new tab; 'Rename' and 'Remove' on each",
+    "Under each document and photo, what Rahat has read in it so far, a line for each reading in use ('Year planner for 2026-27: 212 days, 5 to look at, not checked yet', 'Timetable: 480 lessons for 24 Sections, 41 teachers, checked') or 'Rahat has not read this yet.', and the link 'What Rahat read' to the page where the file is read and checked",
     "'Remove' asks 'Remove this from the case file? It is kept and marked removed, and any question it had answered is open again.' with an optional 'Why'; what was removed is listed under 'Removed' ('Removed on 12 Nov 2026', 'Why: …') with 'Put back'",
     "With nothing yet: 'Nothing is in the case file yet. Add a note or a document above.' With more than 500: 'The newest 500 of 512 are shown.'",
     "'People chosen' ('The people you and the school's heads agreed Rahat may ask how the school works. Never a parent.'): each person's name, 'One of the heads' on a head, their role and email address (or 'Asked in person only'), and 'Said stop on 12 Nov 2026: no more emailed questions' on one who said stop; the heads first, then by name; 'Change', 'They said stop' (or 'May be asked again') and 'Take off the list' on each. With nobody: 'Nobody is named yet.'",
@@ -14845,19 +14848,19 @@
      "label": "Rename, then Save",
      "does": "Gives a note or a document a title that says what it is. An empty title is refused: 'Type a title of up to 300 characters.'",
      "calls": "app/actions/case-file.renameCaseSource",
-     "at": "app/team/[school]/SourceList.tsx:63"
+     "at": "app/team/[school]/SourceList.tsx:99"
     },
     {
      "label": "Remove, then Remove",
      "does": "Marks a note or a document removed, with the reason when one is typed. It is kept, never deleted, and a question it had answered is open again.",
      "calls": "app/actions/case-file.markCaseSourceRemoved",
-     "at": "app/team/[school]/SourceList.tsx:129"
+     "at": "app/team/[school]/SourceList.tsx:166"
     },
     {
      "label": "Put back (a note or a document)",
      "does": "Takes the removed mark off.",
      "calls": "app/actions/case-file.markCaseSourceRemoved",
-     "at": "app/team/[school]/SourceList.tsx:169"
+     "at": "app/team/[school]/SourceList.tsx:206"
     }
    ],
    "leadsTo": [
@@ -14865,14 +14868,20 @@
      "label": "← Schools",
      "to": "/team",
      "when": null,
-     "at": "app/team/[school]/page.tsx:45"
+     "at": "app/team/[school]/page.tsx:48"
     },
     {
      "label": "A file's name (a document or a photo)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/team/[school]/SourceList.tsx:30",
+     "at": "app/team/[school]/SourceList.tsx:35",
      "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "What Rahat read (under a document or a photo)",
+     "to": "/team/[school]/sources/[source]",
+     "when": null,
+     "at": "app/team/[school]/SourceList.tsx:71"
     }
    ],
    "access": [
@@ -14903,7 +14912,99 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees the case file; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing for every school. The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built (app/team/layout.tsx), and the page and every action ask is_rahat_team() again. Nobody holds a right on a case table: the page reads through case_rows() and the actions write through case_add() and case_change(), the Rahat team's own functions, as the signed-in member (lib/adapting/case-db.ts; migration 20261124010000), and the database stamps who added or marked each row. A file goes from the browser straight to storage through a one-time link, into <school>/case/<case>/, a folder no member of a school's staff reads; the server then reads it back, checks it and records it in case_files, not among the school's files. A file opens through /api/team/files/<file>?case=<case>, which sends the browser to a ten-minute link and tells anyone not on the team the page doesn't exist; a refusal there is plain words in the new tab ('Sign in again to carry on.', 'That file is not in this case file.'). A note is typed only: speaking one needs a database change (#1010). What Rahat makes of the notes and documents (the readers, the nightly run, the plan) comes in later pull requests (docs/adapting-plan.md, section 8). Not indexed by search engines."
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built (app/team/layout.tsx), and the page and every action ask is_rahat_team() again. Nobody holds a right on a case table: the page reads through case_rows() and the actions write through case_add() and case_change(), the Rahat team's own functions, as the signed-in member (lib/adapting/case-db.ts; migration 20261124010000), and the database stamps who added or marked each row. A file goes from the browser straight to storage through a one-time link, into <school>/case/<case>/, a folder no member of a school's staff reads; the server then reads it back, checks it and records it in case_files, not among the school's files. A file opens through /api/team/files/<file>?case=<case>, which sends the browser to a ten-minute link and tells anyone not on the team the page doesn't exist; a refusal there is plain words in the new tab ('Sign in again to carry on.', 'That file is not in this case file.'). A note is typed only: speaking one needs a database change (#1010). The lines under a document come from the readings kept in case_proposals, read through case_rows() like the rest (app/team/[school]/reading-view.ts); a reading is asked for and checked on the document's own page. The staff and student lists, any other document read into findings, the nightly run and the plan come in later pull requests (docs/adapting-plan.md, section 8). Not indexed by search engines."
+  },
+  {
+   "route": "/team/[school]/sources/[source]",
+   "name": "What Rahat read in a document",
+   "area": "Getting in",
+   "purpose": "One document or photo of a school's case file, for the Rahat team: the original as the school handed it over on one side, and on the other what Rahat read in it, kept as proposed set-up. A member says what the file is (a year planner, a timetable sheet, a report card, a certificate or a letter, a letterhead, a salary sheet), Rahat reads it the way School set-up does, and the member checks the reading against the file. Nothing is saved to the school: a reading is applied only with the week-two plan, after the heads' go-ahead.",
+   "shows": [
+    "The team's bar, then '← Demo Public School, case file', the source's kind, day and who it came from ('Document · 12 Nov 2026 · Handed over by Mr Verma') and its title as the heading",
+    "Across a wide screen, two columns: 'The original' ('Kept as it was handed over.') and, wider, 'What Rahat read'",
+    "'The original': each file by name and size, a link that opens it in a new tab ('Page 1: planner.jpg' when there are several), and a picture shown whole under its name",
+    "'What Rahat read' ('What one of Rahat's readers made of this file, kept here as proposed set-up for you to check against the original. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.'); with none yet, 'Rahat has not read this yet.'",
+    "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
+    "Under each reading: 'I checked this against the file' (then 'Not checked after all') and 'This is wrong: set it aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
+    "Under a salary sheet's reading, 'Read the columns your way' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read it again with these'",
+    "'Read this file' ('Read it again' once there is a reading): 'Choose what this file is. Rahat reads it the way School set-up does and keeps what it read here.', then 'This is a' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading… this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Kind of document'. When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'",
+    "A file no set-up reader takes says why in place of the choice: 'None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable and the salary sheet are Excel (.xlsx) or CSV.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate or a letter, and 2 MB for a timetable sheet or a salary sheet.'; and for several files where one is read, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.' A letterhead that came as a PDF can be chosen beside the readers that fit and says 'Rahat reads a letterhead from a picture, because the logo is cut from the very picture it reads. Upload a photo or a screenshot of this page and read that.'",
+    "'Earlier readings' ('Kept, and no longer the reading in use.'): each reading set aside, by its line, the day it was read and 'Set aside on 24 Nov 2026', with 'Put back'",
+    "For a note: its words under 'The original' and 'A note is your own words, kept whole. There is no file for Rahat to read.' For a source marked removed: 'This was removed from the case file, so nothing is read from it. Put it back on the case file's page to read it.', with its readings shown and no buttons",
+    "For an address that names nothing in this school's case file: the way back and 'That is not in this school's case file.'",
+    "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, as on /team",
+    "Problems in words beside what caused them, such as 'Choose what this file is.', 'Type the session, as the school writes it: 2026-27.', 'The last day must be on or after the first.', 'Rahat read the file and it is not that kind of paper. Choose what it is and read it again.', 'Rahat could not find the headings row in this sheet.', 'The stored file is not the one the case recorded, so Rahat did not read it. Upload it again.', 'Rahat couldn't read it this time. Try again.' or, when the page never hears back, 'Rahat didn't answer. Reload the page to see whether that was kept, then try again.'"
+   ],
+   "actions": [
+    {
+     "label": "Read it",
+     "does": "Reads the source's files with the reader chosen, as that reader's own page on School set-up would, and keeps what it read in the case as a proposed set-up. Nothing at the school changes. A reading of the same kind already in use is set aside, never deleted. Every reading is recorded in the case with its outcome, also one that failed.",
+     "calls": "app/actions/case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:42"
+    },
+    {
+     "label": "Read it again with these",
+     "does": "Reads a salary sheet again with the member's own choice of what each column holds, and keeps that reading in place of the last.",
+     "calls": "app/actions/case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/SalaryColumns.tsx:34"
+    },
+    {
+     "label": "I checked this against the file / Not checked after all / Set aside / Put back",
+     "does": "Records that the member checked a reading against the original, or takes that back; sets a wrong reading aside, or puts one back as the reading in use, which sets aside the one that had taken its place. A reading set aside cannot be marked checked, nothing read from a source marked removed is marked at all, and a letterhead set aside because its logo could not be kept is read again, never put back.",
+     "calls": "app/actions/case-reading.markCaseProposal",
+     "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:22"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← the school's name, case file",
+     "to": "/team/[school]",
+     "when": null,
+     "at": "app/team/[school]/sources/[source]/page.tsx:79"
+    },
+    {
+     "label": "← Schools",
+     "to": "/team",
+     "when": "when the address names no school with a case file",
+     "at": "app/team/[school]/sources/[source]/page.tsx:55"
+    },
+    {
+     "label": "A file's name (under 'The original')",
+     "to": null,
+     "when": "opens in a new tab",
+     "at": "app/team/[school]/sources/[source]/page.tsx:125",
+     "toNote": "the stored file, through a link that works for ten minutes"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this page's address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:193",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
+     "at": "app/team/layout.tsx:45",
+     "text": "if (!(await isRahatTeam())) {"
+    }
+   ],
+   "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and both actions ask is_rahat_team() again (lib/adapting/case-member.ts). The readers are the ones School set-up runs (lib/adapting/propose.ts): the year planner, the report card, a document and the letterhead are read by a model; the timetable sheet and the salary sheet by code, with no model. The server fetches the file from the case's own folder with its secret key, checks its fingerprint against the one the case recorded, and reads it; what was read is kept in case_proposals through case_add(), with a letterhead's logos as files of the case, and every reading is written down in case_readings with its outcome and what it cost. One reading of each kind is in use for a source: read again, the new one is kept and the old one marked removed, never deleted (app/actions/case-reading.ts). A source marked removed is neither read nor shown as read. Which reader takes which file is decided by the file's kind, size and number (lib/adapting/case-reading.ts). A letterhead that came as a PDF is not read here yet (#1014). The staff list and the student list (A4) and any other document read into findings (A5) come to this same page (docs/adapting-plan.md, section 8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",

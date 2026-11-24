@@ -12,14 +12,17 @@ import PeopleChosen from "./PeopleChosen";
 import SourceList from "./SourceList";
 import UploadFiles from "./UploadFiles";
 import { CASE_COPY, caseSchool, peopleView, sourcesView } from "./case-view";
+import { readLines } from "./reading-view";
 
 /**
  * A school's case file, for the Rahat team (docs/adapting-plan.md, section
  * 5.1; pull request A2): the one private place that holds everything learned
  * about the school while it is being set up. Here a member opens the case,
  * names the people the owner chose, adds a note of what was said on a visit
- * and uploads the documents and photos the school handed over. What Rahat
- * makes of them (the readers, the nightly run, the plan) comes with the pull
+ * and uploads the documents and photos the school handed over. Under each
+ * document and photo is what Rahat has read in it so far, with the way to
+ * its own page (sources/[source]/page.tsx), where a member has Rahat read
+ * it and checks the reading. The nightly run and the plan come with the pull
  * requests that follow.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
@@ -81,14 +84,18 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
   }
 
   // Through the team's own functions: nobody holds a right on a case table.
-  const [peopleRead, sourcesRead, filesRead] = await Promise.all([
+  const [peopleRead, sourcesRead, filesRead, proposalsRead] = await Promise.all([
     caseRows(supabase, "case_people", school.caseId),
     caseRows(supabase, "case_sources", school.caseId),
     caseRows(supabase, "case_files", school.caseId),
+    caseRows(supabase, "case_proposals", school.caseId),
   ]);
   const peopleRows = readData(peopleRead) ?? [];
   const people = peopleView(peopleRows);
-  const sources = sourcesView(readData(sourcesRead) ?? [], readData(filesRead) ?? [], peopleRows, school.caseId);
+  const sourceRows = readData(sourcesRead) ?? [];
+  const sources = sourcesView(sourceRows, readData(filesRead) ?? [], peopleRows, school.caseId);
+  // What Rahat has read in each document and photo, a line for each reading in use.
+  const read = Object.fromEntries(readLines(sourceRows, readData(proposalsRead) ?? []));
   const cut = sources.all > sources.shown ? CASE_COPY.sources.cut(sources.shown, sources.all) : null;
   const askable = people.chosen.map((p) => ({ id: p.id, name: p.name }));
   // The server's moment this page was drawn: the forms work out today from it on a page left open past midnight.
@@ -126,7 +133,7 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
               </div>
             </div>
           </div>
-          <SourceList slug={school.slug} kept={sources.kept} removed={sources.removed} cut={cut} />
+          <SourceList slug={school.slug} kept={sources.kept} removed={sources.removed} cut={cut} read={read} />
         </section>
 
         <section aria-labelledby="case-people">

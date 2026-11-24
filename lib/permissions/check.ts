@@ -10,9 +10,13 @@
  * row, which children and Sections a code reaches (codes_for_child for one
  * child, codes_for_section for one Section).
  *
- * The admin holds set-up and staff only. The admin READS every record of the
- * school by being the admin, and changes none of a child's (the owner, 3
- * October 2026); a page that shows records checks for the admin itself.
+ * The admin holds set-up and staff, and the codes the database lists for the
+ * admin (admin_holds(): "admit children" since #1025, the owner's rule of 21
+ * November 2026 that the admin may do anything in their school). The admin
+ * READS every record of the school by being the admin (the owner, 3 October
+ * 2026); a page that shows records checks for the admin itself. What the
+ * person is asked to do, as against what they may do, is ownCodes()
+ * (lib/school/staff-actor.ts).
  *
  * Pure: the caller supplies the codes it read. No Supabase, no React.
  */

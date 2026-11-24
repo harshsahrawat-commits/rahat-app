@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-23 at 0b465b9
+verified: 2026-11-24 at 4d8ea34
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -109,7 +109,9 @@ a code by their kind, by an ability the admin gives them, by a responsibility, o
 the departments, by a place in a department that carries it: Finance `pay.manage`, Medical
 `health.manage`, for the whole school, unless the admin unticks it for that person
 (`department_gives()`, migration `20261122070000`; [departments](departments.md)). An ability
-taken away for the whole school still wins over all of them.
+taken away for the whole school still wins over all of them. The school's admin also holds,
+for the whole school, each code the database lists for the admin (`admin_holds()`, migration
+`20261124210000`; so far `pupils.admit`, #1025), whatever the admin's kind says.
 
 | Code | Plain words | Notes |
 | --- | --- | --- |
@@ -117,7 +119,7 @@ taken away for the whole school still wins over all of them.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting details has no screen yet |
+| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | the office's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting details has no screen yet |
 | `pupils.place` | Put children into Sections and move them | no screen moves children yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes |
 | `attendance.mark` | Take any Section's attendance | every Section, whatever the reach (the owner, 1 October 2026) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
@@ -173,12 +175,14 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Transport | transport in-charge, driver, conductor | transport when built | every child |
 | Support, no access | housekeeping, security, estate | nothing; on record only; can never sign in | none |
 
-**The admin sees everything about the school and changes nothing in children's records**
-(the owner, 3 October 2026, reversing the 22 September decision that the admin never sees
-health). The database admits the admin to every record's read rule (`schools_i_admin()`) and
-to no record's write rule: no attendance, no tests or marks, no health, no details. Unpublished
-marks stay the teacher's working copy, from the admin too. The Admin kind's card says this in
-words and shows no ticks; it cannot be changed.
+**The admin sees everything about the school** (the owner, 3 October 2026, reversing the 22
+September decision that the admin never sees health). The database admits the admin to every
+record's read rule (`schools_i_admin()`). The admin writes no attendance, no tests or marks
+and no health; unpublished marks stay the teacher's working copy, from the admin too. Since
+#1025 the admin also does the work of the staff who admit children, under the owner's rule of
+21 November 2026 that the admin may do anything in their school
+([school-architecture.md](school-architecture.md#10-what-the-admin-controls)). The Admin
+kind's card says this in words and shows no ticks; it cannot be changed.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).

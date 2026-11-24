@@ -10620,6 +10620,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_holds: { Args: { p_code: string }; Returns: boolean }
       // Kept by hand: capacity, free, seats_offered, standard_level and streams
       // can be empty (see admission_seats). Called only by Rahat's own functions.
       admission_class_states: {
@@ -11397,6 +11398,7 @@ export type Database = {
       has_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       has_role: { Args: { roles: string[]; s: string }; Returns: boolean }
       heads_department_today: { Args: { p_department: string; p_staff: string; s: string }; Returns: boolean }
+      holds_ability: { Args: { p_code: string; s: string }; Returns: boolean }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -11688,6 +11690,7 @@ export type Database = {
           until_on: string | null
         }[]
       }
+      my_own_codes: { Args: { s: string }; Returns: string[] }
       my_responsibilities: {
         Args: Record<PropertyKey, never>
         Returns: {
