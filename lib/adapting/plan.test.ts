@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+
+/**
+ * The week-two plan (plan.ts): what goes in each part, who backs a line only
+ * by a role three or more of the chosen hold (decision 8), what keeps the plan
+ * from the heads, and the document the heads read.
+ */
+
+import { PLACES } from "./night";
+import { HEADINGS, makePlan, planText, SETTINGS, type PlanFinding, type PlanInput } from "./plan";
+
+const PEOPLE = [
+  { id: "p-ct1", name: "Mrs Sunita Sharma", role: "Class teacher" },
+  { id: "p-ct2", name: "Mr Ravi Iyer", role: "Class teacher" },
+  { id: "p-ct3", name: "Ms Anjali Rao", role: "class  teacher" },
+  { id: "p-ct4", name: "Mr Karan Mehta", role: "Class teacher" },
+  { id: "p-acc", name: "Mr R. Verma", role: "Accounts" },
+  { id: "p-vp", name: "Mrs Kapoor", role: "Vice principal" },
+];
+
+const SOURCES = [
+  { id: "s-ct1", personId: "p-ct1" },
+  { id: "s-ct2", personId: "p-ct2" },
+  { id: "s-ct3", personId: "p-ct3" },
+  { id: "s-acc", personId: "p-acc" },
+  { id: "s-vp", personId: "p-vp" },
+  { id: "s-handbook", personId: null },
+  { id: "s-owner", personId: null },
+];
+
+const finding = (over: Partial<PlanFinding> & { id: string }): PlanFinding => ({
+  sourceId: "s-handbook",
+  sentence: "A finding.",
+  outcome: "written_down",
+  place: null,
+  gapWhy: null,
+  ownerAnswer: null,
+  sameAs: null,
+  ...over,
+});
+
+const FINDINGS: PlanFinding[] = [
+  finding({ id: "f-form", sourceId: "s-ct1", sentence: "The leave form is not used." }),
+  finding({ id: "f-form2", sourceId: "s-ct2", sentence: "Nobody fills the leave form.", sameAs: "f-form" }),
+  finding({ id: "f-sat", sourceId: "s-handbook", sentence: "The first Saturday of each month is a school day.", outcome: "fits", place: "calendar" }),
+  finding({ id: "f-pass", sourceId: "s-vp", sentence: "The pass mark is 33 per cent.", outcome: "fits", place: "setting.pass_mark_percent" }),
+  finding({ id: "f-tally", sourceId: "s-acc", sentence: "Payslips are prepared outside Rahat in Tally.", outcome: "gap", gapWhy: "a link to Tally", ownerAnswer: "not_planned" }),
+  finding({ id: "f-sign-hb", sourceId: "s-handbook", sentence: "Half-day leave is signed by the principal.", outcome: "fits", place: "leave" }),
+  finding({ id: "f-sign-vp", sourceId: "s-vp", sentence: "Half-day leave is signed by the vice principal.", outcome: "fits", place: "leave" }),
+];
+
+const input = (over: Partial<PlanInput> = {}): PlanInput => ({
+  schoolName: "Green  Valley School",
+  madeOn: "2026-12-01",
+  people: PEOPLE,
+  sources: SOURCES,
+  findings: FINDINGS,
+  contradictions: [{ id: "c-sign", what: "Who signs half-day leave", findingIds: ["f-sign-hb", "f-sign-vp"], chosenFindingId: null }],
+  fromDocuments: [{ place: "staff", text: "84 staff from the staff list of 12 November, with Mrs Sharma as Class teacher of 4-A." }],
+  finance: ["Mr R. Verma"],
+  access: ["Mr Verma in Accounts will be able to see every employee's payslip"],
+  ...over,
+});
+
+describe("making the plan", () => {
+  it("puts each finding in its part, the documents' lines first under their place, and the settings last", () => {
+    const { plan, ready, missing } = makePlan(input());
+    expect(missing).toEqual([]);
+    expect(ready).toBe(true);
+    expect(plan.schoolName).toBe("Green Valley School");
+    expect(plan.setUp).toEqual([
+      { heading: "The calendar", lines: [{ text: "The first Saturday of each month is a school day.", whoSays: null }] },
+      { heading: "Staff", lines: [{ text: "84 staff from the staff list of 12 November, with Mrs Sharma as Class teacher of 4-A.", whoSays: null }] },
+      { heading: SETTINGS, lines: [{ text: "The pass mark is 33 per cent.", whoSays: null }] },
+    ]);
+    expect(plan.finance).toEqual(["Mr R. Verma"]);
+    expect(plan.notYet).toEqual([{ text: "Payslips are prepared outside Rahat in Tally.", whoSays: null, why: "a link to Tally", answer: "not_planned" }]);
+  });
+
+  it("says who backs a line only by a role three or more of the chosen hold, never by one person's role", () => {
+    const { plan } = makePlan(input());
+    // Two of the four Class teachers, through two findings that say the same.
+    expect(plan.procedures).toEqual([{ text: "The leave form is not used.", whoSays: "Two Class teachers say" }]);
+
+    // Three of four would leave one out, and that names them: no source at all.
+    const three = [...FINDINGS, finding({ id: "f-form3", sourceId: "s-ct3", sentence: "The form is never used.", sameAs: "f-form2" })];
+    expect(makePlan(input({ findings: three })).plan.procedures[0]!.whoSays).toBeNull();
+    // The only person in Accounts, and the only vice principal, are never named by their role.
+    expect(makePlan(input()).plan.notYet[0]!.whoSays).toBeNull();
+  });
+
+  it("keeps the findings the heads are to choose between out of the other parts until they choose", () => {
+    const open = makePlan(input()).plan;
+    expect(open.choices).toEqual([
+      {
+        what: "Who signs half-day leave",
+        accounts: [
+          { text: "Half-day leave is signed by the principal.", whoSays: null },
+          { text: "Half-day leave is signed by the vice principal.", whoSays: null },
+        ],
+      },
+    ]);
+    expect(open.setUp.find((s) => s.heading === "Staff leave")).toBeUndefined();
+
+    const chosen = makePlan(input({ contradictions: [{ id: "c-sign", what: "Who signs", findingIds: ["f-sign-hb", "f-sign-vp"], chosenFindingId: "f-sign-vp" }] })).plan;
+    expect(chosen.choices).toEqual([]);
+    expect(chosen.setUp.find((s) => s.heading === "Staff leave")!.lines).toEqual([{ text: "Half-day leave is signed by the vice principal.", whoSays: null }]);
+  });
+
+  it("shows findings that have since been found to say the same as one thing, not a choice", () => {
+    const same = FINDINGS.map((f) => (f.id === "f-sign-vp" ? { ...f, sameAs: "f-sign-hb" } : f));
+    const { plan } = makePlan(input({ findings: same }));
+    expect(plan.choices).toEqual([]);
+    expect(plan.setUp.find((s) => s.heading === "Staff leave")!.lines).toEqual([{ text: "Half-day leave is signed by the principal.", whoSays: null }]);
+  });
+
+  it("still asks the heads to choose when the choice recorded is none of the contradiction's own accounts", () => {
+    const stray = makePlan(input({ contradictions: [{ id: "c-sign", what: "Who signs", findingIds: ["f-sign-hb", "f-sign-vp"], chosenFindingId: "f-sat" }] })).plan;
+    expect(stray.choices.map((c) => c.accounts.length)).toEqual([2]);
+    expect(stray.setUp.find((s) => s.heading === "Staff leave")).toBeUndefined();
+  });
+
+  it("makes one line of findings whose same-as links go round in a loop, backed by all of them", () => {
+    const loop = [
+      ...FINDINGS.filter((f) => !f.id.startsWith("f-form")),
+      finding({ id: "f-a", sourceId: "s-ct1", sentence: "The leave form is not used.", sameAs: "f-b" }),
+      finding({ id: "f-b", sourceId: "s-ct2", sentence: "Nobody fills the leave form.", sameAs: "f-a" }),
+    ];
+    expect(makePlan(input({ findings: loop })).plan.procedures).toEqual([{ text: "The leave form is not used.", whoSays: "Two Class teachers say" }]);
+  });
+
+  it("is not ready while a finding is unsorted or has no place, a gap has no answer, or nobody is in Finance", () => {
+    const { ready, missing } = makePlan(
+      input({
+        findings: [
+          ...FINDINGS,
+          finding({ id: "f-u1", outcome: null }),
+          finding({ id: "f-u2", outcome: null }),
+          finding({ id: "f-np", outcome: "fits", place: "nowhere" }),
+          finding({ id: "f-gap", sentence: "Bus routes are planned on paper.", outcome: "gap", gapWhy: "bus routes" }),
+        ],
+        fromDocuments: [{ place: "canteen", text: "The canteen menu." }],
+        finance: [" "],
+      }),
+    );
+    expect(ready).toBe(false);
+    expect(missing).toEqual([
+      "2 findings are not sorted yet.",
+      "One finding that fits has no place in Rahat yet.",
+      "One line from the documents has no place in Rahat.",
+      'Your answer is needed on something Rahat does not do yet: "Bus routes are planned on paper."',
+      "Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.",
+    ]);
+  });
+
+  it("lists a finding's line that holds a chosen person's name for the owner, but not finance, access or the documents' lines", () => {
+    const named = [...FINDINGS, finding({ id: "f-named", sourceId: "s-ct4", sentence: "Ravi says the rota is not followed." })];
+    const { namesToCheck } = makePlan(input({ findings: named }));
+    expect(namesToCheck).toEqual([{ text: "Ravi says the rota is not followed.", name: "Mr Ravi Iyer" }]);
+  });
+
+  it("gives every place in Rahat a heading for the heads, the settings under one", () => {
+    for (const place of Object.keys(PLACES)) {
+      if (place.startsWith("setting.")) expect(HEADINGS[place]).toBeUndefined();
+      else expect(HEADINGS[place]).toBeTruthy();
+    }
+  });
+});
+
+describe("the document the heads read", () => {
+  it("writes each part in plain words, with who backs a line, and leaves out an empty part", () => {
+    const { plan } = makePlan(input());
+    expect(planText(plan)).toBe(
+      [
+        "# The plan for Green Valley School",
+        "",
+        "Made on 1 December 2026.",
+        "",
+        "## What Rahat will set up",
+        "",
+        "### The calendar",
+        "",
+        "- The first Saturday of each month is a school day.",
+        "",
+        "### Staff",
+        "",
+        "- 84 staff from the staff list of 12 November, with Mrs Sharma as Class teacher of 4-A.",
+        "",
+        "### Settings",
+        "",
+        "- The pass mark is 33 per cent.",
+        "",
+        "### Who handles finance",
+        "",
+        "- Mr R. Verma",
+        "",
+        "### Who will be able to see what",
+        "",
+        "- Mr Verma in Accounts will be able to see every employee's payslip.",
+        "",
+        "## How this school does things",
+        "",
+        "- The leave form is not used (two Class teachers say so).",
+        "",
+        "## Where the school said two things",
+        "",
+        "For each, please choose the one Rahat should follow.",
+        "",
+        "### Who signs half-day leave",
+        "",
+        "- Half-day leave is signed by the principal.",
+        "- Half-day leave is signed by the vice principal.",
+        "",
+        "## What Rahat does not do yet",
+        "",
+        "- Payslips are prepared outside Rahat in Tally. Rahat would need: a link to Tally. This is not planned.",
+        "",
+      ].join("\n"),
+    );
+
+    const bare = planText(makePlan(input({ findings: [], contradictions: [], fromDocuments: [], finance: [], access: [], madeOn: "soon" })).plan);
+    expect(bare).toBe(["# The plan for Green Valley School", "", "Made on soon.", "", "## What Rahat will set up", "", "### Who handles finance", "", "- Nobody yet.", ""].join("\n"));
+  });
+});
