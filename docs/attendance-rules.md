@@ -386,8 +386,9 @@ download. The Board's own form comes later, as its own small flow.
   telling the school stays the family's own press. Asked about a number of
   days ("three days off next week"), the bar takes that many first school
   days of the week (from today, for this week), says which it took and counts
-  them, rather than asking for the days; when a holiday falls inside, it asks
-  once more with the leave made longer.
+  them, rather than asking for the days; the days the answer names and counts
+  both start at the first day still to come. When a holiday falls inside, it
+  asks once more with the leave made longer.
 - **A missed test** is the school's own rule, kept in its rulebook (the
   owner's answer 5a). Rahat is not given the rulebook yet (capability 6, A12),
   so the parent's answer says the Class teacher can say; once the rulebook

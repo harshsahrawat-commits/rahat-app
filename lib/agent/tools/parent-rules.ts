@@ -109,7 +109,7 @@ export function parentRuleTools(ctx: ParentToolContext, reads: ParentRuleReads =
     name: CHILD_RULES_TOOL,
     does: "read",
     description:
-      "One of the parent's children's attendance rules this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, or the school's own) and where the child stands against each, as the child's page shows it: the child's figure, how many more school days they can miss and still meet it, and the days away of each kind, since every day away counts, leave included. Give the first and last day of a leave the family is thinking of (\"Can Aarav miss next week?\") to also say what it would do to each rule and name any test that falls inside it. When the parent gives a number of days rather than the days themselves (\"Can Aarav take three days off next week?\"), don't ask which days: take that many first school days of the week they name, Monday on, or from today when they name this week, as the leave (when the answer's schoolDays is fewer than they named, the days under notSchoolDays fell inside: ask once more with the last day moved later by the difference), say which days you took and how many school days they are, and offer to look at other days. What the school does about a missed test is its own rule, which Rahat has not been given: then say the Class teacher can say. A rule only informs; telling the school of a leave is the family's own press on the child's page, under Leave.",
+      "One of the parent's children's attendance rules this school year (the Board's, such as at least 75% for Class 10 counted up to 1 January, or the school's own) and where the child stands against each, as the child's page shows it: the child's figure, how many more school days they can miss and still meet it, and the days away of each kind, since every day away counts, leave included. Give the first and last day of a leave the family is thinking of (\"Can Aarav miss next week?\") to also say what it would do to each rule and name any test that falls inside it. When the parent gives a number of days rather than the days themselves (\"Can Aarav take three days off next week?\"), don't ask which days: take that many first school days of the week they name, Monday on, or from today when they name this week, as the leave (when the answer's schoolDays is fewer than they named, the days under notSchoolDays fell inside: ask once more with the last day moved later by the difference), say which days you took, as the answer's days give them (they start at the first day still to come), and how many school days they are, and offer to look at other days. What the school does about a missed test is its own rule, which Rahat has not been given: then say the Class teacher can say. A rule only informs; telling the school of a leave is the family's own press on the child's page, under Leave.",
     input: z.object({
       child: CHILD,
       from: z.iso.date().nullable().describe("The first day of a leave being thought of, YYYY-MM-DD; null for none"),
@@ -152,10 +152,14 @@ export function parentRuleTools(ctx: ParentToolContext, reads: ParentRuleReads =
         // it (#998). A day already gone by is neither: a leave is weighed against the days still to come. The rules'
         // count above is narrower still: it also leaves out days told and days after the last day a rule counts up to.
         const ahead = schoolDays.filter((d) => d >= firstToCome);
+        // The days named start there too, so they and the count cover the same days; a leave whose days are all gone
+        // by (its last day today, once today is marked) keeps its own first day.
+        const start = from! > firstToCome ? from! : firstToCome;
+        const shown = start > to! ? from! : start;
         const closed: string[] = [];
-        for (let day = from! > firstToCome ? from! : firstToCome; day <= to!; day = addDays(day, 1)) if (!schoolDays.includes(day)) closed.push(inWords(day));
+        for (let day = start; day <= to!; day = addDays(day, 1)) if (!schoolDays.includes(day)) closed.push(inWords(day));
         thisLeave = {
-          days: from === to ? inWords(from!) : `${inWords(from!)} to ${inWords(to!)}`,
+          days: shown === to ? inWords(shown) : `${inWords(shown)} to ${inWords(to!)}`,
           schoolDays: ahead.length,
           ...(closed.length > 0 ? { notSchoolDays: closed } : {}),
           whatItDoes: rules.rules.length === 0 ? [] : ruleWords.length > 0 ? ruleWords : [why],
