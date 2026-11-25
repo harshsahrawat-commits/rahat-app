@@ -28,7 +28,7 @@ import { testLimit } from "@/lib/test-time";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { preparedReplyKey } from "../lib/agent/prepare";
-import { DEFAULT_KINDS } from "../lib/permissions/catalogue";
+import { DEFAULT_KINDS, PERMISSION_CODES } from "../lib/permissions/catalogue";
 import {
   CLASS_WORDS,
   SECTION_WORDS,
@@ -12665,12 +12665,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("what each person holds anywhere in the school", async () => {
-      // The admin holds "admit children" (#1025), a child's record, the register and marks (#1051) by being the admin, and only those beyond set-up and staff.
-      expect(await codesOf(ADM)).toEqual([
-        "setup.manage", "staff.manage",
-        "pupils.details", "pupils.family", "pupils.admit", "pupils.place",
-        "attendance.mark", "attendance.see", "marks.enter", "marks.see_published", "health.manage", "remarks.write",
-      ]);
+      // The admin holds every code: set-up and staff by the Admin kind, and the
+      // rest by being the admin (admit children, #1025; everything else, #1051).
+      expect(await codesOf(ADM)).toEqual([...PERMISSION_CODES]);
       // Looking after salaries came to the Accounts kind on 15 November 2026 (20261115220000).
       expect(await codesOf(ACC)).toEqual(["pay.manage", "fees.manage"]);
       expect(await codesOf(MED)).toEqual(["health.manage"]);
@@ -12694,8 +12691,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const uid of [OFF, TPRI, HOD, ALLOT, ACC, MED, LEFT, P2]) {
         expect(await ownOf(uid), uid).toEqual(await codesOf(uid));
       }
-      // Every child and every Section of the admin's school, for each code the admin holds;
-      // the codes the admin is still refused reach nothing.
+      // Every child and every Section of the admin's school, for each code the admin holds,
+      // which since #1051 is every code but set-up and staff.
       const reach = async (fn: string, code: string) =>
         (await asUser(ADM, (c) => c.query<{ id: string }>(`select id from public.${fn}($1) as id`, [code]))).rows
           .map((r) => r.id)
@@ -12703,14 +12700,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const children = (await client.query<{ id: string }>("select id from students where school_id = $1", [S1])).rows.map((r) => r.id).sort();
       const sections = (await client.query<{ id: string }>("select id from sections where school_id = $1", [S1])).rows.map((r) => r.id).sort();
       expect(children.length).toBeGreaterThan(0);
-      for (const code of ["pupils.admit", "pupils.details", "pupils.family", "pupils.place", "health.manage", "remarks.write",
-                          "attendance.mark", "attendance.see", "marks.enter", "marks.see_published"]) {
+      for (const code of PERMISSION_CODES.filter((c) => c !== "setup.manage" && c !== "staff.manage")) {
         expect(await reach("children_in_scope", code), code).toEqual(children);
         expect(await reach("sections_in_scope", code), code).toEqual(sections);
-      }
-      for (const code of ["notices.send", "documents.capture", "pay.manage"]) {
-        expect(await reach("children_in_scope", code), code).toEqual([]);
-        expect(await reach("sections_in_scope", code), code).toEqual([]);
       }
     });
 
@@ -13559,7 +13551,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("offers each person the audiences their work gives them; a Section they only teach a group in is not one (#326)", async () => {
       await inTx(async (as) => {
         await people();
-        const parentsOnly = (a: string[]) => a.filter((x) => !x.startsWith("staff"));
         const staffOnly = (a: string[]) => a.filter((x) => x.startsWith("staff"));
 
         // The Principal kind: every parent and every member of staff.
@@ -13623,16 +13614,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // A subject coordinator: their subject's teachers.
         await as(NHD);
         expect(await offered()).toEqual([`staff_subject:${s.subjS1}`]);
-        // The admin: all staff, and no parents.
+        // The admin: all staff, and since #1051 the parents of the whole school,
+        // every Class, every Section and every open group, the new Class XI's included.
         await as(ADM);
         const admin = await offered();
-        expect(admin).toEqual(expect.arrayContaining(["staff", `staff_classes:${s.lvl3}`, `staff_subject:${s.subjS1}`]));
-        expect(parentsOnly(admin)).toEqual([]);
+        expect(admin).toEqual(
+          expect.arrayContaining([
+            "school",
+            `classes:${s.lvl3}`,
+            `classes:${s.lvl7}`,
+            `classes:${lvl11}`,
+            `section:${s.secPriA}`,
+            `section:${s.secPriB}`,
+            `section:${s.secSec}`,
+            `section:${sec11}`,
+            `group:${s.grpPriA}`,
+            `group:${s.grpPriB}`,
+            `group:${s.grpSec}`,
+            "staff",
+            `staff_classes:${s.lvl3}`,
+            `staff_subject:${s.subjS1}`,
+          ]),
+        );
         // No tick and no lead: nothing. Another school's principal and a parent: nothing.
         for (const uid of [CNS, P2, GPAR]) {
           await as(uid);
           expect(await offered(), uid).toEqual([]);
         }
+      });
+    });
+
+    it("the admin writes to the parents of the whole school and of any child, an in-charge's few Classes notwithstanding (#1051)", async () => {
+      await inTx(async (as) => {
+        // An admin who is also in charge of Class VII alone still writes to the whole school.
+        await as(null);
+        await client.query(
+          `insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from)
+           values ($1, $2, 'in_charge', $3, '2026-04-01')`,
+          [S1, await staffOf(ADM), [s.lvl7]],
+        );
+        await as(ADM);
+        expect(await offered()).toEqual(expect.arrayContaining(["school", `classes:${s.lvl3}`, `classes:${s.lvl7}`]));
+        const whole = await send("school", []);
+        expect(whole.recipient_count).toBeGreaterThan(0);
+        // Any child's parents, and any child found by name; not another school's.
+        expect((await send("child", [s.stuSec])).recipient_count).toBe(1);
+        const found = (await client.query<{ student_id: string }>("select student_id from notice_children($1, $2)", [S1, "Pri"])).rows;
+        expect(found.map((r) => r.student_id)).toEqual(expect.arrayContaining([s.stuPriA, s.stuPriB]));
+        expect(await sendHint("child", [s.stuS2])).not.toBe("no error");
       });
     });
 
@@ -24094,7 +24123,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("Accounts saves a month's sheet; each employee reads only their own payslip, Accounts the school's, and nobody else any", async () => {
+    it("Accounts saves a month's sheet; each employee reads only their own payslip, Accounts and the admin the school's, and nobody else any", async () => {
       await inTx(async (as) => {
         const { month, payday } = await months();
         await onAccounts(ACC1, "acc1");
@@ -24125,9 +24154,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await as(TSEC);
         expect((await slips()).map((r) => [r.staff_id, r.paid_on, r.adds_up])).toEqual([[tsec, null, false]]);
 
-        // The principal, the admin, the office, the counsellor, a parent and
-        // the other school's Accounts read no payslip and no save.
-        for (const uid of [P1, ADM, OFF, CNS, GPAR, P2, ACCS2]) {
+        // The admin reads the school's payslips and save as Accounts does: the
+        // admin looks after salaries by being the admin (#1051).
+        await as(ADM);
+        expect((await slips()).map((r) => [r.staff_id, r.version, r.adds_up])).toEqual(
+          [
+            [tpri, 1, true],
+            [tsec, 1, false],
+          ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+        );
+        expect((await client.query("select id from pay_batches")).rows).toHaveLength(1);
+        // The principal, the office, the counsellor, a parent and the other
+        // school's Accounts read no payslip and no save.
+        for (const uid of [P1, OFF, CNS, GPAR, P2, ACCS2]) {
           await as(uid);
           expect(await slips(), uid).toEqual([]);
           expect((await client.query("select id from pay_batches")).rows, uid).toEqual([]);
@@ -24140,10 +24179,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(c.paid).toBe(1);
         expect(c.on_staff).toBeGreaterThanOrEqual(3);
         expect(Object.keys(c).sort()).toEqual(["on_staff", "paid", "recorded"]);
-        // Accounts reads the same; nobody else may ask, nor ask about another school.
+        // Accounts and the admin read the same; nobody else may ask, nor ask about another school.
         await as(ACC1);
         expect(await counts(month)).toEqual(c);
-        for (const uid of [ADM, TPRI, OFF, P2]) {
+        await as(ADM);
+        expect(await counts(month)).toEqual(c);
+        for (const uid of [TPRI, OFF, P2]) {
           await as(uid);
           expect(await hintFrom("select * from pay_month_counts($1, $2::date)", [S1, month]), uid).toBe("pay_not_yours");
         }
@@ -24330,6 +24371,53 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the admin records a month by sheet or ticks as Accounts does, and a salary question still goes to Accounts (#1051)", async () => {
+      await inTx(async (as) => {
+        const { month, payday } = await months();
+        const acc1 = await onAccounts(ACC1, "acc1");
+        const tpri = await staffOf(TPRI);
+        const adm = await staffOf(ADM);
+        await as(ADM);
+        expect((await client.query("select * from schools_i_pay()")).rows).toEqual([{ schools_i_pay: S1 }]);
+        const saved = await sheet(month, [{ staff_id: tpri, paid_on: null, net: 38000, lines: LINES }]);
+        expect(saved.saved).toBe(1);
+        expect((await mark(month, [{ staff_id: tpri, paid_on: payday }])).saved).toBe(1);
+        expect((await slips()).filter((r) => r.staff_id === tpri).map((r) => [r.version, r.paid_on])).toEqual([
+          [1, null],
+          [2, payday],
+        ]);
+        // Not another school's month.
+        expect(await sheetHint(month, [{ staff_id: tpri, paid_on: payday, net: 38000, lines: LINES }], { school: S2 })).toBe(
+          "pay_not_yours",
+        );
+        // Whoever looks after salaries by their kind, an ability or Finance is asked, never the admin as the admin:
+        // the teacher's "I have not received it" for the month the admin recorded goes to Accounts.
+        await as(null);
+        const office = (await client.query<{ id: string }>("select id from pay_office_today($1) as id", [S1])).rows.map((r) => r.id);
+        expect(office).toContain(acc1);
+        expect(office).not.toContain(adm);
+        await as(TPRI);
+        const asked = await contact(month);
+        expect(asked).toHaveLength(1);
+        expect(office).toContain(asked[0]!.staff_id);
+        // With nobody else looking after salaries, the question goes to the admin who recorded the month,
+        // not to nobody: the screen would otherwise say nobody looks after salaries on Rahat.
+        // (Taken away from everyone who has it, the clerk of an earlier case included when the whole suite runs.)
+        await as(null);
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           select $1, o.id, 'pay.manage', false, 'school', '2026-04-01' from pay_office_today($1) as o(id)`,
+          [S1],
+        );
+        expect((await client.query("select id from pay_office_today($1) as id", [S1])).rows).toEqual([]);
+        await as(TPRI);
+        expect((await contact(month)).map((r) => r.staff_id)).toEqual([adm]);
+        // Never the admin about their own pay.
+        await as(ADM);
+        expect(await contact(month)).toEqual([]);
+      });
+    });
+
     it("refuses whoever does not look after salaries, and anything that is not a month's pay", async () => {
       await inTx(async (as) => {
         const { month, payday, thisMonth } = await months();
@@ -24338,7 +24426,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const tsec = await staffOf(TSEC);
         const other = await staffOf(P2, S2);
         const ok = { staff_id: tpri, paid_on: payday, net: 38000, lines: LINES };
-        for (const uid of [TPRI, P1, ADM, OFF, GPAR]) {
+        // The admin looks after salaries by being the admin (#1051): the next test.
+        for (const uid of [TPRI, P1, OFF, GPAR]) {
           await as(uid);
           expect(await sheetHint(month, [ok]), uid).toBe("pay_not_yours");
           expect(await markHint(month, [{ staff_id: tpri, paid_on: payday }]), uid).toBe("pay_not_yours");
@@ -24543,9 +24632,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await as(TPRI);
         expect(await contact(month)).toEqual([{ staff_id: acc2, full_name: "Bela" }]);
-        // Bela alone, asking about her own pay: nobody else to ask.
+        // Bela alone, asking about her own pay: nobody else looks after salaries by a kind, an ability or
+        // Finance, so the school's admin, who looks after them as the admin (#1051).
         await as(ACC2);
-        expect(await contact(month)).toEqual([]);
+        expect((await contact(month)).map((r) => r.staff_id)).toEqual([await staffOf(ADM)]);
         // A school with nobody on Rahat who looks after salaries; a parent may not ask.
         await as(P2);
         expect(await contact(month, S2)).toEqual([]);

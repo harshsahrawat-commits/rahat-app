@@ -10,8 +10,8 @@
  * month before is the one a principal asks about until the new month's
  * first record. Who: the principal as the database knows them
  * (schools_i_principal(): the Principal kind, not an in-charge of only some
- * Classes). The accounts office has Salaries instead, and the admin sees only
- * their own pay.
+ * Classes). The accounts office has Salaries instead, and so does the admin
+ * (#1051).
  *
  * A failed read is said on the tile ("Couldn't count..."), never shown as a
  * count or left out as if there were nothing to say.

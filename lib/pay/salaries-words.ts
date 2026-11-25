@@ -8,7 +8,7 @@
 export const SALARIES_WORDS = {
   title: "Salaries",
   intro:
-    "Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries sees this page.",
+    "Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, and the school's admin, sees this page.",
   back: "Back to your home",
   /** "52 of 60 recorded, 50 paid" on a month's card and above its list. */
   counts: (recorded: number, onStaff: number, paid: number) => `${recorded} of ${onStaff} recorded, ${paid} paid`,
