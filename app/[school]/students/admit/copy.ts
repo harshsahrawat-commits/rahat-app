@@ -72,8 +72,20 @@ export function admitCopy(t: Terms) {
     same: {
       title: "This child may already be on the register",
       body: "A child with the same name and date of birth is already in your school. Check before adding them a second time.",
-      place: (label: string | null, leftOn: string | null) =>
-        leftOn ? `Left the school on ${leftOn}` : label ? label : `Not placed in a ${t.Section}`,
+      /**
+       * Where the matching child is: "Leaves" up to and including their last
+       * day, when they are still at school, and "Left" from the day after
+       * (#1038, as the child's page says since #1026). Days are yyyy-mm-dd;
+       * today is the server's, so the words never depend on the device.
+       */
+      place: (label: string | null, lastDay: string | null, today: string, lastDayInWords: string | null) =>
+        lastDay
+          ? lastDay >= today
+            ? `Leaves the school on ${lastDayInWords ?? lastDay}`
+            : `Left the school on ${lastDayInWords ?? lastDay}`
+          : label
+            ? label
+            : `Not placed in a ${t.Section}`,
       open: "Open their record",
       different: "This is a different child: admit",
       cancel: "Go back",

@@ -573,6 +573,23 @@ describe("saveClassSubjects", () => {
     expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
+  it("says a child's later mark holds a Section's group open when a subject stops being taught to the whole Section (#1020)", async () => {
+    const MARKS =
+      "A child has a mark in a test of one of these subjects dated after today, so that Section's group for it can't close yet. Ask the teacher to correct the test's date or the mark first.";
+    // Stopping Hindi in the Class closes its whole-Section groups.
+    setup(classResponses(EXISTING, { "class_subjects.delete": { error: { code: "23514", hint: "membership_would_strand_marks" } } }));
+    expect(await saveClassSubjects("sunrise", SESSION, CLASS_IV, [{ subjectId: HINDI, taughtTo: null }])).toEqual({
+      ok: false,
+      error: MARKS,
+    });
+    // Hindi taught by choice from now on closes them too.
+    setup(classResponses(EXISTING, { "class_subjects.update": { error: { code: "23514", hint: "membership_would_strand_marks" } } }));
+    expect(
+      await saveClassSubjects("sunrise", SESSION, CLASS_IV, [{ subjectId: HINDI, taughtTo: "by_choice", choiceName: "Elective" }]),
+    ).toEqual({ ok: false, error: MARKS });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+  });
+
   it("says try again, and logs, when a write fails for another reason", async () => {
     setup(classResponses(EXISTING, { "class_subjects.delete": { error: { code: "08006", message: "connection failure" } } }));
     expect(await saveClassSubjects("sunrise", SESSION, CLASS_IV, [{ subjectId: HINDI, taughtTo: null }])).toEqual({

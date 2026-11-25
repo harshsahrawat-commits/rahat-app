@@ -401,6 +401,11 @@ function taughtRefusal(error: DbError): Refusal {
     case "subject_not_offered": // the subject stopped being offered in another tab
     case "class_subject_moves": // never sent by this page; the database's guard
       return { ok: false, error: copy.errors.changedMeanwhile };
+    // A subject no longer taught to the whole Section closes its group there
+    // (sync_section_teaching()), and a child's mark in a test of that group
+    // dated after today holds it open (#1020).
+    case "membership_would_strand_marks":
+      return { ok: false, error: copy.errors.taughtHasMarks };
     case "not_admin":
       return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
     default:
