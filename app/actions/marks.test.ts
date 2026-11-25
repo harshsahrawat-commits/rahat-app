@@ -49,7 +49,7 @@ function callsOf(supabase: ReturnType<typeof setup>, table: string, method: stri
 }
 
 const details = { name: "  Unit  Test 1 ", outOf: "25", conductedOn: "2026-11-12", marksDueOn: "2026-11-20", termId: TERM, component: "theory" };
-const mineBoth = { "rpc.groups_i_mark": { data: [GROUP, OTHER_GROUP] } };
+const mineBoth = { "rpc.groups_i_may_mark": { data: [GROUP, OTHER_GROUP] } };
 const groupsRead = {
   "teaching_groups.select": {
     data: [
@@ -102,7 +102,7 @@ describe("addTest", () => {
   });
 
   it("refuses a group the person does not keep the marks of, before writing anything", async () => {
-    const supabase = setup({ "rpc.groups_i_mark": { data: [GROUP] } });
+    const supabase = setup({ "rpc.groups_i_may_mark": { data: [GROUP] } });
     expect(await addTest("sunrise", { ...details, groupId: GROUP, alsoGroupIds: [OTHER_GROUP] })).toEqual({ ok: false, error: NOT_YOURS });
     expect(callsOf(supabase, "assessments", "insert")).toHaveLength(0);
   });
@@ -140,7 +140,7 @@ describe("addTest", () => {
       ok: false,
       error: "The test has to be held inside the class's session.",
     });
-    setup({ "rpc.groups_i_mark": { error: { message: "boom" } } });
+    setup({ "rpc.groups_i_may_mark": { error: { message: "boom" } } });
     expect(await addTest("sunrise", { ...details, groupId: GROUP, alsoGroupIds: [] })).toEqual({ ok: false, error: COULDNT_REACH });
   });
 });
@@ -212,7 +212,7 @@ describe("saveMark", () => {
       ok: false,
       error: "The test is published. Unpublish it to correct it.",
     });
-    setup({ ...openTest, "rpc.groups_i_mark": { data: [OTHER_GROUP] } });
+    setup({ ...openTest, "rpc.groups_i_may_mark": { data: [OTHER_GROUP] } });
     expect(await saveMark("sunrise", { testId: TEST, studentId: CHILD, mark: "12" })).toEqual({ ok: false, error: NOT_YOURS });
   });
 

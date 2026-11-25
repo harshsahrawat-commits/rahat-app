@@ -37,6 +37,8 @@ type AddProps = Common & {
   groupId: string;
   /** The teacher's other groups in the same subject and Class. */
   others: Choice[];
+  /** What the new test's address keeps of the group's ("?section=…", the admin's way back to a Section's results; #1051). */
+  keep?: string;
 };
 
 type ChangeProps = Common & {
@@ -81,7 +83,7 @@ export default function TestDetailsForm(props: AddProps | ChangeProps) {
           setError(result.error);
           return;
         }
-        router.push(`/${props.slug}/marks/tests/${result.testId}`);
+        router.push(`/${props.slug}/marks/tests/${result.testId}${props.keep ?? ""}`);
       } else {
         const result = await changeTest(props.slug, { ...details, testId: props.testId });
         if (!result.ok) {

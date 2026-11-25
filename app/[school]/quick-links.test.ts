@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   codesForSection: vi.fn(),
   codesForChild: vi.fn(),
   describeGroups: vi.fn(),
-  readMarkGroups: vi.fn(),
+  readMayMarkIds: vi.fn(),
   readRemarkGroups: vi.fn(),
   readMyClassSections: vi.fn(),
   staffNotices: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("@/lib/school/staff-actor", () => ({
   codesForSection: mocks.codesForSection,
   codesForChild: mocks.codesForChild,
 }));
-vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMarkGroups: mocks.readMarkGroups }));
+vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMayMarkIds: mocks.readMayMarkIds }));
 vi.mock("./remarks/read", () => ({
   readRemarkGroups: mocks.readRemarkGroups,
   writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
@@ -124,7 +124,7 @@ describe("readQuickLinks", () => {
   it("names a group as Marks does, and a test by its name and its group's", async () => {
     mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
     mockDescribeGroups.mockResolvedValue([{ id: id(60), label: "Science, 8-B" }]);
-    mocks.readMarkGroups.mockResolvedValue([{ id: id(60) }]);
+    mocks.readMayMarkIds.mockResolvedValue([id(60)]);
     const { client } = db({
       "habit_arrangement.select": {
         data: [
@@ -146,7 +146,7 @@ describe("readQuickLinks", () => {
     // results or may write about Asha; the ones they still may stay.
     mocks.codesForSection.mockImplementation(async (_a: unknown, s: string) => (s === id(71) ? ["attendance.mark"] : []));
     mocks.codesForChild.mockResolvedValue([]);
-    mocks.readMarkGroups.mockResolvedValue([]);
+    mocks.readMayMarkIds.mockResolvedValue([]);
     mocks.readRemarkGroups.mockResolvedValue([{ id: id(61) }]);
     mocks.readMyClassSections.mockResolvedValue([]);
     mockDescribeGroups.mockResolvedValue([

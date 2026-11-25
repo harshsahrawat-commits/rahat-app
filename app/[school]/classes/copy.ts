@@ -136,13 +136,14 @@ export function classesWords(terms: Terms) {
     noSchool: "No school today",
 
     // A Section's attendance today, read-only, opened from its card. The
-    // principal and the admin do not take attendance (the owner, 1 October
-    // 2026), so they read the register here rather than in the register.
+    // principal does not take attendance (the owner, 1 October 2026), so reads
+    // it here; the admin, who may take it (#1051), opens the register from it.
     attendanceTitle: (label: string) => `Attendance in ${label} today`,
     attendanceTab: (label: string) => `Attendance in ${label} — Rahat`,
     takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,
     // Said under "Attendance not taken yet.", so it gives the reason only.
     notTaken: "The staff who take this class's attendance mark it in the register.",
+    openRegister: "Open the register to mark or change it",
     closedToday: `No school today for this ${terms.Class}, by the school calendar.`,
     groups: {
       absent: "Absent",

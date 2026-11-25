@@ -37,9 +37,9 @@ async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { o
   return { ok: false, error: result.refusal === "try_again" ? words.tryAgain : result.refusal === "sign_in" ? words.signIn : words.notYours };
 }
 
-/** The groups whose tests the person keeps (groups_i_mark), or null when the read failed. */
+/** The groups whose tests the person may keep (groups_i_may_mark: their own, and the admin's every open group; #1051), or null when the read failed. */
 async function myGroups(actor: StaffActor): Promise<string[] | null> {
-  const { data, error } = await actor.supabase.rpc("groups_i_mark");
+  const { data, error } = await actor.supabase.rpc("groups_i_may_mark");
   return error ? null : (data ?? []);
 }
 
