@@ -1041,7 +1041,8 @@
     "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.', with 'See what changed' and 'OK'",
     "For the principal, above 'Waiting for you': 'Your school at a glance', the whole school as tiles, numbers only. First 'Salaries': '58 of 60' large and 'staff paid for October 2026', with '1 recorded, not paid yet' when any are; numbers only, never a name or an amount. It counts this month once anything is recorded for it, else the month before; with nothing recorded, 'No salaries recorded on Rahat for October 2026 yet.' and 'The accounts office records them on Rahat.' A count that could not be read: 'Couldn't count this month's salaries just now. Reload the page to try again.'",
     "Then 'Substitutions this month': the month's substitutions large ('14'), 'substitutions in November 2026, by 6 teachers', '3 of them are still to come' while some are on a day after today, and 'See each teacher's substitutions'. A substitution on a day the school closed after it was confirmed is not counted. With none, 'No substitutions in November 2026 yet.'; a count that could not be read, 'Couldn't count this month's substitutions just now. Reload the page to try again.', with no link",
-    "Then 'On leave today': how many members of staff are on approved leave today large ('3'), 'members of staff', and under it '1 of them for half a day' and '2 more in the next 7 days' when there are; with nobody away, 'Nobody is on leave today.'; a read that failed, 'Couldn't read who is on leave. Try again in a moment.' in red. Numbers only, never the kind of leave", "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
+    "Then 'On leave today': how many members of staff are on approved leave today large ('3'), 'members of staff', and under it '1 of them for half a day' and '2 more in the next 7 days' when there are; with nobody away, 'Nobody is on leave today.'; a read that failed, 'Couldn't read who is on leave. Try again in a moment.' in red. Numbers only, never the kind of leave",
+    "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
     "Then 'Attendance rules', for the principal and for the admin too (the admin sees 'Your school at a glance' with this tile alone): how many children are below a Class's attendance line large ('4 below'), 'close to the line' with how many ('9 close to the line', 'None close to the line'), and one line for each Class with either, such as 'Class 10: 3 below, 5 close'; each child counted once, at the worst of their Class's rules. Nobody below: no number, '1 close to the line'; nobody below or close, 'No child is below the line or close to it so far.' ('Too few days are marked to say yet.' early in the year, 'No child is counted under them yet.' with nobody placed); a read that failed, 'Couldn't count the children under the attendance rules. Reload the page to try again.' in red. With 'See the list'. No tile while no Class has a rule this school year",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
@@ -1571,9 +1572,9 @@
       "teacher"
      ],
      "result": "opens",
-     "note": "Opens with the attendance parts, for whoever takes attendance (the Teacher kind's tick, or an ability from the admin, #64): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
+     "note": "Opens with the attendance parts, for whoever takes attendance by their own place in the school (the Teacher kind's tick, or an ability from the admin, #64; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
      "at": "app/[school]/page.tsx:136",
-     "text": "const teacher = takesAttendance(actor);"
+     "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
      "people": [
@@ -1583,9 +1584,9 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
+     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
      "at": "app/[school]/page.tsx:136",
-     "text": "const teacher = takesAttendance(actor);"
+     "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
      "people": [
@@ -1593,8 +1594,8 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:181",
-     "text": "ownCodes(actor).then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
+     "at": "app/[school]/waiting.ts:182",
+     "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
    "differences": "Those who take attendance (teachers, by default; #64) get today's register of their own classes in 'Waiting for you' and the 'Take attendance for another class' link. Those who hold 'admit children' (the Office kind, by default) get the admissions work: new applications, parents' questions and claims to check. The admin gets the gaps in the school's set-up, and each skill a member of staff proposed for the whole school ('Approve a skill for the school: PTM slips', 'Proposed by Mrs Sunita Sharma', with 'Answer', which opens Your skills). The principal and the admin (whoever may issue) get the documents sent to them to be issued, and whoever sent one hears back when it is sent back or issued. Every other kind of account sees 'All clear' for now, even when made a Class teacher. Everyone sees 'For your information', with the children new to the classes they are Class teacher of or teach (and, the school day before a child starts in a Section they are Class teacher of, Rahat's note 'Aarav Mehta joins 4-A tomorrow', tagged 'From Rahat', with 'Open 4-A'), and 'Your responsibilities' with what they hold. Side menu: the admin sees School set-up and Students; everyone else on staff sees Students. Parents and staff of another school get the not-found view with only the wordmark. Everyone gets their own promises with a By date, and the notices sent to them, in 'Waiting for you' or 'For your information', and 'What's happening in school' unless they hid it.",
@@ -6171,7 +6172,7 @@
     "'Recent', above the staff list: the people whose page the admin opened last, up to six, each with their post title and 'Remove'. Hidden until the admin has opened someone's page",
     "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
     "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
-    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), with 'Attendance and marks stay with the staff who keep them.' and 'This kind cannot be changed.'",
+    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), takes any register and adds any group's tests and enters its marks, and says 'This kind cannot be changed.'",
     "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
     "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
@@ -8801,6 +8802,15 @@
     },
     {
      "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin opens every class's register and takes it, as a teacher does, under the same seven-day rule (admin_holds(), #1051); they reach it from the Section's attendance in Classes",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:110",
+     "text": "const covering = !(await takesHere(actor, sectionId));"
+    },
+    {
+     "people": [
       "teacher"
      ],
      "result": "not-found",
@@ -8810,7 +8820,6 @@
     },
     {
      "people": [
-      "admin",
       "principal",
       "office",
       "counselor",
@@ -8824,7 +8833,6 @@
     },
     {
      "people": [
-      "admin",
       "principal",
       "office",
       "counselor",
@@ -12119,10 +12127,11 @@
    "route": "/[school]/classes/sections/[sectionId]/attendance",
    "name": "A Section's attendance today, in Classes",
    "area": "Staff",
-   "purpose": "The whole of the 'Today's attendance' card on a Section's page in Classes (the owner, 3 November 2026), read-only. The principal and the admin do not take attendance (the owner, 1 October 2026), so the register turns them away (#228); here they read what it holds: who is absent, on leave, not yet marked and present, and who took it, each name opening the child's page.",
+   "purpose": "The whole of the 'Today's attendance' card on a Section's page in Classes (the owner, 3 November 2026), read-only. The principal does not take attendance (the owner, 1 October 2026) and reads here what the register holds: who is absent, on leave, not yet marked and present, and who took it, each name opening the child's page. The admin reads it too, and since #1051 takes any Section's register, so whoever may mark it gets 'Open the register to mark or change it'.",
    "shows": [
     "The trail 'Classes › Class 4 › 4-A › Today's attendance', the heading 'Attendance in 4-A today', how the register stands ('28 present, 2 absent, 2 on leave.' or 'Attendance not taken yet.') and 'Taken by Anita Rao.' or 'The staff who take this class's attendance mark it in the register.'; on a day the calendar closes, only 'No school today for this Class, by the school calendar.'",
     "The children in groups, each only when it has someone, in columns across the page: 'Absent · 2', 'On leave · 2' (with 'medical leave' beside a child on medical leave), 'Not marked yet · 4' (not on a day the calendar closes) and 'Present · 28', each child as roll number and name; none placed: 'No children are in this class today.'",
+    "For whoever may mark the Section's register, the admin among them (#1051): 'Open the register to mark or change it' under how the register stands",
     "A Section that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
     "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -12148,10 +12157,16 @@
      "at": "app/[school]/classes/Crumbs.tsx:18"
     },
     {
+     "label": "Open the register to mark or change it",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:95"
+    },
+    {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:100"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:109"
     },
     {
      "label": "Back to your home page",
@@ -13760,40 +13775,46 @@
    "route": "/[school]/marks/groups/[groupId]",
    "name": "A group's tests",
    "area": "Staff",
-   "purpose": "One group's tests, for a teacher who keeps its marks, and 'Add a test'.",
+   "purpose": "One group's tests, for a teacher who keeps its marks or the school's admin (#1051), and 'Add a test'.",
    "shows": [
-    "'← Marks' when the person has more than one group, then the group as the heading, 'Mathematics, 8-B'",
+    "'← Results, 4-A' when they came from a Section's results, and always for the admin, who keeps the group without teaching it (the group's first Section's when none is named; #1051), or else '← Marks' when the person keeps more than one group by teaching; then the group as the heading, 'Mathematics, 8-B'",
     "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
-    "'Add a test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the person's other groups of the same subject and Class ('Each class gets its own copy, published and shared on its own.'), and 'Add the test'",
+    "'Add a test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the other groups of the same subject and Class the person keeps ('Each class gets its own copy, published and shared on its own.'), and 'Add the test'",
     "Refusals beside the field: 'Give the test a name.', 'Write what the test is out of, as a number above 0.', 'The test has to be held inside the class's session.', 'Marks can't be due before the test is held.' and the like",
-    "The side menu, with 'Marks' as the current place"
+    "The side menu, with 'Marks' as the current place (none for the admin, whose menu has no Marks)"
    ],
    "actions": [
     {
      "label": "Add the test",
      "does": "Adds the test to this group, and a copy to each group ticked under 'Also add it for', then opens the new test",
      "calls": "app/actions/marks.addTest",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:79"
+     "at": "app/[school]/marks/TestDetailsForm.tsx:81"
     }
    ],
    "leadsTo": [
     {
      "label": "← Marks",
      "to": "/[school]/marks",
-     "when": "Someone with more than one group",
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:63"
+     "when": "Someone who keeps more than one group by teaching",
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:80"
+    },
+    {
+     "label": "← Results, 4-A",
+     "to": "/[school]/marks/sections/[sectionId]",
+     "when": "Whoever came from a Section's results, and always the admin, who keeps the group without teaching it (#1051)",
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:80"
     },
     {
      "label": "A test's name",
      "to": "/[school]/marks/tests/[testId]",
      "when": null,
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:104"
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:121"
     },
     {
      "label": "Add the test (on success)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "After a test is added",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:84"
+     "at": "app/[school]/marks/TestDetailsForm.tsx:86"
     },
     {
      "label": "Back to your home page",
@@ -13842,8 +13863,17 @@
      ],
      "result": "opens",
      "note": "A teacher of the group today who holds 'Enter marks' for one of its Sections (groups_i_mark; #64): the seeded teacher's Mathematics for 4-A",
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:32",
-     "text": "return group ? { actor, group, groups } : null;"
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:33",
+     "text": "return found ? { actor, ...found } : null;"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin, for every group of the school open today or later (groups_i_may_mark; #1051), from 'Add a test or enter marks' on a Section's results in Classes; a group closed before today doesn't exist for the admin",
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:33",
+     "text": "return found ? { actor, ...found } : null;"
     },
     {
      "people": [
@@ -13856,7 +13886,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff, a group of another school, or an address that is not a group's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228). Published results are read from 'Results you can see' instead",
-     "at": "app/[school]/marks/groups/[groupId]/page.tsx:44",
+     "at": "app/[school]/marks/groups/[groupId]/page.tsx:51",
      "text": "if (!found) notFound();"
     }
    ],
@@ -13867,18 +13897,18 @@
    "route": "/[school]/marks/tests/[testId]",
    "name": "A test",
    "area": "Staff",
-   "purpose": "One test: its details, its mark sheet, Publish and Share with parents, and what happened to it. The group's teachers change it while it is not published; once published, those who see published results read it here and change nothing.",
+   "purpose": "One test: its details, its mark sheet, Publish and Share with parents, and what happened to it. Whoever keeps the group's marks (its teachers, and the school's admin, #1051) changes it while it is not published; once published, those who see published results read it here and change nothing.",
    "shows": [
-    "'← Mathematics, 8-B' for the group's teacher, or '← Marks' for anyone else, then the test's name as the heading",
+    "'← Mathematics, 8-B' for whoever keeps the group's marks (its teacher, or the admin), or '← Marks' for anyone else, then the test's name as the heading",
     "'Mathematics, 8-B · Held on 12 Nov 2026 · Out of 25 · Marks due by 19 Nov 2026' (the due day only while marks are being entered), then 'Class average: 17.4 out of 25' or 'The class average shows once 5 marks are in.'",
-    "For the group's teacher while unpublished: 'Change the test's details', opening the same fields as 'Add a test' with 'Save changes' and 'Cancel'",
-    "For the group's teacher while unpublished, on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches …', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
+    "For whoever keeps the group's marks while unpublished (its teacher, or the admin; #1051): 'Change the test's details', opening the same fields as 'Add a test' with 'Save changes' and 'Cancel'",
+    "For whoever keeps the group's marks while unpublished (its teacher, or the admin; #1051), on a server where voice is on (Sarvam's key is set), above the sheet: 'Speak marks', which listens ('Listening. Say a name and the mark, like \"Aarav Sharma forty-two\". Say \"roll order\" to go down the list, and \"undo\" to take one back.') until 'Stop listening'; 'What Rahat heard' lists, newest first, 'Heard: \"aarav sharma forty two\"', each mark saved ('Aarav Sharma: 42'), 'Which child is \"aarav eighteen\"? Choose, or say the full name and the mark again.' with a button for each child it could be, 'No child on this sheet matches …', a mark the sheet would refuse, 'Took back Aarav Sharma's mark.' and 'Going in roll order.' with 'Next in roll order: Diya Rao.'; in roll order the next row is tinted and marked 'Next'",
     "The mark sheet: Roll, Name and Mark for every child in the group on the day of the test, each mark a number box ('Mark for Aarav Test, out of 25') with an 'Absent' button, saved as the teacher leaves the box; 'Add a note' / 'Change note' beside a mark, 'Only you see it.'; '12 marked · 2 absent · 3 still to do' or '… everyone done'. With no children: 'No children were in this class on the day of the test.'",
     "On a server where voice is on (Sarvam's key is set), under an open note: 'Speak', which adds what is said at the end of the note, as on a remark, with the child's name sent; Save note waits for words still being written down, and Cancel drops words still on their way",
     "Publish: 'Publish' (and, when everyone has a mark, 'Publish and share with parents' first) with 'Once published, the marks are frozen, and the Class teacher, the principal and the others who see published marks can see them. Parents can't, until you share it with them.'; until everyone has a mark or Absent: '3 children have no mark yet. Give a mark or Absent to everyone to publish.'",
     "Once published: 'Published: the marks can't be changed. To correct one, unpublish the test first.', 'Share with parents' ('Each family sees their own child's mark, with the class average once 5 marks are in.'), 'Unpublish to correct' ('Everyone else, parents included, stops seeing the test until you publish it again.') and, once shared, 'Stop sharing with parents'",
     "A test parents saw before and now being corrected: 'Publish and share again', with 'Parents saw this test before. Its families see the corrected marks, with \"Corrected on\" beside any mark that changed.'",
-    "For anyone who is not the group's teacher, the sheet read-only with 'Only the teachers of this class change its marks.', and only the children within their reach",
+    "For anyone who does not keep the group's marks, the sheet read-only with 'Only the teachers of this class change its marks.', and only the children within their reach",
     "'What happened': 'Published by Ritu Sharma, 12 Nov 2026, 4:10 pm', 'Shared with parents by …', 'Unpublished by …', 'Stopped sharing with parents by …'",
     "The side menu, with 'Marks' as the current place"
    ],
@@ -13917,27 +13947,27 @@
      "label": "Save changes",
      "does": "Changes the test's name, maximum, days, term or part while it is unpublished, refusing a maximum below a mark already given or a day that leaves a marked child outside the group",
      "calls": "app/actions/marks.changeTest",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:86"
+     "at": "app/[school]/marks/TestDetailsForm.tsx:88"
     }
    ],
    "leadsTo": [
     {
      "label": "← the group / ← Marks",
      "to": "/[school]/marks/groups/[groupId]",
-     "when": "The group's teacher; anyone else goes back to Marks",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:69"
+     "when": "Whoever keeps the group's marks (its teacher, or the admin, who goes back with the Section they came from; #1051); anyone else goes back to Marks",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:78"
     },
     {
      "label": "← Marks",
      "to": "/[school]/marks",
-     "when": "Someone reading a published test who is not the group's teacher",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:69"
+     "when": "Someone reading a published test who does not keep the group's marks",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:78"
     },
     {
      "label": "(adding a test)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "Never here: the shared test form sends the person on only after adding a test, on the group's page",
-     "at": "app/[school]/marks/TestDetailsForm.tsx:84"
+     "at": "app/[school]/marks/TestDetailsForm.tsx:86"
     },
     {
      "label": "Back to your home page",
@@ -13986,19 +14016,27 @@
      ],
      "result": "opens",
      "note": "The group's teacher who enters marks, while the test is being marked and after; the seed has no tests, so the map's screenshots open one only when a test has been added first",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
      "text": "if (!found) notFound();"
     },
     {
      "people": [
-      "admin",
+      "admin"
+     ],
+     "result": "opens",
+     "note": "The school's admin, for a test of any group open today or later, published or not, changing it while it is not published as its teacher does (tests_i_mark, groups_i_may_mark; #1051)",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
+     "text": "if (!found) notFound();"
+    },
+    {
+     "people": [
       "principal",
       "office",
       "counselor"
      ],
      "result": "opens",
      "note": "Once the test is published, read-only, for those who see published results (assessments_read, marks_read; #64), with the marks of the children within their reach; a Class teacher of a Section the group draws on reads it the same way",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
      "text": "if (!found) notFound();"
     },
     {
@@ -14012,7 +14050,7 @@
      ],
      "result": "not-found",
      "note": "A test the database does not let them read (not their group, and not published or not within their reach), a test of another school, or an address that is not a test's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/marks/tests/[testId]/page.tsx:58",
+     "at": "app/[school]/marks/tests/[testId]/page.tsx:64",
      "text": "if (!found) notFound();"
     }
    ],
@@ -14023,9 +14061,10 @@
    "route": "/[school]/marks/sections/[sectionId]",
    "name": "A Section's results",
    "area": "Staff",
-   "purpose": "A Section's published results, every subject child by child, for someone who sees them from Marks, or for the principal and the admin from the Section's Results card in Classes.",
+   "purpose": "A Section's published results, every subject child by child, for someone who sees them from Marks, or for the principal and the admin from the Section's Results card in Classes; above them, for the admin, 'Add a test or enter marks' with each of the Section's subject groups (#1051).",
    "shows": [
     "'← Marks', or '← 4-A' for the principal and the admin, the heading 'Results, 4-A' and 'Every subject's published tests. A test shows here once its teacher publishes it.'",
+    "For the admin, who keeps any group's marks without teaching it (#1051): 'Add a test or enter marks', 'Each subject taught to 4-A. Open one to see all its tests, published or not.', a button per subject group ('English, 4-A'), then the heading 'Results' over the published results",
     "One table per subject: a column per published test (its name opening the test, the day it was held and 'out of 25'), a row per child within the person's reach with their mark, 'Absent' or '—', and a last row 'Class average' ('After 5 marks' below five marks). With none: 'No tests have been published for this class yet.'",
     "The side menu, with 'Marks' as the current place, or 'Classes' for the principal and the admin whose menu has no Marks"
    ],
@@ -14035,13 +14074,19 @@
      "label": "← Marks",
      "to": "/[school]/marks",
      "when": "Anyone but the principal and the admin",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:53"
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:61"
     },
     {
      "label": "← 4-A",
      "to": "/[school]/classes/sections/[sectionId]",
      "when": "The principal and the admin, who open it from the Section's card in Classes",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:53"
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:61"
+    },
+    {
+     "label": "A subject group ('English, 4-A')",
+     "to": "/[school]/marks/groups/[groupId]",
+     "when": "The admin, under 'Add a test or enter marks' (#1051)",
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:78"
     },
     {
      "label": "A test's name",
@@ -14105,7 +14150,7 @@
      ],
      "result": "opens",
      "note": "A Section whose published results the person sees (groups_i_see_published; #64): every Section for these by default; an in-charge their Classes, a head of department their subject's",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:34",
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:38",
      "text": "if (!mine.some((s) => s.id === sectionId)) return null;"
     },
     {
@@ -14114,7 +14159,7 @@
      ],
      "result": "opens",
      "note": "A Class teacher's own Section still opens at its address, though it is offered in 'Your Class' and not under Marks",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:34",
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:38",
      "text": "if (!mine.some((s) => s.id === sectionId)) return null;"
     },
     {
@@ -14128,7 +14173,7 @@
      ],
      "result": "not-found",
      "note": "Any other Section, one of another school, or an address that is not a Section's id: 'This page doesn't exist.' beside the side menu (#228)",
-     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:48",
+     "at": "app/[school]/marks/sections/[sectionId]/page.tsx:56",
      "text": "if (!found) notFound();"
     }
    ],

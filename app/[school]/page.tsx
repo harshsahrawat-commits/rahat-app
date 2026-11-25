@@ -59,7 +59,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
-import { staffForPage } from "@/lib/school/staff-actor";
+import { ownCodes, staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
@@ -133,7 +133,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const { supabase, schoolId } = actor;
-  const teacher = takesAttendance(actor);
+  const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)
 
   // One reading of the server's clock: today, and the moment the forms work today out from again (#919).
   const drawnAt = Date.now();

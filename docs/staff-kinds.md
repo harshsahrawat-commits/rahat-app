@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-25 at 76263b0
+verified: 2026-11-25 at 9c5910d
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -111,7 +111,8 @@ the departments, by a place in a department that carries it: Finance `pay.manage
 (`department_gives()`, migration `20261122070000`; [departments](departments.md)). An ability
 taken away for the whole school still wins over all of them. The school's admin also holds,
 for the whole school, each code the database lists for the admin (`admin_holds()`, migration
-`20261124210000`; so far `pupils.admit`, #1025), whatever the admin's kind says.
+`20261124210000`; so far `pupils.admit`, #1025, and a child's record, the register and marks,
+#1051), whatever the admin's kind says.
 
 | Code | Plain words | Notes |
 | --- | --- | --- |
@@ -181,11 +182,12 @@ record's read rule (`schools_i_admin()`). Under the owner's rule of 21 November 
 admin may do anything in their school, the admin also holds, for every child, the codes the
 access rule lists for the admin (`admin_holds()`;
 [school-architecture.md](school-architecture.md#10-what-the-admin-controls)): admitting
-children since #1025, and a child's record since #1051 (`pupils.details`, `pupils.family`,
-`pupils.place`, `health.manage` and `remarks.write`, with notes on record). The admin writes no
-attendance and no tests or marks yet (#1051 adds them); unpublished marks stay the teacher's
-working copy, from the admin too. The Admin kind's card says this in words and shows no ticks;
-it cannot be changed.
+children since #1025, and since #1051 a child's record (`pupils.details`, `pupils.family`,
+`pupils.place`, `health.manage` and `remarks.write`, with notes on record), the register
+(`attendance.mark`, `attendance.see`) and marks (`marks.enter`, `marks.see_published`): the
+admin keeps any open teaching group's tests and marks, unpublished ones included, which the 3
+October 2026 rule kept as the teacher's working copy (`groups_i_may_mark()`). The Admin kind's
+card says this in words and shows no ticks; it cannot be changed.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).

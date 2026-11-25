@@ -6,7 +6,7 @@
  * needs no authority over it, so any teacher marks any Section's attendance;
  * when 8-B's Class teacher is away, the teacher who has 8-B in the first
  * period marks it. Rahat records who marked each child. The principal, the
- * office, the counsellor and the admin do not mark it.
+ * office and the counsellor do not; the admin may, in any Section (#1051).
  *
  * WHEN: today and the six days before it, by the date in India. A day before
  * that is never changed, and a day still to come is not marked yet.
