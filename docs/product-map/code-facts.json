@@ -79025,7 +79025,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/sources/[source]/page.tsx:55",
+     "at": "app/team/[school]/sources/[source]/page.tsx:58",
      "from": "screen",
      "targets": [
       "/team"
@@ -79035,7 +79035,7 @@
      "kind": "link",
      "written": "/team/${school.slug}",
      "pattern": "/team/*",
-     "at": "app/team/[school]/sources/[source]/page.tsx:79",
+     "at": "app/team/[school]/sources/[source]/page.tsx:82",
      "from": "screen",
      "targets": [
       "/team/[school]"
@@ -79044,7 +79044,13 @@
     {
      "kind": "link",
      "computed": "f.href",
-     "at": "app/team/[school]/sources/[source]/page.tsx:125",
+     "at": "app/team/[school]/sources/[source]/page.tsx:128",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "p.download.href",
+     "at": "app/team/[school]/sources/[source]/page.tsx:170",
      "from": "screen"
     },
     {
@@ -79134,6 +79140,16 @@
    ],
    "actions": [
     {
+     "action": "case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.ReadField",
+     "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:17",
+     "from": "screen"
+    },
+    {
      "action": "case-reading.markCaseProposal",
      "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:12",
      "from": "screen"
@@ -79145,12 +79161,12 @@
     },
     {
      "action": "case-reading.readCaseSource",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:15",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:18",
      "from": "screen"
     },
     {
      "action": "case-reading.ReadField",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:15",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:18",
      "from": "screen"
     },
     {

@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { caseSchool, sourcesView } from "../../case-view";
 import { READ_COPY } from "../../reading-copy";
 import { readerChoices, readingsOf } from "../../reading-view";
+import ListAnswers from "./ListAnswers";
 import ProposalMarks from "./ProposalMarks";
 import ReadFile from "./ReadFile";
 import Reading from "./Reading";
@@ -29,7 +30,9 @@ const words = READ_COPY;
  * kept as proposed set-up, for a member of the Rahat team to check against
  * the file. Here the member says what the file is (a year planner, a
  * timetable sheet, a report card, a certificate or a letter, a letterhead, a
- * salary sheet) and Rahat reads it the way School set-up does. Nothing is
+ * salary sheet, and since A4 a staff list or a student list) and Rahat reads
+ * it the way School set-up does; a list is read again with the member's
+ * answers, and its records are downloaded in the import format. Nothing is
  * saved to the school.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
@@ -161,7 +164,17 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
                   </p>
                   <Reading reading={p} />
                   {readable ? <ProposalMarks slug={school.slug} proposalId={p.id} what={p.title} checked={p.checked} removed={false} /> : null}
+                  {readable && p.download ? (
+                    <p className="mt-6 max-w-[80ch] text-[15px] leading-[1.5] text-muted">
+                      {/* A new tab, not the download attribute: a refusal comes back as plain words, which the member reads there. */}
+                      <a href={p.download.href} target="_blank" rel="noreferrer" className="font-medium text-text underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted">
+                        {words.download.link}
+                      </a>
+                      <span className="ml-2">{p.download.lead}</span>
+                    </p>
+                  ) : null}
                   {readable && p.salaryColumns ? <SalaryColumns slug={school.slug} sourceId={row.id} columns={p.salaryColumns} /> : null}
+                  {readable && p.listAnswers ? <ListAnswers slug={school.slug} sourceId={row.id} answers={p.listAnswers} /> : null}
                 </article>
               ))}
 
