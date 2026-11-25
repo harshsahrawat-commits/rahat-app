@@ -395,6 +395,27 @@ function readClassOnly(words: string, choices: ReadonlyMap<string, ClassChoice> 
   return before === undefined ? null : { kind: "known", level: before.level, words: rest, family: before.family };
 }
 
+/**
+ * Whether words are a Class and nothing more, read by Rahat itself or by an
+ * answer it holds, as the Class words of a `withSection` answer are read
+ * (readClassAndSection): how a model's answer for them is checked
+ * (lib/adapting/student-layout.ts).
+ */
+export function readsAsClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  return readClassOnly(withoutPrefix(words).rest, choices) !== null;
+}
+
+/** Whether words are a Class known by its name and nothing more ("Prep", "Nursery", one the Rahat team named), not one of Class I to XII. */
+export function readsAsNamedClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  const hit = readClassOnly(withoutPrefix(words).rest, choices);
+  return hit !== null && hit.kind !== "numbered";
+}
+
+/** Whether words are a Class, alone or with its Section, as a Class cell is read ("VIII", "8B", "XA", "VIII-B", "LKG Rose"). */
+export function readsAsClassCell(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  return readClassAndSection(words, choices, "any") !== null;
+}
+
 /** True where the Rahat team's answer, not Rahat's own reading, says which Class the words are. */
 function answered(hit: ClassHit): boolean {
   return hit.kind === "chosen" || (hit.kind === "numbered" && hit.chosen);

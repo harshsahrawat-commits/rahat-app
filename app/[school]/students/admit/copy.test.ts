@@ -27,4 +27,14 @@ describe("the 'Admit a child' words", () => {
       "8-B has 35 children and room for 35. Admitting this child makes it 36. You can still go ahead.",
     );
   });
+
+  it("say a matching child leaves the school up to their last day, and left from the day after (#1038)", () => {
+    const copy = admitCopy(termsFor({ termForClass: "Class", termForSection: "Section" }));
+    const place = copy.same.place;
+    expect(place(null, "2026-11-29", "2026-11-25", "29 November 2026")).toBe("Leaves the school on 29 November 2026");
+    expect(place(null, "2026-11-29", "2026-11-29", "29 November 2026")).toBe("Leaves the school on 29 November 2026");
+    expect(place(null, "2026-11-29", "2026-11-30", "29 November 2026")).toBe("Left the school on 29 November 2026");
+    expect(place("4-A", null, "2026-11-25", null)).toBe("4-A");
+    expect(place(null, null, "2026-11-25", null)).toBe("Not placed in a Section");
+  });
 });

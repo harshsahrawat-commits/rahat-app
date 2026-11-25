@@ -162,6 +162,18 @@ describe("whoSays", () => {
   it("gives no words for a finding with no source", () => {
     expect(whoSays([])).toBeNull();
     expect(whoSays([{ role: "Clerk", count: 0 }])).toBeNull();
+    expect(whoSays([{ role: "  ", count: 3 }])).toBeNull();
+  });
+
+  it("uses Rahat's own plural when the one given is blank, and counts only the roles it shows", () => {
+    expect(whoSays([{ role: "Class teacher", plural: " ", count: 2 }])).toBe("Two Class teachers say");
+    expect(whoSays([{ role: "Class  teacher", plural: "", count: 3 }])).toBe("Three Class teachers say");
+    expect(
+      whoSays([
+        { role: "", count: 4 },
+        { role: "parent", count: 1 },
+      ]),
+    ).toBe("One parent says");
   });
 
   it("writes what rolesToShow gives for the plan's own example", () => {
@@ -195,6 +207,16 @@ describe("the words", () => {
     expect(pluralRole("Teacher, Primary")).toBe("Teachers, Primary");
     expect(pluralRole("Teacher on probation")).toBe("Teachers on probation");
     expect(pluralRole("Teacher in charge")).toBe("Teachers in charge");
+    expect(pluralRole("Teacher in charge of Exams")).toBe("Teachers in charge of Exams");
+    expect(pluralRole("Exam in charge")).toBe("Exam in charges");
+    expect(pluralRole("Class in charge (Senior)")).toBe("Class in charges (Senior)");
+    expect(pluralRole("COMPUTER LAB IN CHARGE")).toBe("COMPUTER LAB IN CHARGES");
+    expect(pluralRole("Vice Principal in charge")).toBe("Vice Principals in charge");
+    expect(pluralRole("Hostel warden in charge")).toBe("Hostel wardens in charge");
+    expect(pluralRole("Librarian in charge")).toBe("Librarians in charge");
+    expect(pluralRole("PGT in charge")).toBe("PGTs in charge");
+    expect(pluralRole("UDC")).toBe("UDCs");
+    expect(pluralRole("AO (Accounts)")).toBe("AOs (Accounts)");
     expect(pluralRole("German teacher")).toBe("German teachers");
     expect(pluralRole("German")).toBe("Germans");
   });

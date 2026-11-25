@@ -183,6 +183,17 @@ describe("addGroupSection and closeGroup", () => {
     setup({ "teaching_groups.update": { data: [] } });
     expect(await closeGroup("sunrise", GROUP)).toEqual({ ok: false, error: "That group is no longer there. Reload the page." });
   });
+
+  it("says a child's mark in a later test holds the group open, rather than try again (#1020)", async () => {
+    setup({ "teaching_groups.update": { error: { code: "23514", hint: "membership_would_strand_marks" } } });
+    expect(await closeGroup("sunrise", GROUP)).toEqual({
+      ok: false,
+      error:
+        "A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.",
+    });
+    expect(mockRecordEvent).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
 });
 
 describe("assignTeacher and endAssignment", () => {

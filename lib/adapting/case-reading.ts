@@ -8,7 +8,9 @@
  * This is the plain half between them and the case: which reader fits which
  * files, what the Rahat team types for a reading (the session a planner is
  * for, the kind of a document, their own choice of a salary sheet's
- * columns), and what a kept proposal is when it is read back from the case.
+ * columns, and for a staff list or a student list (A4) their answers:
+ * lib/adapting/list-proposals.ts), and what a kept proposal is when it is
+ * read back from the case.
  *
  * A reading saves nothing to the school: what it proposes is kept in the
  * case (case_proposals) until the week-two plan is applied (A12). A proposal
@@ -26,11 +28,25 @@ import { UPLOAD_TYPES, isUploadType } from "@/lib/documents/rules";
 import { ROLES, SHEET_MAX_BYTES, SHEET_MAX_COLUMNS, type Role } from "@/lib/pay/sheet";
 import { pagesProblem } from "@/lib/school/welcome-guide-rules";
 import { UPLOAD_MAX_BYTES as TIMETABLE_MAX_BYTES } from "@/lib/timetable/upload";
-import type { Proposal, ProposalSession } from "./proposals";
+import {
+  cleanAdmittedOn,
+  cleanClassAnswers,
+  cleanClassWord,
+  cleanColumnRoles,
+  cleanHeadingsRow,
+  cleanPostKinds,
+  cleanUnder,
+  LIST_MAX_BYTES,
+  type StaffListAnswers,
+  type StudentListAnswers,
+} from "./list-proposals";
+import type { Proposal, ProposalClass, ProposalSession, StaffName } from "./proposals";
 import type { CaseFile, ProposeRequest } from "./propose";
+import { COLUMN_ROLES as STAFF_COLUMN_ROLES } from "./staff-list";
+import { COLUMN_ROLES as STUDENT_COLUMN_ROLES } from "./student-list";
 
 /** The readers a member of the Rahat team may ask for, in the order the screen offers them. */
-export const CASE_READERS = ["planner", "timetable", "report_card", "document", "letterhead", "salary_sheet"] as const;
+export const CASE_READERS = ["planner", "timetable", "report_card", "document", "letterhead", "salary_sheet", "staff_list", "student_list"] as const;
 export type CaseReader = (typeof CASE_READERS)[number];
 
 export function isCaseReader(value: unknown): value is CaseReader {
@@ -45,7 +61,13 @@ export const READER_KIND = {
   document: "document",
   letterhead: "letterhead",
   salary_sheet: "salary_sheet",
+  staff_list: "staff_list",
+  student_list: "student_list",
 } as const satisfies Record<CaseReader, Proposal["kind"]>;
+
+/** The readers of a school's lists (A4), whose answers the Rahat team gives. */
+export const LIST_READERS = ["staff_list", "student_list"] as const;
+export type ListReader = (typeof LIST_READERS)[number];
 
 /** A file of a source as the case records it, as far as choosing a reader needs. */
 export type ReadableFile = { contentType: string; sizeBytes: number };
@@ -94,7 +116,8 @@ export function readerMisfit(reader: CaseReader, files: readonly ReadableFile[])
     return file.size > EXAMPLE_MAX_BYTES ? "size" : null;
   }
   if (!SHEET_TYPES.includes(file.type)) return "type";
-  return file.size > (reader === "timetable" ? TIMETABLE_MAX_BYTES : SHEET_MAX_BYTES) ? "size" : null;
+  const most = reader === "timetable" ? TIMETABLE_MAX_BYTES : reader === "salary_sheet" ? SHEET_MAX_BYTES : LIST_MAX_BYTES;
+  return file.size > most ? "size" : null;
 }
 
 /** The readers that fit a source's files, in the order the screen offers them. */
@@ -117,6 +140,20 @@ export type ReadingInput = {
   documentKind?: unknown;
   /** For a salary sheet read again: what each column of the last reading holds, in order. */
   roles?: unknown;
+  /** For a staff list or a student list: the row its headings are on, counted from 1, where Rahat did not find it. */
+  headingsRow?: unknown;
+  /** For a list read again: what each of its columns holds, in order. */
+  listColumns?: unknown;
+  /** For a staff list: the kind of account chosen for a post title, as { key, kind }. */
+  postKinds?: unknown;
+  /** For a student list (with the session above): the admission day of children whose row gives none. */
+  admittedOn?: unknown;
+  /** For a student list: which Class words Rahat could not read are, as { key, words, choice }. */
+  classAnswers?: unknown;
+  /** For a student list: the Class and Section the whole sheet is for ("VIII-B"). */
+  under?: unknown;
+  /** For a student list: the school's word for Class, where the list uses none. */
+  classWord?: unknown;
 };
 
 /** What a reading needs beyond its files, checked. */
@@ -124,9 +161,69 @@ export type ReadingAsk =
   | { reader: "planner"; session: ProposalSession }
   | { reader: "document"; kind: SchoolDocumentKind }
   | { reader: "salary_sheet"; roles: Role[] | null }
+  | { reader: "staff_list"; answers: StaffListAnswers }
+  | { reader: "student_list"; session: ProposalSession; answers: StudentListAnswers }
   | { reader: "timetable" | "report_card" | "letterhead" };
 
-export type ReadingProblem = "reader" | "sessionName" | "sessionNameLong" | "sessionStart" | "sessionEnd" | "sessionOrder" | "documentKind" | "roles";
+export type ReadingProblem =
+  | "reader"
+  | "sessionName"
+  | "sessionNameLong"
+  | "sessionStart"
+  | "sessionEnd"
+  | "sessionOrder"
+  | "documentKind"
+  | "roles"
+  | "headingsRow"
+  | "listColumns"
+  | "postKinds"
+  | "admittedOn"
+  | "classAnswers"
+  | "under"
+  | "classWord";
+
+type Cleaned<T> = { ok: true; value: T } | { ok: false; problem: ReadingProblem };
+
+/** The session a planner or a student list is for: a name and its first and last day, in order. */
+function cleanSession(input: ReadingInput): Cleaned<ProposalSession> {
+  const name = typeof input.sessionName === "string" ? input.sessionName.replace(/\s+/g, " ").trim() : "";
+  if (name === "") return { ok: false, problem: "sessionName" };
+  if (name.length > SESSION_NAME_MAX) return { ok: false, problem: "sessionNameLong" };
+  const startsOn = typeof input.sessionStartsOn === "string" ? input.sessionStartsOn : "";
+  const endsOn = typeof input.sessionEndsOn === "string" ? input.sessionEndsOn : "";
+  if (!isValidISODate(startsOn)) return { ok: false, problem: "sessionStart" };
+  if (!isValidISODate(endsOn)) return { ok: false, problem: "sessionEnd" };
+  if (endsOn < startsOn) return { ok: false, problem: "sessionOrder" };
+  return { ok: true, value: { name, startsOn, endsOn } };
+}
+
+/** A staff list's answers, checked. */
+function cleanStaffAnswers(input: ReadingInput): Cleaned<StaffListAnswers> {
+  const headingsRow = cleanHeadingsRow(input.headingsRow);
+  if (headingsRow === "bad") return { ok: false, problem: "headingsRow" };
+  const columns = cleanColumnRoles(input.listColumns, STAFF_COLUMN_ROLES);
+  if (columns === "bad") return { ok: false, problem: "listColumns" };
+  const kinds = cleanPostKinds(input.postKinds);
+  if (kinds === "bad") return { ok: false, problem: "postKinds" };
+  return { ok: true, value: { headingsRow, columns, kinds } };
+}
+
+/** A student list's answers, checked. */
+function cleanStudentAnswers(input: ReadingInput): Cleaned<StudentListAnswers> {
+  const headingsRow = cleanHeadingsRow(input.headingsRow);
+  if (headingsRow === "bad") return { ok: false, problem: "headingsRow" };
+  const columns = cleanColumnRoles(input.listColumns, STUDENT_COLUMN_ROLES);
+  if (columns === "bad") return { ok: false, problem: "listColumns" };
+  const admittedOn = cleanAdmittedOn(input.admittedOn);
+  if (admittedOn === "bad") return { ok: false, problem: "admittedOn" };
+  const classes = cleanClassAnswers(input.classAnswers);
+  if (classes === "bad") return { ok: false, problem: "classAnswers" };
+  const under = cleanUnder(input.under);
+  if (under === "bad") return { ok: false, problem: "under" };
+  const classWord = cleanClassWord(input.classWord);
+  if (classWord === "bad") return { ok: false, problem: "classWord" };
+  return { ok: true, value: { headingsRow, columns, admittedOn, classes, under, classWord } };
+}
 
 const isRole = (value: unknown): value is Role => typeof value === "string" && (ROLES as readonly string[]).includes(value);
 
@@ -140,16 +237,18 @@ const isRole = (value: unknown): value is Role => typeof value === "string" && (
 export function cleanReading(input: ReadingInput): { ok: true; ask: ReadingAsk } | { ok: false; problem: ReadingProblem } {
   const reader = input?.reader;
   if (!isCaseReader(reader)) return { ok: false, problem: "reader" };
-  if (reader === "planner") {
-    const name = typeof input.sessionName === "string" ? input.sessionName.replace(/\s+/g, " ").trim() : "";
-    if (name === "") return { ok: false, problem: "sessionName" };
-    if (name.length > SESSION_NAME_MAX) return { ok: false, problem: "sessionNameLong" };
-    const startsOn = typeof input.sessionStartsOn === "string" ? input.sessionStartsOn : "";
-    const endsOn = typeof input.sessionEndsOn === "string" ? input.sessionEndsOn : "";
-    if (!isValidISODate(startsOn)) return { ok: false, problem: "sessionStart" };
-    if (!isValidISODate(endsOn)) return { ok: false, problem: "sessionEnd" };
-    if (endsOn < startsOn) return { ok: false, problem: "sessionOrder" };
-    return { ok: true, ask: { reader, session: { name, startsOn, endsOn } } };
+  if (reader === "planner" || reader === "student_list") {
+    const session = cleanSession(input);
+    if (!session.ok) return session;
+    if (reader === "planner") return { ok: true, ask: { reader, session: session.value } };
+    const answers = cleanStudentAnswers(input);
+    if (!answers.ok) return answers;
+    return { ok: true, ask: { reader, session: session.value, answers: answers.value } };
+  }
+  if (reader === "staff_list") {
+    const answers = cleanStaffAnswers(input);
+    if (!answers.ok) return answers;
+    return { ok: true, ask: { reader, answers: answers.value } };
   }
   if (reader === "document") {
     if (!isSchoolDocumentKind(input.documentKind)) return { ok: false, problem: "documentKind" };
@@ -164,8 +263,14 @@ export function cleanReading(input: ReadingInput): { ok: true; ask: ReadingAsk }
   return { ok: true, ask: { reader } };
 }
 
-/** A source's file with its bytes, as the server fetched it from the case's folder. */
-export type FetchedFile = { contentType: string; bytes: Uint8Array };
+/**
+ * A source's file with its bytes, as the server fetched it from the case's
+ * folder, and the name it was uploaded under (case_files.original_name). The
+ * name never picks a reader's parser (readerFile); only a student list's
+ * layout reader is told it, since a list for one Section may carry its Class
+ * and Section in its name alone ("VIII-B students.xlsx").
+ */
+export type FetchedFile = { contentType: string; bytes: Uint8Array; name?: string };
 
 /**
  * The file as a reader is given it. The sheets' readers tell an Excel file
@@ -178,13 +283,68 @@ function readerFile(file: FetchedFile): CaseFile {
   return { name: `file.${ending}`, type: file.contentType, bytes: file.bytes };
 }
 
-/** The request a reader is run with: what was asked, on the source's files in page order. */
-export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[]): ProposeRequest {
+/**
+ * What the case already holds that a reader is told: the staff the timetable
+ * matches its teachers to, and the Classes the year planner places its days
+ * in, from the staff list and the student list in use (A4). Without them a
+ * timetable is read by names alone and a planner for the whole school.
+ */
+export type CaseLists = { staff?: readonly StaffName[]; classes?: readonly ProposalClass[] };
+
+/** A kept proposal as case_proposals is read, as far as finding the lists in use needs. */
+type CaseRow = { id: string; source_id: string; kind: string; body: unknown; added_at: string; removed_at: string | null };
+
+/**
+ * The staff and the Classes the case's lists in use give a reader: the
+ * newest staff list and student list that are not set aside, from sources
+ * that are not removed. A timetable matches its teachers to that staff, and
+ * a planner places its days in those Classes, by the ids their records have.
+ */
+export function caseListsFrom(proposals: readonly CaseRow[], sources: readonly { id: string; removed_at: string | null }[]): CaseLists {
+  const live = new Set(sources.filter((s) => s.removed_at === null).map((s) => s.id));
+  const newest = (kind: string) =>
+    proposals
+      .filter((p) => p.kind === kind && p.removed_at === null && live.has(p.source_id))
+      .sort((a, b) => Date.parse(b.added_at) - Date.parse(a.added_at) || b.id.localeCompare(a.id))
+      .map((p) => keptProposal(p.kind, p.body))
+      .find((p) => p !== null);
+  const staff = newest("staff_list");
+  const students = newest("student_list");
+  const lists: CaseLists = {};
+  // The bodies are JSON the database holds: a record a reader would not have made is left out, never thrown at the reading.
+  if (staff?.kind === "staff_list") {
+    lists.staff = staff.records
+      .filter((r) => isObject(r) && typeof r.id === "string" && typeof r.full_name === "string")
+      .map((r) => ({ id: r.id, name: r.full_name, email: typeof r.email === "string" ? r.email : null }));
+  }
+  if (students?.kind === "student_list") {
+    lists.classes = students.classes.filter((c) => isObject(c) && typeof c.id === "string" && typeof c.name === "string").map((c) => ({ id: c.id, name: c.name }));
+  }
+  return lists;
+}
+
+/**
+ * The request a reader is run with: what was asked, on the source's files in
+ * page order. `layout` lets a model read a student list's layout where the
+ * code leaves something unread: the Rahat team's reading sets it, and the
+ * download, which must make the same records again from the answers kept,
+ * never does.
+ */
+export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[], lists: CaseLists = {}, options: { layout?: boolean } = {}): ProposeRequest {
   const given = files.map(readerFile);
   const first = given[0]!;
   switch (ask.reader) {
     case "planner":
-      return { reader: "planner", files: given, session: ask.session };
+      return lists.classes && lists.classes.length > 0 ? { reader: "planner", files: given, session: ask.session, classes: lists.classes } : { reader: "planner", files: given, session: ask.session };
+    case "timetable":
+      return lists.staff && lists.staff.length > 0 ? { reader: "timetable", file: first, staff: lists.staff } : { reader: "timetable", file: first };
+    case "staff_list":
+      return { reader: "staff_list", file: first, answers: ask.answers };
+    case "student_list": {
+      if (!options.layout) return { reader: "student_list", file: first, session: ask.session, answers: ask.answers };
+      const fileName = files[0]!.name;
+      return fileName ? { reader: "student_list", file: first, session: ask.session, answers: ask.answers, layout: true, fileName } : { reader: "student_list", file: first, session: ask.session, answers: ask.answers, layout: true };
+    }
     case "document":
       return { reader: "document", file: first, kind: ask.kind };
     case "salary_sheet":
@@ -279,6 +439,21 @@ export function keptProposal(kind: string, body: unknown): Proposal | null {
       return typeof body.name === "string" && isList(body.lines) && typeof body.preset === "string" && typeof body.font === "string" ? (body as unknown as Proposal) : null;
     case "salary_sheet":
       return isObject(body.layout) && ["columns", "unknown", "earnings", "deductions", "problems"].every((k) => isList(body[k])) ? (body as unknown as Proposal) : null;
+    case "staff_list":
+      return isObject(body.answers) && typeof body.headingsRow === "number" && typeof body.rows === "number" && ["columns", "columnProblems", "records", "problems", "notes", "posts"].every((k) => isList(body[k]))
+        ? (body as unknown as Proposal)
+        : null;
+    case "student_list":
+      return isObject(body.session) &&
+        isObject(body.answers) &&
+        isObject(body.counts) &&
+        typeof body.fingerprint === "string" &&
+        typeof body.headingsRow === "number" &&
+        typeof body.rows === "number" &&
+        (body.layout === undefined || isObject(body.layout)) &&
+        ["columns", "columnProblems", "problems", "notes", "classes", "unread"].every((k) => isList(body[k]))
+        ? (body as unknown as Proposal)
+        : null;
     default:
       return null;
   }

@@ -177,6 +177,8 @@ export function subjectsCopy(t: Terms) {
       sessionGone: "That session no longer exists.",
       classGone: `That ${t.Class} no longer exists.`,
       changedMeanwhile: "These subjects were changed a moment ago. Reload the page and try again.",
+      /** #1020: a subject the whole Section stops being taught closes its group, which a child's later mark holds open. */
+      taughtHasMarks: `A child has a mark in a test of one of these subjects dated after today, so that ${t.Section}'s group for it can't close yet. Ask the teacher to correct the test's date or the mark first.`,
       outOfDate: "This page is out of date. Reload it and try again.",
       choiceRequired: "Give the choice a name, such as Second language.",
       choiceTooLong: `Keep the choice name to ${FIELD_LIMITS.choiceName} characters.`,

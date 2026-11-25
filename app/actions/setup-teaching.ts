@@ -223,6 +223,10 @@ export async function closeGroup(slug: string, groupId: string): Promise<SetupRe
     .eq("school_id", actor.schoolId)
     .is("closed_on", null)
     .select("id");
+  // Closing the group would leave a child's mark in a test dated after today
+  // on a day they are no longer in it (#1020). Said here, not in
+  // groupRefusal(), whose other callers make or widen a group.
+  if (error && setupErrorKind(error) === "membership_would_strand_marks") return { ok: false, error: copy.errors.closeHasMarks };
   if (error) return groupRefusal(error, "group close");
   if (!data || data.length === 0) return { ok: false, error: copy.errors.groupGone };
 
