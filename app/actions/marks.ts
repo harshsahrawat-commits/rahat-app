@@ -37,9 +37,14 @@ async function gate(slug: string): Promise<{ ok: true; actor: StaffActor } | { o
   return { ok: false, error: result.refusal === "try_again" ? words.tryAgain : result.refusal === "sign_in" ? words.signIn : words.notYours };
 }
 
-/** The groups whose tests the person may keep (groups_i_may_mark: their own, and the admin's every open group; #1051), or null when the read failed. */
-async function myGroups(actor: StaffActor): Promise<string[] | null> {
-  const { data, error } = await actor.supabase.rpc("groups_i_may_mark");
+/**
+ * Of some groups, those whose tests the person may keep (their own, and the
+ * admin's every open group; #1051), or null when the read failed. Asked of
+ * those groups only, as the admin's whole list can pass the API's row limit
+ * (groups_i_may_mark_among()).
+ */
+async function myGroups(actor: StaffActor, ids: readonly string[]): Promise<string[] | null> {
+  const { data, error } = await actor.supabase.rpc("groups_i_may_mark_among", { p_groups: [...new Set(ids)] });
   return error ? null : (data ?? []);
 }
 
@@ -138,7 +143,7 @@ export async function addTest(
   const g = await gate(slug);
   if (!g.ok) return g;
   const { actor } = g;
-  const mine = await myGroups(actor);
+  const mine = await myGroups(actor, ids);
   if (mine === null) return { ok: false, error: words.tryAgain };
   if (!ids.every((id) => mine.includes(id))) return { ok: false, error: words.notYours };
 
@@ -233,7 +238,7 @@ async function testFor(actor: StaffActor, testId: string): Promise<{ ok: true; m
     .maybeSingle();
   if (error) return { ok: false, error: words.tryAgain };
   if (!data) return { ok: false, error: words.notYours };
-  const mine = await myGroups(actor);
+  const mine = await myGroups(actor, [data.teaching_group_id]);
   if (mine === null) return { ok: false, error: words.tryAgain };
   if (!mine.includes(data.teaching_group_id)) return { ok: false, error: words.notYours };
   if (data.published_at) return { ok: false, error: words.published };

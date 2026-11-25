@@ -12722,6 +12722,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const mayMark = async () => (await client.query<{ g: string }>("select g from groups_i_may_mark() as g")).rows.map((r) => r.g).sort();
         expect(await mayMark()).toEqual(expect.arrayContaining([s.grpPriA, s.grpPriB, s.grpSec]));
         expect(await mayMark()).not.toContain(s.grpS2);
+        // Asked of a few groups, as the app asks, it answers those of them the person may keep, once each.
+        const among = async (groups: string[]) =>
+          (await client.query<{ g: string }>("select g from groups_i_may_mark_among($1::uuid[]) as g", [groups])).rows.map((r) => r.g).sort();
+        expect(await among([s.grpPriA, s.grpS2, s.grpPriA])).toEqual([s.grpPriA]);
+        expect(await among([])).toEqual([]);
         // A group the admin teaches is not put to them either: they hold "enter marks" only as the admin,
         // and the admin's kind is fixed and takes no ability (#1051).
         await as(null);

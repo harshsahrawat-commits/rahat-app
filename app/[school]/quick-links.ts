@@ -34,7 +34,7 @@ import {
 } from "@/lib/habits/quick-links";
 import { sectionLabel } from "@/lib/school/labels";
 import { codesForChild, codesForSection, staffForPage, type StaffActor } from "@/lib/school/staff-actor";
-import { describeGroups, readMayMarkIds } from "./marks/read";
+import { describeGroups, readMayMarkAmong } from "./marks/read";
 import { staffNotices } from "./notices/received";
 import { readRemarkGroups, writesRemarks } from "./remarks/read";
 import { readMyClassSections } from "./your-class/read";
@@ -102,8 +102,9 @@ const PAGE_CHECKS: Record<string, PageCheck> = {
   // A Section in "Results you can see".
   "/marks/sections/[sectionId]": async (actor) =>
     readData(await actor.supabase.rpc("result_sections_i_see", { p_school_id: actor.schoolId })) ?? [],
-  // A group whose marks the person may keep (groups_i_may_mark: the admin's every open group too, #1051).
-  "/marks/groups/[groupId]": async (actor) => readMayMarkIds(actor),
+  // A group whose marks the person may keep (the admin's every open group
+  // too, #1051) and that is open, as the group's page asks (readMayMarkGroup).
+  "/marks/groups/[groupId]": async (actor, ids) => (await describeGroups(actor, await readMayMarkAmong(actor, ids))).map((g) => g.id),
   // The Class teacher's own Section today, for someone who writes remarks.
   "/remarks/sections/[sectionId]": async (actor) =>
     writesRemarks(actor) ? (await readMyClassSections(actor)).map((s) => s.id) : [],

@@ -10,9 +10,10 @@
 -- WHAT IT LOSES. Nothing stored: the migration adds no table and no column.
 -- Registers the admin took, and tests and marks the admin added or entered
 -- while it was applied, stay as they are, ordinary rows their teachers keep.
--- It drops groups_i_may_mark(), which the app's mark sheets read
--- (app/[school]/marks/read.ts, app/actions/marks.ts): revert that app change
--- before running this, or a group's tests and a test's page cannot load.
+-- It drops groups_i_may_mark() and groups_i_may_mark_among(), which the
+-- app's mark sheets read (app/[school]/marks/read.ts, app/actions/marks.ts):
+-- revert that app change before running this, or a group's tests and a
+-- test's page cannot load.
 --
 -- HOW TO USE IT: copy this file to a new timestamped migration and promote
 -- it like any other.
@@ -44,6 +45,7 @@ grant execute on function public.tests_i_mark() to authenticated;
 comment on function public.tests_i_mark() is
   'The tests of the groups whose marks the signed-in person keeps (groups_i_mark). #64.';
 
+drop function public.groups_i_may_mark_among(uuid[]);
 drop function public.groups_i_may_mark();
 
 -- groups_i_mark() as 20261003180000 left it.

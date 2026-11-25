@@ -1473,12 +1473,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -2260,12 +2260,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -3049,12 +3049,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -3853,12 +3853,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -4712,12 +4712,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -5548,12 +5548,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -6370,12 +6370,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -7249,12 +7249,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -8126,12 +8126,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -9043,12 +9043,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -9901,12 +9901,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -10714,12 +10714,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -11480,12 +11480,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "screen"
     },
     {
@@ -12337,12 +12337,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -13149,12 +13149,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -14011,12 +14011,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -14885,12 +14885,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -15830,12 +15830,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -16648,12 +16648,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -17496,12 +17496,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -18344,12 +18344,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -19217,12 +19217,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -20055,12 +20055,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -20846,12 +20846,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -21663,12 +21663,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -22493,12 +22493,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -23241,12 +23241,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -23982,12 +23982,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -24712,12 +24712,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -25460,12 +25460,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -26250,12 +26250,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -27013,12 +27013,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -27780,12 +27780,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -28505,12 +28505,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -29255,12 +29255,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -30024,12 +30024,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -30777,12 +30777,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -31685,12 +31685,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -32345,12 +32345,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -33081,12 +33081,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -33808,12 +33808,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -34555,12 +34555,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -35271,12 +35271,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -36008,12 +36008,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -36755,12 +36755,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -37502,12 +37502,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -38244,12 +38244,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -38976,12 +38976,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -39708,12 +39708,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -40441,12 +40441,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -41268,12 +41268,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -41996,12 +41996,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -42732,12 +42732,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -43480,12 +43480,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -44221,12 +44221,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -44931,12 +44931,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -45676,12 +45676,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -46436,12 +46436,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -47167,12 +47167,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -47932,12 +47932,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -48668,12 +48668,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -49373,12 +49373,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -50019,12 +50019,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "screen"
     },
     {
@@ -50878,12 +50878,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -51657,12 +51657,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -52463,12 +52463,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -53390,12 +53390,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -54274,12 +54274,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -55013,12 +55013,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -55840,12 +55840,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -56605,12 +56605,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -57342,12 +57342,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -58105,12 +58105,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "screen"
     },
     {
@@ -58913,12 +58913,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -59664,12 +59664,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -60387,12 +60387,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -61124,12 +61124,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -61874,12 +61874,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -62601,12 +62601,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -63344,12 +63344,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -64084,12 +64084,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -64779,12 +64779,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -65510,12 +65510,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -66281,12 +66281,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -67040,12 +67040,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -67798,12 +67798,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -68580,12 +68580,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -69439,12 +69439,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -70275,12 +70275,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -71007,12 +71007,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -71854,12 +71854,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -72809,12 +72809,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -73685,12 +73685,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {
@@ -74428,12 +74428,12 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:136",
+     "at": "app/[school]/quick-links.ts:137",
      "from": "layout"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/quick-links.ts:209",
+     "at": "app/[school]/quick-links.ts:210",
      "from": "layout"
     },
     {

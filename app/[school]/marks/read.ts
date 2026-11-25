@@ -133,9 +133,16 @@ export async function readMarkGroups(actor: Reader): Promise<MarkGroup[]> {
   return describeGroups(actor, ids);
 }
 
-/** The ids of the groups whose tests and marks the person may keep: their own, and the admin's every open group (#1051). */
-export async function readMayMarkIds(actor: Reader): Promise<string[]> {
-  return readData(await actor.supabase.rpc("groups_i_may_mark")) ?? [];
+/**
+ * Of some groups, those whose tests and marks the person may keep: their own,
+ * and the admin's every open group (#1051). Asked of the groups a page is
+ * about, never as the whole list, which for the admin of a large school
+ * passes the API's row limit (groups_i_may_mark_among()).
+ */
+export async function readMayMarkAmong(actor: Reader, ids: readonly string[]): Promise<string[]> {
+  const asked = [...new Set(ids)];
+  if (asked.length === 0) return [];
+  return readData(await actor.supabase.rpc("groups_i_may_mark_among", { p_groups: asked })) ?? [];
 }
 
 /**
@@ -145,13 +152,16 @@ export async function readMayMarkIds(actor: Reader): Promise<string[]> {
  * keep every group of the school, next session's included once it is set up.
  */
 export async function readMayMarkGroup(actor: Reader, groupId: string): Promise<{ group: MarkGroup; sameSubject: MarkGroup[]; own: boolean; keepsOthers: boolean } | null> {
-  const [may, own] = await Promise.all([readMayMarkIds(actor), actor.supabase.rpc("groups_i_mark").then(readData)]);
-  if (!may.includes(groupId)) return null;
-  const row = readData(await actor.supabase.from("teaching_groups").select("subject_id, session_id").eq("school_id", actor.schoolId).eq("id", groupId).maybeSingle());
+  const [row, own] = await Promise.all([
+    actor.supabase.from("teaching_groups").select("subject_id, session_id").eq("school_id", actor.schoolId).eq("id", groupId).maybeSingle().then(readData),
+    actor.supabase.rpc("groups_i_mark").then(readData),
+  ]);
   if (!row) return null;
   const ofSubject =
     readData(await actor.supabase.from("teaching_groups").select("id").eq("school_id", actor.schoolId).eq("subject_id", row.subject_id).eq("session_id", row.session_id)) ?? [];
-  const sameSubject = await describeGroups(actor, ofSubject.map((g) => g.id).filter((id) => may.includes(id)));
+  const may = await readMayMarkAmong(actor, [groupId, ...ofSubject.map((g) => g.id)]);
+  if (!may.includes(groupId)) return null;
+  const sameSubject = await describeGroups(actor, may);
   const group = sameSubject.find((g) => g.id === groupId);
   if (!group) return null;
   const mine = own ?? [];
@@ -160,12 +170,9 @@ export async function readMayMarkGroup(actor: Reader, groupId: string): Promise<
 
 /** The groups drawing on one Section whose tests and marks the person may keep, in the school's order. */
 export async function readSectionMarkGroups(actor: Reader, sectionId: string): Promise<MarkGroup[]> {
-  const [may, links] = await Promise.all([
-    readMayMarkIds(actor),
-    actor.supabase.from("teaching_group_sections").select("teaching_group_id").eq("school_id", actor.schoolId).eq("section_id", sectionId).then(readData),
-  ]);
-  const ids = [...new Set((links ?? []).map((l) => l.teaching_group_id))].filter((id) => may.includes(id));
-  return describeGroups(actor, ids);
+  const links =
+    readData(await actor.supabase.from("teaching_group_sections").select("teaching_group_id").eq("school_id", actor.schoolId).eq("section_id", sectionId)) ?? [];
+  return describeGroups(actor, await readMayMarkAmong(actor, links.map((l) => l.teaching_group_id)));
 }
 
 type Membership = { student_id: string; valid_from: string; valid_to: string | null };
@@ -286,12 +293,12 @@ export async function readTestPage(actor: Reader, testId: string): Promise<TestP
   if (!test || test.archived_at) return null;
   const [groups, myGroups] = await Promise.all([
     describeGroups(actor, [test.teaching_group_id]),
-    // The groups the person may keep: their own, and for the admin every open group (#1051).
-    supabase.rpc("groups_i_may_mark"),
+    // Whether the person may keep this group: their own, and for the admin every open group (#1051).
+    readMayMarkAmong(actor, [test.teaching_group_id]),
   ]);
   const group = groups[0];
   if (!group) return null;
-  const mine = (readData(myGroups) ?? []).includes(group.id);
+  const mine = myGroups.includes(group.id);
   const day = test.conducted_on ?? todayInIndia();
 
   const [memberships, marksRes, stepsRes, averageRes, choices] = await Promise.all([

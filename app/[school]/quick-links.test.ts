@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   codesForSection: vi.fn(),
   codesForChild: vi.fn(),
   describeGroups: vi.fn(),
-  readMayMarkIds: vi.fn(),
+  readMayMarkAmong: vi.fn(),
   readRemarkGroups: vi.fn(),
   readMyClassSections: vi.fn(),
   staffNotices: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("@/lib/school/staff-actor", () => ({
   codesForSection: mocks.codesForSection,
   codesForChild: mocks.codesForChild,
 }));
-vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMayMarkIds: mocks.readMayMarkIds }));
+vi.mock("./marks/read", () => ({ describeGroups: mocks.describeGroups, readMayMarkAmong: mocks.readMayMarkAmong }));
 vi.mock("./remarks/read", () => ({
   readRemarkGroups: mocks.readRemarkGroups,
   writesRemarks: (actor: { codes: string[] }) => actor.codes.includes("remarks.write"),
@@ -124,7 +124,7 @@ describe("readQuickLinks", () => {
   it("names a group as Marks does, and a test by its name and its group's", async () => {
     mockStaffForPage.mockResolvedValue({ schoolId: SCHOOL, codes: [] });
     mockDescribeGroups.mockResolvedValue([{ id: id(60), label: "Science, 8-B" }]);
-    mocks.readMayMarkIds.mockResolvedValue([id(60)]);
+    mocks.readMayMarkAmong.mockResolvedValue([id(60)]);
     const { client } = db({
       "habit_arrangement.select": {
         data: [
@@ -146,13 +146,14 @@ describe("readQuickLinks", () => {
     // results or may write about Asha; the ones they still may stay.
     mocks.codesForSection.mockImplementation(async (_a: unknown, s: string) => (s === id(71) ? ["attendance.mark"] : []));
     mocks.codesForChild.mockResolvedValue([]);
-    mocks.readMayMarkIds.mockResolvedValue([]);
+    mocks.readMayMarkAmong.mockResolvedValue([]);
     mocks.readRemarkGroups.mockResolvedValue([{ id: id(61) }]);
     mocks.readMyClassSections.mockResolvedValue([]);
-    mockDescribeGroups.mockResolvedValue([
+    const described = [
       { id: id(60), label: "Science, 8-B" },
       { id: id(61), label: "English, 8-B" },
-    ]);
+    ];
+    mockDescribeGroups.mockImplementation(async (_a: unknown, ids: readonly string[]) => described.filter((g) => ids.includes(g.id)));
     const pin = (n: number, screen: string, kind: string, subject: number) => ({
       id: id(n),
       kind: "pin",
@@ -213,5 +214,16 @@ describe("opensPage", () => {
     expect(await opensPage(actor, "/sections/[sectionId]/attendance", id(70))).toBe(true);
     expect(mocks.codesForSection).toHaveBeenLastCalledWith(actor, id(70));
     expect(await opensPage(actor, "/classes/sections/[sectionId]/attendance", id(70))).toBe(true);
+  });
+  it("refuses a group the person may keep that closed today, as the group's page does (#1051)", async () => {
+    // The group is still among those the person may keep on its closing day,
+    // but the group's page, like Marks, opens only an open group.
+    const actor = { schoolId: SCHOOL, codes: [] } as never;
+    mocks.readMayMarkAmong.mockResolvedValue([id(60)]);
+    mockDescribeGroups.mockResolvedValueOnce([]);
+    expect(await opensPage(actor, "/marks/groups/[groupId]", id(60))).toBe(false);
+    expect(mocks.readMayMarkAmong).toHaveBeenLastCalledWith(actor, [id(60)]);
+    mockDescribeGroups.mockResolvedValueOnce([{ id: id(60), label: "Science, 8-B" }]);
+    expect(await opensPage(actor, "/marks/groups/[groupId]", id(60))).toBe(true);
   });
 });

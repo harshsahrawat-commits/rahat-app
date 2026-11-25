@@ -847,7 +847,9 @@ school. The list so far:
   `groups_i_mark()` is the groups the person teaches today with "enter marks"
   by their own place in the school (so a group the admin teaches is not put
   to them either), and `groups_i_may_mark()` adds, for the admin, every group of the school
-  open today or later. Every rule a teacher's writes meet (today and the six
+  open today or later. The app asks it only of the groups a page or an
+  action is about (`groups_i_may_mark_among()`), since the admin's whole list
+  can pass the API's row limit of 1,000 in a large school. Every rule a teacher's writes meet (today and the six
   days before for a register, a mark within the test's maximum, a child in
   the group on the test's day, nothing changed once published) meets the
   admin's too. The admin reaches a register from the Section's attendance in

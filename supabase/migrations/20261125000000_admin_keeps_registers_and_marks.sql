@@ -31,6 +31,11 @@
 --     marks, and the table rules on tests read it in place of groups_i_mark().
 --     So the admin opens any group's tests and mark sheet, adds a test, enters
 --     and publishes marks, and reads a test before it is published.
+--   - A new groups_i_may_mark_among(groups) answers which of a few groups the
+--     person may keep, for the app's pages and actions. The admin's whole
+--     list can pass a thousand groups in a large school, and a list read
+--     through the API stops at its row limit (max_rows in supabase/
+--     config.toml) without saying so, so the app never reads it whole.
 --   - groups_i_mark() asks, beside sections_in_scope('marks.enter'), that the
 --     person hold "enter marks" by their own place in the school
 --     (holds_ability()). For anyone but the admin that changes nothing, as
@@ -97,6 +102,20 @@ revoke execute on function public.groups_i_may_mark() from public, anon;
 grant execute on function public.groups_i_may_mark() to authenticated;
 comment on function public.groups_i_may_mark() is
   'The teaching groups whose tests and marks the signed-in person may keep: groups_i_mark() (the groups they teach today with "enter marks"), and for the school''s admin every group of the school open today or later (#1051). Read by tests_i_mark() and the table rules on assessments; groups_i_mark() stays what is put to the person.';
+
+-- Which of the given groups the person may keep the marks of: groups_i_may_mark()
+-- asked of the few groups a page or an action is about. The rules decide
+-- (groups_i_may_mark() is security definer); this only narrows the answer.
+create or replace function public.groups_i_may_mark_among(p_groups uuid[]) returns setof uuid
+language sql stable set search_path = '' as $$
+  select distinct g.id
+  from unnest(p_groups) as g(id)
+  where g.id in (select public.groups_i_may_mark());
+$$;
+revoke execute on function public.groups_i_may_mark_among(uuid[]) from public, anon;
+grant execute on function public.groups_i_may_mark_among(uuid[]) to authenticated;
+comment on function public.groups_i_may_mark_among(uuid[]) is
+  'Of the given teaching groups, those whose tests and marks the signed-in person may keep (groups_i_may_mark()). For the app, which asks about a few groups at a time rather than reading the admin''s whole list, which the API would cut at its row limit (#1051).';
 
 -- tests_i_mark() of 20261003180000, reading groups_i_may_mark(): the table
 -- rules on marks and test_average() follow.

@@ -11301,6 +11301,7 @@ export type Database = {
       }
       groups_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_may_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
+      groups_i_may_mark_among: { Args: { p_groups: string[] }; Returns: string[] }
       groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       groups_i_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Nothing in TypeScript calls it: it exists so guardians_select_parent
