@@ -242,11 +242,12 @@ export function staffCopy(t: Terms) {
       /**
        * The Admin kind's card, in place of ticks: the admin reads every record
        * by being the admin (the owner, 3 October 2026), does what the staff who
-       * admit children do, keeps every child's record and takes registers and
-       * marks (the owner, 21 November 2026; #1025, #1051), so no tick could say
+       * admit children do, keeps every child's record, takes registers and
+       * marks, sends notices, issues report cards and looks after salaries
+       * (the owner, 21 November 2026; #1025, #1051), so no tick could say
        * more.
        */
-      adminFixed: `The admin sets up the school and manages its staff, and sees every record of the school, health included. The admin also does the work of the staff who admit children: admissions, admitting a child (and taking back one admitted by mistake), parents' sign-ins and a child leaving. The admin keeps every child's record too: their details and family, their ${t.Section}, health, remarks and notes on record. The admin can take any register too, and add any group's tests and enter its marks. This kind cannot be changed.`,
+      adminFixed: `The admin sets up the school and manages its staff, and sees every record of the school, health included. The admin also does the work of the staff who admit children: admissions, admitting a child (and taking back one admitted by mistake), parents' sign-ins and a child leaving. The admin keeps every child's record too: their details and family, their ${t.Section}, health, remarks and notes on record. The admin can take any register too, and add any group's tests and enter its marks, and can send notices to parents, issue report cards and certificates and look after salaries. This kind cannot be changed.`,
       /** Whose records a kind's ticks reach (staff_kinds.reach). */
       reachLegend: "Whose records",
       reachSchool: "Every child in the school",

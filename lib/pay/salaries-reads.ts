@@ -8,9 +8,10 @@
  * Every page asks salariesForPage() first: the signed-in person's staff row
  * in the school of the address (staffForPage), and the database's own answer
  * that they look after salaries there today (schools_i_pay(), the rule
- * payslips' and pay_batches' read rules keep). Everyone else, the principal
- * and the admin included, finds the page not there: the principal's view is
- * one count, with no amounts, on the home page (pull request 5).
+ * payslips' and pay_batches' read rules keep), which answers the school's
+ * admin too since #1051. Everyone else, the principal included, finds the
+ * page not there: the principal's view is one count, with no amounts, on the
+ * home page (pull request 5).
  *
  * Every read is through the person's own client, so the database's read
  * rules hold as well, and asks for this school by name. A failed read throws,

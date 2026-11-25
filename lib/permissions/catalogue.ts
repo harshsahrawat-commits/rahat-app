@@ -193,15 +193,16 @@ export type DefaultKind = {
  *
  * The Admin's ticks are set-up and staff only: the admin reads every record
  * of the school by being the admin (the database's schools_i_admin()), and
- * admits children, keeps their records, registers and marks by being the
- * admin too (admin_holds(), #1025, #1051), so no tick could say more.
+ * holds every other code by being the admin too (admin_holds(), #1025,
+ * #1051): children's admissions and records, registers, marks, notices,
+ * report cards, salaries and the work not built yet. No tick could say more.
  */
 export const DEFAULT_KINDS: readonly DefaultKind[] = [
   {
     key: "admin",
     role: "admin",
     name: "Admin",
-    description: "The school's control centre in Rahat: sets the school up, manages staff and admits children. Sees every record.",
+    description: "The school's control centre in Rahat: sets the school up, manages staff and can do any of the school's work. Sees every record.",
     codes: ["setup.manage", "staff.manage"],
     reach: "school",
   },

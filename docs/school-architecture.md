@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-25 at 9c5910d
+verified: 2026-11-25 at fa11f05
 ---
 
 # How Rahat understands a school
@@ -822,12 +822,13 @@ Since #1051 that includes a test's marks before they are published, which the
 children of a teaching group the admin made
 ([above](#the-children-of-a-group-the-admin-made); the owner, 7 November 2026).
 
-**The access rule keeps a short list of the codes the admin holds for the
-whole school, whatever the admin's kind says** (`admin_holds()`, migration
+**The access rule keeps a list of the codes the admin holds for the whole
+school, whatever the admin's kind says** (`admin_holds()`, migration
 `20261124210000`); `has_ability()`, `children_in_scope()` and
 `sections_in_scope()` read it, so every check of a listed code, in the database
 and on the screens, lets the admin through for every child and Section of the
-school. The list so far:
+school. Since #1051 it lists every code a kind can carry, so the admin holds
+every code:
 
 - **admitting children** (`pupils.admit`, #1025): the admin admits a child,
   gives parents their sign-ins, records a child leaving, records subject
@@ -856,17 +857,29 @@ school. The list so far:
   Classes ("Open the register to mark or change it") and a group's mark sheet
   from the Section's results ("Add a test or enter marks").
 
-The rest of the admin's codes, notices, documents, reports, salaries and the
-office's other work, follow in the same list (#1051); until each is added, the
-admin reads those records and changes none. The admin may do all of this but
-is not asked to: "Waiting for you" reads the codes the person holds by their
+- **the rest of the school's work** (#1051, migration `20261125010000`):
+  notices to parents (`notices.send`), so the admin writes to the parents of
+  the whole school, any Class, Section or teaching group and any child, an
+  admin who is also an in-charge of some Classes included
+  (`notice_whole_school()`), and asks any child's family through a request;
+  report cards and certificates (`reports.issue`), which the admin already
+  issued by being the admin (decision 8); salaries (`pay.manage`), so the
+  admin reads every payslip, records a month and has Salaries in the side
+  menu ([pay.md](pay.md)); and the codes of the work Rahat has not built
+  (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
+  `library.manage`), so the admin holds them the day each is built.
+
+The admin may do all of this but is not asked to: "Waiting for you" reads the codes the person holds by their
 own place in the school (`my_own_codes()`; `ownCodes()` in
 `lib/school/staff-actor.ts`) and the groups they keep by teaching
 (`groups_i_mark()`), so the admissions work stays the office's there, no
 register or test to mark is put to the admin, the home page offers the admin
 no "Take attendance for another class", and Marks stays out of the admin's
 side menu. Who receives requests to the office (the Office department, which
-every admin is in) is unchanged.
+every admin is in) is unchanged, and a salary question goes to whoever looks
+after salaries by their kind, an ability or a place in Finance
+(`pay_office_today()`), and to the admin only when nobody does
+(`pay_contact()`).
 
 The [configuration model](school-configuration-model.md) separates applicable
 requirements, Rahat capabilities, school choices and records. The three kinds
@@ -1427,7 +1440,7 @@ The owner's decisions:
 - **Notices** (the owner, 25 October 2026, replacing "at first only the admin
   posts them, to the whole school"). One tick, "Send notices to parents", whose
   reach follows responsibility: the whole school for the Principal kind (the
-  Vice Principal included) and the office; a group for whoever is responsible
+  Vice Principal included), the office and, since #1051, the admin; a group for whoever is responsible
   for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's
   teaching group, a club or house in-charge once those exist); one child's
   parents for anyone whose work reaches the child. The audience is a group
