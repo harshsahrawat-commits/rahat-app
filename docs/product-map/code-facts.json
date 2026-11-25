@@ -21062,7 +21062,7 @@
      "kind": "link",
      "written": "/${school}/admissions",
      "pattern": "/*/admissions",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:211",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:210",
      "from": "screen",
      "targets": [
       "/[school]/admissions"
@@ -21072,7 +21072,7 @@
      "kind": "link",
      "written": "/${school}/admissions/${t.id}",
      "pattern": "/*/admissions/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:236",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:235",
      "from": "screen",
      "targets": [
       "/[school]/admissions/[applicationId]",
@@ -21085,7 +21085,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:374",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:373",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -21096,7 +21096,7 @@
      "kind": "link",
      "written": "/${school}/students/${app.student_id}",
      "pattern": "/*/students/*",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:455",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:454",
      "from": "screen",
      "targets": [
       "/[school]/students/[studentId]",
@@ -21106,13 +21106,13 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:478",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:477",
      "from": "screen"
     },
     {
      "kind": "link",
      "computed": "checkHref",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
      "from": "screen"
     },
     {
@@ -21538,12 +21538,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:192",
-     "from": "screen"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:531",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:530",
      "from": "screen"
     },
     {
@@ -68877,7 +68872,7 @@
      "kind": "link",
      "written": "/${school}/students",
      "pattern": "/*/students",
-     "at": "app/[school]/students/[studentId]/page.tsx:309",
+     "at": "app/[school]/students/[studentId]/page.tsx:310",
      "from": "screen",
      "targets": [
       "/[school]/students"
@@ -79030,7 +79025,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/sources/[source]/page.tsx:55",
+     "at": "app/team/[school]/sources/[source]/page.tsx:58",
      "from": "screen",
      "targets": [
       "/team"
@@ -79040,7 +79035,7 @@
      "kind": "link",
      "written": "/team/${school.slug}",
      "pattern": "/team/*",
-     "at": "app/team/[school]/sources/[source]/page.tsx:79",
+     "at": "app/team/[school]/sources/[source]/page.tsx:82",
      "from": "screen",
      "targets": [
       "/team/[school]"
@@ -79049,7 +79044,13 @@
     {
      "kind": "link",
      "computed": "f.href",
-     "at": "app/team/[school]/sources/[source]/page.tsx:125",
+     "at": "app/team/[school]/sources/[source]/page.tsx:128",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "p.download.href",
+     "at": "app/team/[school]/sources/[source]/page.tsx:170",
      "from": "screen"
     },
     {
@@ -79139,6 +79140,16 @@
    ],
    "actions": [
     {
+     "action": "case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:17",
+     "from": "screen"
+    },
+    {
+     "action": "case-reading.ReadField",
+     "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:17",
+     "from": "screen"
+    },
+    {
      "action": "case-reading.markCaseProposal",
      "at": "app/team/[school]/sources/[source]/ProposalMarks.tsx:12",
      "from": "screen"
@@ -79150,12 +79161,12 @@
     },
     {
      "action": "case-reading.readCaseSource",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:15",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:18",
      "from": "screen"
     },
     {
      "action": "case-reading.ReadField",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:15",
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:18",
      "from": "screen"
     },
     {

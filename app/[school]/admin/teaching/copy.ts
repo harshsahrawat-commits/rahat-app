@@ -157,6 +157,9 @@ export function teachingCopy(t: Terms) {
       childNotPlaced: `A child ticked is no longer in one of the group's ${t.Sections}. Reload the page.`,
       childExempt: "A child ticked is excused from this subject, so can't join its group. Untick them, or end the exemption first.",
       childHasMarks: "A child unticked has a mark in this group from today on, so can't leave it. Keep them ticked.",
+      /** #1020: a closing would leave a child's mark on a day they are no longer in the group. */
+      closeHasMarks:
+        "A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.",
       sessionGone: "That session no longer exists.",
     },
   };

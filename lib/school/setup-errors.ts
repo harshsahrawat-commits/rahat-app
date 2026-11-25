@@ -113,6 +113,12 @@ export const TRIGGER_HINTS = [
   // 20261124010000: an account on the Rahat team is never a school's staff
   // or a parent, so the Staff page's "Add" refuses that email address.
   "rahat_team_account",
+  // The subject membership guard (last re-poured in 20261124200000): a group
+  // that closes ends its children's places in it, and a child's mark in a
+  // test of the group dated after that day holds it open. Closing a group in
+  // "Who teaches what", or a subject the whole Section stops being taught,
+  // can meet it (#1020).
+  "membership_would_strand_marks",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];

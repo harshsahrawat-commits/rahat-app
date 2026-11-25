@@ -70,7 +70,7 @@ import { cut, headingKey, readDay } from "@/lib/pay/sheet";
 import type { ClassWord } from "@/lib/settings/registry";
 import { classNumeral, LEVEL_RANGE, type Numerals } from "@/lib/school/usual-classes";
 import { FIELD_LIMITS } from "@/lib/text-input";
-import { isBlank, readPhone, tidy } from "./staff-list";
+import { isBlank, isPlaceholderPhone, readPhone, tidy } from "./staff-list";
 
 /** At most this many rows under the headings; a large school has a few thousand children. */
 export const STUDENT_LIST_MAX_ROWS = 10000;
@@ -395,6 +395,27 @@ function readClassOnly(words: string, choices: ReadonlyMap<string, ClassChoice> 
   return before === undefined ? null : { kind: "known", level: before.level, words: rest, family: before.family };
 }
 
+/**
+ * Whether words are a Class and nothing more, read by Rahat itself or by an
+ * answer it holds, as the Class words of a `withSection` answer are read
+ * (readClassAndSection): how a model's answer for them is checked
+ * (lib/adapting/student-layout.ts).
+ */
+export function readsAsClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  return readClassOnly(withoutPrefix(words).rest, choices) !== null;
+}
+
+/** Whether words are a Class known by its name and nothing more ("Prep", "Nursery", one the Rahat team named), not one of Class I to XII. */
+export function readsAsNamedClass(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  const hit = readClassOnly(withoutPrefix(words).rest, choices);
+  return hit !== null && hit.kind !== "numbered";
+}
+
+/** Whether words are a Class, alone or with its Section, as a Class cell is read ("VIII", "8B", "XA", "VIII-B", "LKG Rose"). */
+export function readsAsClassCell(words: string, choices?: ReadonlyMap<string, ClassChoice>): boolean {
+  return readClassAndSection(words, choices, "any") !== null;
+}
+
 /** True where the Rahat team's answer, not Rahat's own reading, says which Class the words are. */
 function answered(hit: ClassHit): boolean {
   return hit.kind === "chosen" || (hit.kind === "numbered" && hit.chosen);
@@ -602,11 +623,6 @@ function saysLate(words: string): boolean {
   const t = tidy(words);
   if (ONLY_LATE.test(wordsKey(t))) return true;
   return LATE_FIRST.test(t) || LT_FIRST.test(t) || DIED_IN_BRACKETS.test(t) || DIED_AFTER.test(t) || DIED_LAST.test(t);
-}
-
-/** A phone that is nobody's: one digit repeated, or the digits in order, as an office types where it has no number. */
-function isPlaceholderPhone(phone: string): boolean {
-  return /^(\d)\1+$/.test(phone) || phone === "1234567890" || phone === "0123456789" || phone === "9876543210";
 }
 
 /** One Class of a list is the same Class however it is written: "8", "VIII" and "Class 8th"; "KG-1" and "LKG". */

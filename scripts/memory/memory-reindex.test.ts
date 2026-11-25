@@ -139,6 +139,14 @@ describe("runReindex", () => {
     expect(await copy.listDocuments(DIARY)).toEqual([]);
   });
 
+  it("finds a school's spaces when code passes its id in capitals", async () => {
+    const school = "0000000a-0000-4000-8000-00000000000b";
+    const copy = createStandInCopy();
+    await copy.send(`school-${school}-staff-${USER}`, { id: "orphan", content: "x", date: "2026-10-01", metadata: { entry_id: id(50) }, context: "" });
+    const counted = await runReindex({ db: fakeDb([], []), copy, schoolId: school.toUpperCase(), dryRun: true, log: () => {} });
+    expect(counted).toMatchObject({ removed: 1 });
+  });
+
   it("marks a failed send failed, and skips a school whose copy cannot be listed", async () => {
     const copy = createStandInCopy();
     copy.failing = true;
@@ -151,6 +159,8 @@ describe("parseArgs", () => {
   it("takes a school and a dry run, and refuses anything else", () => {
     expect(parseArgs(["--school", SCHOOL, "--dry-run"])).toEqual({ schoolId: SCHOOL, dryRun: true });
     expect(() => parseArgs(["--school", "sunrise"])).toThrow(/school's id/);
+    // 36 hex digits and hyphens are not enough: the hyphens must fall where an id's do.
+    expect(() => parseArgs(["--school", "00000000000040008000-0000-0000000001"])).toThrow(/school's id/);
     expect(() => parseArgs(["--everything"])).toThrow(/unknown option/);
   });
 

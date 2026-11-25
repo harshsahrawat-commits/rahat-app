@@ -75,6 +75,14 @@ const CASE_FILE_MIGRATION = readFileSync(
   "utf8",
 );
 const CASE_FILE_HINTS = ["rahat_team_account"];
+// The subject membership guard, as the closing of a group by a leaver's day
+// last re-poured it: closing a group, or a subject no longer taught to a
+// whole Section, meets its refusal for a child's later mark (#1020).
+const MEMBERSHIP_GUARD_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261124200000_closed_group_ends_every_leaver.sql"),
+  "utf8",
+);
+const MEMBERSHIP_GUARD_HINTS = ["membership_would_strand_marks"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -99,6 +107,7 @@ describe("setupErrorKind", () => {
     for (const hint of TIMETABLE_HINTS) expect(TIMETABLE_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of DEPARTMENT_HINTS) expect(DEPARTMENTS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of CASE_FILE_HINTS) expect(CASE_FILE_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of MEMBERSHIP_GUARD_HINTS) expect(MEMBERSHIP_GUARD_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -107,6 +116,7 @@ describe("setupErrorKind", () => {
         ...TIMETABLE_HINTS,
         ...DEPARTMENT_HINTS,
         ...CASE_FILE_HINTS,
+        ...MEMBERSHIP_GUARD_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });

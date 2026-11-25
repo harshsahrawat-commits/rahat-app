@@ -29,6 +29,7 @@ import {
   caseBlocks,
   checkReading,
   FINDING_KINDS,
+  looksPersonal,
   MAX_FINDINGS,
   MAX_PHOTOS,
   readCaseDocument,
@@ -282,6 +283,73 @@ describe("checkReading", () => {
       "Sr. No. 1 Morning assembly",
       "Adm. No. DPSRK/045",
       "छात्र क्रमांक 778",
+      // Issue #954: a roll number like a year, a prefix in parts or long, a Hindi label with a prefix, and more Hindi words.
+      "अनुक्रमांक 2015",
+      "रोल 2015",
+      "Roll 2015",
+      "छात्र सं. 4512",
+      "Adm. No. DPS/RKP/045",
+      "Adm No DPSRKPURAM/045",
+      "Adm. No. DPSRK 045",
+      "प्रवेश सं. A-4512",
+      "छात्रा क्रमांक 778",
+      "छात्र आईडी 778",
+      "2345-6789-0123",
+      // An Aadhaar number beside another number, a year after it, or with its label.
+      "12 4512 2345 6789 0123 Ravi Kumar",
+      "2345 6789 0123 2016",
+      "Aadhaar: 2345 6789 0123 2016",
+      "UID No. 2345-6789-0123",
+      "आधार संख्या 2345 6789 0123",
+      // A label run into its number word, a bare label before a number with a letter prefix, and an Aadhaar number with a
+      // four-digit number beside it, which two landlines would look like only after a word for a phone.
+      "Rollno 23 Ravi Kumar",
+      "RollNo.23",
+      "AdmNo 4512",
+      "AdmnNo 45",
+      "Roll A-23 Priya Sharma",
+      "Roll A23",
+      "Adm: A-4512",
+      "Enrolment: A-4512",
+      "Adm: DPSRK-4512",
+      "4512 2345 6789 0123 Ravi Kumar",
+      "Ravi Kumar 4512 2345 6789 0123",
+      "2345 6789 0123 2500 Ravi",
+      "Adhar No. 2345 6789 0123 4512",
+      "Office 2345 6789 0123",
+      // A Class word that starts a longer number, a label joined to its number by a slash or a dash and a year, and an
+      // Aadhaar number after a word for a phone on a line with other words.
+      "Adm: KG/2021/045",
+      "Admission: LKG/2021/045",
+      "Enrolment: NUR/2021/045",
+      "Adm: SEC/2016/045",
+      "Adm: KG-045 Aarav Sharma",
+      "Admission: GR/2019/045",
+      "Roll: GR-778",
+      "Roll: KG-23 Priya",
+      "ADMN/2019/045",
+      "ADMN-2019-045",
+      "ADMN/2019-20/045",
+      "Admn/4512",
+      "Admission/2019/045",
+      "Admission-2019-045",
+      "ENROLL/2019/045",
+      "Enrolment/2019/045",
+      "DPS/ADMN/2019/045",
+      // A dash, the year and any serial but the next year: the session then the serial, a short serial, a serial like a year.
+      "ADMN-2019-20-045",
+      "Admission-2019-20/045",
+      "ADMN-2019-45",
+      "Admission-2019-5",
+      "Enrolment-2019-45 Ravi",
+      "DPS-ADMN-2019-45",
+      "ADMN-2021-2003",
+      "Admission-2019-1987",
+      "ADMN-2019/45",
+      "ADMN-2019A45",
+      "Ph 2345 6789 0123 4512 Ravi Kumar",
+      "Ravi Kumar Ph 2345 6789 0123 4512",
+      "Father Ph. 9810 0000 0123 4567",
     ];
     for (const words of personal) {
       const read = checkReading(answer([finding({ words })]), null);
@@ -305,10 +373,34 @@ describe("checkReading", () => {
       "Admission 2026-27 forms are on sale",
       "प्रवेश 2026-27 के फॉर्म",
       "कुल छात्र संख्या 450",
+      // Issue #954: a label joined to a year or a Class, a count of students, and two landlines written in fours.
+      "Admission-2026 opens",
+      "Admission Class-6 forms",
+      "Enrolment-2026 begins",
+      "छात्र संख्या: 4512",
+      "Office 2654 3210 2654 3211",
+      "Office 2654-3210-2654-3211",
+      "Tel. No. 2654-3210 2654-3211",
+      "Ph: 2654 3210 2654 3211",
+      "Admission notice 3 of 2026 is out",
+      "Admission Std-6 forms",
+      "Admission KG-1 forms",
+      "Admission-2026-27 forms",
+      "Admission-2026-2027 notice",
+      "Admission-2019-20",
+      "Admission-1999-2000 batch",
+      "Admission-1999-00 batch",
+      "Admission-2026/27 forms",
+      "Office Ph: 2654 3210 2654 3211.",
+      "Roll call is at 8:00; admission notices go up at 9.",
     ];
     for (const words of policy) {
       expect(checkReading(answer([finding({ words })]), null).findings[0].unsure, words).toBeNull();
     }
+    // Every caller gives its words as one line today. Given lines, the office's landlines on a line of their own are left
+    // alone, and a child's row on the next line is still marked.
+    expect(looksPersonal("Rules for fees\nOffice 2654 3210 2654 3211\nThe office opens at 8.")).toBe(false);
+    expect(looksPersonal("Office 2654 3210 2654 3211\nRavi Kumar 4512 2345 6789 0123")).toBe(true);
   });
 
   it("checks a PDF's pages when the caller knows how many it has", async () => {
@@ -359,10 +451,15 @@ describe("readCaseDocument", () => {
     const half = JSON.stringify(answer([finding(), finding({ finding: "x" })])).slice(0, 90);
     mockCreate.mockResolvedValueOnce(reply(half, "max_tokens"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "too_long", ...used });
+    // The log says whether the words were JSON at all, and never quotes them.
+    const logged = vi.mocked(console.error);
     mockCreate.mockResolvedValueOnce(reply("not JSON at all"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
+    expect(logged.mock.calls.at(-1)!.slice(0, 2)).toEqual(["[case-document] answer not in the asked shape:", "not JSON"]);
     mockCreate.mockResolvedValueOnce(reply(JSON.stringify({ is_school_document: true, title: "x" })));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed", ...used });
+    expect(logged.mock.calls.at(-1)!.slice(0, 2)).toEqual(["[case-document] answer not in the asked shape:", "JSON of another shape"]);
+    expect(JSON.stringify(logged.mock.calls.at(-1))).not.toContain("is_school_document");
     mockCreate.mockRejectedValueOnce(new MockAPIError("overloaded"));
     expect(await readCaseDocument(PDF)).toEqual({ ok: false, reason: "failed" });
     mockCreate.mockRejectedValueOnce(new TypeError("boom"));

@@ -155,6 +155,7 @@
     "20261124010000_case_file_and_rahat_team.sql": "sha256:b78d9fa4c8ed0d48f75fe6b57fc96ccbc363e0c1bd32b708e098681ce57ee428",
     "20261124190000_emergency_report_stands_to_open_day.sql": "sha256:130a06b42a5852a5493c251530d46f7a2d44e092f1190e049a33fdc20993d67f",
     "20261124200000_closed_group_ends_every_leaver.sql": "sha256:37938f4461265bde61017107ea6f3845eda0b44962a921bb81bc7c4b40f02ecd",
-    "20261124210000_admin_admits_children.sql": "sha256:bfe9b18cff75653ebe0be9aa49728f44ad1f7d5992730fcf48d05161c97ee77c"
+    "20261124210000_admin_admits_children.sql": "sha256:bfe9b18cff75653ebe0be9aa49728f44ad1f7d5992730fcf48d05161c97ee77c",
+    "20261124230000_admin_keeps_childrens_records.sql": "sha256:7ca94d06d71b7edcaafd27f6bd504108f2c3c3d8ea232d4742830094dfdc5da4"
   }
 }

@@ -6171,7 +6171,7 @@
     "'Recent', above the staff list: the people whose page the admin opened last, up to six, each with their post title and 'Remove'. Hidden until the admin has opened someone's page",
     "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
     "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
-    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind says 'The Admin kind holds every tick and cannot be changed.'",
+    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), with 'Attendance and marks stay with the staff who keep them.' and 'This kind cannot be changed.'",
     "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
     "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
@@ -7226,7 +7226,7 @@
     },
     {
      "label": "Save",
-     "does": "Saves how every subject is taught in this Class this session, changing only what differs",
+     "does": "Saves how every subject is taught in this Class this session, changing only what differs. A subject no longer taught to the whole Section closes its group there, and a child's mark in a test of it dated after today holds that open: 'A child has a mark in a test of one of these subjects dated after today, so that Section's group for it can't close yet. Ask the teacher to correct the test's date or the mark first.'",
      "calls": "app/actions/setup-subjects.saveClassSubjects",
      "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:200"
     },
@@ -7501,7 +7501,7 @@
     },
     {
      "label": "Close this group, then Close it",
-     "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted",
+     "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted. A child's mark in a test of the group dated after today holds it open: 'A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.'",
      "calls": "app/actions/setup-teaching.closeGroup",
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:202"
     }
@@ -9093,13 +9093,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:211"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:210"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:236",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:235",
      "toNote": "that application's own page"
     },
     {
@@ -9112,26 +9112,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:374"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:373"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:455"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:454"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:478",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:477",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -10823,7 +10823,7 @@
     "'Family': Father, Mother and Guardian (a guardian only if the child lives with someone other than their parents), each with name, phone and email, all optional; then 'Main contact' among those named, or 'Choose later'",
     "'Rahat sign-in': each parent with an email ('Father: rakesh@example.com'), and 'No sign-in for now', with 'This parent gets a Rahat sign-in for their email, and an email saying how to sign in, with no link in it. They see the child only after confirming the child is theirs.'; the main contact's email is chosen at first. With no parent's email yet: 'To give a parent a Rahat sign-in, enter their email.'",
     "Under a parent with the same email or mobile as one the school already has, after Admit is pressed: 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and 'Use the record the school already has, so this parent isn't recorded twice', ticked; 'Some of this family is already on the school's records. Check them above, then admit again.'; and when that parent signs in and is picked: 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
-    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section or 'Left the school on …') with 'Open their record', and 'This is a different child: admit' or 'Go back'",
+    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section, or 'Leaves the school on …' up to and including their last day and 'Left the school on …' from the day after) with 'Open their record', and 'This is a different child: admit' or 'Go back'",
     "Refusals beside the field at fault, such as 'Enter the child's first name.', 'The date of birth can't be in the future.', 'That admission number already belongs to Diya Test.', 'Choose the Class the child joins.', 'Enter a 10-digit mobile number.', 'The date of admission is after that Section's session ends. …'; and below the button 'Check the family's names, phones and emails.', 'Only staff who admit children can do this.', 'Couldn't reach Rahat just now. Try again in a moment.', 'Couldn't save. Try again in a moment.' or 'Enter the mother's email to give them the Rahat sign-in, or choose no sign-in for now.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
@@ -11120,7 +11120,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:307"
+     "at": "app/[school]/students/[studentId]/page.tsx:308"
     },
     {
      "label": "Take the admission back",
@@ -11289,7 +11289,7 @@
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
+   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {
@@ -14918,35 +14918,42 @@
    "route": "/team/[school]/sources/[source]",
    "name": "What Rahat read in a document",
    "area": "Getting in",
-   "purpose": "One document or photo of a school's case file, for the Rahat team: the original as the school handed it over on one side, and on the other what Rahat read in it, kept as proposed set-up. A member says what the file is (a year planner, a timetable sheet, a report card, a certificate or a letter, a letterhead, a salary sheet), Rahat reads it the way School set-up does, and the member checks the reading against the file. Nothing is saved to the school: a reading is applied only with the week-two plan, after the heads' go-ahead.",
+   "purpose": "One document or photo of a school's case file, for the Rahat team: the original as the school handed it over on one side, and on the other what Rahat read in it, kept as proposed set-up. A member says what the file is (a year planner, a timetable sheet, a report card, a certificate or a letter, a letterhead, a salary sheet, a staff list, a student list), Rahat reads it the way School set-up does, and the member checks the reading against the file. Nothing is saved to the school: a reading is applied only with the week-two plan, after the heads' go-ahead.",
    "shows": [
     "The team's bar, then '← Demo Public School, case file', the source's kind, day and who it came from ('Document · 12 Nov 2026 · Handed over by Mr Verma') and its title as the heading",
     "Across a wide screen, two columns: 'The original' ('Kept as it was handed over.') and, wider, 'What Rahat read'",
     "'The original': each file by name and size, a link that opens it in a new tab ('Page 1: planner.jpg' when there are several), and a picture shown whole under its name",
     "'What Rahat read' ('What one of Rahat's readers made of this file, kept here as proposed set-up for you to check against the original. Nothing is saved to the school: it is applied only with the week-two plan, after the heads' go-ahead.'); with none yet, 'Rahat has not read this yet.'",
-    "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
+    "Each reading in use in its own box: its name ('Year planner, 2026-27', 'Timetable', 'Report card', 'Transfer Certificate', 'Letterhead', 'Salary sheet', 'Staff list', 'Student list, 2026-27'), 'Read on 24 Nov 2026' and 'Not checked against the file yet' or 'Checked against the file on 24 Nov 2026', then what was read under plain headings: a year planner's session and its days in a table (the day, what it is, who it is for, what to look at); a timetable's periods, Sections, subjects, rooms, teachers and lessons, with the rows it left out and why; a report card's or a document's layout as words, how many places were given a record and the ones left for a person to settle; a letterhead's name, lines, layout, font and the logos cut from the picture, shown; a salary sheet's columns with what each holds, its pay lines and anything to fix; a staff list's columns by Excel's letters, each post title with its kind of account, the rows that don't fit and why, what to look at and the people ready to load in a table; a student list's session and answers, columns, Classes and Sections, the words Rahat could not read as a Class, the rows that don't fit, what to look at and how many records of each kind are ready, with no child's record shown. A long table shows its first 400 rows and says so ('The first 400 of 512 are shown.')",
     "Under each reading: 'I checked this against the file' (then 'Not checked after all') and 'This is wrong: set it aside', which asks 'Set this reading aside? It is kept and marked, and you can put it back or read the file again.' with 'Cancel' and 'Set aside'",
     "Under a salary sheet's reading, 'Read the columns your way' ('Change any column Rahat read wrongly and read the sheet again. Only headings are read: no person's name or pay is copied.'): a choice for each column by its letter and heading, and 'Read it again with these'",
-    "'Read this file' ('Read it again' once there is a reading): 'Choose what this file is. Rahat reads it the way School set-up does and keeps what it read here.', then 'This is a' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading… this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Kind of document'. When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'",
-    "A file no set-up reader takes says why in place of the choice: 'None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable and the salary sheet are Excel (.xlsx) or CSV.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate or a letter, and 2 MB for a timetable sheet or a salary sheet.'; and for several files where one is read, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.' A letterhead that came as a PDF can be chosen beside the readers that fit and says 'Rahat reads a letterhead from a picture, because the logo is cut from the very picture it reads. Upload a photo or a screenshot of this page and read that.'",
+    "Under a staff list's or a student list's reading with records ready: 'Download the records' and 'In Rahat's import format: one .jsonl file for each kind of record, for the school's package.' (a student list's: 'Made again from the file, which the case keeps whole, in Rahat's import format: …'). Then 'Read it again with your answers' ('Change what Rahat read wrongly and read the list again. The new reading is kept and this one set aside.'): 'Headings on row', a choice for each column by its letter and heading under 'What each column holds', and for a staff list each post title's kind of account ('As Rahat reads it', or one of Admin, Principal, Teacher and the rest); for a student list also 'Admission day', 'The whole sheet is for', 'The school's word for Class' and, under 'Words Rahat could not read as a Class', for each of them 'Is' a Class from I to XII, 'A Class of the school's own' (with 'Comes before Class I as' and a short name), 'A Class with its Section' or 'Not a Class: a remark or a page's number'; and 'Read it again with these'",
+    "'Read this file' ('Read it again' once there is a reading): 'Choose what this file is. Rahat reads it the way School set-up does and keeps what it read here.', then 'This is a' with only the readers that take this kind of file, 'Read it' and, while it runs, 'Reading… this can take a minute or two.' A year planner also asks 'Session' ('As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.'), 'First day' and 'Last day'; a certificate, letter, circular or form asks 'Kind of document'; a staff list asks 'Headings on row' (optional), and a student list also the session ('The session the children are in now: each child's place in a Section starts on its first day.') and 'Admission day for children whose row gives none' (optional). When a reading of that kind is already in use: 'Reading it again keeps the new reading and sets the one above aside.'",
+    "A file no set-up reader takes says why in place of the choice: 'None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable, the salary sheet, the staff list and the student list are Excel (.xlsx) or CSV.'; for a file that is only too large, 'This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate, a letter, a staff list or a student list, and 2 MB for a timetable sheet or a salary sheet.'; and for several files where one is read, 'These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.' A letterhead that came as a PDF can be chosen beside the readers that fit and says 'Rahat reads a letterhead from a picture, because the logo is cut from the very picture it reads. Upload a photo or a screenshot of this page and read that.'",
     "'Earlier readings' ('Kept, and no longer the reading in use.'): each reading set aside, by its line, the day it was read and 'Set aside on 24 Nov 2026', with 'Put back'",
     "For a note: its words under 'The original' and 'A note is your own words, kept whole. There is no file for Rahat to read.' For a source marked removed: 'This was removed from the case file, so nothing is read from it. Put it back on the case file's page to read it.', with its readings shown and no buttons",
     "For an address that names nothing in this school's case file: the way back and 'That is not in this school's case file.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, as on /team",
-    "Problems in words beside what caused them, such as 'Choose what this file is.', 'Type the session, as the school writes it: 2026-27.', 'The last day must be on or after the first.', 'Rahat read the file and it is not that kind of paper. Choose what it is and read it again.', 'Rahat could not find the headings row in this sheet.', 'The stored file is not the one the case recorded, so Rahat did not read it. Upload it again.', 'Rahat couldn't read it this time. Try again.' or, when the page never hears back, 'Rahat didn't answer. Reload the page to see whether that was kept, then try again.'"
+    "Problems in words beside what caused them, such as 'Choose what this file is.', 'Type the session, as the school writes it: 2026-27.', 'The last day must be on or after the first.', 'Rahat read the file and it is not that kind of paper. Choose what it is and read it again.', 'Rahat could not find the headings row in this sheet.', 'Rahat could not find the headings row in this list. Type the row the headings are on and read it again.', 'The stored file is not the one the case recorded, so Rahat did not read it. Upload it again.', 'Rahat couldn't read it this time. Try again.' or, when the page never hears back, 'Rahat didn't answer. Reload the page to see whether that was kept, then try again.'"
    ],
    "actions": [
     {
      "label": "Read it",
      "does": "Reads the source's files with the reader chosen, as that reader's own page on School set-up would, and keeps what it read in the case as a proposed set-up. Nothing at the school changes. A reading of the same kind already in use is set aside, never deleted. Every reading is recorded in the case with its outcome, also one that failed.",
      "calls": "app/actions/case-reading.readCaseSource",
-     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:42"
+     "at": "app/team/[school]/sources/[source]/ReadFile.tsx:48"
     },
     {
      "label": "Read it again with these",
      "does": "Reads a salary sheet again with the member's own choice of what each column holds, and keeps that reading in place of the last.",
      "calls": "app/actions/case-reading.readCaseSource",
      "at": "app/team/[school]/sources/[source]/SalaryColumns.tsx:34"
+    },
+    {
+     "label": "Read it again with these (a list)",
+     "does": "Reads a staff list or a student list again with the member's answers: the headings' row, what each column holds, each post title's kind of account, and for a student list the admission day, the Class the whole sheet is for, the school's word for Class and what each of the words Rahat could not read as a Class is. The answers are checked on the server and kept in the new reading, which takes the last one's place.",
+     "calls": "app/actions/case-reading.readCaseSource",
+     "at": "app/team/[school]/sources/[source]/ListAnswers.tsx:103"
     },
     {
      "label": "I checked this against the file / Not checked after all / Set aside / Put back",
@@ -14960,20 +14967,27 @@
      "label": "← the school's name, case file",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/[school]/sources/[source]/page.tsx:79"
+     "at": "app/team/[school]/sources/[source]/page.tsx:82"
     },
     {
      "label": "← Schools",
      "to": "/team",
      "when": "when the address names no school with a case file",
-     "at": "app/team/[school]/sources/[source]/page.tsx:55"
+     "at": "app/team/[school]/sources/[source]/page.tsx:58"
     },
     {
      "label": "A file's name (under 'The original')",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/team/[school]/sources/[source]/page.tsx:125",
+     "at": "app/team/[school]/sources/[source]/page.tsx:128",
      "toNote": "the stored file, through a link that works for ten minutes"
+    },
+    {
+     "label": "Download the records",
+     "to": null,
+     "when": "under a staff list's or a student list's reading in use with records ready; opens in a new tab, where a refusal is read in plain words",
+     "at": "app/team/[school]/sources/[source]/page.tsx:170",
+     "toNote": "a .zip of the import format's .jsonl files from /api/team/readings/<the reading>, for a member of the Rahat team only"
     }
    ],
    "access": [
@@ -15004,7 +15018,7 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and both actions ask is_rahat_team() again (lib/adapting/case-member.ts). The readers are the ones School set-up runs (lib/adapting/propose.ts): the year planner, the report card, a document and the letterhead are read by a model; the timetable sheet and the salary sheet by code, with no model. The server fetches the file from the case's own folder with its secret key, checks its fingerprint against the one the case recorded, and reads it; what was read is kept in case_proposals through case_add(), with a letterhead's logos as files of the case, and every reading is written down in case_readings with its outcome and what it cost. One reading of each kind is in use for a source: read again, the new one is kept and the old one marked removed, never deleted (app/actions/case-reading.ts). A source marked removed is neither read nor shown as read. Which reader takes which file is decided by the file's kind, size and number (lib/adapting/case-reading.ts). A letterhead that came as a PDF is not read here yet (#1014). The staff list and the student list (A4) and any other document read into findings (A5) come to this same page (docs/adapting-plan.md, section 8). Not indexed by search engines."
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and both actions ask is_rahat_team() again (lib/adapting/case-member.ts). The readers are the ones School set-up runs (lib/adapting/propose.ts): the year planner, the report card, a document and the letterhead are read by a model; the timetable sheet, the salary sheet, the staff list and the student list by code, with no model. The server fetches the file from the case's own folder with its secret key, checks its fingerprint against the one the case recorded, and reads it; what was read is kept in case_proposals through case_add(), with a letterhead's logos as files of the case, and every reading is written down in case_readings with its outcome and what it cost. One reading of each kind is in use for a source: read again, the new one is kept and the old one marked removed, never deleted (app/actions/case-reading.ts). A source marked removed is neither read nor shown as read. Which reader takes which file is decided by the file's kind, size and number (lib/adapting/case-reading.ts). A letterhead that came as a PDF is not read here yet (#1014). A staff list's reading keeps its records; a student list's keeps no child's record, only what was read and a fingerprint of the records, which /api/team/readings/<the reading> makes again from the file and gives only when they carry that fingerprint. A timetable is told the staff of the staff list in use, and a year planner the Classes of the student list in use (docs/adapting-plan.md, section 5.2, 'As built: step 2'). Any other document read into findings (A5) comes to this same page (docs/adapting-plan.md, section 8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",
