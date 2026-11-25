@@ -6,7 +6,10 @@
  * of the Rahat team says what the file is, and Rahat reads it the way School
  * set-up does (app/actions/case-reading.ts). Only the readers that take this
  * kind of file are offered. A year planner asks for the session its dates
- * fall in, and one of the school's other documents for its kind. The reading
+ * fall in, and one of the school's other documents for its kind; a student
+ * list asks for the session its children are in now, and may be told the
+ * admission day of children whose row gives none; a staff list or a
+ * student list may be told the row its headings are on (A4). The reading
  * can take a minute or two; what Rahat made of it then shows above, kept as
  * proposed set-up, and nothing at the school changes.
  */
@@ -29,6 +32,8 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
   const [sessionStartsOn, setSessionStartsOn] = useState("");
   const [sessionEndsOn, setSessionEndsOn] = useState("");
   const [documentKind, setDocumentKind] = useState("");
+  const [headingsRow, setHeadingsRow] = useState("");
+  const [admittedOn, setAdmittedOn] = useState("");
   const { pending, at, rest, done, run, clear } = useCaseAction<ReadField>();
   const chosen = choices.find((c) => c.reader === reader) ?? null;
   const blocked = chosen?.blocked ?? null;
@@ -39,7 +44,8 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
       onSubmit={(e) => {
         e.preventDefault();
         if (pending || blocked) return;
-        run(() => readCaseSource(slug, { sourceId, reader, sessionName, sessionStartsOn, sessionEndsOn, documentKind }), { doneMessage: words.done });
+        const list = reader === "staff_list" || reader === "student_list";
+        run(() => readCaseSource(slug, { sourceId, reader, sessionName, sessionStartsOn, sessionEndsOn, documentKind, ...(list ? { headingsRow, admittedOn } : {}) }), { doneMessage: words.done });
       }}
       className="flex flex-col gap-4"
     >
@@ -61,12 +67,12 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
           </option>
         ))}
       </SelectField>
-      {reader === "planner" ? (
+      {reader === "planner" || reader === "student_list" ? (
         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <TextField
             id="read-session"
             label={words.sessionName}
-            hint={words.sessionNameHint}
+            hint={reader === "planner" ? words.sessionNameHint : words.listSessionHint}
             value={sessionName}
             onChange={(e) => setSessionName(e.target.value)}
             error={at("sessionName")}
@@ -88,6 +94,25 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
             </option>
           ))}
         </SelectField>
+      ) : null}
+      {reader === "student_list" ? (
+        <TextField id="read-admitted-on" label={words.admittedOn} hint={words.admittedOnHint} optional={words.optional} type="date" value={admittedOn} onChange={(e) => setAdmittedOn(e.target.value)} error={at("admittedOn")} readOnly={pending} width={WIDTH.date} />
+      ) : null}
+      {reader === "staff_list" || reader === "student_list" ? (
+        <TextField
+          id="read-headings-row"
+          label={words.headingsRow}
+          hint={words.headingsRowHint}
+          optional={words.optional}
+          inputMode="numeric"
+          value={headingsRow}
+          onChange={(e) => setHeadingsRow(e.target.value)}
+          error={at("headingsRow")}
+          maxLength={3}
+          readOnly={pending}
+          autoComplete="off"
+          width={WIDTH.number}
+        />
       ) : null}
       {reader !== "" && replaces.includes(READER_KIND[reader]) ? <p className="text-[15px] leading-[1.5] text-muted">{words.replaces}</p> : null}
       <div className="flex flex-wrap items-center gap-3">

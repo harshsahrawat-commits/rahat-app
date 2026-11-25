@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-24 at c6bbc4e
+verified: 2026-11-25 at 76263b0
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -137,8 +137,10 @@ What is missing is the part that holds an onboarding together:
   (section 5.1, "As built"). A note is typed only: speaking one waits for
   issue #1010. Since A3 a member has a document or a photo in the case read
   by one of the set-up readers above, and the reading is kept in the case as
-  proposed set-up (section 5.2, "As built"). The staff list, the student
-  list and every other paper are not read from the case yet (A4, A5).
+  proposed set-up (section 5.2, "As built"). Since A4 the staff list and
+  the student list are read there too, with the Rahat team's answers, and
+  their records come out in the import format. Every other paper is not
+  read from the case yet (A5).
 - **No reading of a general document.** Each reader above reads one kind of
   document for one screen. Nothing reads a staff handbook or a circular.
 - **No nightly run.** The clock runs each night for habits and upkeep; no job
@@ -493,10 +495,113 @@ It is the page steps 2 and 3 add to.
   very picture it reads, and School set-up draws a PDF's first page in the
   browser first (issue #1014). The case file's list fetches every reading
   whole to show a line for each, which a database change will lighten (issue
-  #1015). The timetable reader is not yet told the school's staff
-  (two teachers who share a name stay unmatched), and the year planner is
-  not yet told the school's Classes; both come from the staff and student
-  lists of step 2 (A4).
+  #1015). The timetable reader is told the school's staff, and the year
+  planner its Classes, since step 2 (A4, below).
+
+**As built: step 2 (A4).** The source's page offers two more readers for
+one Excel or CSV file of up to 10 MB: the staff list and the student list.
+They are the readers of N2 and N3, run by code with no model, through
+`readList` in `lib/adapting/propose.ts`; what is kept of each is
+`lib/adapting/list-proposals.ts`. No database change: A1's case tables
+already take both kinds of reading.
+
+- **A staff list's reading holds its records.** It keeps the columns as
+  read, each post title with the kind of account it is placed under, every
+  row that does not fit and why, what to look at (the admin's row, two
+  people with one name, a post placed by its department), and the staff
+  records themselves, as `staff.jsonl` holds them (up to 2,000 people).
+- **A student list's reading holds no child's record.** Ten thousand
+  children would not fit in a reading (4 MB), and the case keeps the file
+  whole. So the reading keeps the session, the columns, the Classes and
+  Sections, the words Rahat could not read as a Class, every row that does
+  not fit, what to look at, how many records of each kind are ready, and a
+  fingerprint of the records (the sha256 of the import format's files). The
+  session is typed as for a year planner; an admission day for children
+  whose row gives none may be named, or those rows wait.
+- **The Rahat team's answers are read again.** Under a list's reading,
+  "Read it again with your answers" takes the row of the headings, what
+  each column holds, the kind of account for each post title (a staff
+  list), and for a student list the admission day, the Class the whole
+  sheet is for, the school's word for Class, and one of the four answers
+  above for each of the words Rahat could not read as a Class. The answers
+  are checked on the server (`cleanReading`), kept in the reading, and the
+  new reading sets the earlier one aside as in step 1. With another
+  headings row named, that row's columns are read afresh rather than given
+  the choices made for the old one. A list in which Rahat finds no headings
+  asks for the headings' row, beside its field. Words with nothing of a
+  Class in them ("Std.", "?") are rows with no Class, not words to answer:
+  those rows are corrected in the list.
+- **The records are downloaded in the import format.** A reading in use
+  with records ready offers "Download the records":
+  `GET /api/team/readings/<the reading>?case=<the case>`
+  (`app/api/team/readings/[proposalId]/route.ts`) gives one .zip of the
+  import format's .jsonl files, for a member of the Rahat team only (anyone
+  else is told the page doesn't exist), at most 20 a minute for one member.
+  The link opens in a new tab, so a refusal is read there in plain words.
+  A staff list's come from its reading. A student list's are made again
+  from the file the case recorded, whose fingerprint is checked first, with
+  the answers the reading was made with, and are given only when they carry
+  the fingerprint the reading kept: if Rahat would now read the list
+  differently, nothing is given and the member is asked to read it again.
+  A reading set aside, or one from a removed source, gives nothing. Nothing
+  is saved.
+- **A model reads a student list's layout where the code leaves something
+  unread.** When the Rahat team reads a student list and the code finds no
+  headings, finds a column problem or rows with no Class, or leaves words it
+  could not read as a Class, one call to Sonnet 5.5 at medium
+  (`LIST_LAYOUT_EFFORT`, `lib/adapting/student-layout-reader.ts`) is shown
+  the rows above and at the headings, the first five rows under them and up
+  to twenty rows the code could not place, each cell cut short, with a
+  phone's digits after the first two and every email's name hidden (two
+  in one cell included), the name the file was uploaded under, and what
+  the code read. It answers only what the team has not answered: the
+  headings row, what each column holds, which Class each unread word is, and
+  the Class and Section a sheet with none in its rows is for; never an
+  admission day. Code checks every answer against the sheet
+  (`lib/adapting/student-layout.ts`): a row or column the sheet has, a Class
+  I to XII only for words that show its number, a Class of the school's own
+  only before Class I and never for words that show a Class I to XII
+  ("Rose House 8"), a Section and the sheet's Class only in words the
+  sheet or its file's name holds, as whole words. An answer that names a
+  Class with its Section is also taken in the two shapes the paid try of
+  24 November 2026 showed the model gives: with the Section left at the end
+  of the Class words ("Class IX-A" with Section "A"), read without it,
+  except a numeral after a Class known by its name ("Prep-II" with Section
+  "II"), which is left out as the reader leaves it unread; and with Class
+  words the code cannot read alone ("KG" of "KG Lotus", which may be LKG or
+  UKG), which then get an answer of their own, a Class of the school's own
+  at the level the model gave or none, with no short name, never for words
+  that show a Class I to XII or a Class and Section written together ("8B"),
+  and taken away with the answers it was made for unless the list reads
+  better with it. Where the model answers the same words twice, its last
+  answer that passes is taken. The answers are tried
+  from the most to the least (the whole structure, without its columns, the
+  sheet's Class alone, the Class words alone) and the first reading that
+  places more children, or as many with fewer rows to fix, is taken. Then
+  each piece earns its place: what the code could not read (a column it left
+  out, the sheet's Class, a Class word) stays unless the list reads better
+  without it, and what overrides the code (a column it had named, a headings
+  row it had found) stays only where the list reads worse without it, so a
+  relabelled column that changes nothing (a father's phone made the
+  mother's) is never kept. Kept answers join
+  the team's answers in the reading, so the download, which never calls the
+  model, makes the same records and the fingerprint holds. The page shows
+  "Rahat's reading of the layout": each answer as Rahat's, filled in for the
+  team to check, what the model was unsure of, and what the checks left out;
+  a call that fails leaves the code's reading with a note. What the model is
+  unsure of goes to the Rahat team for now; a doubt only the school can
+  settle goes to the person at the school once emailed questions are built
+  (A9, A10). `npm run layouts:read` tries it on every sheet the reader's
+  tests read, against the readings those tests made with their own answers;
+  its first run (24 November 2026, US$0.54 for 73 calls) read 29 sheets as
+  the tests did and placed more children on about 30.
+- **A timetable and a year planner are told what the lists say.** A
+  timetable sheet read from the case is told the people of the staff list
+  in use, so each teacher on the sheet is matched to their record by email,
+  then by name, and two who share a name are flagged rather than joined; a
+  year planner is told the Classes of the student list in use. The newest
+  list in use, of a source not removed, counts (`caseListsFrom` in
+  `lib/adapting/case-reading.ts`).
 
 ### 5.3 The nightly run
 
@@ -738,7 +843,7 @@ in section 8:
 | Job | Proposed | Why |
 | --- | --- | --- |
 | Reading a document or a photo into findings | Opus 5.5 at low, one bounded call per document | What the report card's reader uses today (`lib/ai-models.ts`) |
-| Reading a student list's layout (A4) | Sonnet 5.5 at medium, one bounded call per sheet | The owner's choice of 24 November 2026: the model reads only the headings, the first rows and the odd rows, never copies a child; about US$0.02 to 0.05 a sheet at US$2 in and US$10 out per million tokens; tested on the reader's made-up layouts before it is settled |
+| Reading a student list's layout (A4) | Sonnet 5.5 at medium, one bounded call per sheet | The owner's choice of 24 November 2026: the model reads only the headings, the first rows and the odd rows, never copies a child; about US$0.0075 a sheet at US$2 in and US$10 out per million tokens, as its first try on the reader's made-up layouts measured (24 November 2026: US$0.54 for 73 calls) |
 | The nightly run | Opus 5.5 at high, as a few bounded calls sent through Anthropic's Message Batches, started in the evening | It is the careful step and nobody is waiting, so it can run at the batch price; each answer must fit a fixed shape that code checks. Anthropic's batch page (read 20 November 2026) says most batches finish within an hour and one can take up to 24 hours, so the run has a fallback: whatever has not come back by the early morning is cancelled and asked again as direct calls, at the full price, so the morning's questions and the owner's brief are never a day late |
 | Writing the questions and reading the replies | Sonnet 5.5 at medium | Rahat's default for words |
 | Applying and counting | No model | Applying a change is never left to a model |
@@ -765,7 +870,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A1 | Built (section 5.1, "As built"). The case file's records and the Rahat team's own sign-in: the case, the people chosen, sources, questions, answers, findings, each night's notes; read and written by the Rahat team only, with tenant-isolation tests that a school's admin and principal read nothing, and the reverse | Change 1 |
 | A2 | Built (section 5.1, "As built", "The case file's screens"). The case file's screens for the Rahat team: open a case for a school, name the people, add a note by typing, upload documents and photos into it. Speaking a note is issue #1010: a spoken note's recording needs a place in the case, which is a database change | No |
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
-| A4 | The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format | No |
+| A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
 | A5 | The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document; HEIC settled | No |
 | A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
