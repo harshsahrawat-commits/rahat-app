@@ -14,7 +14,8 @@
  * Server-only.
  */
 
-import { addDays } from "@/lib/calendar/days";
+import { addDays, schoolDayIn } from "@/lib/calendar/days";
+import { readSchoolCalendars } from "@/lib/calendar/read";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { EMERGENCY_DECIDE_DAYS, emergencyDecideBy, type EmergencyNewsRow, type EmergencyReport, type EmergencyToDecide } from "./emergencies";
@@ -24,17 +25,58 @@ type Actor = Pick<StaffActor, "supabase" | "schoolId">;
 
 type EmergencyLeaveRow = { absence_id: string | null; leave_type_id: string; starts_on: string; ends_on: string; back_on: string | null };
 
+/** Whether a day counts as leave: for an emergency, a day the school as a whole is open. */
+export type CountsDay = (day: string) => boolean;
+
+/** She came back before the piece's own last day. */
+function endedEarly(l: EmergencyLeaveRow): boolean {
+  return l.back_on !== null && addDays(l.back_on, -1) < l.ends_on;
+}
+
 /**
- * The leave an emergency still counts, each piece to the day before she came
- * back: a day she came back on, and those after it, no longer count. The
- * approver's card and her own news both word these days, never the days she
- * first reported, which coming back early shortens.
+ * The last day before she came back that counts, from the piece's first day:
+ * an emergency she came back from on Monday morning ran to Saturday (Friday
+ * with Saturday off), never to the Sunday between (#1041). A piece begins on
+ * a day the school is open, so only a calendar changed since (its first day
+ * made a holiday) leaves none: then the day before its first, so the piece
+ * counts nothing, as leave_emergency_reports() says such a report no longer
+ * stands (#1040).
  */
-export function countedLeave<T extends EmergencyLeaveRow>(leaves: readonly T[], absenceId: string): (T & { endsOn: string })[] {
+function lastCountedBefore(backOn: string, startsOn: string, counts: CountsDay): string {
+  for (let d = addDays(backOn, -1); d >= startsOn; d = addDays(d, -1)) if (counts(d)) return d;
+  return addDays(startsOn, -1);
+}
+
+/**
+ * The leave an emergency still counts, each piece to the last day before she
+ * came back that counts: a day she came back on, and those after it, no
+ * longer count, and a closed day just before it was never leave (an
+ * emergency takes school days only; docs/leave.md, "Same-day emergency
+ * leave"). The approver's card and her own news both word these days, never
+ * the days she first reported, which coming back early shortens.
+ */
+export function countedLeave<T extends EmergencyLeaveRow>(
+  leaves: readonly T[],
+  absenceId: string,
+  counts: CountsDay = () => true,
+): (T & { endsOn: string })[] {
   return leaves
     .filter((l) => l.absence_id === absenceId)
-    .map((l) => ({ ...l, endsOn: l.back_on !== null && addDays(l.back_on, -1) < l.ends_on ? addDays(l.back_on, -1) : l.ends_on }))
+    .map((l) => ({ ...l, endsOn: endedEarly(l) ? lastCountedBefore(l.back_on!, l.starts_on, counts) : l.ends_on }))
     .filter((l) => l.endsOn >= l.starts_on);
+}
+
+/**
+ * The days the school as a whole is open, by its calendar
+ * (schoolDayIn(calendars, day, null), the twin of school_open_on()), read
+ * only when one of these leaves ended early: otherwise no last day moves,
+ * and nothing is read. A failed read throws (readData), never counting a
+ * holiday as leave because the read went wrong.
+ */
+async function countingDays(actor: Actor, leaves: readonly EmergencyLeaveRow[]): Promise<CountsDay> {
+  if (!leaves.some(endedEarly)) return () => true;
+  const calendars = await readSchoolCalendars(actor.supabase, actor.schoolId);
+  return (day) => schoolDayIn(calendars, day, null).open;
 }
 
 /** The first and last day the counted leave covers, or null when none is left. */
@@ -160,11 +202,12 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
   ]);
   const leaves = readData(leavesRes) ?? [];
   const types = readData(typesRes) ?? [];
+  const counts = await countingDays(actor, leaves);
   const typeOf = new Map(types.map((t) => [t.id, t] as const));
   const order = new Map(types.map((t, i) => [t.id, i] as const));
   const nameOf = new Map(people.map((p) => [p.id, p.name] as const));
   const toDecide = rows.flatMap((r) => {
-    const mine = countedLeave(leaves, r.absence_id);
+    const mine = countedLeave(leaves, r.absence_id, counts);
     const span = countedSpan(mine);
     return span && mine.some((l) => typeOf.get(l.leave_type_id)?.paid) ? [{ r, mine, span }] : [];
   });
@@ -229,10 +272,11 @@ export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "
   const names = namesRes ? (readData(namesRes) ?? []) : [];
   const leaves = readData(leavesRes) ?? [];
   const paidKind = new Set((readData(typesRes) ?? []).flatMap((t) => (t.paid ? [t.id] : [])));
+  const counts = await countingDays(actor, leaves);
   const nameOf = new Map(names.flatMap((n) => (n.full_name ? [[n.id, n.full_name] as const] : [])));
   return rows.flatMap((r): EmergencyNewsRow[] => {
     if ((r.pay !== "paid" && r.pay !== "unpaid") || !r.decided_at) return [];
-    const counted = countedLeave(leaves, r.absence_id);
+    const counted = countedLeave(leaves, r.absence_id, counts);
     const span = countedSpan(r.pay === "paid" ? counted.filter((l) => paidKind.has(l.leave_type_id)) : counted);
     if (!span) return [];
     return [
