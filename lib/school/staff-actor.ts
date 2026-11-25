@@ -15,8 +15,8 @@
  * anything taken away school-wide; #64), so a page asks can() the same rule
  * the database enforces. Which children and Sections a code reaches is the
  * database's answer too: codesForChild and codesForSection below. The admin
- * also holds every code the database lists for the admin (admin_holds();
- * "admit children" since #1025), so a page lets the admin do that work too;
+ * also holds every code the database lists for the admin (admin_holds(): #1025,
+ * #1051), so a page lets the admin do that work too;
  * what the person is asked to do is ownCodes() below.
  *
  * A failed read is never an answer: a page throws to the "couldn't load"
@@ -146,7 +146,7 @@ export const staffForPage = cache(async (slug: string): Promise<StaffActor | nul
  * The codes the person holds by their own place in the school, leaving out
  * those they hold only as the admin: what they are asked to do, for
  * "Waiting for you". The admin may do the office's work but is not asked to
- * (#1025), so the admin's are read (my_own_codes); anyone else's are their
+ * (#1025, #1051), so the admin's are read (my_own_codes); anyone else's are their
  * codes. A failed read throws.
  */
 export async function ownCodes(actor: StaffActor): Promise<readonly string[]> {
@@ -156,8 +156,9 @@ export async function ownCodes(actor: StaffActor): Promise<readonly string[]> {
 
 /**
  * Which of the child-record codes reach this child for the person: the
- * panels of a child's page they see. The admin's reading of every record is
- * not a code: a page checks the admin for that itself. A failed read throws.
+ * panels of a child's page they see: for the admin, every code the database
+ * lists for the admin (#1051). The admin's reading of every record is not a
+ * code: a page checks the admin for that itself. A failed read throws.
  */
 export async function codesForChild(actor: StaffActor, studentId: string): Promise<readonly string[]> {
   return readData(await actor.supabase.rpc("codes_for_child", { s: actor.schoolId, p_student: studentId })) ?? [];

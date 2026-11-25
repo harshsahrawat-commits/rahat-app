@@ -9,9 +9,9 @@
  * locks the admin out.
  *
  * This mirrors has_role() in the database (migration 20261003180000), which
- * admits an admin to every list. Health is not a role's: since 3 October 2026
- * the admin sees every child's health and records none, and other staff see
- * it through the health.manage ability (student_health_read). A screen that
+ * admits an admin to every list. Health is not a role's: the admin sees and
+ * records every child's health through health.manage, which the admin holds
+ * school-wide (admin_holds(), #1051), as other staff hold theirs. A screen that
  * shows health checks that ability, as the child's page does, not this rule.
  */
 

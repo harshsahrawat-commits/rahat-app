@@ -591,6 +591,11 @@ export function isBlank(words: string): boolean {
   return words === "" || /^[-\u2013\u2014]+$/.test(words) || /^(na|n a|nil|none|not available)$/.test(headingKey(words));
 }
 
+/** A phone that is nobody's: one digit repeated, or the digits in order, as an office types where it has no number. */
+export function isPlaceholderPhone(phone: string): boolean {
+  return /^(\d)\1+$/.test(phone) || phone === "1234567890" || phone === "0123456789" || phone === "9876543210";
+}
+
 /**
  * A phone as the import format takes it: its digits, a mobile's +91 or
  * leading 0 dropped; "bad" for anything not 10 to 15 digits. A leading 0 is
@@ -672,7 +677,9 @@ export type RowNote =
    * charge of a part of the school" with its Classes, which the words do
    * not settle (Class I to V, or Nursery to Class V).
    */
-  | { kind: "partOfSchool"; row: number; words: string; from: "post" | "department" | "group" };
+  | { kind: "partOfSchool"; row: number; words: string; from: "post" | "department" | "group" }
+  /** A phone that is nobody's (one digit repeated, or the digits in order), typed where the office had no number: left off the person. */
+  | { kind: "placeholderPhone"; rows: number[] };
 
 /** One post title of the list, for the Rahat team to place once for every row that holds it. */
 export type PostReading = {
@@ -740,6 +747,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
   const people: StaffRow[] = [];
   const problems: RowProblem[] = [];
   const notes: RowNote[] = [];
+  const placeholders: number[] = [];
   let adminName: string | null = null;
   // The group heading the rows below sit under ("NON-TEACHING STAFF", "Accounts department"), if any.
   let group = "";
@@ -854,8 +862,12 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
     if (joinedOn && leftOn && leftOn < joinedOn) problems.push({ row, kind: "leftBeforeJoined" });
 
     const phoneWords = cell("phone");
-    const phone = readPhone(phoneWords);
-    if (phone === "bad") problems.push({ row, kind: "phone", words: phoneWords });
+    const found = readPhone(phoneWords);
+    if (found === "bad") problems.push({ row, kind: "phone", words: phoneWords });
+    // A number that is nobody's is not this person's phone: left off and named for the Rahat team.
+    const placeholder = found !== null && found !== "bad" && isPlaceholderPhone(found);
+    if (placeholder) placeholders.push(row);
+    const phone = found === "bad" || placeholder ? null : found;
 
     const emailWords = isBlank(cell("email")) ? "" : cell("email");
     const emailOk = emailWords === "" || EMAIL_REGEX.test(emailWords);
@@ -872,7 +884,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
       placedBy,
       department: cell("department") || null,
       email: emailWords && emailOk ? emailWords.toLowerCase() : null,
-      phone: phone === "bad" ? null : phone,
+      phone,
       joinedOn,
       leftOn,
     });
@@ -895,6 +907,7 @@ export function readStaffList(rows: readonly (readonly string[])[], headings: nu
     else byName.set(key, { name: p.name, rows: [p.row] });
   }
   for (const { name, rows: held } of byName.values()) if (held.length > 1) notes.push({ kind: "sameName", name, rows: held });
+  if (placeholders.length > 0) notes.push({ kind: "placeholderPhone", rows: placeholders });
 
   const posts = new Map<string, PostReading>();
   for (const p of people) {

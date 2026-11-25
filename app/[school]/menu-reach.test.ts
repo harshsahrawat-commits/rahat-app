@@ -62,6 +62,17 @@ describe("the side menu's places", () => {
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
   });
 
+  it("gives the admin Remarks as anyone, once the admin is a Class teacher (#1051)", async () => {
+    const classTeacher = read({ "responsibility_assignments.select": SOME, "rpc.notice_audiences": NONE }, { role: "admin", codes: ["remarks.write"] });
+    expect(await classTeacher.reach).toMatchObject({ isAdmin: true, isClassTeacher: true, writesRemarks: true });
+    // Read here when the caller has no codes yet, as for anyone.
+    const unread = read(
+      { "responsibility_assignments.select": SOME, "rpc.notice_audiences": NONE, "rpc.my_codes": { data: ["remarks.write"], error: null } },
+      { role: "admin" },
+    );
+    expect(await unread.reach).toMatchObject({ isAdmin: true, runsAdmissions: true, writesRemarks: true });
+  });
+
   it("gives Salaries to whoever looks after salaries at this school, as the database answers it, and to nobody for another school", async () => {
     const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_pay": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["pay.manage"] });
     expect(await here.reach).toMatchObject({ looksAfterSalaries: true });

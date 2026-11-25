@@ -70,7 +70,7 @@ import { cut, headingKey, readDay } from "@/lib/pay/sheet";
 import type { ClassWord } from "@/lib/settings/registry";
 import { classNumeral, LEVEL_RANGE, type Numerals } from "@/lib/school/usual-classes";
 import { FIELD_LIMITS } from "@/lib/text-input";
-import { isBlank, readPhone, tidy } from "./staff-list";
+import { isBlank, isPlaceholderPhone, readPhone, tidy } from "./staff-list";
 
 /** At most this many rows under the headings; a large school has a few thousand children. */
 export const STUDENT_LIST_MAX_ROWS = 10000;
@@ -623,11 +623,6 @@ function saysLate(words: string): boolean {
   const t = tidy(words);
   if (ONLY_LATE.test(wordsKey(t))) return true;
   return LATE_FIRST.test(t) || LT_FIRST.test(t) || DIED_IN_BRACKETS.test(t) || DIED_AFTER.test(t) || DIED_LAST.test(t);
-}
-
-/** A phone that is nobody's: one digit repeated, or the digits in order, as an office types where it has no number. */
-function isPlaceholderPhone(phone: string): boolean {
-  return /^(\d)\1+$/.test(phone) || phone === "1234567890" || phone === "0123456789" || phone === "9876543210";
 }
 
 /** One Class of a list is the same Class however it is written: "8", "VIII" and "Class 8th"; "KG-1" and "LKG". */
