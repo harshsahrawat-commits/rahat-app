@@ -1,0 +1,138 @@
+/**
+ * Last night's reading of a school's case file, as the Rahat team sees it in
+ * the morning (docs/adapting-plan.md, section 5.3; capability 6, A6 part 2):
+ * where the latest night stands, and from the latest night saved into the
+ * case, the owner's brief, what Rahat's sorting was unsure of, the questions
+ * it would ask this morning and the contradictions it found, with a line on
+ * how the case's findings are sorted. Pure, so it is tested without
+ * rendering the page (vitest here cannot load a .tsx file).
+ *
+ * Read only: the owner sees each morning's questions before any goes, and
+ * approving and sending them comes with the emailed questions (A9). The case
+ * file is the Rahat team's alone (the owner's decisions 8 and 18): these words
+ * are never shown to anyone at a school, and the brief may name people.
+ */
+
+import { dayInIndia } from "../team-view";
+
+/** One night of the case as case_night_status() returns it. */
+export type NightStatus = { id: string; night_on: string; state: string; reason: string | null; night_id: string | null };
+type NightRow = { id: string; night_on: string; brief: unknown };
+type PersonRow = { id: string; full_name: string; role: string };
+type QuestionRow = { id: string; person_id: string; body: string; why: string | null; unsure: string | null; via: string; night_id: string | null; sent_at: string | null; withdrawn_at: string | null; answered_by_source_id: string | null };
+type FindingRow = { id: string; sentence: string; outcome: string | null; struck_at: string | null };
+type ContradictionRow = { id: string; what: string; night_id: string | null; chosen_at: string | null };
+type LinkRow = { contradiction_id: string; finding_id: string };
+
+export const NIGHT_COPY = {
+  title: "Last night",
+  lead: "Each night from 8 PM, Rahat reads what came into the case that day beside everything it already holds: it sorts what it learned, lists where the school says two things, and writes the questions it would ask next. Nothing is sent to anyone.",
+  none: "Rahat has not read this case at night yet. It does so on the first evening after something comes in.",
+  reading: (day: string) => `Rahat is reading what came in for the night of ${day}.`,
+  failed: (day: string, why: string) => `The reading for the night of ${day} did not finish: ${why}`,
+  why: {
+    no_key: "Rahat's reader is not switched on here.",
+    too_big: "the case is too long to read in one night.",
+    refused: "the reading was refused.",
+    too_long: "the answer ran too long.",
+    failed: "the reading failed.",
+    not_saved: "what came back could not be kept in the case.",
+    no_answer: "no answer came back after two tries.",
+    out_of_time: "it was still not read by the morning.",
+  } as Record<string, string>,
+  otherWhy: "something went wrong.",
+  heading: (day: string) => `What Rahat learned on the night of ${day}`,
+  brief: {
+    learned: "What Rahat learned",
+    contradicted: "Where the school says two things",
+    stillOpen: "Still open",
+    cannotDo: "What Rahat cannot do yet",
+  },
+  nothing: "Nothing.",
+  toLookAt: "To look at",
+  questions: "Questions for this morning",
+  questionsLead: "What Rahat would ask next. You see each one before it goes.",
+  noQuestions: "No questions this morning.",
+  to: (name: string, role: string, inPerson: boolean) => `To ${name}, ${role}, ${inPerson ? "in person" : "by email"}`,
+  whyAsk: (why: string) => `Why: ${why}`,
+  lookClosely: (unsure: string) => `Look closely: ${unsure}`,
+  contradictions: "Contradictions found",
+  noContradictions: "None found that night.",
+  sorted: (total: number, fits: number, written: number, gaps: number, unsorted: number) =>
+    total === 0
+      ? "The case holds no findings yet."
+      : `Of the case's ${total} ${total === 1 ? "finding" : "findings"}: ${fits} ${fits === 1 ? "fits" : "fit"} Rahat, ${written} ${written === 1 ? "is" : "are"} written down, ${gaps} ${gaps === 1 ? "is a gap" : "are gaps"}, and ${unsorted} not sorted yet.`,
+};
+
+export type NightQuestionView = { id: string; to: string; text: string; why: string | null; unsure: string | null };
+
+export type NightView = {
+  /** Where the latest night stands, when it is not the night shown below; null when it is. */
+  status: string | null;
+  /** The latest night saved into the case, or null before the first. */
+  saved: {
+    heading: string;
+    brief: { title: string; lines: string[] }[];
+    toLookAt: string[];
+    questions: NightQuestionView[];
+    contradictions: { about: string; findings: string[] }[];
+  } | null;
+  /** How the case's standing findings are sorted. */
+  sorted: string;
+};
+
+const day = (nightOn: string) => dayInIndia(`${nightOn}T12:00:00Z`);
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim() !== "") : []);
+
+export function nightView(input: {
+  status: NightStatus[];
+  nights: NightRow[];
+  people: PersonRow[];
+  questions: QuestionRow[];
+  findings: FindingRow[];
+  contradictions: ContradictionRow[];
+  links: LinkRow[];
+}): NightView {
+  const latest = [...input.status].sort((a, b) => b.night_on.localeCompare(a.night_on))[0];
+  const night = [...input.nights].sort((a, b) => b.night_on.localeCompare(a.night_on))[0];
+  const standing = input.findings.filter((f) => f.struck_at === null);
+  const sentence = new Map(standing.map((f) => [f.id, f.sentence]));
+
+  let status: string | null = null;
+  if (latest === undefined) status = night === undefined ? NIGHT_COPY.none : null;
+  else if (latest.state === "sent" || latest.state === "to_ask") status = NIGHT_COPY.reading(day(latest.night_on));
+  else if (latest.state === "failed") status = NIGHT_COPY.failed(day(latest.night_on), NIGHT_COPY.why[latest.reason ?? ""] ?? NIGHT_COPY.otherWhy);
+
+  let saved: NightView["saved"] = null;
+  if (night !== undefined) {
+    const brief = (night.brief ?? {}) as Record<string, unknown>;
+    const people = new Map(input.people.map((p) => [p.id, p]));
+    const toLookAt = (Array.isArray(brief.toLookAt) ? brief.toLookAt : [])
+      .map((item) => item as { findingId?: unknown; unsure?: unknown })
+      .filter((item) => typeof item.findingId === "string" && typeof item.unsure === "string" && sentence.has(item.findingId))
+      .map((item) => `${sentence.get(item.findingId as string)} ${item.unsure as string}`);
+    const questions = input.questions
+      .filter((q) => q.night_id === night.id && q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null && people.has(q.person_id))
+      .map((q) => {
+        const person = people.get(q.person_id)!;
+        return { id: q.id, to: NIGHT_COPY.to(person.full_name, person.role, q.via === "in_person"), text: q.body, why: q.why, unsure: q.unsure };
+      });
+    const contradictions = input.contradictions
+      .filter((c) => c.night_id === night.id && c.chosen_at === null)
+      .map((c) => ({
+        about: c.what,
+        findings: input.links.filter((l) => l.contradiction_id === c.id && sentence.has(l.finding_id)).map((l) => sentence.get(l.finding_id)!),
+      }));
+    saved = {
+      heading: NIGHT_COPY.heading(day(night.night_on)),
+      brief: (["learned", "contradicted", "stillOpen", "cannotDo"] as const).map((key) => ({ title: NIGHT_COPY.brief[key], lines: strings(brief[key]) })),
+      toLookAt,
+      questions,
+      contradictions,
+    };
+  }
+
+  const count = (outcome: string | null) => standing.filter((f) => f.outcome === outcome).length;
+  return { status, saved, sorted: NIGHT_COPY.sorted(standing.length, count("fits"), count("written_down"), count("gap"), count(null)) };
+}

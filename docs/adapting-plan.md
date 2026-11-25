@@ -711,9 +711,9 @@ he was given, and next morning Rahat shows him what it understood and what it
 would ask next. That is decision 13's "the owner's own notes as the first
 answers".
 
-**As built: step 4 (A6, part 1).** The clock, the record and the saving
-(migration `20261127200000`, `lib/adapting/night-run.ts`,
-`app/api/clock/night/route.ts`); the morning's screen is part 2.
+**As built: step 4 (A6).** The clock, the record and the saving (part 1:
+migration `20261127200000`, `lib/adapting/night-run.ts`,
+`app/api/clock/night/route.ts`), and the morning's screen (part 2).
 
 - **When.** The `pg_cron` job `rahat-night` calls `/api/clock/night` every
   fifteen minutes from 8 PM to 9 AM in India, while any school has a case
@@ -764,6 +764,14 @@ answers".
   `case_night_save()` on the case file, and holds no right on any case
   table; nobody signed in, a team member included, reads the night's own
   table or runs them (`supabase/rls.integration.test.ts`).
+- **The morning** (part 2, `app/team/[school]/LastNight.tsx`,
+  `night-view.ts`). At the top of the case file, "Last night" says where the
+  latest night stands (not read yet, being read, or did not finish and why)
+  and shows the latest night saved: the brief's four lists, what the sorting
+  was unsure of beside each finding, this morning's questions (to whom, by
+  email or in person, why, and what to look at closely) and the
+  contradictions found, with a line on how the case's findings are sorted.
+  It is read only: approving and sending the questions comes with A9.
 
 ### 5.4 Emailed questions, and reading the replies
 
@@ -997,7 +1005,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
 | A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
-| A6 | Part 1 built (section 5.3, "As built: step 4"): the clock, the record and the saving; part 2 is the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
+| A6 | Built (section 5.3, "As built: step 4"), in two parts: the clock, the record and the saving; then the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |

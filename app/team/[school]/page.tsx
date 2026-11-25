@@ -7,12 +7,14 @@ import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { dayInIndia } from "../team-view";
 import AddNote from "./AddNote";
+import LastNight from "./LastNight";
 import OpenCaseButton from "./OpenCaseButton";
 import PeopleChosen from "./PeopleChosen";
 import SourceList from "./SourceList";
 import UploadFiles from "./UploadFiles";
 import { CASE_COPY, caseSchool, peopleView, sourcesView } from "./case-view";
 import { findingsLines } from "./findings-view";
+import { nightView, type NightStatus } from "./night-view";
 import { readLines } from "./reading-view";
 
 /**
@@ -23,8 +25,9 @@ import { readLines } from "./reading-view";
  * and uploads the documents and photos the school handed over. Under each
  * document and photo is what Rahat has read in it so far, with the way to
  * its own page (sources/[source]/page.tsx), where a member has Rahat read
- * it and checks the reading. The nightly run and the plan come with the pull
- * requests that follow.
+ * it and checks the reading. Above them is last night's reading (A6): the
+ * owner's brief, this morning's questions and the contradictions found. The
+ * plan comes with the pull requests that follow.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
  * Next builds this page whether or not the layout renders it, and for anyone
@@ -85,14 +88,20 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
   }
 
   // Through the team's own functions: nobody holds a right on a case table.
-  const [peopleRead, sourcesRead, filesRead, proposalsRead, findingsRead, readingsRead] = await Promise.all([
-    caseRows(supabase, "case_people", school.caseId),
-    caseRows(supabase, "case_sources", school.caseId),
-    caseRows(supabase, "case_files", school.caseId),
-    caseRows(supabase, "case_proposals", school.caseId),
-    caseRows(supabase, "case_findings", school.caseId),
-    caseRows(supabase, "case_readings", school.caseId),
-  ]);
+  const [peopleRead, sourcesRead, filesRead, proposalsRead, findingsRead, readingsRead, nightsRead, questionsRead, contradictionsRead, linksRead, statusRead] =
+    await Promise.all([
+      caseRows(supabase, "case_people", school.caseId),
+      caseRows(supabase, "case_sources", school.caseId),
+      caseRows(supabase, "case_files", school.caseId),
+      caseRows(supabase, "case_proposals", school.caseId),
+      caseRows(supabase, "case_findings", school.caseId),
+      caseRows(supabase, "case_readings", school.caseId),
+      caseRows(supabase, "case_nights", school.caseId),
+      caseRows(supabase, "case_questions", school.caseId),
+      caseRows(supabase, "case_contradictions", school.caseId),
+      caseRows(supabase, "case_contradiction_findings", school.caseId),
+      supabase.rpc("case_night_status", { p_case: school.caseId }),
+    ]);
   const peopleRows = readData(peopleRead) ?? [];
   const people = peopleView(peopleRows);
   const sourceRows = readData(sourcesRead) ?? [];
@@ -101,6 +110,17 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
   const proposalLines = readLines(sourceRows, readData(proposalsRead) ?? []);
   const foundLines = findingsLines(sourceRows, readData(findingsRead) ?? [], readData(readingsRead) ?? []);
   const read = Object.fromEntries([...proposalLines].map(([id, lines]) => [id, [...(foundLines.has(id) ? [{ line: foundLines.get(id)!, checked: null }] : []), ...lines]]));
+  const findingRows = readData(findingsRead) ?? [];
+  // Last night's reading (A6): where the latest night stands, and the latest one saved into the case.
+  const night = nightView({
+    status: (readData(statusRead) ?? []) as unknown as NightStatus[],
+    nights: readData(nightsRead) ?? [],
+    people: peopleRows.filter((p) => p.removed_at === null),
+    questions: readData(questionsRead) ?? [],
+    findings: findingRows,
+    contradictions: readData(contradictionsRead) ?? [],
+    links: readData(linksRead) ?? [],
+  });
   const cut = sources.all > sources.shown ? CASE_COPY.sources.cut(sources.shown, sources.all) : null;
   const askable = people.chosen.map((p) => ({ id: p.id, name: p.name }));
   // The server's moment this page was drawn: the forms work out today from it on a page left open past midnight.
@@ -115,6 +135,8 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
     <>
       {heading}
       <p className={`${PROSE} mt-3 text-[18px] leading-[1.55] text-muted`}>{CASE_COPY.lead}</p>
+
+      <LastNight view={night} />
 
       <div className="mt-12 grid gap-x-16 gap-y-14 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section aria-labelledby="case-sources">

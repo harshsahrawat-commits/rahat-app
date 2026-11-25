@@ -78889,7 +78889,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/page.tsx:49",
+     "at": "app/team/[school]/page.tsx:52",
      "from": "screen",
      "targets": [
       "/team"
