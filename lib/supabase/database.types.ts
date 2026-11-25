@@ -1829,6 +1829,78 @@ export type Database = {
           },
         ]
       }
+      case_night_runs: {
+        Row: {
+          attempts: number
+          batch_id: string | null
+          case_id: string
+          ended_at: string | null
+          id: string
+          in_batch: boolean | null
+          input_tokens: number | null
+          model: string | null
+          night: NonNullable<Json>
+          night_id: string | null
+          night_on: string
+          output_tokens: number | null
+          reason: string | null
+          school_id: string
+          sent_at: string
+          state: string
+        }
+        Insert: {
+          attempts?: number
+          batch_id?: string | null
+          case_id: string
+          ended_at?: string | null
+          id?: string
+          in_batch?: boolean | null
+          input_tokens?: number | null
+          model?: string | null
+          night: NonNullable<Json>
+          night_id?: string | null
+          night_on: string
+          output_tokens?: number | null
+          reason?: string | null
+          school_id: string
+          sent_at?: string
+          state?: string
+        }
+        Update: {
+          attempts?: number
+          batch_id?: string | null
+          case_id?: string
+          ended_at?: string | null
+          id?: string
+          in_batch?: boolean | null
+          input_tokens?: number | null
+          model?: string | null
+          night?: NonNullable<Json>
+          night_id?: string | null
+          night_on?: string
+          output_tokens?: number | null
+          reason?: string | null
+          school_id?: string
+          sent_at?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_night_runs_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_night_runs_night_id_case_id_fkey"
+            columns: ["night_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_nights"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
       case_nights: {
         Row: {
           added_at: string
@@ -2102,6 +2174,7 @@ export type Database = {
           person_id: string
           school_id: string
           sent_at: string | null
+          unsure: string | null
           via: string
           why: string | null
           withdrawn_at: string | null
@@ -2121,6 +2194,7 @@ export type Database = {
           person_id: string
           school_id: string
           sent_at?: string | null
+          unsure?: string | null
           via: string
           why?: string | null
           withdrawn_at?: string | null
@@ -2140,6 +2214,7 @@ export type Database = {
           person_id?: string
           school_id?: string
           sent_at?: string | null
+          unsure?: string | null
           via?: string
           why?: string | null
           withdrawn_at?: string | null
@@ -10842,6 +10917,29 @@ export type Database = {
       }
       // Called only inside the case functions (no grant to anyone).
       case_row_columns: { Args: { p_row: Json; p_table: string }; Returns: string }
+      // Called only by the pg_cron job rahat-night (no grant to anyone).
+      case_night_call: { Args: Record<PropertyKey, never>; Returns: number | null }
+      // Kept by hand: since is null before a case's first saved night.
+      case_night_cases: {
+        Args: Record<PropertyKey, never>
+        Returns: { case_id: string; school_id: string; school_name: string; since: string | null }[]
+      }
+      case_night_read: { Args: { p_case: string }; Returns: Json }
+      // Called only inside case_night_save (no grant to anyone).
+      case_night_ref: { Args: { p_case: string; p_new: string[]; p_ref: Json }; Returns: string | null }
+      case_night_save: {
+        Args: {
+          p_brief: Json
+          p_in_batch: boolean
+          p_input: number
+          p_model: string
+          p_output: number
+          p_run: string
+          p_thought: Json
+        }
+        Returns: string
+      }
+      case_night_status: { Args: { p_case: string }; Returns: Json }
       case_rows: { Args: { p_case: string; p_table: string }; Returns: Json }
       // Called only inside the case functions (no grant to anyone).
       case_table_takes: { Args: { p_table: string; p_what: string }; Returns: boolean }

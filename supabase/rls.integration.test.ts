@@ -31565,6 +31565,211 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(definers.length).toBe(8);
       for (const d of definers) expect([d.name, d.definer, d.path]).toEqual([d.name, true, 'search_path=""']);
     });
+
+    describe("the nightly run (20261125120000)", () => {
+      const SAVE = "select case_night_save($1, $2::jsonb, $3::jsonb, 'claude-opus-5-5', 5000, 900, true) as night";
+      /** As Rahat's server: tonight's night of a case, kept as it was sent. */
+      const sendNight = async (caseId: string, school = S1, nightOn = "2026-11-25") =>
+        asRahat(async () =>
+          one(
+            await client.query<{ id: string }>(
+              "insert into case_night_runs (case_id, school_id, night_on, night, batch_id) values ($1, $2, $3, '{\"schoolName\":\"x\"}', 'msgbatch_1') returning id",
+              [caseId, school, nightOn],
+            ),
+          ).id,
+        );
+
+      it("reads and saves a case only as Rahat's server; the team reads only the nights' progress", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          const run = await sendNight(c.id);
+
+          const can = async (role: string, fn: string) =>
+            one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+          for (const fn of ["case_night_cases()", "case_night_read(uuid)", "case_night_save(uuid,jsonb,jsonb,text,integer,integer,boolean)"]) {
+            expect(await can("service_role", fn), fn).toBe(true);
+            for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+          }
+          for (const fn of ["case_night_ref(jsonb,uuid[],uuid)", "case_night_call()"]) {
+            for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+          }
+          expect(await can("authenticated", "case_night_status(uuid)")).toBe(true);
+          expect(await can("anon", "case_night_status(uuid)")).toBe(false);
+          expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = 'public.case_night_runs'::regclass")).on).toBe(true);
+
+          // Nobody signed in reads or writes the night's own record, a member of the team included.
+          for (const uid of [TEAM, ...OUTSIDERS]) {
+            await as(uid);
+            for (const sql of [
+              "select 1 from case_night_runs",
+              `insert into case_night_runs (case_id, school_id, night_on, night) values ('${c.id}', '${S1}', '2026-11-26', '{}')`,
+              `select case_night_read('${c.id}')`,
+              "select case_night_cases()",
+            ]) {
+              expect((await attempt(sql))?.code, `${uid} ${sql}`).toBe("42501");
+            }
+          }
+          // The team reads where each night stands, without the case as the night read it; nobody else does.
+          await as(TEAM);
+          const status = one(await client.query<{ s: Record<string, unknown>[] }>("select case_night_status($1) as s", [c.id])).s;
+          expect(status).toEqual([expect.objectContaining({ id: run, night_on: "2026-11-25", state: "sent", attempts: 0, night_id: null })]);
+          expect(status[0]).not.toHaveProperty("night");
+          for (const uid of OUTSIDERS) {
+            await as(uid);
+            expect(await hintFrom("select case_night_status($1)", [c.id]), uid).toBe("case_team_only");
+          }
+
+          // The server moves a night along, but never changes the case, the night as read, its batch or its saved night by hand.
+          await as(null);
+          const school = one(await client.query<{ name: string }>("select name from schools where id = $1", [S1])).name;
+          await asRahat(async () => {
+            for (const sql of [
+              `update case_night_runs set night = '{}' where id = '${run}'`,
+              `update case_night_runs set batch_id = 'other' where id = '${run}'`,
+              `update case_night_runs set night_id = '${c.night}' where id = '${run}'`,
+              `update case_night_runs set case_id = case_id where id = '${run}'`,
+              `delete from case_night_runs where id = '${run}'`,
+            ]) {
+              expect((await attempt(sql))?.code, sql).toBe("42501");
+            }
+            expect(await attempt(`update case_night_runs set state = 'to_ask', reason = 'errored' where id = '${run}'`)).toBeNull();
+            // A night is saved only by the saver, which fills the night it saved.
+            expect((await attempt(`update case_night_runs set state = 'saved', ended_at = now() where id = '${run}'`))?.code).toBe("23514");
+            // Every case, with its school's name and nothing saved yet.
+            expect((await client.query("select * from case_night_cases()")).rows).toEqual([{ case_id: c.id, school_id: S1, school_name: school, since: null }]);
+            const read = one(await client.query<{ r: Record<string, Record<string, unknown>[]> }>("select case_night_read($1) as r", [c.id])).r;
+            // Everything in one transaction was added at the same moment, so the order here is by id.
+            expect(read.people!.map((p) => p.name).sort()).toEqual(["Mr Verma", "Mrs Sharma"]);
+            const byId = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.id).localeCompare(String(b.id));
+            expect(read.sources!.map((s) => [s.id, s.kind, s.body !== null])).toEqual(
+              [
+                { id: c.handbook, kind: "document", body: false },
+                { id: c.note, kind: "owner_note", body: true },
+                { id: c.answer, kind: "email_answer", body: true },
+              ].sort(byId).map((s) => [s.id, s.kind, s.body]),
+            );
+            expect(read.sources!.find((s) => s.id === c.answer)!.replies_to).toEqual([c.question]);
+            expect(read.findings!.map((f) => f.id).sort()).toEqual([c.fHandbook, c.fNote].sort());
+            expect(read.questions).toEqual([{ id: c.question, person_id: c.verma, body: "Is the lunch-duty rota followed?", sent_at: null, answered: true, withdrawn: false }]);
+            expect(read.contradictions).toEqual([{ about: "Whether the rota is followed.", finding_ids: [c.fHandbook, c.fNote].sort() }]);
+          });
+        });
+      });
+
+      it("saves a night into its case in one go, respecting what changed since it was sent", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          const own = { case_id: c.id, school_id: S1 };
+          // Since the night was sent: a source removed, a person removed, the owner answered a gap, and two questions wait.
+          await as(TEAM);
+          const rao = (await add("case_people", { ...own, full_name: "Ms Rao", role: "Office", email: null })).id;
+          const old = (await add("case_people", { ...own, full_name: "Mr Old", role: "Clerk", email: "old@school.test" })).id;
+          await change("case_people", c.id, old, { removed_at: "2026-11-25T10:00:00Z" });
+          const gone = (await add("case_sources", { ...own, kind: "owner_note", via: "owner", body: "Something since taken back." })).id;
+          await change("case_sources", c.id, gone, { removed_at: "2026-11-25T10:00:00Z" });
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota.", owner_answer: "not_planned" });
+          const open = (await add("case_questions", { ...own, person_id: c.sharma, body: "Who takes lunch duty?", via: "email" })).id;
+          const needless = (await add("case_questions", { ...own, person_id: c.verma, body: "Is there a rota?", via: "email" })).id;
+          await as(null);
+          const run = await sendNight(c.id);
+          // In another school's case: never named by this night.
+          const other = await fullCase(as, S2, false);
+
+          const brief = { learned: ["Lunch duty goes in turns."], contradicted: [], stillOpen: [], cannotDo: [], toLookAt: [], dropped: { newFindings: 0 } };
+          const thought = {
+            new_findings: [
+              { source_id: c.note, kind: "practice", sentence: "Lunch duty goes in turns.", words: "in turns", unsure: null, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
+              { source_id: gone, kind: "practice", sentence: "From a source taken back.", words: "", unsure: null, outcome: "gap", place: null, gap_why: "None.", same_as: null },
+              { source_id: c.answer, kind: "practice", sentence: "The rota is on paper.", words: "", unsure: "Only one person said so.", outcome: "gap", place: null, gap_why: "Rahat has no paper rota.", same_as: { new: 0 } },
+            ],
+            sorted: [
+              { finding_id: c.fHandbook, outcome: "written_down", place: null, gap_why: null, same_as: { id: c.fNote } },
+              { finding_id: c.fNote, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
+              { finding_id: other.fHandbook, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
+            ],
+            contradictions: [
+              { about: "Turns or a rota.", findings: [{ new: 0 }, { id: c.fHandbook }] },
+              { about: "Only one left.", findings: [{ new: 1 }, { id: c.fHandbook }] },
+              { about: "Another school's.", findings: [{ id: other.fHandbook }, { id: c.fHandbook }] },
+            ],
+            answered: [
+              { question_id: open, source_id: c.note },
+              { question_id: c.question, source_id: c.note },
+              { question_id: needless, source_id: gone },
+            ],
+            withdrawn: [{ question_id: needless, why: "The handbook answers it." }, { question_id: c.question, why: "Already answered." }],
+            questions: [
+              { person_id: c.sharma, body: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.", about: [{ new: 0 }, { id: c.fHandbook }, { id: other.fNote }] },
+              { person_id: rao, body: "Is the duty list kept in the office?", why: null, unsure: null, about: [] },
+              { person_id: old, body: "Never asked.", why: null, unsure: null, about: [] },
+              { person_id: other.sharma, body: "Never asked either.", why: null, unsure: null, about: [] },
+            ],
+          };
+          const night = await asRahat(async () => one(await client.query<{ night: string }>(SAVE, [run, JSON.stringify(brief), JSON.stringify(thought)])).night);
+
+          expect(one(await client.query("select case_id, night_on::text, brief, model, input_tokens, output_tokens, added_by from case_nights where id = $1", [night]))).toEqual({
+            case_id: c.id, night_on: "2026-11-25", brief, model: "claude-opus-5-5", input_tokens: 5000, output_tokens: 900, added_by: null,
+          });
+          const found = (
+            await client.query("select id, source_id, sentence, read_sentence, kind, read_kind, outcome, place, gap_why, unsure, same_as, added_by from case_findings where night_id = $1 order by sentence", [night])
+          ).rows;
+          expect(found).toEqual([
+            { id: expect.any(String), source_id: c.note, sentence: "Lunch duty goes in turns.", read_sentence: "Lunch duty goes in turns.", kind: "practice", read_kind: "practice", outcome: "fits", place: "timetable", gap_why: null, unsure: null, same_as: null, added_by: null },
+            { id: expect.any(String), source_id: c.answer, sentence: "The rota is on paper.", read_sentence: "The rota is on paper.", kind: "practice", read_kind: "practice", outcome: "gap", place: null, gap_why: "Rahat has no paper rota.", unsure: "Only one person said so.", same_as: expect.any(String), added_by: null },
+          ]);
+          const turns = found[0]!.id as string;
+          expect(found[1]!.same_as).toBe(turns);
+          // Sorted: the handbook's finding, never the gap the owner answered, never another case's finding.
+          const sortedRows = (await client.query("select id, outcome, place, gap_why, owner_answer, same_as from case_findings where id = any($1) order by id", [[c.fHandbook, c.fNote, other.fHandbook]])).rows;
+          expect(sortedRows.find((f) => f.id === c.fHandbook)).toMatchObject({ outcome: "written_down", place: null, same_as: c.fNote });
+          expect(sortedRows.find((f) => f.id === c.fNote)).toMatchObject({ outcome: "gap", gap_why: "Rahat keeps no rota.", owner_answer: "not_planned" });
+          expect(sortedRows.find((f) => f.id === other.fHandbook)).toMatchObject({ outcome: null });
+          // One contradiction: the other two named fewer than two findings of this case.
+          const contra = (await client.query("select id, what from case_contradictions where night_id = $1", [night])).rows;
+          expect(contra).toEqual([{ id: expect.any(String), what: "Turns or a rota." }]);
+          expect((await client.query("select finding_id from case_contradiction_findings where contradiction_id = $1 order by finding_id", [contra[0]!.id])).rows.map((r) => r.finding_id)).toEqual([turns, c.fHandbook].sort());
+          // Answered by the owner's note; a question already answered stays answered by its reply; a removed source answers nothing.
+          const q = async (id: string) => one(await client.query("select answered_by_source_id, withdrawn_at is not null as withdrawn, withdrawn_why, withdrawn_by from case_questions where id = $1", [id]));
+          expect(await q(open)).toEqual({ answered_by_source_id: c.note, withdrawn: false, withdrawn_why: null, withdrawn_by: null });
+          expect(await q(c.question)).toEqual({ answered_by_source_id: c.answer, withdrawn: false, withdrawn_why: null, withdrawn_by: null });
+          expect(await q(needless)).toEqual({ answered_by_source_id: null, withdrawn: true, withdrawn_why: "The handbook answers it.", withdrawn_by: null });
+          // Tomorrow's questions: by email where the case has an address, in person where it has none; nobody removed, nobody of another case.
+          const asked = (await client.query("select id, person_id, body, why, unsure, via, approved_at, sent_at from case_questions where night_id = $1 order by body desc", [night])).rows;
+          expect(asked).toEqual([
+            { id: expect.any(String), person_id: c.sharma, body: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.", via: "email", approved_at: null, sent_at: null },
+            { id: expect.any(String), person_id: rao, body: "Is the duty list kept in the office?", why: null, unsure: null, via: "in_person", approved_at: null, sent_at: null },
+          ]);
+          expect((await client.query("select finding_id from case_question_findings where question_id = $1 order by finding_id", [asked[0]!.id])).rows.map((r) => r.finding_id)).toEqual([turns, c.fHandbook].sort());
+          // The night is saved, once.
+          expect(one(await client.query("select state, reason, night_id, in_batch, model, input_tokens, ended_at is not null as ended from case_night_runs where id = $1", [run]))).toEqual({
+            state: "saved", reason: null, night_id: night, in_batch: true, model: "claude-opus-5-5", input_tokens: 5000, ended: true,
+          });
+          await asRahat(async () => {
+            expect(await hintFrom(SAVE, [run, JSON.stringify(brief), JSON.stringify(thought)])).toBe("case_night_ended");
+            expect(await hintFrom(SAVE, [randomUUID(), JSON.stringify(brief), JSON.stringify(thought)])).toBe("case_night_none");
+            expect((await client.query("select since is not null as since from case_night_cases() where case_id = $1", [c.id])).rows).toEqual([{ since: true }]);
+          });
+          // The team sees the night saved.
+          await as(TEAM);
+          expect(one(await client.query<{ s: Record<string, unknown>[] }>("select case_night_status($1) as s", [c.id])).s).toEqual([
+            expect.objectContaining({ id: run, state: "saved", night_id: night, in_batch: true }),
+          ]);
+        });
+      });
+
+      it("fails a whole night the case refuses, leaving nothing of it behind", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          const run = await sendNight(c.id);
+          const bad = { new_findings: [{ source_id: c.note, kind: "practice", sentence: "x".repeat(2001), words: "", outcome: "fits", place: "timetable" }] };
+          await asRahat(async () => {
+            expect((await attempt(SAVE, [run, JSON.stringify({ learned: [] }), JSON.stringify(bad)]))?.code).toBe("23514");
+          });
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from case_nights where case_id = $1 and night_on = '2026-11-25'", [c.id])).n).toBe(0);
+          expect(one(await client.query("select state from case_night_runs where id = $1", [run]))).toEqual({ state: "sent" });
+        });
+      });
+    });
   });
 
   describe("function privileges — nothing full-power is open to everyone", () => {
