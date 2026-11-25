@@ -360,6 +360,8 @@ export function staffNoteWords(n: StaffRowNote): string {
     case "partOfSchool":
       // A head the list ties to one part of the school would see the whole school on the principal's side.
       return `Row ${n.row}'s ${n.from === "post" ? "post" : n.from === "department" ? "department" : "group heading"} names one part of the school, ${q(n.words)}: give them "In charge of a part of the school" and its Classes, or they would see the whole school.`;
+    case "placeholderPhone":
+      return `A phone that is nobody's (one digit repeated, or the digits in order) is left off on ${rowsInWords(n.rows)}.`;
   }
 }
 
