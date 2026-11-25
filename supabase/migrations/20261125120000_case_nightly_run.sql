@@ -30,7 +30,10 @@ create table public.case_night_runs (
   -- the answer's short names can be turned back into the case's rows.
   night jsonb not null,
   sent_at timestamptz not null default now(),
-  -- The Message Batch it went in; null for a night asked directly from the start.
+  -- The Message Batch it went in. Null while the night is kept but not yet
+  -- in a batch: it is kept before it is sent, so a night the table refuses is
+  -- never sent and paid for, and one whose batch could not be sent goes in a
+  -- later call's batch (from 5 AM it is asked directly).
   batch_id text,
   state text not null default 'sent',
   -- Why it is to be asked again, or why it failed, as one word.
@@ -65,12 +68,13 @@ alter table public.case_night_runs enable row level security;
 create index case_night_runs_open_idx on public.case_night_runs (night_on, state) where state in ('sent', 'to_ask');
 create index case_night_runs_case_idx on public.case_night_runs (case_id, school_id);
 
--- The server adds a night and moves it along; the case, the night as read,
--- the batch and the saved night are never changed by hand (only
--- case_night_save() fills night_id, as its owner).
+-- The server adds a night and moves it along; the case, the night as read
+-- and the saved night are never changed by hand (only case_night_save()
+-- fills night_id, as its owner). The batch is written once the night that
+-- was kept has gone in one.
 revoke all on public.case_night_runs from anon, authenticated, service_role;
 grant select, insert on public.case_night_runs to service_role;
-grant update (state, reason, attempts, model, input_tokens, output_tokens, in_batch, ended_at)
+grant update (batch_id, state, reason, attempts, model, input_tokens, output_tokens, in_batch, ended_at)
   on public.case_night_runs to service_role;
 
 -- A question the night asks may carry why the owner should look at it
@@ -104,11 +108,15 @@ comment on function public.case_night_cases() is
 
 -- One case as the night reads it: the people and sources not marked
 -- removed, the findings not struck, every question and the contradictions
--- nobody has chosen between yet. The server leaves out what a removed person
--- said and what rests on a removed source (lib/adapting/night-run.ts).
+-- nobody has chosen between yet, and the moment the database read them. The
+-- server leaves out what a removed person said and what rests on a removed
+-- source (lib/adapting/night-run.ts), and marks new what was added since the
+-- last saved night was read: a source added since, or a finding no night has
+-- sorted yet (a document the team had Rahat read since).
 create or replace function public.case_night_read(p_case uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
+    'read_at', now(),
     'people', coalesce((
       select jsonb_agg(jsonb_build_object(
                'id', p.id, 'name', p.full_name, 'role', p.role, 'stopped', p.stopped_at is not null
@@ -118,7 +126,8 @@ language sql stable security definer set search_path = '' as $$
     ), '[]'::jsonb),
     'sources', coalesce((
       select jsonb_agg(jsonb_build_object(
-               'id', s.id, 'kind', s.kind, 'person_id', s.person_id, 'received_at', s.received_at, 'title', s.title,
+               'id', s.id, 'kind', s.kind, 'person_id', s.person_id, 'received_at', s.received_at, 'added_at', s.added_at,
+               'title', s.title,
                'body', case when s.kind in ('email_answer', 'owner_note') then s.body end,
                'replies_to', coalesce((
                  select jsonb_agg(r.question_id order by r.added_at, r.question_id)
@@ -132,7 +141,8 @@ language sql stable security definer set search_path = '' as $$
     'findings', coalesce((
       select jsonb_agg(jsonb_build_object(
                'id', f.id, 'source_id', f.source_id, 'sentence', f.sentence, 'kind', f.kind, 'page', f.page,
-               'outcome', f.outcome, 'place', f.place, 'same_as', f.same_as, 'added_at', f.added_at
+               'outcome', f.outcome, 'place', f.place, 'same_as', f.same_as, 'added_at', f.added_at,
+               'night_id', f.night_id
              ) order by f.added_at, f.id)
         from public.case_findings f
        where f.case_id = p_case and f.struck_at is null
@@ -162,13 +172,14 @@ $$;
 revoke execute on function public.case_night_read(uuid) from public, anon, authenticated;
 grant execute on function public.case_night_read(uuid) to service_role;
 comment on function public.case_night_read(uuid) is
-  'For the nightly run only: one case''s people and sources not marked removed, its findings not struck, its questions and its open contradictions, as one object of lists.';
+  'For the nightly run only: one case''s people and sources not marked removed, its findings not struck, its questions and its open contradictions, as one object of lists, with the moment it was read (read_at).';
 
 -- ─── §3 saving a night ──────────────────────────────────────────────────────
 
 -- One finding the night names: a finding of the case by its id, or one of
 -- tonight's new findings by its place in the list (null when that one was
--- not kept). Anything else, or a finding of another case, is null.
+-- not kept). Anything else, a finding of another case, or one struck, is
+-- null.
 create or replace function public.case_night_ref(p_ref jsonb, p_new uuid[], p_case uuid) returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -190,12 +201,16 @@ begin
   if jsonb_typeof(p_ref -> 'id') <> 'string' or (p_ref ->> 'id') !~ '^[0-9a-f-]{36}$' then
     return null;
   end if;
-  return (select f.id from public.case_findings f where f.id = (p_ref ->> 'id')::uuid and f.case_id = p_case);
+  -- A finding struck since the night was sent is in nothing from here on.
+  return (
+    select f.id from public.case_findings f
+     where f.id = (p_ref ->> 'id')::uuid and f.case_id = p_case and f.struck_at is null
+  );
 end;
 $$;
 revoke execute on function public.case_night_ref(jsonb, uuid[], uuid) from public, anon, authenticated, service_role;
 comment on function public.case_night_ref(jsonb, uuid[], uuid) is
-  'Inside case_night_save() only: the finding a night names, {"id": a finding of the case} or {"new": its place among tonight''s new findings}, or null. No grant to anyone.';
+  'Inside case_night_save() only: the finding a night names, {"id": a finding of the case not struck} or {"new": its place among tonight''s new findings}, or null. No grant to anyone.';
 
 -- Saves one night into its case in one go, and marks the night saved. What
 -- changed in the case since the night was sent is respected: a source marked
@@ -269,14 +284,16 @@ begin
     end if;
   end loop;
 
-  -- The findings the case already held, sorted tonight.
+  -- The findings the case already held, sorted tonight: each then names this
+  -- night as the one that sorted it.
   for v_item in select e.value from jsonb_array_elements(coalesce(p_thought -> 'sorted', '[]'::jsonb)) e(value) loop
     v_target := public.case_night_ref(v_item -> 'same_as', v_new, v_run.case_id);
     update public.case_findings f
        set outcome = v_item ->> 'outcome',
            place = v_item ->> 'place',
            gap_why = v_item ->> 'gap_why',
-           same_as = case when v_target is distinct from f.id then v_target end
+           same_as = case when v_target is distinct from f.id then v_target end,
+           night_id = v_night
      where f.id = (v_item ->> 'finding_id')::uuid
        and f.case_id = v_run.case_id
        and f.struck_at is null

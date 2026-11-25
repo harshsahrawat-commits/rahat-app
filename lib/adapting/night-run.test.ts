@@ -43,13 +43,13 @@ function caseRead(over: Partial<CaseRead> = {}): CaseRead {
       { id: VERMA, name: "Mr Verma", role: "Vice principal", stopped: true },
     ],
     sources: [
-      { id: "s-hand", kind: "document", person_id: null, received_at: "2026-11-23T05:00:00Z", title: "Staff handbook", body: null, replies_to: [] },
-      { id: "s-reply", kind: "email_answer", person_id: SHARMA, received_at: "2026-11-25T08:00:00Z", title: "Re: questions", body: "We sign the register at 7:40.", replies_to: ["q-asked", "q-gone"] },
-      { id: "s-note", kind: "owner_note", person_id: null, received_at: "2026-11-24T10:00:00Z", title: null, body: "The gate opens at 7.", replies_to: [] },
+      { id: "s-hand", kind: "document", person_id: null, received_at: "2026-11-23T05:00:00Z", added_at: "2026-11-23T05:00:00Z", title: "Staff handbook", body: null, replies_to: [] },
+      { id: "s-reply", kind: "email_answer", person_id: SHARMA, received_at: "2026-11-25T08:00:00Z", added_at: "2026-11-25T08:00:00Z", title: "Re: questions", body: "We sign the register at 7:40.", replies_to: ["q-asked", "q-gone"] },
+      { id: "s-note", kind: "owner_note", person_id: null, received_at: "2026-11-24T10:00:00Z", added_at: "2026-11-24T10:00:00Z", title: null, body: "The gate opens at 7.", replies_to: [] },
     ],
     findings: [
-      { id: "f-1", source_id: "s-hand", sentence: "Leave needs the VP's sign-off.", kind: "written_policy", page: 3, outcome: "fits", place: "leave", same_as: null, added_at: "2026-11-23T05:10:00Z" },
-      { id: "f-2", source_id: "s-hand", sentence: "The gate closes at 7:55.", kind: "written_policy", page: 4, outcome: null, place: null, same_as: "f-1", added_at: "2026-11-23T05:10:00Z" },
+      { id: "f-1", source_id: "s-hand", sentence: "Leave needs the VP's sign-off.", kind: "written_policy", page: 3, outcome: "fits", place: "leave", same_as: null, added_at: "2026-11-23T05:10:00Z", night_id: null },
+      { id: "f-2", source_id: "s-hand", sentence: "The gate closes at 7:55.", kind: "written_policy", page: 4, outcome: null, place: null, same_as: "f-1", added_at: "2026-11-23T05:10:00Z", night_id: null },
     ],
     questions: [
       { id: "q-asked", person_id: SHARMA, body: "When is the register signed?", sent_at: "2026-11-24T20:00:00Z", answered: false, withdrawn: false },
@@ -94,21 +94,31 @@ describe("nightCaseFrom", () => {
 
   it("marks a document new when a finding was read from it after the last night", () => {
     const read = caseRead();
-    read.findings.push({ id: "f-3", source_id: "s-hand", sentence: "Assembly is at 8.", kind: "practice", page: 5, outcome: null, place: null, same_as: null, added_at: "2026-11-25T09:00:00Z" });
+    read.findings.push({ id: "f-3", source_id: "s-hand", sentence: "Assembly is at 8.", kind: "practice", page: 5, outcome: null, place: null, same_as: null, added_at: "2026-11-25T09:00:00Z", night_id: null });
     const night = nightCaseFrom(read, "School", "2026-11-25", "2026-11-24T15:00:00Z");
     expect(night.sources.find((s) => s.id === "s-hand")!.isNew).toBe(true);
+  });
+
+  it("marks new a note typed today about an earlier day, but not a source whose only new findings the last night wrote itself", () => {
+    const read = caseRead();
+    // Typed on the 25th about the 23rd's visit: received the 23rd, added the 25th.
+    read.sources[2] = { ...read.sources[2]!, received_at: "2026-11-23T06:30:00Z", added_at: "2026-11-25T09:00:00Z" };
+    // The night of the 24th read s-hand and saved a finding from it after it was sent.
+    read.findings.push({ id: "f-3", source_id: "s-hand", sentence: "Assembly is at 8.", kind: "practice", page: 5, outcome: "fits", place: null, same_as: null, added_at: "2026-11-24T21:00:00Z", night_id: "night-24" });
+    const night = nightCaseFrom(read, "School", "2026-11-25", "2026-11-24T15:00:00Z");
+    expect(night.sources.map((s) => [s.id, s.isNew])).toEqual([["s-hand", false], ["s-reply", true], ["s-note", true]]);
   });
 
   it("leaves out what a removed person said, the findings resting on it, and links to anything left out", () => {
     const read = caseRead({
       sources: [
         ...caseRead().sources,
-        { id: "s-old", kind: "email_answer", person_id: "removed-person", received_at: "2026-11-25T09:00:00Z", title: null, body: "Old words", replies_to: [] },
+        { id: "s-old", kind: "email_answer", person_id: "removed-person", received_at: "2026-11-25T09:00:00Z", added_at: "2026-11-25T09:00:00Z", title: null, body: "Old words", replies_to: [] },
       ],
       findings: [
         ...caseRead().findings,
-        { id: "f-old", source_id: "s-old", sentence: "Old finding.", kind: "practice", page: null, outcome: null, place: null, same_as: null, added_at: "2026-11-25T09:00:00Z" },
-        { id: "f-4", source_id: "s-note", sentence: "The gate opens at 7.", kind: "practice", page: null, outcome: null, place: null, same_as: "f-old", added_at: "2026-11-25T09:00:00Z" },
+        { id: "f-old", source_id: "s-old", sentence: "Old finding.", kind: "practice", page: null, outcome: null, place: null, same_as: null, added_at: "2026-11-25T09:00:00Z", night_id: null },
+        { id: "f-4", source_id: "s-note", sentence: "The gate opens at 7.", kind: "practice", page: null, outcome: null, place: null, same_as: "f-old", added_at: "2026-11-25T09:00:00Z", night_id: null },
       ],
       contradictions: [{ about: "Old and new", finding_ids: ["f-old", "f-4"] }],
     });
@@ -206,14 +216,14 @@ describe("saveArgs", () => {
 type Run = Record<string, unknown> & { id: string; case_id: string; night_on: string; state: string; attempts: number };
 
 /** A fake service-role client: case_night_runs in memory, the three functions answered from the case given. */
-function fakeDb(opts: { runs?: Run[]; reads?: Record<string, CaseRead>; saveError?: boolean } = {}) {
+function fakeDb(opts: { runs?: Run[]; reads?: Record<string, CaseRead>; saveError?: boolean; since2?: string | null; refuse?: string } = {}) {
   const runs: Run[] = opts.runs ?? [];
   const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
     if (name === "case_night_cases") {
       return {
         data: [
           { case_id: CASE, school_id: SCHOOL, school_name: "Greenfield", since: "2026-11-24T15:00:00Z" },
-          { case_id: CASE2, school_id: SCHOOL2, school_name: "Riverside", since: "2026-11-25T12:00:00Z" },
+          { case_id: CASE2, school_id: SCHOOL2, school_name: "Riverside", since: opts.since2 === undefined ? "2026-11-25T12:00:00Z" : opts.since2 },
         ],
         error: null,
       };
@@ -233,11 +243,15 @@ function fakeDb(opts: { runs?: Run[]; reads?: Record<string, CaseRead>; saveErro
     const filters: ((r: Run) => boolean)[] = [];
     let action: { kind: "select" } | { kind: "update"; set: Record<string, unknown> } | { kind: "insert"; rows: Record<string, unknown>[] } = { kind: "select" };
     let limit = Infinity;
+    let single = false;
     const run = () => {
       if (action.kind === "insert") {
-        const added = action.rows.map((r) => ({ id: `run-${++next}`, attempts: 0, ...r }) as Run);
+        // The table refuses the night of the case named, as a check would.
+        if (action.rows.some((r) => r.case_id === opts.refuse)) return { data: null, error: { code: "23514", message: "check" } };
+        const added = action.rows.map((r) => ({ id: `run-${++next}`, attempts: 0, batch_id: null, ...r }) as unknown as Run);
         runs.push(...added);
-        return { data: added.map((r) => ({ id: r.id })), error: null };
+        const ids = added.map((r) => ({ id: r.id }));
+        return { data: single ? ids[0] : ids, error: null };
       }
       const hit = runs.filter((r) => filters.every((f) => f(r))).slice(0, limit);
       if (action.kind === "update") {
@@ -248,7 +262,9 @@ function fakeDb(opts: { runs?: Run[]; reads?: Record<string, CaseRead>; saveErro
     };
     const q = {
       select: () => q,
-      insert: (rows: Record<string, unknown>[]) => ((action = { kind: "insert", rows }), q),
+      insert: (rows: Record<string, unknown> | Record<string, unknown>[]) => ((action = { kind: "insert", rows: Array.isArray(rows) ? rows : [rows] }), q),
+      single: () => ((single = true), q),
+      is: (col: string, v: unknown) => (filters.push((r) => (r[col] ?? null) === v), q),
       update: (set: Record<string, unknown>) => ((action = { kind: "update", set }), q),
       eq: (col: string, v: unknown) => (filters.push((r) => r[col] === v), q),
       lt: (col: string, v: string) => (filters.push((r) => String(r[col]) < v), q),
@@ -276,16 +292,17 @@ beforeEach(() => {
 });
 
 describe("runNightClock: sending", () => {
-  it("sends each case with something new as one batch, and keeps each night as sent, from the moment it was read", async () => {
+  it("sends each case with something new as one batch, and keeps each night as sent, from the moment the database read it", async () => {
     // Riverside's last night was saved after everything it holds arrived.
-    const { db, runs } = fakeDb();
+    const readAt = "2026-11-25T15:30:02.000Z";
+    const { db, runs } = fakeDb({ reads: { [CASE]: { ...caseRead(), read_at: readAt } } });
     const out = await runNightClock(db, EVENING, FUTURE());
     expect(mockStart).toHaveBeenCalledTimes(1);
     const sent = mockStart.mock.calls[0]![0] as { customId: string; night: NightCase }[];
     expect(sent.map((r) => r.customId)).toEqual([CASE]);
     expect(sent[0]!.night.schoolName).toBe("Greenfield");
     expect(runs).toEqual([
-      expect.objectContaining({ case_id: CASE, school_id: SCHOOL, night_on: "2026-11-25", batch_id: "msgbatch_1", state: "sent", sent_at: EVENING.toISOString(), night: sent[0]!.night }),
+      expect.objectContaining({ case_id: CASE, school_id: SCHOOL, night_on: "2026-11-25", batch_id: "msgbatch_1", state: "sent", sent_at: readAt, night: sent[0]!.night }),
     ]);
     expect(out).toMatchObject({ phase: "send", nightOn: "2026-11-25", sent: 1, errors: 0, noKey: false });
   });
@@ -306,12 +323,36 @@ describe("runNightClock: sending", () => {
     expect(out).toMatchObject({ sent: 0, failed: 1, errors: 0 });
   });
 
-  it("keeps nothing when the batch could not be sent, so the next call sends it again", async () => {
-    mockStart.mockResolvedValue({ ok: false, reason: "failed", skipped: [] });
-    const { db, runs } = fakeDb();
+  it("keeps a night whose batch could not be sent and sends it with the next call, without reading the case again", async () => {
+    mockStart.mockResolvedValueOnce({ ok: false, reason: "failed", skipped: [] });
+    const { db, runs, rpc } = fakeDb();
+    const first = await runNightClock(db, EVENING, FUTURE());
+    expect(runs).toEqual([expect.objectContaining({ case_id: CASE, state: "sent", batch_id: null })]);
+    expect(first).toMatchObject({ sent: 0, errors: 1 });
+    const night = runs[0]!.night;
+    rpc.mockClear();
+    const second = await runNightClock(db, new Date(EVENING.getTime() + 15 * 60_000), FUTURE());
+    expect(mockStart).toHaveBeenLastCalledWith([{ customId: CASE, night }]);
+    expect(rpc.mock.calls.filter(([name]) => name === "case_night_read").map(([, a]) => a)).toEqual([{ p_case: CASE2 }]);
+    expect(runs).toEqual([expect.objectContaining({ case_id: CASE, state: "sent", batch_id: "msgbatch_1" })]);
+    expect(second).toMatchObject({ sent: 1, errors: 0 });
+  });
+
+  it("asks directly from 5 AM a night kept but never sent in a batch", async () => {
+    const { db, runs } = fakeDb({ runs: [{ id: "r1", case_id: CASE, night_on: "2026-11-25", state: "sent", attempts: 0, batch_id: null, night: { schoolName: "Greenfield" } }] });
+    const out = await runNightClock(db, new Date("2026-11-26T00:00:00Z"), FUTURE());
+    expect(mockCollect).not.toHaveBeenCalled();
+    expect(mockThink).toHaveBeenCalledWith({ schoolName: "Greenfield" });
+    expect(runs[0]).toMatchObject({ state: "saved", attempts: 1 });
+    expect(out).toMatchObject({ toAsk: 1, asked: 1, saved: 1 });
+  });
+
+  it("sends the other cases when the table refuses one night, and never sends the night it refused", async () => {
+    const { db, runs } = fakeDb({ since2: null, refuse: CASE });
     const out = await runNightClock(db, EVENING, FUTURE());
-    expect(runs).toEqual([]);
-    expect(out.errors).toBe(1);
+    expect((mockStart.mock.calls[0]![0] as { customId: string }[]).map((r) => r.customId)).toEqual([CASE2]);
+    expect(runs).toEqual([expect.objectContaining({ case_id: CASE2, state: "sent", batch_id: "msgbatch_1" })]);
+    expect(out).toMatchObject({ sent: 1, errors: 1 });
   });
 
   it("sends, reads and asks nothing without a model key", async () => {

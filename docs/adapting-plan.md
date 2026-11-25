@@ -717,17 +717,24 @@ answers".
 
 - **When.** The `pg_cron` job `rahat-night` calls `/api/clock/night` every
   fifteen minutes from 8 PM to 9 AM in India, while any school has a case
-  (`docs/operations.md`, "Rahat's clock"). From 8 PM to 5 AM each call sends
-  every case with something new since its last saved night, and not sent
-  tonight, as one Message Batch, so a note typed at 11 PM goes in a later
-  batch the same night. At 5 AM a batch still running is asked to stop. What
-  a batch did not answer is asked directly, twice at most, a few nights a
-  call. A night still open the next evening is recorded as failed, out of
-  time. Opus 5.5 at high, as N7 set (`NIGHTLY_RUN_MODEL` and
+  (`docs/operations.md`, "Rahat's clock"). From 8 PM to 5 AM each call keeps
+  the night of every case with something new since its last saved night, and
+  not sent tonight, then sends the nights kept as one Message Batch. A case
+  is sent once a night: one with nothing new at 8 PM goes in a later call's
+  batch once something comes in, but what comes in after a case was read
+  waits for the next night. A night is kept before it is sent, so one the
+  record refuses is never paid for, and a batch that could not be sent goes
+  again with the next call. At 5 AM a batch still running is asked to stop.
+  What a batch did not answer, or a night never sent in one, is asked
+  directly, twice at most, a few nights a call. A night still open the next
+  evening is recorded as failed, out of time. Opus 5.5 at high, as N7 set (`NIGHTLY_RUN_MODEL` and
   `NIGHTLY_RUN_EFFORT` in `lib/ai-models.ts`).
-- **What is new.** A source is new when it arrived after the last saved
-  night was sent, or when a finding was read from it since (a document the
-  team read after that night). A case with nothing new costs nothing. What a
+- **What is new.** A source is new when it was added to the case after the
+  last saved night read the case (so a note typed today about an earlier
+  day's visit is new), or when it has a finding added since that no night
+  has sorted yet (a document the team had Rahat read after that night). The
+  findings a night saves are not new again the next evening. A case with
+  nothing new costs nothing. What a
   removed person said, the findings of a removed source and questions to a
   removed person are left out.
 - **The record.** Each case's night is a row of `case_night_runs`: the case
@@ -735,7 +742,7 @@ answers".
   only that copy can turn back into rows), the batch, where it stands (sent,
   to be asked again, saved or failed, with why) and what it cost, at the
   batch price or the full one. Only Rahat's server writes it, through column
-  rights that never let it change the case, the night as read or the batch;
+  rights that never let it change the case or the night as read;
   the team reads where each night stands through `case_night_status()`,
   without the case as read.
 - **The saving.** `case_night_save()` saves a night into its case in one go:
@@ -746,8 +753,9 @@ answers".
   person, each with why the owner should look at it closely
   (`case_questions.unsure`, new). It respects what changed since the night
   was sent: a source since removed gives no finding and answers nothing, a
-  person since removed or who said stop is asked nothing, a struck finding
-  or a gap the owner has answered is not sorted again, an answered or
+  person since removed or who said stop is asked nothing, a finding struck
+  since is in nothing (not sorted, linked or set against another), a gap
+  the owner has answered is not sorted again, an answered or
   withdrawn question stays as it is, and a finding of another case is never
   named. Every text is cut to the case's limits first, so anything the case
   still refuses fails the whole night, which is recorded as failed and

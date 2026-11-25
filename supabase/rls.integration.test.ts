@@ -31619,25 +31619,29 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await hintFrom("select case_night_status($1)", [c.id]), uid).toBe("case_team_only");
           }
 
-          // The server moves a night along, but never changes the case, the night as read, its batch or its saved night by hand.
+          // The server moves a night along and writes the batch it went in, but never changes the case, the night as read or its saved night by hand.
           await as(null);
           const school = one(await client.query<{ name: string }>("select name from schools where id = $1", [S1])).name;
           await asRahat(async () => {
             for (const sql of [
               `update case_night_runs set night = '{}' where id = '${run}'`,
-              `update case_night_runs set batch_id = 'other' where id = '${run}'`,
               `update case_night_runs set night_id = '${c.night}' where id = '${run}'`,
               `update case_night_runs set case_id = case_id where id = '${run}'`,
               `delete from case_night_runs where id = '${run}'`,
             ]) {
               expect((await attempt(sql))?.code, sql).toBe("42501");
             }
+            expect(await attempt(`update case_night_runs set batch_id = 'msgbatch_2' where id = '${run}'`)).toBeNull();
             expect(await attempt(`update case_night_runs set state = 'to_ask', reason = 'errored' where id = '${run}'`)).toBeNull();
             // A night is saved only by the saver, which fills the night it saved.
             expect((await attempt(`update case_night_runs set state = 'saved', ended_at = now() where id = '${run}'`))?.code).toBe("23514");
             // Every case, with its school's name and nothing saved yet.
             expect((await client.query("select * from case_night_cases()")).rows).toEqual([{ case_id: c.id, school_id: S1, school_name: school, since: null }]);
             const read = one(await client.query<{ r: Record<string, Record<string, unknown>[]> }>("select case_night_read($1) as r", [c.id])).r;
+            // When the database read the case, and when each source came into it: what is added after the read is the next night's.
+            expect(new Date(read.read_at as unknown as string).getTime()).not.toBeNaN();
+            expect(read.sources!.every((s) => typeof s.added_at === "string")).toBe(true);
+            expect(read.findings!.map((f) => f.night_id)).toEqual([null, null]);
             // Everything in one transaction was added at the same moment, so the order here is by id.
             expect(read.people!.map((p) => p.name).sort()).toEqual(["Mr Verma", "Mrs Sharma"]);
             const byId = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.id).localeCompare(String(b.id));
@@ -31670,8 +31674,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota.", owner_answer: "not_planned" });
           const open = (await add("case_questions", { ...own, person_id: c.sharma, body: "Who takes lunch duty?", via: "email" })).id;
           const needless = (await add("case_questions", { ...own, person_id: c.verma, body: "Is there a rota?", via: "email" })).id;
+          const struck = (await add("case_findings", { ...own, source_id: c.answer, kind: "practice", sentence: "Struck while the night was out.", words: "" })).id;
           await as(null);
           const run = await sendNight(c.id);
+          // While the night is out, the team strikes a finding it will name.
+          await as(TEAM);
+          await change("case_findings", c.id, struck, { struck_at: "2026-11-25T18:00:00Z" });
+          await as(null);
           // In another school's case: never named by this night.
           const other = await fullCase(as, S2, false);
 
@@ -31681,6 +31690,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               { source_id: c.note, kind: "practice", sentence: "Lunch duty goes in turns.", words: "in turns", unsure: null, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
               { source_id: gone, kind: "practice", sentence: "From a source taken back.", words: "", unsure: null, outcome: "gap", place: null, gap_why: "None.", same_as: null },
               { source_id: c.answer, kind: "practice", sentence: "The rota is on paper.", words: "", unsure: "Only one person said so.", outcome: "gap", place: null, gap_why: "Rahat has no paper rota.", same_as: { new: 0 } },
+              { source_id: c.answer, kind: "practice", sentence: "Said again.", words: "", unsure: null, outcome: "gap", place: null, gap_why: "None.", same_as: { id: struck } },
             ],
             sorted: [
               { finding_id: c.fHandbook, outcome: "written_down", place: null, gap_why: null, same_as: { id: c.fNote } },
@@ -31691,6 +31701,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               { about: "Turns or a rota.", findings: [{ new: 0 }, { id: c.fHandbook }] },
               { about: "Only one left.", findings: [{ new: 1 }, { id: c.fHandbook }] },
               { about: "Another school's.", findings: [{ id: other.fHandbook }, { id: c.fHandbook }] },
+              { about: "With a finding struck since.", findings: [{ id: struck }, { id: c.fHandbook }] },
             ],
             answered: [
               { question_id: open, source_id: c.note },
@@ -31699,7 +31710,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ],
             withdrawn: [{ question_id: needless, why: "The handbook answers it." }, { question_id: c.question, why: "Already answered." }],
             questions: [
-              { person_id: c.sharma, body: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.", about: [{ new: 0 }, { id: c.fHandbook }, { id: other.fNote }] },
+              { person_id: c.sharma, body: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.", about: [{ new: 0 }, { id: c.fHandbook }, { id: other.fNote }, { id: struck }] },
               { person_id: rao, body: "Is the duty list kept in the office?", why: null, unsure: null, about: [] },
               { person_id: old, body: "Never asked.", why: null, unsure: null, about: [] },
               { person_id: other.sharma, body: "Never asked either.", why: null, unsure: null, about: [] },
@@ -31711,20 +31722,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             case_id: c.id, night_on: "2026-11-25", brief, model: "claude-opus-5-5", input_tokens: 5000, output_tokens: 900, added_by: null,
           });
           const found = (
-            await client.query("select id, source_id, sentence, read_sentence, kind, read_kind, outcome, place, gap_why, unsure, same_as, added_by from case_findings where night_id = $1 order by sentence", [night])
+            await client.query(
+              "select id, source_id, sentence, read_sentence, kind, read_kind, outcome, place, gap_why, unsure, same_as, added_by from case_findings where night_id = $1 and id <> all($2) order by sentence",
+              [night, [c.fHandbook, c.fNote]],
+            )
           ).rows;
           expect(found).toEqual([
             { id: expect.any(String), source_id: c.note, sentence: "Lunch duty goes in turns.", read_sentence: "Lunch duty goes in turns.", kind: "practice", read_kind: "practice", outcome: "fits", place: "timetable", gap_why: null, unsure: null, same_as: null, added_by: null },
+            // The same as a finding struck since: linked to nothing.
+            { id: expect.any(String), source_id: c.answer, sentence: "Said again.", read_sentence: "Said again.", kind: "practice", read_kind: "practice", outcome: "gap", place: null, gap_why: "None.", unsure: null, same_as: null, added_by: null },
             { id: expect.any(String), source_id: c.answer, sentence: "The rota is on paper.", read_sentence: "The rota is on paper.", kind: "practice", read_kind: "practice", outcome: "gap", place: null, gap_why: "Rahat has no paper rota.", unsure: "Only one person said so.", same_as: expect.any(String), added_by: null },
           ]);
           const turns = found[0]!.id as string;
-          expect(found[1]!.same_as).toBe(turns);
+          expect(found[2]!.same_as).toBe(turns);
           // Sorted: the handbook's finding, never the gap the owner answered, never another case's finding.
-          const sortedRows = (await client.query("select id, outcome, place, gap_why, owner_answer, same_as from case_findings where id = any($1) order by id", [[c.fHandbook, c.fNote, other.fHandbook]])).rows;
-          expect(sortedRows.find((f) => f.id === c.fHandbook)).toMatchObject({ outcome: "written_down", place: null, same_as: c.fNote });
-          expect(sortedRows.find((f) => f.id === c.fNote)).toMatchObject({ outcome: "gap", gap_why: "Rahat keeps no rota.", owner_answer: "not_planned" });
-          expect(sortedRows.find((f) => f.id === other.fHandbook)).toMatchObject({ outcome: null });
-          // One contradiction: the other two named fewer than two findings of this case.
+          const sortedRows = (await client.query("select id, outcome, place, gap_why, owner_answer, same_as, night_id from case_findings where id = any($1) order by id", [[c.fHandbook, c.fNote, other.fHandbook]])).rows;
+          expect(sortedRows.find((f) => f.id === c.fHandbook)).toMatchObject({ outcome: "written_down", place: null, same_as: c.fNote, night_id: night });
+          expect(sortedRows.find((f) => f.id === c.fNote)).toMatchObject({ outcome: "gap", gap_why: "Rahat keeps no rota.", owner_answer: "not_planned", night_id: null });
+          expect(sortedRows.find((f) => f.id === other.fHandbook)).toMatchObject({ outcome: null, night_id: null });
+          // One contradiction: the other three named fewer than two findings of this case still standing.
           const contra = (await client.query("select id, what from case_contradictions where night_id = $1", [night])).rows;
           expect(contra).toEqual([{ id: expect.any(String), what: "Turns or a rota." }]);
           expect((await client.query("select finding_id from case_contradiction_findings where contradiction_id = $1 order by finding_id", [contra[0]!.id])).rows.map((r) => r.finding_id)).toEqual([turns, c.fHandbook].sort());

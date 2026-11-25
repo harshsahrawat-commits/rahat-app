@@ -7,12 +7,16 @@
  * rahat-night job calls /api/clock/night (migration 20261125120000), which
  * calls runNightClock. Each call:
  *
- * 1. From 8 PM to 5 AM, sends every case with something new since its last
- *    saved night, and not sent tonight, as one Message Batch, and keeps each
- *    case's night exactly as it was sent (case_night_runs), because the
- *    answer names the case's rows by short names only that copy can turn
- *    back into rows. A case that gets something new later in the night goes
- *    in a later call's batch.
+ * 1. From 8 PM to 5 AM, keeps the night of every case with something new
+ *    since its last saved night, and not yet sent tonight, exactly as it was
+ *    read (case_night_runs), because the answer names the case's rows by
+ *    short names only that copy can turn back into rows; then sends the
+ *    nights kept as one Message Batch. A night is kept before it is sent, so
+ *    one the table refuses is never paid for, and a batch that could not be
+ *    sent goes again with the next call. A case is sent once a night: a case
+ *    with nothing new at 8 PM goes in a later call's batch once something
+ *    comes in, but what comes in after a case was read waits for the next
+ *    night.
  * 2. Reads each batch sent tonight. Once one has ended, each night is saved
  *    into its case in one go (case_night_save), recorded as failed with why,
  *    or marked to be asked again directly. From 5 AM a batch still running
@@ -71,12 +75,16 @@ export function indiaDay(at: string): string {
 
 /** One case as case_night_read() returns it. */
 export type CaseRead = {
+  /** The database's moment of the read: what is added after it is the next night's. */
+  read_at?: string;
   people: { id: string; name: string; role: string; stopped: boolean }[];
   sources: {
     id: string;
     kind: NightSource["kind"];
     person_id: string | null;
     received_at: string;
+    /** When it came into the case, which is later than received_at for a note about an earlier day. */
+    added_at: string;
     title: string | null;
     body: string | null;
     replies_to: string[];
@@ -91,6 +99,8 @@ export type CaseRead = {
     place: string | null;
     same_as: string | null;
     added_at: string;
+    /** The night that wrote or sorted it; null for one no night has sorted yet. */
+    night_id: string | null;
   }[];
   questions: { id: string; person_id: string; body: string; sent_at: string | null; answered: boolean; withdrawn: boolean }[];
   contradictions: { about: string; finding_ids: string[] }[];
@@ -101,9 +111,11 @@ export type CaseRead = {
  * the findings of a removed source, are left out (the database already left
  * out removed people and sources and struck findings), and so are questions
  * to a removed person and links to anything left out. A source is new when
- * it arrived after the last saved night was sent, or when a finding was read
- * from it since (a document read after that night): `since` is null before
- * the first night, when everything is new.
+ * it was added to the case after the last saved night read the case (a note
+ * typed today about an earlier day included), or when it has a finding no
+ * night has sorted yet that was added since (a document read after that
+ * night); the night's own findings are not new again the next evening.
+ * `since` is null before the first night, when everything is new.
  */
 export function nightCaseFrom(read: CaseRead, schoolName: string, nightOn: string, since: string | null): NightCase {
   const after = (at: string) => since === null || new Date(at).getTime() > new Date(since).getTime();
@@ -114,7 +126,7 @@ export function nightCaseFrom(read: CaseRead, schoolName: string, nightOn: strin
   const findingIds = new Set(findingRows.map((f) => f.id));
   const questionRows = read.questions.filter((q) => people.has(q.person_id));
   const questionIds = new Set(questionRows.map((q) => q.id));
-  const readSince = new Set(findingRows.filter((f) => after(f.added_at)).map((f) => f.source_id));
+  const readSince = new Set(findingRows.filter((f) => f.night_id === null && after(f.added_at)).map((f) => f.source_id));
 
   const state = (q: CaseRead["questions"][number]): NightQuestion["state"] =>
     q.answered ? "answered" : q.withdrawn ? "withdrawn" : q.sent_at !== null ? "asked" : "waiting";
@@ -131,7 +143,7 @@ export function nightCaseFrom(read: CaseRead, schoolName: string, nightOn: strin
       title: s.title,
       text: s.kind === "email_answer" || s.kind === "owner_note" ? s.body : null,
       repliesTo: s.replies_to.filter((id) => questionIds.has(id)),
-      isNew: after(s.received_at) || readSince.has(s.id),
+      isNew: after(s.added_at) || readSince.has(s.id),
     })),
     findings: findingRows.map((f) => ({
       id: f.id,
@@ -302,7 +314,10 @@ async function endEarlierNights(db: Admin, nightOn: string, out: NightClockOutco
   out.failed += ended.data.length;
 }
 
-/** Sends every case with something new, not yet sent tonight, as one batch, and keeps each night as it was sent. */
+/**
+ * Keeps the night of every case with something new, not yet sent tonight,
+ * then sends the nights kept and not yet in a batch as one batch.
+ */
 async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightClockOutcome): Promise<void> {
   if (out.noKey) return;
   const cases = await db.rpc("case_night_cases");
@@ -311,16 +326,25 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
     out.errors++;
     return;
   }
-  const already = await db.from("case_night_runs").select("case_id").eq("night_on", nightOn);
+  const already = await db.from("case_night_runs").select("id, case_id, state, batch_id").eq("night_on", nightOn);
   if (already.error) {
     console.error("[night-run] reading tonight's nights failed:", already.error.code, already.error.message);
     out.errors++;
     return;
   }
   const sentTonight = new Set(already.data.map((r) => r.case_id));
-  // What arrives from this moment on is the next night's.
-  const readAt = now.toISOString();
-  const nights = new Map<string, { schoolId: string; night: NightCase }>();
+  // Nights an earlier call kept whose batch could not be sent go in this one.
+  const toSend = new Map<string, { runId: string; night: NightCase }>();
+  const unsent = already.data.filter((r) => r.state === "sent" && r.batch_id === null).map((r) => r.id);
+  if (unsent.length > 0) {
+    const kept = await db.from("case_night_runs").select("id, case_id, night").in("id", unsent);
+    if (kept.error) {
+      console.error("[night-run] reading the nights not yet sent failed:", kept.error.code, kept.error.message);
+      out.errors++;
+    } else {
+      for (const r of kept.data) toSend.set(r.case_id, { runId: r.id, night: r.night as unknown as NightCase });
+    }
+  }
   for (const c of cases.data) {
     if (sentTonight.has(c.case_id)) continue;
     const read = await db.rpc("case_night_read", { p_case: c.case_id });
@@ -329,30 +353,49 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
       out.errors++;
       continue;
     }
-    const night = nightCaseFrom(read.data as unknown as CaseRead, c.school_name, nightOn, c.since);
-    if (hasAnythingNew(night)) nights.set(c.case_id, { schoolId: c.school_id, night });
+    const got = read.data as unknown as CaseRead;
+    const night = nightCaseFrom(got, c.school_name, nightOn, c.since);
+    if (!hasAnythingNew(night)) continue;
+    // Kept one at a time before anything is sent: a night the table refuses is left out alone, and never paid for.
+    const kept = await db
+      .from("case_night_runs")
+      .insert({ case_id: c.case_id, school_id: c.school_id, night_on: nightOn, night: night as never, sent_at: got.read_at ?? now.toISOString(), state: "sent" })
+      .select("id")
+      .single();
+    if (kept.error) {
+      console.error("[night-run] keeping a night failed:", kept.error.code, kept.error.message);
+      out.errors++;
+      continue;
+    }
+    toSend.set(c.case_id, { runId: kept.data.id, night });
   }
-  if (nights.size === 0) return;
+  if (toSend.size === 0) return;
 
-  const started = await startNights([...nights].map(([customId, { night }]) => ({ customId, night })));
-  const row = (caseId: string) => ({ case_id: caseId, school_id: nights.get(caseId)!.schoolId, night_on: nightOn, night: nights.get(caseId)!.night, sent_at: readAt });
-  const tooBig = started.skipped.filter((s) => s.reason === "too_big").map((s) => ({ ...row(s.customId), state: "failed", reason: "too_big", ended_at: new Date().toISOString() }));
-  const sent = started.ok ? started.sent.map((id) => ({ ...row(id), batch_id: started.batchId, state: "sent" })) : [];
-  if (!started.ok && started.reason !== "nothing_to_send") {
-    console.error(`[night-run] sending tonight's batch failed: ${started.reason}`);
-    out.errors++;
+  const started = await startNights([...toSend].map(([customId, { night }]) => ({ customId, night })));
+  for (const s of started.skipped) {
+    if (s.reason === "too_big") await fail(db, { id: toSend.get(s.customId)!.runId } as RunRow, "too_big", undefined, undefined, false, out);
   }
-  const rows = [...sent, ...tooBig];
-  if (rows.length === 0) return;
-  const kept = await db.from("case_night_runs").insert(rows as never).select("id");
-  if (kept.error) {
-    // The batch was sent but its nights could not be kept, so its answers cannot be read; they go again next call.
-    console.error("[night-run] keeping tonight's nights failed:", kept.error.code, kept.error.message);
+  if (!started.ok) {
+    // What was kept goes again with the next call; from 5 AM it is asked directly.
+    if (started.reason !== "nothing_to_send") {
+      console.error(`[night-run] sending tonight's batch failed: ${started.reason}`);
+      out.errors++;
+    }
+    return;
+  }
+  const inBatch = await db
+    .from("case_night_runs")
+    .update({ batch_id: started.batchId })
+    .in("id", started.sent.map((id) => toSend.get(id)!.runId))
+    .eq("state", "sent")
+    .is("batch_id", null)
+    .select("id");
+  if (inBatch.error) {
+    console.error("[night-run] recording tonight's batch failed:", inBatch.error.code, inBatch.error.message);
     out.errors++;
     return;
   }
-  out.sent += sent.length;
-  out.failed += tooBig.length;
+  out.sent += inBatch.data.length;
 }
 
 /** Reads every batch sent tonight; a batch that has ended has each of its nights saved, failed or marked to be asked again. */
@@ -366,8 +409,9 @@ async function collectTonight(db: Admin, nightOn: string, stopIfRunning: boolean
   }
   const byBatch = new Map<string, RunRow[]>();
   for (const r of open.data as unknown as RunRow[]) {
-    if (r.batch_id === null) continue;
-    byBatch.set(r.batch_id, [...(byBatch.get(r.batch_id) ?? []), r]);
+    if (r.batch_id !== null) byBatch.set(r.batch_id, [...(byBatch.get(r.batch_id) ?? []), r]);
+    // From 5 AM a night kept but never sent in a batch is asked directly.
+    else if (stopIfRunning) await markToAsk(db, r, "not_sent", out);
   }
   for (const [batchId, rows] of byBatch) {
     const byCase = new Map(rows.map((r) => [r.case_id, r]));
