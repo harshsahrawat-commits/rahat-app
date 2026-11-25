@@ -64664,7 +64664,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/pay/salaries-reads.ts:34",
+     "at": "lib/pay/salaries-reads.ts:35",
      "from": "screen"
     },
     {
@@ -65395,7 +65395,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/pay/salaries-reads.ts:34",
+     "at": "lib/pay/salaries-reads.ts:35",
      "from": "screen"
     },
     {
@@ -66166,7 +66166,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/pay/salaries-reads.ts:34",
+     "at": "lib/pay/salaries-reads.ts:35",
      "from": "screen"
     },
     {

@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-25 at 9c5910d
+verified: 2026-11-25 at fa11f05
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -111,8 +111,8 @@ the departments, by a place in a department that carries it: Finance `pay.manage
 (`department_gives()`, migration `20261122070000`; [departments](departments.md)). An ability
 taken away for the whole school still wins over all of them. The school's admin also holds,
 for the whole school, each code the database lists for the admin (`admin_holds()`, migration
-`20261124210000`; so far `pupils.admit`, #1025, and a child's record, the register and marks,
-#1051), whatever the admin's kind says.
+`20261124210000`): `pupils.admit` (#1025) and, since #1051, every other code a kind can carry,
+whatever the admin's kind says.
 
 | Code | Plain words | Notes |
 | --- | --- | --- |
@@ -128,10 +128,10 @@ for the whole school, each code the database lists for the admin (`admin_holds()
 | `marks.see_published` | See marks once the teacher has published them | by reach |
 | `health.manage` | See and record children's health information | by reach; also every child for anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`) |
 | `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); the Principal, Teacher and Counsellor kinds hold it since migration `20261030150000`, which came after an app that knows the tick, so the app deployed before never met a tick it could not save. Written from Remarks in the side menu (for a Class teacher or a teacher with a group), Your Class and a child's page (`app/[school]/remarks`) |
-| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
+| `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write a notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
 | `reports.issue` | Prepare and issue report cards and certificates | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) issues a Workspace document about that child and shows it to the family; holding it anywhere in the school is enough for a document about no child (the documents' core, pull request 10; `documents_may_issue()`, migrations `20261101200000` and `20261103120000`). Everyone else who may edit a Rahat document sends it to them to be issued, and they find it in Waiting for you, issue it or send it back with a note (`20261103140000`). A Section's report cards come with pull request 11 |
-| `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`) |
+| `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`), and the school's admin as the admin since #1051 (below). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`) |
 | `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
@@ -186,8 +186,14 @@ children since #1025, and since #1051 a child's record (`pupils.details`, `pupil
 `pupils.place`, `health.manage` and `remarks.write`, with notes on record), the register
 (`attendance.mark`, `attendance.see`) and marks (`marks.enter`, `marks.see_published`): the
 admin keeps any open teaching group's tests and marks, unpublished ones included, which the 3
-October 2026 rule kept as the teacher's working copy (`groups_i_may_mark()`). The Admin kind's
-card says this in words and shows no ticks; it cannot be changed.
+October 2026 rule kept as the teacher's working copy (`groups_i_may_mark()`); and the rest of
+the school's work (migration `20261125010000`): notices to the parents of the whole school, any
+Class, Section, group or child (`notices.send`), report cards and certificates (`reports.issue`,
+which the admin already issued by being the admin), salaries (`pay.manage`: every payslip, and
+recording a month), and the codes of the work Rahat has not built (`documents.capture`,
+`tasks.review`, `fees.manage`, `transport.manage`, `library.manage`). So the admin holds every
+code. The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
+description says the admin can do any of the school's work.
 
 Every member of staff finds any child: name, admission number, Class and Section. That needs
 no tick (there is no "see names" code any more).

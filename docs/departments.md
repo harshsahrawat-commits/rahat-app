@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Back to the others, the access being in Finance or Medical carries with its per-person untick, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "I have not received it" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-11-24 at bfd7646
+verified: 2026-11-25 at fa11f05
 ---
 # Departments
 
@@ -560,8 +560,12 @@ fee receipts but should not see salaries" (answer (a)).
   whoever holds it: a principal in Finance sees names and amounts, and an
   admin who puts themselves in Finance looks after salaries like anyone in
   it. That is in line with the owner's rule that the admin can see anything
-  inside the school (21 November 2026); the sweep that gives the admin
-  everything without a place is later work.
+  inside the school (21 November 2026), and since #1051 the admin looks
+  after salaries and records health information without a place too
+  (`admin_holds()`; [staff-kinds](staff-kinds.md)). A place in Finance is
+  what puts the admin among those a salary question goes to: as the admin
+  alone, they are asked only when nobody looks after salaries by a kind, an
+  ability or a place in Finance (`pay_office_today()`, `pay_contact()`).
 
 **On the Departments page.** Finance's and Medical's cards say, after the
 line on their messages: "Being in Finance also lets a person see and record
@@ -588,9 +592,10 @@ members' rules, which only the admin passes. The tests are in
 access (20261122070000)", and the way back is
 `supabase/reverse/20261122070000_departments_carry_access.sql`.
 
-The admin reads every child's health information and no payslip, as before,
-unless they are in Medical or Finance; the owner's wider rule for the admin
-(21 November 2026) is later work.
+The admin reads every child's health information and, since #1051, records
+it and reads every payslip, without a place in Medical or Finance, under the
+owner's rule of 21 November 2026 that the admin can do anything inside their
+school.
 
 ## What is built: salary questions go to Finance (D6)
 

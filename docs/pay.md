@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the tick "Look after salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the tick pay.manage, My pay, the Salaries page, the monthly sheet's upload, "I have not received it", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-11-24 at bfd7646
+verified: 2026-11-25 at fa11f05
 ---
 # Salaries
 
@@ -71,6 +71,17 @@ the admin unticks it for her on the Departments page. Unticking takes only
 what Finance gave: a kind's tick or an ability given on the Staff page
 stays, and one taken away there still wins over Finance.
 
+The school's admin does this work too, as the admin, since #1051 (migration
+`20261125010000`; the owner's rule of 21 November 2026 that the admin can do
+anything inside their school): `admin_holds()` lists `pay.manage`, so
+`has_ability()` and `schools_i_pay()` answer the admin's school, and Mrs
+Kapoor, the admin, can record the month with the accountant on leave. The
+Admin kind is fixed and takes no ability, so nobody can tick it off her. She
+may do the work but is not asked to: a salary question goes to someone who
+looks after salaries by their kind, an ability or a place in Finance
+(`pay_office_today()`, `pay_finance_route()`), and to the admin only when
+nobody does ("I have not received it" below).
+
 ## The records
 
 Migration `20261115220000_salaries.sql` holds two tables, both written only
@@ -110,9 +121,9 @@ at most 40 lines, each label 1 to 60 characters.
 | Who | Reads |
 | --- | --- |
 | Every employee, while on the staff | Their own payslips, every version (`payslips`' rule, through `my_staff_ids()`) |
-| Whoever looks after salaries, by their kind, an ability or a place in Finance | Every payslip and every save of the school (`schools_i_pay()`) |
+| Whoever looks after salaries, by their kind, an ability or a place in Finance, and the school's admin | Every payslip and every save of the school (`schools_i_pay()`) |
 | The principal | The month's numbers only, through `pay_month_counts()`: how many were on the staff on some day of it, how many have a payslip, how many are paid. Never a name or an amount, unless they have a place in Finance (the row above) |
-| The admin, other staff, parents, another school | Nothing but their own (the admin's and other staff's own payslips), unless the admin or a member of staff has a place in Finance (the row above) |
+| Other staff, parents, another school | Nothing but their own (other staff's own payslips), unless a member of staff has a place in Finance (the row above) |
 
 A leaver can no longer sign in, so reads nothing; Accounts still sees their
 months. "On the staff that month" counts everyone whose joining and leaving
@@ -186,11 +197,11 @@ correction was recorded.
 
 ## Salaries
 
-Whoever looks after salaries has **Salaries** in the side menu (a banknote,
+Whoever looks after salaries, and the school's admin, has **Salaries** in the side menu (a banknote,
 after Admissions and before School set-up), shown by the database's own
 answer, `schools_i_pay()` (`app/[school]/menu-reach.ts`). Every page of it
 asks the same first (`salariesForPage()` in `lib/pay/salaries-reads.ts`);
-everyone else, the principal and the admin included, finds it not there.
+everyone else, the principal included, finds it not there.
 The principal's view is one count with no amounts, on the home page (below).
 
 - **The months** (`app/[school]/salaries/page.tsx`): a card for this month,
@@ -342,9 +353,15 @@ shows that before anything is sent:
   payslip in force for that month, if that person still looks after
   salaries; else whoever recorded the school's latest save; else anyone who
   looks after salaries: "This goes to Arun Mehta, who looks after salaries
-  at your school. You'll see their answer in Messages." Never the person
-  themselves; and when nobody else on Rahat looks after salaries, the
-  screen says so and to ask the accounts office in person. `pay_contact()`
+  at your school. You'll see their answer in Messages." Looking after
+  salaries here means by a kind, an ability or a place in Finance
+  (`pay_office_today()`), so a month the admin recorded as the admin goes to
+  the accounts office, not to her (#1051). When nobody looks after salaries
+  that way, it names the school's admin, who looks after salaries as the
+  admin (the one who recorded the person's payslip for the month first, then
+  the one who saved last), rather than telling the person nobody does. Never
+  the person themselves; and when nobody else on Rahat looks after salaries,
+  the screen says so and to ask the accounts office in person. `pay_contact()`
   picks only people with a Rahat account on the staff today, the same people
   the address book (`request_people()`) lets a member of staff write to. A
   request already open with one person stays with them; if that person
@@ -391,7 +408,7 @@ month the person has a payslip for, checked by their own staff row
   next month; with nothing recorded it says "No salaries recorded on Rahat
   for October 2026 yet." rather than "0 of 60". Only the principal as the
   database knows them (`schools_i_principal()`) sees it; the accounts office
-  has Salaries, and the admin sees only their own pay. A count that could
+  has Salaries, and so does the admin. A count that could
   not be read says so on the tile.
 
 ## From the Rahat bar

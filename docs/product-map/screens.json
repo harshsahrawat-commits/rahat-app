@@ -11,7 +11,7 @@
   {
    "id": "admin",
    "name": "Admin",
-   "plain": "The school's own control account: sets the school up, manages staff and admits children (#1025).",
+   "plain": "The school's own control account: sets the school up, manages staff and can do any of the school's work (#1025, #1051).",
    "at": "lib/roles.ts:28",
    "text": "export const ACCOUNT_KINDS = [\"admin\", \"principal\", \"teacher\", \"office\", \"counselor\", \"custom\"] as const;"
   },
@@ -171,7 +171,7 @@
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
-     "when": "Whoever looks after salaries at the school today (schools_i_pay(); the Accounts kind by default)",
+     "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
      "at": "components/app/SideMenu.tsx:197"
     },
     {
@@ -2350,9 +2350,9 @@
    "route": "/[school]/salaries",
    "name": "Salaries",
    "area": "Staff",
-   "purpose": "Every employee's pay, month by month, for whoever looks after salaries (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026: 'Accounts sees everyone's'). From the side menu's Salaries row, which only they see. Each month leads to its list, where they tick people paid.",
+   "purpose": "Every employee's pay, month by month, for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026: 'Accounts sees everyone's'). From the side menu's Salaries row, which only they see. Each month leads to its list, where they tick people paid.",
    "shows": [
-    "'← Back to your home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries sees this page.'",
+    "'← Back to your home', the heading 'Salaries' and 'Every employee's pay, month by month, as you record it on Rahat. Tick people paid on the day the money goes; each of them then sees the month on My pay. Only whoever looks after salaries, and the school's admin, sees this page.'",
     "A card for this month and the month before, then every month with a save, newest first, up to two years: 'October 2026', '52 of 60 recorded, 50 paid' (the database's own pay_month_counts()) or 'Couldn't count this month just now.', and 'Open October 2026'",
     "'Open another month', a month picker for any month up to this one, with 'Open' and 'Any month up to this one.'; a month that is not one, or one still to come (a browser that draws the picker as a plain box lets anything through), comes back with 'Choose a month up to November 2026, written like 2026-10.' in red"
    ],
@@ -2396,16 +2396,16 @@
     },
     {
      "people": [
+      "admin",
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
      "at": "app/[school]/salaries/page.tsx:31",
      "text": "const actor = await salariesForPage(school);"
     },
     {
      "people": [
-      "admin",
       "principal",
       "teacher",
       "office",
@@ -2443,7 +2443,7 @@
    "route": "/[school]/salaries/[month]",
    "name": "A month's salaries",
    "area": "Staff",
-   "purpose": "One month for whoever looks after salaries (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then the month's sheet to upload, everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
+   "purpose": "One month for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decisions 2a and 3a of 15 November 2026): '52 of 60 recorded, 50 paid', then the month's sheet to upload, everyone on the staff that month with their status, net pay and payslip, and Tick paid for several at once. The address names the month (/salaries/2026-10), up to this month: a month is recorded once it has come.",
    "shows": [
     "'← Salaries', the heading 'October 2026 salaries' and '52 of 60 recorded, 50 paid'",
     "'Upload the month's sheet', closed until opened: what it does ('Upload the salary sheet you already keep, as Excel (.xlsx) or CSV, one row a person. … It works out no pay: every amount is your sheet's own.'), 'Download a template' with 'With this month's staff already filled in. Your own sheet works as well.', 'The sheet', 'Paid on (optional)' with its hint, and 'Check the sheet'. Once checked: 'How Rahat read the columns', each heading with what it holds ('Name', 'An earning', 'Not used', …); '12 people to save.', '3 are already so.' and '1 row has no amounts and is left out.'; '2 rows to fix first' with each row's reason ('Row 7: No one on the staff in October 2026 is \"Meena Joshi\". …'); 'Saved as the sheet gives them' for rows that don't add up; and '2 people on the staff are not on the sheet' with their names",
@@ -2523,16 +2523,16 @@
     },
     {
      "people": [
+      "admin",
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
      "at": "app/[school]/salaries/[month]/page.tsx:39",
      "text": "const actor = await salariesForPage(school);"
     },
     {
      "people": [
-      "admin",
       "principal",
       "teacher",
       "office",
@@ -2579,7 +2579,7 @@
    "route": "/[school]/salaries/[month]/[staffId]",
    "name": "A person's month for Accounts",
    "area": "Staff",
-   "purpose": "One person's month for whoever looks after salaries (docs/pay.md; the owner's decision 3a of 15 November 2026), from 'See the payslip' on the month's list: the payslip in force, drawn as the person sees it on My pay, and under it every earlier record of the month, each with its PDF. The person sees only the newest; the earlier ones stay on record for the accounts office.",
+   "purpose": "One person's month for whoever looks after salaries and the school's admin (docs/pay.md; the owner's decision 3a of 15 November 2026), from 'See the payslip' on the month's list: the payslip in force, drawn as the person sees it on My pay, and under it every earlier record of the month, each with its PDF. The person sees only the newest; the earlier ones stay on record for the accounts office.",
    "shows": [
     "'← October 2026 salaries' and the heading 'Asha Verma, October 2026 payslip' ('No name yet' for someone not named)",
     "The payslip in force exactly as on A month's payslip: paid on or 'Not paid yet', the employee code, the net pay, 'Does not add up' where it applies, the earnings and the deductions with their totals, and 'Download as PDF'",
@@ -2614,16 +2614,16 @@
     },
     {
      "people": [
+      "admin",
       "custom"
      ],
      "result": "opens",
-     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to. The page asks the database's own schools_i_pay() before it reads anything.",
+     "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
      "at": "app/[school]/salaries/[month]/[staffId]/page.tsx:30",
      "text": "const actor = await salariesForPage(school);"
     },
     {
      "people": [
-      "admin",
       "principal",
       "teacher",
       "office",
@@ -14260,7 +14260,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
      "at": "app/[school]/notices/page.tsx:34",
      "text": "if (kinds.length === 0) {"
     },
@@ -14405,7 +14405,7 @@
       "office"
      ],
      "result": "opens",
-     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (to all staff), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
      "at": "app/[school]/notices/new/page.tsx:55",
      "text": "if (kinds.length === 0) {"
     },
