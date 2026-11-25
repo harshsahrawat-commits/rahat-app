@@ -18,9 +18,10 @@ import { dayInIndia } from "../team-view";
 /** One night of the case as case_night_status() returns it. */
 export type NightStatus = { id: string; night_on: string; state: string; reason: string | null; night_id: string | null };
 type NightRow = { id: string; night_on: string; brief: unknown };
-type PersonRow = { id: string; full_name: string; role: string };
+type PersonRow = { id: string; full_name: string; role: string; stopped_at: string | null };
+type SourceRow = { id: string; person_id: string | null; removed_at: string | null };
 type QuestionRow = { id: string; person_id: string; body: string; why: string | null; unsure: string | null; via: string; night_id: string | null; sent_at: string | null; withdrawn_at: string | null; answered_by_source_id: string | null };
-type FindingRow = { id: string; sentence: string; outcome: string | null; struck_at: string | null };
+type FindingRow = { id: string; source_id: string; sentence: string; outcome: string | null; struck_at: string | null };
 type ContradictionRow = { id: string; what: string; night_id: string | null; chosen_at: string | null };
 type LinkRow = { contradiction_id: string; finding_id: string };
 
@@ -77,7 +78,7 @@ export type NightView = {
     questions: NightQuestionView[];
     contradictions: { about: string; findings: string[] }[];
   } | null;
-  /** How the case's standing findings are sorted. */
+  /** How the case's standing findings are sorted: those the night reads, so none it can never sort. */
   sorted: string;
 };
 
@@ -88,7 +89,9 @@ const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filt
 export function nightView(input: {
   status: NightStatus[];
   nights: NightRow[];
+  /** The case's people not removed. */
   people: PersonRow[];
+  sources: SourceRow[];
   questions: QuestionRow[];
   findings: FindingRow[];
   contradictions: ContradictionRow[];
@@ -96,7 +99,10 @@ export function nightView(input: {
 }): NightView {
   const latest = [...input.status].sort((a, b) => b.night_on.localeCompare(a.night_on))[0];
   const night = [...input.nights].sort((a, b) => b.night_on.localeCompare(a.night_on))[0];
-  const standing = input.findings.filter((f) => f.struck_at === null);
+  // As the night reads the case: a finding not struck, from a source not removed, and not what a removed person said.
+  const people = new Map(input.people.map((p) => [p.id, p]));
+  const readable = new Set(input.sources.filter((s) => s.removed_at === null && (s.person_id === null || people.has(s.person_id))).map((s) => s.id));
+  const standing = input.findings.filter((f) => f.struck_at === null && readable.has(f.source_id));
   const sentence = new Map(standing.map((f) => [f.id, f.sentence]));
 
   let status: string | null = null;
@@ -107,23 +113,25 @@ export function nightView(input: {
   let saved: NightView["saved"] = null;
   if (night !== undefined) {
     const brief = (night.brief ?? {}) as Record<string, unknown>;
-    const people = new Map(input.people.map((p) => [p.id, p]));
     const toLookAt = (Array.isArray(brief.toLookAt) ? brief.toLookAt : [])
       .map((item) => item as { findingId?: unknown; unsure?: unknown })
       .filter((item) => typeof item.findingId === "string" && typeof item.unsure === "string" && sentence.has(item.findingId))
       .map((item) => `${sentence.get(item.findingId as string)} ${item.unsure as string}`);
     const questions = input.questions
-      .filter((q) => q.night_id === night.id && q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null && people.has(q.person_id))
+      // Never to someone removed or who has said stop since.
+      .filter((q) => q.night_id === night.id && q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null && people.get(q.person_id)?.stopped_at === null)
       .map((q) => {
         const person = people.get(q.person_id)!;
         return { id: q.id, to: NIGHT_COPY.to(person.full_name, person.role, q.via === "in_person"), text: q.body, why: q.why, unsure: q.unsure };
       });
+    // One left with fewer than two findings standing (the rest struck since) sets nothing against anything.
     const contradictions = input.contradictions
       .filter((c) => c.night_id === night.id && c.chosen_at === null)
       .map((c) => ({
         about: c.what,
         findings: input.links.filter((l) => l.contradiction_id === c.id && sentence.has(l.finding_id)).map((l) => sentence.get(l.finding_id)!),
-      }));
+      }))
+      .filter((c) => c.findings.length >= 2);
     saved = {
       heading: NIGHT_COPY.heading(day(night.night_on)),
       brief: (["learned", "contradicted", "stillOpen", "cannotDo"] as const).map((key) => ({ title: NIGHT_COPY.brief[key], lines: strings(brief[key]) })),

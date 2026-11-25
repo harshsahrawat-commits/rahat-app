@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { NIGHT_COPY, nightView, type NightStatus } from "./night-view";
 
-const SHARMA = { id: "p-sharma", full_name: "Mrs Sharma", role: "Class teacher" };
-const RAO = { id: "p-rao", full_name: "Ms Rao", role: "Office" };
+const SHARMA = { id: "p-sharma", full_name: "Mrs Sharma", role: "Class teacher", stopped_at: null };
+const RAO = { id: "p-rao", full_name: "Ms Rao", role: "Office", stopped_at: null };
+const SOURCES = [
+  { id: "s-hand", person_id: null, removed_at: null },
+  { id: "s-reply", person_id: SHARMA.id, removed_at: null },
+];
 const NIGHT = {
   id: "n-25",
   night_on: "2026-11-25",
@@ -20,11 +24,11 @@ const question = (over: Record<string, unknown> = {}) => ({
   via: "email", night_id: NIGHT.id, sent_at: null, withdrawn_at: null, answered_by_source_id: null, ...over,
 });
 const FINDINGS = [
-  { id: "f-1", sentence: "A lunch-duty rota is followed.", outcome: "written_down", struck_at: null },
-  { id: "f-2", sentence: "Nobody follows the rota.", outcome: "gap", struck_at: null },
-  { id: "f-3", sentence: "Lunch duty goes in turns.", outcome: "fits", struck_at: null },
-  { id: "f-4", sentence: "Assembly is at 8.", outcome: null, struck_at: null },
-  { id: "f-struck", sentence: "Struck out.", outcome: "fits", struck_at: "2026-11-25T10:00:00Z" },
+  { id: "f-1", source_id: "s-hand", sentence: "A lunch-duty rota is followed.", outcome: "written_down", struck_at: null },
+  { id: "f-2", source_id: "s-reply", sentence: "Nobody follows the rota.", outcome: "gap", struck_at: null },
+  { id: "f-3", source_id: "s-reply", sentence: "Lunch duty goes in turns.", outcome: "fits", struck_at: null },
+  { id: "f-4", source_id: "s-hand", sentence: "Assembly is at 8.", outcome: null, struck_at: null },
+  { id: "f-struck", source_id: "s-hand", sentence: "Struck out.", outcome: "fits", struck_at: "2026-11-25T10:00:00Z" },
 ];
 const saved = (night_on = "2026-11-25"): NightStatus => ({ id: "r", night_on, state: "saved", reason: null, night_id: NIGHT.id });
 
@@ -33,6 +37,7 @@ const view = (over: Partial<Parameters<typeof nightView>[0]> = {}) =>
     status: [saved()],
     nights: [NIGHT],
     people: [SHARMA, RAO],
+    sources: SOURCES,
     questions: [question()],
     findings: FINDINGS,
     contradictions: [{ id: "c-1", what: "Whether the rota is followed.", night_id: NIGHT.id, chosen_at: null }],
@@ -71,9 +76,21 @@ describe("nightView", () => {
         question({ id: "q-old", night_id: "n-24" }),
         question({ id: "q-removed", person_id: "p-removed" }),
         question({ id: "q-rao", person_id: RAO.id, via: "in_person", why: null, unsure: null }),
+        question({ id: "q-stopped", person_id: "p-verma" }),
       ],
+      people: [SHARMA, RAO, { id: "p-verma", full_name: "Mr Verma", role: "Vice principal", stopped_at: "2026-11-26T02:00:00Z" }],
     });
     expect(v.saved!.questions).toEqual([{ id: "q-rao", to: "To Ms Rao, Office, in person", text: "Who takes lunch duty on Saturdays?", why: null, unsure: null }]);
+  });
+
+  it("counts, looks at and sets against each other only the findings the night reads, and drops a contradiction left with one", () => {
+    // The handbook was removed as the wrong file: its findings are read by no night.
+    const v = view({ sources: [{ ...SOURCES[0]!, removed_at: "2026-11-25T11:00:00Z" }, SOURCES[1]!] });
+    expect(v.sorted).toBe("Of the case's 2 findings: 1 fits Rahat, 0 are written down, 1 is a gap, and 0 not sorted yet.");
+    expect(v.saved!.toLookAt).toEqual([]);
+    expect(v.saved!.contradictions).toEqual([]);
+    // What a person since removed said is left out the same way.
+    expect(view({ people: [RAO] }).sorted).toBe("Of the case's 2 findings: 0 fit Rahat, 1 is written down, 0 are gaps, and 1 not sorted yet.");
   });
 
   it("says where a later night stands above the last one saved", () => {

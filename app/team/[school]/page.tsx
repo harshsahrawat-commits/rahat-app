@@ -116,6 +116,7 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
     status: (readData(statusRead) ?? []) as unknown as NightStatus[],
     nights: readData(nightsRead) ?? [],
     people: peopleRows.filter((p) => p.removed_at === null),
+    sources: sourceRows,
     questions: readData(questionsRead) ?? [],
     findings: findingRows,
     contradictions: readData(contradictionsRead) ?? [],
