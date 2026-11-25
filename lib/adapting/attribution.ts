@@ -105,8 +105,12 @@ const IRREGULAR = new Map([
 /** Words ending in "man" that are not a man: "German" stays "Germans". */
 const NOT_MAN = new Set(["german", "human", "roman", "shaman", "talisman", "ottoman", "caiman"]);
 
-/** Post titles written in capitals that are short for words, not words: their plural takes a small s ("PGTs"). */
-const ABBREVIATIONS = new Set(["hod", "pet", "pti", "ict"]);
+/**
+ * Post titles written in capitals that hold a vowel but are short for words,
+ * not words: their plural takes a small s ("HODs", "UDCs"). One with no vowel
+ * (PGT, LDC, MTS) is read as short for words without being listed.
+ */
+const ABBREVIATIONS = new Set(["hod", "pet", "pti", "ict", "udc", "ao", "aao", "pa", "oa", "deo", "so", "aso"]);
 
 /** The plural's ending in the word's own case: "TEACHER" to "TEACHERS", "Teacher" to "Teachers". */
 function inCase(word: string, plural: string): string {
@@ -138,12 +142,32 @@ function pluralWord(word: string): string {
 const PREPOSITIONS = new Set(["of", "on", "in", "for", "to", "at", "with", "under", "from", "by"]);
 
 /**
+ * Things a post can be in charge of. "Teacher in charge", "Vice Principal in
+ * charge" and "Hostel warden in charge" are a teacher, a vice principal and a
+ * warden, so the plural goes on them ("Teachers in charge"). After one of
+ * these words, "in charge" is the post itself and the word is what it has
+ * charge of: "Exam in charge" is an exam in-charge, so its plural is "Exam in
+ * charges".
+ */
+const IN_CHARGE_OF = new Set([
+  "exam", "exams", "examination", "examinations", "result", "results", "class", "classes", "section", "wing", "block", "campus",
+  "primary", "secondary", "junior", "senior", "middle", "nursery", "sports", "sport", "games", "pe", "transport", "bus", "buses",
+  "discipline", "house", "houses", "cca", "activity", "activities", "event", "events", "cultural", "assembly", "club", "clubs",
+  "lab", "labs", "laboratory", "library", "computer", "computers", "it", "ict", "website", "science", "hostel", "mess", "canteen",
+  "kitchen", "admission", "admissions", "store", "stores", "office", "reception", "accounts", "fee", "fees", "admin", "record",
+  "records", "timetable", "attendance", "maintenance", "security", "estate", "purchase", "medical", "health", "safety",
+  "uniform", "ncc", "nss", "scouts", "guides", "music", "art", "dance", "yoga", "garden", "magazine", "alumni",
+]);
+
+/**
  * Rahat's guess at a role's plural, used where no plural was given beside the
  * role. The plural goes on the role's noun: the word before a comma
  * ("Teacher, Primary" to "Teachers, Primary"), the word before "of", "on" or
  * the like ("Head of department" to "Heads of department"), or else the last
  * plain word, so a Section, a number or a bracketed part after it stays as
- * written ("Lab assistant (Physics)" to "Lab assistants (Physics)"). A word
+ * written ("Lab assistant (Physics)" to "Lab assistants (Physics)"). "In
+ * charge" after a thing it has charge of is the post: "Exam in charge" to
+ * "Exam in charges". A word
  * that already ends in one s ("Accounts"), or a role with no plain word in
  * Latin letters, is kept as it is. No spelling rule is right for every role,
  * which is why a plural can be given beside it.
@@ -155,8 +179,10 @@ export function pluralRole(role: string): string {
   const prep = words.findIndex((w, i) => i > 0 && PREPOSITIONS.has(w.toLowerCase()));
   let at: number;
   if (comma >= 0 && (prep < 0 || comma < prep)) at = comma;
-  else if (prep > 0) at = prep - 1;
-  else {
+  else if (prep > 0) {
+    const inCharge = words[prep]!.toLowerCase() === "in" && words[prep + 1]?.replace(/,$/, "").toLowerCase() === "charge";
+    at = inCharge && IN_CHARGE_OF.has(words[prep - 1]!.toLowerCase()) ? prep + 1 : prep - 1;
+  } else {
     at = words.length - 1;
     // Step back over a trailing Section or number: "Class teacher 4-A".
     while (at > 0 && /\d/.test(words[at]!)) at -= 1;
@@ -173,9 +199,13 @@ export function pluralRole(role: string): string {
  * three parents say". The first letter is a capital, as a sentence starts.
  */
 export function whoSays(roles: readonly RoleCount[]): string | null {
-  const parts = roles.filter((r) => r.count > 0).map((r) => `${countWords(r.count)} ${r.count === 1 ? r.role : (r.plural ?? pluralRole(r.role))}`);
+  // A blank role says nobody, and a blank plural is no plural: Rahat's own guess is used.
+  const shown = roles
+    .map((r) => ({ role: r.role.replace(/\s+/g, " ").trim(), plural: r.plural?.replace(/\s+/g, " ").trim(), count: r.count }))
+    .filter((r) => r.count > 0 && r.role !== "");
+  const parts = shown.map((r) => `${countWords(r.count)} ${r.count === 1 ? r.role : r.plural || pluralRole(r.role)}`);
   if (parts.length === 0) return null;
-  const total = roles.reduce((sum, r) => sum + Math.max(r.count, 0), 0);
+  const total = shown.reduce((sum, r) => sum + r.count, 0);
   const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
   const words = `${list} ${total === 1 ? "says" : "say"}`;
   return words[0]!.toUpperCase() + words.slice(1);

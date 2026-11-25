@@ -87,8 +87,9 @@ async function versionsOf(db, schoolId) {
  * }} options
  */
 export async function runReindex({ db, copy, schoolId = null, dryRun = false, log = console.log }) {
+  // Written in small letters here too, as Postgres writes an id, so a caller passing capitals still finds the school's spaces.
   const schools = schoolId
-    ? [schoolId]
+    ? [schoolId.toLowerCase()]
     : (await db.query("select id from public.schools order by created_at, id")).rows.map((r) => String(r.id));
   const total = { versions: 0, inStep: 0, sent: 0, failed: 0, removed: 0, unreadable: 0 };
 
@@ -164,7 +165,8 @@ export function parseArgs(argv) {
     if (arg === "--dry-run") out.dryRun = true;
     else if (arg === "--school") {
       const value = argv[i + 1];
-      if (!value || !/^[0-9a-f-]{36}$/i.test(value)) throw new LoadRefusal("--school takes a school's id");
+      // The 8-4-4-4-12 shape of an id: Postgres finds a school by an id with its hyphens elsewhere, but its space names would not match (#947, #954).
+      if (!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) throw new LoadRefusal("--school takes a school's id");
       // In small letters, as the database gives ids and as every space is
       // named: Supermemory compares space names letter for letter (#947).
       out.schoolId = value.toLowerCase();
