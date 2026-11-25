@@ -6171,7 +6171,7 @@
     "'Recent', above the staff list: the people whose page the admin opened last, up to six, each with their post title and 'Remove'. Hidden until the admin has opened someone's page",
     "Each person: their name as a link to their page, 'post title · kind · Sign-in ready' (or 'No sign-in'), a line of what they do today ('Teaches Mathematics to 4-A · Class teacher of 4-A'), and 'Joined …' / 'Left …' dates; empty: 'No staff yet. …'",
     "'Kinds of account': intro, a notice that the ticks are not in force yet, an 'Add a kind of account' form (Name, 'What does this person do?'), then a card per kind",
-    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind says 'The Admin kind holds every tick and cannot be changed.'",
+    "Each kind card: name, marks ('Rahat default', 'No sign-in', 'Retired', 'Version 2', '3 people on it'), its description, and 'Ticked for this kind' with who checks each tick today; the Admin kind shows no ticks and says in words what the admin does: sets up the school, manages staff, sees every record, does the work of the staff who admit children and keeps every child's record (details, family, Section, health, remarks, notes on record), with 'Attendance and marks stay with the staff who keep them.' and 'This kind cannot be changed.'",
     "'Post titles': intro, an add box, the titles under a small heading for each kind of account (every school starts with Rahat's 42 usual titles; a teacher's title says the Classes it usually teaches, such as 'Usually Class VI to Class X'), then 'Your own titles' for titles tied to no kind, and 'No longer used' titles; Rahat's titles have Rename and Stop using but no Remove; empty: 'No post titles yet.'",
     "'Class teachers' for the shown session (session pills when more than one): each Section with its Class teacher 'from <date>' and 'Ends on', or 'from <date> until <date>' once a last day is set (current through that day, #400), or 'No Class teacher yet', an 'Earlier (N)' fold, and 'Assign' for a Section without one, or whose Class teacher has a last day set (the form then starts the day after it), or 'Replace' for one that has one (or 'Nobody on your staff can sign in yet…'). A Section has one Class teacher at a time; there is no co-class teacher",
     "Class teachers empty states: 'Class teachers are set for each academic session. Add your session first.' or 'No Sections in 2026-27 yet.'",
@@ -9093,13 +9093,13 @@
      "label": "← Applications",
      "to": "/[school]/admissions",
      "when": null,
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:211"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:210"
     },
     {
      "label": "A possible duplicate's reference",
      "to": "/[school]/admissions/[applicationId]",
      "when": "Another application has the same name and date of birth",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:236",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:235",
      "toNote": "that application's own page"
     },
     {
@@ -9112,26 +9112,26 @@
      "label": "Open the child's record",
      "to": "/[school]/students/[studentId]",
      "when": "The application is accepted",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:374"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:373"
     },
     {
      "label": "Open the child's record (under 'Parent's sign-in')",
      "to": "/[school]/students/[studentId]",
      "when": "Accepted, for whoever admits children: where the email is corrected, the sign-in given to the other parent or taken away",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:455"
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:454"
     },
     {
      "label": "Check the claims",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "An entry-level application",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:631",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:630",
      "toNote": "its session and Class"
     },
     {
      "label": "Open (a document)",
      "to": null,
      "when": "opens in a new tab",
-     "at": "app/[school]/admissions/[applicationId]/page.tsx:478",
+     "at": "app/[school]/admissions/[applicationId]/page.tsx:477",
      "toNote": "the stored file, through a link that works for ten minutes"
     },
     {
@@ -11120,7 +11120,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:307"
+     "at": "app/[school]/students/[studentId]/page.tsx:308"
     },
     {
      "label": "Take the admission back",
@@ -11289,7 +11289,7 @@
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
-   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything; Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
+   "differences": "Everyone on staff sees the name, admission number, and Class and Section. The rest follows the access rule (#64), as the database answers it for this child: the principal and the counsellor see every child's personal details, family and health; the office every child's personal details and family, no health; a teacher only those of the children she teaches or looks after (the sample teacher: 4-A's children); the admin sees everything and keeps it too, writing notes on record and remarks about any child (#1051); Accounts and other kinds with no such tick see the first line only. The 'Parent's sign-in' part shows only to whoever admits children (the office, and the admin since #1025), who changes it. The side menu also differs (admin: School set-up and Students; everyone else on staff: Students). 'Documents' shows to whoever sees the child's details and to the admin, with every document issued for the child; to anyone else only the documents they issued themselves, and not at all when there are none; Show it to the family only to whoever may issue for the child (the principal and the admin).",
    "asBuilt": "The page takes the school from the address (#209). It is view-only but for the parent's sign-in (docs/admissions.md, step 9a): nothing else can be edited, health included. It shows no attendance. The date of birth, the parents' names and the family's contacts come through child_record and child_family_contacts (#64), never from the child's row itself. Archived children are not in the Students list, so their records open only by typing the address. A parent gets a sign-in when the office accepts their child's application (step 9), and the office changes it here (step 9a, lib/admissions/parent-sign-in.ts), each write a compare-and-set through the office's own session. A sign-in's state is read as the database reads it: an answer counts only for the sign-in that gave it, and the answers an old sign-in gave are cleared when it goes, so a parent a stranger refused shows in the family list again. The sign-in's address is read with the secret key, because a parent may change it themselves and the record's email doesn't follow. Details read from photographed forms are no longer shown: that pipeline was parked on 2 October 2026 (#210)."
   },
   {

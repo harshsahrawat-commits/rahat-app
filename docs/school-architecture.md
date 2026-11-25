@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-24 at 4d8ea34
+verified: 2026-11-25 at 76263b0
 ---
 
 # How Rahat understands a school
@@ -809,30 +809,42 @@ The admin is a **separate kind of account**. It is not a principal with extra
 powers, because what the admin does is different from what any other member of
 staff does. The admin is the school's control centre in Rahat.
 
-The admin **sees everything about the school, health included** (the owner,
-3 October 2026; in force since the access rebuild, #64): every record's read
-rule admits the admin. The admin marks no attendance, enters or publishes no
-marks, and records no health. A test's unpublished marks stay its teacher's
-working copy. This reverses the 22 September 2026 default that kept health
-information from the admin. The admin ticks the children of a teaching group
-the admin made ([above](#the-children-of-a-group-the-admin-made); the owner,
-7 November 2026).
+The admin **sees and may do anything inside the school** (the owner, 21
+November 2026), with one exception: the case file the Rahat team builds while
+it sets the school up, which the admin never opens (decision 18,
+[adapting the product](adapting-plan.md)). The admin has read every record
+since the access rebuild (#64; the owner, 3 October 2026, health included,
+which reversed the 22 September 2026 default that kept health from the admin).
+A test's unpublished marks stay its teacher's working copy. The admin ticks the
+children of a teaching group the admin made
+([above](#the-children-of-a-group-the-admin-made); the owner, 7 November 2026).
 
-**The admin also does the work of the staff who admit children** (#1025,
-migration `20261124210000`), under the owner's rule of 21 November 2026 that
-the admin may do anything in their school. The access rule keeps a short list
-of the codes the admin holds for the whole school, whatever the admin's kind
-says (`admin_holds()`); `has_ability()`, `children_in_scope()` and
-`sections_in_scope()` read it, so every check of a listed code, in the
-database and on the screens, lets the admin through. So far the list is
-"admit children" (`pupils.admit`): the admin admits a child, gives parents
-their sign-ins, corrects a child's details, records a child leaving, records
-subject choices and does the admissions work, as the office does. The admin
-may do that work but is not asked to: "Waiting for you" reads the codes the
-person holds by their own place in the school (`my_own_codes()`), so the
-admissions work stays the office's there; who receives requests to the office
-(the Office department, which every admin is in) is unchanged. Each further code the admin is to hold is one more entry in the
-list; until then the admin reads those records and writes none.
+**The access rule keeps a short list of the codes the admin holds for the
+whole school, whatever the admin's kind says** (`admin_holds()`, migration
+`20261124210000`); `has_ability()`, `children_in_scope()` and
+`sections_in_scope()` read it, so every check of a listed code, in the database
+and on the screens, lets the admin through for every child and Section of the
+school. The list so far:
+
+- **admitting children** (`pupils.admit`, #1025): the admin admits a child,
+  gives parents their sign-ins, records a child leaving, records subject
+  choices and does the admissions work, as the office does;
+- **a child's record** (#1051, migration `20261124230000`): the child's
+  details and family (`pupils.details`, `pupils.family`), their place in a
+  Section (`pupils.place`), their health (`health.manage`) and remarks about
+  them (`remarks.write`; a subject's remark still needs teaching it). With the
+  details come the child's story by date, notes in the admin's own diary,
+  messages to colleagues about the child, and notes on record about a child
+  or an application, which the admin also alone removes.
+
+The rest of the admin's codes, the register and marks, notices, documents,
+reports, salaries and the office's other work, follow in the same list
+(#1051); until each is added, the admin reads those records and changes none.
+The admin may do all of this but is not asked to: "Waiting for you" reads the
+codes the person holds by their own place in the school (`my_own_codes()`;
+`ownCodes()` in `lib/school/staff-actor.ts`), so the admissions work stays the
+office's there, and who receives requests to the office (the Office
+department, which every admin is in) is unchanged.
 
 The [configuration model](school-configuration-model.md) separates applicable
 requirements, Rahat capabilities, school choices and records. The three kinds

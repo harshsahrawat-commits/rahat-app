@@ -193,8 +193,8 @@ export type DefaultKind = {
  *
  * The Admin's ticks are set-up and staff only: the admin reads every record
  * of the school by being the admin (the database's schools_i_admin()), and
- * admits children by being the admin too (admin_holds(), #1025), so no tick
- * could say more.
+ * admits children and keeps every child's record by being the admin too
+ * (admin_holds(), #1025, #1051), so no tick could say more.
  */
 export const DEFAULT_KINDS: readonly DefaultKind[] = [
   {

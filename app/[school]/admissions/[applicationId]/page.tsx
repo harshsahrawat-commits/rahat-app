@@ -49,16 +49,16 @@ const LINK_SECONDS = 600;
  * and, for whoever holds "admit children", the next steps (under review,
  * waiting list, a seat offered, declined, withdrawn, reopened), accepting
  * (step 8, its own page) and the admission test result for Classes IX and
- * XI. An accepted application links to the child it admitted. The admin sees the page and
- * changes nothing (the owner, 5 October 2026). An entry-level application
+ * XI. An accepted application links to the child it admitted. The admin does
+ * that work too, as whoever admits children does (#1025). An entry-level application
  * (step 14) shows the group it applies in and the points claimed, each claim
  * with what the family said and its proof, for the office to check, and
  * the family's questions about those points with the office's answers, to
  * answer here as on Questions from parents (step 18; requests, R6: the
  * application's conversation on its own page). Under
  * it, memory's notes on the application (the memory plan, pull request 6):
- * whoever admits children writes them, for themselves or for the record; the
- * admin reads the notes on record and removes one.
+ * whoever admits children writes them, for themselves or for the record, the
+ * admin included (#1051); the admin alone removes a note on record.
  *
  * Everything is read through the person's own client, so row-level security
  * decides; only after that read does the server make short-lived links to the
@@ -186,10 +186,9 @@ export default async function ApplicationPage({
 
   const decides = can(actor, "pupils.admit");
   // Memory's notes on the application (the memory plan, pull request 6):
-  // whoever admits children writes them; the admin reads them and removes one.
-  // The admin admits children too since #1025, but writes no note on record
-  // (record_note_checks() refuses the admin), so the admin is offered no box.
-  const writesNotes = decides && !isAdminRole(actor.role);
+  // whoever admits children writes them, the admin included since #1051
+  // (record_note_checks(), 20261124230000); the admin alone removes one.
+  const writesNotes = decides;
   const noteRows = await notesOnApplication(supabase, schoolId, app.id);
 
   // An accepted application's parent sign-in (steps 9 and 9a): who signs in

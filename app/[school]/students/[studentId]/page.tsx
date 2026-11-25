@@ -64,8 +64,8 @@ export const metadata = { title: "Student — Rahat" };
  * "pupils.details" or "pupils.family"; health information by codes_for_child
  * ("health.manage"). A teacher holds these for the children she teaches or
  * looks after; the principal, counsellor and office for every child (health:
- * not the office); the admin sees every record of the school and changes
- * none (the owner, 3 October 2026). The page never reads those parts from
+ * not the office); the admin every child of the school, and changes them too
+ * (the owner's rule of 21 November 2026; #1051). The page never reads those parts from
  * the child's own row: the tidy-up keeps them out of it for everyone.
  *
  * It shows only what the record itself holds. Details read from photographed
@@ -96,8 +96,8 @@ export const metadata = { title: "Student — Rahat" };
  * details rule reaches writes a note about the child, only for themselves or
  * for the record (read by the staff the rule reaches, never by the family),
  * reads the notes on record, and reads the child's story by date with "See
- * the child as of" a day. The admin reads the notes on record and removes
- * one. Both answers come from the database's own reads (memory_about,
+ * the child as of" a day. The admin, whom the details rule reaches for every
+ * child (#1051), does all of that and alone removes a note on record. Both answers come from the database's own reads (memory_about,
  * child_timeline, place_as_of), which answer only what this reader may see.
  * A child's card on My memory and "Read the note" in "For your information"
  * open the page at its notes (#notes), brought into view once the page has
@@ -273,8 +273,9 @@ export default async function StudentRecordPage({
 
   // Memory (the memory plan, pull request 6). Whoever the details rule
   // reaches writes notes about the child, reads the notes on record and the
-  // child's story by date; the admin reads the notes on record and removes
-  // one. The database answers only what this reader may see.
+  // child's story by date, the admin included for every child (#1051); the
+  // admin alone removes a note on record. The database answers only what
+  // this reader may see.
   const writes = codes.includes("pupils.details");
   const memoryShown = writes || isAdmin;
   const first = student.full_name.trim().split(/\s+/)[0] || student.full_name;

@@ -24,8 +24,8 @@ type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
  * The person's places at this school. `role` is their staff role here;
  * `codes` the permission codes they hold, when the caller has them already
  * (lib/school/staff-actor.ts); otherwise they are read here (my_codes()), in
- * the same round as the rest. The admin's codes are never used: admissions
- * are theirs by role, and the admin writes no remarks.
+ * the same round as the rest. Admissions are the admin's by role; for the
+ * rest the admin's codes count as anyone's, Remarks included (#1051).
  */
 export async function readMenuReach(
   supabase: ServerSupabase,
@@ -38,7 +38,7 @@ export async function readMenuReach(
   const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
-    isAdmin || codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
+    codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
     // Notices (docs/build-plan.md, decision 6) are for whoever may write one
     // to anyone: the database's own answer, notice_audiences(), since a head
     // of department writes to their subject's teachers with no tick.
@@ -74,7 +74,7 @@ export async function readMenuReach(
     // page, so the menu shows it to them as well.
     arrangesCoverAt(supabase, schoolId).catch(() => false),
   ]);
-  const held: readonly string[] | null = isAdmin ? null : (codes ?? (read && !read.error ? (read.data ?? []) : null));
+  const held: readonly string[] | null = codes ?? (read && !read.error ? (read.data ?? []) : null);
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
   const writesNotices = !audiences.error && (audiences.data ?? []).length > 0;
   const isClassTeacher = !classTeacher.error && (classTeacher.data ?? []).length > 0;
