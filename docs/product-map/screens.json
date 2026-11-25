@@ -7226,7 +7226,7 @@
     },
     {
      "label": "Save",
-     "does": "Saves how every subject is taught in this Class this session, changing only what differs",
+     "does": "Saves how every subject is taught in this Class this session, changing only what differs. A subject no longer taught to the whole Section closes its group there, and a child's mark in a test of it dated after today holds that open: 'A child has a mark in a test of one of these subjects dated after today, so that Section's group for it can't close yet. Ask the teacher to correct the test's date or the mark first.'",
      "calls": "app/actions/setup-subjects.saveClassSubjects",
      "at": "app/[school]/admin/subjects/[classId]/ClassSubjectsForm.tsx:200"
     },
@@ -7501,7 +7501,7 @@
     },
     {
      "label": "Close this group, then Close it",
-     "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted",
+     "does": "After asking, closes the group: its teachers' assignments end today and it moves under Earlier; nothing is deleted. A child's mark in a test of the group dated after today holds it open: 'A child has a mark in a test of this group dated after today, so the group can't close yet. Ask the teacher to correct the test's date or the mark first.'",
      "calls": "app/actions/setup-teaching.closeGroup",
      "at": "app/[school]/admin/teaching/GroupsManager.tsx:202"
     }
@@ -10823,7 +10823,7 @@
     "'Family': Father, Mother and Guardian (a guardian only if the child lives with someone other than their parents), each with name, phone and email, all optional; then 'Main contact' among those named, or 'Choose later'",
     "'Rahat sign-in': each parent with an email ('Father: rakesh@example.com'), and 'No sign-in for now', with 'This parent gets a Rahat sign-in for their email, and an email saying how to sign in, with no link in it. They see the child only after confirming the child is theirs.'; the main contact's email is chosen at first. With no parent's email yet: 'To give a parent a Rahat sign-in, enter their email.'",
     "Under a parent with the same email or mobile as one the school already has, after Admit is pressed: 'Pooja Parent Test is already on the school's records, with the same email and mobile.', their children ('Mother of Aarav Test (4-A)') and 'Use the record the school already has, so this parent isn't recorded twice', ticked; 'Some of this family is already on the school's records. Check them above, then admit again.'; and when that parent signs in and is picked: 'Pooja Parent Test already signs in to Rahat, so this child is added to that sign-in, and they get an email saying so.'",
-    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section or 'Left the school on …') with 'Open their record', and 'This is a different child: admit' or 'Go back'",
+    "Before saving, if a child with the same name and date of birth is already in the school: 'This child may already be on the register', the matching children (name, admission number, Section, or 'Leaves the school on …' up to and including their last day and 'Left the school on …' from the day after) with 'Open their record', and 'This is a different child: admit' or 'Go back'",
     "Refusals beside the field at fault, such as 'Enter the child's first name.', 'The date of birth can't be in the future.', 'That admission number already belongs to Diya Test.', 'Choose the Class the child joins.', 'Enter a 10-digit mobile number.', 'The date of admission is after that Section's session ends. …'; and below the button 'Check the family's names, phones and emails.', 'Only staff who admit children can do this.', 'Couldn't reach Rahat just now. Try again in a moment.', 'Couldn't save. Try again in a moment.' or 'Enter the mother's email to give them the Rahat sign-in, or choose no sign-in for now.'",
     "The side menu. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],

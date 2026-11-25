@@ -367,7 +367,7 @@ export default function AcceptForm({
                 <span className="min-w-0">
                   <span className="block text-[18px] text-text">{c.name}</span>
                   <span className="block text-[15px] text-muted tabular-nums">
-                    {[c.admissionNo ? `Adm ${c.admissionNo}` : null, copy.same.place(c.place, c.leftOn ? dayInWords(c.leftOn) : null)]
+                    {[c.admissionNo ? `Adm ${c.admissionNo}` : null, copy.same.place(c.place, c.leftOn, today, c.leftOn ? dayInWords(c.leftOn) : null)]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
