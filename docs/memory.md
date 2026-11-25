@@ -2,7 +2,7 @@
 purpose: What memory is in Rahat as built (capability 1), with the private diary, the notes on record, what changed, promises Rahat picks up, the copy in Supermemory, the clock's part, the owner's decisions and how it is checked
 read_when: Changing anything that writes or reads personal_memory, record_notes or their copy, the promises reader, My memory, the notes on a child's page or an application, "What changed", or building the Rahat bar, requests or the profile page on top of memory
 kind: living
-verified: 2026-11-21 at d6adb7d
+verified: 2026-11-25 at 76263b0
 ---
 # Memory: what Rahat remembers for each person
 
@@ -108,8 +108,11 @@ and, for parents, `parent_child_changes` (`20261101160000`).
   the child masked ("A child you no longer teach"), and is hidden from the
   child's page, search and later the Rahat bar until they reach the child again;
   it never passes to the next Class teacher (decision 2).
-- The admin is in no diary rule, and in the rule for notes on record as reader
-  and remover only.
+- The admin reads no one else's diary. Since #1051 the details rule reaches
+  every child of the school for the admin (`admin_holds()`), so the admin
+  keeps diary entries about any child, as anyone does about the children they
+  reach, and writes, reads and alone removes notes on record
+  (`record_note_checks()`, migration `20261124230000`).
 - Staff who have left get nothing from the day after their last day, as every
   helper filters on `left_on`; seven days later the clock removes their diary.
 - A search result from Supermemory is a pointer: Rahat reads the rows through
@@ -175,8 +178,8 @@ want of credit but cannot warn before it (#452).
   ([the Rahat bar](rahat-bar.md), section 7).
 - **A child's page**: "Notes", with a note box ("Only I see this" or "For the
   record", and a By date that makes it a promise), "Your notes", "For the
-  record", "What changed" and "See … as of" a date. The admin sees only the
-  notes for the record, each with "Remove", and no note box.
+  record", "What changed" and "See … as of" a date. The admin sees all of it
+  for every child, and "Remove" on each note for the record (#1051).
 - **An application** (`app/[school]/admissions/[applicationId]/page.tsx`): the
   same note box, for notes read by everyone who handles admissions.
 - **The home page and the bell**: a promise sits in "Waiting for you" and the
@@ -410,7 +413,8 @@ sent in time order.
   too, switched off until the bank picks who judges. Once a note on a child is
   saved and seen, Rahat reads it with the writer's own sign-in, judges it and
   records the judgement (`lib/memory/tell-parent-flow.ts`, called from
-  `saveNoteOnRecord()`); a correction is judged again as a new version. When
+  `saveNoteOnRecord()`); a correction is judged again as a new version, and
+  the admin's notes, since the admin writes them (#1051), like anyone's. When
   the writer is to be asked, "Tell Aarav Mehta's parents about your note"
   waits in their "Waiting for you", with no chat behind it
   (`lib/agent/changes/tell-parent.ts`): it shows what the family would read
