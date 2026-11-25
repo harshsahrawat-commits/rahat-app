@@ -3,7 +3,7 @@
  * to it (step 1's marks flow; docs/school-architecture.md, part 9).
  *
  * The group's teachers who enter marks change it while it is not published
- * (groups_i_mark; #64). Once published, those who see published tests read it
+ * (groups_i_mark; #64), and the admin too (groups_i_may_mark; #1051). Once published, those who see published tests read it
  * here too, with the marks of the children within their reach, and change
  * nothing; the class average is the whole group's (test_average). Anyone the
  * database does not let read the test is told the page doesn't exist.
@@ -52,11 +52,20 @@ function when(at: string): string {
   }).format(new Date(at));
 }
 
-export default async function TestPage({ params }: { params: Promise<{ school: string; testId: string }> }) {
+export default async function TestPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string; testId: string }>;
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
   const { school, testId } = await params;
   const found = await testPage(school, testId);
   if (!found) notFound();
   const { group, test, mine, rows, steps, average, terms, parts } = found.page;
+  // The Section the admin came from in Classes, kept for the group's own back link (#1051).
+  const asked = (await searchParams).section;
+  const keep = typeof asked === "string" && group.sections.some((s) => s.id === asked) ? `?section=${asked}` : "";
   const state = testState(test);
   const calendar = marksCalendar(await schoolCalendars(found.actor.schoolId), group.classLevelIds);
   const outOf = formatMarks(test.maxMarks);
@@ -66,7 +75,7 @@ export default async function TestPage({ params }: { params: Promise<{ school: s
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
       <Link
-        href={mine ? `/${school}/marks/groups/${group.id}` : `/${school}/marks`}
+        href={mine ? `/${school}/marks/groups/${group.id}${keep}` : `/${school}/marks`}
         className="inline-flex items-center min-h-[44px] text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
       >
         <span aria-hidden="true">←&nbsp;</span>

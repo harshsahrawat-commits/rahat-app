@@ -143,6 +143,9 @@ export const MARKS_COPY = {
     heading: "Results",
     tabTitle: (label: string) => `Results, ${label} — Rahat`,
     hint: "Every subject's published tests. A test shows here once its teacher publishes it.",
+    // For whoever may keep a group's marks without teaching it: the admin (#1051).
+    keepHeading: "Add a test or enter marks",
+    keepHint: (label: string) => `Each subject taught to ${label}. Open one to see all its tests, published or not.`,
     noneYet: "No tests have been published for this class yet.",
     noChildren: "No children are in this class today.",
     roll: "Roll",

@@ -1,11 +1,11 @@
 /**
  * A Section's attendance today, read-only, opened from the "Today's
- * attendance" card on its page in Classes. The principal and the admin do not
- * take attendance (the owner, 1 October 2026), so the register itself turns
- * them away (#228); here they read what it holds (Harsh, 3 November 2026:
- * "click on it and view the entire thing inside"): who is absent, on leave,
- * not yet marked and present, and who took it, each name opening the child's
- * page. Absent comes first, as the children a principal asks about.
+ * attendance" card on its page in Classes. Here the principal and the admin
+ * read what the register holds (Harsh, 3 November 2026: "click on it and
+ * view the entire thing inside"): who is absent, on leave, not yet marked
+ * and present, and who took it, each name opening the child's page. Absent
+ * comes first, as the children a principal asks about. The admin takes any
+ * Section's register (#1051), so whoever may mark it gets a way into it.
  *
  * Only the principal and the admin reach it (seesClasses); a Section that
  * isn't the school's, or a mistyped address, is "not found". Every read goes
@@ -17,7 +17,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
-import { staffForPage } from "@/lib/school/staff-actor";
+import { codesForSection, staffForPage } from "@/lib/school/staff-actor";
 import { isUuid } from "@/lib/school/sessions";
 import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
@@ -57,6 +57,8 @@ export default async function SectionAttendancePage({ params }: { params: Promis
   const sectionId = asked.toLowerCase();
   const view = await readSectionView(actor, sectionId, todayInIndia());
   if (!view) notFound();
+  // The register opens for whoever may mark it (its own page asks the same).
+  const takes = (await codesForSection(actor, sectionId)).includes("attendance.mark");
 
   const marked = (s: SectionChild["status"]) => view.children.filter((c) => c.status === s);
   const groups: { heading: string; children: SectionChild[] }[] = [
@@ -88,6 +90,13 @@ export default async function SectionAttendancePage({ params }: { params: Promis
           {/* On a closed day with nothing marked, the calendar's line says it once. */}
           {view.openToday || view.takenBy.length > 0 ? <p className="mt-2 text-[18px] text-text tabular-nums">{COPY.today(view.counts, view.openToday)}</p> : null}
           <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{standing}</p>
+          {takes ? (
+            <p className="mt-3 text-[16px]">
+              <a href={`/${school}/sections/${sectionId}/attendance`} className="inline-flex min-h-[44px] items-center font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+                {COPY.openRegister}
+              </a>
+            </p>
+          ) : null}
           {groups.map((g) => (
             <div key={g.heading} className="mt-8 max-w-[88rem]">
               <h2 className="text-[18px] font-semibold text-text">
