@@ -479,3 +479,37 @@ describe("runNightClock: asking directly", () => {
     expect(runs[0]).toMatchObject({ state: "failed", reason: "too_long", output_tokens: 64000, in_batch: false });
   });
 });
+
+describe("runNightClock: the case's copy in Supermemory (A7)", () => {
+  it("brings the copy up to date before the night is kept, and keeps the night with what a search found near each new source", async () => {
+    const { createStandInCopy } = await import("@/lib/memory/stand-in-copy.mjs");
+    const copy = createStandInCopy();
+    const { db, runs } = fakeDb();
+    await runNightClock(db, EVENING, FUTURE(), copy);
+    const space = copy.namespaces.get(`school-${SCHOOL}-onboarding`)!;
+    // The reply, the note, both findings and the questions still in the case; nothing of the removed person's.
+    expect([...space.keys()].sort()).toEqual(["f-1", "f-2", "q-asked", "q-done", "q-wait", "s-note", "s-reply"]);
+    const sent = mockStart.mock.calls[0]![0] as { night: NightCase }[];
+    const reply = sent[0]!.night.sources.find((s) => s.id === "s-reply")!;
+    // The stand-in finds by shared words: the handbook's "sign-off" line comes first. The question this
+    // reply answers shares "register" too, but it is the reply's own, so it is no hint; nor is the reply itself.
+    expect(reply.related![0]).toBe("f-1");
+    expect(reply.related).toEqual(expect.arrayContaining(["f-1", "f-2", "s-note", "q-wait"]));
+    expect(reply.related).not.toContain("q-asked");
+    expect(reply.related).not.toContain("s-reply");
+    // A source that is not new is searched for nothing.
+    expect(sent[0]!.night.sources.find((s) => s.id === "s-hand")!.related).toBeUndefined();
+    expect(runs[0]!.night).toEqual(sent[0]!.night);
+  });
+
+  it("keeps the night as it was read when the copy fails", async () => {
+    const { createStandInCopy } = await import("@/lib/memory/stand-in-copy.mjs");
+    const copy = createStandInCopy();
+    copy.failing = true;
+    const { db } = fakeDb();
+    const out = await runNightClock(db, EVENING, FUTURE(), copy);
+    const sent = mockStart.mock.calls[0]![0] as { night: NightCase }[];
+    expect(sent[0]!.night.sources.every((s) => s.related === undefined)).toBe(true);
+    expect(out).toMatchObject({ sent: 1, errors: 0 });
+  });
+});
