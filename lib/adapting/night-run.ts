@@ -4,7 +4,7 @@
  * no database and no clock; this file gives them both.
  *
  * Every quarter of an hour from 8 PM to 9 AM in India, the database's
- * rahat-night job calls /api/clock/night (migration 20261125120000), which
+ * rahat-night job calls /api/clock/night (migration 20261127200000), which
  * calls runNightClock. Each call:
  *
  * 1. From 8 PM to 5 AM, keeps the night of every case with something new
@@ -181,7 +181,7 @@ function clipOrNull(text: string | null | undefined, max: number): string | null
   return out === "" ? null : out;
 }
 
-/** The longest each part may be, from the case's own checks (migration 20261124010000, and 20261125120000 for a question's unsure). */
+/** The longest each part may be, from the case's own checks (migration 20261124010000, and 20261127200000 for a question's unsure). */
 const LIMIT = { sentence: 2000, words: 8000, unsure: 2000, gapWhy: 1000, about: 1000, body: 2000, why: 500, questionUnsure: 1000, briefLine: 500 } as const;
 /** The finding notes kept in the brief, at most: a long night's are still well inside the brief's 256 KB. */
 const MAX_TO_LOOK_AT = 200;

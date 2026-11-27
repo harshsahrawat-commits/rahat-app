@@ -1,4 +1,4 @@
--- Reverse of migration 20261125120000_case_nightly_run.sql: the nightly run
+-- Reverse of migration 20261127200000_case_nightly_run.sql: the nightly run
 -- of a school's onboarding (capability 6, A6 part 1) comes out. The pg_cron
 -- job, the six functions, the run's own record and the question's "look
 -- closely" go, and case_nights' comment is as A1 left it.

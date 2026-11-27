@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * POST /api/clock/night: capability 6's nightly run (docs/adapting-plan.md,
  * sections 5.3 and 7; lib/adapting/night-run.ts). The database's rahat-night
  * job calls it every quarter of an hour from 8 PM to 9 AM in India while any
- * school has a case (migration 20261125120000). Each call sends the cases
+ * school has a case (migration 20261127200000). Each call sends the cases
  * with something new, reads the batches sent, saves what came back and asks
  * directly what did not.
  *

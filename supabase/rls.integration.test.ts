@@ -31566,7 +31566,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const d of definers) expect([d.name, d.definer, d.path]).toEqual([d.name, true, 'search_path=""']);
     });
 
-    describe("the nightly run (20261125120000)", () => {
+    describe("the nightly run (20261127200000)", () => {
       const SAVE = "select case_night_save($1, $2::jsonb, $3::jsonb, 'claude-opus-5-5', 5000, 900, true) as night";
       /** As Rahat's server: tonight's night of a case, kept as it was sent. */
       const sendNight = async (caseId: string, school = S1, nightOn = "2026-11-25") =>
