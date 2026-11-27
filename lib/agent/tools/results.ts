@@ -69,6 +69,8 @@ export type ResultsReads = {
   session(ctx: StaffToolContext, seen: ReadonlySet<string>): Promise<{ sections: ResultsSection[]; terms: ResultsTerm[] }>;
   /** The school's pass mark (null with none set) and its word for Class. */
   school(ctx: StaffToolContext): Promise<{ passMark: number | null; classWord: string }>;
+  /** The names of the school's subjects, so a subject asked about is settled once, the same for every Section. */
+  subjects(ctx: StaffToolContext): Promise<string[]>;
   /** One Section's published results, as the person may read them; null when the school has no such Section. */
   results(ctx: StaffToolContext, sectionId: string): Promise<SectionResults | null>;
 };
@@ -111,6 +113,10 @@ export const REAL_RESULTS_READS: ResultsReads = {
       .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "en", { numeric: true }))
       .map((s): ResultsSection => ({ id: s.id, label: s.label, classId: s.classId, className: s.className, classShortName: s.classShortName, standard: s.standard }));
     return { sections, terms: (readData(terms) ?? []).map((t) => ({ id: t.id, name: t.name, startsOn: t.starts_on, endsOn: t.ends_on })) };
+  },
+
+  async subjects(ctx) {
+    return (readData(await ctx.db.from("subjects").select("name").eq("school_id", ctx.schoolId)) ?? []).map((s) => s.name);
   },
 
   async school(ctx) {
@@ -175,6 +181,9 @@ export function sectionsNamed(sections: readonly ResultsSection[], asked: string
   if (one.length === 1) return one;
   const prefix = new RegExp(`^(?:${[classWord, "class", "grade", "standard", "std"].map(squash).join("|")})`);
   const bare = key.replace(prefix, "");
+  // "Class 9-B", "Grade 9 B", "Std 9B": the Class word in front of a Section's own label.
+  const byBare = bare.length > 0 && bare !== key ? sections.filter((s) => squash(s.label) === bare) : [];
+  if (byBare.length === 1) return byBare;
   const standard = /^\d+$/.test(bare) ? Number(bare) : (romans[bare] ?? null);
   const classes = new Set(
     sections
@@ -192,15 +201,20 @@ export function sectionsNamed(sections: readonly ResultsSection[], asked: string
   return sections.filter((s) => s.classId === classId);
 }
 
-/** The Section's results narrowed to the subject and the test asked about: what the person asked is all that is counted. */
-function narrowed(results: SectionResults, subject: string | null, test: string | null): AnalysisInput {
-  const subjects = subject === null ? null : new Set(namesFitting(results.subjects.map((s) => s.subject), subject));
+/**
+ * The Section's results narrowed to the subjects and the test asked about:
+ * what the person asked is all that is counted. The subjects are settled once
+ * from the school's whole list (subjectsMeant), so every Section is counted on
+ * the same subject, even one with nothing published in it yet. A test's name
+ * fits loosely, so "Half-yearly" counts Maths' "Half-Yearly" and English's
+ * "Half-Yearly Exam" alike.
+ */
+function narrowed(results: SectionResults, subjects: ReadonlySet<string> | null, test: string | null): AnalysisInput {
   const kept = results.subjects.filter((s) => subjects === null || subjects.has(s.subject));
-  const tests = test === null ? null : new Set(namesFitting(kept.flatMap((s) => s.tests.map((t) => t.name)), test));
   return {
     children: results.children,
     marks: results.marks,
-    subjects: kept.map((s) => ({ subject: s.subject, tests: s.tests.filter((t) => tests === null || tests.has(t.name)) })).filter((s) => s.tests.length > 0),
+    subjects: kept.map((s) => ({ subject: s.subject, tests: s.tests.filter((t) => test === null || nameFits(t.name, test)) })).filter((s) => s.tests.length > 0),
   };
 }
 
@@ -247,7 +261,7 @@ export function resultsTools(ctx: StaffToolContext, reads: ResultsReads = REAL_R
       term: z.string().trim().min(1).max(80).nullable().describe("A term's name as the school calls it; null for the whole session"),
     }),
     async run({ sections: asked, subject, test, term: termAsked }) {
-      const [seen, school] = await Promise.all([reads.seen(ctx), reads.school(ctx)]);
+      const [seen, school, subjectNames] = await Promise.all([reads.seen(ctx), reads.school(ctx), subject === null ? Promise.resolve([]) : reads.subjects(ctx)]);
       const { sections: all, terms } = await reads.session(ctx, seen);
       const visible = all.filter((s) => seen.has(s.id));
       if (visible.length === 0) return { output: { none: "This person sees no Section's published results." }, line: "No results to read" };
@@ -263,6 +277,14 @@ export function resultsTools(ctx: StaffToolContext, reads: ResultsReads = REAL_R
           return { output: { notFound: `No one term of this session is called "${termAsked}".`, terms: terms.map((t) => t.name) }, line: "No such term" };
         }
         term = found[0]!;
+      }
+
+      let subjectsMeant: Set<string> | null = null;
+      if (subject !== null) {
+        subjectsMeant = new Set(namesFitting([...new Set(subjectNames)], subject));
+        if (subjectsMeant.size === 0) {
+          return { output: { notFound: `The school has no subject called "${subject}".`, subjects: [...new Set(subjectNames)].sort((a, b) => a.localeCompare(b, "en")) }, line: "No such subject" };
+        }
       }
 
       let chosen: ResultsSection[] = [];
@@ -307,7 +329,7 @@ export function resultsTools(ctx: StaffToolContext, reads: ResultsReads = REAL_R
       const rows = chosen.map((s, i) => {
         const results = read[i];
         if (!results) return { section: s.label, average: null as number | null, out: { section: s.label, publishedTests: 0 } };
-        const input = narrowed(results, subject, test);
+        const input = narrowed(results, subjectsMeant, test);
         const summary = sectionSummary(input, term, pass);
         return {
           section: s.label,

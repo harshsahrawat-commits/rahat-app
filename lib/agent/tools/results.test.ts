@@ -60,6 +60,7 @@ function reads(over: Partial<ResultsReads> = {}) {
     seen: vi.fn(async () => new Set(["s-9a", "s-9b", "s-9c", "s-10a"])),
     session: vi.fn(async () => ({ sections: ALL, terms: TERMS })),
     school: vi.fn(async () => ({ passMark: 40, classWord: "Class" })),
+    subjects: vi.fn(async () => ["English", "Mathematics", "Science", "Social Science"]),
     results: vi.fn(async (_ctx: StaffToolContext, id: string) => BY_SECTION[id] ?? null),
     ...over,
   } as unknown as ResultsReads & { results: ReturnType<typeof vi.fn> };
@@ -79,6 +80,7 @@ type Out = {
 describe("the Sections a results question names", () => {
   it("finds a Section by its label, and a Class by its name, its standard or its numeral", () => {
     expect(sectionsNamed(ALL, "9c", "Class")).toEqual([C9]);
+    for (const asked of ["Class 9-B", "Grade 9 B", "Std 9B", "class 9b"]) expect(sectionsNamed(ALL, asked, "Class"), asked).toEqual([B9]);
     for (const asked of ["Class 9", "class IX", "Class IX", "9", "IX", "Grade 9", "Std 9"]) expect(sectionsNamed(ALL, asked, "Class"), asked).toEqual([A9, B9, C9]);
     expect(sectionsNamed(ALL, "Standard 10", "Standard")).toEqual([A10]);
     expect(sectionsNamed(ALL, "Nursery", "Class")).toEqual([NURSERY]);
@@ -169,6 +171,47 @@ describe("published_results", () => {
     expect(out.sections.map((s) => s.averagePercent)).toEqual([45, 45]);
     expect(out.lowestAverage).toEqual(["9-B"]);
     expect(out.highestAverage).toEqual(["9-A"]);
+  });
+
+  it("counts every Section on the same subject, even one with nothing published in it yet", async () => {
+    // 9-B has published only Social Science; asked about Science, it has no Science to count, not its Social Science.
+    const social = (id: string): SectionResults => {
+      const r = results(id, [mark(40), mark(40), mark(40)], [mark(10), mark(10), mark(10)]);
+      r.subjects = [{ subject: "Social Science", tests: [{ ...r.subjects[1]!.tests[0]!, subjectId: "sub-sst" }] }];
+      return r;
+    };
+    const science = (id: string): SectionResults => {
+      const r = results(id, [mark(80), mark(80), mark(80)], [mark(10), mark(10), mark(10)]);
+      r.subjects = [{ subject: "Science", tests: [{ ...r.subjects[1]!.tests[0]!, subjectId: "sub-sci" }] }];
+      return r;
+    };
+    const r = reads({
+      seen: vi.fn(async () => new Set(["s-9a", "s-9b"])),
+      results: vi.fn(async (_c: StaffToolContext, id: string) => (id === "s-9a" ? science(id) : social(id))),
+    });
+    const out = (await run({ sections: ["9-A", "9-B"], subject: "science" }, r)).output as Out;
+    expect(out.sections.map((s) => [s.section, s.publishedTests])).toEqual([
+      ["9-A", 1],
+      ["9-B", 0],
+    ]);
+    expect(out.lowestAverage).toBeUndefined();
+  });
+
+  it("counts every test whose name fits, not only the one named exactly", async () => {
+    const r = reads({
+      results: vi.fn(async (_c: StaffToolContext, id: string) => {
+        const base = results(id, [mark(40), mark(40), mark(40)], [mark(10), mark(10), mark(10)]);
+        base.subjects[0]!.tests[0]!.name = "Half-Yearly Exam";
+        base.subjects[1]!.tests[0]!.name = "Half-Yearly";
+        return base;
+      }),
+    });
+    const out = (await run({ sections: ["9-C"], test: "Half-Yearly" }, r)).output as Out;
+    expect(out.sections[0]!.publishedTests).toBe(2);
+  });
+
+  it("says when the school has no such subject", async () => {
+    expect((await run({ subject: "Sanskrit" })).output).toEqual({ notFound: expect.stringContaining("Sanskrit"), subjects: ["English", "Mathematics", "Science", "Social Science"] });
   });
 
   it("counts a term's tests only", async () => {
