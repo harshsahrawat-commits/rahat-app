@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { closePrinter, printPdf } from "../print/pdf";
-import { certificateHtml, signaturesPageHtml, stampHtml, type CertificateRow } from "./pages";
+import { certificateHtml, signaturesPageHtml, stampHtml, typedNameSize, type CertificateRow } from "./pages";
 import { appendPages, appendStamp, isPrefix, signaturesPageOf } from "./pdf";
 
 const canPrint =
@@ -68,7 +68,7 @@ describe("the printed pieces", () => {
     for (const image of ['data:image/svg+xml;base64,PHN2Zz4=', 'javascript:alert(1)', 'data:image/png;base64,abc"onerror="x']) {
       const html = await stampHtml({ font: "tinos", name: "R", role: "C", typedName: "Ritu", signedAt: AT, image });
       expect(html).not.toContain("<img");
-      expect(html).toContain('<span class="typed">Ritu</span>');
+      expect(html).toContain('<span class="typed" style="font-size:17pt">Ritu</span>');
     }
   });
 
@@ -124,4 +124,18 @@ describe.runIf(canPrint)("printed and appended", () => {
     expect(text).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+[A-Za-z0-9-]*Devanagari/);
     expect(text).not.toMatch(/\/Subtype\s*\/Type3/);
   }, testLimit(60_000));
+});
+
+describe("a long typed name on the stamp (#831)", () => {
+  it("shrinks to fit, to a floor, and never grows past the usual size", () => {
+    expect(typedNameSize("Ritu", 250)).toBe(17);
+    expect(typedNameSize("Tarun Teacher TTarun Teacher Testst", 250)).toBeLessThan(17);
+    expect(typedNameSize("x".repeat(100), 250)).toBe(9);
+  });
+
+  it("puts the size on the typed name, and ends a name that still does not fit with an ellipsis", async () => {
+    const html = await stampHtml({ font: "tinos", name: "R", role: "C", typedName: "x".repeat(100), signedAt: AT, image: null });
+    expect(html).toContain('class="typed" style="font-size:9pt"');
+    expect(html).toContain("text-overflow:ellipsis");
+  });
 });

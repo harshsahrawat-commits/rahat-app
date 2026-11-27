@@ -61,8 +61,8 @@ async function signedIn(slug: string) {
 /** Your Class › Report cards, the issuer's Report cards, and the school's pages (home and the bell), refreshed after a change. */
 function refresh(slug: string) {
   revalidatePath(`/${slug}/your-class/report-cards`);
-  revalidatePath(`/${slug}/report-cards`, "layout");
-  revalidatePath(`/${slug}`, "layout");
+  // The route pattern, as the remarks actions do, so a Section's page never keeps the old card number (#531).
+  revalidatePath("/[school]", "layout");
 }
 
 /** Saves what is typed on one child's card for a term: only the places given, an empty one cleared. */

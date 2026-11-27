@@ -98,7 +98,7 @@ export default async function MarksPage({ params }: { params: Promise<{ school: 
                 {sections.map((s) => (
                   <li key={s.id}>
                     <Link href={`/${school}/marks/sections/${s.id}`} className={card}>
-                      <span className="min-w-0 flex-1">{s.label}</span>
+                      <span className="min-w-0 flex-1 whitespace-nowrap">{s.label}</span>
                       {isLast(SECTION_SCREEN, s.id) ? <span className={LAST_TAG}>{RECENT_COPY.lastOpened}</span> : null}
                     </Link>
                   </li>

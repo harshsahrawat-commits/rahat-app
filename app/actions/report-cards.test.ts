@@ -75,7 +75,7 @@ describe("typeOnReportCard", () => {
       p_body: "I like reading.",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/your-class/report-cards");
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise", "layout");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
   it("checks the address and the places before anyone is asked, and needs the person signed in", async () => {
@@ -131,8 +131,7 @@ describe("issueReportCard", () => {
     expect(input).toMatchObject({ schoolId: SCHOOL, userId: USER, sectionId: SECTION, studentId: CHILD, termId: TERM });
     expect(input.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(couldnt).toBe(DOCUMENTS_WORDS.refusals.try_again);
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise/report-cards", "layout");
-    expect(mockRevalidatePath).toHaveBeenCalledWith("/sunrise", "layout");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/[school]", "layout");
   });
 
   it("checks the address before anyone is asked, needs the person signed in, and passes on a refusal", async () => {
