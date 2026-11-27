@@ -23,7 +23,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { schoolWords } from "../../admin/school-words";
 import { classesWords } from "../copy";
 import Crumbs from "../Crumbs";
-import { readsRegister, registersRead } from "../attendance-rules-read";
+import { readsRegister, todaysRegistersRead } from "../attendance-rules-read";
 import { readClass, seesClasses } from "../read";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; classId: string }> }): Promise<Metadata> {
@@ -57,8 +57,9 @@ export default async function ClassPage({ params }: { params: Promise<{ school: 
   }
   // A mistyped address is "not found", not a failed read.
   if (!isUuid(classId)) notFound();
-  // Registers read school-wide by the admin and the principal, and by an in-charge only in her own Classes (#987).
-  const [view, reads] = await Promise.all([readClass(actor, classId.toLowerCase(), todayInIndia()), registersRead(actor)]);
+  // Registers read school-wide by the admin and the principal, and by an in-charge only in her own Classes and one she covers today (#987).
+  const today = todayInIndia();
+  const [view, reads] = await Promise.all([readClass(actor, classId.toLowerCase(), today), todaysRegistersRead(actor, today)]);
   if (!view) notFound();
 
   return (

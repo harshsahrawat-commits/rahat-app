@@ -57,7 +57,21 @@ export async function registersRead(actor: RulesReader): Promise<"all" | Readonl
   return new Set([...(readData(sees) ?? []), ...(readData(marks) ?? [])]);
 }
 
-/** Whether the person reads this one Section's register (registersRead()); the Classes pages ask it before showing a Section's attendance (#987). */
+/**
+ * The Sections whose register the person reads today: registersRead()'s, and
+ * the ones they cover today (registers_i_cover()), whose register the
+ * attendance rule opens to them for that day. Today's views in Classes ask
+ * this (#987), so an in-charge substituting in another Class's Section sees
+ * its register on the day she takes it.
+ */
+export async function todaysRegistersRead(actor: RulesReader, today: string): Promise<"all" | ReadonlySet<string>> {
+  const [reads, covers] = await Promise.all([registersRead(actor), actor.supabase.rpc("registers_i_cover")]);
+  if (reads === "all") return reads;
+  const covered = (readData(covers) ?? []).filter((r: { section_id: string; day: string }) => r.day === today).map((r: { section_id: string }) => r.section_id);
+  return new Set([...reads, ...covered]);
+}
+
+/** Whether the person reads this one Section's register (registersRead() or todaysRegistersRead()); the Classes pages ask it before showing a Section's attendance (#987). */
 export function readsRegister(reads: "all" | ReadonlySet<string>, sectionId: string): boolean {
   return reads === "all" || reads.has(sectionId);
 }

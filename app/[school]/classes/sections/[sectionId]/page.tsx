@@ -40,7 +40,7 @@ import { schoolCalendars } from "../../../calendar-reads";
 import { readSectionResults } from "../../../marks/results";
 import { classesWords } from "../../copy";
 import { readSectionView, seesClasses } from "../../read";
-import { readsRegister, registersRead } from "../../attendance-rules-read";
+import { readsRegister, registersRead, todaysRegistersRead } from "../../attendance-rules-read";
 import { comingUpFor, readSectionNotices, readSectionTeachers, readSessionStart, readTermAttendance } from "../../section-parts";
 import { nextMeeting, readSectionRemarks } from "../../section-remarks";
 import Crumbs from "../../Crumbs";
@@ -108,10 +108,12 @@ export default async function SectionPage({ params }: { params: Promise<{ school
     readSectionTeachers(actor, sectionId, today),
     schoolCalendars(actor.schoolId),
     // Whose register the person reads (#987): an in-charge of some Classes opens every Section here.
-    registersRead(actor),
+    // Today's card also counts a register she covers today; the term's does not.
+    Promise.all([registersRead(actor), todaysRegistersRead(actor, today)]),
   ]);
   if (!view) notFound();
-  const ownRegister = readsRegister(reads, sectionId);
+  const ownRegister = readsRegister(reads[0], sectionId);
+  const ownToday = readsRegister(reads[1], sectionId);
   const termId = cardTerms?.first ?? null;
   const term = cardTerms?.terms.find((t) => t.id === termId)?.name ?? null;
   const [cards, attendance, notices, meetings] = await Promise.all([
@@ -149,8 +151,8 @@ export default async function SectionPage({ params }: { params: Promise<{ school
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/attendance`}
           heading={COPY.attendanceCard}
-          lead={ownRegister ? COPY.attendanceLead(view.counts, view.openToday) : COPY.notYourRegisterLead}
-          line={ownRegister ? COPY.attendanceLine(view.counts, view.openToday, view.takenBy) : COPY.notYourRegisterLine}
+          lead={ownToday ? COPY.attendanceLead(view.counts, view.openToday) : COPY.notYourRegisterLead}
+          line={ownToday ? COPY.attendanceLine(view.counts, view.openToday, view.takenBy) : COPY.notYourRegisterLine}
         />
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/term-attendance`}

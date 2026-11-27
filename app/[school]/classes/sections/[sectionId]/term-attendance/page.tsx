@@ -139,7 +139,8 @@ export default async function SectionTermAttendancePage({
     readTermAttendance(actor, view, today, askedTerm && isUuid(askedTerm) ? askedTerm.toLowerCase() : null),
     // The Class's attendance rules this school year, counted for this Section as Your Class counts them, when the
     // person reads its register; otherwise the box is left out, since every child would come back with no days.
-    // A failed read is said in their box, and the term's table still opens.
+    // A failed read of the rules is said in their box, and the term's table still opens; a failed read of
+    // whose register this is fails the page, since the table depends on it.
     (ownRegister ? schoolCalendars(actor.schoolId).then((calendars) => readSectionRules(actor, sectionId, today, calendars)) : Promise.resolve(null))
       .catch((error: unknown) => {
         console.error("[term attendance] couldn't read the attendance rules:", error);

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readSchoolRules, readShortageList, readsRegister, registersRead } from "./attendance-rules-read";
+import { readSchoolRules, readShortageList, readsRegister, registersRead, todaysRegistersRead } from "./attendance-rules-read";
 
 const BOARD = { id: "board-now", class_level_id: "cl-10", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null, removed_at: null };
 
@@ -86,6 +86,24 @@ describe("readsRegister", () => {
     expect(readsRegister("all", "s10b")).toBe(true);
     expect(readsRegister(new Set(["s1a"]), "s1a")).toBe(true);
     expect(readsRegister(new Set(["s1a"]), "s10b")).toBe(false);
+  });
+});
+
+describe("todaysRegistersRead", () => {
+  it("adds the Section an in-charge covers today, and not one covered on another day", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "u" },
+      responses: {
+        "rpc.schools_i_admin": { data: [] },
+        "rpc.sections_in_scope": { data: ["s1a"] },
+        "rpc.registers_i_cover": { data: [{ section_id: "s8b", day: "2026-11-27" }, { section_id: "s9c", day: "2026-11-26" }] },
+      },
+    });
+    const actor = { supabase, schoolId: "sch", role: "principal" } as never;
+
+    const reads = await todaysRegistersRead(actor, "2026-11-27");
+
+    expect(reads === "all" ? [] : [...reads].sort()).toEqual(["s1a", "s8b"]);
   });
 });
 
