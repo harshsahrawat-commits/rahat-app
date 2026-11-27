@@ -7,9 +7,12 @@
  * sent back with a note. The principal and the admin open any Section's
  * cards, sent or not (the brief's default).
  *
- * The principal (whoever holds reports.issue for the children) and the
- * school's admin reach it, from Waiting for you; anyone else is told who
- * issues report cards. ?term= picks a term of the current session. Plain
+ * Every issuer reaches it from Waiting for you while cards wait. The
+ * principal (whoever holds reports.issue for the children) and the school's
+ * admin also open each Section's own cards (./[sectionId]) from its page
+ * under Classes; someone else given reports.issue keeps a way back here from
+ * Your responsibilities on the home page (#533), and sees only the Sections
+ * in their reach. Anyone else is told who issues report cards. ?term= picks a term of the current session. Plain
  * links (#252).
  */
 
