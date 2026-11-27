@@ -100,7 +100,7 @@ export default async function LongLeavePlanPage({
       ) : (
         <CoverVoice>
           <p className={`mt-3 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{P.rules(page.rules.maxADay, page.rules.principal, page.rules.order)}</p>
-          {leave.startsOn < today ? <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.underway(dayInWords(page.from))}</p> : null}
+          {leave.startsOn < today && !leave.waiting ? <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.underway(dayInWords(page.from))}</p> : null}
           {leave.endsOn > page.session.endsOn ? (
             <p className={`mt-3 text-[16px] leading-[1.55] text-text ${PROSE}`}>{P.pastSession(page.session.name, dayInWords(page.session.endsOn))}</p>
           ) : null}

@@ -38,7 +38,7 @@ export type LeaveActions = {
    * when they cannot read it. `ownApproval` is true when it was approved by
    * the person themselves: the principal's own, approved as they applied.
    */
-  read(db: ServerSupabase, leaveId: string): Promise<{ state: string; startsOn: string; ownApproval: boolean } | null>;
+  read(db: ServerSupabase, leaveId: string): Promise<{ state: string; startsOn: string; endsOn: string; ownApproval: boolean } | null>;
 };
 
 export const REAL_LEAVE_ACTIONS: LeaveActions = {
@@ -47,8 +47,8 @@ export const REAL_LEAVE_ACTIONS: LeaveActions = {
   withdraw: withdrawLeave,
   cancel: cancelLeave,
   async read(db, leaveId) {
-    const row = readData(await db.from("staff_leaves").select("state, starts_on, staff_id, decided_by").eq("id", leaveId).maybeSingle());
-    return row ? { state: row.state, startsOn: row.starts_on, ownApproval: row.decided_by !== null && row.decided_by === row.staff_id } : null;
+    const row = readData(await db.from("staff_leaves").select("state, starts_on, ends_on, staff_id, decided_by").eq("id", leaveId).maybeSingle());
+    return row ? { state: row.state, startsOn: row.starts_on, endsOn: row.ends_on, ownApproval: row.decided_by !== null && row.decided_by === row.staff_id } : null;
   },
 };
 
@@ -56,6 +56,8 @@ export const REAL_LEAVE_ACTIONS: LeaveActions = {
 export const LEAVE_REFUSED = {
   passed: "The first day on this card has passed, so nothing was sent. Ask Rahat again for the days still to come.",
   notFound: "Rahat can't find the leave it applied for.",
+  // Undo cancels only a leave that has not begun; one that starts today is ended from the Leave page (#913).
+  begun: "This leave has already begun, so Undo can't cancel it. To end it, open Leave and press \"I'm back today\".",
 } as const;
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
@@ -111,7 +113,11 @@ export function applyLeaveRuntime(actions: LeaveActions = REAL_LEAVE_ACTIONS): C
         const off = await actions.cancel(ctx.slug, id);
         return off.ok ? { ok: true, outcome: "undone" } : { ok: false, words: off.error };
       }
-      // Declined, taken back, cancelled, or begun since: left as it is.
+      // Approved by themselves and begun (it starts today, or began since): not changed by anyone, so say what to do.
+      if (now.state === "approved" && now.ownApproval && now.startsOn <= todayInIndia(actions.now()) && now.endsOn >= todayInIndia(actions.now())) {
+        return { ok: true, outcome: "changed_since", words: LEAVE_REFUSED.begun };
+      }
+      // Declined, taken back, cancelled, or over since: left as it is.
       return { ok: true, outcome: "changed_since" };
     },
   };

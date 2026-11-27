@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { ServerSupabase } from "../tools/context";
 import { applyLeaveChange, leaveSummary, leaveWhen, type ApplyForLeave } from "./leave";
-import { applyLeaveRuntime, REAL_LEAVE_ACTIONS, type LeaveActions } from "./leave-run";
+import { applyLeaveRuntime, LEAVE_REFUSED, REAL_LEAVE_ACTIONS, type LeaveActions } from "./leave-run";
 import { draftFrom, editedVersion } from "./spec";
 
 // "Apply for leave" from the Rahat bar (docs/leave.md, "From the Rahat bar"):
@@ -73,7 +73,7 @@ function actions(over: Partial<LeaveActions> = {}) {
     apply: vi.fn(async () => ({ ok: true as const, approved: false, leaveId: LEAVE })),
     withdraw: vi.fn(async () => ({ ok: true as const })),
     cancel: vi.fn(async () => ({ ok: true as const })),
-    read: vi.fn(async (): Promise<{ state: string; startsOn: string; ownApproval: boolean } | null> => ({ state: "applied", startsOn: "2026-11-20", ownApproval: false })),
+    read: vi.fn(async (): Promise<{ state: string; startsOn: string; endsOn: string; ownApproval: boolean } | null> => ({ state: "applied", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false })),
     ...over,
   } satisfies LeaveActions;
 }
@@ -129,27 +129,29 @@ describe("applying from the card", () => {
     expect(a.withdraw).toHaveBeenCalledWith("dev-school", LEAVE);
     expect(a.cancel).not.toHaveBeenCalled();
 
-    const own = actions({ read: vi.fn(async () => ({ state: "approved", startsOn: "2026-11-20", ownApproval: true })) });
+    const own = actions({ read: vi.fn(async () => ({ state: "approved", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: true })) });
     expect(await applyLeaveRuntime(own).undo({ after: { approved: true }, undoWith: { leave: LEAVE } }, ctx)).toEqual({ ok: true, outcome: "undone" });
     expect(own.cancel).toHaveBeenCalledWith("dev-school", LEAVE);
     // Also when where it stood was not read back as they applied: the row says who approved it.
-    const unread = actions({ read: vi.fn(async () => ({ state: "approved", startsOn: "2026-11-20", ownApproval: true })) });
+    const unread = actions({ read: vi.fn(async () => ({ state: "approved", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: true })) });
     expect(await applyLeaveRuntime(unread).undo({ after: {}, undoWith: { leave: LEAVE } }, ctx)).toEqual({ ok: true, outcome: "undone" });
   });
 
   it("leaves a leave decided, taken back or begun since as it is, saying so", async () => {
-    const cases: [Record<string, unknown>, { state: string; startsOn: string; ownApproval: boolean }][] = [
+    const cases: [Record<string, unknown>, { state: string; startsOn: string; endsOn: string; ownApproval: boolean }][] = [
       // Approved by whoever approves their leave since: theirs to cancel on the Leave page.
-      [{ approved: false }, { state: "approved", startsOn: "2026-11-20", ownApproval: false }],
+      [{ approved: false }, { state: "approved", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
       // Approved as they applied, but begun: "I'm back today" on the Leave page.
-      [{ approved: true }, { state: "approved", startsOn: "2026-11-17", ownApproval: true }],
-      [{ approved: false }, { state: "declined", startsOn: "2026-11-20", ownApproval: false }],
-      [{ approved: false }, { state: "withdrawn", startsOn: "2026-11-20", ownApproval: false }],
-      [{ approved: true }, { state: "cancelled", startsOn: "2026-11-20", ownApproval: true }],
+      [{ approved: true }, { state: "approved", startsOn: "2026-11-17", endsOn: "2026-11-17", ownApproval: true }],
+      [{ approved: false }, { state: "declined", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
+      [{ approved: false }, { state: "withdrawn", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
+      [{ approved: true }, { state: "cancelled", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: true }],
     ];
     for (const [after, now] of cases) {
       const a = actions({ read: vi.fn(async () => now) });
-      expect(await applyLeaveRuntime(a).undo({ after, undoWith: { leave: LEAVE } }, ctx)).toEqual({ ok: true, outcome: "changed_since" });
+      const told = await applyLeaveRuntime(a).undo({ after, undoWith: { leave: LEAVE } }, ctx);
+      // A leave that began is not "changed after Rahat did it": the words point to the Leave page (#913).
+      expect(told).toEqual({ ok: true, outcome: "changed_since", ...(now.startsOn === "2026-11-17" ? { words: LEAVE_REFUSED.begun } : {}) });
       expect(a.withdraw).not.toHaveBeenCalled();
       expect(a.cancel).not.toHaveBeenCalled();
     }
@@ -166,11 +168,11 @@ describe("applying from the card", () => {
 
 describe("Undo's read", () => {
   it("reads where the leave stands by its id, under the person's own sign-in", async () => {
-    const mock = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: { state: "applied", starts_on: "2026-11-20", staff_id: "s", decided_by: null } } } });
-    expect(await REAL_LEAVE_ACTIONS.read(mock as unknown as ServerSupabase, LEAVE)).toEqual({ state: "applied", startsOn: "2026-11-20", ownApproval: false });
-    const own = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: { state: "approved", starts_on: "2026-11-20", staff_id: "s", decided_by: "s" } } } });
+    const mock = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: { state: "applied", starts_on: "2026-11-20", ends_on: "2026-11-20", staff_id: "s", decided_by: null } } } });
+    expect(await REAL_LEAVE_ACTIONS.read(mock as unknown as ServerSupabase, LEAVE)).toEqual({ state: "applied", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false });
+    const own = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: { state: "approved", starts_on: "2026-11-20", ends_on: "2026-11-20", staff_id: "s", decided_by: "s" } } } });
     expect(await REAL_LEAVE_ACTIONS.read(own as unknown as ServerSupabase, LEAVE)).toMatchObject({ ownApproval: true });
-    const theirs = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: { state: "approved", starts_on: "2026-11-20", staff_id: "s", decided_by: "p" } } } });
+    const theirs = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: { state: "approved", starts_on: "2026-11-20", ends_on: "2026-11-20", staff_id: "s", decided_by: "p" } } } });
     expect(await REAL_LEAVE_ACTIONS.read(theirs as unknown as ServerSupabase, LEAVE)).toMatchObject({ ownApproval: false });
     expect(mock.callsFor("staff_leaves")).toContainEqual({ table: "staff_leaves", method: "eq", args: ["id", LEAVE] });
     const gone = createMockSupabase({ user: { id: "u" }, responses: { "staff_leaves.select": { data: null } } });

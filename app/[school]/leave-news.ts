@@ -50,7 +50,7 @@ export const LEAVE_NEWS_WORDS = {
     staff: (n: number) => (n === 1 ? "member of staff" : "members of staff"),
     nobody: "Nobody is on leave today.",
     half: (n: number) => (n === 1 ? "1 of them for half a day" : `${n} of them for half a day`),
-    week: (n: number) => (n === 1 ? "1 more in the next 7 days" : `${n} more in the next 7 days`),
+    week: (n: number, nobodyToday: boolean) => `${n} ${nobodyToday ? "" : "more "}in the next 7 days`,
     failed: "Couldn't read who is on leave. Try again in a moment.",
   },
 } as const;
@@ -71,19 +71,34 @@ export async function readLeaveAhead(actor: Actor, today: string): Promise<Leave
 }
 
 /**
- * One row for each person and first day: two half days on one day (a sick
- * day reported in two parts, Periods 1 to 4 and then 5 to 8, or half a
- * day's leave with a sick half beside it) are that whole day away, as
- * staff_on_leave() gives each leave of its own.
+ * One row for each unbroken stretch of one person's leave. Rows that start on
+ * the same day (a sick day reported in two parts, Periods 1 to 4 and then 5
+ * to 8, or half a day's leave with a sick half beside it) are that whole day
+ * away, and rows that overlap or follow on the next day (casual leave that
+ * ran out and a second kind taking over, or two applications back to back)
+ * are one absence: staff_on_leave() gives each leave of its own, and the
+ * break between two kinds is not for colleagues to see (the owner's answer
+ * A(a) of 17 November 2026). A weekend or holiday between two leaves is not
+ * joined: this read does not know the school's closed days.
  */
 export function joinHalves(rows: readonly OnLeaveRow[]): OnLeaveRow[] {
-  const byDay = new Map<string, OnLeaveRow>();
-  for (const r of rows) {
-    const key = `${r.staffId}:${r.startsOn}`;
-    const was = byDay.get(key);
-    byDay.set(key, was ? { ...was, endsOn: was.endsOn > r.endsOn ? was.endsOn : r.endsOn, half: false } : r);
+  // People in the order they first appear, each one's leave by first day.
+  const byPerson = new Map<string, OnLeaveRow[]>();
+  for (const r of rows) byPerson.set(r.staffId, [...(byPerson.get(r.staffId) ?? []), r]);
+  const out: OnLeaveRow[] = [];
+  for (const mine of byPerson.values()) {
+    const joined: OnLeaveRow[] = [];
+    for (const r of [...mine].sort((a, b) => a.startsOn.localeCompare(b.startsOn))) {
+      const was = joined[joined.length - 1];
+      if (was && r.startsOn <= addDays(was.endsOn, 1)) {
+        joined[joined.length - 1] = { ...was, endsOn: was.endsOn > r.endsOn ? was.endsOn : r.endsOn, half: false };
+      } else {
+        joined.push(r);
+      }
+    }
+    out.push(...joined);
   }
-  return [...byDay.values()];
+  return out;
 }
 
 /**
@@ -151,7 +166,7 @@ export type LeaveTileWords = { label: string; count: string | null; line: string
 export function leaveTileWords(tile: LeaveTile): LeaveTileWords {
   const w = LEAVE_NEWS_WORDS.tile;
   if ("failed" in tile) return { label: w.label, count: null, line: w.failed, detail: null, failed: true };
-  const week = tile.later > 0 ? w.week(tile.later) : null;
+  const week = tile.later > 0 ? w.week(tile.later, tile.today === 0) : null;
   if (tile.today === 0) return { label: w.label, count: null, line: w.nobody, detail: week, failed: false };
   const detail = [tile.half > 0 ? w.half(tile.half) : null, week].filter((s): s is string => s !== null).join(" · ");
   return { label: w.label, count: String(tile.today), line: w.staff(tile.today), detail: detail || null, failed: false };
