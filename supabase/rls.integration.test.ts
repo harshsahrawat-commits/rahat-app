@@ -23,7 +23,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Client, type QueryResult, type QueryResultRow } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { testLimit } from "@/lib/test-time";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
@@ -861,6 +861,41 @@ async function seedAll(): Promise<Seeded> {
   };
 }
 
+// The suite's school year is 1 April 2026 to 31 March 2027 and its cases date things from the database's own
+// today (#964). Once today is within 120 days of that year's end, a case that counts days ahead (a leave, a test,
+// an admission window) would fall outside the year with nothing wrong in Rahat. So every case that opens a
+// transaction through asUser or inTx first stretches each school's current year to reach 120 days ahead, and a
+// later year that would overlap it starts after it. The writes run with triggers off (the overlap check would
+// refuse the stretch before the next year moves) inside the case's own transaction, which rolls them back. Before
+// December 2026 nothing changes and nothing extra runs.
+let keepSeededYear = false;
+/** For a case that tests the year's own edges (overlaps, a term outside its session): leave the year as seeded. */
+function keepYear(): void {
+  keepSeededYear = true;
+}
+afterEach(() => {
+  keepSeededYear = false;
+});
+async function yearReachesAhead(): Promise<void> {
+  if (keepSeededYear) return;
+  const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+  const due = await client.query<{ due: boolean }>(`select ${TODAY} + 120 > date '2027-03-31' as due`);
+  if (!due.rows[0]?.due) return;
+  await client.query("set local session_replication_role = replica");
+  await client.query(
+    `update academic_sessions a set ends_on = ${TODAY} + 120
+       from schools s
+      where a.id = s.current_session_id and a.ends_on < ${TODAY} + 120`,
+  );
+  await client.query(
+    `update academic_sessions a set starts_on = ${TODAY} + 121, ends_on = greatest(a.ends_on, ${TODAY} + 122)
+       from schools s join academic_sessions cur on cur.id = s.current_session_id
+      where s.id = a.school_id and a.id <> cur.id
+        and a.starts_on <= ${TODAY} + 120 and a.ends_on >= cur.starts_on`,
+  );
+  await client.query("set local session_replication_role = origin");
+}
+
 // Run `fn` as a signed-in user: drop to the `authenticated` role and set the
 // JWT claims RLS reads, exactly as PostgREST does per request. Wrapped in a
 // transaction that always rolls back, so no test mutation leaks into the next.
@@ -870,6 +905,7 @@ async function asUser<T>(
 ): Promise<T> {
   await client.query("begin");
   try {
+    await yearReachesAhead();
     await client.query("set local role authenticated");
     await client.query("select set_config('request.jwt.claims', $1, true)", [
       JSON.stringify({ sub: userId, role: "authenticated" }),
@@ -897,6 +933,7 @@ async function inTx<T>(
 ): Promise<T> {
   await client.query("begin");
   try {
+    await yearReachesAhead();
     return await fn(async (uid) => {
       if (uid === null) {
         await client.query("reset role");
@@ -2051,6 +2088,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("a Class or session that has Sections, and a subject in use, cannot be deleted; an empty Section can", async () => {
+      keepYear();
       const IN_USE = /violates foreign key/i;
       await refused(ADM, "delete from class_levels where id = $1", [st.s1.class_levels], IN_USE);
       await expect(
@@ -2126,6 +2164,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("sessions do not overlap; terms fall inside their session and do not overlap", async () => {
+      keepYear();
       await refused(
         ADM,
         "insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, 'Overlap', '2027-03-01', '2027-06-30')",
@@ -2373,6 +2412,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("every rule's refusal carries its code, for the screens to put into words", async () => {
+      keepYear();
       const hintOf = (uid: string, sql: string, params: unknown[]) =>
         asUser(uid, (c) => c.query(sql, params)).then(
           () => "no error",
@@ -7189,6 +7229,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a test keeps its teaching group, a known part of assessment, its session and its marks", async () => {
+        keepYear();
         await inTx(async (as) => {
           await as(TPRI);
           expect(await hintFrom("update assessments set teaching_group_id = $1 where id = $2", [s.grpPriB, s.asmPriA])).toBe(
@@ -11016,7 +11057,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             "insert into sections (school_id, session_id, class_level_id, name) values ($1, $2, $3, 'Next') returning id",
             [S1, fx.next, s.lvl3],
           );
-          await client.query("select public.place_student($1, $2, '2027-04-01')", [twice.student_id, nextSection]);
+          await client.query(
+            "select public.place_student($1, $2, (select starts_on from academic_sessions where id = $3))",
+            [twice.student_id, nextSection, fx.next],
+          );
           await as(OFF);
           const error = "select public.enter_admission_in_error($1, null) as r";
           expect(await hintFrom(error, [moved.student_id])).toBe("admission_error_has_history");
@@ -11319,6 +11363,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     // ── the dated rules ───────────────────────────────────────────────────────
     describe("places, memberships and sessions keep their dates", () => {
       it("one open place per session; places never overlap and sit inside their session and admission", async () => {
+        keepYear();
         await inTx(async (as) => {
           await asPlacer(as);
           const place = (child: string, section: string, from: string) =>
@@ -11475,6 +11520,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("an exemption that ends gives the whole-Section subject back from the next day", async () => {
+        keepYear();
         await inTx(async (as) => {
           await asPlacer(as);
           const lines = async () =>
@@ -11641,6 +11687,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a group that closes on a later day still counts until that day", async () => {
+        keepYear();
         await inTx(async (as) => {
           await client.query(
             "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
@@ -15858,6 +15905,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("every day is checked (its kind, a name, dates inside the session, the whole school or named Classes of this school, an exam week's marks date) and a list saves all or nothing", async () => {
+      keepYear();
       await inTx(async (as) => {
         await as(ADM);
         await startWeek();
@@ -19630,13 +19678,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await addHint({ weekdays: [8], until: await dayFrom(30) })).toBe("meeting_repeat");
         expect(await addHint({ until: await dayFrom(30) })).toBe("meeting_repeat");
         expect(await addHint({ weekdays: [6], on: await dayFrom(1), until: await dayFrom(402) })).toBe("meeting_repeat");
-        // 1 March 2027 is a Monday: no Saturday by Tuesday.
-        expect(await addHint({ weekdays: [6], on: "2027-03-01", until: "2027-03-02" })).toBe("meeting_no_days");
-        const weekly = await add({ weekdays: [6, 3, 6], on: "2027-03-01", until: "2027-06-30", title: "  Olympiad Maths class  " });
+        // A Monday at least a week ahead: no Saturday by Tuesday.
+        const monday = await dayFrom(
+          one(await client.query<{ n: number }>(`select 7 + ((8 - extract(isodow from ${TODAY})::int) % 7) as n`)).n,
+        );
+        const tuesday = await dayFrom(
+          one(await client.query<{ n: number }>(`select 8 + ((8 - extract(isodow from ${TODAY})::int) % 7) as n`)).n,
+        );
+        const untilWeekly = await dayFrom(
+          one(await client.query<{ n: number }>(`select 7 + ((8 - extract(isodow from ${TODAY})::int) % 7) + 120 as n`)).n,
+        );
+        expect(await addHint({ weekdays: [6], on: monday, until: tuesday })).toBe("meeting_no_days");
+        const weekly = await add({ weekdays: [6, 3, 6], on: monday, until: untilWeekly, title: "  Olympiad Maths class  " });
         await as(null);
         expect(
           one(await client.query("select title, weekdays::text as w, until_on::text as u from meetings where id = $1", [weekly])),
-        ).toEqual({ title: "Olympiad Maths class", w: "{3,6}", u: "2027-06-30" });
+        ).toEqual({ title: "Olympiad Maths class", w: "{3,6}", u: untilWeekly });
       });
     });
 
@@ -23528,7 +23585,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // TPRI is free in period 2 from tomorrow, but 3-A is split between the two options then.
         expect(await add(wk.tpri, hindiA, wk.p2, null, tomorrow)).toBe("lesson_section_busy");
 
-        expect(await add(wk.arr, hindiA, wk.p1, null, "2027-04-01")).toBe("lesson_outside_session");
+        const dayAfterYear = one(
+          await client.query<{ d: string }>("select (ends_on + 1)::text as d from academic_sessions where id = $1", [s.sess1]),
+        ).d;
+        expect(await add(wk.arr, hindiA, wk.p1, null, dayAfterYear)).toBe("lesson_outside_session");
         expect(await add(await staffOf(ADM), hindiA, wk.p2)).toBe("lesson_teacher_admin");
         await as(null);
         await client.query("update staff set left_on = '2026-05-31' where id = $1", [wk.sub]);
@@ -29771,6 +29831,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]);
 
     it("the admin sets a Class's rule, every member of staff reads it, and a parent reads only their own child's Class's", async () => {
+      keepYear();
       await inTx(async (as) => {
         await as(ADM);
         const id = await save(s.lvl3, { setBy: "board", min: 75, until: "2027-01-01", close: 4 });
@@ -29883,6 +29944,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
 
     it("a rule is checked: the Board's line for Classes 10 and 12, a school's own stricter than the board's, a day inside the year", async () => {
+      keepYear();
       await inTx(async (as) => {
         const ten = await insClassLevel(S1, "Class X", "10", 10);
         await as(ADM);
@@ -30562,8 +30624,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S1, arr, [s.lvl3]],
         );
         const left = await day(3);
-        const later = await day(7);
-        // TPRI substitutes in 3-B's English on day 7, for TSEC away that day.
+        // The chosen day is day 7, or day 8 when day 7 is a Sunday, which holds no lesson.
+        const dayEight = await day(8);
+        const sunday = one(await client.query<{ w: number }>("select extract(isodow from $1::date)::int as w", [await day(7)])).w === 7;
+        const later = sunday ? dayEight : await day(7);
+        // TPRI substitutes in 3-B's English on the chosen day, for TSEC away that day.
         const period = await insId(
           "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
           [S1, s.sess1],
@@ -30584,7 +30649,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
            values ($1, $2, $3, $4, 'substitute', $5, $6) returning id`,
           [S1, lesson, later, away, w.tpri, arr],
         );
-        // A weekly class TPRI organises, on day 7's weekday, for three weeks.
+        // A weekly class TPRI organises, on the chosen day's weekday, for three weeks.
         const meeting = await insId(
           `insert into meetings (school_id, organiser_staff_id, request_key, title, starts_on, weekdays, until_on, starts_at, minutes)
            values ($1, $2, gen_random_uuid(), 'Olympiad Maths class', ${TODAY}, array[$3::smallint], ${TODAY} + 21, '15:00', 60) returning id`,
