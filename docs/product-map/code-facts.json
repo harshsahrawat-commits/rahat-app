@@ -52590,7 +52590,7 @@
     },
     {
      "action": "cover.confirmCovers",
-     "at": "lib/agent/changes/arrange-cover-run.ts:30",
+     "at": "lib/agent/changes/arrange-cover-run.ts:31",
      "from": "screen"
     },
     {
