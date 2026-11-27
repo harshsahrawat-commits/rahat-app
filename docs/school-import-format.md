@@ -125,7 +125,7 @@ The teaching groups a subject is taught in.
 | `kind` | `whole_section`: the group Rahat made from `class_subjects` for one Section, found by its Section and subject. `custom`: any other group, such as a second language, an elective, a practical batch |
 | `sections` | The Sections it draws from: one for `whole_section`; one or more of one Class for `custom` |
 | `name` | A `custom` group's name as School set-up writes it, `Physics practical, batch 2`; the screens add its Sections after it |
-| `closed_on` | When the group stopped meeting, if it did. The group closes once everyone who joins it is in; its closing then ends every child's membership on that day, a leaver whose last day the package gives later included, and takes out one that begins after it (#1021) |
+| `closed_on` | When the group stopped meeting, if it did. The group closes once everyone who joins it is in; its closing then ends every child's membership on that day, a leaver whose last day the package gives later included, and takes out one that begins after it (#1021). A subject choice of the group that begins after `closed_on` is named and left out |
 
 ### teaching
 

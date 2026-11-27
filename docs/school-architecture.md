@@ -474,17 +474,19 @@ whole-Section membership's end it allows: only to the closing day, and only
 from the closing itself. A membership that begins after the closing day,
 such as a child placed in the Section from next Monday, never held, so the
 closing removes it rather than leave the child alone in the closed group for
-one day; a mark of the child's in the group on a test held from its first
-day on refuses the closing, as one in a test with no date does when no other
-membership of the child's in that group explains it (migration
-`20261127120000`, #1021). The same test with no date decides a leaving
-recorded for a past day that removes a tick (#1007). A closing written
-straight into the database, with no request from the app, as the school
-loader writes a school's history, also brings an end already past back to
-the closing day when it is later, and removes a past membership that began
-after it: the loader closes a group only once everyone who joins it is in,
-so it has already written the leavers' ends. A closing made through the app
-is today's and leaves a past end as it is. The
+one day, unless a mark stands on it: a mark of the child's in the group on a
+test held from its first day on, or on a test with no date when no other
+membership of the child's in that group explains it. Such a membership keeps
+the one-day end it had before, so the closing refuses nothing it allowed
+(migration `20261127120000`, #1021). The same test with no date decides a
+leaving recorded for a past day that removes a tick (#1007). A closing the
+school loader writes while it loads a school's history (it sets
+`rahat.loading`, on a connection with no request from the app) also brings
+an end already past back to the closing day when it is later, and removes a
+past membership that began after it: the loader closes a group only once
+everyone who joins it is in, so it has already written the leavers' ends. A
+closing made through the app, or by hand outside a load, leaves a past end
+as it is. The
 school loader writes history as the database's owner, so it ends a leaver's
 choices itself, each on its own day when the package gives one that is not
 after the child's last day, and on the child's last day otherwise

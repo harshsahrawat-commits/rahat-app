@@ -712,6 +712,26 @@ dbDescribe("school:import", () => {
     }
   });
 
+  it("names and leaves out a choice that begins after its group closed, and still closes the group (#1021)", async () => {
+    const slug = "late-choice-school";
+    const { dir, edit, add } = copyOfMini(slug);
+    edit("groups", (r) => (r.id === "g-s26-5-san" ? { ...r, closed_on: "2026-08-01" } : r));
+    add("subject_choices", [{ id: "sc-ch-01-san", child: "ch-01", session: "s26", subject: "san", group: "g-s26-5-san", from: "2026-08-15" }]);
+    const late = (await createSchool(db, parseCreateArgs(["--package", dir, "--admin-email", `admin@${slug}.test`]))).schoolId;
+    const report = await importPackage(db, dir, { upTo: UP_TO });
+    expect(report.problems).toEqual([
+      { kind: "subject_choices", key: "sc-ch-01-san", problem: "it begins after its group closed on 2026-08-01" },
+    ]);
+    expect(counts(report).subject_choices).toEqual([13, 0, 0, 1]);
+    expect(
+      await value("select closed_on::text as v from public.teaching_groups where school_id = $1 and name = 'Sanskrit (5-A)'", [late]),
+    ).toBe("2026-08-01");
+    expect(await subjectLines(late, "Aanya Mini", "Sanskrit")).toEqual([]);
+    // The second run names it again and loads nothing more.
+    const again = await importPackage(db, dir, { upTo: UP_TO });
+    expect(again.problems.map((p) => p.key)).toEqual(["sc-ch-01-san"]);
+  });
+
   it("leaves a child admitted again since the leaving it loaded in the group they were ticked into (#981)", async () => {
     const slug = "back-school";
     const { dir } = copyOfMini(slug);

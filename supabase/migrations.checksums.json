@@ -159,6 +159,6 @@
     "20261124230000_admin_keeps_childrens_records.sql": "sha256:7ca94d06d71b7edcaafd27f6bd504108f2c3c3d8ea232d4742830094dfdc5da4",
     "20261125000000_admin_keeps_registers_and_marks.sql": "sha256:3b992d985812f9ec4eaa02310d00424acde96c7bd7ab8b3de2fb10f5efac211b",
     "20261125010000_admin_keeps_the_schools_other_work.sql": "sha256:ebc063addc58c40342fbbb8ad0558b146ae369f5995d455198f3da7b254d724c",
-    "20261127120000_closed_group_takes_out_every_member.sql": "sha256:0e913cd6c6efcd46845990223ec82624385ff50f41d2dd923fdca3edd118b8f4"
+    "20261127120000_closed_group_takes_out_every_member.sql": "sha256:5b339bc023fdfe7f292f2027175c38691c7719ebc3518e2cae4b1e08e7f465df"
   }
 }

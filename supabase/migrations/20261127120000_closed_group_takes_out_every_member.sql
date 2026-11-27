@@ -28,17 +28,19 @@
 --
 -- WHAT IT DOES.
 -- - The closing removes a membership that begins after the closing day, as
---   a leaving removes one that begins after the last day, with the same mark
---   check: no mark of the child's in the group on a test held from its first
---   day on, nor on an undated test that only this membership explains. The
---   rest end on the closing day, as before.
--- - A closing written straight into the database, with no request from the
---   app (Rahat's loader writing a school's history), also brings an end
---   already past back to the closing day when it is later, and removes a
---   past membership that began after it. The guard lets exactly that through
---   (subject_enrollments_guard()), only from inside the closing. A closing
---   made through the app is today's, so it meets no past end later than it,
---   and a past end stays where it is, as before.
+--   a leaving removes one that begins after the last day, when no mark stands
+--   on it: none of the child's in the group on a test held from its first day
+--   on, nor on an undated test that only this membership explains. One a mark
+--   stands on is kept with the one-day end it had before, so the closing
+--   refuses nothing it allowed. The rest end on the closing day, as before.
+-- - A closing Rahat's loader writes while it loads a school's history (the
+--   setting rahat.loading, on a connection with no request from the app) also
+--   brings an end already past back to the closing day when it is later, and
+--   removes a past membership that began after it. The guard lets exactly
+--   that through (subject_enrollments_guard()), only from inside the closing.
+--   A closing made through the app is today's, so it meets no past end later
+--   than it, and a past end stays where it is, as before; so does one an
+--   operator writes by hand.
 -- - An undated test's mark refuses a removal only when the child has no other
 --   membership of that group, which is what Rahat itself asks before it
 --   takes a mark on an undated test (marks_guard()).
@@ -48,11 +50,10 @@
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Expand only: the deployed app closes
 -- a group exactly as before, and a child whose membership starts after the
--- closing day is simply not in the group rather than in it for one day. Each
--- function refuses nothing it allowed before, except a closing that would
--- remove a membership a dated mark stands on, which the one-day end allowed
--- only because the test lay inside that one day. Nothing already stored is
--- changed: production holds no children.
+-- closing day is simply not in the group rather than in it for one day. No
+-- function refuses anything it allowed before: the closing keeps the one-day
+-- end where a mark stands, and a leaving is refused by fewer marks. Nothing
+-- already stored is changed: production holds no children.
 --
 -- The reverse is supabase/reverse/20261127120000_closed_group_takes_out_every_member.sql.
 
@@ -60,7 +61,7 @@ set lock_timeout = '10s';
 
 -- ─── An end brought to the day its group closed ─────────────────────────────
 -- As 20261124200000 made it, with one more exception to "ended once", for a
--- school's history written straight into the database.
+-- school's history as Rahat's loader writes it.
 create or replace function public.subject_enrollments_guard()
 returns trigger
 language plpgsql
@@ -114,16 +115,17 @@ begin
                         join public.academic_sessions ses on ses.id = old.session_id and ses.school_id = old.school_id
                        where g.id = old.teaching_group_id and g.school_id = old.school_id and g.closed_on is not null
                          and new.valid_to = least(greatest(g.closed_on, old.valid_from), ses.ends_on)))
-           -- And one more (#1021), for a school's history written straight
-           -- into the database, as Rahat's loader writes it, with no request
-           -- from the app at all: a group closed on a past day brings an end
-           -- already past, but later than its closing day, back to that day,
-           -- by the group's closing alone. A request from the app always
-           -- carries its claims (a signed-in person, anon or service_role),
-           -- so nobody using Rahat moves a past end this way.
+           -- And one more (#1021), for a school's history as Rahat's loader
+           -- writes it (it sets rahat.loading), with no request from the app
+           -- at all: a group closed on a past day brings an end already past,
+           -- but later than its closing day, back to that day, by the group's
+           -- closing alone. A request from the app always carries its claims
+           -- (a signed-in person, anon or service_role), so nobody using
+           -- Rahat moves a past end this way.
            and not (old.teaching_group_id is not null and old.status = 'active'
                     and pg_trigger_depth() > 1
                     and nullif(current_setting('request.jwt.claims', true), '') is null
+                    and current_setting('rahat.loading', true) = 'on'
                     and new.valid_to is not null and new.valid_to < old.valid_to
                     and exists (
                       select 1
@@ -240,9 +242,9 @@ $$;
 
 -- ─── A group's closing takes out everyone still in it ───────────────────────
 -- As 20261124200000 made it, with two changes: a membership that begins
--- after the closing day is removed instead of given a one-day end, and a
--- closing written straight into the database (the loader's history) reaches
--- ends already past as well.
+-- after the closing day is removed instead of given a one-day end when no
+-- mark stands on it, and a closing the loader writes into a school's history
+-- reaches ends already past as well.
 create or replace function public.teaching_groups_closed_ends_memberships()
 returns trigger
 language plpgsql
@@ -251,13 +253,16 @@ set search_path = ''
 as $$
 declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
-  -- No request from the app: Rahat's loader, or a migration.
-  v_history boolean := nullif(current_setting('request.jwt.claims', true), '') is null;
+  -- Rahat's loader writing a school's history: its own setting, and no
+  -- request from the app.
+  v_history boolean := nullif(current_setting('request.jwt.claims', true), '') is null
+                       and current_setting('rahat.loading', true) = 'on';
   v_m record;
 begin
-  -- Begins after the closing day: it never held. Removing a row runs no
-  -- guard, so the rule the guard keeps for one that ends is kept here, as
-  -- left_child_leaves_groups() keeps it.
+  -- Begins after the closing day: it never held, so it is removed. Removing
+  -- a row runs no guard, so a mark that would be left standing on nothing
+  -- keeps it instead, ended below on its own first day as before, where the
+  -- guard's own mark check still refuses a test after that day.
   for v_m in
     select se.id, se.student_id, se.valid_from
       from public.subject_enrollments se
@@ -268,7 +273,7 @@ begin
      order by se.id
      for update of se
   loop
-    if exists (
+    continue when exists (
       select 1
         from public.marks mk
         join public.assessments a on a.id = mk.assessment_id
@@ -278,10 +283,7 @@ begin
                     select 1 from public.subject_enrollments o
                      where o.student_id = v_m.student_id and o.teaching_group_id = new.id
                        and o.id <> v_m.id and o.status = 'active')))
-    ) then
-      raise exception 'this child has marks in that group after that day (membership %)', v_m.id
-        using errcode = 'check_violation', hint = 'membership_would_strand_marks';
-    end if;
+    );
     delete from public.subject_enrollments where id = v_m.id;
   end loop;
 

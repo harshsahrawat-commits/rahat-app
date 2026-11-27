@@ -590,9 +590,15 @@ async function loadChildren(L) {
   };
   const endChoice = (/** @type {string} */ id, /** @type {string} */ to) =>
     L.db.query("update public.subject_enrollments set valid_to = $2 where id = $1 and valid_to is null", [id, to]);
+  /** @type {Map<string, string>} group → the day it closed, as the package gives it */
+  const closesOn = new Map((L.records.groups ?? []).filter((g) => g.closed_on).map((g) => [g.id, g.closed_on]));
+  /** A choice of a group that begins after the group closed: it never held. @param {any} r */
+  const afterItsGroup = (r) => !!r.group && !!closesOn.get(r.group) && r.from > /** @type {string} */ (closesOn.get(r.group));
   /** @param {any} r */
-  const writeChoice = (r) =>
-    one(
+  const writeChoice = async (r) => {
+    // The group's closing would take it out again (#1021), so it is named and left out instead of loaded.
+    if (afterItsGroup(r)) throw new LoadProblem(`it begins after its group closed on ${closesOn.get(r.group)}`);
+    return one(
       L,
       `insert into public.subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, status, valid_from)
        values ($1, $2, $3, $4, $5, 'chosen', $6, $7) returning id`,
@@ -606,6 +612,7 @@ async function loadChildren(L) {
         r.from,
       ],
     );
+  };
   // Exemptions whose places an earlier run loaded begin, and end, before
   // those places end: first the ends of those already in, so a later
   // exemption from the same subject does not meet an open one, then the new ones.
@@ -789,7 +796,8 @@ async function loadChildren(L) {
   };
   for (const t of L.records.teaching ?? []) joins(t.group, "teaching", t.id);
   for (const c of L.records.subject_choices ?? []) {
-    if (c.group && c.from <= U && !L.childWaits(c.child)) joins(c.group, "subject_choices", c.id);
+    // One that begins after its group closed is left out (writeChoice), so the closing does not wait for it.
+    if (c.group && c.from <= U && !L.childWaits(c.child) && !afterItsGroup(c)) joins(c.group, "subject_choices", c.id);
   }
   /** @type {Map<string, string[]>} Section → its whole-Section groups */
   const wholeSection = new Map();
@@ -1356,12 +1364,20 @@ export async function importPackage(db, dir, { upTo }) {
   );
   for (const k of known.rows) L.idsOf(k.kind).set(k.source_id, k.rahat_id);
 
-  await loadShape(L);
-  await loadChildren(L);
-  await loadCalendar(L);
-  await loadAttendance(L);
-  await loadTests(L);
-  await loadWords(L);
+  // A group this load closes on a past day takes out everyone it still held
+  // then, ends already written included; the database does that only for a
+  // closing made under this setting (20261127120000, #1021).
+  await db.query("select set_config('rahat.loading', 'on', false)");
+  try {
+    await loadShape(L);
+    await loadChildren(L);
+    await loadCalendar(L);
+    await loadAttendance(L);
+    await loadTests(L);
+    await loadWords(L);
+  } finally {
+    await db.query("select set_config('rahat.loading', '', false)").catch(() => {});
+  }
 
   /** @type {Record<string, Tally>} */
   const tallies = {};

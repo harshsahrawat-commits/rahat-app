@@ -20694,18 +20694,26 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("a mark that only that later membership explains refuses the closing; one an earlier spell explains does not", async () => {
+      it("a membership a mark stands on keeps its one-day end, as before, so the closing refuses nothing it allowed; one an earlier spell explains is taken out", async () => {
         for (const day of [`${TODAY} + 3`, null]) {
           await inYear(async (as) => {
             const g = await club();
             await ticked(g, s.stuPriA, `${TODAY} + 3`);
             await insMark(S1, await quizOn(g, day), s.stuPriA);
             await as(ADM);
-            expect(await hintFrom(CLOSE, [g]), String(day)).toBe("membership_would_strand_marks");
+            expect(await hintFrom(CLOSE, [g]), String(day)).toBe("no error");
             await as(null);
-            expect((await spells(g, s.stuPriA)).map((m) => m.from), String(day)).toEqual([3]);
+            expect((await spells(g, s.stuPriA)).map((m) => [m.from, m.to]), String(day)).toEqual([[3, 3]]);
           });
         }
+        // A mark on a test after that one day still refuses the closing, as it did.
+        await inYear(async (as) => {
+          const g = await club();
+          await ticked(g, s.stuPriA, `${TODAY} + 3`);
+          await insMark(S1, await quizOn(g, `${TODAY} + 4`), s.stuPriA);
+          await as(ADM);
+          expect(await hintFrom(CLOSE, [g])).toBe("membership_would_strand_marks");
+        });
         // In the club in June and July too, with a mark from then in a test nobody dated: the closing goes ahead.
         await inYear(async (as) => {
           const g = await club();
@@ -20723,10 +20731,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      /** Inside inTx, on the owner connection: what Rahat's loader sets while it loads a school's history. */
+      const loading = () => client.query("select set_config('rahat.loading', 'on', true)");
+
       it("a group closed on a past day in a school's loaded history takes out the children whose ends the load had already written", async () => {
         await inYear(async () => {
           // As Rahat's loader writes it, on the owner connection with no request from the app: Kabir (stuPriB) was in
           // the club from June to 20 August, Meera (stuPriA) from 10 to 25 August, and the club closed on 1 August.
+          await loading();
           const g = await club();
           const kabir = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-08-20'");
           await ticked(g, s.stuPriA, "'2026-08-10'", "'2026-08-25'");
@@ -20742,13 +20754,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await asPlacer(as);
           await client.query(LEAVE, [s.stuPriB]);
           await as(null);
+          await loading();
           await client.query(`update teaching_groups set closed_on = ${TODAY} - 5 where id = $1`, [s.grpPriB]);
           expect((await spells(s.grpPriB, s.stuPriB)).map((m) => m.to)).toEqual([-5]);
         });
       });
 
-      it("nobody brings a past end back by hand, nor does a closing made through the app", async () => {
+      it("nobody brings a past end back by hand, nor does a closing made through the app or outside a load", async () => {
+        // An operator's own closing on a past day, outside a load: the history stays as it is.
         await inYear(async () => {
+          const g = await club();
+          const kabir = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-08-20'");
+          const meera = await ticked(g, s.stuPriA, "'2026-08-10'", "'2026-08-25'");
+          await client.query("update teaching_groups set closed_on = '2026-08-01' where id = $1", [g]);
+          const ends = await client.query<{ id: string; to: string }>(
+            "select id, valid_to::text as to from subject_enrollments where teaching_group_id = $1 order by valid_from",
+            [g],
+          );
+          expect(ends.rows).toEqual([
+            { id: kabir, to: "2026-08-20" },
+            { id: meera, to: "2026-08-25" },
+          ]);
+        });
+        // A request from the app with the load's setting on is still a request from the app.
+        await inYear(async (as) => {
+          const g = await club();
+          const left = await ticked(g, s.stuPriB, "'2026-06-01'");
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await loading();
+          // Even a closing day before the leaver's, written through the app, leaves the end already past alone.
+          await as(ADM);
+          expect(await hintFrom(`update teaching_groups set closed_on = ${TODAY} - 5 where id = $1`, [g])).toBe("no error");
+          await as(null);
+          expect(one(await client.query<{ to: number }>(`select closed_on - ${TODAY} as to from teaching_groups where id = $1`, [g])).to).toBe(-5);
+          expect((await spells(g, s.stuPriB)).map((m) => [m.id, m.to])).toEqual([[left, -1]]);
+        });
+        await inYear(async () => {
+          await loading();
           const g = await club();
           const kabir = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-08-20'");
           // The closing's own trigger off: the closing day itself, written by hand on the owner connection, is refused.
