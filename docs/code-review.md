@@ -2,7 +2,7 @@
 purpose: How every change is reviewed before it merges, wherever Claude Code is working (a project, a Terminal or Desktop session, a single cloud session), with who reviews, what a reviewer may report, the reviewer's steps and the proof a merge needs
 read_when: Before opening a pull request, reviewing one, answering a review or merging; before changing how review works or setting it up in a new repository
 kind: living
-verified: 2026-11-21 at 1cfa6c3
+verified: 2026-11-27 at d97019c
 ---
 
 # Code review
@@ -37,9 +37,9 @@ This file is the owner's standard for every repository. Everything above "This p
 
 ## What a reviewer may report
 
-This is the whole standard, in one wording for every reader of a change, because a merge reads every review the same way: only a review that reported nothing lets the builder merge.
+This is the whole standard, in one wording for every reader of a change, because a merge reads every review the same way: only a review that reported nothing lets the builder merge (unless "This project" settles some findings another way).
 
-**Report three things and nothing else.** A **bug**: the change would break something a person using the product does, leak data, or break a rule you can quote from `CLAUDE.md` or this file. A **drift**: the change no longer does what the pull request says it set out to do, or adds something the description does not mention. A **pre-existing bug**: one this change did not introduce, on a line the diff reaches, counting an unchanged line inside a hunk. A finding can only be attached to a line in the diff, so a bug further out than that is left alone rather than pinned somewhere it does not belong. Drop everything else in silence: style, naming, wished-for tests, refactors, anything CI already checks. There are no nits and no severity scale, because any finding stops the builder merging, so a finding the builder would wave off costs a whole round.
+**Report three things and nothing else.** A **bug**: the change would break something a person using the product does, leak data, or break a rule you can quote from `CLAUDE.md` or this file. A **drift**: the change no longer does what the pull request says it set out to do, or adds something the description does not mention. A **pre-existing bug**: one this change did not introduce, on a line the diff reaches, counting an unchanged line inside a hunk. A finding can only be attached to a line in the diff, so a bug further out than that is left alone rather than pinned somewhere it does not belong. Drop everything else in silence: style, naming, wished-for tests, refactors, anything CI already checks. There are no nits and no severity scale, because any finding stops the builder merging (unless "This project" settles it another way), so a finding the builder would wave off costs a whole round.
 
 **An empty review is the clean signal.** Report nothing when there is nothing to report: a summary with no findings under it is what tells the builder the change carries no bug and has not drifted. Never pad a review to look useful. A review that failed or is still running has reported nothing without having read anything, and is not a clean review.
 
@@ -74,7 +74,7 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 ## The builder and the merge
 
 - **The builder answers every finding.** A bug: fix it everywhere the same mistake appears, not only on the line flagged, or reply saying why it is not one. A drift: take it to the owner, and never rewrite the pull request description to make the drift disappear. A pre-existing bug: open an issue for it, name it in a reply, and take it to the owner. Then the builder asks for a review of its new head commit.
-- **The proof a merge needs is the same everywhere:** a "Claude review of <sha>" summary for the head commit with no finding left open, and the repository's required checks green on that same commit. A review of an earlier commit does not count, so the merge is locked to the reviewed commit (`gh pr merge --match-head-commit <sha>`). A review that did not finish leaves no summary, and is asked for again.
+- **The proof a merge needs is the same everywhere:** a "Claude review of <sha>" summary for the head commit with no finding left open (or settled as "This project" allows), and the repository's required checks green on that same commit. A review of an earlier commit does not count, so the merge is locked to the reviewed commit (`gh pr merge --match-head-commit <sha>`). A review that did not finish leaves no summary, and is asked for again.
 - **Three rounds that leave a finding unsettled go to the owner.**
 - Whether the builder may merge without the owner's word is the repository's own rule, in `CLAUDE.md`. This file only says what a merge must show first.
 
@@ -87,8 +87,9 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 
 - **Who uses Rahat:** schools, parents and staff. A finding says how it affects them, in plain words for a founder who is not an engineer.
 - **The default branch is `main`; the required checks are `Quality gates` and `RLS integration`.**
+- **After four reviews of one pull request, a rare corner case becomes an issue and the pull request merges.** A further finding that is a rare corner case is opened as a GitHub issue and counts as settled, so it does not hold the merge or go to the owner, unless it touches children's data or signing in; those still stop the merge (the owner, 24 November 2026).
 - **A change is sensitive when it touches** `supabase/` (a migration, a policy, a function, storage), signing in or sessions (`app/auth`, `app/actions/auth.ts`, `lib/supabase`, `middleware.ts`), payments, a child's or a family's data, or `.github/workflows/`.
-- **The reviewer thread runs on Fable 5.2 at high,** as `CLAUDE.md`, "Claude Code projects", sets out for every session in a project; project memory holds the test set.
+- **The reviewer thread runs on Sonnet 5.5 at medium, and on Opus 5.5 at high for a sensitive change,** as `CLAUDE.md`, "Claude Code projects", sets out for every session in a project; project memory holds the test set.
 - **A reviewer also checks these, each a rule of `CLAUDE.md`:**
   - A new table enables RLS, gets explicit grants and coverage in `supabase/rls.integration.test.ts`.
   - A new function revokes `execute` from `public` and `anon` and grants it to the one role that needs it; a `security definer` function sets `search_path = ''`.
