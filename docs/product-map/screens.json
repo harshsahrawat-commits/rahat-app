@@ -11766,12 +11766,16 @@
    "route": "/[school]/classes/[classId]",
    "name": "A Class in Classes",
    "area": "Staff",
-   "purpose": "One Class for the principal and the admin (the owner, 3 November 2026; option B, Classes first and then a Class): its Sections this session, each with a live line, its Class teacher, its children today and how today's register stands; a Section opens its own page.",
+   "purpose": "One Class for the principal and the admin (the owner, 3 November 2026; option B, Classes first and then a Class): its Sections this session, each with a live line, its Class teacher, its children today and how today's register stands; a Section opens its own page; below them, how its Sections compare (the owner, 27 November 2026, proposal 3): attendance, all subjects, each subject and every test side by side, from published marks, then the children below the pass mark across the Class.",
    "shows": [
     "The trail 'Classes › Class 4', the heading 'Class 4' and 'Each Section of Class 4, as it stands today.'",
     "A card per Section, in its name's order: '4-A', 'Class teacher: Anita Rao' (or 'No Class teacher set'), '32 children', and today's register: '28 present, 2 absent.' ('28 present, 2 absent, 1 on leave.' with leave), 'Attendance: 20 of 32 marked.', 'Attendance not taken yet.', 'No school today.' (by the school calendar) or 'No children are in this class today.'",
     "No Sections this session: 'Class 4 has no Sections this session. The admin adds them in School set-up.'; a Class that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "'How Class 9's Sections compare', 'From the marks teachers have published and from the registers, counted as on each Section's own pages. Each number opens that Section's page.' with the pass mark line, and chips for each term begun and 'Whole session' (the term today falls in first)",
+    "A table with a column per Section ('9-A', '9-B', '9-C', each opening the Section's page) and rows 'Attendance, Term II' ('92% present', 'register taken on 40 days'), 'All subjects' and each subject ('64%', '3 tests · 2 below'), 'No test' where a Section has none in the stretch; with no test published: 'No tests have been published for Term II yet, so only attendance is compared.'",
+    "'Every test': a table per subject, a row per test ('Half-yearly', its first date), each Section's average ('71%', '32 marked · 1 absent · 3 below'); tests of one subject and name share a row",
+    "With a pass mark set, 'Below the pass mark': each child under it in a subject, Section by Section in roll order ('9-B', 'Roll 4', 'Kabir Malhotra', 'Mathematics 28%'), or 'No child's marks in any subject average under 33%.'",
     "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [],
@@ -11786,7 +11790,47 @@
      "label": "A Section's card",
      "to": "/[school]/classes/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/[classId]/page.tsx:73"
+     "at": "app/[school]/classes/[classId]/page.tsx:131"
+    },
+    {
+     "label": "Term I, Term II, Whole session (the chips)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/TermChips.tsx:23",
+     "toNote": "?term=<a term> or ?term=session, back to the comparison"
+    },
+    {
+     "label": "[a Section's attendance]",
+     "to": "/[school]/classes/sections/[sectionId]/term-attendance",
+     "when": "A term is chosen (a Section's attendance page counts a term, not the whole session)",
+     "at": "app/[school]/classes/[classId]/page.tsx:60",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "[a Section's figure for all subjects]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics",
+     "when": null,
+     "at": "app/[school]/classes/[classId]/page.tsx:60",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "[a Section's figure for a subject]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
+     "when": null,
+     "at": "app/[school]/classes/[classId]/page.tsx:60",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "[a Section's figure for a test]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]",
+     "when": null,
+     "at": "app/[school]/classes/[classId]/page.tsx:115"
+    },
+    {
+     "label": "[a child below the pass mark]",
+     "to": "/[school]/students/[studentId]",
+     "when": "A pass mark is set",
+     "at": "app/[school]/classes/[classId]/page.tsx:285"
     },
     {
      "label": "Back to your home page",
@@ -11836,8 +11880,8 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for a Class of the school. Attendance is read through their own sign-in: the admin sees all of it, the principal what the access rule gives the Principal kind (the seeded principal sees every class)",
-     "at": "app/[school]/classes/[classId]/page.tsx:57",
-     "text": "const view = await readClass(actor, classId.toLowerCase(), todayInIndia());"
+     "at": "app/[school]/classes/[classId]/page.tsx:98",
+     "text": "const view = await readClass(actor, classId.toLowerCase(), today);"
     },
     {
      "people": [
@@ -11848,7 +11892,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/[classId]/page.tsx:44",
+     "at": "app/[school]/classes/[classId]/page.tsx:84",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
