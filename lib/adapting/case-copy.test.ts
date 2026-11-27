@@ -45,13 +45,25 @@ describe("caseDocuments", () => {
       source_kind: "email_answer",
       person_id: SHARMA,
       role: "Class teacher",
-      fingerprint: fingerprint("Leave forms go to the vice principal.", "2026-11-25"),
+      fingerprint: expect.stringMatching(/^[0-9a-f]{16}$/),
     });
     // A document has no words of its own; a finding of it carries no person.
     expect(docs.find((d) => d.id === "s-hand")).toBeUndefined();
     expect(docs.find((d) => d.id === "f-1")!.metadata).toMatchObject({ rahat_table: "case_findings", source_id: "s-hand", source_kind: "document", finding_kind: "written_policy" });
     expect(docs.find((d) => d.id === "f-1")!.metadata).not.toHaveProperty("person_id");
     for (const d of docs) expect(JSON.stringify(d.metadata)).not.toContain("Sharma");
+  });
+});
+
+describe("fingerprint", () => {
+  it("changes with the words or the metadata, never with the date, so a waiting question is not sent again each night", () => {
+    const q = (nightOf: string) => caseDocuments(night({ nightOf, questions: [{ id: "q-2", personId: SHARMA, text: "Who signs?", state: "waiting", askedOn: null }] }), CASE).find((d) => d.id === "q-2")!;
+    expect(q("2026-11-25").date).not.toBe(q("2026-11-26").date);
+    expect(q("2026-11-25").metadata.fingerprint).toBe(q("2026-11-26").metadata.fingerprint);
+    const base = { rahat_table: "case_findings", finding_kind: "practice" };
+    expect(fingerprint("A", base)).not.toBe(fingerprint("B", base));
+    expect(fingerprint("A", base)).not.toBe(fingerprint("A", { ...base, finding_kind: "written_policy" }));
+    expect(fingerprint("A", base)).toBe(fingerprint("A", { finding_kind: "practice", rahat_table: "case_findings", fingerprint: "old" }));
   });
 });
 

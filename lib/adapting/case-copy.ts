@@ -57,9 +57,19 @@ const QUERY_CHARS = 1000;
 
 export type CaseTable = "case_sources" | "case_findings" | "case_questions";
 
-/** A short fingerprint of what a document says, so a document whose row was corrected is sent again. */
-export function fingerprint(content: string, date: string): string {
-  return createHash("sha256").update(`${date}\n${content}`).digest("hex").slice(0, 16);
+/**
+ * A short fingerprint of what a document says and what its metadata holds,
+ * so a document whose row was corrected (its words, its kind, the person's
+ * role) is sent again. Not of its date: a question waiting to be sent is
+ * dated by the night that first copied it, which would otherwise change
+ * every evening and send it again every night.
+ */
+export function fingerprint(content: string, metadata: Record<string, string>): string {
+  const keys = Object.keys(metadata).filter((k) => k !== "fingerprint").sort();
+  return createHash("sha256")
+    .update(JSON.stringify([content, keys.map((k) => [k, metadata[k]])]))
+    .digest("hex")
+    .slice(0, 16);
 }
 
 /**
@@ -78,7 +88,7 @@ export function caseDocuments(night: NightCase, caseId: string): CopyDocument[] 
     if (words === "") return;
     const metadata: Record<string, string> = { rahat_table: table, entry_id: id, case_id: caseId, ...extra };
     for (const [k, v] of Object.entries(metadata)) if (v === "") delete metadata[k];
-    metadata.fingerprint = fingerprint(words, date);
+    metadata.fingerprint = fingerprint(words, metadata);
     docs.push({ doc: { id, content: words, date, metadata, context: ONBOARDING_CONTEXT }, at: date });
   };
 

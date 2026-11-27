@@ -56,8 +56,13 @@ export const DONE_HOUR = 9;
 export const MAX_ATTEMPTS = 2;
 /** Direct calls started in one call of the clock, at most. */
 export const DIRECT_PER_CALL = 5;
-/** How long one call of the clock may spend on the case's copy in Supermemory before it sends the nights without more of it. */
-export const COPY_BUDGET_MS = 40_000;
+/**
+ * How long one call of the clock may start work on the case's copy in
+ * Supermemory before it sends the nights without more of it. A call already
+ * running is not cut short (each waits at most 15 seconds, tried twice), so
+ * this stays well inside the minute after which no direct call is started.
+ */
+export const COPY_BUDGET_MS = 25_000;
 
 export type NightPhase = "send" | "late" | "idle";
 
@@ -371,9 +376,10 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
     const got = read.data as unknown as CaseRead;
     const asRead = nightCaseFrom(got, c.school_name, nightOn, c.since);
     if (!hasAnythingNew(asRead)) continue;
-    // The copy first, so tonight's search finds today's rows; then the
-    // night's hints. Neither stops the night: with no copy, or none in time,
-    // it goes as it was read.
+    // The copy first, then the night's hints. Rows sent now may take a
+    // minute to be searchable; the search is for putting a new source beside
+    // what came in on earlier days, which earlier nights sent. Neither stops
+    // the night: with no copy, or no time left, it goes as it was read.
     if (Date.now() < copyUntil) await syncCaseCopy(copy, c.school_id, caseDocuments(asRead, c.case_id), copyUntil);
     const night = Date.now() < copyUntil ? await relatedFor(copy, c.school_id, asRead, copyUntil) : asRead;
     // Kept one at a time before anything is sent: a night the table refuses is left out alone, and never paid for.

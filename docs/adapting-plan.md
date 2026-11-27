@@ -911,7 +911,8 @@ database change:
   finding (its sentence) and each question (its words), one document apiece
   under the row's own id, dated by the day it came in. The metadata holds
   ids (the case, the source, the person), the kind of source and of finding,
-  the role of whoever said it and a fingerprint of the words; never a name. A
+  the role of whoever said it and a fingerprint of the words and the metadata
+  (so a corrected row is sent again); never a name. A
   document or a photo sends no words of its own: its findings carry them.
   What the night leaves out (a removed person, a removed source, a struck
   finding) is left out of the copy too, because the copy is made from the
@@ -924,12 +925,13 @@ database change:
   would, and the team's screens keep using the secret key for storage alone.
   The same step is the rebuild: an emptied namespace is filled again from the
   rows the next night. At most 150 documents are sent in one call, five at a
-  time, and the copy's work in one call of the clock stops after 40 seconds;
+  time, and the copy's work in one call of the clock starts nothing after 25 seconds;
   what is left goes the next night.
 - **The search.** For each new source (an answer or a note by its words, a
   document or a photo by its findings' sentences), at most 30 a night, the
   namespace is searched by meaning, and up to five rows of other sources of
-  the same case are given to the night as "related by meaning to S2: F1, S5".
+  the same case (findings, sources or questions) are given to the night as
+  "related by meaning to S2: F1, S5".
   A hit that names no row of the case, or a row of the same source (its own
   findings, the questions it answers), is dropped, so nothing a search
   returns can bring in words, and the night still reads the rows themselves;

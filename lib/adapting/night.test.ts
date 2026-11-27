@@ -136,10 +136,10 @@ describe("the case as the model reads it", () => {
     const hinted = nightText({
       ...CASE,
       sources: CASE.sources.map((s) =>
-        s.id === "s-sharma" ? { ...s, related: ["f-rota", "s-rota", "f-rota", "elsewhere", "s-sharma"] } : s.id === "s-old" ? { ...s, related: ["f-rota"] } : s,
+        s.id === "s-sharma" ? { ...s, related: ["f-rota", "s-rota", "f-rota", "q-wait", "elsewhere", "s-sharma"] } : s.id === "s-old" ? { ...s, related: ["f-rota"] } : s,
       ),
     });
-    expect(hinted).toContain("related by meaning to S2: F1, S5");
+    expect(hinted).toContain("related by meaning to S2: F1, S5, Q3");
     expect(hinted).not.toContain("related by meaning to S4");
     expect(text).not.toContain("related by meaning");
     expect(SYSTEM_PROMPT).toContain("it is only a suggestion of where to look, and may be wrong");
