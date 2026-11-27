@@ -143,9 +143,9 @@ export function classesWords(terms: Terms) {
     notMarked: "Not marked",
     noSchool: "No school today",
 
-    // A Section's attendance today, read-only, opened from its card. The
-    // principal does not take attendance (the owner, 1 October 2026), so reads
-    // it here; the admin, who may take it (#1051), opens the register from it.
+    // A Section's attendance today, read-only, opened from its card. Whoever
+    // may take it (the admin since #1051, the principal since migration
+    // 20261128000000) opens the register from it.
     attendanceTitle: (label: string) => `Attendance in ${label} today`,
     attendanceTab: (label: string) => `Attendance in ${label} — Rahat`,
     takenBy: (names: string[]) => `Taken by ${names.join(" and ")}.`,

@@ -18,16 +18,16 @@ import {
 
 /**
  * The register's rules (the owner's decisions of 1 October 2026): any
- * teacher takes attendance, never the principal, office, counsellor or
- * admin; today and the six days before can be changed, nothing older and
+ * teacher takes attendance, and since 27 November 2026 the principal too
+ * (a principal may teach), never the office, counsellor or admin; today and the six days before can be changed, nothing older and
  * nothing still to come. Since #64 who takes it is the "take attendance"
  * tick and the abilities the admin gives, which the database answers.
  */
 
 describe("who takes attendance", () => {
-  it("is whoever holds the tick: the Teacher kind's by default, or someone given it", () => {
+  it("is whoever holds the tick: the Teacher and Principal kinds' by default, or someone given it", () => {
     for (const kind of DEFAULT_KINDS) {
-      expect(takesAttendance({ codes: kind.codes }), kind.key).toBe(kind.key === "teacher");
+      expect(takesAttendance({ codes: kind.codes }), kind.key).toBe(kind.key === "teacher" || kind.key === "principal");
     }
     expect(takesAttendance({ codes: ["fees.manage", "attendance.mark"] })).toBe(true);
     expect(takesAttendance({ codes: [] })).toBe(false);

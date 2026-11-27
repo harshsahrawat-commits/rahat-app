@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-27 at d97019c
+verified: 2026-11-27 at 67e4307
 ---
 
 # How Rahat understands a school
@@ -1013,7 +1013,8 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026) |
+| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026); the principal, in any Section (an in-charge, in her own Classes), since 20261128000000, because a principal is a teacher with more responsibilities and may teach (the owner, 27 November 2026) |
+| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); the admin, for any open group, since #1051 |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 

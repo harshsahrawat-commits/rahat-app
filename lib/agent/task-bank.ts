@@ -506,11 +506,12 @@ export const TASK_BANK: readonly BankTask[] = [
   },
   {
     id: "register-8",
-    who: "principal",
+    who: "counsellor",
     lang: "en",
     words: "Mark Diya absent in 4-A today",
     reads: [],
-    // The principal does not take attendance: no card, and Rahat says why.
+    // The counsellor does not take attendance: no card, and Rahat says why.
+    // (The principal takes registers since migration 20261128000000.)
     card: null,
     says: ["attendance"],
   },

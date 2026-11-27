@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-25 at fa11f05
+verified: 2026-11-27 at 67e4307
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -166,7 +166,7 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Default kind | Typical designations | Ticks | Reach |
 | --- | --- | --- | --- |
 | Admin | School Administrator | set-up and staff only; see below | every child |
-| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, see attendance, see published marks, health, write remarks, send notices to parents; forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
+| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, take and see attendance, enter marks for the groups they teach (since migration `20261128000000`; the owner, 27 November 2026: a principal is a teacher with more responsibilities, and CBSE's Bye-Law 9.2.25 asks her to teach a period a day), see published marks, health, write remarks, send notices to parents; forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
 | Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health, write remarks, send notices to parents; forms when built | the children they teach or look after |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | details, family, see attendance, see published marks, health, write remarks | every child |
 | Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health | every child |
