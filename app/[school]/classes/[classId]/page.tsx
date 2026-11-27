@@ -189,7 +189,7 @@ export default async function ClassPage({
                         {a === null ? (
                           <>
                             <span className="text-[16px] text-muted">{COPY.attendanceNotYours}</span>
-                            <span className={SMALL}>{COPY.attendanceNotYoursLine}</span>
+                            <span className={SMALL}>{COPY.attendanceNotYoursLine(s.label)}</span>
                           </>
                         ) : (
                         <Figure

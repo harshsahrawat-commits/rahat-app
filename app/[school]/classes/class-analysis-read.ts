@@ -8,9 +8,10 @@
  * The stretch is a term that has begun, or the whole session (analysisScope),
  * the same choice as on a Section's pages, so a figure here matches the page
  * it opens. Over the whole session attendance runs from the session's first
- * day to today. A Section whose register the person doesn't read (a
- * principal in charge of other Classes, registersRead) is said to be so,
- * rather than shown as a register never taken. Every read goes through the person's own sign-in, so
+ * day to today. A Section whose register the person doesn't read
+ * (registersRead: a principal in charge of other Classes, or one the admin
+ * took attendance away from for that Section) is said to be so, without a
+ * reason, rather than shown as a register never taken. Every read goes through the person's own sign-in, so
  * row-level security decides what comes back; a failed read throws
  * (readData), so the page shows "couldn't load", never a quiet zero.
  * Server-only.

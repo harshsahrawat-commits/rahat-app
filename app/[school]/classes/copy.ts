@@ -61,8 +61,9 @@ export function classesWords(terms: Terms) {
     compareTable: (name: string) => `${name}'s ${terms.Sections} side by side`,
     attendanceRow: (term: string | null) => (term ? `Attendance, ${term}` : "Attendance, this session"),
     attendanceCell: (percent: number | null) => (percent === null ? "Not taken yet" : `${percent}% present`),
-    attendanceNotYours: `Not one of your ${terms.Classes}`,
-    attendanceNotYoursLine: "Its register is read by those in charge of it",
+    // No reason given: the admin may have taken attendance away from this person for one Section of their own Class.
+    attendanceNotYours: "You don't read its register",
+    attendanceNotYoursLine: (label: string) => `Those who take or see ${label}'s register do`,
     attendanceDays: (n: number) => (n === 0 ? "" : `register taken on ${days(n)}`),
     allSubjectsRow: "All subjects",
     cellAverage: (n: number | null) => (n === null ? "No marks yet" : `${n}%`),
