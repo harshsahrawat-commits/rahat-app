@@ -57903,7 +57903,7 @@
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:615",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:624",
      "from": "screen",
      "targets": [
       "/[school]/notices",
@@ -57914,7 +57914,7 @@
      "kind": "assign",
      "written": "/${school}/notices/${result.id}?sent=${result.recipients}",
      "pattern": "/*/notices/*",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:289",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:293",
      "from": "screen",
      "targets": [
       "/[school]/notices/[noticeId]",
@@ -57925,14 +57925,14 @@
     {
      "kind": "assign",
      "computed": "noticeAskHref(school, child.id)",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:696",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:705",
      "from": "screen"
     },
     {
      "kind": "link",
      "written": "/${school}/notices",
      "pattern": "/*/notices",
-     "at": "app/[school]/notices/new/page.tsx:73",
+     "at": "app/[school]/notices/new/page.tsx:88",
      "from": "screen",
      "targets": [
       "/[school]/notices",
@@ -58343,12 +58343,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/notices/new/page.tsx:49",
+     "at": "app/[school]/notices/new/page.tsx:53",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/notices/new/page.tsx:48",
+     "at": "app/[school]/notices/new/page.tsx:52",
      "from": "screen"
     },
     {
@@ -58637,7 +58637,7 @@
    "api": [
     {
      "route": "/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:806",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:815",
      "from": "screen"
     },
     {

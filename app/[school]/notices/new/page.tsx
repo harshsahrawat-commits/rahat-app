@@ -5,7 +5,10 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readAttachableTemplates } from "@/lib/documents/notice-templates";
 import { readAttachableForms } from "@/lib/documents/signing/notice-forms";
 import { jevKey } from "@/lib/jev/system-one";
+import { addDays, schoolDayIn } from "@/lib/calendar/days";
+import { closedWhy } from "@/lib/calendar/words";
 import { noticesCopy, reachesParents } from "@/lib/notices/compose";
+import type { ClosedDay } from "@/lib/notices/due-closed";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { refusalWords } from "@/lib/school/refusal";
 import { isUuid } from "@/lib/school/sessions";
@@ -15,6 +18,7 @@ import { readSchoolSettings } from "@/lib/settings/read";
 import { speechIsOn } from "@/lib/speech/sarvam";
 import { readData } from "@/lib/supabase/read-guard";
 import { termsFor } from "@/lib/terms";
+import { schoolCalendars } from "../../calendar-reads";
 import { readAudienceKinds, readNotice } from "../read";
 import NoticeForm, { type NoticeDraft } from "./NoticeForm";
 
@@ -60,12 +64,23 @@ export default async function WriteNoticePage({
   const terms = termsFor(settings);
   const copy = noticesCopy(terms);
   const today = todayInIndia();
-  const [draft, forms, templates] = await Promise.all([
+  const [draft, forms, templates, calendars] = await Promise.all([
     typeof from === "string" && isUuid(from) && user ? correcting(actor, from, user.id, today) : null,
     // Only someone who may write to parents is offered a form to attach, and to staff a template.
     kinds.some((k) => reachesParents(k.audience)) ? readAttachableForms(actor.supabase, actor.schoolId) : [],
     kinds.some((k) => !reachesParents(k.audience)) && user ? readAttachableTemplates(actor.supabase, { schoolId: actor.schoolId, userId: user.id }) : [],
+    // The deadline's hint only: a calendar that cannot be read must not stop a notice being written.
+    schoolCalendars(actor.schoolId).catch((e) => {
+      console.error("[notices/new] school calendar unreadable:", e);
+      return null;
+    }),
   ]);
+  // The days the whole school is closed, from today to a year ahead, so the deadline field can name one (#985).
+  const closed: ClosedDay[] = [];
+  for (let d = today; calendars && d <= addDays(today, 400); d = addDays(d, 1)) {
+    const why = closedWhy(schoolDayIn(calendars, d, null));
+    if (why) closed.push({ day: d, why });
+  }
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -88,6 +103,7 @@ export default async function WriteNoticePage({
         forms={forms}
         templates={templates}
         voiceOn={speechIsOn()}
+        closed={closed}
       />
     </section>
   );
