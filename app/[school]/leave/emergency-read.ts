@@ -28,32 +28,38 @@ type EmergencyLeaveRow = { absence_id: string | null; leave_type_id: string; sta
 /** Whether a day counts as leave: for an emergency, a day the school as a whole is open. */
 export type CountsDay = (day: string) => boolean;
 
-/** She came back before the piece's own last day. */
-function endedEarly(l: EmergencyLeaveRow): boolean {
-  return l.back_on !== null && addDays(l.back_on, -1) < l.ends_on;
+/**
+ * The last calendar day a piece reaches: the day before she came back when
+ * she came back before its own last day, or else its own last day.
+ */
+function reachesTo(l: EmergencyLeaveRow): string {
+  return l.back_on !== null && addDays(l.back_on, -1) < l.ends_on ? addDays(l.back_on, -1) : l.ends_on;
 }
 
 /**
- * The last day before she came back that counts, from the piece's first day:
- * an emergency she came back from on Monday morning ran to Saturday (Friday
- * with Saturday off), never to the Sunday between (#1041). A piece begins on
- * a day the school is open, so only a calendar changed since (its first day
- * made a holiday) leaves none: then the day before its first, so the piece
- * counts nothing, as leave_emergency_reports() says such a report no longer
- * stands (#1040).
+ * The last day up to `through` that counts, from the piece's first day: an
+ * emergency she came back from on Monday morning ran to Saturday (Friday
+ * with Saturday off), never to the Sunday between (#1041), and one whose own
+ * last day the school has since made a holiday runs to the open day before
+ * it (#1056). None, and the day before its first, so the piece counts
+ * nothing: a piece begins on a day the school is open, so only a calendar
+ * changed since leaves none, or her coming back on its first day, and
+ * leave_emergency_reports() then says the report no longer stands (#1040).
  */
-function lastCountedBefore(backOn: string, startsOn: string, counts: CountsDay): string {
-  for (let d = addDays(backOn, -1); d >= startsOn; d = addDays(d, -1)) if (counts(d)) return d;
+function lastCountedThrough(through: string, startsOn: string, counts: CountsDay): string {
+  for (let d = through; d >= startsOn; d = addDays(d, -1)) if (counts(d)) return d;
   return addDays(startsOn, -1);
 }
 
 /**
- * The leave an emergency still counts, each piece to the last day before she
- * came back that counts: a day she came back on, and those after it, no
- * longer count, and a closed day just before it was never leave (an
- * emergency takes school days only; docs/leave.md, "Same-day emergency
- * leave"). The approver's card and her own news both word these days, never
- * the days she first reported, which coming back early shortens.
+ * The leave an emergency still counts, each piece to the last day that
+ * counts up to the day before she came back, or up to its own last day: a
+ * day she came back on, and those after it, no longer count, and a closed
+ * day was never leave (an emergency takes school days only; docs/leave.md,
+ * "Same-day emergency leave"), so neither a Sunday just before she came back
+ * nor a last day made a holiday since is named. The approver's card and her
+ * own news both word these days, never the days she first reported, as
+ * leave_emergency_reports() does for each report (#1040).
  */
 export function countedLeave<T extends EmergencyLeaveRow>(
   leaves: readonly T[],
@@ -62,19 +68,19 @@ export function countedLeave<T extends EmergencyLeaveRow>(
 ): (T & { endsOn: string })[] {
   return leaves
     .filter((l) => l.absence_id === absenceId)
-    .map((l) => ({ ...l, endsOn: endedEarly(l) ? lastCountedBefore(l.back_on!, l.starts_on, counts) : l.ends_on }))
+    .map((l) => ({ ...l, endsOn: lastCountedThrough(reachesTo(l), l.starts_on, counts) }))
     .filter((l) => l.endsOn >= l.starts_on);
 }
 
 /**
  * The days the school as a whole is open, by its calendar
  * (schoolDayIn(calendars, day, null), the twin of school_open_on()), read
- * only when one of these leaves ended early: otherwise no last day moves,
- * and nothing is read. A failed read throws (readData), never counting a
- * holiday as leave because the read went wrong.
+ * whenever there is leave to count, since any day of it may have been made a
+ * holiday since; with none, nothing is read. A failed read throws
+ * (readData), never counting a holiday as leave because the read went wrong.
  */
 async function countingDays(actor: Actor, leaves: readonly EmergencyLeaveRow[]): Promise<CountsDay> {
-  if (!leaves.some(endedEarly)) return () => true;
+  if (leaves.length === 0) return () => true;
   const calendars = await readSchoolCalendars(actor.supabase, actor.schoolId);
   return (day) => schoolDayIn(calendars, day, null).open;
 }
@@ -239,7 +245,8 @@ export async function readEmergenciesToDecide(actor: Actor, today: string, peopl
  * approver's card. "Stays paid leave" names only the paid days, never those
  * that were leave without pay from the start because her paid days ran out;
  * and a decision on an emergency that no longer counts any leave (taken back
- * before school began, or back on its first day) is not news at all (#919).
+ * before school began, back on its first day, or every day of it made a
+ * holiday since, #1056) is not news at all (#919).
  */
 export async function readMyEmergencyNews(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, since: string): Promise<EmergencyNewsRow[]> {
   const { supabase, schoolId, staffId } = actor;
