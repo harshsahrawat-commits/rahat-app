@@ -9,25 +9,41 @@
  * fall in, and one of the school's other documents for its kind; a student
  * list asks for the session its children are in now, and may be told the
  * admission day of children whose row gives none; a staff list or a
- * student list may be told the row its headings are on (A4). The reading
- * can take a minute or two; what Rahat made of it then shows above, kept as
- * proposed set-up, and nothing at the school changes.
+ * student list may be told the row its headings are on (A4). Anything else
+ * (a handbook, a circular, a rota, a register's page) is read into findings
+ * (A5, app/actions/case-findings.ts), with nothing to type. The reading can
+ * take a minute or two; what Rahat made of it then shows above, kept in the
+ * case, and nothing at the school changes.
  */
 
 import { useState } from "react";
+import { readCaseFindings } from "@/app/actions/case-findings";
 import { readCaseSource, type ReadField } from "@/app/actions/case-reading";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
-import { READER_KIND, SESSION_NAME_MAX, type CaseReader } from "@/lib/adapting/case-reading";
+import { READER_KIND, SESSION_NAME_MAX } from "@/lib/adapting/case-reading";
 import { SCHOOL_DOCUMENT_KINDS } from "@/lib/documents/school-documents";
 import { READ_COPY } from "../../reading-copy";
-import type { ReaderChoice } from "../../reading-view";
+import { FINDINGS_CHOICE, type ReaderChoice } from "../../reading-view";
 import { useCaseAction } from "../../useCaseAction";
 
 const words = READ_COPY.ask;
 
-export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: string; sourceId: string; choices: readonly ReaderChoice[]; replaces: readonly string[] }) {
-  const [reader, setReader] = useState<CaseReader | "">(choices.length === 1 ? choices[0]!.reader : "");
+export default function ReadFile({
+  slug,
+  sourceId,
+  choices,
+  replaces,
+  hasFindings,
+}: {
+  slug: string;
+  sourceId: string;
+  choices: readonly ReaderChoice[];
+  replaces: readonly string[];
+  /** Whether findings read from this file stand, which reading it into findings again strikes out unless corrected. */
+  hasFindings: boolean;
+}) {
+  const [reader, setReader] = useState<ReaderChoice["reader"] | "">(choices.length === 1 ? choices[0]!.reader : "");
   const [sessionName, setSessionName] = useState("");
   const [sessionStartsOn, setSessionStartsOn] = useState("");
   const [sessionEndsOn, setSessionEndsOn] = useState("");
@@ -44,6 +60,12 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
       onSubmit={(e) => {
         e.preventDefault();
         if (pending || blocked) return;
+        if (reader === FINDINGS_CHOICE) {
+          run(() => readCaseFindings(slug, { sourceId }), {
+            doneMessage: (v) => (v.repeated > 0 ? `${READ_COPY.findings.done} ${READ_COPY.findings.repeated(v.repeated)}` : READ_COPY.findings.done),
+          });
+          return;
+        }
         const list = reader === "staff_list" || reader === "student_list";
         run(() => readCaseSource(slug, { sourceId, reader, sessionName, sessionStartsOn, sessionEndsOn, documentKind, ...(list ? { headingsRow, admittedOn } : {}) }), { doneMessage: words.done });
       }}
@@ -54,7 +76,7 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
         label={words.reader}
         value={reader}
         onChange={(e) => {
-          setReader(e.target.value as CaseReader | "");
+          setReader(e.target.value as ReaderChoice["reader"] | "");
           clear();
         }}
         error={blocked ?? at("reader")}
@@ -114,7 +136,9 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
           width={WIDTH.number}
         />
       ) : null}
-      {reader !== "" && replaces.includes(READER_KIND[reader]) ? <p className="text-[15px] leading-[1.5] text-muted">{words.replaces}</p> : null}
+      {reader === FINDINGS_CHOICE ? <p className="max-w-[80ch] text-[15px] leading-[1.5] text-muted">{words.findingsLead}</p> : null}
+      {reader === FINDINGS_CHOICE && hasFindings ? <p className="max-w-[80ch] text-[15px] leading-[1.5] text-muted">{words.findingsReplaces}</p> : null}
+      {reader !== "" && reader !== FINDINGS_CHOICE && replaces.includes(READER_KIND[reader]) ? <p className="text-[15px] leading-[1.5] text-muted">{words.replaces}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={pending || blocked !== null}>
           {words.submit}

@@ -486,6 +486,120 @@ describe("recordCaseUploads", () => {
   });
 });
 
+describe("recordCaseUploads, photos kept as one document", () => {
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const P1 = id(61);
+  const P2 = id(62);
+  const P3 = id(63);
+  const pages = { files: [P1, P2, P3].map((fileId, i) => ({ fileId, type: "image/jpeg", name: `IMG_204${i + 1}.jpg` })), from: "", day: EARLIER, together: true };
+  const photos = () => admin({ download: { data: new Blob([JPEG]), error: null } });
+
+  it("keeps the photos as one photo source with a file for each page, in the order given", async () => {
+    const supabase = setup();
+    photos();
+    expect(await recordCaseUploads("sunrise", pages)).toEqual({ ok: true, value: { added: [P1, P2, P3], failed: [] } });
+    expect(added(supabase, "case_sources")).toEqual([
+      { case_id: CASE, school_id: SCHOOL, kind: "photo", via: "document", person_id: null, title: "IMG_2041", received_at: `${EARLIER}T06:30:00.000Z` },
+    ]);
+    const files = added(supabase, "case_files") as Record<string, unknown>[];
+    expect(files.map((f) => [f.file_id, f.source_id, f.part_no, f.original_name])).toEqual([
+      [P1, SOURCE, 1, "IMG_2041.jpg"],
+      [P2, SOURCE, 2, "IMG_2042.jpg"],
+      [P3, SOURCE, 3, "IMG_2043.jpg"],
+    ]);
+    expect(files[0]).toMatchObject({ storage_path: `${SCHOOL}/case/${CASE}/${P1}.jpg`, size_bytes: JPEG.byteLength, sha256: createHash("sha256").update(JPEG).digest("hex") });
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/team/sunrise");
+  });
+
+  it("keeps none of them when one page did not arrive, naming that page and the others as not kept", async () => {
+    const supabase = setup();
+    const download = vi.fn(async (path: string) => (path.includes(P2) ? { data: null, error: { message: "not found" } } : { data: new Blob([JPEG]), error: null }));
+    const remove = vi.fn(async () => ({ data: [], error: null }));
+    mockAdmin.mockReturnValue({ storage: { from: () => ({ download, remove }) } });
+    expect(await recordCaseUploads("sunrise", pages)).toEqual({
+      ok: true,
+      value: {
+        added: [],
+        failed: [
+          { fileId: P1, error: w.upload.errors.pageNotKept },
+          { fileId: P2, error: w.upload.errors.arrived },
+          { fileId: P3, error: w.upload.errors.pageNotKept },
+        ],
+      },
+    });
+    expect(added(supabase, "case_sources")).toEqual([]);
+    expect(added(supabase, "case_files")).toEqual([]);
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+    // The pages that did arrive are taken back: the member uploads them again under new names, so none would ever be seen there.
+    expect(remove.mock.calls.map((c) => (c as unknown[])[0])).toEqual([[`${SCHOOL}/case/${CASE}/${P1}.jpg`], [`${SCHOOL}/case/${CASE}/${P2}.jpg`], [`${SCHOOL}/case/${CASE}/${P3}.jpg`]]);
+  });
+
+  it("takes back the pages of a document not kept, all but a page that was recorded before a later one failed", async () => {
+    let reads = 0;
+    let adds = 0;
+    const answers: Record<string, Answer> = {
+      // Read once before keeping (nothing yet), and again before taking back (page 1 recorded).
+      get "case_rows:case_files"() {
+        return reads++ === 0 ? { data: [] } : { data: [{ file_id: P1 }] };
+      },
+      get "case_add:case_files"() {
+        return adds++ === 0 ? (undefined as unknown as Answer) : { error: { code: "23514", message: "refused" } };
+      },
+    };
+    const supabase = setup(answers);
+    const a = photos();
+    const result = await recordCaseUploads("sunrise", pages);
+    expect(result.ok && result.value.added).toEqual([]);
+    expect(changed(supabase, "case_sources")).toEqual([{ removed_at: expect.any(String), removed_why: "Its pages could not all be kept." }]);
+    expect(a.remove.mock.calls.map((c) => (c as unknown[])[0])).toEqual([[`${SCHOOL}/case/${CASE}/${P2}.jpg`], [`${SCHOOL}/case/${CASE}/${P3}.jpg`]]);
+  });
+
+  it("takes nothing back when it cannot tell which pages are recorded", async () => {
+    let reads = 0;
+    const answers: Record<string, Answer> = {
+      get "case_rows:case_files"() {
+        return reads++ === 0 ? { data: [] } : { error: { code: "57P01", message: "down" } };
+      },
+    };
+    setup(answers);
+    const a = admin({ download: { data: new Blob([new Uint8Array(0)]), error: null } });
+    const result = await recordCaseUploads("sunrise", pages);
+    expect(result.ok && result.value.failed.map((f) => f.error)).toEqual([w.upload.errors.empty, w.upload.errors.pageNotKept, w.upload.errors.pageNotKept]);
+    // Only the empty page, refused for what it is, is taken back.
+    expect(a.remove.mock.calls.map((c) => (c as unknown[])[0])).toEqual([[`${SCHOOL}/case/${CASE}/${P1}.jpg`]]);
+  });
+
+  it("sets the document aside when a page's record fails, so a second try starts clean", async () => {
+    const supabase = setup({ "case_add:case_files": { error: { code: "23514", message: "refused" } } });
+    photos();
+    const result = await recordCaseUploads("sunrise", pages);
+    expect(result.ok && result.value.added).toEqual([]);
+    expect(result.ok && result.value.failed.map((f) => f.error)).toEqual([w.upload.errors.keep, w.upload.errors.keep, w.upload.errors.keep]);
+    expect(changed(supabase, "case_sources")).toEqual([{ removed_at: expect.any(String), removed_why: "Its pages could not all be kept." }]);
+  });
+
+  it("keeps the document once on a second press, and refuses one only partly kept", async () => {
+    const again = setup({ "case_rows:case_files": { data: [{ file_id: P1 }, { file_id: P2 }, { file_id: P3 }] } });
+    const a = photos();
+    expect(await recordCaseUploads("sunrise", pages)).toEqual({ ok: true, value: { added: [P1, P2, P3], failed: [] } });
+    expect(a.download).not.toHaveBeenCalled();
+    expect(added(again, "case_sources")).toEqual([]);
+
+    setup({ "case_rows:case_files": { data: [{ file_id: P1 }] } });
+    photos();
+    expect(await recordCaseUploads("sunrise", pages)).toEqual({ ok: false, error: w.upload.errors.keep });
+  });
+
+  it("refuses one photo, a file that is not a picture, or a page named twice, before touching storage", async () => {
+    const supabase = setup();
+    expect(await recordCaseUploads("sunrise", { ...pages, files: pages.files.slice(0, 1) })).toEqual({ ok: false, error: w.upload.errors.together });
+    expect(await recordCaseUploads("sunrise", { ...pages, files: [pages.files[0]!, { fileId: P2, type: "application/pdf", name: "a.pdf" }] })).toEqual({ ok: false, error: w.upload.errors.together });
+    expect(await recordCaseUploads("sunrise", { ...pages, files: [pages.files[0]!, { ...pages.files[0]!, fileId: P1.toUpperCase() }] })).toEqual({ ok: false, error: w.upload.errors.together });
+    expect(supabase.calls).toEqual([]);
+    expect(mockAdmin).not.toHaveBeenCalled();
+  });
+});
+
 describe("renameCaseSource and markCaseSourceRemoved", () => {
   it("gives a source of this case a title, tidied", async () => {
     const supabase = setup();
