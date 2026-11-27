@@ -90,7 +90,8 @@ export function joinHalves(rows: readonly OnLeaveRow[]): OnLeaveRow[] {
     const joined: OnLeaveRow[] = [];
     for (const r of [...mine].sort((a, b) => a.startsOn.localeCompare(b.startsOn))) {
       const was = joined[joined.length - 1];
-      if (was && r.startsOn <= addDays(was.endsOn, 1)) {
+      // A half day beside another day stays its own row, so "half a day" is still said of it.
+      if (was && r.startsOn <= addDays(was.endsOn, 1) && (r.startsOn === was.startsOn || (!was.half && !r.half))) {
         joined[joined.length - 1] = { ...was, endsOn: was.endsOn > r.endsOn ? was.endsOn : r.endsOn, half: false };
       } else {
         joined.push(r);

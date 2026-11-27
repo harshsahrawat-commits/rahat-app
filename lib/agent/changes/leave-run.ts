@@ -113,8 +113,8 @@ export function applyLeaveRuntime(actions: LeaveActions = REAL_LEAVE_ACTIONS): C
         const off = await actions.cancel(ctx.slug, id);
         return off.ok ? { ok: true, outcome: "undone" } : { ok: false, words: off.error };
       }
-      // Approved by themselves and begun (it starts today, or began since): not changed by anyone, so say what to do.
-      if (now.state === "approved" && now.ownApproval && now.startsOn <= todayInIndia(actions.now()) && now.endsOn >= todayInIndia(actions.now())) {
+      // Approved and begun (it starts today, or began since), by themselves or by whoever approves their leave: not changed by anyone, so say what to do.
+      if (now.state === "approved" && now.startsOn <= todayInIndia(actions.now()) && now.endsOn >= todayInIndia(actions.now())) {
         return { ok: true, outcome: "changed_since", words: LEAVE_REFUSED.begun };
       }
       // Declined, taken back, cancelled, or over since: left as it is.

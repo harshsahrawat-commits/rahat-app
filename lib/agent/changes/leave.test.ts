@@ -143,6 +143,8 @@ describe("applying from the card", () => {
       [{ approved: false }, { state: "approved", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
       // Approved as they applied, but begun: "I'm back today" on the Leave page.
       [{ approved: true }, { state: "approved", startsOn: "2026-11-17", endsOn: "2026-11-17", ownApproval: true }],
+      // Approved by whoever approves their leave and begun: the same words.
+      [{ approved: false }, { state: "approved", startsOn: "2026-11-17", endsOn: "2026-11-17", ownApproval: false }],
       [{ approved: false }, { state: "declined", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
       [{ approved: false }, { state: "withdrawn", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: false }],
       [{ approved: true }, { state: "cancelled", startsOn: "2026-11-20", endsOn: "2026-11-20", ownApproval: true }],
