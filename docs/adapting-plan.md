@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-25 at d97019c
+verified: 2026-11-27 at 44bc2ae
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -243,8 +243,9 @@ The case file stays open after go-live: feedback lands in it (5.8).
   a file, a reading and a link never change. `team_member_name()` gives the
   bar the member's own name. The screens of A2 to A11 therefore call these
   functions as the signed-in member, with no new database change. Rahat's
-  server (the service role) holds nothing here yet: the nightly run (A6) and
-  the emailed questions (A9) each add exactly what they need.
+  server (the service role) holds no right on a case table: the nightly run
+  (A6, section 5.3, "As built: step 4") runs three functions of its own, and
+  the emailed questions (A9) add exactly what they need.
 - **Why functions and not a rule on each table.** A table a person may read
   at all gives them the database's own estimate of how many rows a question
   would find (asked through the API with `Prefer: count=planned`), and that
@@ -710,6 +711,60 @@ he was given, and next morning Rahat shows him what it understood and what it
 would ask next. That is decision 13's "the owner's own notes as the first
 answers".
 
+**As built: step 4 (A6, part 1).** The clock, the record and the saving
+(migration `20261127200000`, `lib/adapting/night-run.ts`,
+`app/api/clock/night/route.ts`); the morning's screen is part 2.
+
+- **When.** The `pg_cron` job `rahat-night` calls `/api/clock/night` every
+  fifteen minutes from 8 PM to 9 AM in India, while any school has a case
+  (`docs/operations.md`, "Rahat's clock"). From 8 PM to 5 AM each call keeps
+  the night of every case with something new since its last saved night, and
+  not sent tonight, then sends the nights kept as one Message Batch. A case
+  is sent once a night: one with nothing new at 8 PM goes in a later call's
+  batch once something comes in, but what comes in after a case was read
+  waits for the next night. A night is kept before it is sent, so one the
+  record refuses is never paid for, and a batch that could not be sent goes
+  again with the next call. At 5 AM a batch still running is asked to stop.
+  What a batch did not answer, or a night never sent in one, is asked
+  directly, twice at most, a few nights a call. A night still open the next
+  evening is recorded as failed, out of time. Opus 5.5 at high, as N7 set (`NIGHTLY_RUN_MODEL` and
+  `NIGHTLY_RUN_EFFORT` in `lib/ai-models.ts`).
+- **What is new.** A source is new when it was added to the case after the
+  last saved night read the case (so a note typed today about an earlier
+  day's visit is new), or when it has a finding added since that no night
+  has sorted yet (a document the team had Rahat read after that night). The
+  findings a night saves are not new again the next evening. A case with
+  nothing new costs nothing. What a
+  removed person said, the findings of a removed source and questions to a
+  removed person are left out.
+- **The record.** Each case's night is a row of `case_night_runs`: the case
+  exactly as the night read it (the answer names its rows by short names that
+  only that copy can turn back into rows), the batch, where it stands (sent,
+  to be asked again, saved or failed, with why) and what it cost, at the
+  batch price or the full one. Only Rahat's server writes it, through column
+  rights that never let it change the case or the night as read;
+  the team reads where each night stands through `case_night_status()`,
+  without the case as read.
+- **The saving.** `case_night_save()` saves a night into its case in one go:
+  the brief (with what the sorting was unsure of, `toLookAt`, and what the
+  checks left out), the new findings, the sorting, the contradictions, the
+  questions answered and withdrawn, and tomorrow's questions, by email where
+  the case has the person's address and otherwise for the owner to ask in
+  person, each with why the owner should look at it closely
+  (`case_questions.unsure`, new). It respects what changed since the night
+  was sent: a source since removed gives no finding and answers nothing, a
+  person since removed or who said stop is asked nothing, a finding struck
+  since is in nothing (not sorted, linked or set against another), a gap
+  the owner has answered is not sorted again, an answered or
+  withdrawn question stays as it is, and a finding of another case is never
+  named. Every text is cut to the case's limits first, so anything the case
+  still refuses fails the whole night, which is recorded as failed and
+  leaves nothing of it behind.
+- **Rahat's server** runs only `case_night_cases()`, `case_night_read()` and
+  `case_night_save()` on the case file, and holds no right on any case
+  table; nobody signed in, a team member included, reads the night's own
+  table or runs them (`supabase/rls.integration.test.ts`).
+
 ### 5.4 Emailed questions, and reading the replies
 
 **Sending.** Rahat writes to each chosen person from an address of its own,
@@ -942,7 +997,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A3 | Built (section 5.2, "As built: step 1"). The document reader, part 1: the five readers that exist run on a file in the case, and their result is kept there as proposed set-up | No |
 | A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
 | A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
-| A6 | The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
+| A6 | Part 1 built (section 5.3, "As built: step 4"): the clock, the record and the saving; part 2 is the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
