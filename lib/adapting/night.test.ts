@@ -132,6 +132,19 @@ describe("the case as the model reads it", () => {
     expect(text).not.toMatch(/p-sharma|s-handbook|f-rota|q-rota/);
   });
 
+  it("gives a new source the rows a search found near it in meaning by their short names, and nothing for one not new or a row the case does not hold", () => {
+    const hinted = nightText({
+      ...CASE,
+      sources: CASE.sources.map((s) =>
+        s.id === "s-sharma" ? { ...s, related: ["f-rota", "s-rota", "f-rota", "elsewhere", "s-sharma"] } : s.id === "s-old" ? { ...s, related: ["f-rota"] } : s,
+      ),
+    });
+    expect(hinted).toContain("related by meaning to S2: F1, S5");
+    expect(hinted).not.toContain("related by meaning to S4");
+    expect(text).not.toContain("related by meaning");
+    expect(SYSTEM_PROMPT).toContain("it is only a suggestion of where to look, and may be wrong");
+  });
+
   it("marks what is new, who said it and which email it replies to", () => {
     expect(text).toContain('S2 [new] emailed answer, from P1, 2026-11-24, replying to the email of Q1: "Re: A few questions from Rahat"');
     expect(text).toContain("S3 [new] owner's note, about what P2 told the owner, 2026-11-24");

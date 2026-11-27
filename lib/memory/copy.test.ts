@@ -257,10 +257,10 @@ describe("the copy over Supermemory's SDK", () => {
     expect(client.search.mock.calls[2]![1]).not.toHaveProperty("threshold");
   });
 
-  it("lists every page of a namespace's documents with the version each copies, and a school's namespaces by prefix", async () => {
+  it("lists every page of a namespace's documents with the version each copies and its fingerprint, and a school's namespaces by prefix", async () => {
     const client = fakeClient();
     client.list
-      .mockResolvedValueOnce({ documents: [{ id: "d1", metadata: { entry_id: id(10) } }], pagination: { currentPage: 1, totalItems: 2, totalPages: 2 } })
+      .mockResolvedValueOnce({ documents: [{ id: "d1", metadata: { entry_id: id(10), fingerprint: "ab12" } }], pagination: { currentPage: 1, totalItems: 2, totalPages: 2 } })
       .mockResolvedValueOnce({ documents: [{ id: "d2", metadata: {} }], pagination: { currentPage: 2, totalItems: 2, totalPages: 2 } });
     client.namespaces.list.mockResolvedValue({
       namespaces: [{ namespace: `school-${SCHOOL}-shared` }, { namespace: `other-school-${SCHOOL}-shared` }],
@@ -268,8 +268,8 @@ describe("the copy over Supermemory's SDK", () => {
     });
     const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
     expect(await copy.listDocuments("ns-1")).toEqual([
-      { documentId: "d1", entryId: id(10) },
-      { documentId: "d2", entryId: null },
+      { documentId: "d1", entryId: id(10), fingerprint: "ab12" },
+      { documentId: "d2", entryId: null, fingerprint: null },
     ]);
     expect(await copy.listNamespaces(schoolPrefix(SCHOOL))).toEqual([`school-${SCHOOL}-shared`]);
   });
@@ -282,7 +282,7 @@ describe("the stand-in", () => {
     await copy.send("ns-1", doc);
     expect(await copy.search("ns-1", "trip form")).toEqual([{ entryId: id(10), similarity: 1 }]);
     expect(await copy.search("ns-1", "trip form", { studentId: id(99) })).toEqual([]);
-    expect(await copy.listDocuments("ns-1")).toEqual([{ documentId: id(10), entryId: id(10) }]);
+    expect(await copy.listDocuments("ns-1")).toEqual([{ documentId: id(10), entryId: id(10), fingerprint: null }]);
     expect(await copy.listNamespaces("ns-")).toEqual(["ns-1"]);
     await copy.remove("ns-1", [id(10)]);
     expect(await copy.listDocuments("ns-1")).toEqual([]);

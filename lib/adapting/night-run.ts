@@ -26,6 +26,11 @@
  *    two tries each, a few at a time, and only early in the call, so the
  *    morning's questions and the owner's brief are not a day late.
  *
+ * Before a case's night is kept, the case's copy in Supermemory is brought
+ * up to date and searched for what lies near each new source in meaning
+ * (case-copy.ts, A7), which the night reads as hints; with no copy, or no
+ * time left for it in this call, the night goes without them.
+ *
  * A night still open from an earlier evening is recorded as failed, out of
  * time. Nothing is sent to anyone: questions go out in the morning, after
  * the owner has seen them (A9). For the server only.
@@ -33,6 +38,8 @@
 
 import { hasAnythingNew, type FindingRef, type NightCase, type NightFinding, type NightQuestion, type NightResult, type NightSource, type NightThought, type NightUsage, thinkNight } from "./night";
 import { collectNights, startNights } from "./night-batch";
+import { caseDocuments, onboardingCopy, relatedFor, syncCaseCopy } from "./case-copy";
+import type { MemoryCopy } from "@/lib/memory/copy.mjs";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -49,6 +56,8 @@ export const DONE_HOUR = 9;
 export const MAX_ATTEMPTS = 2;
 /** Direct calls started in one call of the clock, at most. */
 export const DIRECT_PER_CALL = 5;
+/** How long one call of the clock may spend on the case's copy in Supermemory before it sends the nights without more of it. */
+export const COPY_BUDGET_MS = 40_000;
 
 export type NightPhase = "send" | "late" | "idle";
 
@@ -278,13 +287,19 @@ type RunRow = { id: string; case_id: string; batch_id: string | null; night: Nig
  * `stopStartingAt` is the moment after which no direct call is started, so
  * the route can answer before its time runs out.
  */
-export async function runNightClock(db: Admin, now: Date = new Date(), stopStartingAt: number = Date.now() + 60_000): Promise<NightClockOutcome> {
+export async function runNightClock(
+  db: Admin,
+  now: Date = new Date(),
+  stopStartingAt: number = Date.now() + 60_000,
+  copy: MemoryCopy | null = onboardingCopy(),
+): Promise<NightClockOutcome> {
   const { nightOn, phase } = indiaClock(now);
+  const copyUntil = Math.min(stopStartingAt, Date.now() + COPY_BUDGET_MS);
   const out: NightClockOutcome = { phase, nightOn, sent: 0, saved: 0, toAsk: 0, asked: 0, failed: 0, errors: 0, noKey: !process.env.ANTHROPIC_API_KEY };
   try {
     await endEarlierNights(db, phase === "idle" ? nextDay(nightOn) : nightOn, out);
     if (phase === "idle") return out;
-    if (phase === "send") await sendTonight(db, nightOn, now, out);
+    if (phase === "send") await sendTonight(db, nightOn, now, out, copy, copyUntil);
     await collectTonight(db, nightOn, phase === "late", out);
     if (Date.now() < stopStartingAt) await askDirectly(db, nightOn, out);
   } catch (e) {
@@ -318,7 +333,7 @@ async function endEarlierNights(db: Admin, nightOn: string, out: NightClockOutco
  * Keeps the night of every case with something new, not yet sent tonight,
  * then sends the nights kept and not yet in a batch as one batch.
  */
-async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightClockOutcome): Promise<void> {
+async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightClockOutcome, copy: MemoryCopy | null, copyUntil: number): Promise<void> {
   if (out.noKey) return;
   const cases = await db.rpc("case_night_cases");
   if (cases.error) {
@@ -354,8 +369,13 @@ async function sendTonight(db: Admin, nightOn: string, now: Date, out: NightCloc
       continue;
     }
     const got = read.data as unknown as CaseRead;
-    const night = nightCaseFrom(got, c.school_name, nightOn, c.since);
-    if (!hasAnythingNew(night)) continue;
+    const asRead = nightCaseFrom(got, c.school_name, nightOn, c.since);
+    if (!hasAnythingNew(asRead)) continue;
+    // The copy first, so tonight's search finds today's rows; then the
+    // night's hints. Neither stops the night: with no copy, or none in time,
+    // it goes as it was read.
+    if (Date.now() < copyUntil) await syncCaseCopy(copy, c.school_id, caseDocuments(asRead, c.case_id), copyUntil);
+    const night = Date.now() < copyUntil ? await relatedFor(copy, c.school_id, asRead, copyUntil) : asRead;
     // Kept one at a time before anything is sent: a night the table refuses is left out alone, and never paid for.
     const kept = await db
       .from("case_night_runs")

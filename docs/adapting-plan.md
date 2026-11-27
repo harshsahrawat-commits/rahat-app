@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-27 at 637799d
+verified: 2026-11-27 at bd59fc1
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -883,8 +883,9 @@ every school space starts `school-<id>-`.
   or is derived from it), which is how "the handbook says" meets "Mrs Sharma
   says" across a week of answers.
 - **The record stays in Rahat.** The case file in the database is the record;
-  the namespace is a copy for searching, sent after each save and rebuilt from
-  the case's rows at any time, exactly as memory's copy is. Supermemory's own
+  the namespace is a copy for searching, brought up to date from the case's
+  rows before each night, which rebuilds it when it is empty, as memory's copy
+  can always be rebuilt from its rows. Supermemory's own
   rules page says it is not a system of record. The plan, and anything
   applied, is made from the case file's rows.
 - **Who can reach it:** Rahat's server alone. It is never one of the
@@ -902,6 +903,42 @@ every school space starts `school-<id>-`.
   case file its own rebuild. Nothing is lost if it ever were emptied, because
   the case file is the record, but the nightly run would search an empty copy
   until the rebuild.
+
+**As built (A7, 27 November 2026).** `lib/adapting/case-copy.ts`, with no
+database change:
+
+- **What goes in.** Each emailed answer and owner's note (its words), each
+  finding (its sentence) and each question (its words), one document apiece
+  under the row's own id, dated by the day it came in. The metadata holds
+  ids (the case, the source, the person), the kind of source and of finding,
+  the role of whoever said it and a fingerprint of the words; never a name. A
+  document or a photo sends no words of its own: its findings carry them.
+  What the night leaves out (a removed person, a removed source, a struck
+  finding) is left out of the copy too, because the copy is made from the
+  case exactly as the night reads it.
+- **When it is sent.** Just before each night reads a case (the nightly
+  run, `night-run.ts`): what is missing is sent, a finding the team
+  corrected is sent again in place (its fingerprint changed), and a document
+  whose row is gone is removed. The night is the copy's only reader, so
+  sending it then serves the night as well as sending it after each save
+  would, and the team's screens keep using the secret key for storage alone.
+  The same step is the rebuild: an emptied namespace is filled again from the
+  rows the next night. At most 150 documents are sent in one call, five at a
+  time, and the copy's work in one call of the clock stops after 40 seconds;
+  what is left goes the next night.
+- **The search.** For each new source (an answer or a note by its words, a
+  document or a photo by its findings' sentences), at most 30 a night, the
+  namespace is searched by meaning, and up to five rows of other sources of
+  the same case are given to the night as "related by meaning to S2: F1, S5".
+  A hit that names no row of the case, or a row of the same source (its own
+  findings, the questions it answers), is dropped, so nothing a search
+  returns can bring in words, and the night still reads the rows themselves;
+  its instructions say a hint may be wrong. Rows sent tonight may not be
+  searchable for a minute or so; what the search is for, putting a new
+  answer beside what came in on earlier days, is there from the night
+  before.
+- **With no product key** (`SUPERMEMORY_PRODUCT_KEY`), or when Supermemory
+  fails, nothing is sent and the night goes as it was read, with no hints.
 
 ### 5.8 After go-live: suggesting something to Rahat
 
@@ -1010,7 +1047,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A4 | Built (section 5.2, "As built: step 2"). The document reader, part 2: the staff list and the student list from Excel or CSV, by code, every row that does not fit named, out in the import format; a student list's layout read by one bounded model call where the code leaves something unread, every answer checked by code | No |
 | A5 | Built (section 5.2, "As built: step 3"). The document reader, part 3: any other document or photo into findings with their page; "What Rahat read" beside the original with the unsure parts marked and corrected by hand; several photos as one document. HEIC is settled in its own pull request, after a check on real phones | No |
 | A6 | Built (section 5.3, "As built: step 4"), in two parts: the clock, the record and the saving; then the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
-| A7 | The onboarding's namespace in Supermemory: the copy after each save, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
+| A7 | Built (section 5.7, "As built"). The onboarding's namespace in Supermemory: the copy brought up to date before each night, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
