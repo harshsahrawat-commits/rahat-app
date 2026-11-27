@@ -11025,7 +11025,7 @@
    "area": "Staff",
    "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; so does the admin (#1025). It also lists the documents the school issued for the child, a corrected one with its earlier copy below it. Whoever admits children (the admin among them, #1025) records the child leaving the school (the last day and the reason), and once they have left, the office and whoever may issue for the child make the transfer certificate from the school's own format.",
    "shows": [
-    "A '← Students' link",
+    "A '← Students' link (or '← 4-A', back to the Classes page the child was opened from)",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
     "Arriving from 'Admit a child' into a Section (?teacher=), for whoever admits children, a line under the heading: 'Their Class teacher was emailed about the new child.', 'Their Section has no Class teacher yet, so nobody was emailed about the new child.', or 'Couldn't email their Class teacher about the new child. Tell them another way.' (#324)",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",

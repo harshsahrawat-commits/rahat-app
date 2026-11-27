@@ -5,7 +5,18 @@
  * below it (their average in a subject, or their mark in a test).
  */
 
-export default function ChildList({ school, rows }: { school: string; rows: { studentId: string; name: string; roll: string; value: string }[] }) {
+import { childPageFrom } from "@/lib/school/child-back";
+
+export default function ChildList({
+  school,
+  from,
+  rows,
+}: {
+  school: string;
+  /** The Classes page this list is on, so the child's page can lead back to it (#540). */
+  from: string;
+  rows: { studentId: string; name: string; roll: string; value: string }[];
+}) {
   return (
     <ul className="mt-4 flex flex-col divide-y divide-border rounded-md border border-border bg-surface px-5 sm:px-6">
       {rows.map((r) => (
@@ -13,7 +24,7 @@ export default function ChildList({ school, rows }: { school: string; rows: { st
           <span className="flex items-baseline gap-4">
             <span className="w-[4.5rem] shrink-0 text-[15px] text-muted tabular-nums">{r.roll}</span>
             <a
-              href={`/${school}/students/${r.studentId}`}
+              href={childPageFrom(school, r.studentId, from)}
               className="text-[18px] font-medium text-text underline decoration-muted/40 underline-offset-4 hover:decoration-text"
             >
               {r.name}
