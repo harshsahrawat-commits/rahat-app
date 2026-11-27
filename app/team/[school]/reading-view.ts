@@ -11,7 +11,7 @@
  * these words are never shown to anyone at a school.
  */
 
-import { CASE_READERS, keptProposal, readerMisfit, type CaseReader } from "@/lib/adapting/case-reading";
+import { CASE_READERS, keptProposal, READER_KIND, readerMisfit, type CaseReader, type KeptProposal } from "@/lib/adapting/case-reading";
 import type {
   CalendarProposal,
   DocumentProposal,
@@ -32,20 +32,15 @@ import { ROLES, type Role } from "@/lib/pay/sheet";
 import { rangeInWords, dayInWords } from "@/lib/school/dates";
 import { dayInIndia } from "../team-view";
 import { caseFileHref, type FileRead, type SourceRead } from "./case-view";
+import { listView, type ListDownload, type ListForm } from "./list-view";
 import { READ_COPY } from "./reading-copy";
+import { columnLetter, count, section, table, type ReadSection } from "./reading-shapes";
 
-const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+export { columnLetter, ROWS_SHOWN, type ReadSection, type ReadTable } from "./reading-shapes";
 
 const w = READ_COPY;
 
-/** The rows a table shows; a week of 3,000 lessons is not drawn whole. */
-export const ROWS_SHOWN = 400;
-
 // ─── the shapes a page draws ─────────────────────────────────────────────────
-
-export type ReadTable = { label: string; columns: string[]; rows: string[][]; cut: string | null };
-/** One part of a reading: a heading, plain lines, a table, and the words of a rebuilt page. */
-export type ReadSection = { title: string; lines: string[]; table: ReadTable | null; words: string | null };
 
 export type ProposalPicture = { id: string; label: string; href: string };
 
@@ -67,15 +62,13 @@ export type ProposalView = {
   pictures: ProposalPicture[];
   /** A salary sheet's columns as read, for reading it again with the member's own choices; null for every other kind. */
   salaryColumns: { letter: string; heading: string; role: Role }[] | null;
+  /** A list's import files, each a link that makes it again from the file; empty for every other kind. */
+  downloads: ListDownload[];
+  /** A staff or a student list's reading, as its form for reading it again is filled; null for every other kind. */
+  listForm: ListForm | null;
   /** The body could not be read back as a proposal of its kind. */
   cannotShow: boolean;
 };
-
-function table(label: string, columns: string[], rows: string[][]): ReadTable {
-  return { label, columns, rows: rows.slice(0, ROWS_SHOWN), cut: rows.length > ROWS_SHOWN ? w.read.cutRows(ROWS_SHOWN, rows.length) : null };
-}
-
-const section = (title: string, lines: string[], tableOrNull: ReadTable | null = null, words: string | null = null): ReadSection => ({ title, lines, table: tableOrNull, words });
 
 const list = (items: readonly string[], none: string) => (items.length === 0 ? none : items.join(", "));
 
@@ -250,17 +243,6 @@ function letterheadView(p: LetterheadProposal): { title: string; line: string; s
 
 // ─── the salary sheet ────────────────────────────────────────────────────────
 
-/** A column's place as Excel names it: 0 is A, 26 is AA. */
-export function columnLetter(index: number): string {
-  let n = Math.max(0, Math.floor(index));
-  let letters = "";
-  do {
-    letters = String.fromCharCode(65 + (n % 26)) + letters;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return letters;
-}
-
 function salaryView(p: SalaryProposal): { title: string; line: string; sections: ReadSection[] } {
   const e = SHEET_WORDS.errors;
   const problems = p.problems.map((x) => (x.kind === "twoColumns" ? e.twoColumns(SHEET_WORDS.roles[x.role] ?? x.role) : x.kind === "noOne" ? e.noOne : e.tooManyLines));
@@ -293,7 +275,18 @@ function salaryView(p: SalaryProposal): { title: string; line: string; sections:
 
 // ─── a kept proposal as the page shows it ────────────────────────────────────
 
-function byKind(p: Proposal): { title: string; line: string; sections: ReadSection[] } {
+type Made = { title: string; line: string; sections: ReadSection[]; downloads: ListDownload[]; listForm: ListForm | null };
+const setUp = (made: { title: string; line: string; sections: ReadSection[] }): Made => ({ ...made, downloads: [], listForm: null });
+
+function byKind(p: KeptProposal, proposalId: string, caseId: string): Made {
+  if (p.kind === "staff_list" || p.kind === "student_list") {
+    const list = listView(p, proposalId, caseId);
+    return { title: list.title, line: list.line, sections: list.sections, downloads: list.downloads, listForm: list.form };
+  }
+  return setUp(setUpView(p));
+}
+
+function setUpView(p: Proposal): { title: string; line: string; sections: ReadSection[] } {
   switch (p.kind) {
     case "calendar":
       return calendarView(p);
@@ -330,14 +323,14 @@ const isRole = (value: unknown): value is Role => typeof value === "string" && (
 export function proposalView(row: ProposalRead, pictures: readonly PictureRead[], caseId: string): ProposalView {
   const proposal = keptProposal(row.kind, row.body);
   const kind = w.kinds[row.kind] ?? row.kind;
-  const cannot = { title: kind, line: `${kind}: ${w.read.cannotShow}`, sections: [] as ReadSection[] };
+  const cannot = setUp({ title: kind, line: `${kind}: ${w.read.cannotShow}`, sections: [] });
   // keptProposal looks at a body's outline, not at every item in its lists:
   // one a view cannot walk after all is said so, never thrown at the page.
   let made = cannot;
   let shown = proposal !== null;
   if (proposal) {
     try {
-      made = byKind(proposal);
+      made = byKind(proposal, row.id, caseId);
     } catch {
       shown = false;
     }
@@ -361,6 +354,8 @@ export function proposalView(row: ProposalRead, pictures: readonly PictureRead[]
       proposal?.kind === "salary_sheet" && proposal.columns.every((c) => typeof c?.heading === "string" && isRole(c?.role))
         ? proposal.columns.map((c) => ({ letter: Number.isInteger(c.index) && c.index >= 0 ? columnLetter(c.index) : "?", heading: c.heading, role: c.role }))
         : null,
+    downloads: made.downloads,
+    listForm: made.listForm,
     cannotShow: !shown,
   };
 }
@@ -400,7 +395,7 @@ export function readLines(sources: readonly Pick<SourceRead, "id" | "kind" | "re
 // ─── what a file can be read as ──────────────────────────────────────────────
 
 /** A reader the form offers; `blocked` says why it cannot read this file after all, in words the member can act on. */
-export type ReaderChoice = { reader: CaseReader; label: string; blocked: string | null };
+export type ReaderChoice = { reader: CaseReader; /** The kind of proposed set-up this reader keeps, so the form can say a reading of that kind is replaced. */ kind: string; label: string; blocked: string | null };
 
 /**
  * The readers the form offers for a source's files, and, when none fits,
@@ -420,8 +415,8 @@ export function readerChoices(files: readonly { content_type: string; size_bytes
   }
   const choices: ReaderChoice[] = [];
   for (const { reader, misfit } of misfits) {
-    if (misfit === null) choices.push({ reader, label: w.ask.readers[reader], blocked: null });
-    else if (misfit === "letterheadPdf") choices.push({ reader, label: w.ask.readers[reader], blocked: w.misfit.letterheadPdf });
+    if (misfit === null) choices.push({ reader, kind: READER_KIND[reader], label: w.ask.readers[reader], blocked: null });
+    else if (misfit === "letterheadPdf") choices.push({ reader, kind: READER_KIND[reader], label: w.ask.readers[reader], blocked: w.misfit.letterheadPdf });
   }
   return { choices, hint: null };
 }

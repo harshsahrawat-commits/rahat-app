@@ -3,10 +3,14 @@
 /**
  * Reading a document or a photo that is in a school's case file with one of
  * Rahat's set-up readers, and keeping what it read in the case
- * (docs/adapting-plan.md, section 5.2, step 1; pull request A3). The readers
- * are the five that exist (lib/adapting/propose.ts): the year planner, the
- * timetable sheet, the report card and the school's other documents, the
- * letterhead and the salary sheet.
+ * (docs/adapting-plan.md, section 5.2, steps 1 and 2; pull requests A3 and
+ * A4). The readers are the five that exist (lib/adapting/propose.ts): the
+ * year planner, the timetable sheet, the report card and the school's other
+ * documents, the letterhead and the salary sheet; and, read by code with no
+ * model, the staff list and the student list (lib/adapting/propose-lists.ts).
+ * A list's reading keeps how the list was read and what did not fit, never
+ * a second copy of the people in it: its import files are made again from
+ * the file when one is downloaded (app/api/team/readings/).
  *
  * NOTHING AT THE SCHOOL CHANGES. A reading is kept in the case as a
  * proposal, and the school's own set-up is touched only when the week-two
@@ -37,15 +41,31 @@ import { READ_COPY } from "@/app/team/[school]/reading-copy";
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
-import { cleanReading, isAReading, pictureMissing, proposalFits, proposeRequest, READER_KIND, readerMisfit, type FetchedFile, type ReadingInput } from "@/lib/adapting/case-reading";
-import { proposeSetUp, type ProposalPicture } from "@/lib/adapting/propose";
+import {
+  cleanReading,
+  isAReading,
+  isListAsk,
+  listRequest,
+  pictureMissing,
+  proposalFits,
+  proposeRequest,
+  READER_KIND,
+  readerMisfit,
+  type FetchedFile,
+  type KeptProposal,
+  type ReadingAsk,
+  type ReadingInput,
+} from "@/lib/adapting/case-reading";
+import { proposeSetUp, type ProposalPicture, type ProposeFailure } from "@/lib/adapting/propose";
+import { proposeList } from "@/lib/adapting/propose-lists";
+import type { ExampleUsage } from "@/lib/documents/example-reader";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 
 const words = READ_COPY;
 
-export type ReadField = "reader" | "sessionName" | "sessionStartsOn" | "sessionEndsOn" | "documentKind";
+export type ReadField = "reader" | "sessionName" | "sessionStartsOn" | "sessionEndsOn" | "documentKind" | "columns" | "kinds" | "classes" | "admittedOn" | "under" | "classWord";
 type Refusal = CaseRefusal<ReadField>;
 export type ReadResult<T = undefined> = { ok: true; value: T } | Refusal;
 
@@ -60,6 +80,12 @@ const READING_FIELD = {
   sessionOrder: "sessionEndsOn",
   documentKind: "documentKind",
   roles: "reader",
+  columns: "columns",
+  kinds: "kinds",
+  classes: "classes",
+  admittedOn: "admittedOn",
+  under: "under",
+  classWord: "classWord",
 } as const;
 
 type Of = CaseMember & { caseId: string };
@@ -141,6 +167,18 @@ async function keepPicture(m: Of, admin: Admin, proposalId: string, picture: Pro
   return true;
 }
 
+/** What a reader made of the files, whichever reader it was. */
+type Read =
+  | { ok: true; proposal: KeptProposal; pictures: ProposalPicture[]; model: string | null; usage: ExampleUsage | null }
+  | { ok: false; reason: ProposeFailure; model?: string; usage?: ExampleUsage };
+
+/** Runs the reader asked for: a list's by code on the source's one file, any other as School set-up runs it. */
+async function runReader(ask: ReadingAsk, fetched: readonly FetchedFile[]): Promise<Read> {
+  if (!isListAsk(ask)) return proposeSetUp(proposeRequest(ask, fetched));
+  const list = await proposeList(listRequest(ask, fetched[0]!));
+  return list.ok ? { ok: true, proposal: list.proposal, pictures: [], model: null, usage: null } : list;
+}
+
 /**
  * Reads a document or a photo of the case as what the member says it is,
  * and keeps the reading as a proposal. Answers the new proposal's id.
@@ -194,7 +232,7 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     fetched.push({ contentType: page.content_type, bytes });
   }
 
-  const read = await proposeSetUp(proposeRequest(ask, fetched));
+  const read = await runReader(ask, fetched);
   const kind = READER_KIND[ask.reader];
   const reading = { case_id: m.caseId, school_id: m.school.id, source_id: source.id, reader: kind, model: read.model ?? null, input_tokens: read.usage?.inputTokens ?? null, output_tokens: read.usage?.outputTokens ?? null };
 

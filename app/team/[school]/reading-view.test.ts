@@ -231,7 +231,8 @@ describe("a reading's marks", () => {
       expect(view.sections).toEqual([]);
       expect(view.line).toBe(`Year planner: ${READ_COPY.read.cannotShow}`);
     }
-    expect(proposalView(row({ kind: "student_list", body: {} }), [], CASE).title).toBe("student_list");
+    expect(proposalView(row({ kind: "student_list", body: {} }), [], CASE)).toMatchObject({ title: "Student list", cannotShow: true, downloads: [], listForm: null });
+    expect(proposalView(row({ kind: "fees", body: {} }), [], CASE).title).toBe("fees");
   });
 
   it("says it cannot show a body whose outline fits and whose items do not, and never fails on one", () => {
@@ -288,8 +289,10 @@ describe("the readers a file is offered", () => {
   it("offers only the readers that take the file, by name", () => {
     expect(readerChoices([f("text/csv")])).toEqual({
       choices: [
-        { reader: "timetable", label: "Timetable sheet", blocked: null },
-        { reader: "salary_sheet", label: "Salary sheet", blocked: null },
+        { reader: "timetable", kind: "timetable", label: "Timetable sheet", blocked: null },
+        { reader: "salary_sheet", kind: "salary_sheet", label: "Salary sheet", blocked: null },
+        { reader: "staff_list", kind: "staff_list", label: "Staff list", blocked: null },
+        { reader: "student_list", kind: "student_list", label: "Student list", blocked: null },
       ],
       hint: null,
     });
@@ -315,7 +318,9 @@ describe("the readers a file is offered", () => {
   it("says a file is too large when that is why no reader takes it, and offers nothing", () => {
     // A 12 MB scanned planner: its kind is right for three readers, and each takes 10 MB.
     expect(readerChoices([f("application/pdf", 12 * 1024 * 1024)])).toEqual({ choices: [], hint: READ_COPY.ask.tooLarge });
-    expect(readerChoices([f("text/csv", 3 * 1024 * 1024)])).toEqual({ choices: [], hint: READ_COPY.ask.tooLarge });
+    expect(readerChoices([f("text/csv", 6 * 1024 * 1024)])).toEqual({ choices: [], hint: READ_COPY.ask.tooLarge });
+    // A sheet of 3 MB is too large for every sheet's reader but the student list's.
+    expect(readerChoices([f("text/csv", 3 * 1024 * 1024)]).choices.map((c) => c.reader)).toEqual(["student_list"]);
   });
 
   it("says so when several files are why no reader takes them", () => {

@@ -116,9 +116,14 @@ const TIMETABLE_COLUMNS = 20;
  * gives every cell of a merged block its words (a Day merged down a day's
  * rows names each row's day) and reads to the sheet's last row; the salary
  * upload (app/actions/pay-sheet.ts) gives a merged block's words to its first
- * cell only and stops after a long run of empty rows.
+ * cell only and stops after a long run of empty rows. A staff or a student
+ * list (propose-lists.ts) has no upload of its own to follow: a block merged
+ * down a column gives its words to every row it spans (a Class written once
+ * beside its children), and a block merged across a row keeps them in its
+ * first cell only (a Section's heading across the sheet is one cell of
+ * words), which is "down".
  */
-type SheetWay = { bytes: number; filled: number; columns: number; merged: "every" | "first"; blankRun: boolean };
+export type SheetWay = { bytes: number; filled: number; columns: number; merged: "every" | "first" | "down"; blankRun: boolean };
 
 const TIMETABLE_SHEET: SheetWay = { bytes: UPLOAD_MAX_BYTES, filled: UPLOAD_MAX_ROWS, columns: TIMETABLE_COLUMNS, merged: "every", blankRun: false };
 const SALARY_SHEET: SheetWay = { bytes: SHEET_MAX_BYTES, filled: SHEET_MAX_ROWS, columns: SHEET_MAX_COLUMNS, merged: "first", blankRun: true };
@@ -130,7 +135,7 @@ const SALARY_SHEET: SheetWay = { bytes: SHEET_MAX_BYTES, filled: SHEET_MAX_ROWS,
  * past `filled` filled rows, so a sheet too long for its reader is still
  * known as one.
  */
-async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; rows: string[][]; from: "csv" | "excel" } | Failed> {
+export async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; rows: string[][]; from: "csv" | "excel" } | Failed> {
   const name = String(file?.name ?? "").toLowerCase();
   const csv = name.endsWith(".csv");
   if (!csv && !name.endsWith(".xlsx")) return { ok: false, reason: "type" };
@@ -170,7 +175,9 @@ async function sheetRows(file: CaseFile, limits: SheetWay): Promise<{ ok: true; 
       const cell = row.getCell(c);
       // exceljs gives every cell of a merged block the block's words; the salary upload keeps them in its first cell only.
       const later = cell.isMerged && cell.master.address !== cell.address;
-      cells.push(later && limits.merged === "first" ? "" : cellWords(cell.value));
+      // "down": a later cell of a block keeps the words only in the block's own first column.
+      const left = later && (limits.merged === "first" || (limits.merged === "down" && cell.master.fullAddress.col !== cell.fullAddress.col));
+      cells.push(left ? "" : cellWords(cell.value));
     }
     if (!keep(cells)) break;
   }

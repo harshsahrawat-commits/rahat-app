@@ -78,12 +78,14 @@ export const READ_COPY = {
       document: "Certificate, letter, circular or form",
       letterhead: "Letterhead",
       salary_sheet: "Salary sheet",
+      staff_list: "Staff list",
+      student_list: "Student list",
     } satisfies Record<CaseReader, string>,
     choose: "Choose",
     noneFit:
-      "None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable and the salary sheet are Excel (.xlsx) or CSV.",
+      "None of Rahat's set-up readers takes this kind of file. The year planner is a PDF or up to three photos; a report card, a certificate or a letter is a PDF, a picture or a Word file; a letterhead is a picture; the timetable, the salary sheet, the staff list and the student list are Excel (.xlsx) or CSV.",
     tooLarge:
-      "This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate or a letter, and 2 MB for a timetable sheet or a salary sheet.",
+      "This file is larger than Rahat's set-up readers take: up to 10 MB for a year planner, a report card, a certificate or a letter, 5 MB for a student list, and 2 MB for a timetable sheet, a salary sheet or a staff list.",
     several: "These are several files. A year planner is one PDF or up to three photos, and every other reader reads one file. Upload the one you want read on its own.",
     sessionName: "Session",
     sessionNameHint: "As the school writes it: 2026-27. A planner writes most dates without a year, so Rahat places them in this session.",
@@ -104,6 +106,12 @@ export const READ_COPY = {
       sessionOrder: "The last day must be on or after the first.",
       documentKind: "Choose the kind of document.",
       roles: "Choose what each column holds.",
+      columns: "Choose what each column holds.",
+      kinds: "Choose where each post belongs.",
+      classes: "Check the answer for each Class.",
+      admittedOn: "Choose a real day for the admission day, or leave it empty.",
+      under: "Keep the Class and Section the sheet is for to 60 characters.",
+      classWord: "Choose the school's word for Class.",
     },
   },
   salary: {
@@ -150,6 +158,8 @@ export const READ_COPY = {
     document: "Document",
     letterhead: "Letterhead",
     salary_sheet: "Salary sheet",
+    staff_list: "Staff list",
+    student_list: "Student list",
   } as Record<string, string>,
 } as const;
 

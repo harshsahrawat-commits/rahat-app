@@ -5,7 +5,9 @@ import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-m
 /**
  * Reading a file of a school's case with a set-up reader, with Supabase and
  * the readers mocked (the readers are tested in lib/adapting/propose.test.ts;
- * one test here runs the real timetable reader on a CSV to prove the wiring).
+ * one test here runs the real timetable reader on a CSV to prove the wiring;
+ * a staff list and a student list are read by the real code, which calls no
+ * model).
  * Each action asks who is signed in and whether they are on the Rahat team
  * before anything else, reads and writes the case only through the team's
  * functions as the member, touches storage alone with the secret key, reads
@@ -22,10 +24,12 @@ const { mockCreateClient, mockRevalidatePath, mockAdmin, mockPropose } = vi.hois
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mockAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
-vi.mock("@/lib/adapting/propose", () => ({ proposeSetUp: mockPropose }));
+// Only the entry that runs a set-up reader is mocked: a list's reader opens its sheet with the real code beside it.
+vi.mock("@/lib/adapting/propose", async (original) => ({ ...(await original<typeof import("@/lib/adapting/propose")>()), proposeSetUp: mockPropose }));
 
 import { CASE_COPY } from "@/app/team/[school]/case-view";
 import { READ_COPY } from "@/app/team/[school]/reading-copy";
+import { csvText, SESSION_ASK, STAFF_ROWS, STUDENT_ROWS } from "@/lib/adapting/list-fixtures";
 import { calendarProposal } from "@/lib/adapting/proposals";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { markCaseProposal, readCaseSource } from "./case-reading";
@@ -259,6 +263,98 @@ describe("reading a file of the case", () => {
     const changes = changed(supabase, "case_proposals");
     expect(changes.map((c) => c[0])).toEqual([PROPOSAL]);
     expect(Object.keys(changes[0]![1] as object)).toEqual(["removed_at"]);
+  });
+});
+
+describe("reading a staff list or a student list of the case", () => {
+  const STAFF = new TextEncoder().encode(csvText(STAFF_ROWS));
+  const STUDENTS = new TextEncoder().encode(csvText(STUDENT_ROWS));
+  const asStudents = { sourceId: SOURCE, reader: "student_list", ...SESSION_ASK };
+
+  it("reads a staff list by code, records the reading with no model, and keeps how it was read with each import file's fingerprint", async () => {
+    const supabase = setup({}, { bytes: STAFF, type: "text/csv" });
+    const { download } = admin({ bytes: STAFF });
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "staff_list" })).toEqual({ ok: true, value: { proposalId: PROPOSAL } });
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(mockPropose).not.toHaveBeenCalled();
+    expect(added(supabase, "case_readings")).toEqual([{ case_id: CASE, school_id: SCHOOL, source_id: SOURCE, reader: "staff_list", outcome: "read", model: null, input_tokens: null, output_tokens: null }]);
+    const kept = added(supabase, "case_proposals");
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ case_id: CASE, school_id: SCHOOL, source_id: SOURCE, kind: "staff_list" });
+    const body = kept[0]!.body as { files: { name: string; count: number; sha256: string }[]; people: number };
+    expect(body).toMatchObject({ kind: "staff_list", from: "csv", people: 6, adminName: "Mr. Vikram Rao", asked: { columns: false, kinds: [] } });
+    expect(body.files).toEqual([{ name: "staff", count: 3, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
+    // The records themselves are not kept: the case holds the file, and they are made again from it.
+    expect(body).not.toHaveProperty("records");
+    expect(JSON.stringify(body)).not.toContain("9810000001");
+    // No picture and no other row: a list's reading is one proposal.
+    expect(added(supabase, "case_files")).toEqual([]);
+  });
+
+  it("reads a student list for the session the member names, and keeps the answers it was read with", async () => {
+    const supabase = setup({}, { bytes: STUDENTS, type: "text/csv" });
+    admin({ bytes: STUDENTS });
+    const classes = [{ key: "daffodils", choice: { kind: "named", level: -2 } }];
+    expect(await readCaseSource("sunrise", { ...asStudents, admittedOn: "2026-04-06", classes })).toEqual({ ok: true, value: { proposalId: PROPOSAL } });
+    expect(added(supabase, "case_readings")).toEqual([{ case_id: CASE, school_id: SCHOOL, source_id: SOURCE, reader: "student_list", outcome: "read", model: null, input_tokens: null, output_tokens: null }]);
+    const body = added(supabase, "case_proposals")[0]!.body as { files: { name: string; count: number }[] };
+    expect(body).toMatchObject({
+      kind: "student_list",
+      children: 4,
+      problems: [],
+      asked: { columns: false, session: { id: "2026-27", startsOn: "2026-04-01" }, admittedOn: "2026-04-06", under: null, classWord: null, classes },
+    });
+    expect(body.files.map((f) => [f.name, f.count])).toEqual([
+      ["classes", 3],
+      ["sections", 3],
+      ["children", 4],
+      ["places", 4],
+      ["guardians", 2],
+      ["guardian_links", 3],
+    ]);
+  });
+
+  it("refuses a student list with no session, and a list's answers that are not ones, beside their fields, before asking who is signed in", async () => {
+    setup();
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "student_list" })).toEqual({ ok: false, error: w.ask.errors.sessionName, field: "sessionName" });
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "student_list", sessionName: "2026-27" })).toEqual({ ok: false, error: w.ask.errors.sessionStart, field: "sessionStartsOn" });
+    expect(await readCaseSource("sunrise", { ...asStudents, admittedOn: "soon" })).toEqual({ ok: false, error: w.ask.errors.admittedOn, field: "admittedOn" });
+    expect(await readCaseSource("sunrise", { ...asStudents, under: "x".repeat(61) })).toEqual({ ok: false, error: w.ask.errors.under, field: "under" });
+    expect(await readCaseSource("sunrise", { ...asStudents, classWord: "Form" })).toEqual({ ok: false, error: w.ask.errors.classWord, field: "classWord" });
+    expect(await readCaseSource("sunrise", { ...asStudents, classes: [{ key: "daffodils", choice: { kind: "numbered", level: 40 } }] })).toEqual({ ok: false, error: w.ask.errors.classes, field: "classes" });
+    expect(await readCaseSource("sunrise", { ...asStudents, columns: ["name", "post"] })).toEqual({ ok: false, error: w.ask.errors.columns, field: "columns" });
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "staff_list", kinds: [{ key: "ayah", kind: "owner" }] })).toEqual({ ok: false, error: w.ask.errors.kinds, field: "kinds" });
+    expect(mockCreateClient).not.toHaveBeenCalled();
+  });
+
+  it("reads a list again with the member's answers, keeps the new reading and sets the earlier one aside", async () => {
+    const supabase = setup({ "case_rows:case_proposals": { data: [proposalRow({ kind: "staff_list", body: {} }), proposalRow({ id: PROPOSAL, kind: "staff_list", body: {}, added_at: READ_AT })] } }, { bytes: STAFF, type: "text/csv" });
+    admin({ bytes: STAFF });
+    const kinds = [{ key: "art craft", kind: "teacher" }];
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "staff_list", kinds })).toEqual({ ok: true, value: { proposalId: PROPOSAL } });
+    const body = added(supabase, "case_proposals")[0]!.body as { files: { count: number }[] };
+    expect(body).toMatchObject({ asked: { columns: false, kinds } });
+    expect(body.files[0]!.count).toBe(4);
+    expect(changed(supabase, "case_proposals")).toEqual([[OLDER, { removed_at: expect.any(String) }]]);
+  });
+
+  it("does not read a list from a PDF, several files, or a sheet larger than its reader takes, and fetches nothing", async () => {
+    setup();
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "staff_list" })).toEqual({ ok: false, error: w.misfit.type, field: "reader" });
+    setup({ "case_rows:case_files": { data: [fileRow(STAFF, "text/csv", { size_bytes: 3 * 1024 * 1024 })] } });
+    expect(await readCaseSource("sunrise", { sourceId: SOURCE, reader: "staff_list" })).toEqual({ ok: false, error: w.misfit.size, field: "reader" });
+    setup({ "case_rows:case_files": { data: [fileRow(STUDENTS, "text/csv"), fileRow(STUDENTS, "text/csv", { file_id: id(60), part_no: 2 })] } });
+    expect(await readCaseSource("sunrise", asStudents)).toEqual({ ok: false, error: w.misfit.several, field: "reader" });
+    expect(mockAdmin).not.toHaveBeenCalled();
+  });
+
+  it("records a sheet with no headings as a reading that failed, and keeps no proposal", async () => {
+    const bytes = new TextEncoder().encode("Hello\nthere\n");
+    const supabase = setup({}, { bytes, type: "text/csv" });
+    admin({ bytes });
+    expect(await readCaseSource("sunrise", asStudents)).toEqual({ ok: false, error: w.failures.no_headings, field: "reader" });
+    expect(added(supabase, "case_readings")).toEqual([{ case_id: CASE, school_id: SCHOOL, source_id: SOURCE, reader: "student_list", outcome: "no_headings", model: null, input_tokens: null, output_tokens: null }]);
+    expect(added(supabase, "case_proposals")).toEqual([]);
   });
 });
 

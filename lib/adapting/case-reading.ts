@@ -9,6 +9,8 @@
  * files, what the Rahat team types for a reading (the session a planner is
  * for, the kind of a document, their own choice of a salary sheet's
  * columns), and what a kept proposal is when it is read back from the case.
+ * Since A4 the staff list and the student list are read the same way, by
+ * code (lib/adapting/list-proposals.ts).
  *
  * A reading saves nothing to the school: what it proposes is kept in the
  * case (case_proposals) until the week-two plan is applied (A12). A proposal
@@ -26,11 +28,13 @@ import { UPLOAD_TYPES, isUploadType } from "@/lib/documents/rules";
 import { ROLES, SHEET_MAX_BYTES, SHEET_MAX_COLUMNS, type Role } from "@/lib/pay/sheet";
 import { pagesProblem } from "@/lib/school/welcome-guide-rules";
 import { UPLOAD_MAX_BYTES as TIMETABLE_MAX_BYTES } from "@/lib/timetable/upload";
+import { cleanStaffAsk, cleanStudentAsk, isListKind, keptListProposal, LIST_MAX_BYTES, type ListKind, type ListProposal, type StaffListAsk, type StudentListAsk } from "./list-proposals";
 import type { Proposal, ProposalSession } from "./proposals";
 import type { CaseFile, ProposeRequest } from "./propose";
+import type { ListRequest } from "./propose-lists";
 
 /** The readers a member of the Rahat team may ask for, in the order the screen offers them. */
-export const CASE_READERS = ["planner", "timetable", "report_card", "document", "letterhead", "salary_sheet"] as const;
+export const CASE_READERS = ["planner", "timetable", "report_card", "document", "letterhead", "salary_sheet", "staff_list", "student_list"] as const;
 export type CaseReader = (typeof CASE_READERS)[number];
 
 export function isCaseReader(value: unknown): value is CaseReader {
@@ -45,7 +49,12 @@ export const READER_KIND = {
   document: "document",
   letterhead: "letterhead",
   salary_sheet: "salary_sheet",
-} as const satisfies Record<CaseReader, Proposal["kind"]>;
+  staff_list: "staff_list",
+  student_list: "student_list",
+} as const satisfies Record<CaseReader, KeptProposal["kind"]>;
+
+/** What a reading kept in the case can be: one of the five set-up readers' proposals, or a list's. */
+export type KeptProposal = Proposal | ListProposal;
 
 /** A file of a source as the case records it, as far as choosing a reader needs. */
 export type ReadableFile = { contentType: string; sizeBytes: number };
@@ -94,7 +103,8 @@ export function readerMisfit(reader: CaseReader, files: readonly ReadableFile[])
     return file.size > EXAMPLE_MAX_BYTES ? "size" : null;
   }
   if (!SHEET_TYPES.includes(file.type)) return "type";
-  return file.size > (reader === "timetable" ? TIMETABLE_MAX_BYTES : SHEET_MAX_BYTES) ? "size" : null;
+  const most = reader === "timetable" ? TIMETABLE_MAX_BYTES : reader === "salary_sheet" ? SHEET_MAX_BYTES : LIST_MAX_BYTES[reader];
+  return file.size > most ? "size" : null;
 }
 
 /** The readers that fit a source's files, in the order the screen offers them. */
@@ -117,6 +127,18 @@ export type ReadingInput = {
   documentKind?: unknown;
   /** For a salary sheet read again: what each column of the last reading holds, in order. */
   roles?: unknown;
+  /** For a staff list or a student list read again: what each column of its headings row holds, in order. */
+  columns?: unknown;
+  /** For a staff list: where a post title belongs, by its key. */
+  kinds?: unknown;
+  /** For a student list: the admission day of the children whose row gives none. */
+  admittedOn?: unknown;
+  /** For a student list: the Class and Section the whole sheet is for. */
+  under?: unknown;
+  /** For a student list: the school's word for Class. */
+  classWord?: unknown;
+  /** For a student list: which Class a word names, by its key. */
+  classes?: unknown;
 };
 
 /** What a reading needs beyond its files, checked. */
@@ -124,9 +146,29 @@ export type ReadingAsk =
   | { reader: "planner"; session: ProposalSession }
   | { reader: "document"; kind: SchoolDocumentKind }
   | { reader: "salary_sheet"; roles: Role[] | null }
-  | { reader: "timetable" | "report_card" | "letterhead" };
+  | { reader: "timetable" | "report_card" | "letterhead" }
+  | { reader: "staff_list"; ask: StaffListAsk }
+  | { reader: "student_list"; ask: StudentListAsk };
 
-export type ReadingProblem = "reader" | "sessionName" | "sessionNameLong" | "sessionStart" | "sessionEnd" | "sessionOrder" | "documentKind" | "roles";
+/** A reading asked of one of the five set-up readers, or of a list's reader. */
+export type SetUpAsk = Exclude<ReadingAsk, { reader: ListKind }>;
+export type ListAsk = Extract<ReadingAsk, { reader: ListKind }>;
+
+export type ReadingProblem =
+  | "reader"
+  | "sessionName"
+  | "sessionNameLong"
+  | "sessionStart"
+  | "sessionEnd"
+  | "sessionOrder"
+  | "documentKind"
+  | "roles"
+  | "columns"
+  | "kinds"
+  | "classes"
+  | "admittedOn"
+  | "under"
+  | "classWord";
 
 const isRole = (value: unknown): value is Role => typeof value === "string" && (ROLES as readonly string[]).includes(value);
 
@@ -161,6 +203,15 @@ export function cleanReading(input: ReadingInput): { ok: true; ask: ReadingAsk }
     if (!Array.isArray(roles) || roles.length === 0 || roles.length > SHEET_MAX_COLUMNS || !roles.every(isRole)) return { ok: false, problem: "roles" };
     return { ok: true, ask: { reader, roles: [...roles] } };
   }
+  // A list's own answers are checked where its reader's shapes are (list-proposals.ts).
+  if (reader === "staff_list") {
+    const cleaned = cleanStaffAsk(input);
+    return cleaned.ok ? { ok: true, ask: { reader, ask: cleaned.ask } } : cleaned;
+  }
+  if (reader === "student_list") {
+    const cleaned = cleanStudentAsk(input);
+    return cleaned.ok ? { ok: true, ask: { reader, ask: cleaned.ask } } : cleaned;
+  }
   return { ok: true, ask: { reader } };
 }
 
@@ -179,7 +230,7 @@ function readerFile(file: FetchedFile): CaseFile {
 }
 
 /** The request a reader is run with: what was asked, on the source's files in page order. */
-export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[]): ProposeRequest {
+export function proposeRequest(ask: SetUpAsk, files: readonly FetchedFile[]): ProposeRequest {
   const given = files.map(readerFile);
   const first = given[0]!;
   switch (ask.reader) {
@@ -192,6 +243,17 @@ export function proposeRequest(ask: ReadingAsk, files: readonly FetchedFile[]): 
     default:
       return { reader: ask.reader, file: first };
   }
+}
+
+/** Whether a reading is asked of a list's reader, which code reads with no model. */
+export function isListAsk(ask: ReadingAsk): ask is ListAsk {
+  return isListKind(ask.reader);
+}
+
+/** The request a list's reader is run with: the member's answers, on the source's one file. */
+export function listRequest(ask: ListAsk, file: FetchedFile): ListRequest {
+  const given = readerFile(file);
+  return ask.reader === "staff_list" ? { reader: "staff_list", file: given, ask: ask.ask } : { reader: "student_list", file: given, ask: ask.ask };
 }
 
 /**
@@ -236,7 +298,7 @@ export function jsonbBytes(value: unknown): number {
 }
 
 /** Whether a proposal is small enough to keep in the case. */
-export function proposalFits(proposal: Proposal): boolean {
+export function proposalFits(proposal: KeptProposal): boolean {
   return jsonbBytes(proposal) <= PROPOSAL_MAX_BYTES - PROPOSAL_HEADROOM;
 }
 
@@ -263,9 +325,12 @@ const isList = Array.isArray;
  * walks must be a list. Null when it does not fit, for the screen to say it
  * cannot show this one rather than fail.
  */
-export function keptProposal(kind: string, body: unknown): Proposal | null {
+export function keptProposal(kind: string, body: unknown): KeptProposal | null {
   if (!isObject(body) || body.kind !== kind) return null;
   switch (kind) {
+    case "staff_list":
+    case "student_list":
+      return keptListProposal(kind, body);
     case "calendar":
       return isObject(body.session) && isList(body.days) && typeof body.left === "number" ? (body as unknown as Proposal) : null;
     case "timetable":

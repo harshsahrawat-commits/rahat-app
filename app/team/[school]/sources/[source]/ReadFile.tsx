@@ -6,7 +6,9 @@
  * of the Rahat team says what the file is, and Rahat reads it the way School
  * set-up does (app/actions/case-reading.ts). Only the readers that take this
  * kind of file are offered. A year planner asks for the session its dates
- * fall in, and one of the school's other documents for its kind. The reading
+ * fall in, a student list for the session its children's places are in, and
+ * one of the school's other documents for its kind; a staff list asks
+ * nothing first (pull request A4). The reading
  * can take a minute or two; what Rahat made of it then shows above, kept as
  * proposed set-up, and nothing at the school changes.
  */
@@ -15,15 +17,29 @@ import { useState } from "react";
 import { readCaseSource, type ReadField } from "@/app/actions/case-reading";
 import { PrimaryButton } from "@/app/[school]/admin/ui/buttons";
 import { SelectField, TextField, WIDTH } from "@/app/[school]/admin/ui/fields";
-import { READER_KIND, SESSION_NAME_MAX, type CaseReader } from "@/lib/adapting/case-reading";
+import type { CaseReader } from "@/lib/adapting/case-reading";
 import { SCHOOL_DOCUMENT_KINDS } from "@/lib/documents/school-documents";
+import { LIST_COPY } from "../../list-copy";
 import { READ_COPY } from "../../reading-copy";
 import type { ReaderChoice } from "../../reading-view";
 import { useCaseAction } from "../../useCaseAction";
 
 const words = READ_COPY.ask;
 
-export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: string; sourceId: string; choices: readonly ReaderChoice[]; replaces: readonly string[] }) {
+export default function ReadFile({
+  slug,
+  sourceId,
+  choices,
+  replaces,
+  sessionNameMax,
+}: {
+  slug: string;
+  sourceId: string;
+  choices: readonly ReaderChoice[];
+  /** The kinds of proposed set-up this file already has a reading of. */
+  replaces: readonly string[];
+  sessionNameMax: number;
+}) {
   const [reader, setReader] = useState<CaseReader | "">(choices.length === 1 ? choices[0]!.reader : "");
   const [sessionName, setSessionName] = useState("");
   const [sessionStartsOn, setSessionStartsOn] = useState("");
@@ -70,13 +86,39 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
             value={sessionName}
             onChange={(e) => setSessionName(e.target.value)}
             error={at("sessionName")}
-            maxLength={SESSION_NAME_MAX}
+            maxLength={sessionNameMax}
             readOnly={pending}
             autoComplete="off"
             width="w-full"
           />
           <TextField id="read-session-start" label={words.sessionStartsOn} type="date" value={sessionStartsOn} onChange={(e) => setSessionStartsOn(e.target.value)} error={at("sessionStartsOn")} readOnly={pending} width={WIDTH.date} />
           <TextField id="read-session-end" label={words.sessionEndsOn} type="date" value={sessionEndsOn} onChange={(e) => setSessionEndsOn(e.target.value)} error={at("sessionEndsOn")} readOnly={pending} width={WIDTH.date} />
+        </div>
+      ) : null}
+      {reader === "student_list" ? (
+        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <TextField
+            id="read-list-session"
+            label={LIST_COPY.again.session}
+            hint={LIST_COPY.again.sessionHint}
+            value={sessionName}
+            onChange={(e) => setSessionName(e.target.value)}
+            error={at("sessionName")}
+            maxLength={sessionNameMax}
+            readOnly={pending}
+            autoComplete="off"
+            width="w-full"
+          />
+          <TextField
+            id="read-list-session-start"
+            label={LIST_COPY.again.sessionStartsOn}
+            type="date"
+            value={sessionStartsOn}
+            onChange={(e) => setSessionStartsOn(e.target.value)}
+            error={at("sessionStartsOn")}
+            readOnly={pending}
+            width={WIDTH.date}
+          />
         </div>
       ) : null}
       {reader === "document" ? (
@@ -89,7 +131,7 @@ export default function ReadFile({ slug, sourceId, choices, replaces }: { slug: 
           ))}
         </SelectField>
       ) : null}
-      {reader !== "" && replaces.includes(READER_KIND[reader]) ? <p className="text-[15px] leading-[1.5] text-muted">{words.replaces}</p> : null}
+      {chosen && replaces.includes(chosen.kind) ? <p className="text-[15px] leading-[1.5] text-muted">{words.replaces}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={pending || blocked !== null}>
           {words.submit}

@@ -2,13 +2,18 @@ import Link from "next/link";
 import Parts from "@/app/[school]/admin/ui/Parts";
 import { caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
+import { SESSION_NAME_MAX } from "@/lib/adapting/case-reading";
+import { UNDER_MAX } from "@/lib/adapting/list-proposals";
 import { PROSE } from "@/lib/page-frame";
 import { isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { caseSchool, sourcesView } from "../../case-view";
+import { LIST_COPY } from "../../list-copy";
+import { NAMED_LEVELS, NUMBERED_CLASSES } from "../../list-view";
 import { READ_COPY } from "../../reading-copy";
 import { readerChoices, readingsOf } from "../../reading-view";
+import ListAgain from "./ListAgain";
 import ProposalMarks from "./ProposalMarks";
 import ReadFile from "./ReadFile";
 import Reading from "./Reading";
@@ -29,8 +34,11 @@ const words = READ_COPY;
  * kept as proposed set-up, for a member of the Rahat team to check against
  * the file. Here the member says what the file is (a year planner, a
  * timetable sheet, a report card, a certificate or a letter, a letterhead, a
- * salary sheet) and Rahat reads it the way School set-up does. Nothing is
- * saved to the school.
+ * salary sheet) and Rahat reads it the way School set-up does. A staff list
+ * or a student list (step 2; pull request A4) is read by code: every row
+ * that does not fit is named with why, the import files it makes are
+ * downloaded from here, and the member reads it again with their own
+ * answers. Nothing is saved to the school.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
  * Next builds this page whether or not the layout renders it, and for
@@ -160,8 +168,27 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
                     <Parts parts={[p.readOn, p.checkedWords]} />
                   </p>
                   <Reading reading={p} />
+                  {p.downloads.length > 0 ? (
+                    <section className="mt-6">
+                      <h4 className="text-[15px] font-semibold uppercase tracking-wide text-muted">{LIST_COPY.files.title}</h4>
+                      <p className="mt-2 max-w-[80ch] text-[15px] leading-[1.5] text-muted">{LIST_COPY.files.lead}</p>
+                      <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[15px] leading-[1.5]">
+                        {p.downloads.map((d) => (
+                          <li key={d.name}>
+                            {/* A plain link in a tab of its own, not next/link: the route answers with a file to keep, or with why it cannot be made in plain words. */}
+                            <a href={d.href} target="_blank" rel="noreferrer" aria-label={d.aria} className="font-medium text-text underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted">
+                              {d.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
                   {readable ? <ProposalMarks slug={school.slug} proposalId={p.id} what={p.title} checked={p.checked} removed={false} /> : null}
                   {readable && p.salaryColumns ? <SalaryColumns slug={school.slug} sourceId={row.id} columns={p.salaryColumns} /> : null}
+                  {readable && p.listForm ? (
+                    <ListAgain slug={school.slug} sourceId={row.id} form={p.listForm} sessionNameMax={SESSION_NAME_MAX} underMax={UNDER_MAX} numbered={NUMBERED_CLASSES} levels={NAMED_LEVELS} />
+                  ) : null}
                 </article>
               ))}
 
@@ -172,7 +199,7 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
                   {hint ? <p className={`${PROSE} mt-3 text-[15px] leading-[1.5] text-text`}>{hint}</p> : null}
                   {choices.length > 0 ? (
                     <div className="mt-5">
-                      <ReadFile slug={school.slug} sourceId={row.id} choices={choices} replaces={readings.inUse.map((p) => p.kind)} />
+                      <ReadFile slug={school.slug} sourceId={row.id} choices={choices} replaces={readings.inUse.map((p) => p.kind)} sessionNameMax={SESSION_NAME_MAX} />
                     </div>
                   ) : null}
                 </div>
