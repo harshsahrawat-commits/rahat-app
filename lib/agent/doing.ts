@@ -150,6 +150,15 @@ const LINES: Record<string, (i: Input, today: string | null) => string> = {
   my_tests: (i) => (value(i, "group") ? `Finding your ${value(i, "group")} tests…` : "Finding your tests…"),
   test_marks: () => "Reading the test's mark sheet…",
   save_marks: () => "Preparing the marks to save…",
+  published_results: (i) => {
+    const names = (Array.isArray(i.sections) ? i.sections : []).map((x) => value({ x }, "x")).filter((x): x is string => x !== null);
+    const what = value(i, "test") ?? value(i, "subject");
+    const results = `${what ? `${what} ` : ""}results`;
+    if (names.length === 1) return `Reading ${whose(names[0]!)} ${results}…`;
+    if (names.length === 0) return `Reading the school's ${results}…`;
+    const of = names.length <= 3 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : `${names.length} Sections and Classes`;
+    return `Reading the ${results} of ${of}…`;
+  },
 
   // ── Notices ──────────────────────────────────────────────────────────────
   notices_for_me: () => "Reading the notices that reached you…",
