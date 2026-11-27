@@ -125,6 +125,10 @@ describe("classComparison", () => {
     expect(classComparison([a], term2, 60).below?.map((c) => c.studentId)).toEqual(["a2"]);
   });
 
+  it("keeps a Section whose register the person doesn't read as unread, not as never taken", () => {
+    expect(classComparison([{ ...nineB(), attendance: null }], term2, 33).attendance).toEqual([null]);
+  });
+
   it("counts nobody below a pass mark the school hasn't set", () => {
     const c = classComparison([nineA(), nineB()], term2, null);
     expect(c.below).toBeNull();

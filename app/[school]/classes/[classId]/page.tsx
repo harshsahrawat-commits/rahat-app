@@ -167,7 +167,7 @@ export default async function ClassPage({
               <caption className="sr-only">{COPY.compareTable(view.name)}</caption>
               <thead>
                 <tr className="border-b border-border text-[15px] text-muted">
-                  <td className={CELL} />
+                  <td className={`${CELL} w-[26%]`} />
                   {analysis.comparison.sections.map((s) => (
                     <th key={s.id} scope="col" className={`${CELL} font-medium`}>
                       <a href={sectionPage(s.id)} className="text-[18px] font-semibold text-text underline decoration-muted/40 underline-offset-4 hover:decoration-text">
@@ -186,12 +186,19 @@ export default async function ClassPage({
                     const a = analysis.comparison.attendance[i]!;
                     return (
                       <td key={s.id} className={CELL}>
+                        {a === null ? (
+                          <>
+                            <span className="text-[16px] text-muted">{COPY.attendanceNotYours}</span>
+                            <span className={SMALL}>{COPY.attendanceNotYoursLine}</span>
+                          </>
+                        ) : (
                         <Figure
                           text={COPY.attendanceCell(a.percent)}
                           // A Section's attendance page counts a term, never the whole session.
                           href={analysis.term ? `${sectionPage(s.id)}/term-attendance?term=${analysis.term.id}` : null}
                           line={COPY.attendanceDays(a.days)}
                         />
+                        )}
                       </td>
                     );
                   })}
@@ -237,7 +244,7 @@ export default async function ClassPage({
                       <caption className="sr-only">{sub.subject}</caption>
                       <thead>
                         <tr className="border-b border-border text-[15px] text-muted">
-                          <td className={CELL} />
+                          <td className={`${CELL} w-[26%]`} />
                           {analysis.comparison.sections.map((s) => (
                             <th key={s.id} scope="col" className={`${CELL} font-medium`}>
                               {s.label}

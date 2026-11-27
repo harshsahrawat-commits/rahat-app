@@ -8,7 +8,9 @@
  * The stretch is a term that has begun, or the whole session (analysisScope),
  * the same choice as on a Section's pages, so a figure here matches the page
  * it opens. Over the whole session attendance runs from the session's first
- * day to today. Every read goes through the person's own sign-in, so
+ * day to today. A Section whose register the person doesn't read (a
+ * principal in charge of other Classes, registersRead) is said to be so,
+ * rather than shown as a register never taken. Every read goes through the person's own sign-in, so
  * row-level security decides what comes back; a failed read throws
  * (readData), so the page shows "couldn't load", never a quiet zero.
  * Server-only.
@@ -18,6 +20,7 @@ import { classComparison, type ClassComparison, type ClassSectionInput } from "@
 import { forChildren } from "@/lib/documents/section-cards";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readSectionResults } from "../marks/results";
+import { registersRead } from "./attendance-rules-read";
 import type { ClassView } from "./read";
 import { analysisScope, readSessionStart, readSessionTerms, termAttendanceOf, type Term } from "./section-parts";
 
@@ -38,7 +41,11 @@ export async function readClassAnalysis(
 ): Promise<ClassAnalysis | null> {
   if (!view.sessionId || view.sections.length === 0) return null;
   const { supabase: db, schoolId } = actor;
-  const [terms, sessionStart] = await Promise.all([readSessionTerms(actor, view.sessionId), readSessionStart(actor, view.sessionId)]);
+  const [terms, sessionStart, readable] = await Promise.all([
+    readSessionTerms(actor, view.sessionId),
+    readSessionStart(actor, view.sessionId),
+    registersRead(actor),
+  ]);
   const { term, begun } = analysisScope(terms, today, asked);
   const from = term ? term.startsOn : sessionStart;
   const until = term && term.endsOn < today ? term.endsOn : today;
@@ -47,6 +54,7 @@ export async function readClassAnalysis(
     view.sections.map(async (s): Promise<ClassSectionInput | null> => {
       const results = await readSectionResults(actor, s.id, { averages: false });
       if (!results) return null;
+      if (readable !== "all" && !readable.has(s.id)) return { id: s.id, label: s.label, results, attendance: null };
       const children = results.children.map((c) => ({ ...c, status: null }));
       const rows =
         from === null || from > until

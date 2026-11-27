@@ -34,8 +34,8 @@ export type ClassSectionInput = {
   id: string;
   label: string;
   results: AnalysisInput;
-  /** Present days out of marked days over the stretch, and the days the register was taken. */
-  attendance: { percent: number | null; days: number };
+  /** Present days out of marked days over the stretch, and the days the register was taken; null when the person doesn't read the Section's register. */
+  attendance: { percent: number | null; days: number } | null;
 };
 
 /** A Section's figure for a subject, or for every subject together. */
@@ -87,7 +87,8 @@ export type ClassChildBelow = {
 
 export type ClassComparison = {
   sections: { id: string; label: string }[];
-  attendance: { percent: number | null; days: number }[];
+  /** Null where the person doesn't read the Section's register (an in-charge of other Classes). */
+  attendance: ({ percent: number | null; days: number } | null)[];
   /** Every subject together, one per Section; null where the Section has no test in the stretch. */
   overall: (SubjectCell | null)[];
   /** By name. */

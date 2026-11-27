@@ -11773,7 +11773,7 @@
     "No Sections this session: 'Class 4 has no Sections this session. The admin adds them in School set-up.'; a Class that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
     "'How Class 9's Sections compare', 'From the marks teachers have published and from the registers, counted as on each Section's own pages. Each number opens that Section's page.' with the pass mark line, and chips for each term begun and 'Whole session' (the term today falls in first)",
-    "A table with a column per Section ('9-A', '9-B', '9-C', each opening the Section's page) and rows 'Attendance, Term II' ('92% present', 'register taken on 40 days'), 'All subjects' and each subject ('64%', '3 tests · 2 below'), 'No test' where a Section has none in the stretch; with no test published: 'No tests have been published for Term II yet, so only attendance is compared.'",
+    "A table with a column per Section ('9-A', '9-B', '9-C', each opening the Section's page) and rows 'Attendance, Term II' ('92% present', 'register taken on 40 days'), 'All subjects' and each subject ('64%', '3 tests · 2 below'), 'No test' where a Section has none in the stretch; for an in-charge whose Classes leave a Section out, its attendance reads 'Not one of your Classes'; with no test published: 'No tests have been published for Term II yet, so only attendance is compared.'",
     "'Every test': a table per subject, a row per test ('Half-yearly', its first date), each Section's average ('71%', '32 marked · 1 absent · 3 below'); tests of one subject and name share a row",
     "With a pass mark set, 'Below the pass mark': each child under it in a subject, Section by Section in roll order ('9-B', 'Roll 4', 'Kabir Malhotra', 'Mathematics 28%'), or 'No child's marks in any subject average under 33%.'",
     "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
@@ -11830,7 +11830,7 @@
      "label": "[a child below the pass mark]",
      "to": "/[school]/students/[studentId]",
      "when": "A pass mark is set",
-     "at": "app/[school]/classes/[classId]/page.tsx:285"
+     "at": "app/[school]/classes/[classId]/page.tsx:292"
     },
     {
      "label": "Back to your home page",
