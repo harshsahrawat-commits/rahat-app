@@ -1,0 +1,293 @@
+/**
+ * The words and the plain reading behind the week-two plan's page, for the
+ * Rahat team (docs/adapting-plan.md, section 5.5; pull request A11): the
+ * case's rows made into what lib/adapting/plan.ts (N8) makes the plan from,
+ * each saved version read back, and the owner's answers the plan waits on
+ * (an answer on each gap, the heads' choice where the school said two
+ * things). Pure: no Supabase, no React, so the page and its actions read the
+ * case the same way and the tests read it as they do.
+ *
+ * WHAT GOES IN. Only what the case still stands by: the people the owner
+ * chose who were not taken off the list, the sources not marked removed and
+ * not from someone taken off, the findings of those sources not struck out,
+ * and the readings of a document the team checked against the file. A plan
+ * never names who said what: who backs a line is worked out by N1's rule
+ * inside makePlan(), from the roles of the people chosen, never here.
+ */
+
+import { groupLeads, makePlan, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
+import { OUTCOMES, type Outcome } from "@/lib/adapting/night";
+import { dayInIndia } from "../../team-view";
+import { proposalView, type ProposalRead } from "../reading-view";
+import { GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
+
+export { ACCESS_CHARS, ACCESS_MAX, FINANCE_CHARS, FINANCE_MAX, GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
+
+/** Typed lines, one a line: trimmed, inner spaces made one, empty lines and repeats dropped; null when there are too many or one is too long. */
+export function cleanLines(value: unknown, max: number, chars: number): string[] | null {
+  if (typeof value !== "string" && value !== undefined && value !== null) return null;
+  const lines: string[] = [];
+  for (const raw of (value ?? "").split(/\r?\n/)) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    if (line === "" || lines.includes(line)) continue;
+    if (Array.from(line).length > chars) return null;
+    lines.push(line);
+  }
+  return lines.length > max ? null : lines;
+}
+
+/** Who gave the go-ahead, as the owner typed it: trimmed and one line; null when empty or too long. */
+export function cleanGoAheadFrom(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const from = value.replace(/\s+/g, " ").trim();
+  return from === "" || Array.from(from).length > GO_AHEAD_FROM_CHARS ? null : from;
+}
+
+// ─── the case, as the plan reads it ─────────────────────────────────────────
+
+type PersonRow = { id: string; full_name: string; role: string; role_plural: string | null; removed_at: string | null };
+type SourceRow = { id: string; person_id: string | null; removed_at: string | null };
+type FindingRow = {
+  id: string;
+  source_id: string;
+  sentence: string;
+  outcome: string | null;
+  place: string | null;
+  gap_why: string | null;
+  owner_answer: string | null;
+  same_as: string | null;
+  struck_at: string | null;
+};
+type ContradictionRow = { id: string; what: string; chosen_finding_id: string | null; chosen_at: string | null };
+type LinkRow = { contradiction_id: string; finding_id: string };
+
+export type PlanCase = {
+  schoolName: string;
+  people: readonly PersonRow[];
+  sources: readonly SourceRow[];
+  findings: readonly FindingRow[];
+  contradictions: readonly ContradictionRow[];
+  links: readonly LinkRow[];
+  proposals: readonly ProposalRead[];
+};
+
+/** Where each reader's checked reading goes in the plan: the place in Rahat it fills (lib/adapting/night.ts, PLACES). */
+export const PROPOSAL_PLACES: Readonly<Record<string, string>> = {
+  calendar: "calendar",
+  timetable: "timetable",
+  report_card: "report_card",
+  document: "documents",
+  letterhead: "documents",
+  salary_sheet: "salary_sheet",
+  staff_list: "staff",
+  student_list: "classes",
+};
+
+const isOutcome = (value: string | null): value is Outcome => value !== null && (OUTCOMES as readonly string[]).includes(value);
+const isAnswer = (value: string | null): value is OwnerAnswer => value === "build_for_every_school" || value === "not_planned";
+
+/** The findings the plan stands on: not struck, from a source kept and not from someone taken off the list. */
+export function standingFindings(c: Pick<PlanCase, "people" | "sources" | "findings">): FindingRow[] {
+  const people = new Set(c.people.filter((p) => p.removed_at === null).map((p) => p.id));
+  const sources = new Set(c.sources.filter((s) => s.removed_at === null && (s.person_id === null || people.has(s.person_id))).map((s) => s.id));
+  return c.findings.filter((f) => f.struck_at === null && sources.has(f.source_id));
+}
+
+/** What makePlan() is given, from the case's rows, the day and the owner's lines on Finance and on who can see what. */
+export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: readonly string[]; access: readonly string[] }): PlanInput {
+  const chosen = c.people.filter((p) => p.removed_at === null);
+  const people = new Set(chosen.map((p) => p.id));
+  const sources = c.sources.filter((s) => s.removed_at === null && (s.person_id === null || people.has(s.person_id)));
+  const kept = new Set(sources.map((s) => s.id));
+  const findings = standingFindings(c);
+  const findingIds = new Set(findings.map((f) => f.id));
+  return {
+    schoolName: c.schoolName,
+    madeOn,
+    people: chosen.map((p) => ({ id: p.id, role: p.role, ...(p.role_plural ? { plural: p.role_plural } : {}), name: p.full_name })),
+    sources: sources.map((s) => ({ id: s.id, personId: s.person_id })),
+    findings: findings.map((f) => ({
+      id: f.id,
+      sourceId: f.source_id,
+      sentence: f.sentence,
+      outcome: isOutcome(f.outcome) ? f.outcome : null,
+      place: f.place,
+      gapWhy: f.gap_why,
+      ownerAnswer: isAnswer(f.owner_answer) ? f.owner_answer : null,
+      sameAs: f.same_as !== null && findingIds.has(f.same_as) ? f.same_as : null,
+    })),
+    contradictions: c.contradictions.map((x) => ({
+      id: x.id,
+      what: x.what,
+      findingIds: c.links.filter((l) => l.contradiction_id === x.id && findingIds.has(l.finding_id)).map((l) => l.finding_id),
+      chosenFindingId: x.chosen_finding_id,
+    })),
+    // A reading goes in once the team checked it against the file, oldest first, under the place it fills.
+    fromDocuments: c.proposals
+      .filter((p) => p.checked_at !== null && p.removed_at === null && kept.has(p.source_id) && Object.hasOwn(PROPOSAL_PLACES, p.kind))
+      .flatMap((p) => {
+        const view = proposalView(p, [], "");
+        return view.cannotShow ? [] : [{ place: PROPOSAL_PLACES[p.kind]!, text: view.line }];
+      }),
+    finance: lines.finance,
+    access: lines.access,
+  };
+}
+
+// ─── a saved version ────────────────────────────────────────────────────────
+
+/** What case_plans.body holds: the plan as made, whether it was ready, what kept it from the heads and the names to read. */
+export type SavedPlan = Pick<PlanCheck, "plan" | "ready" | "missing" | "namesToCheck">;
+
+/** A version's body as saved. */
+export function planBody(check: PlanCheck): SavedPlan {
+  return { plan: check.plan, ready: check.ready, missing: check.missing, namesToCheck: check.namesToCheck };
+}
+
+const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const line = (v: unknown): boolean => {
+  const l = v as { text?: unknown; whoSays?: unknown } | null;
+  return typeof l === "object" && l !== null && typeof l.text === "string" && (l.whoSays === null || typeof l.whoSays === "string");
+};
+const lines = (v: unknown): boolean => Array.isArray(v) && v.every(line);
+
+/** A version's body read back, or null when it is not a plan this page can show. */
+export function savedPlan(body: unknown): SavedPlan | null {
+  const b = body as Partial<SavedPlan> | null;
+  if (typeof b !== "object" || b === null || typeof b.ready !== "boolean" || !strings(b.missing)) return null;
+  if (!Array.isArray(b.namesToCheck) || !b.namesToCheck.every((n) => typeof n?.text === "string" && typeof n?.name === "string")) return null;
+  const p = b.plan as Partial<WeekTwoPlan> | undefined;
+  if (typeof p !== "object" || p === null || typeof p.schoolName !== "string" || typeof p.madeOn !== "string") return null;
+  if (!strings(p.finance) || !strings(p.access) || !lines(p.procedures)) return null;
+  if (!Array.isArray(p.setUp) || !p.setUp.every((s) => typeof s?.heading === "string" && lines(s?.lines))) return null;
+  if (!Array.isArray(p.choices) || !p.choices.every((c) => typeof c?.what === "string" && lines(c?.accounts))) return null;
+  if (!Array.isArray(p.notYet) || !p.notYet.every((n) => line(n) && (n.why === null || typeof n.why === "string") && isAnswer(n.answer))) return null;
+  return b as SavedPlan;
+}
+
+/** Whether two plans say the same thing, whatever day each was made. */
+export function samePlan(a: WeekTwoPlan, b: WeekTwoPlan): boolean {
+  return JSON.stringify({ ...a, madeOn: "" }) === JSON.stringify({ ...b, madeOn: "" });
+}
+
+type PlanRow = {
+  id: string;
+  version_no: number;
+  body: unknown;
+  checked_at: string | null;
+  go_ahead_at: string | null;
+  go_ahead_from: string | null;
+  added_at: string;
+};
+
+export type VersionView = {
+  id: string;
+  number: number;
+  heading: string;
+  saved: SavedPlan | null;
+  checked: string | null;
+  goAhead: string | null;
+  isLatest: boolean;
+  /** What the owner may do to it now. */
+  canCheck: boolean;
+  canTakeBackCheck: boolean;
+  canRecordGoAhead: boolean;
+  canTakeBackGoAhead: boolean;
+  /** Why the go-ahead cannot be recorded on a checked version yet, or null. */
+  goAheadHeld: string | null;
+};
+
+/** The versions, newest first, with what the owner may do to each. Only the newest takes a check or a go-ahead. */
+export function versionsView(rows: readonly PlanRow[]): VersionView[] {
+  const sorted = [...rows].sort((a, b) => b.version_no - a.version_no);
+  const anyGoAhead = rows.some((r) => r.go_ahead_at !== null);
+  return sorted.map((r, i) => {
+    const saved = savedPlan(r.body);
+    const isLatest = i === 0;
+    const checked = r.checked_at !== null;
+    const openChoices = saved !== null && saved.plan.choices.length > 0;
+    return {
+      id: r.id,
+      number: r.version_no,
+      heading: PLAN_COPY.version.heading(r.version_no, saved ? dayWords(saved.plan.madeOn) : dayInIndia(r.added_at)),
+      saved,
+      checked: checked ? PLAN_COPY.version.checked(dayInIndia(r.checked_at!)) : null,
+      goAhead: r.go_ahead_at !== null ? PLAN_COPY.version.goAhead(dayInIndia(r.go_ahead_at), r.go_ahead_from ?? "") : null,
+      isLatest,
+      canCheck: isLatest && !checked && saved !== null && saved.ready,
+      canTakeBackCheck: checked && r.go_ahead_at === null,
+      canRecordGoAhead: isLatest && checked && !anyGoAhead && saved !== null && !openChoices,
+      canTakeBackGoAhead: r.go_ahead_at !== null,
+      goAheadHeld: isLatest && checked && !anyGoAhead && openChoices ? PLAN_COPY.version.openChoices : null,
+    };
+  });
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-11-24" as "24 November 2026"; anything else as it was given. */
+export function dayWords(day: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
+  return m && month ? `${Number(m[3])} ${month} ${m[1]}` : day;
+}
+
+// ─── what the plan waits on from the owner ──────────────────────────────────
+
+export type GapView = { id: string; sentence: string; why: string | null; answer: OwnerAnswer | null };
+
+/**
+ * The findings Rahat cannot do yet that speak for their group, for the
+ * owner's answer: the plan reads the answer of the finding a group is led
+ * by, so only that one is asked. Unanswered first, each in the case's order.
+ */
+export function gapsView(c: Pick<PlanCase, "people" | "sources" | "findings">): GapView[] {
+  const findings = standingFindings(c);
+  const ids = new Set(findings.map((f) => f.id));
+  const lead = groupLeads(findings.map((f) => ({ id: f.id, sameAs: f.same_as !== null && ids.has(f.same_as) ? f.same_as : null })));
+  const gaps = findings
+    .filter((f) => f.outcome === "gap" && lead(f.id) === f.id)
+    .map((f) => ({ id: f.id, sentence: f.sentence, why: f.gap_why, answer: isAnswer(f.owner_answer) ? f.owner_answer : null }));
+  return [...gaps.filter((g) => g.answer === null), ...gaps.filter((g) => g.answer !== null)];
+}
+
+export type ChoiceView = {
+  id: string;
+  what: string;
+  /** One account for each thing the school said, by the finding linked to the contradiction that speaks for it. */
+  accounts: { findingId: string; sentence: string; chosen: boolean }[];
+  chosenOn: string | null;
+};
+
+/**
+ * Where the school said two things that still stand: each contradiction
+ * whose findings, once those saying the same are taken together, are still
+ * at least two accounts.
+ */
+export function choicesView(c: Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">): ChoiceView[] {
+  const findings = standingFindings(c);
+  const byId = new Map(findings.map((f) => [f.id, f]));
+  const lead = groupLeads(findings.map((f) => ({ id: f.id, sameAs: f.same_as !== null && byId.has(f.same_as) ? f.same_as : null })));
+  const out: ChoiceView[] = [];
+  for (const x of c.contradictions) {
+    const linked = c.links.filter((l) => l.contradiction_id === x.id && byId.has(l.finding_id)).map((l) => l.finding_id);
+    const chosenLead = x.chosen_finding_id !== null && byId.has(x.chosen_finding_id) ? lead(x.chosen_finding_id) : null;
+    const seen = new Set<string>();
+    const accounts: ChoiceView["accounts"] = [];
+    for (const id of linked) {
+      const root = lead(id);
+      if (seen.has(root)) continue;
+      seen.add(root);
+      accounts.push({ findingId: id, sentence: byId.get(root)!.sentence, chosen: chosenLead === root });
+    }
+    if (accounts.length < 2) continue;
+    const chosen = accounts.some((a) => a.chosen);
+    out.push({ id: x.id, what: x.what, accounts, chosenOn: chosen && x.chosen_at ? dayInIndia(x.chosen_at) : null });
+  }
+  return out;
+}
+
+/** The plan the case makes today with the owner's lines, as the page and the action that saves a version both make it. */
+export function planNow(c: PlanCase, madeOn: string, lines: { finance: readonly string[]; access: readonly string[] }): PlanCheck {
+  return makePlan(planInputFrom(c, madeOn, lines));
+}

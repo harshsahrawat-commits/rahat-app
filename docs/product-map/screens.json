@@ -14832,6 +14832,7 @@
     "The team's bar, then '← Schools', the school's name as the heading and 'Case file, open since 12 Nov 2026' (just 'Case file' before one is opened)",
     "Before a case is opened: 'No case file is open for this school yet.', 'Opening one makes the private place where the people you chose, your notes and the school's documents are kept. Nothing at the school changes, and nobody there is told.' and the button 'Open the case file'",
     "Once open: 'Everything Rahat learns about this school while it is being set up: who you chose to ask, what was said on your visits, and what the school handed over. Only the Rahat team reads it; nobody at the school does.'",
+    "Once open, under the lead, the link 'The week-two plan' with ': Make the plan the heads read from this case, check it, and record their go-ahead.'",
     "Once open, above the two columns, 'Last night' ('Each night from 8 PM, Rahat reads what came into the case that day beside everything it already holds: it sorts what it learned, lists where the school says two things, and writes the questions it would ask next. Nothing is sent to anyone.'): before the first night 'Rahat has not read this case at night yet. It does so on the first evening after something comes in.'; while a night is read 'Rahat is reading what came in for the night of 26 Nov 2026.'; a night that did not finish says why ('The reading for the night of 26 Nov 2026 did not finish: Rahat's reader is not switched on here.'). The latest night saved in a box: 'What Rahat learned on the night of 25 Nov 2026', how the case's findings are sorted ('Of the case's 4 findings: 1 fits Rahat, 1 is written down, 1 is a gap, and 1 not sorted yet.'), then on the left 'What Rahat learned', 'Where the school says two things', 'Still open' and 'What Rahat cannot do yet' (each a list, or 'Nothing.') and 'To look at' (a finding with what Rahat was unsure of), and on the right 'Questions for this morning' ('What Rahat would ask next. You see each one before it goes.'), each with 'To Mrs Sharma, Class teacher, by email' (or 'in person' where the case has no address), the question, 'Why: …' and 'Look closely: …', or 'No questions this morning.', and 'Contradictions still open', each with the findings it sets against each other, or 'None open.'. Both lists hold every question still to ask and every contradiction nobody has chosen between yet, whichever night wrote it, since no later night writes them again. Read only: approving and sending the questions comes with the emailed questions",
     "Across a wide screen, two columns: 'Notes and documents' in the wider one and 'People chosen' beside it",
     "'Add a note' ('What you learned on a visit or a call, typed as you would tell it.'): 'What you learned', 'Heading' (optional), 'Who told you' ('My own observation', each person chosen, or 'Someone else at the school'), 'On' (a day: today, which follows the real day on a page left open overnight, or an earlier one, up to five years back) and 'Save the note'. A note's words stay as saved: one saved by mistake is removed and written again",
@@ -14928,6 +14929,12 @@
      "to": "/team/[school]/sources/[source]",
      "when": null,
      "at": "app/team/[school]/SourceList.tsx:71"
+    },
+    {
+     "label": "The week-two plan",
+     "to": "/team/[school]/plan",
+     "when": "once the case file is open",
+     "at": "app/team/[school]/page.tsx:141"
     }
    ],
    "access": [
@@ -15086,6 +15093,98 @@
    ],
    "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
    "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and both actions ask is_rahat_team() again (lib/adapting/case-member.ts). The readers are the ones School set-up runs (lib/adapting/propose.ts): the year planner, the report card, a document and the letterhead are read by a model; the timetable sheet, the salary sheet, the staff list and the student list by code, with no model. The server fetches the file from the case's own folder with its secret key, checks its fingerprint against the one the case recorded, and reads it; what was read is kept in case_proposals through case_add(), with a letterhead's logos as files of the case, and every reading is written down in case_readings with its outcome and what it cost. One reading of each kind is in use for a source: read again, the new one is kept and the old one marked removed, never deleted (app/actions/case-reading.ts). A source marked removed is neither read nor shown as read. Which reader takes which file is decided by the file's kind, size and number (lib/adapting/case-reading.ts). A letterhead that came as a PDF is not read here yet (#1014). A staff list's reading keeps its records; a student list's keeps no child's record, only what was read and a fingerprint of the records, which /api/team/readings/<the reading> makes again from the file and gives only when they carry that fingerprint. A timetable is told the staff of the staff list in use, and a year planner the Classes of the student list in use (docs/adapting-plan.md, section 5.2, 'As built: step 2'). Any other document read into findings (A5) comes to this same page (docs/adapting-plan.md, section 8). Not indexed by search engines."
+  },
+  {
+   "route": "/team/[school]/plan",
+   "name": "The week-two plan",
+   "area": "Getting in",
+   "purpose": "The week-two plan of a school's case file, for the Rahat team: the one document the school's heads read at the start of week two, saying what Rahat will set up, how the school does things, where it said two things for the heads to choose, and what Rahat does not do yet. Rahat makes each version from the case by plain rules, with no model, and it never says who said what: a line names who backs it only by a role at least three of the chosen people hold, with a count. The owner checks the newest version before the heads see it and then records their go-ahead. Nothing at the school changes here.",
+   "shows": [
+    "The team's bar, then '← Back to the case file', 'The week-two plan' as the heading, the school's name, and the lead ('The one document the school's heads read at the start of week two: … You check it before the heads see it, then record their go-ahead.')",
+    "Across a wide screen, two columns: the newest version in the wider one, the owner's forms beside it",
+    "Before any version: 'No version of the plan has been made yet.' and under 'What keeps this version from the heads' what the case lacks now ('Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.', 'One finding is not sorted yet.', 'Your answer is needed on something Rahat does not do yet: \"…\"')",
+    "The newest version: 'Version 2, made on 28 November 2026', 'The heads gave their go-ahead on 29 Nov 2026: Mrs Kapoor and Mr Verma.' once recorded, 'You checked it on 28 Nov 2026.' (or 'Ready for your check.' when nothing keeps it from the heads), 'What keeps this version from the heads' as a list, and 'Lines that hold the name of someone chosen' ('A name in a line can be set-up … Read each before the heads do, in case a line was written as who said it.'), each as 'Mrs Kapoor: \"…\"'",
+    "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).'",
+    "'Earlier versions': each folded away under its heading, with where it stood and its document",
+    "'Make a new version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Who will be in Finance and can sign in' ('One name a line. The plan does not go to the heads without at least one.'), 'Who will be able to see what' (one change a line), both filled from the newest version, and 'Make version 3'",
+    "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: …' and 'Building it for every school' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Change the answer'; unanswered first; or 'Nothing in the case needs this answer.'",
+    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'The heads chose this' under each, or 'The heads chose this, recorded on 28 Nov 2026.' with 'Take back the choice'; or 'The school has not said two things anywhere in the case.'"
+   ],
+   "actions": [
+    {
+     "label": "Make version 3",
+     "does": "Makes the next version of the plan from the case as it stands, on the server, with the owner's lines on who will be in Finance and who will be able to see what, and keeps it with what still keeps it from the heads and the lines that hold a chosen person's name. Refused when it would say what the newest version says. Nothing at the school changes.",
+     "calls": "app/actions/case-plan.makeCasePlan",
+     "at": "app/team/[school]/plan/PlanForms.tsx:33"
+    },
+    {
+     "label": "I have checked it / Take back my check",
+     "does": "Records the owner's check of the newest version, only when nothing keeps it from the heads, or takes it back while no go-ahead stands on it.",
+     "calls": "app/actions/case-plan.checkCasePlan",
+     "at": "app/team/[school]/plan/PlanForms.tsx:78"
+    },
+    {
+     "label": "Record the heads' go-ahead / Take back the go-ahead",
+     "does": "Records the heads' go-ahead on the newest version the owner checked, with who gave it in his words, when the heads have no choice left open in it and no other version carries one; or takes it back.",
+     "calls": "app/actions/case-plan.recordCasePlanGoAhead",
+     "at": "app/team/[school]/plan/PlanForms.tsx:100"
+    },
+    {
+     "label": "Building it for every school / Not planned",
+     "does": "Saves the owner's answer on something Rahat does not do yet, for the finding that speaks for its group.",
+     "calls": "app/actions/case-plan.answerCaseGap",
+     "at": "app/team/[school]/plan/PlanForms.tsx:130"
+    },
+    {
+     "label": "The heads chose this / Take back the choice",
+     "does": "Records which of the things the school said the heads chose, or takes the choice back. Rahat never chooses one itself.",
+     "calls": "app/actions/case-plan.chooseCaseAccount",
+     "at": "app/team/[school]/plan/PlanForms.tsx:191"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "← Back to the case file",
+     "to": "/team/[school]",
+     "when": null,
+     "at": "app/team/[school]/plan/page.tsx:41"
+    },
+    {
+     "label": "← Schools",
+     "to": "/team",
+     "when": "when the address names no school on Rahat",
+     "at": "app/team/[school]/plan/page.tsx:51"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this page's address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:195",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', whatever the address names, so nobody at a school learns a case file is there. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
+     "at": "app/team/layout.tsx:45",
+     "text": "if (!(await isRahatTeam())) {"
+    }
+   ],
+   "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and every action ask is_rahat_team() again (lib/adapting/case-member.ts). The case is read and written only through the team's functions as the member. The plan is made by makePlan() in lib/adapting/plan.ts (N8), with who backs a line by N1's rule (lib/adapting/attribution.ts), from what the case still stands by: the people not taken off the list, the sources not removed, the findings not struck out, and the readings the team checked against the file (app/team/[school]/plan/plan-view.ts). Each version is kept in case_plans and never changes; the database stamps who checked it and who recorded the go-ahead, and holds the go-ahead to one checked version of a case (migration 20261124010000). Applying the plan comes with A12 (docs/adapting-plan.md, section 8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",
