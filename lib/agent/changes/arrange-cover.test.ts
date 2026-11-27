@@ -82,6 +82,14 @@ describe("confirming Arrange cover", () => {
     // A second Approve finds its own covers standing, and confirm_cover() keeps them.
     const again = actions(new Map([[L1, { staffId: TARUN, kind: "substitute" }]]));
     expect(await arrangeCoverRuntime(again).carryOut(TUESDAY, { slug: "dev-school", db, cardId: CARD })).toMatchObject({ ok: true });
+    // When every cover on the card already stands, nothing is confirmed or recorded (#884).
+    const all = actions(new Map([[L1, { staffId: TARUN, kind: "substitute" }], [L4, { staffId: KHAN, kind: "supervision" }]]));
+    expect(await arrangeCoverRuntime(all).carryOut(TUESDAY, { slug: "dev-school", db, cardId: CARD })).toEqual({
+      ok: false,
+      reason: "already_confirmed",
+      words: "These substitutions were already confirmed, so nothing more was done.",
+    });
+    expect(all.confirm).not.toHaveBeenCalled();
   });
 
   it("replaces the cover of a colleague who has left the school, as the card says", async () => {
