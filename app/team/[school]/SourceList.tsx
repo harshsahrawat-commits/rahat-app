@@ -7,9 +7,9 @@
  * or a photo's files to open. A member of the Rahat team gives one a title
  * that says what it is, and removes one added by mistake: it is kept and
  * marked, never deleted, and can be put back. Under a document or a photo
- * sits what Rahat has read in it so far, a line for each reading in use,
- * and the way to its own page, where it is read and checked (pull request
- * A3).
+ * sits what Rahat has read in it so far, a line for each reading in use
+ * and one for its findings (A5), and the way to its own page, where it is
+ * read and checked (pull request A3).
  */
 
 import Link from "next/link";
@@ -47,8 +47,13 @@ function Files({ source }: { source: SourceView }) {
   );
 }
 
-/** A reading in use, as the list says it: "Year planner for 2026-27: 42 days, 5 to look at". */
-export type ReadLine = { line: string; checked: boolean };
+/**
+ * A reading in use, as the list says it: "Year planner for 2026-27: 42 days,
+ * 5 to look at", with whether it was checked against the file; or what was
+ * found in it ("Findings: 23, 4 to look at"), which says itself what is
+ * left to look at (checked null).
+ */
+export type ReadLine = { line: string; checked: boolean | null };
 
 /** What Rahat has read in a document or a photo, and the way to the page where it is read and checked. */
 function WhatRahatRead({ slug, source, read }: { slug: string; source: SourceView; read: readonly ReadLine[] }) {
@@ -62,7 +67,7 @@ function WhatRahatRead({ slug, source, read }: { slug: string; source: SourceVie
           {read.map((r, i) => (
             <li key={i} className="text-text [overflow-wrap:anywhere]">
               {r.line}
-              <span className="text-muted">{`, ${r.checked ? w.list.checked : w.list.notChecked}`}</span>
+              {r.checked !== null ? <span className="text-muted">{`, ${r.checked ? w.list.checked : w.list.notChecked}`}</span> : null}
             </li>
           ))}
         </ul>

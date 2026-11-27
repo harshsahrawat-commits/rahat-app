@@ -7,18 +7,20 @@ import { isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { caseSchool, sourcesView } from "../../case-view";
+import { findingsOf } from "../../findings-view";
 import { READ_COPY } from "../../reading-copy";
 import { readerChoices, readingsOf } from "../../reading-view";
+import Findings from "./Findings";
 import ListAnswers from "./ListAnswers";
 import ProposalMarks from "./ProposalMarks";
 import ReadFile from "./ReadFile";
 import Reading from "./Reading";
 import SalaryColumns from "./SalaryColumns";
 
-// Reading a planner or a report card is one model call that can run for a
-// minute or two, and "Read it" on this page waits for it: the page's time
-// on Vercel (route segment config, maxDuration), as School set-up's Calendar
-// and report card pages give their own readers.
+// Reading a planner, a report card or a handbook into findings is one model
+// call that can run for a minute or more, and "Read it" on this page waits
+// for it: the page's time on Vercel (route segment config, maxDuration), as
+// School set-up's Calendar and report card pages give their own readers.
 export const maxDuration = 300;
 
 const words = READ_COPY;
@@ -32,8 +34,10 @@ const words = READ_COPY;
  * timetable sheet, a report card, a certificate or a letter, a letterhead, a
  * salary sheet, and since A4 a staff list or a student list) and Rahat reads
  * it the way School set-up does; a list is read again with the member's
- * answers, and its records are downloaded in the import format. Nothing is
- * saved to the school.
+ * answers, and its records are downloaded in the import format. Since A5
+ * anything else (a handbook, a circular, a rota, a register's page, photos
+ * of one paper) is read into findings, which the member corrects or strikes
+ * out beside the original. Nothing is saved to the school.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
  * Next builds this page whether or not the layout renders it, and for
@@ -68,11 +72,13 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
   const sourceId = sourceParam.toLowerCase();
 
   // Through the team's own functions: nobody holds a right on a case table.
-  const [sourcesRead, filesRead, peopleRead, proposalsRead] = await Promise.all([
+  const [sourcesRead, filesRead, peopleRead, proposalsRead, findingsRead, readingsRead] = await Promise.all([
     caseRows(supabase, "case_sources", caseId),
     caseRows(supabase, "case_files", caseId),
     caseRows(supabase, "case_people", caseId),
     caseRows(supabase, "case_proposals", caseId),
+    caseRows(supabase, "case_findings", caseId),
+    caseRows(supabase, "case_readings", caseId),
   ]);
   const files = readData(filesRead) ?? [];
   const row = (readData(sourcesRead) ?? []).find((s) => s.id === sourceId);
@@ -100,6 +106,7 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
   const readable = row.removed_at === null && (row.kind === "document" || row.kind === "photo");
   const readings = readingsOf(row.id, readData(proposalsRead) ?? [], files, caseId);
   const { choices, hint } = readerChoices(own);
+  const found = findingsOf(row.id, readData(findingsRead) ?? [], readData(readingsRead) ?? []);
 
   const h2 = "font-heading text-[24px] font-semibold leading-[1.25] tracking-tight text-text";
   const lead = `${PROSE} mt-2 text-[18px] leading-[1.55] text-muted`;
@@ -153,7 +160,8 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
           ) : (
             <>
               <p className={lead}>{words.read.lead}</p>
-              {readings.inUse.length === 0 ? <p className="mt-6 text-[18px] leading-[1.55] text-text">{words.read.empty}</p> : null}
+              {readings.inUse.length === 0 && !found.asked ? <p className="mt-6 text-[18px] leading-[1.55] text-text">{words.read.empty}</p> : null}
+              {found.asked ? <Findings slug={school.slug} view={found} editable={readable} /> : null}
               {readings.inUse.map((p) => (
                 <article key={p.id} aria-labelledby={`reading-${p.id}`} className="mt-8 rounded-md border border-border p-5 sm:p-6">
                   <h3 id={`reading-${p.id}`} className="text-[20px] font-semibold leading-[1.3] text-text [overflow-wrap:anywhere]">
@@ -180,12 +188,12 @@ export default async function CaseSourcePage({ params }: { params: Promise<{ sch
 
               {readable ? (
                 <div className="mt-8 rounded-md border border-border p-5 sm:p-6">
-                  <h3 className="text-[18px] font-semibold text-text">{readings.inUse.length > 0 ? words.ask.again : words.ask.title}</h3>
+                  <h3 className="text-[18px] font-semibold text-text">{readings.inUse.length > 0 || found.asked ? words.ask.again : words.ask.title}</h3>
                   <p className={`${PROSE} mt-2 text-[15px] leading-[1.5] text-muted`}>{words.ask.lead}</p>
                   {hint ? <p className={`${PROSE} mt-3 text-[15px] leading-[1.5] text-text`}>{hint}</p> : null}
                   {choices.length > 0 ? (
                     <div className="mt-5">
-                      <ReadFile slug={school.slug} sourceId={row.id} choices={choices} replaces={readings.inUse.map((p) => p.kind)} />
+                      <ReadFile slug={school.slug} sourceId={row.id} choices={choices} replaces={readings.inUse.map((p) => p.kind)} hasFindings={found.standing.length > 0} />
                     </div>
                   ) : null}
                 </div>
