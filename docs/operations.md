@@ -437,7 +437,7 @@ The local seed has one team member, `team@rahat.test`, with Dev School's case fi
 
 ## Deployments
 
-The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview; a merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
+The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview, except a branch starting `claude/`, which `vercel.json` (`git.deploymentEnabled`, `"claude/**": false`) keeps from deploying at all, because Claude's pull requests run about 60 to 80 pushes a day and used up the free plan's daily deploy limit; the build is still proved by the `Quality gates` check, and a branch with another name (the owner's own, Dependabot's) still gets a Preview; a merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
 
 Every environment variable is scoped to Production only. Preview and Development hold none:
 
