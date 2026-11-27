@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-27 at d97019c
+verified: 2026-11-27 at f81e132
 ---
 
 # How Rahat understands a school
@@ -918,7 +918,9 @@ default:
 Step 3 stores the first three. The words are used in School set-up at once, and on
 the other staff screens as they are rebuilt from step 5. Since 3 November 2026
 the pass mark draws the line on a Section's "How it is doing" pages in Classes
-(`lib/marks/section-analytics.ts`), and no line while none is set; step 6 puts
+(`lib/marks/section-analytics.ts`), and since 27 November 2026 on a Class's
+comparison of its Sections (`lib/marks/class-analytics.ts`), and no line while
+none is set; step 6 puts
 the reviewed scheme for the Class, subject and session in its place where one
 applies. The quiet hours are stored since 4 November 2026 (migration
 `20261104120000`, the Rahat bar's records); the admin's box for them and the

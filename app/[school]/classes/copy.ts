@@ -57,7 +57,7 @@ export function classesWords(terms: Terms) {
     // every subject, every test and attendance side by side, each number
     // opening the Section's own page, then the children below the pass mark.
     compareHeading: (name: string) => `How ${name}'s ${terms.Sections} compare`,
-    compareIntro: `From the marks teachers have published and from the registers, counted as on each ${terms.Section}'s own pages. Each number opens that ${terms.Section}'s page.`,
+    compareIntro: `From the marks teachers have published and from the registers. Each mark is counted as on the ${terms.Section}'s own pages and opens them; attendance opens the ${terms.Section}'s page for a term, when one is chosen.`,
     compareTable: (name: string) => `${name}'s ${terms.Sections} side by side`,
     attendanceRow: (term: string | null) => (term ? `Attendance, ${term}` : "Attendance, this session"),
     attendanceCell: (percent: number | null) => (percent === null ? "Not taken yet" : `${percent}% present`),
@@ -69,7 +69,7 @@ export function classesWords(terms: Terms) {
     compareNoTests: (term: string | null) =>
       term ? `No tests have been published for ${term} yet, so only attendance is compared.` : "No tests have been published this session yet, so only attendance is compared.",
     everyTestHeading: "Every test",
-    everyTestHint: `A test is set ${terms.Section} by ${terms.Section}; tests of the same subject and name share a row. The date is the first day any ${terms.Section} held it.`,
+    everyTestHint: `Each ${terms.Section}'s own tests, counting its own children. Tests of the same subject and name share a row, dated by the first day any ${terms.Section} held one; where a ${terms.Section} has two of one name, each has a row of its own. A group drawn from more than one ${terms.Section} shows its test under each.`,
     testRowDay: (day: string | null) => (day ? (dayInWords(day) ?? day) : "No date"),
     testCellLine: (marked: number, absent: number, below: number | null) =>
       [`${marked} marked`, absent > 0 ? `${absent} absent` : null, below !== null && marked > 0 ? `${below} below` : null].filter(Boolean).join(" · "),

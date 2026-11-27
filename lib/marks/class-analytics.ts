@@ -14,11 +14,13 @@
  * only the children in the Section today count, and the pass line is the
  * school's own pass mark (none set: nothing is below it).
  *
- * A test is set Section by Section (each Section's group has its own), so
- * the "Half-yearly" of 9-A and of 9-B are two tests. They share a row when
- * they are of the same subject and carry the same name, ignoring case and
- * spaces; a second test of that name in one Section takes a second row. A
- * test only some Sections have shows nothing for the others.
+ * A test is set group by group, so the "Half-yearly" of 9-A and of 9-B are
+ * usually two tests. They share a row when they are of the same subject and
+ * carry the same name, ignoring case and spaces. Where one Section has two
+ * tests of one name in a subject (a Standard and a Basic Maths group, say),
+ * nothing says which of another Section's they match, so each of them takes
+ * a row of its own, with its date, rather than be paired by guess. A test
+ * only some Sections have shows nothing for the others.
  *
  * The children below the pass mark across the Class (CBSE Affiliation
  * Bye-Laws 9.2.17: the principal arranges remedial teaching) are the ones
@@ -122,11 +124,11 @@ export function classComparison(sections: readonly ClassSectionInput[], term: Te
       const rows = new Map<string, TestRow>();
       details.forEach((d, i) => {
         if (!d) return;
-        const seen = new Map<string, number>();
+        const count = new Map<string, number>();
+        for (const t of d.tests) count.set(nameKey(t.name), (count.get(nameKey(t.name)) ?? 0) + 1);
         for (const t of d.tests) {
-          const n = seen.get(nameKey(t.name)) ?? 0;
-          seen.set(nameKey(t.name), n + 1);
-          const key = `${nameKey(t.name)}#${n}`;
+          // A name this Section uses twice can't be matched to another Section's: a row of its own.
+          const key = count.get(nameKey(t.name))! > 1 ? `${nameKey(t.name)}@${i}:${t.id}` : nameKey(t.name);
           const row = rows.get(key) ?? { key, name: t.name.trim(), conductedOn: null, cells: sections.map(() => null) };
           row.cells[i] = { testId: t.id, average: t.average, marked: t.marked, absent: t.absent, below: t.below };
           if (t.conductedOn !== null && (row.conductedOn === null || t.conductedOn < row.conductedOn)) row.conductedOn = t.conductedOn;
@@ -156,8 +158,11 @@ export function classComparison(sections: readonly ClassSectionInput[], term: Te
           bySubject.set(c.studentId, [...(bySubject.get(c.studentId) ?? []), { subjectId: sub.subjectId, subject: sub.subject, average: c.average }]);
         }
       }
-      // The Section's children are in roll order already.
+      // The Section's children are in roll order already; a child read twice (two places open today) is listed once.
+      const listed = new Set<string>();
       for (const c of s.results.children) {
+        if (listed.has(c.studentId)) continue;
+        listed.add(c.studentId);
         const list = bySubject.get(c.studentId);
         if (list) below!.push({ studentId: c.studentId, name: c.name, rollNo: c.rollNo, sectionId: s.id, sectionLabel: s.label, subjects: list });
       }

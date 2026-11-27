@@ -92,21 +92,22 @@ describe("classComparison", () => {
     expect(maths.tests[0]!.cells[1]).toBeNull();
   });
 
-  it("gives a second test of the same name in one Section a row of its own", () => {
+  it("never pairs by guess a name one Section uses twice: each such test has a row of its own", () => {
     const base = nineA();
     const a: ClassSectionInput = {
       ...base,
       results: {
         ...base.results,
-        subjects: [base.results.subjects[0]!, { subject: "Mathematics", tests: [...base.results.subjects[1]!.tests, test("au2", "Unit test 3", "math", 20, "2026-10-20")] }],
-        marks: new Map([...base.results.marks, ["au2", new Map([["a1", m(10)]])]]),
+        subjects: [base.results.subjects[0]!, { subject: "Mathematics", tests: [...base.results.subjects[1]!.tests, test("am2", "Half-yearly", "math", 80, "2026-11-11")] }],
+        marks: new Map([...base.results.marks, ["am2", new Map([["a1", m(40)]])]]),
       },
     };
-    const rows = classComparison([a], term2, 33).subjects[1]!.tests;
-    expect(rows.map((r) => [r.name, r.cells[0]?.testId])).toEqual([
-      ["Unit test 3", "au"],
-      ["Unit test 3", "au2"],
-      ["Half-yearly", "am"],
+    const rows = classComparison([a, nineB()], term2, 33).subjects[1]!.tests;
+    expect(rows.map((r) => [r.name, r.conductedOn, r.cells.map((c) => c?.testId ?? null)])).toEqual([
+      ["Unit test 3", "2026-10-05", ["au", null]],
+      ["half-yearly", "2026-11-09", [null, "bm"]],
+      ["Half-yearly", "2026-11-10", ["am", null]],
+      ["Half-yearly", "2026-11-11", ["am2", null]],
     ]);
   });
 
@@ -116,6 +117,12 @@ describe("classComparison", () => {
       { studentId: "a2", name: "Diya Rao", rollNo: "2", sectionId: "A", sectionLabel: "9-A", subjects: [{ subjectId: "math", subject: "Mathematics", average: 20 }] },
       { studentId: "b1", name: "Kabir Malhotra", rollNo: "4", sectionId: "B", sectionLabel: "9-B", subjects: [{ subjectId: "math", subject: "Mathematics", average: 50 }] },
     ]);
+  });
+
+  it("lists a child read twice in one Section once", () => {
+    const base = nineA();
+    const a: ClassSectionInput = { ...base, results: { ...base.results, children: [...base.results.children, base.results.children[1]!] } };
+    expect(classComparison([a], term2, 60).below?.map((c) => c.studentId)).toEqual(["a2"]);
   });
 
   it("counts nobody below a pass mark the school hasn't set", () => {
