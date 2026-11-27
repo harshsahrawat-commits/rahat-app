@@ -305,7 +305,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
           </h2>
-          <ul className="mt-5 grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[72rem]:grid-cols-3">
+          {/* As many tiles a row as fit at about 17rem each, so a 1440 px laptop with the side menu open takes three (#911). */}
+          <ul className="mt-5 grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))]">
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}

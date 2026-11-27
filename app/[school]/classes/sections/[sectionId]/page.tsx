@@ -40,6 +40,7 @@ import { schoolCalendars } from "../../../calendar-reads";
 import { readSectionResults } from "../../../marks/results";
 import { classesWords } from "../../copy";
 import { readSectionView, seesClasses } from "../../read";
+import { readsRegister, registersRead } from "../../attendance-rules-read";
 import { comingUpFor, readSectionNotices, readSectionTeachers, readSessionStart, readTermAttendance } from "../../section-parts";
 import { nextMeeting, readSectionRemarks } from "../../section-remarks";
 import Crumbs from "../../Crumbs";
@@ -99,15 +100,18 @@ export default async function SectionPage({ params }: { params: Promise<{ school
   if (!isUuid(asked)) notFound();
   const sectionId = asked.toLowerCase();
   const today = todayInIndia();
-  const [view, results, cardTerms, teachers, calendars] = await Promise.all([
+  const [view, results, cardTerms, teachers, calendars, reads] = await Promise.all([
     readSectionView(actor, sectionId, today),
     // The cards work out their own numbers from the marks, so no class averages are asked for.
     readSectionResults(actor, sectionId, { averages: false }),
     issuesCards(actor) ? readCardTerms(actor.supabase, actor.schoolId, today) : Promise.resolve(null),
     readSectionTeachers(actor, sectionId, today),
     schoolCalendars(actor.schoolId),
+    // Whose register the person reads (#987): an in-charge of some Classes opens every Section here.
+    registersRead(actor),
   ]);
   if (!view) notFound();
+  const ownRegister = readsRegister(reads, sectionId);
   const termId = cardTerms?.first ?? null;
   const term = cardTerms?.terms.find((t) => t.id === termId)?.name ?? null;
   const [cards, attendance, notices, meetings] = await Promise.all([
@@ -145,14 +149,14 @@ export default async function SectionPage({ params }: { params: Promise<{ school
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/attendance`}
           heading={COPY.attendanceCard}
-          lead={COPY.attendanceLead(view.counts, view.openToday)}
-          line={COPY.attendanceLine(view.counts, view.openToday, view.takenBy)}
+          lead={ownRegister ? COPY.attendanceLead(view.counts, view.openToday) : COPY.notYourRegisterLead}
+          line={ownRegister ? COPY.attendanceLine(view.counts, view.openToday, view.takenBy) : COPY.notYourRegisterLine}
         />
         <SummaryCard
           href={`/${school}/classes/sections/${sectionId}/term-attendance`}
           heading={COPY.termCard}
-          lead={COPY.termLead(attendance.term, attendance.percent)}
-          line={COPY.termLine(attendance.term, attendance.next, attendance.days, today)}
+          lead={ownRegister ? COPY.termLead(attendance.term, attendance.percent) : COPY.notYourRegisterLead}
+          line={ownRegister ? COPY.termLine(attendance.term, attendance.next, attendance.days, today) : COPY.notYourRegisterLine}
         />
         {cardTerms ? (
           <SummaryCard

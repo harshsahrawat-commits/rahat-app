@@ -4,7 +4,9 @@
  * it today and how today's register stands ("28 present, 2 absent",
  * "Attendance: 20 of 32 marked", or no school today by the school calendar).
  * One opens the Section's own page (../sections/[sectionId]), where its
- * report cards are.
+ * report cards are. For an in-charge of some Classes, a Section outside
+ * them says whose register it is in place of its line, since she doesn't
+ * read that register (#987).
  *
  * Only the principal and the admin reach it (seesClasses). A Class that
  * isn't the school's, or a mistyped address, is "not found". Plain links
@@ -21,6 +23,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { schoolWords } from "../../admin/school-words";
 import { classesWords } from "../copy";
 import Crumbs from "../Crumbs";
+import { readsRegister, registersRead } from "../attendance-rules-read";
 import { readClass, seesClasses } from "../read";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; classId: string }> }): Promise<Metadata> {
@@ -54,7 +57,8 @@ export default async function ClassPage({ params }: { params: Promise<{ school: 
   }
   // A mistyped address is "not found", not a failed read.
   if (!isUuid(classId)) notFound();
-  const view = await readClass(actor, classId.toLowerCase(), todayInIndia());
+  // Registers read school-wide by the admin and the principal, and by an in-charge only in her own Classes (#987).
+  const [view, reads] = await Promise.all([readClass(actor, classId.toLowerCase(), todayInIndia()), registersRead(actor)]);
   if (!view) notFound();
 
   return (
@@ -76,7 +80,7 @@ export default async function ClassPage({ params }: { params: Promise<{ school: 
                   <span className="font-heading text-[24px] font-semibold leading-[1.2] text-text">{s.label}</span>
                   <span className="text-[16px] text-muted">{s.classTeachers.length > 0 ? COPY.classTeacher(s.classTeachers) : COPY.noClassTeacher}</span>
                   {s.counts.total > 0 ? <span className="mt-3 text-[18px] text-text tabular-nums">{COPY.children(s.counts.total)}</span> : null}
-                  <span className={`${s.counts.total > 0 ? "" : "mt-3 "}text-[16px] text-text tabular-nums`}>{COPY.today(s.counts, view.openToday)}</span>
+                  <span className={`${s.counts.total > 0 ? "" : "mt-3 "}text-[16px] text-text tabular-nums`}>{readsRegister(reads, s.id) ? COPY.today(s.counts, view.openToday) : COPY.notYourRegisterLine}</span>
                 </a>
               </li>
             ))}

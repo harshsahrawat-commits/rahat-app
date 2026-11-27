@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type CallRecord } from "@/lib/test-utils/supabase-mock";
-import { readSchoolRules, readShortageList, registersRead } from "./attendance-rules-read";
+import { readSchoolRules, readShortageList, readsRegister, registersRead } from "./attendance-rules-read";
 
 const BOARD = { id: "board-now", class_level_id: "cl-10", set_by: "board", min_percent: 75, counted_until: "2027-01-01", close_days: 5, source: null, removed_at: null };
 
@@ -78,6 +78,14 @@ describe("registersRead", () => {
     expect(reads).not.toBe("all");
     expect(reads === "all" ? [] : [...reads]).toEqual(["s1a"]);
     expect(supabase.callsFor("rpc.sections_in_scope").map((c) => c.args)).toEqual([[{ p_code: "attendance.see" }], [{ p_code: "attendance.mark" }]]);
+  });
+});
+
+describe("readsRegister", () => {
+  it("reads every Section for the admin and only the listed ones for an in-charge (#987)", () => {
+    expect(readsRegister("all", "s10b")).toBe(true);
+    expect(readsRegister(new Set(["s1a"]), "s1a")).toBe(true);
+    expect(readsRegister(new Set(["s1a"]), "s10b")).toBe(false);
   });
 });
 

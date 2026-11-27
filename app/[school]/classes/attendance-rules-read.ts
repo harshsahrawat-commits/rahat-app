@@ -57,6 +57,11 @@ export async function registersRead(actor: RulesReader): Promise<"all" | Readonl
   return new Set([...(readData(sees) ?? []), ...(readData(marks) ?? [])]);
 }
 
+/** Whether the person reads this one Section's register (registersRead()); the Classes pages ask it before showing a Section's attendance (#987). */
+export function readsRegister(reads: "all" | ReadonlySet<string>, sectionId: string): boolean {
+  return reads === "all" || reads.has(sectionId);
+}
+
 /** The school's rules this year with every counted child's standing; null when the school has no current school year. */
 export async function readSchoolRules(actor: RulesReader, today: string, calendars: readonly DatedCalendar[]): Promise<SchoolRules | null> {
   const { supabase, schoolId } = actor;
