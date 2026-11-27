@@ -57,8 +57,8 @@ export const NIGHT_COPY = {
   to: (name: string, role: string, inPerson: boolean) => `To ${name}, ${role}, ${inPerson ? "in person" : "by email"}`,
   whyAsk: (why: string) => `Why: ${why}`,
   lookClosely: (unsure: string) => `Look closely: ${unsure}`,
-  contradictions: "Contradictions found",
-  noContradictions: "None found that night.",
+  contradictions: "Contradictions still open",
+  noContradictions: "None open.",
   sorted: (total: number, fits: number, written: number, gaps: number, unsorted: number) =>
     total === 0
       ? "The case holds no findings yet."
@@ -117,16 +117,19 @@ export function nightView(input: {
       .map((item) => item as { findingId?: unknown; unsure?: unknown })
       .filter((item) => typeof item.findingId === "string" && typeof item.unsure === "string" && sentence.has(item.findingId))
       .map((item) => `${sentence.get(item.findingId as string)} ${item.unsure as string}`);
+    // Every question still to ask, whichever night wrote it: the night counts the waiting ones towards
+    // each person's limit and the morning's, and writes none of them again (lib/adapting/night.ts).
     const questions = input.questions
       // Never to someone removed or who has said stop since.
-      .filter((q) => q.night_id === night.id && q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null && people.get(q.person_id)?.stopped_at === null)
+      .filter((q) => q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null && people.get(q.person_id)?.stopped_at === null)
       .map((q) => {
         const person = people.get(q.person_id)!;
         return { id: q.id, to: NIGHT_COPY.to(person.full_name, person.role, q.via === "in_person"), text: q.body, why: q.why, unsure: q.unsure };
       });
-    // One left with fewer than two findings standing (the rest struck since) sets nothing against anything.
+    // Every contradiction nobody has chosen between yet, whichever night listed it: no later night lists
+    // it again. One left with fewer than two findings standing (the rest struck since) sets nothing against anything.
     const contradictions = input.contradictions
-      .filter((c) => c.night_id === night.id && c.chosen_at === null)
+      .filter((c) => c.chosen_at === null)
       .map((c) => ({
         about: c.what,
         findings: input.links.filter((l) => l.contradiction_id === c.id && sentence.has(l.finding_id)).map((l) => sentence.get(l.finding_id)!),

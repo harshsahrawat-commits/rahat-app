@@ -770,8 +770,12 @@ migration `20261127200000`, `lib/adapting/night-run.ts`,
   and shows the latest night saved: the brief's four lists, what the sorting
   was unsure of beside each finding, this morning's questions (to whom, by
   email or in person, why, and what to look at closely) and the
-  contradictions found, with a line on how the case's findings are sorted.
-  It is read only: approving and sending the questions comes with A9.
+  contradictions still open, with a line on how the case's findings are
+  sorted. The questions are every one still to ask and the contradictions
+  every one nobody has chosen between, whichever night wrote them: a night
+  counts the waiting questions towards its limits and never writes a
+  question or a contradiction again. It is read only: approving and sending
+  the questions comes with A9.
 
 ### 5.4 Emailed questions, and reading the replies
 

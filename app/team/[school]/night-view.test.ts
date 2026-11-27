@@ -67,7 +67,7 @@ describe("nightView", () => {
     expect(v.sorted).toBe("Of the case's 4 findings: 1 fits Rahat, 1 is written down, 1 is a gap, and 1 not sorted yet.");
   });
 
-  it("asks this morning only what is still to ask, in person where the case has no address, and only of people still chosen", () => {
+  it("asks this morning only what is still to ask, whichever night wrote it, in person where the case has no address, and only of people still chosen", () => {
     const v = view({
       questions: [
         question({ id: "q-sent", sent_at: "2026-11-26T04:00:00Z" }),
@@ -80,7 +80,25 @@ describe("nightView", () => {
       ],
       people: [SHARMA, RAO, { id: "p-verma", full_name: "Mr Verma", role: "Vice principal", stopped_at: "2026-11-26T02:00:00Z" }],
     });
-    expect(v.saved!.questions).toEqual([{ id: "q-rao", to: "To Ms Rao, Office, in person", text: "Who takes lunch duty on Saturdays?", why: null, unsure: null }]);
+    // q-old was written by an earlier night and is still waiting: no later night writes it again.
+    expect(v.saved!.questions).toEqual([
+      { id: "q-old", to: "To Mrs Sharma, Class teacher, by email", text: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first." },
+      { id: "q-rao", to: "To Ms Rao, Office, in person", text: "Who takes lunch duty on Saturdays?", why: null, unsure: null },
+    ]);
+  });
+
+  it("lists every contradiction nobody has chosen between yet, whichever night listed it", () => {
+    const v = view({
+      contradictions: [
+        { id: "c-old", what: "Who keeps the rota.", night_id: "n-24", chosen_at: null },
+        { id: "c-chosen", what: "Already settled.", night_id: NIGHT.id, chosen_at: "2026-11-26T05:00:00Z" },
+      ],
+      links: [
+        { contradiction_id: "c-old", finding_id: "f-1" }, { contradiction_id: "c-old", finding_id: "f-2" },
+        { contradiction_id: "c-chosen", finding_id: "f-1" }, { contradiction_id: "c-chosen", finding_id: "f-3" },
+      ],
+    });
+    expect(v.saved!.contradictions).toEqual([{ about: "Who keeps the rota.", findings: ["A lunch-duty rota is followed.", "Nobody follows the rota."] }]);
   });
 
   it("counts, looks at and sets against each other only the findings the night reads, and drops a contradiction left with one", () => {
