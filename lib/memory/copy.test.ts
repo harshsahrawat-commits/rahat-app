@@ -273,6 +273,15 @@ describe("the copy over Supermemory's SDK", () => {
     ]);
     expect(await copy.listNamespaces(schoolPrefix(SCHOOL))).toEqual([`school-${SCHOOL}-shared`]);
   });
+
+  it("lists a namespace nothing was ever sent to (404) as empty, and any other failure as unknown", async () => {
+    const client = fakeClient();
+    client.list.mockRejectedValueOnce(Object.assign(new Error("Not found"), { statusCode: 404 }));
+    client.list.mockRejectedValueOnce(Object.assign(new Error("Server error"), { statusCode: 500 }));
+    const copy = createSupermemoryCopy("sm_product", { client: client as never, log: () => {} })!;
+    expect(await copy.listDocuments("ns-new")).toEqual([]);
+    expect(await copy.listDocuments("ns-new")).toBeNull();
+  });
 });
 
 describe("the stand-in", () => {
