@@ -776,6 +776,10 @@ async function loadChildren(L) {
   // takes no new teacher or child, so one stays open while a teacher, a
   // child's choice of it, or a place in a whole-Section group's Section is
   // left out, for a later run to bring in.
+  // By then the places and leavings above have written each child's end, some
+  // after the closing day: written straight into the database, the closing
+  // brings those back to its own day, and takes out a membership that began
+  // after it (teaching_groups_closed_ends_memberships(), 20261127120000, #1021).
   /** @type {Map<string, Array<[string, string]>>} group → the records that join it */
   const joining = new Map();
   const joins = (/** @type {string} */ group, /** @type {string} */ kind, /** @type {string} */ id) => {
