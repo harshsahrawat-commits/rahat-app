@@ -468,7 +468,8 @@ export async function readCoverPage(
     }
     return days.map((d) => {
       const s = sessionFor(sessions, d);
-      const here = (s ? (known.get(s.id) ?? hereBySession.get(s.id)) : undefined) ?? new Set<string>();
+      // A day no session covers (the gap between two years) is counted by the session being viewed, as the whole strip was.
+      const here = (s ? (known.get(s.id) ?? hereBySession.get(s.id)) : [...known.values()][0]) ?? new Set<string>();
       const away = new Set(absences.filter((a) => here.has(a.staffId) && listedFor(a, d, d === today ? taughtToday : [], periods)).map((a) => a.staffId));
       return { day: d, away: away.size };
     });
