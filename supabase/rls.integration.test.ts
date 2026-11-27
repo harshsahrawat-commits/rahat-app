@@ -31675,11 +31675,17 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const open = (await add("case_questions", { ...own, person_id: c.sharma, body: "Who takes lunch duty?", via: "email" })).id;
           const needless = (await add("case_questions", { ...own, person_id: c.verma, body: "Is there a rota?", via: "email" })).id;
           const struck = (await add("case_findings", { ...own, source_id: c.answer, kind: "practice", sentence: "Struck while the night was out.", words: "" })).id;
+          // Someone the night reads, who is removed while it is out: what she said is in nothing it saves.
+          const leaver = (await add("case_people", { ...own, full_name: "Mrs Gill", role: "Teacher", email: "gill@school.test" })).id;
+          const leaverQ = (await add("case_questions", { ...own, person_id: leaver, body: "Who signs the leave forms?", via: "email" })).id;
+          const leaverReply = (await add("case_sources", { ...own, kind: "email_answer", via: "email", person_id: leaver, body: "The vice principal signs them." })).id;
+          const fLeaver = (await add("case_findings", { ...own, source_id: leaverReply, kind: "practice", sentence: "The vice principal signs leave forms.", words: "" })).id;
           await as(null);
           const run = await sendNight(c.id);
           // While the night is out, the team strikes a finding it will name.
           await as(TEAM);
           await change("case_findings", c.id, struck, { struck_at: "2026-11-25T18:00:00Z" });
+          await change("case_people", c.id, leaver, { removed_at: "2026-11-25T19:00:00Z" });
           await as(null);
           // In another school's case: never named by this night.
           const other = await fullCase(as, S2, false);
@@ -31691,22 +31697,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               { source_id: gone, kind: "practice", sentence: "From a source taken back.", words: "", unsure: null, outcome: "gap", place: null, gap_why: "None.", same_as: null },
               { source_id: c.answer, kind: "practice", sentence: "The rota is on paper.", words: "", unsure: "Only one person said so.", outcome: "gap", place: null, gap_why: "Rahat has no paper rota.", same_as: { new: 0 } },
               { source_id: c.answer, kind: "practice", sentence: "Said again.", words: "", unsure: null, outcome: "gap", place: null, gap_why: "None.", same_as: { id: struck } },
+              { source_id: leaverReply, kind: "practice", sentence: "From someone removed since.", words: "", unsure: null, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
+              { source_id: c.answer, kind: "practice", sentence: "Same as hers.", words: "", unsure: null, outcome: "gap", place: null, gap_why: "None.", same_as: { id: fLeaver } },
             ],
             sorted: [
               { finding_id: c.fHandbook, outcome: "written_down", place: null, gap_why: null, same_as: { id: c.fNote } },
               { finding_id: c.fNote, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
               { finding_id: other.fHandbook, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
+              { finding_id: fLeaver, outcome: "fits", place: "timetable", gap_why: null, same_as: null },
             ],
             contradictions: [
               { about: "Turns or a rota.", findings: [{ new: 0 }, { id: c.fHandbook }] },
               { about: "Only one left.", findings: [{ new: 1 }, { id: c.fHandbook }] },
               { about: "Another school's.", findings: [{ id: other.fHandbook }, { id: c.fHandbook }] },
               { about: "With a finding struck since.", findings: [{ id: struck }, { id: c.fHandbook }] },
+              { about: "With someone removed since.", findings: [{ id: fLeaver }, { id: c.fHandbook }] },
             ],
             answered: [
               { question_id: open, source_id: c.note },
               { question_id: c.question, source_id: c.note },
               { question_id: needless, source_id: gone },
+              { question_id: leaverQ, source_id: leaverReply },
             ],
             withdrawn: [{ question_id: needless, why: "The handbook answers it." }, { question_id: c.question, why: "Already answered." }],
             questions: [
@@ -31729,18 +31740,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).rows;
           expect(found).toEqual([
             { id: expect.any(String), source_id: c.note, sentence: "Lunch duty goes in turns.", read_sentence: "Lunch duty goes in turns.", kind: "practice", read_kind: "practice", outcome: "fits", place: "timetable", gap_why: null, unsure: null, same_as: null, added_by: null },
-            // The same as a finding struck since: linked to nothing.
+            // The same as a finding struck since, or as one from someone removed since: linked to nothing.
             { id: expect.any(String), source_id: c.answer, sentence: "Said again.", read_sentence: "Said again.", kind: "practice", read_kind: "practice", outcome: "gap", place: null, gap_why: "None.", unsure: null, same_as: null, added_by: null },
+            { id: expect.any(String), source_id: c.answer, sentence: "Same as hers.", read_sentence: "Same as hers.", kind: "practice", read_kind: "practice", outcome: "gap", place: null, gap_why: "None.", unsure: null, same_as: null, added_by: null },
             { id: expect.any(String), source_id: c.answer, sentence: "The rota is on paper.", read_sentence: "The rota is on paper.", kind: "practice", read_kind: "practice", outcome: "gap", place: null, gap_why: "Rahat has no paper rota.", unsure: "Only one person said so.", same_as: expect.any(String), added_by: null },
           ]);
           const turns = found[0]!.id as string;
-          expect(found[2]!.same_as).toBe(turns);
+          expect(found[3]!.same_as).toBe(turns);
           // Sorted: the handbook's finding, never the gap the owner answered, never another case's finding.
           const sortedRows = (await client.query("select id, outcome, place, gap_why, owner_answer, same_as, night_id from case_findings where id = any($1) order by id", [[c.fHandbook, c.fNote, other.fHandbook]])).rows;
           expect(sortedRows.find((f) => f.id === c.fHandbook)).toMatchObject({ outcome: "written_down", place: null, same_as: c.fNote, night_id: night });
           expect(sortedRows.find((f) => f.id === c.fNote)).toMatchObject({ outcome: "gap", gap_why: "Rahat keeps no rota.", owner_answer: "not_planned", night_id: null });
           expect(sortedRows.find((f) => f.id === other.fHandbook)).toMatchObject({ outcome: null, night_id: null });
-          // One contradiction: the other three named fewer than two findings of this case still standing.
+          // Nor a finding of someone removed since the night was sent.
+          expect(one(await client.query("select outcome, night_id from case_findings where id = $1", [fLeaver]))).toEqual({ outcome: null, night_id: null });
+          // One contradiction: the other four named fewer than two findings of this case still standing.
           const contra = (await client.query("select id, what from case_contradictions where night_id = $1", [night])).rows;
           expect(contra).toEqual([{ id: expect.any(String), what: "Turns or a rota." }]);
           expect((await client.query("select finding_id from case_contradiction_findings where contradiction_id = $1 order by finding_id", [contra[0]!.id])).rows.map((r) => r.finding_id)).toEqual([turns, c.fHandbook].sort());
@@ -31749,6 +31763,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await q(open)).toEqual({ answered_by_source_id: c.note, withdrawn: false, withdrawn_why: null, withdrawn_by: null });
           expect(await q(c.question)).toEqual({ answered_by_source_id: c.answer, withdrawn: false, withdrawn_why: null, withdrawn_by: null });
           expect(await q(needless)).toEqual({ answered_by_source_id: null, withdrawn: true, withdrawn_why: "The handbook answers it.", withdrawn_by: null });
+          // Nor does the reply of someone removed since.
+          expect(await q(leaverQ)).toEqual({ answered_by_source_id: null, withdrawn: false, withdrawn_why: null, withdrawn_by: null });
           // Tomorrow's questions: by email where the case has an address, in person where it has none; nobody removed, nobody of another case.
           const asked = (await client.query("select id, person_id, body, why, unsure, via, approved_at, sent_at from case_questions where night_id = $1 order by body desc", [night])).rows;
           expect(asked).toEqual([

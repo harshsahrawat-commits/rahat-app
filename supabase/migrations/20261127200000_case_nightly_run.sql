@@ -201,20 +201,27 @@ begin
   if jsonb_typeof(p_ref -> 'id') <> 'string' or (p_ref ->> 'id') !~ '^[0-9a-f-]{36}$' then
     return null;
   end if;
-  -- A finding struck since the night was sent is in nothing from here on.
+  -- A finding struck since the night was sent is in nothing from here on, and
+  -- nor is one whose source, or the person who gave it, was removed since.
   return (
     select f.id from public.case_findings f
+      join public.case_sources s on s.id = f.source_id
      where f.id = (p_ref ->> 'id')::uuid and f.case_id = p_case and f.struck_at is null
+       and s.removed_at is null
+       and (s.person_id is null or exists (
+             select 1 from public.case_people p
+              where p.id = s.person_id and p.case_id = p_case and p.removed_at is null))
   );
 end;
 $$;
 revoke execute on function public.case_night_ref(jsonb, uuid[], uuid) from public, anon, authenticated, service_role;
 comment on function public.case_night_ref(jsonb, uuid[], uuid) is
-  'Inside case_night_save() only: the finding a night names, {"id": a finding of the case not struck} or {"new": its place among tonight''s new findings}, or null. No grant to anyone.';
+  'Inside case_night_save() only: the finding a night names, {"id": a finding of the case not struck, from a source and person still in it} or {"new": its place among tonight''s new findings}, or null. No grant to anyone.';
 
 -- Saves one night into its case in one go, and marks the night saved. What
 -- changed in the case since the night was sent is respected: a source marked
--- removed gives no finding and answers nothing; a person marked removed, or
+-- removed, or one given by a person marked removed, gives no finding, answers
+-- nothing and has no finding sorted or linked; a person marked removed, or
 -- who said stop, is asked nothing; a struck finding, or a gap the owner has
 -- already answered, is not sorted again; a question already answered or
 -- withdrawn stays as it is; a finding of another case is never named. The
@@ -252,7 +259,9 @@ begin
   returning id into v_night;
 
   -- Tonight's new findings, in order; a place keeps null for one not kept,
-  -- so {"new": n} still names the n-th.
+  -- so {"new": n} still names the n-th. A finding is kept only while its
+  -- source, and the person who gave it, are still in the case: someone
+  -- removed after the night read the case is in nothing it saves.
   for v_item in
     select e.value from jsonb_array_elements(coalesce(p_thought -> 'new_findings', '[]'::jsonb)) with ordinality e(value, n) order by e.n
   loop
@@ -260,6 +269,9 @@ begin
     if exists (
       select 1 from public.case_sources s
        where s.id = (v_item ->> 'source_id')::uuid and s.case_id = v_run.case_id and s.removed_at is null
+         and (s.person_id is null or exists (
+               select 1 from public.case_people p
+                where p.id = s.person_id and p.case_id = v_run.case_id and p.removed_at is null))
     ) then
       insert into public.case_findings (
         case_id, school_id, source_id, kind, sentence, words, unsure, outcome, place, gap_why, night_id
@@ -297,7 +309,14 @@ begin
      where f.id = (v_item ->> 'finding_id')::uuid
        and f.case_id = v_run.case_id
        and f.struck_at is null
-       and f.owner_answer is null;
+       and f.owner_answer is null
+       and exists (
+         select 1 from public.case_sources s
+          where s.id = f.source_id and s.removed_at is null
+            and (s.person_id is null or exists (
+                  select 1 from public.case_people p
+                   where p.id = s.person_id and p.case_id = v_run.case_id and p.removed_at is null))
+       );
   end loop;
 
   -- Contradictions: two findings or more, from two sources or more.
@@ -319,7 +338,8 @@ begin
   end loop;
 
   -- Questions tonight's answers and notes answered: by the reply of the
-  -- person asked, or by the owner's note, still in the case.
+  -- person asked, or by the owner's note, still in the case, from someone
+  -- still in the case.
   update public.case_questions q
      set answered_by_source_id = a.source_id
     from (
@@ -335,6 +355,9 @@ begin
        select 1 from public.case_sources s
         where s.id = a.source_id and s.case_id = v_run.case_id and s.removed_at is null
           and (s.kind = 'owner_note' or (s.kind = 'email_answer' and s.person_id = q.person_id))
+          and (s.person_id is null or exists (
+                select 1 from public.case_people p
+                 where p.id = s.person_id and p.case_id = v_run.case_id and p.removed_at is null))
      );
 
   -- Questions no longer worth asking.

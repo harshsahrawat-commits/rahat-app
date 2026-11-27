@@ -469,6 +469,14 @@ async function askDirectly(db: Admin, nightOn: string, out: NightClockOutcome): 
 /** Saves a night that was read, or records why it failed. */
 async function finish(db: Admin, row: RunRow, read: NightResult, inBatch: boolean, out: NightClockOutcome): Promise<void> {
   if (!read.ok) {
+    // A direct call the API refused or cut off (nothing answered, nothing
+    // paid) stays to be asked while it has a try left: "twice at most" is
+    // two calls, not one call and a give-up. row.attempts is the count read
+    // before this call, which askDirectly has already counted.
+    if (!inBatch && read.reason === "failed" && read.usage === undefined && row.attempts + 1 < MAX_ATTEMPTS) {
+      await keepToAsk(db, row, out);
+      return;
+    }
     await fail(db, row, read.reason, read.model, read.usage, inBatch, out);
     return;
   }
@@ -511,6 +519,15 @@ async function fail(db: Admin, row: RunRow, reason: string, model: string | unde
     return;
   }
   out.failed += done.data.length;
+}
+
+/** Leaves a night to be asked again on a later call, saying why the last try did not answer. */
+async function keepToAsk(db: Admin, row: RunRow, out: NightClockOutcome): Promise<void> {
+  const kept = await db.from("case_night_runs").update({ reason: "failed" }).eq("id", row.id).eq("state", "to_ask").select("id");
+  if (kept.error) {
+    console.error("[night-run] keeping a night to ask again failed:", kept.error.code, kept.error.message);
+    out.errors++;
+  }
 }
 
 async function markToAsk(db: Admin, row: RunRow, reason: string, out: NightClockOutcome): Promise<void> {

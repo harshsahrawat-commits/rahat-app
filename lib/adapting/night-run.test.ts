@@ -460,6 +460,18 @@ describe("runNightClock: asking directly", () => {
     expect(runs[0]).toMatchObject({ state: "to_ask", attempts: 0 });
   });
 
+  it("keeps a night to ask again when its first direct call met an API error, and fails it only after the second", async () => {
+    mockThink.mockResolvedValue({ ok: false, reason: "failed" });
+    const { db, runs } = fakeDb({ runs: [toAsk()] });
+    const first = await runNightClock(db, new Date("2026-11-26T00:30:00Z"), FUTURE());
+    expect(runs[0]).toMatchObject({ state: "to_ask", reason: "failed", attempts: 1 });
+    expect(first).toMatchObject({ asked: 1, failed: 0 });
+    const second = await runNightClock(db, new Date("2026-11-26T00:45:00Z"), FUTURE());
+    expect(mockThink).toHaveBeenCalledTimes(2);
+    expect(runs[0]).toMatchObject({ state: "failed", reason: "failed", attempts: 2 });
+    expect(second).toMatchObject({ asked: 1, failed: 1 });
+  });
+
   it("records a direct call that failed, with what it cost", async () => {
     mockThink.mockResolvedValue({ ok: false, reason: "too_long", model: "claude-opus-5-5", usage: { inputTokens: 7, outputTokens: 64000 } });
     const { db, runs } = fakeDb({ runs: [toAsk()] });
