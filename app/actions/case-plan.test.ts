@@ -72,7 +72,7 @@ const version = (n: number, over: Record<string, unknown> = {}, made: { finance:
   ...over,
 });
 
-function setup(rows: Record<string, unknown[]> = {}, answers: Record<string, Answer> = {}, opts: { user?: { id: string } | null; onTeam?: boolean } = {}) {
+function setup(rows: Record<string, unknown[]> = {}, answers: Record<string, Answer> = {}, opts: { user?: { id: string } | null; onTeam?: boolean; plans?: () => unknown[] } = {}) {
   const all: Record<string, unknown[]> = { case_people: people, case_sources: sources, case_findings: [], case_contradictions: [], case_contradiction_findings: [], case_proposals: [], case_plans: [], ...rows };
   const forTable = (fn: string, saved: (sent: Sent) => unknown) => (chain: CallRecord[]) => {
     const sent = chain[0]!.args[0] as Sent;
@@ -83,7 +83,7 @@ function setup(rows: Record<string, unknown[]> = {}, answers: Record<string, Ans
     responses: {
       "rpc.is_rahat_team": { data: opts.onTeam ?? true },
       "rpc.team_schools": { data: opts.onTeam === false ? [] : [{ school_id: SCHOOL, slug: "sunrise", name: "Sunrise School", case_id: CASE, case_opened_at: "2026-11-20T04:00:00+00:00" }] },
-      "rpc.case_rows": forTable("case_rows", (sent) => all[sent.p_table] ?? []),
+      "rpc.case_rows": forTable("case_rows", (sent) => (sent.p_table === "case_plans" && opts.plans ? opts.plans() : (all[sent.p_table] ?? []))),
       "rpc.case_add": forTable("case_add", (sent) => ({ id: id(99), ...sent.p_row })),
       "rpc.case_change": forTable("case_change", (sent) => ({ id: sent.p_id, ...sent.p_change })),
     },
@@ -171,6 +171,13 @@ describe("the owner's check", () => {
   it("will not take back a check while the go-ahead stands on it", async () => {
     setup({ case_plans: [version(1, { checked_at: "2026-11-27T06:00:00Z", go_ahead_at: "2026-11-27T07:00:00Z", go_ahead_from: "Mrs Kapoor" })] });
     expect(await checkCasePlan("sunrise", { planId: id(61), on: false })).toEqual({ ok: false, error: r.hasGoAhead });
+  });
+
+  it("takes the check off again when another version was made in the moment before it", async () => {
+    let reads = 0;
+    const s = setup({}, {}, { plans: () => (reads++ === 0 ? [version(1)] : [version(1), version(2)]) });
+    expect(await checkCasePlan("sunrise", { planId: id(61), on: true })).toEqual({ ok: false, error: r.notLatest });
+    expect(sent(s, "case_change", "case_plans").map((c) => c.p_change)).toEqual([expect.objectContaining({ checked_at: expect.any(String) }), { checked_at: null }]);
   });
 
   it("refuses a version that is not this case's", async () => {

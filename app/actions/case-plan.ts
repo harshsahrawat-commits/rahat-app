@@ -129,7 +129,7 @@ export async function makeCasePlan(slug: string, input: { finance?: unknown; acc
   const check = planNow(read.c, todayInIndia(new Date()), { finance, access });
   const latest = read.plans.latest;
   const before = latest ? savedPlan(latest.body) : null;
-  if (latest && before && samePlan(before.plan, check.plan)) return refuse(r.sameAsLatest(latest.version_no));
+  if (latest && before && samePlan(before, planBody(check))) return refuse(r.sameAsLatest(latest.version_no));
   const version = (latest?.version_no ?? 0) + 1;
   const added = await caseAdd(m.supabase, "case_plans", {
     case_id: m.caseId,
@@ -142,6 +142,21 @@ export async function makeCasePlan(slug: string, input: { finance?: unknown; acc
   if (added.error) return failed("saving a version of the plan", added.error);
   refresh(m);
   return { ok: true, value: { version } };
+}
+
+/**
+ * After a mark on the newest version: whether it is still the newest. A
+ * version made by another member in the moment between the read and the
+ * mark would leave the check or the go-ahead on one the owner did not mean,
+ * so the mark is taken off again and the owner told to reload.
+ */
+async function stillNewest(m: Of, planId: string, undo: { checked_at?: null; go_ahead_at?: null; go_ahead_from?: null }): Promise<boolean> {
+  const again = await readPlans(m);
+  if (again.ok && again.latest?.id === planId) return true;
+  const undone = await caseChange(m.supabase, "case_plans", m.caseId, planId, undo);
+  if (undone.error) console.error("[case-file] taking a mark off a version that is no longer the newest failed:", undone.error);
+  refresh(m);
+  return false;
 }
 
 /** The version a mark is for, which must be the case's own. */
@@ -178,6 +193,7 @@ export async function checkCasePlan(slug: string, input: { planId?: unknown; on?
   const marked = await caseChange(m.supabase, "case_plans", m.caseId, row.id, { checked_at: input.on ? new Date().toISOString() : null });
   if (marked.error) return failed("marking the plan checked", marked.error);
   if (marked.data === null) return refuse(r.gone);
+  if (input.on && !(await stillNewest(m, row.id, { checked_at: null }))) return refuse(r.notLatest);
   refresh(m);
   return done;
 }
@@ -216,6 +232,7 @@ export async function recordCasePlanGoAhead(slug: string, input: { planId?: unkn
   if (marked.error?.code === "23505") return refuse(r.hasGoAhead);
   if (marked.error) return failed("recording the go-ahead", marked.error);
   if (marked.data === null) return refuse(r.gone);
+  if (!(await stillNewest(m, row.id, { go_ahead_at: null, go_ahead_from: null }))) return refuse(r.notLatest);
   refresh(m);
   return done;
 }

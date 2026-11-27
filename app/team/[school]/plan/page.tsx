@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CASE_COPY, caseSchool } from "../case-view";
 import PlanDocument from "./PlanDocument";
 import { GapAnswers, HeadsChoices, MakePlan, VersionMarks } from "./PlanForms";
-import { choicesView, gapsView, PLAN_COPY, planNow, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
+import { choicesView, gapsView, PLAN_COPY, planBody, planNow, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
 
 /**
  * The week-two plan of a school's case file, for the Rahat team
@@ -97,7 +97,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
   // The newest version's own lines on Finance and who can see what start the next one.
   const lines = { finance: latest?.saved?.plan.finance ?? [], access: latest?.saved?.plan.access ?? [] };
   const now = planNow(c, todayInIndia(new Date()), lines);
-  const changed = latest?.saved ? !samePlan(latest.saved.plan, now.plan) : null;
+  const changed = latest?.saved ? !samePlan(latest.saved, planBody(now)) : null;
   const gaps = gapsView(c);
   const choices = choicesView(c);
 

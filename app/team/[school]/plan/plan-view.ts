@@ -17,7 +17,7 @@
 
 import { groupLeads, makePlan, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
 import { OUTCOMES, type Outcome } from "@/lib/adapting/night";
-import { dayInIndia } from "../../team-view";
+import { todayInIndia } from "@/lib/attendance/register";
 import { proposalView, type ProposalRead } from "../reading-view";
 import { GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
 
@@ -165,9 +165,27 @@ export function savedPlan(body: unknown): SavedPlan | null {
   return b as SavedPlan;
 }
 
-/** Whether two plans say the same thing, whatever day each was made. */
-export function samePlan(a: WeekTwoPlan, b: WeekTwoPlan): boolean {
-  return JSON.stringify({ ...a, madeOn: "" }) === JSON.stringify({ ...b, madeOn: "" });
+/** A value as text with every object's keys in one order: the database keeps a body's keys in an order of its own. */
+function stable(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
+  if (typeof value === "object" && value !== null) {
+    const o = value as Record<string, unknown>;
+    return `{${Object.keys(o)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable(o[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * Whether two versions say the same thing, whatever day each was made and in
+ * whatever order the database gave back their keys: the plan, whether it is
+ * ready, what keeps it from the heads and the names to read.
+ */
+export function samePlan(a: SavedPlan, b: SavedPlan): boolean {
+  const strip = (x: SavedPlan) => ({ plan: { ...x.plan, madeOn: "" }, ready: x.ready, missing: x.missing, namesToCheck: x.namesToCheck });
+  return stable(strip(a)) === stable(strip(b));
 }
 
 type PlanRow = {
@@ -209,10 +227,10 @@ export function versionsView(rows: readonly PlanRow[]): VersionView[] {
     return {
       id: r.id,
       number: r.version_no,
-      heading: PLAN_COPY.version.heading(r.version_no, saved ? dayWords(saved.plan.madeOn) : dayInIndia(r.added_at)),
+      heading: PLAN_COPY.version.heading(r.version_no, saved ? dayWords(saved.plan.madeOn) : dayOf(r.added_at)),
       saved,
-      checked: checked ? PLAN_COPY.version.checked(dayInIndia(r.checked_at!)) : null,
-      goAhead: r.go_ahead_at !== null ? PLAN_COPY.version.goAhead(dayInIndia(r.go_ahead_at), r.go_ahead_from ?? "") : null,
+      checked: checked ? PLAN_COPY.version.checked(dayOf(r.checked_at!)) : null,
+      goAhead: r.go_ahead_at !== null ? PLAN_COPY.version.goAhead(dayOf(r.go_ahead_at), r.go_ahead_from ?? "") : null,
       isLatest,
       canCheck: isLatest && !checked && saved !== null && saved.ready,
       canTakeBackCheck: checked && r.go_ahead_at === null,
@@ -221,6 +239,12 @@ export function versionsView(rows: readonly PlanRow[]): VersionView[] {
       goAheadHeld: isLatest && checked && !anyGoAhead && openChoices ? PLAN_COPY.version.openChoices : null,
     };
   });
+}
+
+/** A moment as the day in India, in the plan's words: "27 November 2026". */
+export function dayOf(at: string): string {
+  const moment = new Date(at);
+  return Number.isNaN(moment.getTime()) ? at : dayWords(todayInIndia(moment));
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -234,19 +258,48 @@ export function dayWords(day: string): string {
 
 // ─── what the plan waits on from the owner ──────────────────────────────────
 
+/**
+ * Where the school said two things, as makePlan() reads it: each
+ * contradiction's accounts by group, the one the heads chose, and the
+ * accounts they turned down in a choice they made, which are never offered
+ * again in another (lib/adapting/plan.ts).
+ */
+function choiceState(c: Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">) {
+  const findings = standingFindings(c);
+  const byId = new Map(findings.map((f) => [f.id, f]));
+  const lead = groupLeads(findings.map((f) => ({ id: f.id, sameAs: f.same_as !== null && byId.has(f.same_as) ? f.same_as : null })));
+  const each = c.contradictions.map((x) => {
+    const linked = c.links.filter((l) => l.contradiction_id === x.id && byId.has(l.finding_id)).map((l) => l.finding_id);
+    // One account for each group, by the first finding linked to the contradiction that is in it.
+    const accounts = new Map<string, string>();
+    for (const id of linked) if (!accounts.has(lead(id))) accounts.set(lead(id), id);
+    const chosen = x.chosen_finding_id !== null && byId.has(x.chosen_finding_id) ? lead(x.chosen_finding_id) : null;
+    return { x, accounts, chosen: accounts.size >= 2 && chosen !== null && accounts.has(chosen) ? chosen : null };
+  });
+  const turnedDown = new Set(each.flatMap((e) => (e.chosen === null ? [] : [...e.accounts.keys()].filter((r) => r !== e.chosen))));
+  return { findings, byId, lead, each, turnedDown };
+}
+
 export type GapView = { id: string; sentence: string; why: string | null; answer: OwnerAnswer | null };
 
 /**
  * The findings Rahat cannot do yet that speak for their group, for the
  * owner's answer: the plan reads the answer of the finding a group is led
- * by, so only that one is asked. Unanswered first, each in the case's order.
+ * by, so only that one is asked, and not one the heads turned down that no
+ * open choice offers, which the plan leaves out. Unanswered first, each in
+ * the case's order.
  */
-export function gapsView(c: Pick<PlanCase, "people" | "sources" | "findings">): GapView[] {
-  const findings = standingFindings(c);
-  const ids = new Set(findings.map((f) => f.id));
-  const lead = groupLeads(findings.map((f) => ({ id: f.id, sameAs: f.same_as !== null && ids.has(f.same_as) ? f.same_as : null })));
+export function gapsView(c: Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">): GapView[] {
+  const { findings, lead, each, turnedDown } = choiceState(c);
+  const offered = new Set(
+    each.filter((e) => e.chosen === null).flatMap((e) => {
+      const roots = [...e.accounts.keys()].filter((r) => !turnedDown.has(r));
+      return roots.length >= 2 ? roots : [];
+    }),
+  );
+  const leftOut = (id: string) => turnedDown.has(id) && !offered.has(id);
   const gaps = findings
-    .filter((f) => f.outcome === "gap" && lead(f.id) === f.id)
+    .filter((f) => f.outcome === "gap" && lead(f.id) === f.id && !leftOut(f.id))
     .map((f) => ({ id: f.id, sentence: f.sentence, why: f.gap_why, answer: isAnswer(f.owner_answer) ? f.owner_answer : null }));
   return [...gaps.filter((g) => g.answer === null), ...gaps.filter((g) => g.answer !== null)];
 }
@@ -260,29 +313,22 @@ export type ChoiceView = {
 };
 
 /**
- * Where the school said two things that still stand: each contradiction
- * whose findings, once those saying the same are taken together, are still
- * at least two accounts.
+ * Where the school said two things, as the plan puts it to the heads: each
+ * choice they made, and each still open with at least two accounts once
+ * those they turned down in another choice are left out.
  */
 export function choicesView(c: Pick<PlanCase, "people" | "sources" | "findings" | "contradictions" | "links">): ChoiceView[] {
-  const findings = standingFindings(c);
-  const byId = new Map(findings.map((f) => [f.id, f]));
-  const lead = groupLeads(findings.map((f) => ({ id: f.id, sameAs: f.same_as !== null && byId.has(f.same_as) ? f.same_as : null })));
+  const { byId, each, turnedDown } = choiceState(c);
   const out: ChoiceView[] = [];
-  for (const x of c.contradictions) {
-    const linked = c.links.filter((l) => l.contradiction_id === x.id && byId.has(l.finding_id)).map((l) => l.finding_id);
-    const chosenLead = x.chosen_finding_id !== null && byId.has(x.chosen_finding_id) ? lead(x.chosen_finding_id) : null;
-    const seen = new Set<string>();
-    const accounts: ChoiceView["accounts"] = [];
-    for (const id of linked) {
-      const root = lead(id);
-      if (seen.has(root)) continue;
-      seen.add(root);
-      accounts.push({ findingId: id, sentence: byId.get(root)!.sentence, chosen: chosenLead === root });
-    }
-    if (accounts.length < 2) continue;
-    const chosen = accounts.some((a) => a.chosen);
-    out.push({ id: x.id, what: x.what, accounts, chosenOn: chosen && x.chosen_at ? dayInIndia(x.chosen_at) : null });
+  for (const { x, accounts, chosen } of each) {
+    const roots = [...accounts.keys()].filter((r) => chosen !== null || !turnedDown.has(r));
+    if (roots.length < 2) continue;
+    out.push({
+      id: x.id,
+      what: x.what,
+      accounts: roots.map((r) => ({ findingId: accounts.get(r)!, sentence: byId.get(r)!.sentence, chosen: chosen === r })),
+      chosenOn: chosen !== null && x.chosen_at ? dayOf(x.chosen_at) : null,
+    });
   }
   return out;
 }

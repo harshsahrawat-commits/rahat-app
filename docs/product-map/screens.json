@@ -15103,12 +15103,12 @@
     "The team's bar, then '← Back to the case file', 'The week-two plan' as the heading, the school's name, and the lead ('The one document the school's heads read at the start of week two: … You check it before the heads see it, then record their go-ahead.')",
     "Across a wide screen, two columns: the newest version in the wider one, the owner's forms beside it",
     "Before any version: 'No version of the plan has been made yet.' and under 'What keeps this version from the heads' what the case lacks now ('Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.', 'One finding is not sorted yet.', 'Your answer is needed on something Rahat does not do yet: \"…\"')",
-    "The newest version: 'Version 2, made on 28 November 2026', 'The heads gave their go-ahead on 29 Nov 2026: Mrs Kapoor and Mr Verma.' once recorded, 'You checked it on 28 Nov 2026.' (or 'Ready for your check.' when nothing keeps it from the heads), 'What keeps this version from the heads' as a list, and 'Lines that hold the name of someone chosen' ('A name in a line can be set-up … Read each before the heads do, in case a line was written as who said it.'), each as 'Mrs Kapoor: \"…\"'",
+    "The newest version: 'Version 2, made on 28 November 2026', 'The heads gave their go-ahead on 29 November 2026: Mrs Kapoor and Mr Verma.' once recorded, 'You checked it on 28 November 2026.' (or 'Ready for your check.' when nothing keeps it from the heads), 'What keeps this version from the heads' as a list, and 'Lines that hold the name of someone chosen' ('A name in a line can be set-up … Read each before the heads do, in case a line was written as who said it.'), each as 'Mrs Kapoor: \"…\"'",
     "In a box, 'The plan as the heads read it': 'The plan for Sunrise School', 'Made on 28 November 2026.', then 'What Rahat will set up' with a heading for each place in Rahat ('Staff', 'The timetable', 'The salary sheet', …, 'Settings' last), 'Who handles finance' (the names, or 'Nobody yet.') and 'Who will be able to see what'; 'How this school does things'; 'Where the school said two things' ('For each, please choose the one Rahat should follow.') with each thing and what was said; and 'What Rahat does not do yet', each with 'Rahat would need: …' and 'Rahat is building this for every school.' or 'This is not planned.'. A line backed by a role reads 'The leave form is not used (three Class teachers say so).'",
     "'Earlier versions': each folded away under its heading, with where it stood and its document",
     "'Make a new version' ('Rahat makes the plan from the case as it stands now, with the lines below. A version never changes once made: a change is the next version.'), 'The case has changed since version 2 was made.' or 'Version 2 is still what the case makes.', then 'Who will be in Finance and can sign in' ('One name a line. The plan does not go to the heads without at least one.'), 'Who will be able to see what' (one change a line), both filled from the newest version, and 'Make version 3'",
     "'Your answer on what Rahat does not do yet': each such finding with 'Rahat would need: …' and 'Building it for every school' and 'Not planned', or the answer given ('Your answer: this is not planned.') with 'Change the answer'; unanswered first; or 'Nothing in the case needs this answer.'",
-    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'The heads chose this' under each, or 'The heads chose this, recorded on 28 Nov 2026.' with 'Take back the choice'; or 'The school has not said two things anywhere in the case.'"
+    "'The heads' choices' ('Where the school said two things. The plan asks the heads to choose; record what they chose here.'): each thing, what was said, and 'The heads chose this' under each, or 'The heads chose this, recorded on 28 November 2026.' with 'Take back the choice'; or 'The school has not said two things anywhere in the case.'"
    ],
    "actions": [
     {
@@ -15119,7 +15119,7 @@
     },
     {
      "label": "I have checked it / Take back my check",
-     "does": "Records the owner's check of the newest version, only when nothing keeps it from the heads, or takes it back while no go-ahead stands on it.",
+     "does": "Records the owner's check of the newest version, only when nothing keeps it from the heads, or takes it back while no go-ahead stands on it. A check that lands just as another member makes a newer version is taken off again.",
      "calls": "app/actions/case-plan.checkCasePlan",
      "at": "app/team/[school]/plan/PlanForms.tsx:78"
     },

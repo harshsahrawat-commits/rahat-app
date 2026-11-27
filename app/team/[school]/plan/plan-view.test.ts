@@ -96,11 +96,25 @@ describe("the plan made from the case", () => {
     expect(missing).toContain("Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.");
   });
 
-  it("says two plans are the same whatever day each was made", () => {
-    const a = planNow(base(), "2026-11-28", lines).plan;
-    const b = planNow(base(), "2026-11-29", lines).plan;
+  it("says two versions are the same whatever day each was made and whatever order the database keeps their keys in", () => {
+    const a = planBody(planNow(base(), "2026-11-28", lines));
+    const b = planBody(planNow(base(), "2026-11-29", lines));
     expect(samePlan(a, b)).toBe(true);
-    expect(samePlan(a, planNow(base(), "2026-11-28", { finance: ["Ms Rao"], access: [] }).plan)).toBe(false);
+    // As jsonb gives a body back: shorter keys first.
+    const reordered = JSON.parse(JSON.stringify({ ready: a.ready, missing: a.missing, namesToCheck: a.namesToCheck, plan: { setUp: a.plan.setUp, access: a.plan.access, madeOn: a.plan.madeOn, notYet: a.plan.notYet, choices: a.plan.choices, finance: a.plan.finance, procedures: a.plan.procedures, schoolName: a.plan.schoolName } }));
+    expect(samePlan(reordered, b)).toBe(true);
+    expect(samePlan(a, planBody(planNow(base(), "2026-11-28", { finance: ["Ms Rao"], access: [] })))).toBe(false);
+  });
+
+  it("sees a version that became ready as changed, though its words are the same", () => {
+    const c = base();
+    c.findings = [...c.findings, finding("u", "s1", "Unsorted.", { outcome: null })];
+    const before = planBody(planNow(c, "2026-11-28", lines));
+    c.findings = c.findings.map((f) => (f.id === "u" ? { ...f, struck_at: "2026-11-28T00:00:00Z" } : f));
+    const after = planBody(planNow(c, "2026-11-28", lines));
+    expect(before.plan.procedures).toEqual(after.plan.procedures);
+    expect([before.ready, after.ready]).toEqual([false, true]);
+    expect(samePlan(before, after)).toBe(false);
   });
 });
 
@@ -137,6 +151,24 @@ describe("what the plan waits on from the owner", () => {
       { findingId: "b", sentence: "Half-day leave needs the principal.", chosen: false },
     ]);
     expect(choice!.chosenOn).not.toBeNull();
+  });
+
+  it("offers no choice, and asks no answer, on what the heads turned down in another choice", () => {
+    const c = base();
+    c.findings = [finding("a", "s1", "A."), finding("b", "s2", "B.", { outcome: "gap" }), finding("c", "s3", "C.")];
+    c.contradictions = [
+      { id: "x", what: "X", chosen_finding_id: "a", chosen_at: "2026-11-27T05:00:00Z" },
+      { id: "y", what: "Y", chosen_finding_id: null, chosen_at: null },
+    ];
+    c.links = [
+      { contradiction_id: "x", finding_id: "a" },
+      { contradiction_id: "x", finding_id: "b" },
+      { contradiction_id: "y", finding_id: "b" },
+      { contradiction_id: "y", finding_id: "c" },
+    ];
+    expect(choicesView(c).map((v) => v.id)).toEqual(["x"]);
+    expect(planNow(c, "2026-11-28", lines).plan.choices).toEqual([]);
+    expect(gapsView(c)).toEqual([]);
   });
 
   it("drops a contradiction left with one account once the others are struck", () => {
