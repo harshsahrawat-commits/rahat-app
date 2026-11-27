@@ -51,9 +51,9 @@ import {
   READER_KIND,
   readerMisfit,
   type CaseLists,
-  type FetchedFile,
   type ReadingInput,
 } from "@/lib/adapting/case-reading";
+import { fetchCaseFiles } from "@/lib/adapting/case-source-files";
 import { proposeSetUp, type ProposalPicture } from "@/lib/adapting/propose";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -198,24 +198,9 @@ export async function readCaseSource(slug: string, input: ReadingInput & { sourc
     console.error("[case-reading] admin client unavailable:", error);
     return refuse(words.refusals.fetch);
   }
-  const fetched: FetchedFile[] = [];
-  // One at a time: a file is up to 25 MB in memory while it is read.
-  for (const page of pages) {
-    let bytes: Buffer;
-    try {
-      const got = await admin.storage.from(WORKSPACE_BUCKET).download(page.storage_path);
-      if (got.error || !got.data) throw got.error ?? new Error("no bytes");
-      bytes = Buffer.from(await got.data.arrayBuffer());
-    } catch (error) {
-      console.error("[case-reading] fetching a file failed:", error);
-      return refuse(words.refusals.fetch);
-    }
-    if (createHash("sha256").update(bytes).digest("hex") !== page.sha256) {
-      console.error("[case-reading] a stored file no longer carries the fingerprint the case recorded:", page.file_id);
-      return refuse(words.refusals.changed);
-    }
-    fetched.push({ contentType: page.content_type, bytes, name: page.original_name });
-  }
+  const fetched = await fetchCaseFiles(admin, pages);
+  if (fetched === "fetch") return refuse(words.refusals.fetch);
+  if (fetched === "changed") return refuse(words.refusals.changed);
 
   let lists: CaseLists = {};
   if (ask.reader === "timetable" || ask.reader === "planner") {
