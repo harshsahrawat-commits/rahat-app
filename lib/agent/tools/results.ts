@@ -28,7 +28,7 @@
 
 import { z } from "zod";
 import { readSectionResults, type SectionResults } from "@/app/[school]/marks/results";
-import { sectionSummary, subjectDetail, type AnalysisInput } from "@/lib/marks/section-analytics";
+import { sectionSummary, subjectDetail, testInTerm, type AnalysisInput } from "@/lib/marks/section-analytics";
 import { formatMarks } from "@/lib/marks/sheet";
 import { sectionLabel } from "@/lib/school/labels";
 import { readSchoolSettings } from "@/lib/settings/read";
@@ -58,35 +58,40 @@ export type ResultsSection = {
 export type ResultsTerm = { id: string; name: string; startsOn: string; endsOn: string };
 
 export type ResultsReads = {
-  /** This session's Sections, in the school's order. */
-  sections(ctx: StaffToolContext): Promise<ResultsSection[]>;
-  /** The ids of the Sections whose published results the person sees (result_sections_i_see). */
+  /** The ids of the Sections whose published results the person sees (result_sections_i_see: the session that holds today). */
   seen(ctx: StaffToolContext): Promise<Set<string>>;
-  /** This session's terms, in order. */
-  terms(ctx: StaffToolContext): Promise<ResultsTerm[]>;
+  /**
+   * Every Section of the session that holds the seen ones, in the school's
+   * order, with that session's terms. Taken from the Sections themselves, not
+   * the school's current session, which the admin may already have moved on to
+   * next year's while today is still in this one.
+   */
+  session(ctx: StaffToolContext, seen: ReadonlySet<string>): Promise<{ sections: ResultsSection[]; terms: ResultsTerm[] }>;
   /** The school's pass mark (null with none set) and its word for Class. */
   school(ctx: StaffToolContext): Promise<{ passMark: number | null; classWord: string }>;
   /** One Section's published results, as the person may read them; null when the school has no such Section. */
   results(ctx: StaffToolContext, sectionId: string): Promise<SectionResults | null>;
 };
 
-async function currentSession(ctx: StaffToolContext): Promise<string | null> {
-  return readData(await ctx.db.from("schools").select("current_session_id").eq("id", ctx.schoolId).maybeSingle())?.current_session_id ?? null;
-}
-
 export const REAL_RESULTS_READS: ResultsReads = {
-  async sections(ctx) {
-    const sessionId = await currentSession(ctx);
-    if (!sessionId) return [];
-    const rows =
-      readData(
-        await ctx.db
-          .from("sections")
-          .select("id, name, class_level_id, class_levels(name, short_name, sort_order, standard_level)")
-          .eq("school_id", ctx.schoolId)
-          .eq("session_id", sessionId),
-      ) ?? [];
-    return rows
+  async seen(ctx) {
+    return new Set(readData(await ctx.db.rpc("result_sections_i_see", { p_school_id: ctx.schoolId })) ?? []);
+  },
+
+  async session(ctx, seen) {
+    const [first] = seen;
+    if (first === undefined) return { sections: [], terms: [] };
+    const sessionId = readData(await ctx.db.from("sections").select("session_id").eq("school_id", ctx.schoolId).eq("id", first).maybeSingle())?.session_id ?? null;
+    if (!sessionId) return { sections: [], terms: [] };
+    const [rows, terms] = await Promise.all([
+      ctx.db
+        .from("sections")
+        .select("id, name, class_level_id, class_levels(name, short_name, sort_order, standard_level)")
+        .eq("school_id", ctx.schoolId)
+        .eq("session_id", sessionId),
+      ctx.db.from("session_terms").select("id, name, starts_on, ends_on").eq("school_id", ctx.schoolId).eq("session_id", sessionId).order("starts_on"),
+    ]);
+    const sections = (readData(rows) ?? [])
       .flatMap((s) => {
         const c = s.class_levels;
         if (!c) return [];
@@ -105,20 +110,7 @@ export const REAL_RESULTS_READS: ResultsReads = {
       })
       .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "en", { numeric: true }))
       .map((s): ResultsSection => ({ id: s.id, label: s.label, classId: s.classId, className: s.className, classShortName: s.classShortName, standard: s.standard }));
-  },
-
-  async seen(ctx) {
-    return new Set(readData(await ctx.db.rpc("result_sections_i_see", { p_school_id: ctx.schoolId })) ?? []);
-  },
-
-  async terms(ctx) {
-    const sessionId = await currentSession(ctx);
-    if (!sessionId) return [];
-    return (
-      readData(
-        await ctx.db.from("session_terms").select("id, name, starts_on, ends_on").eq("school_id", ctx.schoolId).eq("session_id", sessionId).order("starts_on"),
-      ) ?? []
-    ).map((t) => ({ id: t.id, name: t.name, startsOn: t.starts_on, endsOn: t.ends_on }));
+    return { sections, terms: (readData(terms) ?? []).map((t) => ({ id: t.id, name: t.name, startsOn: t.starts_on, endsOn: t.ends_on })) };
   },
 
   async school(ctx) {
@@ -138,11 +130,15 @@ const wordsOf = (s: string) =>
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
 
+/** A word that counts something: a number ("1", "UT1") or a roman numeral ("II"), which only the same word matches. */
+const counting = (w: string) => /\p{N}/u.test(w) || /^[ivxl]+$/.test(w);
+
 /**
  * Whether a subject's or a test's name fits what the person named: each word
  * they gave is in the name ("yearly" in "Half-Yearly Exam"), or begins like
- * one of its words ("maths" and "Mathematics"). A number must be one of the
- * name's own numbers, so "Unit Test 1" is not "Unit Test 10".
+ * one of its words ("maths" and "Mathematics"). A word that counts (a number,
+ * "UT1", a roman numeral) must be one of the name's own words, so "Unit Test
+ * 1" is not "Unit Test 10" and "Term I" is not "Term II".
  */
 export function nameFits(name: string, asked: string): boolean {
   const want = wordsOf(asked);
@@ -150,9 +146,19 @@ export function nameFits(name: string, asked: string): boolean {
   const whole = squash(name);
   const own = wordsOf(name);
   return want.every((w) => {
-    if (/^\p{N}+$/u.test(w)) return own.includes(w);
+    if (counting(w)) return own.includes(w);
     return whole.includes(w) || own.some((o) => w.length >= 4 && o.slice(0, 4) === w.slice(0, 4));
   });
+}
+
+/**
+ * The names that fit what the person named: the one called exactly that when
+ * there is one, so "Science" is Science and not also Social Science;
+ * otherwise every name that fits loosely ("maths" for Mathematics).
+ */
+export function namesFitting(names: readonly string[], asked: string): string[] {
+  const exact = names.filter((n) => squash(n) === squash(asked));
+  return exact.length > 0 ? exact : names.filter((n) => nameFits(n, asked));
 }
 
 const romans: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
@@ -188,14 +194,34 @@ export function sectionsNamed(sections: readonly ResultsSection[], asked: string
 
 /** The Section's results narrowed to the subject and the test asked about: what the person asked is all that is counted. */
 function narrowed(results: SectionResults, subject: string | null, test: string | null): AnalysisInput {
+  const subjects = subject === null ? null : new Set(namesFitting(results.subjects.map((s) => s.subject), subject));
+  const kept = results.subjects.filter((s) => subjects === null || subjects.has(s.subject));
+  const tests = test === null ? null : new Set(namesFitting(kept.flatMap((s) => s.tests.map((t) => t.name)), test));
   return {
     children: results.children,
     marks: results.marks,
-    subjects: results.subjects
-      .filter((s) => subject === null || nameFits(s.subject, subject))
-      .map((s) => ({ subject: s.subject, tests: s.tests.filter((t) => test === null || nameFits(t.name, test)) }))
-      .filter((s) => s.tests.length > 0),
+    subjects: kept.map((s) => ({ subject: s.subject, tests: s.tests.filter((t) => tests === null || tests.has(t.name)) })).filter((s) => s.tests.length > 0),
   };
+}
+
+/**
+ * The Section's average over the tests counted, before it is rounded, to say
+ * which Section is highest and lowest: two Sections at 45.4% and 44.6% both
+ * show 45%, yet one did worse. Counted as sectionSummary counts it.
+ */
+function exactAverage(input: AnalysisInput, term: ResultsTerm | null): number | null {
+  const shares: number[] = [];
+  for (const s of input.subjects) {
+    for (const t of s.tests) {
+      if (t.subjectId === null || !testInTerm(t, term) || t.maxMarks <= 0) continue;
+      const byChild = input.marks.get(t.id);
+      for (const c of input.children) {
+        const m = byChild?.get(c.studentId);
+        if (m?.kind === "marks") shares.push((m.value / t.maxMarks) * 100);
+      }
+    }
+  }
+  return shares.length === 0 ? null : shares.reduce((a, b) => a + b, 0) / shares.length;
 }
 
 /** A number of marks as Marks writes it; null stays null. */
@@ -221,13 +247,18 @@ export function resultsTools(ctx: StaffToolContext, reads: ResultsReads = REAL_R
       term: z.string().trim().min(1).max(80).nullable().describe("A term's name as the school calls it; null for the whole session"),
     }),
     async run({ sections: asked, subject, test, term: termAsked }) {
-      const [all, seen, terms, school] = await Promise.all([reads.sections(ctx), reads.seen(ctx), reads.terms(ctx), reads.school(ctx)]);
+      const [seen, school] = await Promise.all([reads.seen(ctx), reads.school(ctx)]);
+      const { sections: all, terms } = await reads.session(ctx, seen);
       const visible = all.filter((s) => seen.has(s.id));
       if (visible.length === 0) return { output: { none: "This person sees no Section's published results." }, line: "No results to read" };
 
       let term: ResultsTerm | null = null;
       if (termAsked !== null) {
-        const found = terms.filter((t) => squash(t.name) === squash(termAsked) || nameFits(t.name, termAsked));
+        const names = namesFitting(
+          terms.map((t) => t.name),
+          termAsked,
+        );
+        const found = terms.filter((t) => names.includes(t.name));
         if (found.length !== 1) {
           return { output: { notFound: `No one term of this session is called "${termAsked}".`, terms: terms.map((t) => t.name) }, line: "No such term" };
         }
@@ -280,7 +311,7 @@ export function resultsTools(ctx: StaffToolContext, reads: ResultsReads = REAL_R
         const summary = sectionSummary(input, term, pass);
         return {
           section: s.label,
-          average: summary.average,
+          average: exactAverage(input, term),
           out: {
             section: s.label,
             children: results.children.length,

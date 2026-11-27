@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SectionResults } from "@/app/[school]/marks/results";
 import type { MarkValue } from "@/lib/marks/sheet";
 import type { ServerSupabase, StaffToolContext } from "./context";
-import { nameFits, resultsTools, sectionsNamed, RESULTS_SECTIONS_MAX, type ResultsReads, type ResultsSection } from "./results";
+import { nameFits, namesFitting, resultsTools, sectionsNamed, RESULTS_SECTIONS_MAX, type ResultsReads, type ResultsSection } from "./results";
 
 const ctx: StaffToolContext = { db: {} as ServerSupabase, userId: "user-kapoor", schoolId: "school-dev", slug: "dev-school", today: "2026-11-27", sections: async () => [], who: { admin: false, codes: [] } };
 
@@ -50,18 +50,19 @@ const BY_SECTION: Record<string, SectionResults> = {
   "s-10a": results("s-10a", [mark(80), mark(80), mark(80)], [mark(20), mark(20), mark(20)]),
 };
 
+const TERMS = [
+  { id: "t1", name: "Term 1", startsOn: "2026-04-01", endsOn: "2026-09-30" },
+  { id: "t2", name: "Term 2", startsOn: "2026-10-01", endsOn: "2027-03-31" },
+];
+
 function reads(over: Partial<ResultsReads> = {}) {
   return {
-    sections: vi.fn(async () => ALL),
     seen: vi.fn(async () => new Set(["s-9a", "s-9b", "s-9c", "s-10a"])),
-    terms: vi.fn(async () => [
-      { id: "t1", name: "Term 1", startsOn: "2026-04-01", endsOn: "2026-09-30" },
-      { id: "t2", name: "Term 2", startsOn: "2026-10-01", endsOn: "2027-03-31" },
-    ]),
+    session: vi.fn(async () => ({ sections: ALL, terms: TERMS })),
     school: vi.fn(async () => ({ passMark: 40, classWord: "Class" })),
     results: vi.fn(async (_ctx: StaffToolContext, id: string) => BY_SECTION[id] ?? null),
     ...over,
-  } as ResultsReads & { results: ReturnType<typeof vi.fn> };
+  } as unknown as ResultsReads & { results: ReturnType<typeof vi.fn> };
 }
 
 const run = (input: Record<string, unknown>, r: ResultsReads = reads()) =>
@@ -92,6 +93,16 @@ describe("the Sections a results question names", () => {
     expect(nameFits("Unit Test 10", "Unit Test 1")).toBe(false);
     expect(nameFits("Unit Test 1", "unit test 1")).toBe(true);
     expect(nameFits("English", "maths")).toBe(false);
+    expect(nameFits("Term II", "Term I")).toBe(false);
+    expect(nameFits("Periodic Test III", "Periodic Test I")).toBe(false);
+    expect(nameFits("UT10", "UT1")).toBe(false);
+    expect(nameFits("Term I", "term i")).toBe(true);
+  });
+
+  it("takes the name called exactly that before the ones that only fit loosely", () => {
+    expect(namesFitting(["Science", "Social Science", "Computer Science"], "science")).toEqual(["Science"]);
+    expect(namesFitting(["Social Science", "Computer Science"], "science")).toEqual(["Social Science", "Computer Science"]);
+    expect(namesFitting(["Mathematics", "English"], "maths")).toEqual(["Mathematics"]);
   });
 });
 
@@ -121,6 +132,43 @@ describe("published_results", () => {
     expect(out.sections[0]!.publishedTests).toBe(1);
     expect(out.sections[0]!.subjects.map((s) => s.subject)).toEqual(["Mathematics"]);
     expect(out.highestAverage).toBeUndefined();
+  });
+
+  it("reads the session that holds the Sections the person sees, and its terms", async () => {
+    const r = reads();
+    await run({ term: "Term 1" }, r);
+    expect(r.session).toHaveBeenCalledWith(ctx, new Set(["s-9a", "s-9b", "s-9c", "s-10a"]));
+  });
+
+  it("finds a term called Term I when the school also has Term II", async () => {
+    const roman = [
+      { id: "t1", name: "Term I", startsOn: "2026-04-01", endsOn: "2026-09-30" },
+      { id: "t2", name: "Term II", startsOn: "2026-10-01", endsOn: "2027-03-31" },
+    ];
+    const out = (await run({ sections: ["9-A"], term: "Term I" }, reads({ session: vi.fn(async () => ({ sections: ALL, terms: roman })) }))).output as Out;
+    expect(out.sections[0]!.publishedTests).toBe(2);
+  });
+
+  it("ranks Sections on their averages before rounding", async () => {
+    const one = (id: string, maths: number[]): SectionResults => {
+      const base = results(id, maths.map(mark), [ABSENT, ABSENT, ABSENT]);
+      return base;
+    };
+    // 9-A: 45.4% and 9-B: 44.6% of 500 marks; both show as 45%.
+    const big = (id: string, value: number): SectionResults => {
+      const r = one(id, [0, 0, 0]);
+      r.subjects[1]!.tests[0]!.maxMarks = 500;
+      r.marks.set(`${id}-maths`, new Map([[`${id}-k1`, mark(value)]]));
+      return r;
+    };
+    const r = reads({
+      seen: vi.fn(async () => new Set(["s-9a", "s-9b"])),
+      results: vi.fn(async (_c: StaffToolContext, id: string) => (id === "s-9a" ? big(id, 227) : big(id, 223))),
+    });
+    const out = (await run({ sections: ["9-A", "9-B"] }, r)).output as Out;
+    expect(out.sections.map((s) => s.averagePercent)).toEqual([45, 45]);
+    expect(out.lowestAverage).toEqual(["9-B"]);
+    expect(out.highestAverage).toEqual(["9-A"]);
   });
 
   it("counts a term's tests only", async () => {
@@ -171,7 +219,7 @@ describe("published_results", () => {
 
   it("refuses more Sections than one read sets side by side", async () => {
     const many = Array.from({ length: RESULTS_SECTIONS_MAX + 1 }, (_, i) => section(`m-${i}`, `M-${i}`, `c-${i}`, `Class M${i}`, `M${i}`, null));
-    const r = reads({ sections: vi.fn(async () => many), seen: vi.fn(async () => new Set(many.map((s) => s.id))) });
+    const r = reads({ session: vi.fn(async () => ({ sections: many, terms: TERMS })), seen: vi.fn(async () => new Set(many.map((s) => s.id))) });
     expect((await run({}, r)).output).toEqual({ notRead: expect.stringContaining(String(RESULTS_SECTIONS_MAX)), classesTheySee: expect.any(Array) });
     expect(r.results).not.toHaveBeenCalled();
   });
