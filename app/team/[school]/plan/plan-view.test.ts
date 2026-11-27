@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planText } from "@/lib/adapting/plan";
 import { salaryLayoutProposal } from "@/lib/adapting/proposals";
-import { choicesView, cleanGoAheadFrom, cleanLines, gapsView, planBody, planInputFrom, planNow, samePlan, savedPlan, versionsView, type PlanCase } from "./plan-view";
+import { choicesView, cleanGoAheadFrom, headsLine, cleanLines, gapsView, planBody, planInputFrom, planNow, samePlan, savedPlan, versionsView, type PlanCase } from "./plan-view";
 
 /**
  * The week-two plan's page, read from a school's case (A11): only what the
@@ -85,9 +85,18 @@ describe("the plan made from the case", () => {
       reading("r3", { checked_at: "2026-11-25T00:00:00Z", removed_at: "2026-11-26T00:00:00Z" }),
     ];
     const docs = planInputFrom(c, "2026-11-28", lines).fromDocuments;
-    expect(docs).toHaveLength(1);
-    expect(docs[0]!.place).toBe("salary_sheet");
+    expect(docs).toEqual([{ place: "salary_sheet", text: "The monthly salary sheet read as the school writes it, with 1 pay line and 0 deductions." }]);
     expect(planNow(c, "2026-11-28", lines).plan.setUp.map((s) => s.heading)).toContain("The salary sheet");
+  });
+
+  it("tells the heads what will be set up from a document, never the team's working notes", () => {
+    const staff = { kind: "staff_list", headingsRow: 2, columns: [], columnProblems: [], answers: {}, rows: 87, records: Array.from({ length: 84 }, () => ({})), problems: [{}, {}, {}], notes: [], posts: [], adminName: null, cutShort: false };
+    expect(headsLine("staff_list", staff)).toBe("84 staff from the school's staff list.");
+    const letterhead = { kind: "letterhead", preset: "centred", name: "", lines: [], font: "x", logo: false, boardLogo: false };
+    expect(headsLine("letterhead", letterhead)).toBe("The school's letterhead, as on its own paper.");
+    expect(headsLine("report_card", { kind: "report_card", body: {}, unplaced: [{}, {}], placed: 12 })).toBe("The report card, laid out as the school's own.");
+    expect(headsLine("staff_list", { kind: "timetable" })).toBeNull();
+    for (const line of [headsLine("staff_list", staff), headsLine("letterhead", letterhead)]) expect(line).not.toMatch(/fix|settle|look at|left out|no logo/);
   });
 
   it("is not ready without someone in Finance", () => {

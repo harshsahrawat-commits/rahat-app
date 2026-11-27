@@ -857,8 +857,9 @@ version is a row of `case_plans`.
   stands by: the people chosen who were not taken off the list, the sources
   not removed and not from someone taken off, the findings not struck out,
   and each reading of a document the team checked against the file, as one
-  line under the place it fills (a staff list under Staff, a salary sheet
-  under The salary sheet). The screen sends only the owner's own lines: who
+  plain line under the place it fills saying what Rahat will set up from it
+  ("84 staff from the school's staff list", under Staff); what the team still
+  has to settle in a reading stays on its reading screen. The screen sends only the owner's own lines: who
   will be in Finance and can sign in, and who will be able to see what. They
   are kept in the version, and the next version starts from them. A version
   never changes; a version that would say what the newest one says is

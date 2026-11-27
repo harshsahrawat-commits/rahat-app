@@ -18,7 +18,10 @@
 import { groupLeads, makePlan, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
 import { OUTCOMES, type Outcome } from "@/lib/adapting/night";
 import { todayInIndia } from "@/lib/attendance/register";
-import { proposalView, type ProposalRead } from "../reading-view";
+import { keptProposal } from "@/lib/adapting/case-reading";
+import type { Proposal } from "@/lib/adapting/proposals";
+import { SCHOOL_DOCUMENT_KIND_NAMES } from "@/lib/documents/school-documents";
+import type { ProposalRead } from "../reading-view";
 import { GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
 
 export { ACCESS_CHARS, ACCESS_MAX, FINANCE_CHARS, FINANCE_MAX, GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
@@ -83,6 +86,49 @@ export const PROPOSAL_PLACES: Readonly<Record<string, string>> = {
   student_list: "classes",
 };
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+/**
+ * What Rahat will set up from one checked reading, in one plain line for the
+ * heads ("84 staff from the school's staff list"). Never the reading screen's
+ * own summary, which counts what the team still has to settle: the heads read
+ * what will be set up, not the team's working notes. Null for a reading this
+ * page cannot read.
+ */
+export function headsLine(kind: string, body: unknown): string | null {
+  let p: Proposal | null;
+  try {
+    p = keptProposal(kind, body);
+  } catch {
+    return null;
+  }
+  if (!p) return null;
+  switch (p.kind) {
+    case "calendar":
+      return `The ${typeof p.session?.name === "string" ? `${p.session.name} ` : ""}calendar from the school's year planner, with ${plural(len(p.days), "day", "days")} that break the ordinary week: holidays, exams and events.`;
+    case "timetable":
+      return `The week's timetable from the school's timetable sheet: ${plural(len(p.lessons), "lesson", "lessons")} for ${plural(len(p.sections), "Section", "Sections")}, with ${plural(len(p.teachers), "teacher", "teachers")}.`;
+    case "report_card":
+      return "The report card, laid out as the school's own.";
+    case "document": {
+      const name = (SCHOOL_DOCUMENT_KIND_NAMES as Record<string, string>)[p.documentKind];
+      return name ? `The school's ${name}, laid out as its own.` : "One of the school's documents, laid out as its own.";
+    }
+    case "letterhead":
+      return `The school's letterhead${p.logo ? ", with its logo" : ""}, as on its own paper.`;
+    case "salary_sheet":
+      return `The monthly salary sheet read as the school writes it, with ${plural(len(p.earnings), "pay line", "pay lines")} and ${plural(len(p.deductions), "deduction", "deductions")}.`;
+    case "staff_list":
+      return `${plural(len(p.records), "member of staff", "staff")} from the school's staff list.`;
+    case "student_list": {
+      const c = p.counts ?? ({} as Partial<typeof p.counts>);
+      return `${plural(num(c.children), "child", "children")} in ${plural(num(c.classes), "Class", "Classes")} and ${plural(num(c.sections), "Section", "Sections")} from the school's student list, with ${plural(num(c.guardians), "parent's record", "parents' records")}.`;
+    }
+  }
+}
+
 const isOutcome = (value: string | null): value is Outcome => value !== null && (OUTCOMES as readonly string[]).includes(value);
 const isAnswer = (value: string | null): value is OwnerAnswer => value === "build_for_every_school" || value === "not_planned";
 
@@ -126,8 +172,8 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
     fromDocuments: c.proposals
       .filter((p) => p.checked_at !== null && p.removed_at === null && kept.has(p.source_id) && Object.hasOwn(PROPOSAL_PLACES, p.kind))
       .flatMap((p) => {
-        const view = proposalView(p, [], "");
-        return view.cannotShow ? [] : [{ place: PROPOSAL_PLACES[p.kind]!, text: view.line }];
+        const text = headsLine(p.kind, p.body);
+        return text === null ? [] : [{ place: PROPOSAL_PLACES[p.kind]!, text }];
       }),
     finance: lines.finance,
     access: lines.access,
