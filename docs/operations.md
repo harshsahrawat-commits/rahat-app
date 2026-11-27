@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-11-24 at dbe45ce
+verified: 2026-11-27 at 14d6345
 ---
 
 # Operations
@@ -437,7 +437,7 @@ The local seed has one team member, `team@rahat.test`, with Dev School's case fi
 
 ## Deployments
 
-The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview; a merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
+The Vercel project `rahat` is connected to this repository. A pull request branch builds a Preview, except a branch starting `claude/`, which `vercel.json` (`git.deploymentEnabled`, `"claude/**": false`) keeps from deploying at all, because Claude's pull requests run about 60 to 80 pushes a day and used up the free plan's daily deploy limit; the build is still proved by the `Quality gates` check, and a branch with another name (the owner's own, Dependabot's) still gets a Preview; a merge to `main` builds Production, which serves `userahat.com` and `app.userahat.com`. A build or deploy never applies a migration, the storage SQL or the email templates.
 
 Every environment variable is scoped to Production only. Preview and Development hold none:
 
