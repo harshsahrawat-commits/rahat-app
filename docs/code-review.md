@@ -2,7 +2,7 @@
 purpose: How every change is reviewed before it merges, wherever Claude Code is working (a project, a Terminal or Desktop session, a single cloud session), with who reviews, what a reviewer may report, the reviewer's steps and the proof a merge needs
 read_when: Before opening a pull request, reviewing one, answering a review or merging; before changing how review works or setting it up in a new repository
 kind: living
-verified: 2026-11-21 at 1cfa6c3
+verified: 2026-11-27 at d97019c
 ---
 
 # Code review
@@ -75,7 +75,7 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 
 - **The builder answers every finding.** A bug: fix it everywhere the same mistake appears, not only on the line flagged, or reply saying why it is not one. A drift: take it to the owner, and never rewrite the pull request description to make the drift disappear. A pre-existing bug: open an issue for it, name it in a reply, and take it to the owner. Then the builder asks for a review of its new head commit.
 - **The proof a merge needs is the same everywhere:** a "Claude review of <sha>" summary for the head commit with no finding left open, and the repository's required checks green on that same commit. A review of an earlier commit does not count, so the merge is locked to the reviewed commit (`gh pr merge --match-head-commit <sha>`). A review that did not finish leaves no summary, and is asked for again.
-- **Three rounds that leave a finding unsettled go to the owner.**
+- **Three rounds that leave a finding unsettled go to the owner.** After four reviews of one pull request, a further rare corner-case finding becomes a GitHub issue and does not hold the merge, unless it touches children's data or signing in (the owner, 24 November 2026).
 - Whether the builder may merge without the owner's word is the repository's own rule, in `CLAUDE.md`. This file only says what a merge must show first.
 
 ## Testing the reviewer
@@ -88,7 +88,7 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
 - **Who uses Rahat:** schools, parents and staff. A finding says how it affects them, in plain words for a founder who is not an engineer.
 - **The default branch is `main`; the required checks are `Quality gates` and `RLS integration`.**
 - **A change is sensitive when it touches** `supabase/` (a migration, a policy, a function, storage), signing in or sessions (`app/auth`, `app/actions/auth.ts`, `lib/supabase`, `middleware.ts`), payments, a child's or a family's data, or `.github/workflows/`.
-- **The reviewer thread runs on Fable 5.2 at high,** as `CLAUDE.md`, "Claude Code projects", sets out for every session in a project; project memory holds the test set.
+- **The reviewer thread runs on Sonnet 5.5 at medium, and on Opus 5.5 at high for a sensitive change,** as `CLAUDE.md`, "Claude Code projects", sets out for every session in a project; project memory holds the test set.
 - **A reviewer also checks these, each a rule of `CLAUDE.md`:**
   - A new table enables RLS, gets explicit grants and coverage in `supabase/rls.integration.test.ts`.
   - A new function revokes `execute` from `public` and `anon` and grants it to the one role that needs it; a `security definer` function sets `search_path = ''`.
