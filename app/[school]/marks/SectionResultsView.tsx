@@ -43,7 +43,7 @@ export default function SectionResultsView({ school, results }: { school: string
                   </th>
                   {s.tests.map((t) => (
                     <th key={t.id} scope="col" className={`${cell} min-w-[8rem] font-medium`}>
-                      <Link href={`/${school}/marks/tests/${t.id}`} className="text-text underline underline-offset-4 decoration-muted/50 hover:decoration-text">
+                      <Link href={`/${school}/marks/tests/${t.id}?section=${results.sectionId}`} className="text-text underline underline-offset-4 decoration-muted/50 hover:decoration-text">
                         {t.name}
                       </Link>
                       <span className="block font-normal">{formatDate(t.conductedOn)}</span>

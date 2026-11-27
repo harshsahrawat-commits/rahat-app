@@ -3,9 +3,11 @@
  * it was held, what it is out of, the day its marks are due and where it
  * stands, newest first; then "Add a test" (step 1's marks flow).
  *
- * Only the group's teachers who enter marks open it (groups_i_mark; #64); for
- * anyone else, and for an address that names no such group, the page doesn't
- * exist. The school comes from the address (#34); every read that fails
+ * Only the group's teachers who enter marks open it (groups_i_mark; #64), and
+ * the admin, who keeps every open group's (groups_i_may_mark; #1051) and
+ * comes from a Section's results in Classes: ?section= names that Section,
+ * and the back link returns there (to its first Section's when none is named). For anyone else, and for an address that
+ * names no such group, the page doesn't exist. The school comes from the address (#34); every read that fails
  * reaches the "couldn't load" screen (#75).
  */
 
@@ -21,15 +23,14 @@ import { PAGE_GUTTER } from "@/lib/page-frame";
 import TestDetailsForm from "../../TestDetailsForm";
 import { schoolCalendars } from "../../../calendar-reads";
 import { MARKS_COPY as COPY } from "../../copy";
-import { readGroupTests, readMarkGroups, readTestChoices } from "../../read";
+import { readGroupTests, readMayMarkGroup, readTestChoices } from "../../read";
 
-/** The group in the address, among the person's own, with the others (cached per request). */
+/** The group in the address, among those the person may keep, with their others in its subject (cached per request). */
 const myGroup = cache(async (school: string, groupId: string) => {
   const actor = await staffForPage(school);
   if (!actor || !isUuid(groupId)) return null;
-  const groups = await readMarkGroups(actor);
-  const group = groups.find((g) => g.id === groupId);
-  return group ? { actor, group, groups } : null;
+  const found = await readMayMarkGroup(actor, groupId);
+  return found ? { actor, ...found } : null;
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; groupId: string }> }): Promise<Metadata> {
@@ -38,11 +39,27 @@ export async function generateMetadata({ params }: { params: Promise<{ school: s
   return { title: found ? COPY.group.tabTitle(found.group.label) : "Page not found — Rahat" };
 }
 
-export default async function GroupMarksPage({ params }: { params: Promise<{ school: string; groupId: string }> }) {
+export default async function GroupMarksPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ school: string; groupId: string }>;
+  searchParams: Promise<{ section?: string | string[] }>;
+}) {
   const { school, groupId } = await params;
   const found = await myGroup(school, groupId);
   if (!found) notFound();
-  const { actor, group, groups } = found;
+  const { actor, group, sameSubject, own, keepsOthers } = found;
+  // The Section whose results the person came from, when it is one of the group's; for the
+  // admin, who keeps the group without teaching it, its first Section's otherwise (#1051).
+  const asked = (await searchParams).section;
+  const from = (typeof asked === "string" ? group.sections.find((s) => s.id === asked) : undefined) ?? (own ? null : (group.sections[0] ?? null));
+  const back = from
+    ? { href: `/${school}/marks/sections/${from.id}`, label: `${COPY.results.heading}, ${from.label}` }
+    : keepsOthers
+      ? { href: `/${school}/marks`, label: COPY.back }
+      : null;
+  const keep = from ? `?section=${from.id}` : "";
 
   const [tests, choices, calendars] = await Promise.all([
     readGroupTests(actor, group.id),
@@ -51,20 +68,20 @@ export default async function GroupMarksPage({ params }: { params: Promise<{ sch
   ]);
   const calendar = marksCalendar(calendars, group.classLevelIds);
   // "Also add it for": the person's other groups in the same subject and Class.
-  const others = groups
+  const others = sameSubject
     .filter((g) => g.id !== group.id && g.subjectId === group.subjectId && g.classLevelIds.some((c) => group.classLevelIds.includes(c)))
     .map((g) => ({ value: g.id, label: g.label }));
   const cell = "px-4 py-3 text-left align-top";
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
-      {groups.length > 1 ? (
+      {back ? (
         <Link
-          href={`/${school}/marks`}
+          href={back.href}
           className="inline-flex items-center min-h-[44px] text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
         >
           <span aria-hidden="true">←&nbsp;</span>
-          {COPY.back}
+          {back.label}
         </Link>
       ) : null}
       <h1 className="mt-2 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{group.label}</h1>
@@ -101,7 +118,7 @@ export default async function GroupMarksPage({ params }: { params: Promise<{ sch
                   <tr key={t.id}>
                     <th scope="row" className={`${cell} font-medium`}>
                       <Link
-                        href={`/${school}/marks/tests/${t.id}`}
+                        href={`/${school}/marks/tests/${t.id}${keep}`}
                         className="text-text underline underline-offset-4 decoration-muted/50 hover:decoration-text"
                       >
                         {t.name}
@@ -120,7 +137,7 @@ export default async function GroupMarksPage({ params }: { params: Promise<{ sch
       )}
 
       <h2 className="mt-12 font-heading font-semibold text-text text-[24px]">{COPY.group.addHeading}</h2>
-      <TestDetailsForm mode="add" slug={school} groupId={group.id} others={others} terms={choices.terms} parts={choices.parts} />
+      <TestDetailsForm mode="add" slug={school} groupId={group.id} others={others} terms={choices.terms} parts={choices.parts} keep={keep} />
     </section>
   );
 }

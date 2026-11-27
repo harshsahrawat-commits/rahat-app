@@ -54,6 +54,12 @@ const ADMIN_ADMITS = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261124210000_admin_admits_children.sql"),
   "utf8",
 );
+// The admin keeps the school's other work (20261125010000, #1051): the Admin
+// kind's description says the admin can do any of the school's work.
+const ADMIN_OTHER_WORK = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261125010000_admin_keeps_the_schools_other_work.sql"),
+  "utf8",
+);
 const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage"];
 const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
 
@@ -220,25 +226,26 @@ describe("the default kinds", () => {
       ),
     ];
     expect(rows.length).toBe(DEFAULT_KINDS.length);
-    // Rewordings since, each from that rewrite's words where the school kept them.
-    const reworded = new Map(
-      [
-        ...[SALARIES, ADMIN_ADMITS].flatMap((sql) => [
-          ...sql.matchAll(
-            /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
-          ),
-        ]),
-      ].map(([, to, key, from]) => [key!, { from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }]),
-    );
-    expect([...reworded.keys()]).toEqual(["accounts", "admin"]);
+    // Rewordings since, oldest first, each from the words before it where the
+    // school kept them.
+    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK]
+      .flatMap((sql) => [
+        ...sql.matchAll(
+          /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
+        ),
+      ])
+      .map(([, to, key, from]) => ({ key: key!, from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }));
+    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes));
       expect(reach, key).toBe(kind.reach);
-      const words = description!.replace(/''/g, "'");
-      const later = reworded.get(key!);
-      if (later) expect(later.from, key).toBe(words);
-      expect(later?.to ?? words, key).toBe(kind.description);
+      let words = description!.replace(/''/g, "'");
+      for (const later of rewordings.filter((r) => r.key === key)) {
+        expect(later.from, key).toBe(words);
+        words = later.to;
+      }
+      expect(words, key).toBe(kind.description);
     }
     // Since then, every school's copy of the kinds that hold "Send notices to
     // parents" by default gained it.
@@ -293,12 +300,14 @@ describe("can", () => {
     const teacher = { codes: ["attendance.mark", "marks.enter"] };
     expect(can(teacher, "attendance.mark")).toBe(true);
     expect(can(teacher, "health.manage")).toBe(false);
-    // The admin holds set-up, staff and the codes the database lists for the
-    // admin (admin_holds(): a child's health since #1051), and no other.
-    const admin = { codes: ["setup.manage", "staff.manage", "health.manage"] };
+    // The admin holds set-up, staff and every other code, which the database
+    // lists for the admin (admin_holds(), #1025, #1051).
+    const admin = { codes: [...PERMISSION_CODES] };
     expect(can(admin, "staff.manage")).toBe(true);
     expect(can(admin, "health.manage")).toBe(true);
-    expect(can(admin, "marks.enter")).toBe(false);
+    expect(can(admin, "marks.enter")).toBe(true);
+    expect(can(admin, "pay.manage")).toBe(true);
+    expect(can(admin, "nope" as never)).toBe(false);
     expect(can(teacher, "nope" as never)).toBe(false);
   });
 });

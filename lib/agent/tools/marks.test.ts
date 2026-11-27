@@ -11,7 +11,7 @@ const TEST = uid(100);
 
 const ctx: StaffToolContext = { db: {} as ServerSupabase, userId: "user-sharma", schoolId: "school-dev", slug: "dev-school", today: "2026-11-04", sections: async () => [], who: { admin: false, codes: [] } };
 
-const group = (id: string, label: string, subject = "Mathematics"): MarkGroup => ({ id, sessionId: "s", subjectId: "sub", subject, label, classLevelIds: [], place: 0 });
+const group = (id: string, label: string, subject = "Mathematics"): MarkGroup => ({ id, sessionId: "s", subjectId: "sub", subject, label, classLevelIds: [], sections: [], place: 0 });
 const MATHS = group("g-maths", "Mathematics, 4-A");
 const ENGLISH = group("g-eng", "English, 4-A", "English");
 const SCIENCE = group("g-sci", "Science, 4-B", "Science");

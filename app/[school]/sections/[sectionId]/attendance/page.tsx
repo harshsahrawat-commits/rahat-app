@@ -10,8 +10,8 @@
  * Sections (codes_for_section). The Class teacher reaches her own Section
  * from "Your class" on the home page; any other teacher, such as the one who
  * has 8-B in the first period, chooses the class there. Rahat shows who took
- * the day. The school's other staff (by default the principal, the office,
- * the counsellor and the admin, who do not mark attendance) are told the page
+ * the day, and the admin takes any Section's (#1051). The other staff (by
+ * default the principal, the office and the counsellor) are told the page
  * is for the staff who take the class's attendance and who they are signed in
  * as (#228); an address that names no Section of the school says the page
  * doesn't exist. Whoever said "I'll do it" on a cover request for this

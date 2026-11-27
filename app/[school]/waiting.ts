@@ -175,10 +175,11 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   if (!actor) return null;
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
+  const own = ownCodes(actor);
   const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings] = await Promise.all([
-    takesAttendance(actor) ? registerItems(actor, slug, today, calendars) : [],
-    // The office's, by the person's own codes: the admin may admit children but is not asked to (#1025).
-    ownCodes(actor).then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
+    // Both by the person's own codes: the admin may take any register and admit children but is not asked to (#1025, #1051).
+    own.then((codes) => (takesAttendance({ codes }) ? registerItems(actor, slug, today, calendars) : [])),
+    own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
     isAdminRole(actor.role) ? setupGapItems(actor, slug, today) : [],
     isAdminRole(actor.role) ? skillsToAnswer(actor, slug) : [],
     staffNotices(slug),

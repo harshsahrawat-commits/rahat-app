@@ -14,10 +14,10 @@ import { SALARIES_WORDS as words } from "@/lib/pay/salaries-words";
 // 60 recorded, 50 paid" and the way to the month's list; and a picker for an
 // older month.
 //
-// Only for whoever looks after salaries at this school today
-// (salariesForPage(), the database's schools_i_pay()); everyone else, the
-// principal and the admin included, finds it not there. The [school] layout
-// above has already turned away anyone not of the school.
+// Only for whoever looks after salaries at this school today, and the
+// school's admin (salariesForPage(), the database's schools_i_pay(); #1051);
+// everyone else, the principal included, finds it not there. The [school]
+// layout above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${words.title} — Rahat` };
 
 export default async function SalariesPage({

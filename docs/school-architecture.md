@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-25 at 76263b0
+verified: 2026-11-25 at fa11f05
 ---
 
 # How Rahat understands a school
@@ -679,8 +679,10 @@ next Section. A year-end promotion screen is designed but not built yet
   The Class teacher takes her own Section's; when she is away, the teacher who
   has the Section in the first period takes it. **Rahat records who marked
   each child**, and when, and keeps every earlier mark with its marker in the
-  ledger. The principal, the office, the counsellor and the admin do not mark
-  or change attendance; they, and every teacher, can see it. **The one
+  ledger. The principal, the office and the counsellor do not mark or change
+  attendance; they, and every teacher, can see it. The admin may take any
+  Section's register since #1051 ([part 10](#10-what-the-admin-controls)),
+  and is not asked to. **The one
   exception is a cover**: whoever says "I'll do it" on a colleague's request
   to take a Section's register can take that register on that day only, even
   the principal or the office (#718, the owner's decision of 10 November
@@ -815,16 +817,18 @@ it sets the school up, which the admin never opens (decision 18,
 [adapting the product](adapting-plan.md)). The admin has read every record
 since the access rebuild (#64; the owner, 3 October 2026, health included,
 which reversed the 22 September 2026 default that kept health from the admin).
-A test's unpublished marks stay its teacher's working copy. The admin ticks the
+Since #1051 that includes a test's marks before they are published, which the
+3 October 2026 rule kept as the teacher's working copy. The admin ticks the
 children of a teaching group the admin made
 ([above](#the-children-of-a-group-the-admin-made); the owner, 7 November 2026).
 
-**The access rule keeps a short list of the codes the admin holds for the
-whole school, whatever the admin's kind says** (`admin_holds()`, migration
+**The access rule keeps a list of the codes the admin holds for the whole
+school, whatever the admin's kind says** (`admin_holds()`, migration
 `20261124210000`); `has_ability()`, `children_in_scope()` and
 `sections_in_scope()` read it, so every check of a listed code, in the database
 and on the screens, lets the admin through for every child and Section of the
-school. The list so far:
+school. Since #1051 it lists every code a kind can carry, so the admin holds
+every code:
 
 - **admitting children** (`pupils.admit`, #1025): the admin admits a child,
   gives parents their sign-ins, records a child leaving, records subject
@@ -835,16 +839,47 @@ school. The list so far:
   them (`remarks.write`; a subject's remark still needs teaching it). With the
   details come the child's story by date, notes in the admin's own diary,
   messages to colleagues about the child, and notes on record about a child
-  or an application, which the admin also alone removes.
+  or an application, which the admin also alone removes;
+- **the register and marks** (#1051, migration `20261125000000`): taking any
+  Section's register and reading it (`attendance.mark`, `attendance.see`),
+  and keeping any teaching group's tests and marks (`marks.enter`,
+  `marks.see_published`). A test belongs to a group, and only those who keep
+  the group's marks add, change, publish and read it before it is published:
+  `groups_i_mark()` is the groups the person teaches today with "enter marks"
+  by their own place in the school (so a group the admin teaches is not put
+  to them either), and `groups_i_may_mark()` adds, for the admin, every group of the school
+  open today or later. The app asks it only of the groups a page or an
+  action is about (`groups_i_may_mark_among()`), since the admin's whole list
+  can pass the API's row limit of 1,000 in a large school. Every rule a teacher's writes meet (today and the six
+  days before for a register, a mark within the test's maximum, a child in
+  the group on the test's day, nothing changed once published) meets the
+  admin's too. The admin reaches a register from the Section's attendance in
+  Classes ("Open the register to mark or change it") and a group's mark sheet
+  from the Section's results ("Add a test or enter marks").
 
-The rest of the admin's codes, the register and marks, notices, documents,
-reports, salaries and the office's other work, follow in the same list
-(#1051); until each is added, the admin reads those records and changes none.
-The admin may do all of this but is not asked to: "Waiting for you" reads the
-codes the person holds by their own place in the school (`my_own_codes()`;
-`ownCodes()` in `lib/school/staff-actor.ts`), so the admissions work stays the
-office's there, and who receives requests to the office (the Office
-department, which every admin is in) is unchanged.
+- **the rest of the school's work** (#1051, migration `20261125010000`):
+  notices to parents (`notices.send`), so the admin writes to the parents of
+  the whole school, any Class, Section or teaching group and any child, an
+  admin who is also an in-charge of some Classes included
+  (`notice_whole_school()`), and asks any child's family through a request;
+  report cards and certificates (`reports.issue`), which the admin already
+  issued by being the admin (decision 8); salaries (`pay.manage`), so the
+  admin reads every payslip, records a month and has Salaries in the side
+  menu ([pay.md](pay.md)); and the codes of the work Rahat has not built
+  (`documents.capture`, `tasks.review`, `fees.manage`, `transport.manage`,
+  `library.manage`), so the admin holds them the day each is built.
+
+The admin may do all of this but is not asked to: "Waiting for you" reads the codes the person holds by their
+own place in the school (`my_own_codes()`; `ownCodes()` in
+`lib/school/staff-actor.ts`) and the groups they keep by teaching
+(`groups_i_mark()`), so the admissions work stays the office's there, no
+register or test to mark is put to the admin, the home page offers the admin
+no "Take attendance for another class", and Marks stays out of the admin's
+side menu. Who receives requests to the office (the Office department, which
+every admin is in) is unchanged, and a salary question goes to whoever looks
+after salaries by their kind, an ability or a place in Finance
+(`pay_office_today()`), and to the admin only when nobody does
+(`pay_contact()`).
 
 The [configuration model](school-configuration-model.md) separates applicable
 requirements, Rahat capabilities, school choices and records. The three kinds
@@ -963,7 +998,7 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office, the counsellor or the admin (the owner, 1 October 2026) |
+| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026) |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 
@@ -1405,7 +1440,7 @@ The owner's decisions:
 - **Notices** (the owner, 25 October 2026, replacing "at first only the admin
   posts them, to the whole school"). One tick, "Send notices to parents", whose
   reach follows responsibility: the whole school for the Principal kind (the
-  Vice Principal included) and the office; a group for whoever is responsible
+  Vice Principal included), the office and, since #1051, the admin; a group for whoever is responsible
   for it (an in-charge's Classes, a Class teacher's Section, a subject teacher's
   teaching group, a club or house in-charge once those exist); one child's
   parents for anyone whose work reaches the child. The audience is a group
@@ -1465,7 +1500,7 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   below.
 - **Marks.** A subject teacher enters and sees marks only for the teaching
   groups they teach. When a test's marks are finished, the teacher presses
-  **Publish**; until then only that teacher sees them. After Publish, the Class
+  **Publish**; until then only that teacher (and the admin, since #1051) sees them. After Publish, the Class
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
@@ -1484,13 +1519,16 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   teacher (their own Section), subject teachers (the children they teach), the
   office, the principal and the counsellor hold both. Transport and Accounts
   get only what their work needs once those features exist.
-- **The admin** sees everything about the school, health included, and changes
-  nothing in children's records: no attendance, marks, health or details
-  (reversing the 22 September and 3 October decisions that the admin never
-  sees health). Set-up and staff stay the admin's. Since #1025 the admin also
-  does the work of the staff who admit children ([What the admin
-  controls](#10-what-the-admin-controls)). A test's unpublished marks
-  stay the teacher's working copy, from the admin too.
+- **The admin** sees everything about the school, health included (reversing
+  the 22 September and 3 October decisions that the admin never sees health).
+  This rule had the admin change nothing in children's records (no attendance,
+  marks, health or details) and kept a test's unpublished marks the teacher's
+  working copy, from the admin too. The owner's rule of 21 November 2026
+  replaced that: the admin may do anything inside the school except open the
+  case file, so the admin admits children (#1025), keeps every child's record,
+  takes any register and keeps any group's tests and marks, unpublished ones
+  included (#1051; [What the admin controls](#10-what-the-admin-controls)).
+  Set-up and staff stay the admin's.
 - **Admitting a child** is the office's work; **moving children into new
   Sections at the start of the year** is a responsibility the admin gives to a
   teacher (Section allotment).
