@@ -20186,6 +20186,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     // A child who leaves the school leaves the groups they were ticked into,
     // as their place ends (#981). A place that ends while the child stays (a
     // move to another Section) leaves a ticked membership alone.
+    /** Inside inTx, on the owner connection: the made-up year 2026-27 ends on 31 March 2027, and the cases below
+     * count up to 25 days ahead of today inside it, so from March 2027 they would fail with nothing wrong in Rahat
+     * (#1007). The year is stretched to reach a month ahead of today, and a later year of either school that would
+     * overlap it starts after it. Before March 2027 nothing changes. Triggers are off for these writes only, since the
+     * overlap check would refuse the stretch before the next year moves, and the case's transaction rolls it back. */
+    async function yearReachesAhead(): Promise<void> {
+      await client.query("set local session_replication_role = replica");
+      for (const school of [S1, S2]) {
+        await client.query(
+          `update academic_sessions a set ends_on = ${TODAY} + 30
+             from schools s
+            where s.id = $1 and a.id = s.current_session_id and a.ends_on < ${TODAY} + 30`,
+          [school],
+        );
+        await client.query(
+          `update academic_sessions a set starts_on = ${TODAY} + 31, ends_on = greatest(a.ends_on, ${TODAY} + 32)
+             from schools s join academic_sessions cur on cur.id = s.current_session_id
+            where s.id = $1 and a.school_id = $1 and a.id <> cur.id
+              and a.starts_on <= ${TODAY} + 30 and a.ends_on >= cur.starts_on`,
+          [school],
+        );
+      }
+      await client.query("set local session_replication_role = origin");
+    }
+    /** inTx, in a year that reaches a month ahead of today. */
+    const inYear = <T>(fn: (as: (uid: string | null) => Promise<void>) => Promise<T>): Promise<T> =>
+      inTx(async (as) => {
+        await yearReachesAhead();
+        return fn(as);
+      });
+
     describe("a child who leaves the school leaves those groups (20261124003000)", () => {
       const LEAVE = `select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`;
       /** Inside inTx, on the owner connection: the child ticked into the group since 1 June. */
@@ -20199,7 +20230,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         (await client.query<{ id: string }>("select audience_children($1, 'group', array[$2]::uuid[]) as id", [S1, g])).rows.map((r) => r.id).sort();
 
       it("the membership ends on their last day, the group stops reaching the family, and the admin can save its list", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await tickedInJune(g, s.stuPriA);
           const leaver = await tickedInJune(g, s.stuPriB);
@@ -20224,7 +20255,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("one ticked after the day they left never held, and is removed", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await as(ADM);
           expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriA, s.stuPriB]])).r).toMatchObject({ added: 2 });
@@ -20238,7 +20269,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a mark in the group after their last day refuses the leaving, whether the membership would end or be removed", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           // Ended: ticked since June, with a mark in a test of the club held today.
           const g = await club();
           await tickedInJune(g, s.stuPriB);
@@ -20275,7 +20306,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a move to another Section leaves a ticked membership as it is", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           const kept = await tickedInJune(g, s.stuPriA);
           await asPlacer(as);
@@ -20295,7 +20326,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         insId("select id from subject_enrollments where teaching_group_id = $1 and student_id = $2", [g, child]);
 
       it("a leaving recorded ahead ends the membership on that day, and a child ticked in, or a choice given its group, after it ends then too", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           const before = await tickedInJune(g, s.stuPriB);
           await asPlacer(as);
@@ -20313,7 +20344,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await endOf(await memberOf(second, s.stuPriA))).toBeNull();
         });
         // A choice of the subject recorded before the leaving, given its group after it.
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (leaver)') returning id", [S1]);
           const g = await club("custom", sanskrit);
           const choice = await insId(
@@ -20334,7 +20365,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("the admin can take a child out of a group before a last day still to come, and nobody moves that end later or takes it away", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await tickedInJune(g, s.stuPriA);
           const leaver = await tickedInJune(g, s.stuPriB);
@@ -20347,7 +20378,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await endOf(leaver)).toBe(-1);
           expect(await reached(g)).toEqual([s.stuPriA]);
         });
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           const leaver = await tickedInJune(g, s.stuPriB);
           await asPlacer(as);
@@ -20365,7 +20396,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await endOf(leaver)).toBe(-3);
         });
         // Brought earlier past a mark: refused, as any ending is.
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           const leaver = await tickedInJune(g, s.stuPriB);
           const quiz = await insId(
@@ -20381,7 +20412,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("only a ticked membership's end may be brought earlier: an exemption's, and a choice's with no group, stay where they were put", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           // The office ends Aarav's exemption ten days ahead: he is back in the Section's group from the day after.
           const sanskrit = await insId("insert into subjects (school_id, name) values ($1, 'Sanskrit (ends)') returning id", [S1]);
           const french = await insId("insert into subjects (school_id, name) values ($1, 'French (ends)') returning id", [S1]);
@@ -20411,7 +20442,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a group that closes before a last day still to come takes the leaver out on its closing day, as it does everyone else", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           const staying = await tickedInJune(g, s.stuPriA);
           const leaver = await tickedInJune(g, s.stuPriB);
@@ -20428,7 +20459,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await endOf(leaver)).toBe(0);
         });
         // One who left already keeps the day they left: an end already past is never moved.
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           const left = await tickedInJune(g, s.stuPriB);
           await asPlacer(as);
@@ -20439,7 +20470,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await endOf(left)).toBe(-1);
         });
         // A mark in the group on a test after the closing day refuses the closing, for the leaver as for anyone.
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await tickedInJune(g, s.stuPriB);
           const quiz = await insId(
@@ -20456,7 +20487,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a tick that lands after a leaving dated before it is refused, as the guard would have refused it", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await asPlacer(as);
           await client.query(LEAVE, [s.stuPriB]);
@@ -20477,7 +20508,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a stranger who tries a tick on a child who has left is told only that it is not allowed, whatever the day", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await asPlacer(as);
           await client.query(LEAVE, [s.stuPriB]);
@@ -20500,7 +20531,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("a mark in a test with no date yet refuses the leaving of a child ticked in after that day", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const g = await club();
           await as(ADM);
           expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
@@ -20548,7 +20579,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
 
       it("takes the leaver out on its closing day, as it does everyone else", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           await asPlacer(as);
           await client.query(LEAVE_AHEAD, [s.stuPriB]);
           await as(null);
@@ -20563,7 +20594,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("one who left already keeps the day they left, and a mark after the closing day refuses the closing", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           await asPlacer(as);
           await client.query(LEAVE, [s.stuPriB]);
           await as(ADM);
@@ -20571,7 +20602,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect((await wholeSection()).days).toBe(-1);
         });
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           const quiz = await insId(
             `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
              values ($1, $2, 'English quiz', 100, ${TODAY} + 3) returning id`,
@@ -20586,7 +20617,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("nothing but the group's closing moves a whole-Section membership's end", async () => {
-        await inTx(async (as) => {
+        await inYear(async (as) => {
           await asPlacer(as);
           await client.query(LEAVE_AHEAD, [s.stuPriB]);
           await as(null);
@@ -20603,6 +20634,209 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query(CLOSE, [s.grpPriB]);
           expect(await hintFrom(`update subject_enrollments set valid_to = ${TODAY} where id = $1`, [id])).toBe("membership_is_dated");
           expect((await wholeSection()).days).toBe(20);
+        });
+      });
+    });
+
+    describe("a group's closing takes out everyone it still held, and an undated test stops only the leaving it explains (20261127120000)", () => {
+      const LEAVE = `select public.withdraw_student($1, ${TODAY} - 1, 'Moved to Pune')`;
+      const CLOSE = `update teaching_groups set closed_on = ${TODAY} where id = $1`;
+      const MOVE_AHEAD = `select public.move_student($1, $2, ${TODAY} + 3)`;
+      /** Inside inTx, on the owner connection: a membership of a group the admin ticked a child into, over the days given. */
+      const ticked = (g: string, child: string, from: string, to: string | null = null) =>
+        insId(
+          `insert into subject_enrollments (school_id, student_id, session_id, subject_id, teaching_group_id, source, valid_from, valid_to)
+           values ($1, $2, $3, $4, $5, 'chosen', ${from}, ${to ?? "null"}) returning id`,
+          [S1, child, s.sess1, s.subjS1, g],
+        );
+      /** Inside inTx, on the owner connection: a test of a group, on a day or with none. */
+      const quizOn = (g: string, day: string | null) =>
+        insId(
+          `insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on)
+           values ($1, $2, 'Club quiz', 100, ${day ?? "null"}) returning id`,
+          [S1, g],
+        );
+      /** Inside inTx: each of a child's memberships of a group, first day and end in days from today. */
+      const spells = async (g: string, child: string) =>
+        (
+          await client.query<{ id: string; from: number; to: number | null }>(
+            `select id, valid_from - ${TODAY} as from, valid_to - ${TODAY} as to from subject_enrollments
+              where teaching_group_id = $1 and student_id = $2 order by valid_from`,
+            [g, child],
+          )
+        ).rows;
+
+      it("a child moved into the Section from a day after the closing is not in the group at all, while everyone else leaves on the closing day", async () => {
+        await inYear(async (as) => {
+          // Riya (stuPriA) moves from 3-A into 3-B from three days ahead, so 3-B's English group takes her from then.
+          await asPlacer(as);
+          await client.query(MOVE_AHEAD, [s.enrPriA, s.secPriB]);
+          await as(null);
+          expect((await spells(s.grpPriB, s.stuPriA)).map((m) => [m.from, m.to])).toEqual([[3, null]]);
+          // Today the admin stops teaching English to the whole of 3-B.
+          await as(ADM);
+          await client.query(CLOSE, [s.grpPriB]);
+          await as(null);
+          // Before, she was given an end three days ahead: alone in a closed group for that one day.
+          expect(await spells(s.grpPriB, s.stuPriA)).toEqual([]);
+          expect((await spells(s.grpPriB, s.stuPriB)).map((m) => m.to)).toEqual([0]);
+        });
+        // The same for a child the admin ticked into a club from a day ahead.
+        await inYear(async (as) => {
+          const g = await club();
+          await ticked(g, s.stuPriA, `${TODAY} + 3`);
+          await ticked(g, s.stuPriB, "'2026-06-01'");
+          await as(ADM);
+          await client.query(CLOSE, [g]);
+          await as(null);
+          expect(await spells(g, s.stuPriA)).toEqual([]);
+          expect((await spells(g, s.stuPriB)).map((m) => m.to)).toEqual([0]);
+        });
+      });
+
+      it("a membership a mark stands on keeps its one-day end, as before, so the closing refuses nothing it allowed; one an earlier spell explains is taken out", async () => {
+        for (const day of [`${TODAY} + 3`, null]) {
+          await inYear(async (as) => {
+            const g = await club();
+            await ticked(g, s.stuPriA, `${TODAY} + 3`);
+            await insMark(S1, await quizOn(g, day), s.stuPriA);
+            await as(ADM);
+            expect(await hintFrom(CLOSE, [g]), String(day)).toBe("no error");
+            await as(null);
+            expect((await spells(g, s.stuPriA)).map((m) => [m.from, m.to]), String(day)).toEqual([[3, 3]]);
+          });
+        }
+        // A mark on a test after that one day still refuses the closing, as it did.
+        await inYear(async (as) => {
+          const g = await club();
+          await ticked(g, s.stuPriA, `${TODAY} + 3`);
+          await insMark(S1, await quizOn(g, `${TODAY} + 4`), s.stuPriA);
+          await as(ADM);
+          expect(await hintFrom(CLOSE, [g])).toBe("membership_would_strand_marks");
+        });
+        // In the club in June and July too, with a mark from then in a test nobody dated: the closing goes ahead.
+        await inYear(async (as) => {
+          const g = await club();
+          await ticked(g, s.stuPriA, "'2026-06-01'", "'2026-07-31'");
+          await insMark(S1, await quizOn(g, null), s.stuPriA);
+          await ticked(g, s.stuPriA, `${TODAY} + 3`);
+          await as(ADM);
+          expect(await hintFrom(CLOSE, [g])).toBe("no error");
+          await as(null);
+          const left = await spells(g, s.stuPriA);
+          expect(left).toHaveLength(1);
+          expect(one(await client.query<{ to: string }>("select valid_to::text as to from subject_enrollments where id = $1", [left[0].id])).to).toBe(
+            "2026-07-31",
+          );
+        });
+      });
+
+      /** Inside inTx, on the owner connection: what Rahat's loader sets while it loads a school's history. */
+      const loading = () => client.query("select set_config('rahat.loading', 'on', true)");
+
+      it("a group closed on a past day in a school's loaded history takes out the children whose ends the load had already written", async () => {
+        await inYear(async () => {
+          // As Rahat's loader writes it, on the owner connection with no request from the app: Kabir (stuPriB) was in
+          // the club from June to 20 August, Meera (stuPriA) from 10 to 25 August, and the club closed on 1 August.
+          await loading();
+          const g = await club();
+          const kabir = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-08-20'");
+          await ticked(g, s.stuPriA, "'2026-08-10'", "'2026-08-25'");
+          await client.query("update teaching_groups set closed_on = '2026-08-01' where id = $1", [g]);
+          // Before, the closing left both: Kabir alone in the club from 2 to 20 August, Meera from 10 to 25 August.
+          expect(one(await client.query<{ to: string }>("select valid_to::text as to from subject_enrollments where id = $1", [kabir])).to).toBe(
+            "2026-08-01",
+          );
+          expect(await spells(g, s.stuPriA)).toEqual([]);
+        });
+        // A whole Section's group, its leaver's end already past.
+        await inYear(async (as) => {
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(null);
+          await loading();
+          await client.query(`update teaching_groups set closed_on = ${TODAY} - 5 where id = $1`, [s.grpPriB]);
+          expect((await spells(s.grpPriB, s.stuPriB)).map((m) => m.to)).toEqual([-5]);
+        });
+      });
+
+      it("nobody brings a past end back by hand, nor does a closing made through the app or outside a load", async () => {
+        // An operator's own closing on a past day, outside a load: the history stays as it is.
+        await inYear(async () => {
+          const g = await club();
+          const kabir = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-08-20'");
+          const meera = await ticked(g, s.stuPriA, "'2026-08-10'", "'2026-08-25'");
+          await client.query("update teaching_groups set closed_on = '2026-08-01' where id = $1", [g]);
+          const ends = await client.query<{ id: string; to: string }>(
+            "select id, valid_to::text as to from subject_enrollments where teaching_group_id = $1 order by valid_from",
+            [g],
+          );
+          expect(ends.rows).toEqual([
+            { id: kabir, to: "2026-08-20" },
+            { id: meera, to: "2026-08-25" },
+          ]);
+        });
+        // A request from the app with the load's setting on is still a request from the app.
+        await inYear(async (as) => {
+          const g = await club();
+          const left = await ticked(g, s.stuPriB, "'2026-06-01'");
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await loading();
+          // Even a closing day before the leaver's, written through the app, leaves the end already past alone.
+          await as(ADM);
+          expect(await hintFrom(`update teaching_groups set closed_on = ${TODAY} - 5 where id = $1`, [g])).toBe("no error");
+          await as(null);
+          expect(one(await client.query<{ to: number }>(`select closed_on - ${TODAY} as to from teaching_groups where id = $1`, [g])).to).toBe(-5);
+          expect((await spells(g, s.stuPriB)).map((m) => [m.id, m.to])).toEqual([[left, -1]]);
+        });
+        await inYear(async () => {
+          await loading();
+          const g = await club();
+          const kabir = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-08-20'");
+          // The closing's own trigger off: the closing day itself, written by hand on the owner connection, is refused.
+          await client.query("alter table teaching_groups disable trigger teaching_groups_closed_ends_memberships");
+          await client.query("update teaching_groups set closed_on = '2026-08-01' where id = $1", [g]);
+          expect(await hintFrom("update subject_enrollments set valid_to = '2026-08-01' where id = $1", [kabir])).toBe("membership_is_dated");
+          await client.query("alter table teaching_groups enable trigger teaching_groups_closed_ends_memberships");
+        });
+        // A request from the app carries its claims: the admin closing a group today leaves a leaver's past end where it is.
+        await inYear(async (as) => {
+          const g = await club();
+          const left = await ticked(g, s.stuPriB, "'2026-06-01'");
+          await asPlacer(as);
+          await client.query(LEAVE, [s.stuPriB]);
+          await as(ADM);
+          await client.query(CLOSE, [g]);
+          await as(null);
+          expect((await spells(g, s.stuPriB)).map((m) => [m.id, m.to])).toEqual([[left, -1]]);
+        });
+      });
+
+      it("a leaving recorded for a past day removes today's tick past a mark an earlier spell explains, and is refused by one only today's explains", async () => {
+        await inYear(async (as) => {
+          // Aarav (stuPriB) was in the club in June and July and has a mark from then in a test nobody dated.
+          const g = await club();
+          const june = await ticked(g, s.stuPriB, "'2026-06-01'", "'2026-07-31'");
+          await insMark(S1, await quizOn(g, null), s.stuPriB);
+          // The admin ticks him in again today; the office then records that his last day was yesterday.
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+          await asPlacer(as);
+          // Before, the old mark refused the leaving although removing today's tick left it where it was.
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("no error");
+          await as(null);
+          expect((await spells(g, s.stuPriB)).map((m) => m.id)).toEqual([june]);
+        });
+        await inYear(async (as) => {
+          // Only today's tick: a mark in an undated test came through it, and the leaving is refused.
+          const g = await club();
+          await as(ADM);
+          expect(one(await client.query<{ r: { added: number } }>(SET, [g, [s.stuPriB]])).r).toMatchObject({ added: 1 });
+          await as(null);
+          await insMark(S1, await quizOn(g, null), s.stuPriB);
+          await asPlacer(as);
+          expect(await hintFrom(LEAVE, [s.stuPriB])).toBe("membership_would_strand_marks");
         });
       });
     });

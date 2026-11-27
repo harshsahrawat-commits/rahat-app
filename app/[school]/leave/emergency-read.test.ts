@@ -34,8 +34,19 @@ describe("the days an emergency still counts", () => {
     expect(countedLeave(satToMon, "a1", weekendsOff)).toEqual([]);
     // Back on its first day: nothing of it counts.
     expect(countedLeave([{ ...satToMon[0]!, back_on: "2026-11-21" }], "a1", sundaysOff)).toEqual([]);
-    // A piece that did not end early keeps its own last day, a closed one included.
-    expect(countedLeave([{ ...satToMon[0]!, ends_on: "2026-11-22", back_on: "2026-11-23" }], "a1", sundaysOff).map((l) => l.endsOn)).toEqual(["2026-11-22"]);
+  });
+
+  it("ends a piece she did not come back early from on its last open day, once its own last day is made a holiday (#1056)", () => {
+    // Wednesday 25 to Friday 27 November, and the district then closed schools on Friday: it ran to Thursday.
+    const wedToFri = [{ absence_id: "a1", leave_type_id: "casual", starts_on: "2026-11-25", ends_on: "2026-11-27", back_on: null }];
+    const fridayClosed = (day: string) => day !== "2026-11-27";
+    expect(countedLeave(wedToFri, "a1", fridayClosed).map((l) => [l.starts_on, l.endsOn])).toEqual([["2026-11-25", "2026-11-26"]]);
+    // Back after its last day, as when she said so on the Monday after: the same.
+    expect(countedLeave([{ ...wedToFri[0]!, back_on: "2026-11-30" }], "a1", fridayClosed).map((l) => l.endsOn)).toEqual(["2026-11-26"]);
+    // A closed day in the middle stays inside the span: only the last day moves.
+    expect(countedLeave(wedToFri, "a1", (day) => day !== "2026-11-26").map((l) => l.endsOn)).toEqual(["2026-11-27"]);
+    // Every day of it made a holiday: it counts nothing, as the database says its report no longer stands (#1040).
+    expect(countedLeave(wedToFri, "a1", () => false)).toEqual([]);
   });
 });
 
@@ -77,16 +88,19 @@ describe("her news of a decision on her emergency", () => {
       "leave_types.select": { data: [{ id: "unpaid", paid: false }] },
     });
     expect(await readMyEmergencyNews(a, "2026-11-20T00:00:00Z")).toEqual([expect.objectContaining({ startsOn: "2026-11-25", endsOn: "2026-11-26" })]);
-    // Nothing ended early: the calendar is not read.
-    const b = actor({
+  });
+
+  it("words the last day the school was open when her own last day was made a holiday since (#1056)", async () => {
+    // Reported Wednesday 25 to Friday 27 November, not back early, and Friday the 27th made a holiday since: it ran to Thursday.
+    const a = actor({
+      ...calendarReads,
       "leave_emergencies.select": {
-        data: [{ absence_id: "a1", starts_on: "2026-11-25", ends_on: "2026-11-26", reason: "unwell", pay: "unpaid", decided_by: null, decided_at: "2026-11-27T06:00:00Z" }],
+        data: [{ absence_id: "a1", starts_on: "2026-11-25", ends_on: "2026-11-27", reason: "unwell", pay: "unpaid", decided_by: null, decided_at: "2026-11-28T06:00:00Z" }],
       },
-      "staff_leaves.select": { data: [{ absence_id: "a1", leave_type_id: "unpaid", starts_on: "2026-11-25", ends_on: "2026-11-26", back_on: null }] },
+      "staff_leaves.select": { data: [{ absence_id: "a1", leave_type_id: "unpaid", starts_on: "2026-11-25", ends_on: "2026-11-27", back_on: null }] },
       "leave_types.select": { data: [{ id: "unpaid", paid: false }] },
     });
-    expect(await readMyEmergencyNews(b, "2026-11-20T00:00:00Z")).toEqual([expect.objectContaining({ endsOn: "2026-11-26" })]);
-    expect((b.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("calendar_days")).toEqual([]);
+    expect(await readMyEmergencyNews(a, "2026-11-20T00:00:00Z")).toEqual([expect.objectContaining({ startsOn: "2026-11-25", endsOn: "2026-11-26" })]);
   });
 
   it("says nothing of a decision once its emergency counts no leave any more", async () => {
@@ -105,17 +119,29 @@ describe("her news of a decision on her emergency", () => {
     expect(news).toEqual([]);
   });
 
+  it("reads no calendar when no leave is left to count", async () => {
+    const a = actor({
+      "leave_emergencies.select": {
+        data: [{ absence_id: "a1", starts_on: "2026-11-21", ends_on: "2026-11-24", reason: "other", pay: "unpaid", decided_by: null, decided_at: "2026-11-21T03:00:00Z" }],
+      },
+      "staff_leaves.select": { data: [] },
+      "leave_types.select": { data: [{ id: "unpaid", paid: false }] },
+    });
+    expect(await readMyEmergencyNews(a, "2026-11-20T00:00:00Z")).toEqual([]);
+    expect((a.supabase as unknown as { callsFor: (t: string) => CallRecord[] }).callsFor("calendar_days")).toEqual([]);
+  });
+
   it("names only the paid days when it stays paid leave, not the days without pay from the start", async () => {
-    // 21 to 26 November: two Casual days, then without pay once her days ran out (the reviewer's (g) on #918).
+    // 23 to 26 November: two Casual days, then without pay once her days ran out (the reviewer's (g) on #918).
     const news = await readMyEmergencyNews(
       actor({
         "leave_emergencies.select": {
-          data: [{ absence_id: "a1", starts_on: "2026-11-21", ends_on: "2026-11-26", reason: "unwell", pay: "paid", decided_by: null, decided_at: "2026-11-27T06:00:00Z" }],
+          data: [{ absence_id: "a1", starts_on: "2026-11-23", ends_on: "2026-11-26", reason: "unwell", pay: "paid", decided_by: null, decided_at: "2026-11-27T06:00:00Z" }],
         },
         "staff_leaves.select": {
           data: [
-            { absence_id: "a1", leave_type_id: "casual", starts_on: "2026-11-21", ends_on: "2026-11-22", back_on: null },
-            { absence_id: "a1", leave_type_id: "unpaid", starts_on: "2026-11-23", ends_on: "2026-11-26", back_on: null },
+            { absence_id: "a1", leave_type_id: "casual", starts_on: "2026-11-23", ends_on: "2026-11-24", back_on: null },
+            { absence_id: "a1", leave_type_id: "unpaid", starts_on: "2026-11-25", ends_on: "2026-11-26", back_on: null },
           ],
         },
         "leave_types.select": {
@@ -127,7 +153,7 @@ describe("her news of a decision on her emergency", () => {
       }),
       "2026-11-20T00:00:00Z",
     );
-    expect(news).toEqual([expect.objectContaining({ startsOn: "2026-11-21", endsOn: "2026-11-22", pay: "paid", deciderName: null })]);
+    expect(news).toEqual([expect.objectContaining({ startsOn: "2026-11-23", endsOn: "2026-11-24", pay: "paid", deciderName: null })]);
   });
 });
 
@@ -242,6 +268,18 @@ describe("the emergencies an approver decides", () => {
     const satLeave = [{ absence_id: "a", leave_type_id: "casual", starts_on: "2026-11-21", ends_on: "2026-11-23", back_on: "2026-11-23" }];
     const [card] = await readEmergenciesToDecide(actor({ ...calendarReads, ...reads([sat], [sat], []), "staff_leaves.select": { data: satLeave } }), "2026-11-23", people);
     expect(card).toMatchObject({ startsOn: "2026-11-21", endsOn: "2026-11-21" });
+  });
+
+  it("spans the card to the last open day when its own last day was made a holiday since, and asks nothing once every day was (#1056)", async () => {
+    // Mrs Sharma reported on Wednesday 25 November for Friday too, and Friday the 27th was then made a holiday.
+    const wed = { ...A, starts_on: "2026-11-25", ends_on: "2026-11-27" };
+    const wedLeave = [{ absence_id: "a", leave_type_id: "casual", starts_on: "2026-11-25", ends_on: "2026-11-27", back_on: null }];
+    const [card] = await readEmergenciesToDecide(actor({ ...calendarReads, ...reads([wed], [wed], []), "staff_leaves.select": { data: wedLeave } }), "2026-11-27", people);
+    expect(card).toMatchObject({ startsOn: "2026-11-25", endsOn: "2026-11-26" });
+    // A report of the holiday alone no longer stands: no card asks the approver to decide it.
+    const fri = { ...A, starts_on: "2026-11-27", ends_on: "2026-11-27" };
+    const friLeave = [{ absence_id: "a", leave_type_id: "casual", starts_on: "2026-11-27", ends_on: "2026-11-27", back_on: null }];
+    expect(await readEmergenciesToDecide(actor({ ...calendarReads, ...reads([fri], [fri], []), "staff_leaves.select": { data: friLeave } }), "2026-11-27", people)).toEqual([]);
   });
 
   it("leaves out a report taken back before its periods, also when the half day is on its leave", async () => {
