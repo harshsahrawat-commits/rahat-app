@@ -160,6 +160,9 @@ export const CASE_COPY = {
     sending: (done: number, all: number) => `Uploading ${done} of ${all}…`,
     keeping: "Keeping them in the case file…",
     added: (n: number) => (n === 1 ? "1 file added." : `${n} files added.`),
+    addedTogether: (n: number) => `${n} photos added as one document.`,
+    together: "These photos are the pages of one document",
+    togetherHint: "Kept as one document, its pages in the order of the files' names, as a phone names photos in the order they were taken.",
     notAdded: (name: string, why: string) => `${name}: ${why}`,
     errors: {
       none: "Choose at least one file.",
@@ -174,6 +177,8 @@ export const CASE_COPY = {
       arrived: "It didn't arrive. Try again.",
       notThatKind: "It isn't the kind of file its name says.",
       keep: "It couldn't be kept in the case file. Try again.",
+      together: "Choose two or more photos, and nothing else, to keep them as the pages of one document.",
+      pageNotKept: "Not kept, because another page of this document could not be. Upload the pages again.",
       noAnswer: "Rahat didn't answer, so some of these may not be kept. Check the list below, then upload any that are missing.",
     },
   },
