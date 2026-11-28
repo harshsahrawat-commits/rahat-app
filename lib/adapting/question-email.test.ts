@@ -79,7 +79,7 @@ describe("the email of a morning's questions", () => {
     expect(email.ok && email.text.startsWith("Hello,\n")).toBe(true);
   });
   it("closes an aside in who asked with a comma of its own, however the team typed it", () => {
-    for (const askedBy of ["Mrs Kapoor, the principal", "Mrs Kapoor, the principal,", "  Mrs Kapoor,  the principal ,,"]) {
+    for (const askedBy of ["Mrs Kapoor, the principal", "Mrs Kapoor, the principal,", "  Mrs Kapoor,  the principal ,,", "Mrs Kapoor, the principal, ,", "Mrs Kapoor, the principal."]) {
       const email = buildQuestionEmail(input({ askedBy }));
       expect(email.ok && email.text, askedBy).toContain("Mrs Kapoor, the principal, asked me to learn");
     }

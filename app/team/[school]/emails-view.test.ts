@@ -27,8 +27,8 @@ describe("emailsView", () => {
     expect(view[0]).toMatchObject({ title: EMAIL_COPY.sendTitle("Person a"), next: { ok: true, first: false, askedBy: "Mrs Rao", questions: [{ id: "1" }] } });
     expect(view[0]!.last).toBe(EMAIL_COPY.failedOn("28 Nov 2026"));
     // Mr b's question is not approved yet: nothing to send, said plainly.
-    expect(view[1]).toMatchObject({ next: { ok: false, reason: "nothing" }, last: null });
+    expect(view[1]).toMatchObject({ next: { ok: false, reason: "nothing" }, last: null, waiting: true });
     // Ms e's only question has just gone: she stays, saying the email went, with nothing more to send.
-    expect(view[2]).toMatchObject({ next: { ok: false, reason: "nothing" }, last: EMAIL_COPY.sentOn("28 Nov 2026") });
+    expect(view[2]).toMatchObject({ next: { ok: false, reason: "nothing" }, last: EMAIL_COPY.sentOn("28 Nov 2026"), waiting: false });
   });
 });

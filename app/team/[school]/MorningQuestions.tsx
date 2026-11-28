@@ -85,7 +85,8 @@ function PersonEmail({ slug, view }: { slug: string; view: PersonEmailView }) {
       <h5 className="text-[17px] font-semibold text-text">{view.title}</h5>
       {view.last ? <p className={`mt-1 ${muted}`}>{view.last}</p> : null}
       {!next.ok ? (
-        <p className={`mt-2 ${muted}`}>{EMAIL_COPY.cannotSend[next.reason]}</p>
+        // Someone whose questions have all gone is told nothing more than how the last email went.
+        view.waiting ? <p className={`mt-2 ${muted}`}>{EMAIL_COPY.cannotSend[next.reason]}</p> : null
       ) : (
         <form
           noValidate

@@ -28,6 +28,8 @@ export type PersonEmailView = {
   next: NextEmail;
   /** The last email to this person: sent, or could not be sent. */
   last: string | null;
+  /** Whether a question to them is still to ask by email; when none is, only how the last email went is said. */
+  waiting: boolean;
 };
 
 /**
@@ -49,6 +51,7 @@ export function emailsView(input: { people: PersonRow[]; questions: QuestionRow[
       const last = [...input.emails].filter((e) => e.person_id === p.id).sort((a, b) => (a.added_at < b.added_at ? 1 : -1))[0];
       return {
         personId: p.id,
+        waiting: asked.has(p.id),
         title: EMAIL_COPY.sendTitle(p.full_name),
         next: nextEmail({ personId: p.id, people: input.people, questions: input.questions, emails: input.emails, links: input.links }),
         last: !last
