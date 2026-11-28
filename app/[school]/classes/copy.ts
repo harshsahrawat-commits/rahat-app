@@ -102,6 +102,14 @@ export function classesWords(terms: Terms) {
       ].filter(Boolean);
       return parts.length > 0 ? parts.join(", ").replace(/^./, (x) => x.toUpperCase()) : attendanceHint;
     },
+    // A Section whose register the person doesn't read (#987): a principal in
+    // charge of some Classes opens every Section in Classes, but reads only
+    // the registers of her own Classes (attendance_read), so say that rather
+    // than show its children with no days. Neutral words: the person may hold
+    // no Classes at all, and the Section may have no Class teacher set.
+    notYourRegisterLead: "Not your register",
+    notYourRegisterLine: `You don't read this ${terms.Section}'s register`,
+    notYourRegister: (label: string) => `You don't read ${label}'s register, so its attendance isn't shown here.`,
     reportCardsCard: "Report cards",
     reportCardsLead: (waiting: number, issued: number) =>
       waiting > 0 ? `${waiting} waiting for you` : issued > 0 ? `${issued} issued` : "None sent yet",
