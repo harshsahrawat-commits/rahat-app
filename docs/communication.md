@@ -76,12 +76,12 @@ for you", prepares a reply or the office's answers before anyone opens them,
 gives a teacher's kept answer again when both checks agree, tells the asker
 of a decline, a move or a close, closes a cover request once the register is
 taken, expires a conversation nobody wrote in for seven days, and moves late
-work between staff up the line (section 3, "Late work moves up the line"). It only
+work up the line (section 3, "Late work moves up the line"). It only
 proposes sending, replying, and the record change that follows a reply (the
 register note, the sign-in email sent again, the set-up card). It never sends
 words in a person's name without that person's tap, replies for a person,
 puts in a draft anything the recipient may not read, reminds or chases on a
-conversation other than late dated work (decision 11; the one nudge is a
+conversation other than late work (decision 11; the one nudge is a
 notice's, decision 19), asks
 what the asker could read, or reaches a leaver, another school or a child.
 
@@ -166,7 +166,7 @@ either side (decision 14). What the build settled:
   reader's own access rules decide what that name opens for them.
 - **The clock's upkeep** (`requests_upkeep()`, wired to the clock in R3)
   closes a cover request once that day's register is taken, expires the quiet
-  ones (never dated work between staff, which moves up the line instead:
+  ones (never late work, which moves up the line instead:
   section 3, "Late work moves up the line"), moves a request whose Class teacher or subject teacher changed or
   left, moves a department's request on when the department is switched off,
   and lets a department's request go back to the others when whoever was
@@ -536,20 +536,32 @@ Arun is handling it. On Tuesday, the first school day it is late, it comes
 back to Mr Arun. On Wednesday Mrs Iyer, Finance's head, sees one item: the
 payslip question from Mrs Sharma, two school days late, with Mr Arun. On
 Thursday, still not done, the principal sees the same one item. Once Mr Arun
-marks it done, or Mrs Sharma takes it back, it waits for nobody. The owner
+marks it done, or Mrs Sharma takes it back, it waits for nobody. A family's
+message goes the same way: a parent writes to the office on Monday about a
+bus pass, and nobody replies; on Tuesday everyone in the office sees it as
+late, on Wednesday the office's head, on Thursday the principal, and the
+first reply stops it. The owner
 decided this on 27 November 2026 (in place of decision 11's "no reminders"
 for work with a needed-by day), and that it is never monitoring: the one
 above and the principal each see only the pieces of work that reached their
 step, one item each, never a list of who is slow or a count per person.
 
-**What counts.** An open request a member of staff sent with a needed-by day,
-to a member of staff, a department or the office, past that day
-(`request_is_dated_work()`). Not a substitution request, which its register
-closes; nothing a family asked or was asked; nothing without a needed-by day,
-which keeps decision 11's seven quiet days. Dated work between staff no longer
-closes itself for silence: it stays until it is done, declined or taken back.
+**What counts** (`request_late_from()`, which also gives the day the lateness
+counts from). Two kinds of open request: work a member of staff sent with a
+needed-by day, to a member of staff, a department or the office, past that
+day; and a family's message to the office or a department whose last message
+is still the family's, from the day it was written (or reached the office, if
+Rahat moved it there later from a Class teacher who left). A reply stops a
+family's; the family writing again starts it from that day. Not a
+substitution request, which its register closes; not a family's message to a
+member of staff, such as their child's Class teacher, nor anything sent to a
+family; nothing between staff without a needed-by day. Those keep decision
+11's seven quiet days. Late work no longer closes itself for silence: it stays
+until it is answered, done, declined or taken back, and its page says so in
+place of the day Rahat would close it (`lib/requests/late.ts`), the parent's
+page included.
 
-**The steps.** Counted in school days after the needed-by day, by the calendar
+**The steps.** Counted in school days after that day, by the calendar
 leave counts by (`school_days_late()`, `school_open_on()`), with N the
 school's `late_work_step_days` (1 by default, 1 to 5; the setting's card on
 School set-up comes with the screens): day 1, whoever has it is reminded; day
@@ -567,14 +579,21 @@ or the teaching group's Sections), one of only some Classes before one of
 the whole school, else the school's admin. **The principal**
 (`late_work_principals()`): the Principal kind, not an in-charge of only some
 Classes, as `schools_i_principal()` reads it. Never the person who has it,
-never the person who asked.
+never the person who asked, and never anyone below whoever has it
+(`late_work_rank()`: the principal, then an in-charge of the whole school,
+then one of only some Classes, then everyone else). So a wing's in-charge's
+late work goes to an in-charge of the whole school, not another wing's; a
+vice principal's skips the department head and the in-charges, goes to the
+admin, then to the principal only; and the principal's own goes to the admin
+and stops there.
 
 **Who reads what.** `request_escalations` keeps each step: whom it reached, as
 what and how late it was; each member of staff reads only their own rows, and
 only the clock writes them. `late_work_i_see(school)` gives a person their
 late work while it is open: what they hold that was found late, and what
-reached them, with its title, who asked, who has it, the department, the
-needed-by day, how many school days late it is today, and whether they may
+reached them, with its title, who asked (a member of staff or a family), who
+has it, the department, the needed-by day (staff work only), the day it
+counts from, how many school days late it is today, and whether they may
 open the conversation (they are already a side of it, as a department's head
 or the admin is of a department's work). Never its messages: a head of
 someone's own conversation, or the principal, sees the item and not the words.
@@ -1025,7 +1044,7 @@ so; the code follows the later.
 | 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
 | 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks (since D3 of the departments, a department's, the office's included, among everyone in it today); the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
-| 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders. Since 27 November 2026 (the owner, proposal 5a), work one member of staff asked of another with a needed-by day is the exception to the first kind: once late it reminds its holder, then reaches the one above them, then the principal, one school day at each step unless the school changes it, and no longer expires for silence (section 3, "Late work moves up the line") |
+| 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders. Since 27 November 2026 (the owner, proposal 5a), work one member of staff asked of another with a needed-by day, and a family's unanswered message to the office or a department, are the exception to the first kind: once late each reminds its holder, then reaches the one above them, then the principal, one school day at each step unless the school changes it, and no longer expires for silence (section 3, "Late work moves up the line") |
 | 12 | Read status | None, for anyone; the report shows sent and done |
 | 13 | Can a teacher switch off parents' questions | No; the school's admin sets who may start a message to each audience; a teacher's own hours sit within the school's; the office is the fallback route |
 | 14 | How long conversations are kept | For good; neither side can delete a request or a message; the admin removes a leaver's diary (capability 1) but not their requests, which belong to two people |

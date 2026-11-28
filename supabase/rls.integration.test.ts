@@ -30476,12 +30476,149 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await upkeep();
         expect((await steps(slow)).map((s) => s.step)).toEqual([1, 2, 3]);
 
-        // Not late work: a question to a family, a substitution request and one with no needed-by day.
-        expect(one(await client.query<{ ok: boolean }>("select request_is_dated_work($1, $2) as ok", [aboutSix, S5])).ok).toBe(true);
+        // Not late work: a question between staff with no needed-by day.
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) is not null as ok", [aboutSix, S5])).ok).toBe(true);
         await as(SH);
         const undated = (await client.query<Sent>("select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'A question', 'Hello')", [S5, w.t2])).rows[0]!.request_id;
         await as(null);
-        expect(one(await client.query<{ ok: boolean }>("select request_is_dated_work($1, $2) as ok", [undated, S5])).ok).toBe(false);
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) is null as ok", [undated, S5])).ok).toBe(true);
+      });
+    });
+
+    it("late work only climbs: never from the principal or an in-charge down to an in-charge below them", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(SH);
+        // Work about Class VI held by the principal, by the vice principal (in charge of the whole school), and by Class VI's in-charge.
+        const withPrincipal = await ask({ toStaff: w.pr, section: w.sec6 });
+        const withVice = await ask({ toStaff: w.vp, section: w.sec6 });
+        const withWing = await ask({ toStaff: w.ic, section: w.sec6 });
+        await as(null);
+        for (const r of [withPrincipal, withVice, withWing]) await lateBy(r, 3);
+        await upkeep();
+        const reached = async (r: string) => (await steps(r)).map((x) => [x.step, x.staff_id, x.reached_as]);
+        // The principal's own: the admin, and nobody after (not the vice principal, not Class VI's in-charge).
+        expect(await reached(withPrincipal)).toEqual([[1, w.pr, "holder"], [2, w.ad, "admin"]]);
+        // The vice principal's: the admin, then the principal only.
+        expect(await reached(withVice)).toEqual([[1, w.vp, "holder"], [2, w.ad, "admin"], [3, w.pr, "principal"]]);
+        // Class VI's in-charge's: the in-charge of the whole school, then the principal (the vice principal is reached once only).
+        expect(await reached(withWing)).toEqual([[1, w.ic, "holder"], [2, w.vp, "in_charge"], [3, w.pr, "principal"]]);
+        // The principal in a department she does not head: its head is not above her either.
+        await client.query("insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, false, null)", [S5, w.finance, w.pr]);
+        await as(SH);
+        const inFinance = await ask({ toStaff: w.pr });
+        await as(null);
+        await lateBy(inFinance, 2);
+        await upkeep();
+        expect((await steps(inFinance)).filter((x) => x.step === 2).map((x) => x.reached_as)).toEqual(["admin"]);
+      });
+    });
+
+    it("a family's message to the office that nobody answers reaches the office, then its head, then the principal; a reply stops it", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // The Office department: Mr Arun works in it, and the teacher in no department above heads it here.
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S5]);
+        await client.query("update departments set is_on = true where id = $1", [office]);
+        await client.query(
+          "insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, true, " + TODAY + "), ($1, $2, $4, false, null)",
+          [S5, office, w.t2, w.ar],
+        );
+        const child = await insStudent(S5, "Ravi Kumar");
+        /** On the owner connection: a family's question, to the office or to a member of staff, written today. */
+        const familyAsks = async (to: { office: true } | { staff: string }) => {
+          const id = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, expires_on)
+             values ($1, gen_random_uuid(), 'family', $2, 'Parent of Ravi', 'question', 'Bus pass', $2, ${TODAY} + 7) returning id`,
+            [S5, child],
+          );
+          await client.query(
+            "office" in to
+              ? "insert into request_recipients (request_id, school_id, kind, department_id, via, name) values ($1, $2, 'office', $3, 'office', 'The office')"
+              : "insert into request_recipients (request_id, school_id, kind, staff_id, via, name) values ($1, $2, 'staff', $3, 'class_teacher', 'e5t2')",
+            [id, S5, "office" in to ? office : to.staff],
+          );
+          return id;
+        };
+        /** On the owner connection: the family's message written (and reaching the office) `late` school days before today. */
+        const writtenLateBy = async (request: string, late: number, late_work = true) => {
+          const day = one(
+            await client.query<{ d: string }>(
+              `select (d - 1)::text as d from (
+                 select g::date as d from generate_series(${TODAY}, ${TODAY} - 60, interval '-1 day') g
+                  where school_open_on($1, g::date) order by g desc offset $2 limit 1) x`,
+              [S5, late - 1],
+            ),
+          ).d;
+          const at = "(($2::date + time '10:00') at time zone 'Asia/Kolkata')";
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update requests set sent_at = ${at}, sent_on = $2::date, last_message_at = ${at} where id = $1`, [request, day]);
+          await client.query(`update request_recipients set reached_at = ${at} where request_id = $1`, [request, day]);
+          await client.query("set local session_replication_role = origin");
+          if (late_work) {
+            expect(one(await client.query<{ n: number }>("select school_days_late($1, request_late_from($2, $1), " + TODAY + ") as n", [S5, request])).n).toBe(late);
+          }
+        };
+
+        // Monday: the parent writes to the office about a bus pass. Nothing moves that day.
+        const request = await familyAsks({ office: true });
+        expect((await upkeep()).late).toBe(0);
+        expect(await steps(request)).toEqual([]);
+
+        // Tuesday, nobody has replied: everyone in the office is reminded, and nobody is named as having it.
+        await writtenLateBy(request, 1);
+        expect((await upkeep()).late).toBe(1);
+        expect(await steps(request)).toEqual([{ step: 1, staff_id: null, reached_as: "holder", school_days_late: 1 }]);
+        for (const uid of [AR, T2]) {
+          expect(await lateFor(as, uid), uid).toEqual([
+            { request_id: request, reached_as: "holder", holder_name: null, department_name: "The office", school_days_late: 1, opens: true },
+          ]);
+        }
+        for (const uid of [HD, PR, SH, IC, VP]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // Wednesday: the office's head; Thursday: the principal (and the vice principal), each one item.
+        await writtenLateBy(request, 2);
+        await upkeep();
+        expect((await steps(request)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.t2, reached_as: "head", school_days_late: 2 }]);
+        expect((await lateFor(as, T2)).map((r) => r.reached_as)).toEqual(["head"]);
+        await writtenLateBy(request, 3);
+        await upkeep();
+        expect((await steps(request)).filter((s) => s.step === 3).map((s) => s.staff_id)).toEqual([w.pr, w.vp].sort());
+        const seen = await lateFor(as, PR);
+        expect(seen.map((r) => [r.reached_as, r.department_name, r.school_days_late])).toEqual([["principal", "The office", 3]]);
+        await as(PR);
+        expect(
+          one(await client.query<{ asker_kind: string; needed_by: string | null }>("select asker_kind, needed_by from late_work_i_see($1)", [S5])),
+        ).toEqual({ asker_kind: "family", needed_by: null });
+        await as(null);
+
+        // Unanswered, it does not close itself for silence.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update requests set expires_on = " + TODAY + " - 1 where id = $1", [request]);
+        await client.query("set local session_replication_role = origin");
+        expect(await upkeep()).toMatchObject({ late: 0, expired: 0 });
+        expect(one(await client.query<{ state: string }>("select state from requests where id = $1", [request])).state).toBe("open");
+
+        // Mr Arun replies: it waits for nobody, and the seven quiet days count again from his reply.
+        await as(AR);
+        await client.query("select reply_to_request($1, gen_random_uuid(), 'Your bus pass is ready at the office.', null, false)", [request]);
+        await as(null);
+        for (const uid of [AR, T2, PR, VP]) expect(await lateFor(as, uid), uid).toEqual([]);
+        expect(await upkeep()).toMatchObject({ late: 0, expired: 0 });
+
+        // The family writes again today: it waits for nobody until it is late again.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update requests set last_message_side = 'asker', last_message_at = now() where id = $1", [request]);
+        await client.query("set local session_replication_role = origin");
+        expect(one(await client.query<{ d: string }>("select (request_late_from($1, $2) = " + TODAY + ")::text as d", [request, S5])).d).toBe("true");
+        for (const uid of [AR, T2, PR]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // A family's message to a member of staff, such as a Class teacher, is not late work: it keeps the seven quiet days.
+        const toTeacher = await familyAsks({ staff: w.t2 });
+        await writtenLateBy(toTeacher, 3, false);
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) is null as ok", [toTeacher, S5])).ok).toBe(true);
+        await upkeep();
+        expect(await steps(toTeacher)).toEqual([]);
       });
     });
 
@@ -30500,8 +30637,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "late_work_principals(uuid,uuid,uuid)",
         "late_work_step_days(uuid)",
         "school_days_late(uuid,date,date)",
-        "request_is_dated_work(uuid,uuid)",
+        "request_late_from(uuid,uuid)",
         "staff_on_rahat_today(uuid,uuid)",
+        "late_work_rank(uuid,uuid)",
         "request_escalations_guard()",
       ]) {
         for (const role of ["anon", "authenticated", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);

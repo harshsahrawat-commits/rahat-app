@@ -11584,12 +11584,14 @@ export type Database = {
       late_work_i_see: {
         Args: { s: string }
         Returns: {
+          asker_kind: string
           asker_name: string
           department_name: string | null
           holder_name: string | null
           holder_staff_id: string | null
           kind: string
-          needed_by: string
+          late_from: string
+          needed_by: string | null
           opens: boolean
           reached_as: string
           reached_at: string
@@ -11599,6 +11601,7 @@ export type Database = {
         }[]
       }
       late_work_principals: { Args: { p_asker: string; p_holder: string; s: string }; Returns: string[] }
+      late_work_rank: { Args: { p_staff: string; s: string }; Returns: number }
       late_work_step_days: { Args: { s: string }; Returns: number }
       late_work_steps: { Args: { p_today: string }; Returns: number }
       leave_approvers: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
@@ -12761,7 +12764,7 @@ export type Database = {
       }
       // Called only inside the requests' functions (no grant to anyone).
       request_family_on_rahat: { Args: { p_student: string; s: string }; Returns: boolean }
-      request_is_dated_work: { Args: { p_request: string; s: string }; Returns: boolean }
+      request_late_from: { Args: { p_request: string; s: string }; Returns: string }
       // Called only inside the requests' functions (no grant to anyone).
       request_office_today: { Args: { s: string }; Returns: string[] }
       // Kept by hand: a row is a member of staff, the office or a child's family,
@@ -12867,7 +12870,7 @@ export type Database = {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
       }
-      school_days_late: { Args: { p_needed_by: string; p_today: string; s: string }; Returns: number }
+      school_days_late: { Args: { p_from: string; p_today: string; s: string }; Returns: number }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }

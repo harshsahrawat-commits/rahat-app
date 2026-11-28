@@ -17736,37 +17736,37 @@
      "label": "Yes / No / Thank you",
      "does": "Writes the parent's answer ('Yes.') with the button's code beside it, once even if pressed twice",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:277"
+     "at": "app/parent/ParentConversation.tsx:278"
     },
     {
      "label": "Thank you, that's all",
      "does": "Writes 'Thank you.' and marks the conversation done; the school is told in For your information",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:277"
+     "at": "app/parent/ParentConversation.tsx:278"
     },
     {
      "label": "Send (Your reply, Write again)",
      "does": "Adds the parent's words to the open conversation, once even if pressed twice",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:255"
+     "at": "app/parent/ParentConversation.tsx:256"
     },
     {
      "label": "I'll do it",
      "does": "The family takes on something the school asked; it stays in their Waiting for you until Done",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:324"
+     "at": "app/parent/ParentConversation.tsx:325"
     },
     {
      "label": "Can't do it",
      "does": "Declines something the school asked, with a reason and words for Other; the school is told in For your information",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:353"
+     "at": "app/parent/ParentConversation.tsx:354"
     },
     {
      "label": "Mark it done / Take it back",
      "does": "Closes the conversation for both sides, Done from either side, Take it back from the family on its own question",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:393"
+     "at": "app/parent/ParentConversation.tsx:394"
     }
    ],
    "leadsTo": [
@@ -17774,7 +17774,7 @@
      "label": "Messages (back)",
      "to": "/parent/messages",
      "when": null,
-     "at": "app/parent/ParentConversation.tsx:89"
+     "at": "app/parent/ParentConversation.tsx:90"
     },
     {
      "label": "automatic redirect",

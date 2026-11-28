@@ -1,8 +1,9 @@
 -- Late work moves up the line: a piece of work one member of staff asked of
--- another, with a needed-by day, that is still not done after that day goes
--- first back to the person who has it, then to the one above them, and only
--- then to the principal, one school day at each step unless the school
--- changes it (the owner, 27 November 2026, proposal 5a).
+-- another, with a needed-by day, that is still not done after that day, and
+-- a family's message to the office or a department that nobody has answered,
+-- go first back to whoever has it, then to the one above them, and only then
+-- to the principal, one school day at each step unless the school changes it
+-- (the owner, 27 November 2026, proposal 5a).
 --
 -- WHY THIS EXISTS. Mrs Sharma asks Finance about her October payslip, needed
 -- by Monday. Mr Arun in Finance is handling it and it is still open on
@@ -17,14 +18,19 @@
 -- to the principal", and that this is never monitoring: "if a task is being
 -- delayed again and again, it should escalate to the principal when
 -- required". He chose one school day at each step, changeable in School
--- set-up ("all yes", 27 November 2026, 22:56 UTC).
+-- set-up ("all yes", 27 November 2026, 22:56 UTC). The example he said yes
+-- to was a family's: "a parent wrote to the office on Monday about a bus
+-- pass, and by Thursday nobody has replied", so a family's unanswered message
+-- to the office or a department moves up the line too.
 --
 -- WHAT IT DOES.
 --   §1 The setting late_work_step_days (1 to 5 school days, 1 when unset) in
 --      school_setting_is_valid(), and late_work_step_days(school).
---   §2 school_days_late(school, needed_by, today): the school days after the
---      needed-by day up to today, by school_open_on(), the calendar leave
---      counts by.
+--   §2 school_days_late(school, from, today): the school days after a day up
+--      to today, by school_open_on(), the calendar leave counts by; and
+--      request_late_from(): the day a request's lateness counts from (its
+--      needed-by day, or the day a family's unanswered message was written),
+--      null when it is not late work.
 --   §3 request_escalations: one row each time late work reached someone, the
 --      holder's reminder (step 1), the one above (step 2) and the principal
 --      (step 3), with whom it reached, as what, and how late it was then.
@@ -35,30 +41,38 @@
 --      department they are in (and do not head), else the in-charge of the
 --      Class it is about (one of only some Classes before one of the whole
 --      school), else the school's admin. Never the person who has it, never
---      the person who asked.
+--      the person who asked, and never anyone below whoever has it
+--      (late_work_rank(): the principal, then an in-charge of the whole
+--      school, then one of only some Classes), so the principal's own late
+--      work goes to the admin and stops there.
 --   §5 late_work_steps(today), for the clock: on the first school day late,
 --      the holder's reminder; one step later, the one above; one step later
 --      still, the principal (the Principal kind, not an in-charge of only
 --      some Classes). Each step once, each person at most once for each
 --      piece of work, and each step only once its school days have passed,
 --      so a clock that missed a day catches up at its next run.
---   §6 requests_upkeep() as 20261121180000 left it, with two changes: dated
+--   §6 requests_upkeep() as 20261121180000 left it, with two changes: late
 --      work no longer closes itself for silence (it would close before it
 --      could move up), and it runs late_work_steps() last and answers how
 --      many it reached as 'late'.
 --   §7 late_work_i_see(school): the late work waiting for the signed-in
 --      person: what they hold and was found late, and what reached them as
 --      the one above or the principal, with its title, who asked, who has it,
---      the needed-by day, how many school days late it is now, and whether
---      they may open the conversation.
+--      the day it counts from, how many school days late it is now, and
+--      whether they may open the conversation.
 --
--- WHAT COUNTS AS LATE WORK. An open request a member of staff sent with a
--- needed-by day, to a member of staff, a department or the office, that is
--- past that day. Left out: a substitution request, which closes when its
--- register is taken and means nothing once its day is over; anything a
--- family asked, or anything sent to a family, whose words stay with its two
--- sides; and a request with no needed-by day, which keeps decision 11's
--- seven quiet days.
+-- WHAT COUNTS AS LATE WORK. Two kinds of open request:
+--   - work a member of staff sent with a needed-by day, to a member of
+--     staff, a department or the office, once past that day;
+--   - a family's message to the office or a department whose last message
+--     is still the family's, from the school day after it was written (or
+--     after it reached the office, if Rahat moved it there later). A reply
+--     stops it; the family writing again starts it from that day.
+-- Left out: a substitution request, which closes when its register is taken
+-- and means nothing once its day is over; a family's message to a member of
+-- staff, such as their child's Class teacher, and anything sent to a family,
+-- which keep decision 11's seven quiet days; and a request between staff
+-- with no needed-by day, which keeps them too.
 --
 -- NOT MONITORING. Nobody gets a list of who is slow or a count per person.
 -- The one above and the principal each see one item per piece of work that
@@ -71,10 +85,10 @@
 -- nothing deployed reads; school_setting_is_valid() only widens.
 -- requests_upkeep() keeps its name, its grant and its answer's keys, with
 -- 'late' added, which the deployed clock (lib/requests/clock.ts) logs as it
--- is. The one change the deployed app can notice is that a dated request
--- between staff stays open past its seventh quiet day, while its page still
--- says Rahat closes it on that day (this pull request's page says it stays
--- open); production holds no school until the owner sets up the first one
+-- is. The one change the deployed app can notice is that late work (a dated
+-- request between staff, a family's unanswered message to the office) stays
+-- open past its seventh quiet day, while its page still says Rahat closes it
+-- on that day (this pull request's pages say it stays open); production holds no school until the owner sets up the first one
 -- (CLAUDE.md, "Working with the owner").
 --
 -- REVERSE: supabase/reverse/20261128100000_late_work_moves_up.sql.
@@ -143,40 +157,50 @@ comment on function public.late_work_step_days(uuid) is
 
 -- ─── §2 school days late ────────────────────────────────────────────────────
 
--- The school days after a needed-by day, up to and including today, by the
+-- The school days after a day, up to and including today, by the
 -- calendar leave counts by (school_open_on()): needed by Friday, with
 -- Saturday and Sunday off, is 1 school day late on Monday. Counted over at
 -- most a year, which is far beyond the last step. Called only by the
 -- functions below.
-create or replace function public.school_days_late(s uuid, p_needed_by date, p_today date) returns integer
+create or replace function public.school_days_late(s uuid, p_from date, p_today date) returns integer
 language sql stable security definer set search_path = '' as $$
   select count(*)::integer
-  from generate_series(p_needed_by + 1, least(p_today, p_needed_by + 366), interval '1 day') as g(d)
+  from generate_series(p_from + 1, least(p_today, p_from + 366), interval '1 day') as g(d)
   where public.school_open_on(s, g.d::date);
 $$;
 revoke execute on function public.school_days_late(uuid, date, date) from public, anon, authenticated, service_role;
 comment on function public.school_days_late(uuid, date, date) is
-  'The school days after a needed-by day up to and including today (school_open_on()), counted over at most a year. For late work moving up the line.';
+  'The school days after a day (a needed-by day, the day a family''s message was written) up to and including today (school_open_on()), counted over at most a year. For late work moving up the line.';
 
--- Whether a request is dated work between staff: a member of staff sent it,
--- with a needed-by day, to a member of staff, a department or the office,
--- and it is not a substitution request, which its register closes. Such
--- work moves up the line once late and does not close itself for silence.
--- Called only by the functions below.
-create or replace function public.request_is_dated_work(p_request uuid, s uuid) returns boolean
+-- The day a request's lateness counts from, or null when it is not late
+-- work:
+--   - work a member of staff asked, with a needed-by day, of a member of
+--     staff, a department or the office: its needed-by day. Not a
+--     substitution request, which its register closes.
+--   - a family's message to the office or a department still waiting for an
+--     answer (the last message is the family's): the day in India it was
+--     written, or the day it reached the office if Rahat moved it there
+--     later (from a Class teacher who left), so the office is not counted
+--     late for days it never had it. A reply stops it; the family writing
+--     again starts it from that day.
+-- Such a request moves up the line once late and does not close itself for
+-- silence. Called only by the functions below.
+create or replace function public.request_late_from(p_request uuid, s uuid) returns date
 language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1
+  select case
+           when r.asker_kind = 'staff' then r.needed_by
+           else greatest((r.last_message_at at time zone 'Asia/Kolkata')::date,
+                         (rr.reached_at at time zone 'Asia/Kolkata')::date)
+         end
     from public.requests r
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
-    where r.id = p_request and r.school_id = s
-      and r.asker_kind = 'staff' and r.closes_by is null and r.needed_by is not null
-      and rr.kind in ('staff', 'office', 'department')
-  );
+   where r.id = p_request and r.school_id = s and r.closes_by is null
+     and ((r.asker_kind = 'staff' and r.needed_by is not null and rr.kind in ('staff', 'office', 'department'))
+          or (r.asker_kind = 'family' and r.last_message_side = 'asker' and rr.kind in ('office', 'department')));
 $$;
-revoke execute on function public.request_is_dated_work(uuid, uuid) from public, anon, authenticated, service_role;
-comment on function public.request_is_dated_work(uuid, uuid) is
-  'Whether a request is dated work between staff (a member of staff sent it with a needed-by day to a member of staff, a department or the office, and its register does not close it): it moves up the line once late and does not close itself for silence.';
+revoke execute on function public.request_late_from(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.request_late_from(uuid, uuid) is
+  'The day a request''s lateness counts from, null when it is not late work: the needed-by day of work a member of staff asked of a member of staff, a department or the office (never a substitution request); the day a family''s still unanswered message to the office or a department was written (or reached it, if later). Late work moves up the line and does not close itself for silence.';
 
 -- Whether a member of staff is on Rahat today: a sign-in, a role that signs
 -- in, joined and not yet left, as department_people_today() reads it.
@@ -192,6 +216,32 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 revoke execute on function public.staff_on_rahat_today(uuid, uuid) from public, anon, authenticated, service_role;
+
+-- How high a member of staff stands in the line late work climbs, so it only
+-- ever moves up: 3 the principal (the Principal kind, in charge of no part of
+-- the school); 2 an in-charge of the whole school (a vice principal); 1 an
+-- in-charge of only some Classes (a wing's in-charge); 0 everyone else.
+-- Counted today. Called only by the functions below.
+create or replace function public.late_work_rank(s uuid, p_staff uuid) returns integer
+language sql stable security definer set search_path = '' as $$
+  with charge as (
+    select bool_or(ra.class_level_ids is null) as whole
+      from public.responsibility_assignments ra
+     where ra.school_id = s and ra.staff_id = p_staff and ra.code = 'in_charge'
+       and ra.valid_from <= (now() at time zone 'Asia/Kolkata')::date
+       and (ra.valid_to is null or ra.valid_to >= (now() at time zone 'Asia/Kolkata')::date)
+  )
+  select case
+           when p_staff is null then 0
+           when (select c.whole from charge c) then 2
+           when (select c.whole from charge c) is not null then 1
+           when exists (select 1 from public.staff st where st.id = p_staff and st.school_id = s and st.role = 'principal') then 3
+           else 0
+         end;
+$$;
+revoke execute on function public.late_work_rank(uuid, uuid) from public, anon, authenticated, service_role;
+comment on function public.late_work_rank(uuid, uuid) is
+  'How high a member of staff stands in the line late work climbs, today: 3 the principal (Principal kind, in charge of no part), 2 an in-charge of the whole school, 1 an in-charge of only some Classes, 0 everyone else. Late work only moves to someone higher than whoever has it.';
 
 -- ─── §3 request_escalations ─────────────────────────────────────────────────
 
@@ -266,11 +316,15 @@ create policy request_escalations_own_read on public.request_escalations for sel
 --   - work to a department (the office's included): the department's head
 --     today;
 --   - work to a person: the head today of a switched-on department they are
---     in and do not head;
+--     in and do not head, unless they are the principal or in charge of the
+--     whole school, whom a department's head is not above;
 --   - else, for work to a person, the in-charge of the Class it is about
 --     (its Section, the Class teacher's Section it went through, or the
 --     teaching group's Sections): one of those Classes first, else one of
---     the whole school;
+--     the whole school; only one higher than the person who has it
+--     (late_work_rank()), so a wing's in-charge's work goes only to one of
+--     the whole school, and the principal's or a whole-school in-charge's
+--     to none;
 --   - else the school's admin.
 -- Each on Rahat today, and never the person who has it or the person who
 -- asked. Several are named when several hold the same place (two heads).
@@ -282,6 +336,7 @@ declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_rr public.request_recipients%rowtype;
   v_about uuid;
+  v_rank integer := public.late_work_rank(s, p_holder);
 begin
   select rr.* into v_rr from public.request_recipients rr
    where rr.request_id = p_request and rr.school_id = s and rr.current;
@@ -306,7 +361,7 @@ begin
         from public.department_members mine
         join public.departments d on d.id = mine.department_id and d.school_id = mine.school_id and d.is_on
         join public.department_members h on h.department_id = mine.department_id and h.school_id = mine.school_id and h.is_head
-       where mine.school_id = s and mine.staff_id = p_holder
+       where mine.school_id = s and mine.staff_id = p_holder and v_rank < 2
          and mine.valid_from <= v_today and (mine.valid_to is null or mine.valid_to >= v_today)
          and not public.heads_department_today(s, mine.department_id, p_holder)
          and public.heads_department_today(s, h.department_id, h.staff_id)
@@ -334,6 +389,9 @@ begin
          where ra.school_id = s and ra.code = 'in_charge'
            and ra.valid_from <= v_today and (ra.valid_to is null or ra.valid_to >= v_today)
            and (ra.class_level_ids is null or ra.class_level_ids && array(select l.class_level_id from levels l))
+           -- Only someone higher than the holder: a whole-school in-charge
+           -- (2) above anyone below 2, one of some Classes (1) only above 0.
+           and (case when ra.class_level_ids is null then 2 else 1 end) > v_rank
            and ra.staff_id is distinct from p_holder and ra.staff_id is distinct from p_asker
            and public.staff_on_rahat_today(s, ra.staff_id)
       )
@@ -353,11 +411,14 @@ end;
 $$;
 revoke execute on function public.late_work_above(uuid, uuid, uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.late_work_above(uuid, uuid, uuid, uuid) is
-  'Who is above whoever has a piece of late work: a department''s head; for work to a person, the head of a department they are in and do not head, else the in-charge of the Class it is about, else the admin. On Rahat today, never the holder or the asker.';
+  'Who is above whoever has a piece of late work: a department''s head; for work to a person, the head of a department they are in and do not head (not for the principal or a whole-school in-charge), else an in-charge of the Class it is about higher than the holder (late_work_rank()), else the admin. On Rahat today, never the holder or the asker.';
 
 -- The principal late work reaches last: the Principal kind on Rahat today,
 -- not an in-charge of only some Classes (as schools_i_principal() reads the
--- signed-in person), never the holder or the asker. Called only by
+-- signed-in person), never the holder or the asker, and only someone higher
+-- than the holder (late_work_rank()): a vice principal's late work reaches
+-- the principal, not another vice principal, and the principal's own has no
+-- one at this step. Called only by
 -- late_work_steps().
 create or replace function public.late_work_principals(s uuid, p_holder uuid, p_asker uuid) returns setof uuid
 language sql stable security definer set search_path = '' as $$
@@ -365,6 +426,7 @@ language sql stable security definer set search_path = '' as $$
    where st.school_id = s and st.role = 'principal'
      and public.staff_on_rahat_today(s, st.id)
      and st.id is distinct from p_holder and st.id is distinct from p_asker
+     and public.late_work_rank(s, st.id) > public.late_work_rank(s, p_holder)
      and not exists (
        select 1 from public.responsibility_assignments ra
         where ra.school_id = s and ra.staff_id = st.id and ra.code = 'in_charge' and ra.class_level_ids is not null
@@ -376,7 +438,8 @@ revoke execute on function public.late_work_principals(uuid, uuid, uuid) from pu
 
 -- ─── §5 the steps, for the clock ────────────────────────────────────────────
 
--- Each open piece of dated work between staff, past its needed-by day:
+-- Each open piece of late work (request_late_from()), by its school days
+-- late:
 -- school days late 1, its holder is reminded; 1 + N, the one above; 1 + 2N,
 -- the principal, N being the school's step (1 by default). Each step is
 -- taken once, to whoever holds that place on the day it is taken (a head
@@ -397,15 +460,21 @@ declare
   v_count integer := 0;
 begin
   for v_r in
-    select r.id, r.school_id, r.asker_staff_id, r.needed_by,
-           rr.kind as to_kind, rr.staff_id as to_staff, rr.claimed_by
-      from public.requests r
-      join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
-     where r.state = 'open' and r.needed_by is not null and r.needed_by < p_today
-       and public.request_is_dated_work(r.id, r.school_id)
-     order by r.sent_at, r.id
+    select w.* from (
+      select r.id, r.school_id, r.asker_staff_id, r.sent_at,
+             public.request_late_from(r.id, r.school_id) as late_from,
+             rr.kind as to_kind, rr.staff_id as to_staff, rr.claimed_by
+        from public.requests r
+        join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
+       where r.state = 'open'
+         -- Only these can be late work (request_late_from() decides).
+         and ((r.asker_kind = 'staff' and r.needed_by < p_today)
+              or (r.asker_kind = 'family' and r.last_message_side = 'asker'))
+    ) w
+     where w.late_from < p_today
+     order by w.sent_at, w.id
   loop
-    v_late := public.school_days_late(v_r.school_id, v_r.needed_by, p_today);
+    v_late := public.school_days_late(v_r.school_id, v_r.late_from, p_today);
     if v_late < 1 then
       continue;
     end if;
@@ -464,11 +533,11 @@ end;
 $$;
 revoke execute on function public.late_work_steps(date) from public, anon, authenticated, service_role;
 comment on function public.late_work_steps(date) is
-  'For Rahat''s clock, through requests_upkeep(): moves each open piece of dated work between staff up the line by its school days late (1: the holder is reminded; 1 + N: the one above; 1 + 2N: the principal; N the school''s late_work_step_days), each step once and each person at most once, with an event for each. Answers how many it reached.';
+  'For Rahat''s clock, through requests_upkeep(): moves each open piece of late work (request_late_from()) up the line by its school days late (1: the holder is reminded; 1 + N: the one above; 1 + 2N: the principal; N the school''s late_work_step_days), each step once and each person at most once, with an event for each. Answers how many it reached.';
 
 -- ─── §6 the clock ───────────────────────────────────────────────────────────
 
--- 20261121180000's upkeep, with dated work between staff kept open past its
+-- 20261121180000's upkeep, with late work kept open past its
 -- quiet days and late_work_steps() run last.
 create or replace function public.requests_upkeep() returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -525,14 +594,15 @@ begin
   get diagnostics v_closed = row_count;
 
   -- Nothing written for seven days, and past its needed-by day: it expires.
-  -- Dated work between staff does not: once late it moves up the line
-  -- (late_work_steps(), below) and stays until it is done, declined or taken
-  -- back (the owner, 27 November 2026).
+  -- Late work does not (request_late_from(): dated work between staff, a
+  -- family's unanswered message to the office): once late it moves up the
+  -- line (late_work_steps(), below) and stays until it is answered, done,
+  -- declined or taken back (the owner, 27 November 2026).
   with gone as (
     update public.requests r
        set state = 'expired', closed_at = now(), closed_side = 'rahat'
      where r.state = 'open' and r.expires_on < v_today
-       and not public.request_is_dated_work(r.id, r.school_id)
+       and public.request_late_from(r.id, r.school_id) is null
     returning r.id, r.school_id
   ),
   said as (
@@ -716,7 +786,7 @@ $$;
 revoke execute on function public.requests_upkeep() from public, anon, authenticated;
 grant execute on function public.requests_upkeep() to service_role;
 comment on function public.requests_upkeep() is
-  'For Rahat''s clock only: closes a cover request once its register is taken; expires a request seven days after its last message, or after its needed-by day if later, unless it is dated work between staff; moves an open request on from a Class teacher who handed over, a group''s teacher who no longer teaches it, a leaver (to the office, when nobody took their post), or a department switched off (to the department taking its work), telling the asker in Rahat''s own line; and puts a department''s request back to the others when whoever was handling it is no longer in the department, or is away for the whole of today and still away on the day it is needed by; and moves late work up the line (late_work_steps()). Answers counts only.';
+  'For Rahat''s clock only: closes a cover request once its register is taken; expires a request seven days after its last message, or after its needed-by day if later, unless it is late work (request_late_from()); moves an open request on from a Class teacher who handed over, a group''s teacher who no longer teaches it, a leaver (to the office, when nobody took their post), or a department switched off (to the department taking its work), telling the asker in Rahat''s own line; and puts a department''s request back to the others when whoever was handling it is no longer in the department, or is away for the whole of today and still away on the day it is needed by; and moves late work up the line (late_work_steps()). Answers counts only.';
 
 -- ─── §7 what late work waits for the signed-in person ───────────────────────
 
@@ -726,16 +796,19 @@ comment on function public.requests_upkeep() is
 --     Rahat found late;
 --   - 'head', 'in_charge', 'admin', 'principal': work that reached them
 --     because it is late with someone else.
--- With its title, who asked, who has it (nobody named for a department's
--- that nobody is handling), the department it went to, the needed-by day,
--- the school days late today, when it reached them, and whether they may
+-- With its title, whether a member of staff or a family asked and who, who
+-- has it (nobody named for a department's that nobody is handling), the
+-- department it went to, the needed-by day (staff work only), the day it
+-- counts from, the school days late today (an item shows only while it is
+-- late, so a family's message answered and written again waits until it is
+-- late again), when it reached them, and whether they may
 -- open the conversation (they are a side of it: requests_i_see()). One
 -- item per piece of work, and never the asker's own as its holder. Never
 -- its messages.
 create or replace function public.late_work_i_see(s uuid)
 returns table (
-  request_id uuid, reached_as text, reached_at timestamptz, kind text, title text, asker_name text,
-  holder_staff_id uuid, holder_name text, department_name text, needed_by date,
+  request_id uuid, reached_as text, reached_at timestamptz, kind text, title text, asker_kind text, asker_name text,
+  holder_staff_id uuid, holder_name text, department_name text, needed_by date, late_from date,
   school_days_late integer, opens boolean
 )
 language sql stable security definer set search_path = '' as $$
@@ -772,27 +845,32 @@ language sql stable security definer set search_path = '' as $$
       from mine
      order by mine.request_id, (mine.reached_as = 'holder'), mine.reached_at
   ),
-  seen as (select public.requests_i_see() as id)
-  select r.id, m.reached_as, m.reached_at, r.kind, r.title, r.asker_name,
+  seen as (select public.requests_i_see() as id),
+  late as (
+    select m.*, public.request_late_from(m.request_id, s) as late_from from one_each m
+  )
+  select r.id, m.reached_as, m.reached_at, r.kind, r.title, r.asker_kind, r.asker_name,
          case when rr.kind = 'staff' then rr.staff_id else rr.claimed_by end,
          case when rr.kind = 'staff' then rr.name
               when rr.claimed_by is not null then coalesce(nullif(btrim(h.full_name), ''), 'A member of staff')
          end,
          case when rr.kind = 'office' then 'The office' when rr.kind = 'department' then d.name end,
          r.needed_by,
-         public.school_days_late(s, r.needed_by, (select today.d from today)),
+         m.late_from,
+         public.school_days_late(s, m.late_from, (select today.d from today)),
          r.id in (select seen.id from seen)
-    from one_each m
+    from late m
     join public.requests r on r.id = m.request_id and r.school_id = s
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
     left join public.staff h on h.id = rr.claimed_by and h.school_id = rr.school_id
     left join public.departments d on d.id = rr.department_id and d.school_id = rr.school_id
-   where r.state = 'open' and public.request_is_dated_work(r.id, s)
-   order by r.needed_by, r.id;
+   where r.state = 'open' and m.late_from is not null
+     and public.school_days_late(s, m.late_from, (select today.d from today)) >= 1
+   order by m.late_from, r.id;
 $$;
 revoke execute on function public.late_work_i_see(uuid) from public, anon;
 grant execute on function public.late_work_i_see(uuid) to authenticated;
 comment on function public.late_work_i_see(uuid) is
-  'The signed-in member of staff''s late work at a school while it is open: what they hold that Rahat found late, and what reached them as the one above or the principal, with its title, who asked, who has it, the department, the needed-by day, the school days late today, when it reached them, and whether they may open the conversation. Never its messages (the owner, 27 November 2026: never monitoring).';
+  'The signed-in member of staff''s late work at a school while it is open: what they hold that Rahat found late, and what reached them as the one above or the principal, with its title, who asked (a member of staff or a family), who has it, the department, the needed-by day, the day it counts from, the school days late today, when it reached them, and whether they may open the conversation. Never its messages (the owner, 27 November 2026: never monitoring).';
 
 reset lock_timeout;

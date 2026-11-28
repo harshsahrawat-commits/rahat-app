@@ -1,6 +1,7 @@
 -- Reverse of migration 20261128100000_late_work_moves_up.sql: late work no
--- longer moves up the line, and dated work between staff again closes itself
--- seven days after its last message, as 20261121180000 left it.
+-- longer moves up the line, and late work (dated work between staff, a
+-- family's unanswered message to the office) again closes itself seven days
+-- after its last message, as 20261121180000 left it.
 --
 -- WHY THIS EXISTS. Supabase has no "down" migrations; each migration comes
 -- with a tested way back (docs/operations.md, "The reverse of a migration").
@@ -264,8 +265,9 @@ drop function public.late_work_principals(uuid, uuid, uuid);
 drop function public.late_work_above(uuid, uuid, uuid, uuid);
 drop table public.request_escalations;
 drop function public.request_escalations_guard();
+drop function public.late_work_rank(uuid, uuid);
 drop function public.staff_on_rahat_today(uuid, uuid);
-drop function public.request_is_dated_work(uuid, uuid);
+drop function public.request_late_from(uuid, uuid);
 drop function public.school_days_late(uuid, date, date);
 drop function public.late_work_step_days(uuid);
 
