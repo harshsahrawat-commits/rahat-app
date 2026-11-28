@@ -7,8 +7,9 @@
  * how the case's findings are sorted. Pure, so it is tested without
  * rendering the page (vitest here cannot load a .tsx file).
  *
- * Read only: the owner sees each morning's questions before any goes, and
- * approving and sending them comes with the emailed questions (A9). The case
+ * The owner sees each morning's questions before any goes; approving and
+ * sending them is the morning's questions' own (MorningQuestions.tsx,
+ * emails-view.ts, A9). The case
  * file is the Rahat team's alone (the owner's decisions 8 and 18): these words
  * are never shown to anyone at a school, and the brief may name people.
  */
@@ -20,7 +21,7 @@ export type NightStatus = { id: string; night_on: string; state: string; reason:
 type NightRow = { id: string; night_on: string; brief: unknown };
 type PersonRow = { id: string; full_name: string; role: string; stopped_at: string | null };
 type SourceRow = { id: string; person_id: string | null; removed_at: string | null };
-type QuestionRow = { id: string; person_id: string; body: string; why: string | null; unsure: string | null; via: string; night_id: string | null; sent_at: string | null; withdrawn_at: string | null; answered_by_source_id: string | null };
+type QuestionRow = { id: string; person_id: string; body: string; why: string | null; unsure: string | null; via: string; night_id: string | null; approved_at: string | null; sent_at: string | null; withdrawn_at: string | null; answered_by_source_id: string | null };
 type FindingRow = { id: string; source_id: string; sentence: string; outcome: string | null; struck_at: string | null };
 type ContradictionRow = { id: string; what: string; night_id: string | null; chosen_at: string | null };
 type LinkRow = { contradiction_id: string; finding_id: string };
@@ -52,7 +53,7 @@ export const NIGHT_COPY = {
   nothing: "Nothing.",
   toLookAt: "To look at",
   questions: "Questions for this morning",
-  questionsLead: "What Rahat would ask next. You see each one before it goes.",
+  questionsLead: "What Rahat would ask next. Nothing goes until you approve it and send it.",
   noQuestions: "No questions this morning.",
   to: (name: string, role: string, inPerson: boolean) => `To ${name}, ${role}, ${inPerson ? "in person" : "by email"}`,
   whyAsk: (why: string) => `Why: ${why}`,
@@ -65,7 +66,17 @@ export const NIGHT_COPY = {
       : `Of the case's ${total} ${total === 1 ? "finding" : "findings"}: ${fits} ${fits === 1 ? "fits" : "fit"} Rahat, ${written} ${written === 1 ? "is" : "are"} written down, ${gaps} ${gaps === 1 ? "is a gap" : "are gaps"}, and ${unsorted} not sorted yet.`,
 };
 
-export type NightQuestionView = { id: string; to: string; text: string; why: string | null; unsure: string | null };
+export type NightQuestionView = {
+  id: string;
+  personId: string;
+  to: string;
+  text: string;
+  why: string | null;
+  unsure: string | null;
+  /** Asked by email, so approved here and sent from here (A9); in person, the owner asks it on a visit. */
+  byEmail: boolean;
+  approved: boolean;
+};
 
 export type NightView = {
   /** Where the latest night stands, when it is not the night shown below; null when it is. */
@@ -124,7 +135,7 @@ export function nightView(input: {
       .filter((q) => q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null && people.get(q.person_id)?.stopped_at === null)
       .map((q) => {
         const person = people.get(q.person_id)!;
-        return { id: q.id, to: NIGHT_COPY.to(person.full_name, person.role, q.via === "in_person"), text: q.body, why: q.why, unsure: q.unsure };
+        return { id: q.id, personId: q.person_id, to: NIGHT_COPY.to(person.full_name, person.role, q.via === "in_person"), text: q.body, why: q.why, unsure: q.unsure, byEmail: q.via === "email", approved: q.approved_at !== null };
       });
     // Every contradiction nobody has chosen between yet, whichever night listed it: no later night lists
     // it again. One left with fewer than two findings standing (the rest struck since) sets nothing against anything.

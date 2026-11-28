@@ -183,16 +183,18 @@ describe("app/team/[school]: the case page is the team's alone", () => {
   });
 
   it("its parts change the case only through the server's actions, and send a file only to the place the server named", () => {
-    expect(parts.sort()).toEqual(["AddNote.tsx", "LastNight.tsx", "OpenCaseButton.tsx", "PeopleChosen.tsx", "SourceList.tsx", "UploadFiles.tsx"]);
+    expect(parts.sort()).toEqual(["AddNote.tsx", "LastNight.tsx", "MorningQuestions.tsx", "OpenCaseButton.tsx", "PeopleChosen.tsx", "SourceList.tsx", "UploadFiles.tsx"]);
     for (const part of parts) {
       const src = read(part);
-      // Last night's reading only shows what the page read: it reaches no
-      // action and no client at all.
+      // Last night's reading only shows what the page read, and hands this
+      // morning's questions to their own part: it reaches no action and no
+      // client at all.
       if (part === "LastNight.tsx") {
         expect(src).not.toMatch(/@\/app\/actions|supabase|\.rpc\(|\.from\(/);
         continue;
       }
-      expect(src, part).toMatch(/from "@\/app\/actions\/case-file"/);
+      // This morning's questions are approved and sent through their own actions (A9).
+      expect(src, part).toMatch(part === "MorningQuestions.tsx" ? /from "@\/app\/actions\/case-emails"/ : /from "@\/app\/actions\/case-file"/);
       expect(src, part).not.toMatch(/\.rpc\(|supabase\/server|supabase\/admin/);
       // The browser's own client appears once, for storage alone: never a table.
       if (part === "UploadFiles.tsx") {
