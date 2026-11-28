@@ -5,8 +5,10 @@
  * WHO (the owner's decision, 1 October 2026): attendance is not private and
  * needs no authority over it, so any teacher marks any Section's attendance;
  * when 8-B's Class teacher is away, the teacher who has 8-B in the first
- * period marks it. Rahat records who marked each child. The principal, the
- * office and the counsellor do not; the admin may, in any Section (#1051).
+ * period marks it. Rahat records who marked each child. The office and the
+ * counsellor do not; the admin may, in any Section (#1051), and so may the
+ * principal, a teacher with more responsibilities (20261128000000, the owner,
+ * 27 November 2026), an in-charge in her own Classes.
  *
  * WHEN: today and the six days before it, by the date in India. A day before
  * that is never changed, and a day still to come is not marked yet.

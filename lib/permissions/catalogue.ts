@@ -211,11 +211,17 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     role: "principal",
     name: "Principal",
     description:
-      "Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child's details, family, attendance, published marks and health; an in-charge for their Classes only.",
+      "Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child's details, family, attendance, published marks and health; takes a Section's attendance and enters and publishes the marks of the groups they teach; an in-charge for their Classes only.",
+    // A principal is a teacher with more responsibilities, and some teach
+    // (the owner, 27 November 2026; CBSE Affiliation Bye-Laws 9.2.25), so
+    // the kind takes registers and keeps the marks of the groups she teaches
+    // (migration 20261128000000; groups_i_mark() reaches only those).
     codes: [
       "pupils.details",
       "pupils.family",
+      "attendance.mark",
       "attendance.see",
+      "marks.enter",
       "marks.see_published",
       "health.manage",
       "remarks.write",

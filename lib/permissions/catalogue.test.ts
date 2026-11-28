@@ -60,8 +60,17 @@ const ADMIN_OTHER_WORK = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261125010000_admin_keeps_the_schools_other_work.sql"),
   "utf8",
 );
+// The principal can teach (20261128000000): the Principal kind gains "Take
+// attendance" and "Enter and publish marks", which the Teacher kind held
+// from the start (the owner, 27 November 2026).
+const PRINCIPAL_TEACHES = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261128000000_principal_teaches.sql"),
+  "utf8",
+);
 const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage"];
-const withoutAdded = (codes: readonly string[]) => codes.filter((c) => !ADDED_SINCE.includes(c));
+const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
+const withoutAdded = (codes: readonly string[], key?: string) =>
+  codes.filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
 
 // Every migration, oldest first, to find the one that defines a function last.
 const MIGRATIONS_DIR = path.join(__dirname, "../../supabase/migrations");
@@ -183,9 +192,10 @@ describe("the default kinds", () => {
 
   it("follow the owner's rules of 3 October 2026", () => {
     const codes = (key: string) => defaultKind(key)!.codes as readonly string[];
-    // Only the Teacher kind takes attendance and enters marks.
-    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("attendance.mark")).map((k) => k.key)).toEqual(["teacher"]);
-    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("marks.enter")).map((k) => k.key)).toEqual(["teacher"]);
+    // The Teacher and Principal kinds take attendance and enter marks (the
+    // principal since the owner's rule of 27 November 2026: a principal may teach).
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("attendance.mark")).map((k) => k.key)).toEqual(["principal", "teacher"]);
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("marks.enter")).map((k) => k.key)).toEqual(["principal", "teacher"]);
     // Admitting a child is the office's work.
     expect(DEFAULT_KINDS.filter((k) => k.codes.includes("pupils.admit")).map((k) => k.key)).toEqual(["office"]);
     // Nobody moves children by kind: Section allotment is a responsibility.
@@ -228,17 +238,17 @@ describe("the default kinds", () => {
     expect(rows.length).toBe(DEFAULT_KINDS.length);
     // Rewordings since, oldest first, each from the words before it where the
     // school kept them.
-    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK]
+    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES]
       .flatMap((sql) => [
         ...sql.matchAll(
           /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
         ),
       ])
       .map(([, to, key, from]) => ({ key: key!, from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }));
-    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin"]);
+    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
-      expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes));
+      expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes, key));
       expect(reach, key).toBe(kind.reach);
       let words = description!.replace(/''/g, "'");
       for (const later of rewordings.filter((r) => r.key === key)) {
@@ -262,6 +272,11 @@ describe("the default kinds", () => {
     // And every school's copy of the Accounts kind gained "Look after salaries".
     const pay = SALARIES.match(/set codes = k\.codes \|\| array\['pay\.manage'\]\s+where k\.built_in_key = '([a-z_]+)'/)?.[1];
     expect([pay]).toEqual(DEFAULT_KINDS.filter((k) => k.codes.includes("pay.manage")).map((k) => k.key));
+    // And every school's copy of the Principal kind gained the teacher's two
+    // ticks, so a principal who teaches keeps her groups' register and marks.
+    const gained = [...PRINCIPAL_TEACHES.matchAll(/set codes = k\.codes \|\| array\['([a-z_.]+)'\]\s+where k\.built_in_key = '([a-z_]+)'/g)]
+      .map(([, code, key]) => `${key}:${code}`);
+    expect(gained).toEqual(ADDED_TO_PRINCIPAL.map((c) => `principal:${c}`));
   });
 
   it("names the five original kinds, each keeping its own role word", () => {
