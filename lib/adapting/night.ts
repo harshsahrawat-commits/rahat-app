@@ -119,6 +119,14 @@ export type NightSource = {
   repliesTo: readonly string[];
   /** True when it arrived since the last night. */
   isNew: boolean;
+  /**
+   * Rows of the case that a search of the case's copy in Supermemory found
+   * near this new source by meaning (A7, docs/adapting-plan.md, section 5.7):
+   * findings, sources and questions of other sources, never this one's own. A hint for
+   * the night to look at, not a link: the night reads the rows themselves.
+   * Absent or empty when there is no copy, or the search found nothing.
+   */
+  related?: readonly string[];
 };
 
 /** One finding the case already holds. */
@@ -325,7 +333,7 @@ export type NightResult =
 
 export const SYSTEM_PROMPT = `You are Rahat, an Indian school's software, during the school's onboarding week. The owner of Rahat chose some of the school's staff; Rahat emails them a few questions each morning and reads their replies, and the owner adds notes of what he learned on his visits. Each night you go through what the case holds about the school and do five things. The Rahat team checks everything you write before any of it is used, and nothing you write is sent or changed tonight.
 
-What you are given, inside tags: the chosen people (P1, P2, ...), the sources (S1, S2, ...: documents, photos, emailed answers and the owner's notes, the new ones marked [new], with the words of each answer or note inside <words> tags), the findings the case already holds (F1, F2, ...: one plain sentence each), the contradictions already listed, and the questions already written (Q1, Q2, ...).
+What you are given, inside tags: the chosen people (P1, P2, ...), the sources (S1, S2, ...: documents, photos, emailed answers and the owner's notes, the new ones marked [new], with the words of each answer or note inside <words> tags), the findings the case already holds (F1, F2, ...: one plain sentence each), the contradictions already listed, and the questions already written (Q1, Q2, ...). A new source may carry a "related by meaning" line: findings, sources and questions a search found close to it in meaning, which may be about the same thing; it is only a suggestion of where to look, and may be wrong.
 
 1. New findings. Read each new emailed answer and each new owner's note and write what it says about how this school works as findings: each one plain sentence in English, such as "Half-day leave needs the vice principal's sign-off". Give each a ref N1, N2, N3 and so on in order, the source it comes from, and its kind: written_policy for a rule or procedure the school has set down; practice for what people do today; preference for one person's wish about how they work; wish for something the school would like but does not have. words are the source's own words the finding rests on, copied exactly, in one unbroken piece of at most about 150 characters. unsure is true when the words could mean more than one thing or the finding goes beyond them; then unsure_why says in under 120 characters what a person should check, otherwise it is "". Documents and photos are already read into findings; do not read them again.
 
@@ -417,6 +425,10 @@ export function nightText(night: NightCase): string {
     const title = s.title === null ? "" : line(s.title);
     out.push(`${refs.source.get(s.id)}${s.isNew ? " [new]" : ""} ${parts.join(", ")}${title ? `: "${title}"` : ""}`);
     if (s.text !== null && s.text.trim() !== "") out.push(`<words source="${refs.source.get(s.id)}">`, inTags(s.text.trim()), "</words>");
+    const related = (s.related ?? [])
+      .map((id) => refs.finding.get(id) ?? refs.source.get(id) ?? refs.question.get(id))
+      .filter((r): r is string => r !== undefined && r !== refs.source.get(s.id));
+    if (s.isNew && related.length > 0) out.push(`related by meaning to ${refs.source.get(s.id)}: ${[...new Set(related)].join(", ")}`);
   }
   out.push("</sources>", "", "<findings>");
   for (const f of night.findings) {

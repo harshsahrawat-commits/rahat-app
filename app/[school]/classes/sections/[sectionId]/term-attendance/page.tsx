@@ -29,7 +29,7 @@ import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
 import { readSectionView, seesClasses } from "../../../read";
-import { registersRead } from "../../../attendance-rules-read";
+import { readsRegister, registersRead } from "../../../attendance-rules-read";
 import { lowestFirst, readTermAttendance } from "../../../section-parts";
 import { schoolCalendars } from "../../../../calendar-reads";
 import { readSectionRules } from "../../../../your-class/attendance-rules-read";
@@ -131,13 +131,17 @@ export default async function SectionTermAttendancePage({
   const view = await readSectionView(actor, sectionId, today);
   if (!view) notFound();
   const askedTerm = one(query.term);
+  // An in-charge of some Classes reaches every Section, but reads only her own Classes' registers (#987):
+  // for any other Section the page says whose register it is instead of a table of children with no days.
+  const reads = await registersRead(actor);
+  const ownRegister = readsRegister(reads, sectionId);
   const [t, ruled] = await Promise.all([
     readTermAttendance(actor, view, today, askedTerm && isUuid(askedTerm) ? askedTerm.toLowerCase() : null),
     // The Class's attendance rules this school year, counted for this Section as Your Class counts them, when the
     // person reads its register; otherwise the box is left out, since every child would come back with no days.
-    // A failed read is said in their box, and the term's table still opens.
-    Promise.all([schoolCalendars(actor.schoolId), registersRead(actor)])
-      .then(([calendars, reads]) => (reads === "all" || reads.has(sectionId) ? readSectionRules(actor, sectionId, today, calendars) : null))
+    // A failed read of the rules is said in their box, and the term's table still opens; a failed read of
+    // whose register this is fails the page, since the table depends on it.
+    (ownRegister ? schoolCalendars(actor.schoolId).then((calendars) => readSectionRules(actor, sectionId, today, calendars)) : Promise.resolve(null))
       .catch((error: unknown) => {
         console.error("[term attendance] couldn't read the attendance rules:", error);
         return "failed" as const;
@@ -169,7 +173,9 @@ export default async function SectionTermAttendancePage({
         ]}
       />
       <h1 className={`mt-3 ${H1}`}>{COPY.termTitle(view.label, t.term?.name ?? null)}</h1>
-      {t.term === null || t.until === null ? (
+      {!ownRegister ? (
+        <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.notYourRegister(view.label)}</p>
+      ) : t.term === null || t.until === null ? (
         <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.termNone(t.next)}</p>
       ) : view.children.length === 0 ? (
         <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noChildren}</p>

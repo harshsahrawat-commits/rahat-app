@@ -2,7 +2,9 @@
  * A Section's children, opened from the Children card on its page in
  * Classes (Harsh, 3 November 2026: "click on it and view the entire thing
  * inside"): every child placed in the Section today, by roll number, with
- * today's mark in the register, each name opening the child's page.
+ * today's mark in the register, each name opening the child's page. For
+ * an in-charge of some Classes, a Section whose register she doesn't read
+ * today has no Today column and one line saying so (#987).
  *
  * Only the principal and the admin reach it (seesClasses); a Section that
  * isn't the school's, or a mistyped address, is "not found". Plain links
@@ -18,6 +20,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
+import { readsRegister, todaysRegistersRead } from "../../../attendance-rules-read";
 import { readSectionView, seesClasses } from "../../../read";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
@@ -51,8 +54,10 @@ export default async function SectionChildrenPage({ params }: { params: Promise<
   }
   if (!isUuid(asked)) notFound();
   const sectionId = asked.toLowerCase();
-  const view = await readSectionView(actor, sectionId, todayInIndia());
+  const today = todayInIndia();
+  const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);
   if (!view) notFound();
+  const ownToday = readsRegister(reads, sectionId);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>
@@ -70,6 +75,7 @@ export default async function SectionChildrenPage({ params }: { params: Promise<
       ) : (
         <>
           <p className="mt-2 text-[16px] text-muted">{COPY.childrenIntro(view.children.length)}</p>
+          {ownToday ? null : <p className={`mt-1 text-[16px] text-muted ${PROSE}`}>{COPY.notYourRegister(view.label)}</p>}
           <table className="mt-7 w-full max-w-[64rem] border-collapse text-left text-[17px]">
             <thead>
               <tr className="border-b border-border text-[15px] text-muted">
@@ -79,9 +85,11 @@ export default async function SectionChildrenPage({ params }: { params: Promise<
                 <th scope="col" className="py-2.5 pr-4 font-medium">
                   {COPY.name}
                 </th>
-                <th scope="col" className="py-2.5 font-medium">
-                  {COPY.todayCol}
-                </th>
+                {ownToday ? (
+                  <th scope="col" className="py-2.5 font-medium">
+                    {COPY.todayCol}
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -93,9 +101,11 @@ export default async function SectionChildrenPage({ params }: { params: Promise<
                       {c.name}
                     </a>
                   </td>
-                  <td className={`py-3 ${c.status === "absent" ? "font-semibold text-text" : c.status ? "text-text" : "text-muted"}`}>
-                    {!view.openToday ? COPY.noSchool : c.status ? (COPY.status[c.status] ?? c.status) : COPY.notMarked}
-                  </td>
+                  {ownToday ? (
+                    <td className={`py-3 ${c.status === "absent" ? "font-semibold text-text" : c.status ? "text-text" : "text-muted"}`}>
+                      {!view.openToday ? COPY.noSchool : c.status ? (COPY.status[c.status] ?? c.status) : COPY.notMarked}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

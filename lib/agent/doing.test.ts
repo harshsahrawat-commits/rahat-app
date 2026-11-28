@@ -48,6 +48,10 @@ describe("Rahat's line for each lookup", () => {
     expect(doingLine("child_results", { child: "Aarav", subject: "Mathematics" })).toBe("Reading Aarav's Mathematics results…");
     expect(doingLine("child_results", { child: null, subject: null })).toBe("Reading your child's results…");
     expect(doingLine("my_tests", { group: null })).toBe("Finding your tests…");
+    expect(doingLine("published_results", { sections: ["Class 9"], subject: "Mathematics", test: null, term: null })).toBe("Reading Class 9's Mathematics results…");
+    expect(doingLine("published_results", { sections: ["9-C"], subject: "Maths", test: "Half-yearly", term: null })).toBe("Reading 9-C's Half-yearly results…");
+    expect(doingLine("published_results", { sections: ["9-A", "9-B"], subject: null, test: null, term: null })).toBe("Reading the results of 9-A and 9-B…");
+    expect(doingLine("published_results", { sections: null, subject: "Science", test: null, term: null })).toBe("Reading the school's Science results…");
     expect(doingLine("application", { application: "Anaya Kapoor" })).toBe("Reading Anaya Kapoor's application…");
     expect(doingLine("my_pay", { month: "2026-10" }, "2026-11-04")).toBe("Reading your pay for October…");
     expect(doingLine("my_pay", { month: "2025-12" }, "2026-11-04")).toBe("Reading your pay for December 2025…");

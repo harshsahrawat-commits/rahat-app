@@ -25,6 +25,9 @@ import { sectionLabel } from "@/lib/school/labels";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
+/** What the reads of a Section's results need of the person: their own sign-in and the school (a page's StaffActor, or the Rahat bar's context). */
+export type ResultsReader = Pick<StaffActor, "supabase" | "schoolId">;
+
 export type ResultTest = {
   id: string;
   name: string;
@@ -81,7 +84,7 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   return rows;
 }
 
-async function averages(actor: StaffActor, testIds: readonly string[]): Promise<Map<string, number | null>> {
+async function averages(actor: ResultsReader, testIds: readonly string[]): Promise<Map<string, number | null>> {
   const answers: (readonly [string, number | null])[] = [];
   for (const piece of inPieces(testIds, AVERAGES_AT_ONCE)) {
     answers.push(
@@ -97,7 +100,7 @@ async function averages(actor: StaffActor, testIds: readonly string[]): Promise<
 }
 
 /** The subject of each group named. */
-async function subjectsOfGroups(actor: StaffActor, groupIds: readonly string[]): Promise<Map<string, { id: string; name: string }>> {
+async function subjectsOfGroups(actor: ResultsReader, groupIds: readonly string[]): Promise<Map<string, { id: string; name: string }>> {
   if (groupIds.length === 0) return new Map();
   const { supabase, schoolId } = actor;
   const [groups, subjectsRes] = await Promise.all([
@@ -113,7 +116,7 @@ async function subjectsOfGroups(actor: StaffActor, groupIds: readonly string[]):
 }
 
 /** A Section's label, or null when the address names no Section of the school. */
-export async function readSectionLabel(actor: StaffActor, sectionId: string): Promise<string | null> {
+export async function readSectionLabel(actor: ResultsReader, sectionId: string): Promise<string | null> {
   const section = readData(
     await actor.supabase
       .from("sections")
@@ -131,7 +134,7 @@ export async function readSectionLabel(actor: StaffActor, sectionId: string): Pr
  * the school. `averages: false` skips the class averages (one call per test)
  * for a page that works out its own from the marks.
  */
-export async function readSectionResults(actor: StaffActor, sectionId: string, opts: { averages?: boolean } = {}): Promise<SectionResults | null> {
+export async function readSectionResults(actor: ResultsReader, sectionId: string, opts: { averages?: boolean } = {}): Promise<SectionResults | null> {
   const { supabase, schoolId } = actor;
   const label = await readSectionLabel(actor, sectionId);
   if (label === null) return null;

@@ -22,6 +22,7 @@ import { isUuid } from "@/lib/school/sessions";
 import { schoolWords } from "../../../../admin/school-words";
 import { classesWords } from "../../../copy";
 import Crumbs from "../../../Crumbs";
+import { readsRegister, todaysRegistersRead } from "../../../attendance-rules-read";
 import { readSectionView, seesClasses, type SectionChild } from "../../../read";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; sectionId: string }> }): Promise<Metadata> {
@@ -55,8 +56,11 @@ export default async function SectionAttendancePage({ params }: { params: Promis
   }
   if (!isUuid(asked)) notFound();
   const sectionId = asked.toLowerCase();
-  const view = await readSectionView(actor, sectionId, todayInIndia());
+  const today = todayInIndia();
+  const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);
   if (!view) notFound();
+  // An in-charge of some Classes reaches every Section, but reads only her own Classes' registers, and one she covers today (#987).
+  const ownRegister = readsRegister(reads, sectionId);
   // The register opens for whoever may mark it (its own page asks the same).
   const takes = (await codesForSection(actor, sectionId)).includes("attendance.mark");
 
@@ -83,7 +87,9 @@ export default async function SectionAttendancePage({ params }: { params: Promis
         ]}
       />
       <h1 className={`mt-3 ${H1}`}>{COPY.attendanceTitle(view.label)}</h1>
-      {view.children.length === 0 ? (
+      {!ownRegister ? (
+        <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.notYourRegister(view.label)}</p>
+      ) : view.children.length === 0 ? (
         <p className={`mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`}>{COPY.noChildren}</p>
       ) : (
         <>

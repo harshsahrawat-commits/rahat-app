@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-27 at d97019c
+verified: 2026-11-28 at 83865c6
 ---
 
 # How Rahat understands a school
@@ -694,10 +694,13 @@ next Section. A year-end promotion screen is designed but not built yet
   The Class teacher takes her own Section's; when she is away, the teacher who
   has the Section in the first period takes it. **Rahat records who marked
   each child**, and when, and keeps every earlier mark with its marker in the
-  ledger. The principal, the office and the counsellor do not mark or change
-  attendance; they, and every teacher, can see it. The admin may take any
+  ledger. The office and the counsellor do not mark or change attendance;
+  they, the principal and every teacher can see it. The admin may take any
   Section's register since #1051 ([part 10](#10-what-the-admin-controls)),
-  and is not asked to. **The one
+  and is not asked to. The principal takes any Section's register since
+  20261128000000 (an in-charge, her own Classes'), because a principal is a
+  teacher with more responsibilities and may teach (the owner, 27 November
+  2026). **The one
   exception is a cover**: whoever says "I'll do it" on a colleague's request
   to take a Section's register can take that register on that day only, even
   the principal or the office (#718, the owner's decision of 10 November
@@ -918,7 +921,9 @@ default:
 Step 3 stores the first three. The words are used in School set-up at once, and on
 the other staff screens as they are rebuilt from step 5. Since 3 November 2026
 the pass mark draws the line on a Section's "How it is doing" pages in Classes
-(`lib/marks/section-analytics.ts`), and no line while none is set; step 6 puts
+(`lib/marks/section-analytics.ts`), and since 27 November 2026 on a Class's
+comparison of its Sections (`lib/marks/class-analytics.ts`), and no line while
+none is set; step 6 puts
 the reviewed scheme for the Class, subject and session in its place where one
 applies. The quiet hours are stored since 4 November 2026 (migration
 `20261104120000`, the Rahat bar's records); the admin's box for them and the
@@ -1013,7 +1018,8 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026) |
+| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026); the principal, in any Section (an in-charge, in her own Classes), since 20261128000000, because a principal is a teacher with more responsibilities and may teach (the owner, 27 November 2026) |
+| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); the admin, for any open group, since #1051 |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 

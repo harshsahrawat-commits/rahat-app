@@ -61,6 +61,8 @@ import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
 import { ownCodes, staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
+import { issuesCards } from "@/lib/documents/issuer-cards";
+import { seesClasses } from "./classes/read";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
 import { headshipOn } from "@/lib/school/departments";
@@ -142,6 +144,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
+  // Whoever issues report cards without Classes in their menu (someone given
+  // "Issue report cards", #533) keeps a way back to Report cards from Your
+  // responsibilities once nothing waits; the principal and the admin open
+  // each Section's cards from its page under Classes.
+  const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
   const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
@@ -245,16 +252,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   let classGuess: ClassGuess | null = null;
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
-    const sections =
-      readData(
-        await supabase
-          .from("sections")
-          .select("id, name, class_levels(name, short_name, sort_order)")
-          .eq("school_id", schoolId)
-          .eq("session_id", currentSession),
-      ) ?? [];
+    // Only the Sections the tick reaches: every one for the Teacher kind, an
+    // in-charge's own Classes' for hers (sections_in_scope()).
+    const [sectionRows, reach] = await Promise.all([
+      supabase
+        .from("sections")
+        .select("id, name, class_levels(name, short_name, sort_order)")
+        .eq("school_id", schoolId)
+        .eq("session_id", currentSession),
+      supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+    ]);
+    const sections = readData(sectionRows) ?? [];
+    const inReach = new Set((readData(reach) ?? []) as string[]);
     choices = sections
-      .filter((s) => s.class_levels)
+      .filter((s) => s.class_levels && inReach.has(s.id))
       .sort(
         (a, b) =>
           a.class_levels!.sort_order - b.class_levels!.sort_order ||
@@ -305,7 +316,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
           </h2>
-          <ul className="mt-5 grid grid-cols-1 gap-4 @min-[40rem]:grid-cols-2 @min-[72rem]:grid-cols-3">
+          {/* Three a row from 52rem of content, so a 1440 px laptop takes three with the side menu open or closed, and five tiles sit 3 + 2 (#911). */}
+          <ul className="mt-5 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
@@ -488,9 +500,21 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : issuesReportCards ? null : (
             <p className="mt-3 text-text text-[18px] leading-[1.55]">{words.responsibilities.none}</p>
           )}
+          {issuesReportCards ? (
+            <p className="mt-4 text-text text-[18px] leading-[1.55]">
+              {words.responsibilities.reportCards.before}
+              <Link
+                href={`/${school}/report-cards`}
+                className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted"
+              >
+                {words.responsibilities.reportCards.link}
+              </Link>
+              {words.responsibilities.reportCards.after}
+            </p>
+          ) : null}
           {admin ? (
             <p className="mt-4 text-muted text-[15px] leading-[1.55]">
               {words.responsibilities.checkAdmin.before}
