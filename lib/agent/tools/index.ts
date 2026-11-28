@@ -23,7 +23,9 @@
  * the person's tests, a mark sheet, and marks saved by card (./marks.ts).
  * Then notices (pull request 11): the notices that reached the person, the
  * ones they sent, and a notice Rahat writes for their Send (./notices.ts).
- * Then the office (pull request 12): applications, one application, a
+ * Then published results across Sections, for whoever oversees them
+ * (the principal's Rahat, proposal 4): a Class's Sections side by side, by
+ * subject, test and term (./results.ts). Then the office (pull request 12): applications, one application, a
  * child's parents' sign-ins, and cards to move an application, record a test
  * result, give a parent their sign-in and accept an application (./office.ts);
  * and entry-level admissions: where the scheme stands, the claims and the
@@ -94,6 +96,7 @@ import { marksTools } from "./marks";
 import { noticeTools } from "./notices";
 import { officeTools } from "./office";
 import { registerTools } from "./register";
+import { resultsTools } from "./results";
 import { setupTools } from "./setup";
 import { setupCalendarTools } from "./setup-calendar";
 import { setupDepartmentTools } from "./setup-departments";
@@ -124,7 +127,7 @@ export * from "./shape";
 
 /** Every tool a member of staff's question is offered, by name. */
 export function staffTools(ctx: StaffToolContext): AnyRahatTool[] {
-  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...setupDepartmentTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const tools = [...childrenTools(ctx), ...calendarTools(ctx), ...diaryTools(ctx), ...registerTools(ctx), ...marksTools(ctx), ...resultsTools(ctx), ...noticeTools(ctx), ...officeTools(ctx), ...entryLevelTools(ctx), ...setupTools(ctx), ...setupListTools(ctx), ...setupStaffTools(ctx), ...setupTeachingTools(ctx), ...setupDutyTools(ctx), ...setupKindTools(ctx), ...setupSettingsTools(ctx), ...setupCalendarTools(ctx), ...setupDepartmentTools(ctx), ...skillsTools(ctx), ...scheduledTools(ctx), ...reminderTools(ctx), ...myCalendarTools(ctx), ...documentTools(ctx), ...sheetTools(ctx), ...slidesTools(ctx), ...layoutTools(ctx), ...requestTools(ctx), ...payTools(ctx), ...coverTools(ctx), ...leaveTools(ctx), ...attendanceRuleTools(ctx)].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const [i, t] of tools.entries()) {
     if (!TOOL_NAME.test(t.name)) throw new Error(`not a tool name: ${t.name}`);
     if (i > 0 && tools[i - 1].name === t.name) throw new Error(`two tools named ${t.name}`);

@@ -54,6 +54,10 @@ export const AWAY_READS: Record<string, readonly Record<string, unknown>[]> = {
   my_tests: [{ group: null }],
   notices_for_me: [{}],
   parent_sign_ins: [{ child: "Aarav" }],
+  published_results: [
+    { sections: null, subject: null, test: null, term: null },
+    { sections: ["Class IV"], subject: "Mathematics", test: null, term: null },
+  ],
   school_attendance: [{ day: DAY }],
   school_calendar: [{ from: "2026-11-01", to: "2026-11-30" }],
   school_departments: [{ department: null, person: null }, { department: "Finance", person: null }],
