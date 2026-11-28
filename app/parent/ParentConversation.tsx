@@ -21,6 +21,7 @@ import {
   type QuickReply,
 } from "@/lib/requests/family-messages";
 import { toldLine } from "@/lib/requests/absence";
+import { lateWorkLine } from "@/lib/requests/late";
 import { acceptedLine, closingLine, MESSAGES_WORDS } from "@/lib/requests/messages";
 import type { RequestSummary } from "@/lib/requests/read";
 import { dayInWords } from "@/lib/school/dates";
@@ -146,7 +147,7 @@ function Conversation({
 
       <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight [overflow-wrap:anywhere]">{r.title}</h1>
       <p className="mt-2 text-muted text-[15px] leading-[1.5]">{details.join(" · ")}</p>
-      {r.state === "open" ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}</p> : null}
+      {r.state === "open" ? <p className="mt-1 text-muted text-[15px] leading-[1.5]">{lateWorkLine(r) ?? talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}</p> : null}
 
       <ol className="mt-8 flex max-w-[860px] flex-col gap-4">
         {conversation.messages.map((m) => (
