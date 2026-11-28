@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-27 at f81e132
+verified: 2026-11-28 at 3b85e5f
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -27,22 +27,46 @@ software product, or a customisation service delivered school by school?
 
 **Rahat is one product for many schools, with a hands-on onboarding service.** In business
 terms, a multi-tenant B2B SaaS product. The onboarding is a service the Rahat team delivers,
-and everything it produces is data: the school's configuration, its records and its written
-procedures and memory. Never code.
+and what it produces is the school's **loadout**: its configuration, its records, its
+written procedures and memory, and the modules switched on for it. Never a copy of Rahat of
+its own.
+
+**One Rahat, many loadouts** (the founder, 28 November 2026). The founder's picture is a
+game's loadouts: every loadout starts from the same base gun, and optics, a barrel or a
+trigger are added on top. More presets built on the same base give the next player more to
+choose from. In Rahat, the base is the one codebase and the one database every school runs
+on. A school's loadout is what sits on top of that base:
+
+1. **Configurable settings**, the kind the admin already keeps in School set-up: its words,
+   its pass mark, its departments and who is in each, its calendar, and the rest of section 2.
+2. **Modules**: a table, a screen, a flow or a whole feature that one school needed and
+   Rahat did not have. A module is built into the one codebase like every other feature,
+   reviewed and tested the same way. It is switched off for every school by default and
+   switched on only for the schools that use it. Once built, it joins Rahat's library of
+   modules, so the next school that needs it gets it by switching it on, with nothing new
+   to build.
+
+Each school builds the library up. The founder expects that after twenty or thirty schools
+nearly every need a new school brings will already be a setting or a module in the library,
+so onboarding gets shorter with every school.
 
 The test that separates a product from an agency is *what varies from one school to the
 next*. In an agency, code varies per client. In Rahat, only data varies. The founder's
 reasoning: schools in India share foundations set by their board, whether CBSE, ICSE or a
 state board, and the differences between schools do not need a separate codebase each.
 
-**The boundary rule.** Nothing about one school lives in code. Onboarding produces
-configuration, records and written procedures, never code, schema or a workflow engine of
-that school's own. When a school needs something Rahat cannot do, that need becomes an
-explicit "unsupported" item and a founder decision whether to build it, for every school.
+**The boundary rule.** There is one codebase and one database, and no school has code,
+schema or a workflow engine of its own: no fork, no branch, no copy, no code path that names
+a school. Onboarding produces configuration, records and written procedures, and switches
+modules on. When a school needs something Rahat cannot do, that need becomes an explicit
+"not done yet" item and a founder decision: build it as a module for this school (in the
+one codebase, switched on for this school), build it for every school, or leave it
+unsupported (section 11). A module written for one school is still written for any school:
+it reads its own settings, never the school's name.
 
 Why this matters in plain words: one deploy reaches every school; a fix is a fix for all of
-them; and onboarding gets cheaper as the intake tooling improves, instead of costing more
-with each school. The onboarding weeks are the founder's aspiration for how long it takes
+them, modules included; and onboarding gets cheaper as the intake tooling and the library of
+modules grow, instead of costing more with each school. The onboarding weeks are the founder's aspiration for how long it takes
 to learn a school well; since 20 November 2026 the capability 6 plan sets two weeks, one
 of questions and answers and one that opens with the plan the school's heads agree
 ([the capability 6 plan](adapting-plan.md), section 1), and the onboarding plan asks that the
@@ -57,12 +81,13 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
 | Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned |
+| The modules switched on for it | section 1, "One Rahat, many loadouts" | Not built yet: the per-school switch and the first module come with capability 6 ([the capability 6 plan](adapting-plan.md), section 8) |
 | Procedures, reasons and reference material | section 3, "School knowledge" | Partly built: the school's skills ([the Rahat bar](rahat-bar.md), section 7), notes for the record on a child or an application ([memory](memory.md)) and the school's documents; the reasons and the informal who-does-what are not |
 | Each person's memory and approved skills | section 3, "Personal" | Built: the diary ([memory](memory.md)) and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
 
 | Never per school | Why |
 | --- | --- |
-| The code, the screens and the checked operations | One product; see the boundary rule |
+| The code, the screens and the checked operations | One product; see the boundary rule. A module is code in that one product, the same for every school that switches it on |
 | The permission catalogue every kind of account is built from, with Admin the one kind every school has; the responsibility Rahat understands (Class teacher; the co-class teacher was retired, #198) | [Staff kinds](staff-kinds.md#3-the-permission-catalogue); [architecture §10, "the same in every school"](school-architecture.md#10-what-the-admin-controls) |
 | The four attendance marks and what happened to a child's place | Same; the owner's decision on #88 |
 | A board's mandatory requirement | A school choice cannot weaken it ([configuration model §3](school-configuration-model.md#3-requirements-choices-and-records)) |
@@ -82,7 +107,7 @@ renumbered; the additions sit beside the four.
 | Layer | What it holds | Where it lives | Who owns it | Varies by | Today |
 | --- | --- | --- | --- | --- | --- |
 | **Applicable requirement** | Board, government and school-system rules, each with its authority, version and effective period | Recorded with the feature that enforces it; no central register is decided ([model](school-configuration-model.md#the-minimum-record-for-a-requirement)) | The Rahat team reviews; only the authority issues or exempts | Board, jurisdiction, Class, subject, session | Nothing enforced ([model §4](school-configuration-model.md#4-source-backed-foundations-and-research-limits)) |
-| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent uses as tools | One codebase | The founder | Never per school | The set-up area, records and admissions, notices, marks, remarks, the school calendar and each person's own, memory, habits, documents' core (each person's Workspace, the school's templates and issuing: [documents](documents.md); signing is still in the [documents plan](documents-plan.md)), and the Rahat bar, whose tools are these operations; the model calls are in section 13. The paperwork pipeline and its Tasks queue stay parked (#210) |
+| **Rahat capability** | The concepts, screens, checked operations and execution rules. The operations are what a person's agent uses as tools | One codebase | The founder | Never per school; a module in it is switched on per school (section 1, "One Rahat, many loadouts") | The set-up area, records and admissions, notices, marks, remarks, the school calendar and each person's own, memory, habits, documents' core (each person's Workspace, the school's templates and issuing: [documents](documents.md); signing is still in the [documents plan](documents-plan.md)), and the Rahat bar, whose tools are these operations; the model calls are in section 13. The paperwork pipeline and its Tasks queue stay parked (#210) |
 | **School configuration** | The school's choices within its capabilities: lists, schemes, calendars, responsibilities, report layouts, branding | Rahat's database; planned lifecycle draft → review when needed → active → superseded or retired ([model §7](school-configuration-model.md#7-changing-a-choice-without-changing-the-past)) | The school's admin, always. At onboarding the Rahat team proposes and applies one plan after the school's heads' go-ahead ([the capability 6 plan](adapting-plan.md)); it never owns | School, session, Class, Section, subject, teaching group | The rows in section 2 |
 | **School record** | What happened to named people: admissions, places, attendance, marks, documents, events | Rahat's database, with provenance, an append-only ledger and write-once documents ([database decisions, ADR 0006](database-decisions.md)) | The school's staff, within their access | School | Students, guardians, attendance, marks, remarks, notices, documents; the ledger ([events](../lib/events.ts#L36)) is read back in one place, where Rahat's Undo checks that a register mark it made was not changed since ([migration](../supabase/migrations/20261104210000_take_back_a_fresh_mark.sql)) |
 | **School knowledge** (added) | How the school operates: procedures written as skills, the reasons and informal who-does-what as school memory, the school's own documents as evidence and reference | Skills versioned in Rahat, school scope, proposed by an agent or a person and approved by the admin ([agents plan](agents-memory-learning-proactive-plan.md), decided 16 October 2026); shared notes on a child as Rahat records with a copy in product Supermemory, school scope ([memory document](memory.md)); the documents store | Who supplies the content is the school's choice; what is recorded stays under the admin | School | Partly built: the school's skills, kept by a member of staff and approved by the admin ([the Rahat bar](rahat-bar.md), section 7); the notes for the record, with their copy in Supermemory ([memory document](memory.md), section 10); the documents store. School memory of the reasons and the informal who-does-what is not built |
@@ -304,8 +329,11 @@ note alone, and with the writer's post beside it).
 - a personal agent, [the Rahat bar](rahat-bar.md), that works with this person's own access,
   writes to their diary on a card they approve and follows the skills they keep.
 
-It does not mean per-school screens, code paths or workflows. If two schools look
-different in Rahat, it is because their data differs.
+- the modules switched on for this school (section 1), each built into the one codebase.
+
+It does not mean per-school copies, code paths that name a school, or workflows of one
+school's own. If two schools look different in Rahat, it is because their data differs or
+because one has switched on a module the other has not.
 
 ## 9. Templates, documents and branding: three homes
 
@@ -356,8 +384,13 @@ one for each school's shared notes, both named on the server from the row
 3. Open a GitHub issue for it, linked to the vision inventory
    ([#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157)), written for the
    founder: what it is, who it affects, the proposed capability.
-4. The founder decides: build for every school, or leave unsupported.
-5. Until then the school works around it, and Rahat's screens say so where it matters.
+4. Check the library first: what Rahat already has (the code, the code graph, the shared
+   development memory and the product map) may already do it, as a setting or a module
+   another school switched on (the founder, 28 November 2026).
+5. The founder decides: build it as a module for this school, switched on for it; build it
+   for every school; or leave it unsupported (the founder, 28 November 2026, in place of
+   "every school or unsupported"). Either way it is built once, in the one codebase.
+6. Until then the school works around it, and Rahat's screens say so where it matters.
 
 ## 12. Five contrasting schools
 
@@ -434,9 +467,21 @@ how memory's copies are named ([memory](memory.md)); or any production operation
 not a compliance service and passing a check is never a claim of compliance
 ([model](school-configuration-model.md#school-choices-and-rahats-response)).
 
+### Later work: one address per school, and one app
+
+Recorded here so later work starts from the founder's picture (28 November 2026). Neither
+is built yet, and nothing above depends on them.
+
+- **On the web**, each school gets its own address, a subdomain with its name
+  (for example `nextgen.userahat.com`), served by the same deployment from the same
+  codebase and database. Today a school's pages sit under its slug at `app.userahat.com/<school>`.
+- **On phones**, one Rahat app in each store, never one app per school. It opens on a common
+  sign-in page, where the person chooses their school and then signs in to it.
+
 ## 14. Decisions recorded on 29 September 2026
 
-1. **Boundary.** Rahat is one product for many schools; only data differs per school. In the
+1. **Boundary.** Rahat is one product for many schools; only data differs per school (decision 6
+   adds the modules a school switches on). In the
    founder's words: all schools in India have foundations which are common with each other,
    since the education board sets those foundations; the differences between schools do not
    require an entire separate codebase for each school.
@@ -454,6 +499,12 @@ not a compliance service and passing a check is never a claim of compliance
    space (read with the founder's permission in this session) and the shared development
    memory container. The vision space lags the newest work; the repository wins where they
    disagree.
+
+6. **One Rahat, many loadouts** (the founder, 28 November 2026, changing decision 1). A
+   school's loadout is its settings plus the modules switched on for it. A module is built
+   into the one codebase, switched off by default, switched on per school, and joins the
+   library for every later school. Code still never varies per school as a copy or a code
+   path that names a school (section 1).
 
 School-architecture step 4 (staff, designations, dated responsibilities and teaching groups)
 was finished on 30 September 2026, in steps 4a and 4b, and step 5a, the records schema, on
