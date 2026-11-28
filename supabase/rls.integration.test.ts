@@ -33029,6 +33029,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("keeps what a member of staff or a parent sent when they are later removed, and never blocks their removal", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(CNS);
+        const fromStaff = await send(S1, "staff", "The counsellor's idea");
+        await as(GPAR);
+        const fromParent = await send(S1, "parent", "A parent's idea");
+
+        // The admin removes the counsellor as School set-up does; the parent's row goes too.
+        await as(ADM);
+        expect((await client.query("delete from staff where user_id = $1 and school_id = $2", [CNS, S1])).rowCount).toBe(1);
+        await as(null);
+        expect((await client.query("delete from guardians where user_id = $1 and school_id = $2", [GPAR, S1])).rowCount).toBe(1);
+
+        const rows = (await client.query("select id, staff_id, guardian_id, words from feedback_to_rahat order by side desc")).rows;
+        expect(rows).toEqual([
+          { id: fromStaff, staff_id: null, guardian_id: null, words: "The counsellor's idea" },
+          { id: fromParent, staff_id: null, guardian_id: null, words: "A parent's idea" },
+        ]);
+        await as(TEAM);
+        const read = (await client.query("select id, writer_name, writer_role from team_feedback($1)", [S1])).rows;
+        expect(read).toEqual(expect.arrayContaining([
+          { id: fromStaff, writer_name: "Someone no longer on the staff", writer_role: "Staff" },
+          { id: fromParent, writer_name: "A parent no longer at the school", writer_role: "Parent" },
+        ]));
+      });
+    });
+
     it("the Rahat team reads a school's feedback with who sent it, newest first; anyone else is refused", async () => {
       await inTx(async (as) => {
         await makeTeam(as);

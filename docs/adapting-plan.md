@@ -1057,6 +1057,9 @@ The build, in order:
 `20261130090000_feedback_and_ideas.sql` adds `feedback_to_rahat`, one row per
 piece, written only by `send_feedback()` and never changed or deleted. Its
 writer reads their own rows; nobody holds insert, update or delete on it.
+Removing a sender from the school is never blocked by what they sent: the
+piece stays with the team, and the team's list names them as no longer at
+the school.
 `send_feedback(school, side, words, key)` takes a piece from a member of the
 school's staff today (the staff side) or from a parent who has said yes to a
 child at the school who is still there (the parent side); a repeated Send with

@@ -42,6 +42,8 @@ create table public.feedback_to_rahat (
   -- The sign-in that sent it: the one person who reads it back.
   written_by uuid not null,
   -- Their staff row at the school, or their guardian row there, by side.
+  -- Cleared if that person is later removed from the school: what they
+  -- wrote stays with the Rahat team, and their removal is never blocked by it.
   staff_id uuid,
   guardian_id uuid,
   words text not null,
@@ -50,17 +52,19 @@ create table public.feedback_to_rahat (
   sent_at timestamptz not null default now(),
   unique (id, school_id),
   unique (written_by, sent_key),
-  foreign key (staff_id, school_id) references public.staff (id, school_id) on delete restrict,
-  foreign key (guardian_id, school_id) references public.guardians (id, school_id) on delete restrict,
+  foreign key (staff_id, school_id) references public.staff (id, school_id) on delete set null (staff_id),
+  foreign key (guardian_id, school_id) references public.guardians (id, school_id) on delete set null (guardian_id),
   constraint feedback_to_rahat_side_check check (side in ('staff', 'parent')),
+  -- Each side holds only its own kind of link; the link itself may be
+  -- cleared later, but send_feedback() always writes it.
   constraint feedback_to_rahat_who_check check (
-    (side = 'staff' and staff_id is not null and guardian_id is null)
-    or (side = 'parent' and guardian_id is not null and staff_id is null)
+    (side = 'staff' and guardian_id is null)
+    or (side = 'parent' and staff_id is null)
   ),
   constraint feedback_to_rahat_words_check check (words = btrim(words) and char_length(words) between 1 and 4000)
 );
 comment on table public.feedback_to_rahat is
-  'Feedback and ideas a member of staff or a parent sent the Rahat team, in their own words (docs/adapting-plan.md, section 5.8; the owner, 28 November 2026). Read by the person who sent it and by the Rahat team (team_feedback()), never by anyone else at the school, the admin and the principal included: no feedback goes straight to the school. Written only by send_feedback(); never changed or deleted.';
+  'Feedback and ideas a member of staff or a parent sent the Rahat team, in their own words (docs/adapting-plan.md, section 5.8; the owner, 28 November 2026). Read by the person who sent it and by the Rahat team (team_feedback()), never by anyone else at the school, the admin and the principal included: no feedback goes straight to the school. Written only by send_feedback(), and never changed or deleted by anyone; only the link to a sender who is later removed from the school is cleared.';
 
 alter table public.feedback_to_rahat enable row level security;
 create index feedback_to_rahat_school_idx on public.feedback_to_rahat (school_id, sent_at desc);
@@ -166,7 +170,11 @@ begin
   end if;
   return query
     select f.id, f.side,
-           coalesce(nullif(btrim(st.full_name), ''), g.full_name, 'A member of staff'),
+           -- A sender since removed from the school has no row left to name them.
+           case when f.side = 'parent'
+                then coalesce(nullif(btrim(g.full_name), ''), case when f.guardian_id is null then 'A parent no longer at the school' else 'A parent' end)
+                else coalesce(nullif(btrim(st.full_name), ''), case when f.staff_id is null then 'Someone no longer on the staff' else 'A member of staff' end)
+           end,
            case when f.side = 'parent' then 'Parent' else coalesce(k.name, 'Staff') end,
            f.words, f.sent_at
       from public.feedback_to_rahat f
