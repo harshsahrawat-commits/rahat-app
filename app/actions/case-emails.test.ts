@@ -123,7 +123,7 @@ describe("sending a person their questions", () => {
     expect(await sendCaseEmail("sunrise", { personId: PERSON, askedBy: " Mrs Rao, the principal " })).toEqual({ ok: true, value: undefined });
     const [email] = sent(s, "case_add", "case_emails").map((a) => a.p_row!);
     expect(email).toMatchObject({ case_id: CASE, school_id: SCHOOL, person_id: PERSON, to_address: "verma@school.test", first: true, asked_by: "Mrs Rao, the principal" });
-    expect(email!.body).toContain("Mrs Rao, the principal asked me to learn how things are really done at Sunrise School");
+    expect(email!.body).toContain("Mrs Rao, the principal, asked me to learn how things are really done at Sunrise School");
     expect(email!.body).toMatch(/1\. Question 5\?\n2\. Question 6\?/);
     expect(email!.body).toContain("Harsh from Rahat's team");
     expect(sent(s, "case_add", "case_email_questions").map((a) => a.p_row)).toEqual([
