@@ -99,6 +99,15 @@ export type PlanCheck = {
   missing: string[];
   /** Lines made from findings that hold a chosen person's name, for the owner to read before the heads do. */
   namesToCheck: { text: string; name: string }[];
+  /**
+   * The lines made from findings that the heads' go-ahead makes the school's
+   * rulebook (section 6), each with where in Rahat it belongs: what Rahat
+   * will set up (by the finding's place) and how this school does things
+   * ("procedure"), with no word of who backs it. Not what Rahat does not do
+   * yet, not a choice still open, not a document's line. Not part of a saved
+   * version: applying makes it again from the case (lib/adapting/apply.ts).
+   */
+  rulebook: { place: string; words: string }[];
 };
 
 /** The heading each place in Rahat has in the plan, in words for the heads; every setting goes under SETTINGS. */
@@ -222,6 +231,7 @@ export function makePlan(input: PlanInput): PlanCheck {
   }
 
   const procedures: PlanLine[] = [];
+  const rules: { place: string; words: string }[] = [];
   const notYet: WeekTwoPlan["notYet"] = [];
   const findingLines: string[] = [];
   let unsorted = 0;
@@ -241,8 +251,14 @@ export function makePlan(input: PlanInput): PlanCheck {
     if (lead.outcome === null) unsorted += 1;
     else if (lead.outcome === "fits") {
       if (!isPlace(lead.place)) unplaced += 1;
-      else addSetUp(lead.place, lineOf(root));
-    } else if (lead.outcome === "written_down") procedures.push(lineOf(root));
+      else {
+        addSetUp(lead.place, lineOf(root));
+        rules.push({ place: lead.place, words: tidy(lead.sentence) });
+      }
+    } else if (lead.outcome === "written_down") {
+      procedures.push(lineOf(root));
+      rules.push({ place: "procedure", words: tidy(lead.sentence) });
+    }
     else if (lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
     else {
       const why = lead.gapWhy === null ? null : tidy(lead.gapWhy) || null;
@@ -302,7 +318,12 @@ export function makePlan(input: PlanInput): PlanCheck {
     }
   }
 
-  return { plan, ready: missing.length === 0, missing, namesToCheck };
+  // The rulebook in the plan's own order: Rahat's places in turn (the settings with them), then the procedures.
+  const placeOrder = new Map(Object.keys(PLACES).map((place, i) => [place, i]));
+  const rank = (place: string) => (place === "procedure" ? Number.MAX_SAFE_INTEGER : (placeOrder.get(place) ?? Number.MAX_SAFE_INTEGER - 1));
+  const rulebook = rules.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r.place) - rank(b.r.place) || a.i - b.i).map(({ r }) => r);
+
+  return { plan, ready: missing.length === 0, missing, namesToCheck, rulebook };
 }
 
 export const ANSWER_WORDS: Record<OwnerAnswer, string> = {
