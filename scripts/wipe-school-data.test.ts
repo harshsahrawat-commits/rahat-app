@@ -21,6 +21,7 @@ import {
   projectRefFromDatabaseUrl,
   projectRefFromSupabaseUrl,
   verifyAfter,
+  wipedTables,
 } from "./wipe-school-data-lib.mjs";
 
 const REF = "abcdefghijklmnopqrst";
@@ -276,6 +277,12 @@ describe("compareMigrations", () => {
   });
 });
 
+describe("wipedTables", () => {
+  it("empties every table but the product's own library of modules, and a school's switches go", () => {
+    expect(wipedTables(["vocab", "rahat_modules", "school_modules", "schools"])).toEqual(["vocab", "school_modules", "schools"]);
+  });
+});
+
 describe("verifyAfter", () => {
   const clean = {
     tableCounts: [
@@ -293,6 +300,10 @@ describe("verifyAfter", () => {
 
   it("passes a clean project", () => {
     expect(verifyAfter(clean)).toEqual({ ok: true, problems: [] });
+  });
+
+  it("leaves the library of modules out of the count, as the wipe leaves it", () => {
+    expect(verifyAfter({ ...clean, tableCounts: [...clean.tableCounts, { table: "rahat_modules", rows: 3 }] })).toEqual({ ok: true, problems: [] });
   });
 
   it("names every leftover", () => {

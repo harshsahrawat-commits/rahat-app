@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 22b4a1e
+verified: 2026-11-30 at b5433d7
 ---
 # When someone leaves the school
 
@@ -255,6 +255,8 @@ JSON (a notice's audience) is not found by the check.
 | requests | about_student_id | child | open | A request about him stays open after he leaves. | L7, L14 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
 | responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| school_modules | switched_on_by | team | kept | A Rahat team member who switched a module on for the school, never a school's staff or family; kept with their name. |  |
+| school_modules | switched_off_by | team | kept | A Rahat team member who switched a module off for the school, never a school's staff or family; kept with their name. |  |
 | school_rulebook | changed_by | staff | kept | The admin's correction of a line: a record of who did it, kept with their name. |  |
 | school_rulebook | removed_by | staff | kept | The admin's taking a line out: a record of who did it, kept with their name. |  |
 | school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |

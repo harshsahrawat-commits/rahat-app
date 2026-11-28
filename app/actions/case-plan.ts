@@ -53,7 +53,7 @@ import {
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
-import type { OwnerAnswer } from "@/lib/adapting/plan";
+import { OWNER_ANSWERS } from "@/lib/adapting/plan";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Json, Tables } from "@/lib/supabase/database.types";
 
@@ -239,12 +239,10 @@ export async function recordCasePlanGoAhead(slug: string, input: { planId?: unkn
   return done;
 }
 
-const ANSWERS: readonly OwnerAnswer[] = ["build_for_every_school", "not_planned"];
-
 /** The owner's answer on something Rahat does not do yet, or his answer taken back. Asked only of a finding that speaks for its group. */
 export async function answerCaseGap(slug: string, input: { findingId?: unknown; answer?: unknown }): Promise<PlanResult> {
   if (!isCaseId(input?.findingId)) return refuse(r.gone);
-  const answer = input.answer === null ? null : ANSWERS.find((a) => a === input.answer);
+  const answer = input.answer === null ? null : OWNER_ANSWERS.find((a) => a === input.answer);
   if (answer === undefined) return refuse(r.gone);
   const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;

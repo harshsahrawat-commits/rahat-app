@@ -15,7 +15,7 @@
  * inside makePlan(), from the roles of the people chosen, never here.
  */
 
-import { groupLeads, makePlan, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
+import { groupLeads, makePlan, OWNER_ANSWERS, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
 import { OUTCOMES, type Outcome } from "@/lib/adapting/night";
 import { todayInIndia } from "@/lib/attendance/register";
 import { keptProposal } from "@/lib/adapting/case-reading";
@@ -130,7 +130,7 @@ export function headsLine(kind: string, body: unknown): string | null {
 }
 
 const isOutcome = (value: string | null): value is Outcome => value !== null && (OUTCOMES as readonly string[]).includes(value);
-const isAnswer = (value: string | null): value is OwnerAnswer => value === "build_for_every_school" || value === "not_planned";
+const isAnswer = (value: string | null): value is OwnerAnswer => value !== null && (OWNER_ANSWERS as readonly string[]).includes(value);
 
 /** The findings the plan stands on: not struck, from a source kept and not from someone taken off the list. */
 export function standingFindings(c: Pick<PlanCase, "people" | "sources" | "findings">): FindingRow[] {

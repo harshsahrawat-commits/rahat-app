@@ -272,4 +272,11 @@ describe("the document the heads read", () => {
     const bare = planText(makePlan(input({ findings: [], contradictions: [], fromDocuments: [], finance: [], access: [], madeOn: "soon" })).plan);
     expect(bare).toBe(["# The plan for Green Valley School", "", "Made on soon.", "", "## What Rahat will set up", "", "### Who handles finance", "", "- Nobody yet.", ""].join("\n"));
   });
+
+  it("tells the heads which of what Rahat does not do yet is being built for their school", () => {
+    const findings = FINDINGS.map((f) => (f.id === "f-tally" ? { ...f, ownerAnswer: "build_for_this_school" as const } : f));
+    expect(planText(makePlan(input({ findings })).plan)).toContain(
+      "- Payslips are prepared outside Rahat in Tally. Rahat would need: a link to Tally. Rahat is building this for your school.",
+    );
+  });
 });

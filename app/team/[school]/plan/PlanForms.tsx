@@ -142,6 +142,9 @@ function GapAnswer({ slug, gap }: { slug: string; gap: GapView }) {
         </div>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-3">
+          <SecondaryButton type="button" busy={pending} onClick={() => answer("build_for_this_school")}>
+            {w.gaps.buildHere}
+          </SecondaryButton>
           <SecondaryButton type="button" busy={pending} onClick={() => answer("build_for_every_school")}>
             {w.gaps.build}
           </SecondaryButton>

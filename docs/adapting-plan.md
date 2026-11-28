@@ -1095,6 +1095,21 @@ the loader's connection that refuses any database not on this machine.
   - *Modules.* Only the Rahat team adds a module or switches one on or off for
     a school; the school's admin switches the ordinary settings.
 
+**As built (A16).**
+
+- **Modules for one school** (migration `20261128200000`): `rahat_modules`
+  is the library, one row a module, added only by the migration that builds
+  it and read by anyone signed in, since it names no school; it starts empty.
+  `school_modules` holds each school's switches with their history: a row is
+  born on, is switched off once and never reopened, so switching back on is a
+  new row; the school's staff read it, and only Rahat's own applying writes
+  it, with nobody signed in. The test-data wipe leaves the library as it is
+  (`PRODUCT_TABLES` in `scripts/wipe-school-data-lib.mjs`). A gap's owner's
+  answer may now be `build_for_this_school`: the plan screen offers
+  "Building it for this school", and the heads read "Rahat is building this
+  for your school." Nothing writes a switch yet, and School set-up does not
+  list a school's modules yet: both come with the first module.
+
 ### 5.6 Rahat as a colleague
 
 Rahat writes as "Rahat": first person, warm, short, the way a considerate new
