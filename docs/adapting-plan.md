@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-28 at 687f21d
+verified: 2026-11-28 at 3b85e5f
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -937,6 +937,38 @@ Rahat match the school's own lists, does every Section have a Class
 teacher, and is Finance switched on with someone in it who can sign in
 (decision 19). A model never applies a change and never touches the database.
 
+**As built (A12, part 1, 28 November 2026): the records.** Migration
+`20261128140000_case_plan_applied.sql`, with its reverse in
+`supabase/reverse/`. Applying itself comes in the next parts (section 8).
+
+- **Each time a plan is applied** is a row of `case_applications`: the
+  version applied, the count code made once the batch was in (`counted`,
+  filled once), and when and by whom it was put back (filled once, never
+  taken back). Only the version carrying the heads' go-ahead can be applied
+  (hint `case_plan_no_go_ahead`), one application of a case stands at a
+  time, and the go-ahead cannot be taken back or reworded while it stands
+  (`case_plan_applied`); once the plan is put back the go-ahead is free
+  again, and the plan may be applied again.
+- **Each record the batch added or changed** is a row of
+  `case_applied_changes`, in the order it was written: the school's table
+  and the columns that find the row, a plain line for the Rahat team ("Added
+  Mrs Sharma to the staff"), and the row before (none when the batch added
+  it) and after. Nothing in it changes but the outcome of putting back, filled
+  once: put back, or left as it was because it changed since. It never names
+  a case table or the team's list, and a row carrying another school's id is
+  refused. Both are case tables like A1's: nobody holds a right on them, the
+  team reads them through `case_rows()`, and nothing on a screen adds to them.
+- **The school's rulebook** is `school_rulebook`, one line a row, with where
+  in Rahat it belongs (a place of the plan, or `procedure`) and no name of
+  who said it. Every member of staff reads the lines in use, and the admin
+  also the ones taken out; only the admin corrects a line's words or takes it
+  out (or back in), each stamped with who and when, and the words as applied
+  are kept beside a correction. Nobody at the school adds or deletes a line,
+  parents and the Rahat team read none of it, and nothing is deleted. Lines
+  are added only by applying the plan.
+- **A school skill can come from the plan**: `rahat_skills.origin` takes
+  `onboarding` beside `asked` and `pattern`.
+
 ### 5.6 Rahat as a colleague
 
 Rahat writes as "Rahat": first person, warm, short, the way a considerate new
@@ -1132,7 +1164,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A9 | Part 1 built (section 5.4, "As built"): the record of emails, their questions and the replies. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
-| A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |
+| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2: applying, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system as the team's action): one batch through the existing set-up operations and the loader's import code with before and after kept, "put back" as one step, the procedures as school skills, the rulebook's lines, and the count against the school's own lists, Finance switched on with someone in it included (decision 19). Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
