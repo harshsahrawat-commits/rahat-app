@@ -1245,7 +1245,7 @@ The build, in order:
 | --- | --- | --- |
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
 | F1b | A screenshot or photo with a piece of feedback | Maybe (its storage rules) |
-| F2 | The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses | Yes |
+| F2 | The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
 | F3 | Hearing back: each piece's state on the person's page ("Sent", "Planned", "Now in Rahat") and in their bell, and the team's proposal to the school's chosen decision maker with their yes | Not expected |
 | Later | Feedback by email to Rahat's address, once reading replies (A10) is live, and "I have an idea" from the Rahat bar | No |
 
@@ -1279,6 +1279,43 @@ than inside a case, because it arrives after go-live, when a case may never
 have been opened; F2 brings it beside the interview answers in the school's
 own Supermemory space (section 5.7). The thank-you promises only what is
 built: the team reads everything every two weeks. Hearing back comes with F3.
+
+**F2's thinking, built ahead of the slot (N11, 28 November 2026).**
+`lib/feedback/review.ts` reads a fortnight's pieces from every school, the
+groups earlier reviews left open and the modules in the library, and returns
+alike pieces put together across schools, each new group with a title, what
+is asked and a first look: Rahat already does it (where), a setting does it
+(which), a module does it (which), something is not working, it needs
+something new (what), it is about the school, or it is unclear. A piece that
+asks what an open group asks joins it. Code checks the answer: every piece
+lands in one place, and one no group holds is listed for the team to place by
+hand; a look's place must be a real place, screen, setting or module; each
+group's counts (pieces, schools, staff, parents, kinds of account) are code's;
+and a group whose words may name a sender or hold a child's or a family's
+details is marked, since its title and ask may later reach a school or a
+GitHub issue. The model never reads who sent anything. `review-batch.ts`
+sends the whole fortnight as one Message Batch, and one that comes back
+without an answer is asked again as a direct call.
+
+The execution choice (docs/ai-execution-rules.md, "Record the choice before
+implementation"):
+
+- **User outcome:** the Rahat team reads a fortnight's feedback from every
+  school already sorted into what is asked, how often and where, and decides
+  each group's answer.
+- **Execution choice:** a direct model call, sent by batch, then code's
+  checks: one bounded reading with a fixed shape, as the nightly run's.
+- **Tools and authority:** none. The model reads what it is given and writes
+  nothing; the team decides every answer on its review screen (F2's next
+  part).
+- **Continuity:** one call each fortnight; F2's clock keeps the batch's id and
+  the review it read with the review's record, and resumes from them.
+- **Memory:** the groups, kept by the review's record with the team's answers;
+  an open group is shown to the next review.
+- **Completion evidence:** the checked groups, every piece placed or listed as
+  not grouped, and the counts of what the checks left out.
+- **Infrastructure added:** none beyond the batch the nightly run already
+  uses.
 
 ### 5.9 A real school on the live system
 
@@ -1400,6 +1437,7 @@ Each pull request that wires them into the case uses them as they are:
 | N8 | The week-two plan's making, with no screen and no database: plain code, no model, from the case's sorted findings and the documents' checked lines, in the four parts of section 5.5 under a short heading for each place, who backs a line only by N1's rule, findings the heads must choose between held out of the other parts until they choose (and what they turned down in one choice never offered again in another), what still keeps the plan from the heads (an unsorted or unplaced finding, a gap the Rahat team has not checked against what Rahat already has or found Rahat already does (A17), a gap with no answer from the owner, the accounts of an open choice included, a choice that picks what another turned down, nobody in Finance who can sign in), the finding lines that hold a chosen person's name listed for the owner's check, and the document the heads read | A11 | `lib/adapting/plan.ts` |
 | N9 | The question email's words, with no sending: Rahat's introduction the first time (that it is software, who at the school asked it, that a reply is all it takes), a few questions at most, that nobody at the school is told who said what, the owner's name for anyone who would rather talk to a person, and how to say stop | A9 | `lib/adapting/question-email.ts` |
 | N10 | A reply's reading, with no webhook: the person's own words with the email replied to (Gmail, in English or Hindi, Outlook, Thunderbird, or a bare quoted block, and a footer their mail adds under it), the signature and the phone's last line taken off, a reply written between the quoted questions kept with them, cut to what a case keeps, and stop read by code only when the person's own lines, less a greeting and a sign-off, say it (or the subject of an empty reply does) | A10 | `lib/adapting/reply-reader.ts` |
+| N11 | The fortnightly review's thinking, with no clock and no database: a fortnight's feedback from every school put into groups of alike pieces, a piece joining a group an earlier review left open, each new group's first look (Rahat already does it, a setting, a module, not working, something new, about the school, unclear) with its place, every piece placed or listed for the team, each group counted and marked where its words may name a sender or hold a child's details, all checked by code; sent as one Message Batch, asked again directly when it comes back unanswered. Opus 5.5 at high, a proposal to test with the owner | F2 | `lib/feedback/review.ts`, `lib/feedback/review-batch.ts` |
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
