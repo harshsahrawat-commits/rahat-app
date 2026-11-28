@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-11-28 at 83865c6
+verified: 2026-11-28 at d5dd800
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -132,6 +132,7 @@ whatever the admin's kind says.
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210) |
 | `reports.issue` | Prepare and issue report cards and certificates | by reach: the Principal kind by default; whoever holds it for a child (or the school's admin) issues a Workspace document about that child and shows it to the family; holding it anywhere in the school is enough for a document about no child (the documents' core, pull request 10; `documents_may_issue()`, migrations `20261101200000` and `20261103120000`). Everyone else who may edit a Rahat document sends it to them to be issued, and they find it in Waiting for you, issue it or send it back with a note (`20261103140000`). A Section's report cards come with pull request 11 |
 | `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`), and the school's admin as the admin since #1051 (below). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`) |
+| `circulars.receive` | Receive the board's circulars | the Principal kind's by default (so the principal, the vice principal and the in-charges), and the school's admin as the admin (migration `20261128120000`; the owner, 31 October 2026); only in a school whose board on Settings is CBSE (`school_board()`), and given to one person or taken from one for the whole school only, as salaries are. Each new CBSE circular reaches them in two plain lines ([board circulars](board-circulars.md)) |
 | `fees.manage`, `transport.manage`, `library.manage` | Planned features | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child
@@ -166,7 +167,7 @@ owner, 3 October 2026, [#64](https://github.com/harshsahrawat-commits/rahat-app/
 | Default kind | Typical designations | Ticks | Reach |
 | --- | --- | --- | --- |
 | Admin | School Administrator | set-up and staff only; see below | every child |
-| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, take and see attendance, enter marks for the groups they teach (since migration `20261128000000`; the owner, 27 November 2026: a principal is a teacher with more responsibilities, and CBSE's Bye-Law 9.2.25 asks her to teach a period a day), see published marks, health, write remarks, send notices to parents; forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
+| Principal | Principal, Vice Principal, Headmistress, Headmaster, In-charge | details, family, take and see attendance, enter marks for the groups they teach (since migration `20261128000000`; the owner, 27 November 2026: a principal is a teacher with more responsibilities, and CBSE's Bye-Law 9.2.25 asks her to teach a period a day), see published marks, health, write remarks, send notices to parents; receive the board's circulars (since migration `20261128120000`); forms, Tasks and report cards when built | every child (an in-charge: their Classes) |
 | Teacher | PGT, TGT, PRT, NTT, PET | details, family, take and see attendance, enter marks, health, write remarks, send notices to parents; forms when built | the children they teach or look after |
 | Counsellor | Counsellor & Wellness Teacher, Career Counsellor, Special Educator | details, family, see attendance, see published marks, health, write remarks | every child |
 | Office | Administrative Officer, clerks, admissions, personnel | details, family, admit, see attendance, see published marks, send notices to parents; forms and Tasks when built; no health | every child |
@@ -190,7 +191,7 @@ October 2026 rule kept as the teacher's working copy (`groups_i_may_mark()`); an
 the school's work (migration `20261125010000`): notices to the parents of the whole school, any
 Class, Section, group or child (`notices.send`), report cards and certificates (`reports.issue`,
 which the admin already issued by being the admin), salaries (`pay.manage`: every payslip, and
-recording a month), and the codes of the work Rahat has not built (`documents.capture`,
+recording a month), the board's circulars (`circulars.receive`, since migration `20261128120000`), and the codes of the work Rahat has not built (`documents.capture`,
 `tasks.review`, `fees.manage`, `transport.manage`, `library.manage`). So the admin holds every
 code. The Admin kind's card says this in words and shows no ticks; it cannot be changed, and its
 description says the admin can do any of the school's work.

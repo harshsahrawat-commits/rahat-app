@@ -1,5 +1,5 @@
 ---
-purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the four document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
+purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
 verified: 2026-11-24 at dbe45ce
@@ -311,6 +311,23 @@ Read-only check of hosted, over the read-only connection:
 select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'workspace-files';
 select count(*) from storage.objects where bucket_id = 'workspace-files';
 select policyname from pg_policies where schemaname = 'storage';
+```
+
+## The board circulars bucket
+
+**What it is.** One private Storage bucket, `board-circulars`, holding Rahat's own copy of each board circular the watcher finds, at `cbse/{circular_id}.pdf`, with its fingerprint and size in `board_circulars` (`docs/board-circulars.md`). The copies are CBSE's public circulars, one set for every school, not any school's data.
+
+**Where it is defined.** Created by a migration (`20261128120000_board_circulars.sql`), like `admission-documents`: private, 20 MB a file, PDF only.
+
+**Who reads and writes it.** It has no policy on `storage.objects`: nobody signed in reads, lists or writes it. Rahat's clock stores a copy with the secret key, and the server hands out a short link only after the person's own read of the circular (`boards_i_follow()`). A copy is never removed by the app. Storage's own tables refuse a delete made in SQL, so the migration's reverse leaves the bucket and its copies in place; an operator removes them through the Storage API with the secret key if ever wanted.
+
+**Backups.** A database backup brings back the bucket's entry and the `board_circulars` rows, not the copies (#7); the watcher can fetch a missing copy again from CBSE.
+
+Read-only check of hosted, over the read-only connection:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types from storage.buckets where id = 'board-circulars';
+select count(*) from storage.objects where bucket_id = 'board-circulars';
 ```
 
 ## Hosted settings read in the dashboard
