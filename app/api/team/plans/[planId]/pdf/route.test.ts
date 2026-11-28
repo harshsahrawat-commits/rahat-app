@@ -74,7 +74,7 @@ describe("GET /api/team/plans/[planId]/pdf", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
-    expect(res.headers.get("content-disposition")).toContain("The plan for Sunrise School, version 2.pdf");
+    expect(res.headers.get("content-disposition")).toContain("Version 2 of the plan for Sunrise School.pdf");
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([37, 80, 68, 70]));
     const html = mockPrintPdf.mock.calls[0]![0] as string;
     expect(html).toContain("Version 2, made on 27 November 2026.");
@@ -112,7 +112,7 @@ describe("GET /api/team/plans/[planId]/pdf", () => {
     expect(supabase.calls).toEqual([]);
   });
 
-  it("prints only a version the owner checked, of this case, that Rahat can read", async () => {
+  it("prints only the newest version, once the owner checked it, of this case, that Rahat can read", async () => {
     signedIn({ plans: { data: [version({ checked_at: null })] } });
     const unchecked = await get();
     expect(unchecked.status).toBe(409);
@@ -122,6 +122,11 @@ describe("GET /api/team/plans/[planId]/pdf", () => {
     const other = await get();
     expect(other.status).toBe(404);
     expect(await body(other)).toBe(w.gone);
+
+    signedIn({ plans: { data: [version(), version({ id: id(63), version_no: 3, checked_at: null })] } });
+    const replaced = await get();
+    expect(replaced.status).toBe(409);
+    expect(await body(replaced)).toBe(PLAN_COPY.refusals.notLatest);
 
     signedIn({ plans: { data: [version({ body: { nonsense: true } })] } });
     const unreadable = await get();
@@ -143,11 +148,15 @@ describe("GET /api/team/plans/[planId]/pdf", () => {
     expect(await body(printed)).toBe(w.failed);
   });
 
-  it("keeps one member to a steady pace", async () => {
+  it("keeps one member to a steady pace, and does not count a print that failed against them", async () => {
     signedIn({}, "steady-member");
     for (let i = 0; i < 30; i++) expect((await get()).status).toBe(200);
     const over = await get();
     expect(over.status).toBe(429);
     expect(await body(over)).toBe(w.tooMany);
+
+    signedIn({}, "unlucky-member");
+    mockPrintPdf.mockRejectedValue(new Error("Chromium did not start"));
+    for (let i = 0; i < 35; i++) expect((await get()).status).toBe(502);
   });
 });

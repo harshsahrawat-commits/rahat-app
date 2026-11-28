@@ -1,3 +1,18 @@
+/**
+ * GET /api/team/plans/<version>/pdf?case=<id>: one version of a school's
+ * week-two plan as a PDF (docs/adapting-plan.md, section 5.5), for the owner
+ * to send to the principal and the school's other decision makers once he
+ * has checked it (the owner, 28 November 2026). Only the newest version,
+ * and only once he checked it, prints: what the school reads is what he
+ * read, and never a version a newer one replaced.
+ *
+ * The version is read through the caller's own sign-in, through the team's
+ * functions, which refuse anyone not on the Rahat team, so nobody at a
+ * school learns a case file is there (the owner's decisions 8 and 18).
+ * Nothing is stored: each download is printed afresh from the saved version,
+ * which never changes. The plan carries no name of who said what.
+ */
+
 import { CASE_COPY } from "@/app/team/[school]/case-view";
 import { PLAN_COPY, savedPlan } from "@/app/team/[school]/plan/plan-view";
 import { caseRows } from "@/lib/adapting/case-db";
@@ -17,19 +32,6 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 const words = PLAN_COPY.pdf;
 
-/**
- * GET /api/team/plans/<version>/pdf?case=<id>: one version of a school's
- * week-two plan as a PDF (docs/adapting-plan.md, section 5.5), for the owner
- * to send to the principal and the school's other decision makers once he
- * has checked it (the owner, 28 November 2026). Only a version he checked
- * prints: what the school reads is what he read.
- *
- * The version is read through the caller's own sign-in, through the team's
- * functions, which refuse anyone not on the Rahat team, so nobody at a
- * school learns a case file is there (the owner's decisions 8 and 18).
- * Nothing is stored: each download is printed afresh from the saved version,
- * which never changes. The plan carries no name of who said what.
- */
 export async function GET(req: Request, { params }: { params: Promise<{ planId: string }> }) {
   const session = await resolveApiSession(req);
   if (!session) return problem(CASE_COPY.refusals.signIn, 401);
@@ -51,6 +53,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ planId: 
     if (plans.error) throw plans.error;
     const row = plans.data.find((p) => p.id === planId.toLowerCase());
     if (!row) return problem(words.gone, 404);
+    if (plans.data.some((p) => p.version_no > row.version_no)) return problem(PLAN_COPY.refusals.notLatest, 409);
     if (row.checked_at === null) return problem(words.notChecked, 409);
     const saved = savedPlan(row.body);
     if (!saved) return problem(PLAN_COPY.refusals.cannotRead, 409);
@@ -73,6 +76,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ planId: 
       },
     });
   } catch (error) {
+    // Chromium failing is not the member's doing, so it does not count against them.
+    limiter.forget(session.user.id);
     console.error("[team/plans/pdf] printing failed:", error);
     return problem(words.failed, 502);
   }

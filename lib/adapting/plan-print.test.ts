@@ -1,3 +1,9 @@
+/**
+ * The week-two plan as the PDF the school keeps (plan-print.ts): the same
+ * words as the document the heads read on the page (planText()), every word
+ * escaped, nothing fetched from outside the page, and a real print on A4.
+ */
+
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
@@ -5,12 +11,6 @@ import { closePrinter, printPdf } from "@/lib/documents/print/pdf";
 import { testLimit } from "@/lib/test-time";
 import { makePlan, planText, type PlanInput } from "./plan";
 import { planHtml, planTitle, printablePlan } from "./plan-print";
-
-/**
- * The week-two plan as the PDF the school keeps (plan-print.ts): the same
- * words as the document the heads read on the page (planText()), every word
- * escaped, nothing fetched from outside the page, and a real print on A4.
- */
 
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   schoolName: "Green Valley School",
@@ -65,7 +65,7 @@ describe("the plan as the PDF the school keeps", () => {
     expect(words(html)).toEqual(words(text));
     expect(html).toContain("(one Class teacher says so)");
     expect(html).toContain("Where the school said two things");
-    expect(planTitle(plan, 3)).toBe("The plan for Green Valley School, version 3");
+    expect(planTitle(plan, 3)).toBe("Version 3 of the plan for Green Valley School");
   });
 
   it("escapes every word the school gave, and fetches nothing from outside the page", async () => {

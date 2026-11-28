@@ -20,9 +20,9 @@ import { ANSWER_WORDS, dateWords, sentence, withSource, type WeekTwoPlan } from 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 const list = (items: readonly string[]) => `<ul>${items.map((i) => `<li>${escape(i)}</li>`).join("")}</ul>`;
 
-/** The file's title, and the name it is saved under. */
+/** The file's title, and the name it is saved under: the version first, so a long school name cut short never hides it. */
 export function planTitle(plan: WeekTwoPlan, version: number): string {
-  return `The plan for ${plan.schoolName}, version ${version}`;
+  return `Version ${version} of the plan for ${plan.schoolName}`;
 }
 
 /** The plan's parts as HTML, every word escaped. */
