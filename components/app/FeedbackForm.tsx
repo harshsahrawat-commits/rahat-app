@@ -76,6 +76,8 @@ export default function FeedbackForm({ send, onSent }: { send: SendFeedback; onS
         error={error}
         rows={6}
         maxLength={FEEDBACK_MAX}
+        // Fixed while it is sent: a Send that goes through empties the box, so anything typed meanwhile would be lost unsent.
+        readOnly={pending}
         value={words}
         onChange={(e) => {
           setWords(e.target.value);

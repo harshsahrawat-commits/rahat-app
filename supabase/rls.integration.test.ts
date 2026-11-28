@@ -33008,6 +33008,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("one person's Sends at the same moment wait their turn, whatever their keys, so twenty a day holds", async () => {
+      // Committed for real, on two connections, then removed: the owner
+      // connection's transaction (inTx) cannot show one call waiting for another.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const signIn = async (c: Client, uid: string) => {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+      };
+      try {
+        await signIn(client, TSEC);
+        for (let i = 1; i <= 20; i += 1) await send(S1, "staff", `Idea ${i}`);
+        // The twentieth is not committed yet when a twenty-first, under a key of its own, arrives on another connection.
+        await signIn(other, TSEC);
+        let settled = false;
+        const late = other.query(SEND, [S1, "staff", "Idea 21", randomUUID()]).then(
+          () => {
+            settled = true;
+            return "sent";
+          },
+          (e: { hint?: string }) => {
+            settled = true;
+            return e.hint ?? "refused with no hint";
+          },
+        );
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(settled).toBe(false);
+        await client.query("commit");
+        expect(await late).toBe("feedback_too_many");
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        await client.query("reset role");
+        await client.query("delete from feedback_to_rahat where written_by = $1", [TSEC]);
+      }
+    });
+
     it("nobody writes, changes or deletes a row except through send_feedback()", async () => {
       await inTx(async (as) => {
         await as(TPRI);

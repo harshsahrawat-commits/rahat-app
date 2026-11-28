@@ -123,9 +123,10 @@ begin
     raise exception 'no such side' using errcode = 'check_violation', hint = 'feedback_side';
   end if;
 
-  -- A second press of the same Send finds the row the first one made. Two
-  -- presses at once wait their turn on the key.
-  perform pg_advisory_xact_lock(hashtextextended(v_me::text || ':' || p_key::text, 0));
+  -- One person's Sends wait their turn, whatever their keys: so a second press
+  -- of the same Send finds the row the first one made, and Sends made at the
+  -- same moment are counted one after another against the day's twenty.
+  perform pg_advisory_xact_lock(hashtextextended('feedback:' || v_me::text, 0));
   select f.id into v_id from public.feedback_to_rahat f where f.written_by = v_me and f.sent_key = p_key;
   if found then
     return v_id;
