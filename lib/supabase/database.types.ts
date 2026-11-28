@@ -4716,6 +4716,64 @@ export type Database = {
           },
         ]
       }
+      feedback_to_rahat: {
+        Row: {
+          guardian_id: string | null
+          id: string
+          school_id: string
+          sent_at: string
+          sent_key: string
+          side: string
+          staff_id: string | null
+          words: string
+          written_by: string
+        }
+        Insert: {
+          guardian_id?: string | null
+          id?: string
+          school_id: string
+          sent_at?: string
+          sent_key: string
+          side: string
+          staff_id?: string | null
+          words: string
+          written_by: string
+        }
+        Update: {
+          guardian_id?: string | null
+          id?: string
+          school_id?: string
+          sent_at?: string
+          sent_key?: string
+          side?: string
+          staff_id?: string | null
+          words?: string
+          written_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_to_rahat_guardian_id_school_id_fkey"
+            columns: ["guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "feedback_to_rahat_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_to_rahat_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       files: {
         Row: {
           content_type: string
@@ -13136,6 +13194,10 @@ export type Database = {
         }
         Returns: string
       }
+      send_feedback: {
+        Args: { p_key: string; p_school: string; p_side: string; p_words: string }
+        Returns: string
+      }
       send_for_issue: {
         Args: { p_kind: string; p_note?: string; p_section: string; p_title: string }
         Returns: string
@@ -13525,6 +13587,17 @@ export type Database = {
         Returns: undefined
       }
       // Kept by hand: empty for anyone who is not on the Rahat team today.
+      team_feedback: {
+        Args: { p_school: string }
+        Returns: {
+          id: string
+          sent_at: string
+          side: string
+          words: string
+          writer_name: string
+          writer_role: string
+        }[]
+      }
       team_member_name: { Args: Record<PropertyKey, never>; Returns: string | null }
       // Kept by hand: case_id and case_opened_at are empty for a school with
       // no case file open. Answers the Rahat team only; nothing for anyone else.

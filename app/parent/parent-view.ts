@@ -265,6 +265,7 @@ export type ParentPlace =
   | { kind: "calendar" }
   | { kind: "memory" }
   | { kind: "chats" }
+  | { kind: "feedback" }
   | { kind: "me" };
 
 /**
@@ -283,6 +284,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === MESSAGES_PATH || path.startsWith(`${MESSAGES_PATH}/`)) return { kind: "messages" };
   if (path === MEMORY_PATH) return { kind: "memory" };
   if (path === CHATS_PATH) return { kind: "chats" };
+  if (path === FEEDBACK_PATH) return { kind: "feedback" };
   if (path === "/parent/me") return { kind: "me" };
   const child = /^\/parent\/children\/([^/]+)$/.exec(path);
   if (child) {
@@ -421,4 +423,7 @@ export const MEMORY_PATH = "/parent/memory";
 
 /** Your chats, the parent's chats with Rahat (the Rahat bar, pull request 7). */
 export const CHATS_PATH = "/parent/chats";
+
+/** Feedback and ideas, what the parent tells the Rahat team (docs/adapting-plan.md, section 5.8, F1). */
+export const FEEDBACK_PATH = "/parent/feedback";
 

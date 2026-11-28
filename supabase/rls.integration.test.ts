@@ -32927,6 +32927,150 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("feedback and ideas reach the Rahat team alone (20261130090000)", () => {
+    const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000f1"; // on the Rahat team
+    const SEND = "select send_feedback($1, $2, $3, $4) as id";
+    const send = async (school: string, side: string, words: string, key: string = randomUUID()) =>
+      one(await client.query<{ id: string }>(SEND, [school, side, words, key])).id;
+    const visible = async () => (await client.query<{ id: string; words: string }>("select id, words from feedback_to_rahat order by sent_at, id")).rows;
+    const makeTeam = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'feedback-team@example.test')", [TEAM]);
+      await client.query("select add_rahat_team_member($1, 'Harsh')", [TEAM]);
+    };
+
+    it("a member of staff and a parent who said yes each send one, and read back only their own", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const mine = await send(S1, "staff", "  I'd like to take attendance every period.  ");
+        expect((await visible()).map((r) => r.words)).toEqual(["I'd like to take attendance every period."]);
+
+        await as(GPAR);
+        const theirs = await send(S1, "parent", "I'd like to write to the sports teacher.");
+        expect((await visible()).map((r) => r.id)).toEqual([theirs]);
+
+        await as(null);
+        // Both were sent in one transaction, so at one moment: ordered by side, staff first.
+        const rows = (await client.query("select id, school_id, side, written_by, staff_id is not null as staff, guardian_id is not null as guardian from feedback_to_rahat order by side desc")).rows;
+        expect(rows).toEqual([
+          { id: mine, school_id: S1, side: "staff", written_by: TPRI, staff: true, guardian: false },
+          { id: theirs, school_id: S1, side: "parent", written_by: GPAR, staff: false, guardian: true },
+        ]);
+
+        // Nobody else at the school reads a word of it: not the admin, not the
+        // principal, not a colleague, and not the other school.
+        for (const uid of [ADM, P1, TSEC, OFF, CNS, PAR, GPAR2, GPAR3, P2]) {
+          await as(uid);
+          expect(await visible(), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("refuses anyone who is not on the school's staff or a parent of a child there who said yes", async () => {
+      await inTx(async (as) => {
+        const refused = async (uid: string, school: string, side: string) => {
+          await as(uid);
+          const err = await attempt(SEND, [school, side, "An idea", randomUUID()]);
+          expect(err?.code, `${uid} ${side}`).toBe("42501");
+          expect(err?.hint, `${uid} ${side}`).toBe("feedback_not_member");
+        };
+        await refused(P2, S1, "staff"); // the other school's principal
+        await refused(TPRI, S1, "parent"); // a teacher is not a parent there
+        await refused(GPAR, S1, "staff"); // a parent is not staff
+        await refused(GPAR3, S1, "parent"); // has not said yes yet
+        await refused(GPAR, S2, "parent"); // no child at the other school
+        await as(TPRI);
+        expect(await hintFrom(SEND, [S1, "teacher", "An idea", randomUUID()])).toBe("feedback_side");
+        await as(null);
+        expect(await hintFrom(SEND, [S1, "staff", "An idea", randomUUID()])).toBe("feedback_not_member");
+        expect(await count()).toBe(0);
+      });
+      async function count() {
+        return one(await client.query<{ n: number }>("select count(*)::int as n from feedback_to_rahat")).n;
+      }
+    });
+
+    it("a second press of the same Send writes nothing new; empty, too long and a twenty-first in a day are refused", async () => {
+      await inTx(async (as) => {
+        await as(TSEC);
+        const key = randomUUID();
+        const first = await send(S1, "staff", "One idea", key);
+        expect(await send(S1, "staff", "One idea", key)).toBe(first);
+        expect(await hintFrom(SEND, [S1, "staff", "   ", randomUUID()])).toBe("feedback_empty");
+        expect(await hintFrom(SEND, [S1, "staff", "x".repeat(4001), randomUUID()])).toBe("feedback_too_long");
+        expect(await send(S1, "staff", "x".repeat(4000))).toBeTruthy();
+        for (let i = 3; i <= 20; i += 1) await send(S1, "staff", `Idea ${i}`);
+        expect(await hintFrom(SEND, [S1, "staff", "Idea 21", randomUUID()])).toBe("feedback_too_many");
+        expect((await visible()).length).toBe(20);
+        // Another person's day is their own.
+        await as(TPRI);
+        expect(await send(S1, "staff", "My first today")).toBeTruthy();
+      });
+    });
+
+    it("nobody writes, changes or deletes a row except through send_feedback()", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const id = await send(S1, "staff", "Kept as written");
+        const staffId = one(await client.query<{ id: string }>("select my_staff_id($1) as id", [S1])).id;
+        expect(
+          (await attempt("insert into feedback_to_rahat (school_id, side, written_by, staff_id, words, sent_key) values ($1, 'staff', $2, $3, 'Forged', gen_random_uuid())", [S1, TPRI, staffId]))?.code,
+        ).toBe("42501");
+        expect((await attempt("update feedback_to_rahat set words = 'Changed' where id = $1", [id]))?.code).toBe("42501");
+        expect((await attempt("delete from feedback_to_rahat where id = $1", [id]))?.code).toBe("42501");
+        for (const role of ["anon", "service_role"]) {
+          await as(null);
+          await client.query(`set local role ${role}`);
+          expect((await attempt("select id from feedback_to_rahat"))?.code, role).toBe("42501");
+          expect((await attempt(SEND, [S1, "staff", "From nowhere", randomUUID()]))?.code, role).toBe("42501");
+        }
+        await as(null);
+        expect(one(await client.query<{ words: string }>("select words from feedback_to_rahat where id = $1", [id])).words).toBe("Kept as written");
+      });
+    });
+
+    it("the Rahat team reads a school's feedback with who sent it, newest first; anyone else is refused", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const teacher = await send(S1, "staff", "Attendance every period");
+        await as(GPAR);
+        const parent = await send(S1, "parent", "Write to any teacher");
+        await as(P2);
+        await send(S2, "staff", "From the other school");
+        await as(null);
+        await client.query("update feedback_to_rahat set sent_at = now() - interval '1 hour' where id = $1", [teacher]);
+
+        await as(TEAM);
+        const rows = (await client.query("select id, side, writer_name, writer_role, words from team_feedback($1)", [S1])).rows;
+        expect(rows.map((r) => r.id)).toEqual([parent, teacher]);
+        expect(rows[0]).toMatchObject({ side: "parent", writer_name: "Parent", writer_role: "Parent", words: "Write to any teacher" });
+        expect(rows[1]).toMatchObject({ side: "staff", writer_name: "tpri", words: "Attendance every period" });
+        expect(typeof rows[1].writer_role).toBe("string");
+        expect((await client.query("select id from team_feedback($1)", [S2])).rows.length).toBe(1);
+        // The team reads it only through its function: the table holds nothing of others' for it.
+        expect(await visible()).toEqual([]);
+
+        for (const uid of [ADM, P1, TPRI, GPAR, P2]) {
+          await as(uid);
+          const err = await attempt("select * from team_feedback($1)", [S1]);
+          expect(err?.code, uid).toBe("42501");
+          expect(err?.hint, uid).toBe("feedback_team_only");
+        }
+      });
+    });
+
+    it("its functions are signed-in only", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["send_feedback(uuid,text,text,uuid)", "team_feedback(uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
