@@ -1103,7 +1103,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:330"
+     "at": "app/[school]/page.tsx:331"
     },
     {
      "label": "Class (Choose a class)",
@@ -1209,14 +1209,14 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:345",
+     "at": "app/[school]/page.tsx:346",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:336",
+     "at": "app/[school]/page.tsx:337",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1390,7 +1390,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:677"
+     "at": "app/[school]/page.tsx:678"
     },
     {
      "label": "Open the register",
@@ -1402,7 +1402,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:498"
+     "at": "app/[school]/page.tsx:499"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1475,7 +1475,7 @@
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:509",
+     "at": "app/[school]/page.tsx:510",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1488,7 +1488,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:387"
+     "at": "app/[school]/page.tsx:388"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1530,13 +1530,13 @@
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:645"
+     "at": "app/[school]/page.tsx:646"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:617"
+     "at": "app/[school]/page.tsx:618"
     }
    ],
    "access": [
@@ -11766,12 +11766,16 @@
    "route": "/[school]/classes/[classId]",
    "name": "A Class in Classes",
    "area": "Staff",
-   "purpose": "One Class for the principal and the admin (the owner, 3 November 2026; option B, Classes first and then a Class): its Sections this session, each with a live line, its Class teacher, its children today and how today's register stands; a Section opens its own page.",
+   "purpose": "One Class for the principal and the admin (the owner, 3 November 2026; option B, Classes first and then a Class): its Sections this session, each with a live line, its Class teacher, its children today and how today's register stands; a Section opens its own page; below them, how its Sections compare (the owner, 27 November 2026, proposal 3): attendance, all subjects, each subject and every test side by side, from published marks, then the children below the pass mark across the Class.",
    "shows": [
     "The trail 'Classes › Class 4', the heading 'Class 4' and 'Each Section of Class 4, as it stands today.'",
     "A card per Section, in its name's order: '4-A', 'Class teacher: Anita Rao' (or 'No Class teacher set'), '32 children', and today's register: '28 present, 2 absent.' ('28 present, 2 absent, 1 on leave.' with leave), 'Attendance: 20 of 32 marked.', 'Attendance not taken yet.', 'No school today.' (by the school calendar) or 'No children are in this class today.'",
     "No Sections this session: 'Class 4 has no Sections this session. The admin adds them in School set-up.'; a Class that isn't the school's, or a mistyped address: 'This page doesn't exist.'",
     "Anyone but the principal and the admin: 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.'",
+    "'How Class 9's Sections compare', 'From the marks teachers have published and from the registers, counted as on each Section's own pages. Each number opens that Section's page.' with the pass mark line, and chips for each term begun and 'Whole session' (the term today falls in first)",
+    "A table with a column per Section ('9-A', '9-B', '9-C', each opening the Section's page) and rows 'Attendance, Term II' ('92% present', 'register taken on 40 days'), 'All subjects' and each subject ('64%', '3 tests · 2 below'), 'No test' where a Section has none in the stretch; for an in-charge whose Classes leave a Section out, (or whose attendance the admin took away) its attendance reads 'You don't read its register'; with no test published: 'No tests have been published for Term II yet, so only attendance is compared.'",
+    "'Every test': a table per subject, a row per test ('Half-yearly', its first date), each Section's average ('71%', '32 marked · 1 absent · 3 below'); tests of one subject and name share a row",
+    "With a pass mark set, 'Below the pass mark': each child under it in a subject, Section by Section in roll order ('9-B', 'Roll 4', 'Kabir Malhotra', 'Mathematics 28%'), or 'No child's marks in any subject average under 33%.'",
     "The side menu, where 'Classes' is marked as the current place. 'One moment…' while loading, and 'Couldn't load this.' with 'Try again' if a read fails"
    ],
    "actions": [],
@@ -11786,7 +11790,47 @@
      "label": "A Section's card",
      "to": "/[school]/classes/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/[classId]/page.tsx:73"
+     "at": "app/[school]/classes/[classId]/page.tsx:135"
+    },
+    {
+     "label": "Term I, Term II, Whole session (the chips)",
+     "to": "/[school]/classes/[classId]",
+     "when": null,
+     "at": "app/[school]/classes/TermChips.tsx:23",
+     "toNote": "?term=<a term> or ?term=session, back to the comparison"
+    },
+    {
+     "label": "[a Section's attendance]",
+     "to": "/[school]/classes/sections/[sectionId]/term-attendance",
+     "when": "A term is chosen (a Section's attendance page counts a term, not the whole session)",
+     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "[a Section's figure for all subjects]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics",
+     "when": null,
+     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "[a Section's figure for a subject]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/subjects/[subjectId]",
+     "when": null,
+     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "toNote": "with the term chosen"
+    },
+    {
+     "label": "[a Section's figure for a test]",
+     "to": "/[school]/classes/sections/[sectionId]/analytics/tests/[testId]",
+     "when": null,
+     "at": "app/[school]/classes/[classId]/page.tsx:119"
+    },
+    {
+     "label": "[a child below the pass mark]",
+     "to": "/[school]/students/[studentId]",
+     "when": "A pass mark is set",
+     "at": "app/[school]/classes/[classId]/page.tsx:296"
     },
     {
      "label": "Back to your home page",
@@ -11835,9 +11879,9 @@
       "principal"
      ],
      "result": "opens",
-     "note": "The admin and the Principal kind (seesClasses), for a Class of the school. Attendance is read through their own sign-in: the admin sees all of it, the principal what the access rule gives the Principal kind (the seeded principal sees every class)",
-     "at": "app/[school]/classes/[classId]/page.tsx:57",
-     "text": "const view = await readClass(actor, classId.toLowerCase(), todayInIndia());"
+     "note": "The admin and the Principal kind (seesClasses), for a Class of the school. Attendance is read through their own sign-in: the admin sees all of it, the principal what the access rule gives the Principal kind (the seeded principal sees every class); a Section whose register an in-charge doesn't read says 'You don't read this Section's register' in place of its line, unless she covers it today (#987)",
+     "at": "app/[school]/classes/[classId]/page.tsx:102",
+     "text": "const [view, reads] = await Promise.all([readClass(actor, classId.toLowerCase(), today), todaysRegistersRead(actor, today)]);"
     },
     {
      "people": [
@@ -11848,7 +11892,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/[classId]/page.tsx:44",
+     "at": "app/[school]/classes/[classId]/page.tsx:87",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -11892,67 +11936,67 @@
      "label": "Today's attendance",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:146"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:152"
     },
     {
      "label": "Attendance this term",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:152"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:158"
     },
     {
      "label": "Report cards",
      "to": "/[school]/report-cards/[sectionId]",
      "when": "Whoever issues report cards (the principal and the admin)",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:159"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:165"
     },
     {
      "label": "Results",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:167"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:173"
     },
     {
      "label": "How 4-A is doing",
      "to": "/[school]/classes/sections/[sectionId]/analytics",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:173"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:179"
     },
     {
      "label": "Remarks",
      "to": "/[school]/classes/sections/[sectionId]/remarks",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:179"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:185"
     },
     {
      "label": "Teachers",
      "to": "/[school]/classes/sections/[sectionId]/teachers",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:185"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:191"
     },
     {
      "label": "Notices to families",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:191"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:197"
     },
     {
      "label": "Coming up",
      "to": "/[school]/classes/sections/[sectionId]/coming-up",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:197"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:203"
     },
     {
      "label": "Children",
      "to": "/[school]/classes/sections/[sectionId]/children",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:203"
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:209"
     },
     {
      "label": "[a summary card]",
      "to": "/[school]/classes/sections/[sectionId]/attendance",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:64",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:65",
      "toNote": "each card opens its part: today's attendance, attendance this term, how the Section is doing, the remarks shared with its families, teachers, the notices its families were sent, what is coming up and the children inside the Section, the Section's report cards, its results under Marks"
     },
     {
@@ -12003,7 +12047,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school. Every card is read through their own sign-in; the report cards' card shows to whoever issues them (issuesCards), and the notices' card counts every notice, since the principal and the admin read every notice of the school (migration 20261103230000); the marks' cards count the published tests and marks their sign-in reads, every one for both",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:103",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:104",
      "text": "readSectionView(actor, sectionId, today),"
     },
     {
@@ -12015,7 +12059,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:87",
+     "at": "app/[school]/classes/sections/[sectionId]/page.tsx:88",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -12056,7 +12100,7 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:92"
+     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:100"
     },
     {
      "label": "Back to your home page",
@@ -12106,8 +12150,8 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in",
-     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:54",
-     "text": "const view = await readSectionView(actor, sectionId, todayInIndia());"
+     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:58",
+     "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
      "people": [
@@ -12118,7 +12162,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:41",
+     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:44",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -12160,13 +12204,13 @@
      "label": "Open the register to mark or change it",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:95"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:101"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:109"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:115"
     },
     {
      "label": "Back to your home page",
@@ -12215,9 +12259,9 @@
       "principal"
      ],
      "result": "opens",
-     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:58",
-     "text": "const view = await readSectionView(actor, sectionId, todayInIndia());"
+     "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:60",
+     "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
      "people": [
@@ -12228,7 +12272,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:45",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:46",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -12273,13 +12317,13 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:259"
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:265"
     },
     {
      "label": "See every Class (the 'Attendance rules' box)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The Class has an attendance rule this school year",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:206"
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:212"
     },
     {
      "label": "[a term, or an order]",
