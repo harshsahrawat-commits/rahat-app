@@ -9,9 +9,9 @@ const q = (id: string, personId: string, over = {}) => ({
 });
 
 describe("emailsView", () => {
-  it("lists only people with a question still to ask by email, with what the next email holds and how the last went", () => {
+  it("lists people with a question still to ask by email, or already written to, with what the next email holds and how the last went", () => {
     const view = emailsView({
-      people: [person("a"), person("b"), person("c"), person("d", { removed_at: "x" })],
+      people: [person("a"), person("b"), person("c"), person("d", { removed_at: "x" }), person("e")],
       questions: [
         q("1", "a", { approved_at: "2026-11-28T02:00:00Z" }), q("2", "b"), q("3", "c", { via: "in_person" }), q("4", "d"),
         q("5", "c", { sent_at: "2026-11-27T05:00:00Z" }),
@@ -19,13 +19,16 @@ describe("emailsView", () => {
       emails: [
         { id: "e1", person_id: "a", first: true, asked_by: "Mrs Rao", sent_at: "2026-11-27T05:00:00Z", failed_at: null, added_at: "2026-11-27T05:00:00Z" },
         { id: "e2", person_id: "a", first: false, asked_by: null, sent_at: null, failed_at: "2026-11-28T05:00:00Z", added_at: "2026-11-28T05:00:00Z" },
+        { id: "e3", person_id: "e", first: true, asked_by: "Mrs Rao", sent_at: "2026-11-28T06:00:00Z", failed_at: null, added_at: "2026-11-28T06:00:00Z" },
       ],
       links: [],
     });
-    expect(view.map((v) => v.personId)).toEqual(["a", "b"]);
+    expect(view.map((v) => v.personId)).toEqual(["a", "b", "e"]);
     expect(view[0]).toMatchObject({ title: EMAIL_COPY.sendTitle("Person a"), next: { ok: true, first: false, askedBy: "Mrs Rao", questions: [{ id: "1" }] } });
     expect(view[0]!.last).toBe(EMAIL_COPY.failedOn("28 Nov 2026"));
     // Mr b's question is not approved yet: nothing to send, said plainly.
     expect(view[1]).toMatchObject({ next: { ok: false, reason: "nothing" }, last: null });
+    // Ms e's only question has just gone: she stays, saying the email went, with nothing more to send.
+    expect(view[2]).toMatchObject({ next: { ok: false, reason: "nothing" }, last: EMAIL_COPY.sentOn("28 Nov 2026") });
   });
 });

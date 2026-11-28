@@ -40,8 +40,11 @@ export function emailsView(input: { people: PersonRow[]; questions: QuestionRow[
       .filter((q) => q.via === "email" && q.sent_at === null && q.withdrawn_at === null && q.answered_by_source_id === null)
       .map((q) => q.person_id),
   );
+  // Someone already written to stays on the list with how their last email went, so a member who
+  // has just pressed Send sees that it went, even once nothing is left to ask them.
+  const written = new Set(input.emails.map((e) => e.person_id));
   return input.people
-    .filter((p) => p.removed_at === null && asked.has(p.id))
+    .filter((p) => p.removed_at === null && (asked.has(p.id) || written.has(p.id)))
     .map((p) => {
       const last = [...input.emails].filter((e) => e.person_id === p.id).sort((a, b) => (a.added_at < b.added_at ? 1 : -1))[0];
       return {
