@@ -47,7 +47,9 @@ export async function startReview(
   const refusal = reviewRefusal(review, params);
   if (refusal !== null) return { ok: false, reason: refusal };
   try {
-    const client = new Anthropic({ maxRetries: 2 });
+    // No retries: a create whose reply was lost may already have made the batch, and a second would bill the fortnight twice.
+    // The clock sends again on its next turn instead.
+    const client = new Anthropic({ maxRetries: 0 });
     const created = await client.messages.batches.create({ requests: [{ custom_id: customId, params }] });
     return { ok: true, batchId: created.id };
   } catch (e) {
@@ -61,7 +63,12 @@ export type CollectReviewResult =
   | { state: "running" }
   /** Asked to stop: once it has, the review comes back to be asked again, so look again shortly. */
   | { state: "canceling" }
-  /** Ended and read, from its message with review.ts's checks. */
+  /**
+   * Ended and read, from its message with review.ts's checks. A read that
+   * failed because the answer was not in the asked shape (reason "failed") is
+   * asked again as a direct call, since a second reading may well succeed; a
+   * refused or cut-off one is not.
+   */
   | { state: "ended"; read: ReviewResult & { batch: true } }
   /** Ended without an answer to read: ask it again as a direct call. */
   | { state: "ended"; again: "errored" | "canceled" | "expired" | "missing" }
@@ -74,7 +81,8 @@ export type CollectReviewResult =
  * be asked again: an error, a cancel, an expiry, or no result under its
  * custom_id. A message that is read but refused or cut short is returned as
  * read, with its reason, since asking again would most likely end the same
- * way; the Rahat team sees it.
+ * way; the Rahat team sees it. One whose answer is not in the asked shape is
+ * returned as read with reason "failed", for the clock to ask again.
  */
 export async function collectReview(batchId: string, customId: string, review: FeedbackReview, stopIfRunning: boolean): Promise<CollectReviewResult> {
   if (!process.env.ANTHROPIC_API_KEY) return { state: "failed", reason: "no_key" };

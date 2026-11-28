@@ -237,6 +237,22 @@ describe("what code checks in the answer", () => {
     expect(clear!.unsure).toBeNull();
   });
 
+  it("never takes team_feedback()'s words for a sender with no name as a name, and marks a school's name", () => {
+    const standIns = ["A parent", "A member of staff", "Someone no longer on the staff", "A parent no longer at the school"];
+    const review = { ...REVIEW, pieces: REVIEW.pieces.map((p, i) => ({ ...p, writerName: standIns[i % standIns.length]! })) };
+    const [plain, school] = checkReview(
+      answer({
+        groups: [
+          group({ pieces: ["R1"], title: "Staff leave balances", ask: "Parent and Staff accounts want Someone to see The balance; A member of the office too." }),
+          group({ pieces: ["R2"], ask: "Teachers at hill view public school want attendance in each lesson." }),
+        ],
+      }),
+      review,
+    ).groups;
+    expect(plain!.unsure).toBeNull();
+    expect(school!.unsure).toContain("names a school");
+  });
+
   it("tidies the brief and keeps it short", () => {
     const thought = checkReview(
       answer({ brief: { patterns: ["  Two schools ask for attendance   every period. ", "", ...Array.from({ length: 20 }, (_, i) => `Line ${i}`)], urgent: ["Parents at Hill View see no marks."] } }),

@@ -82,8 +82,9 @@ export type ReviewPiece = {
   sentAt: string;
   /**
    * The sender's name, only for code's check that no group's words name them
-   * (checkReview); never in what the model reads. Null when the team's list
-   * names nobody (someone no longer at the school).
+   * (checkReview); never in what the model reads. Null when there is none.
+   * team_feedback()'s words for a sender with no name ("A parent", "Someone
+   * no longer on the staff") may be passed as they are: they are no name.
    */
   writerName: string | null;
 };
@@ -104,6 +105,13 @@ export type FeedbackReview = {
   openGroups: readonly OpenGroup[];
   modules: readonly ReviewModule[];
 };
+
+/**
+ * What team_feedback() (migration 20261130090000) writes in place of a name
+ * when it has none: no words of anyone's name, so never looked for in a
+ * group's words, where "Parent" and "Staff" are ordinary words.
+ */
+const NOT_NAMES = new Set(["a parent", "a member of staff", "a parent no longer at the school", "someone no longer on the staff"]);
 
 /** A group's title longer than this is not a short name. */
 export const MAX_TITLE_CHARS = 120;
@@ -314,6 +322,7 @@ const NO_NEED_NEW = "Rahat did not say what it would need for this.";
 const NO_NEED_BROKEN = "Rahat did not say what goes wrong.";
 const PERSONAL = "This may hold a child's or a family's details; take them out before it goes further.";
 const NAMES_SENDER = "This may name someone who sent feedback, and nobody at a school reads who said what; take it out before it goes further.";
+const NAMES_SCHOOL = "This names a school, and it may go to another school or to Rahat's builders; take it out before it goes further.";
 
 /** One of the values, written as the answer may write it ("Already does", "already-does"), or null when it is none of them. */
 function oneOf<T extends string>(values: readonly T[], said: string): T | null {
@@ -334,7 +343,8 @@ function isPlace(place: string): boolean {
  * needs a title, an ask and a piece. A look's place must exist (a place, a
  * screen, a setting, a module in the library, as the look allows), and a new
  * need or a fault must be said. A group whose words may name a sender or hold
- * a child's or a family's details, or whose look or place fails a check, is
+ * a child's or a family's details, or holds a school's name in full, or
+ * whose look or place fails a check, is
  * kept and marked for the team's eye, never quietly corrected; anything else
  * that fails is left out and counted. The counts of each group are code's,
  * never the model's.
@@ -344,7 +354,8 @@ export function checkReview(answer: ReviewAnswer, review: FeedbackReview): Revie
   const pieceByRef = new Map(review.pieces.map((p) => [refs.piece.get(p.id)!, p]));
   const groupByRef = new Map(review.openGroups.map((g) => [refs.group.get(g.id)!, g]));
   const modules = new Set(review.modules.map((m) => m.key));
-  const writers = [...new Set(review.pieces.map((p) => p.writerName?.trim() ?? "").filter((n) => n !== ""))];
+  const writers = [...new Set(review.pieces.map((p) => line(p.writerName ?? "")).filter((n) => n !== "" && !NOT_NAMES.has(n.toLowerCase())))];
+  const schoolNames = review.schools.map((sc) => line(sc.name).toLowerCase()).filter((n) => n !== "");
   const dropped = { joined: 0, groups: 0, pieces: 0 };
   const placed = new Set<string>();
 
@@ -403,6 +414,7 @@ export function checkReview(answer: ReviewAnswer, review: FeedbackReview): Revie
     const words = [title, ask, need ?? "", why];
     if (words.some(looksPersonal)) notes.push(PERSONAL);
     if (writers.some((name) => words.some((w) => namesPerson(w, name)))) notes.push(NAMES_SENDER);
+    if (schoolNames.some((name) => words.some((w) => w.toLowerCase().includes(name)))) notes.push(NAMES_SCHOOL);
     groups.push({ title, ask, pieceIds: pieces.map((p) => p.id), look, place, need, why, unsure: notes.length > 0 ? notes.join(" ") : null, counts: countsOf(pieces) });
   }
 

@@ -7,14 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * or named to be asked again as a direct call. Never an exception.
  */
 
-const { batches, MockAPIError } = vi.hoisted(() => {
+const { batches, clients, MockAPIError } = vi.hoisted(() => {
   class MockAPIError extends Error {}
-  return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, MockAPIError };
+  return { batches: { create: vi.fn(), retrieve: vi.fn(), cancel: vi.fn(), results: vi.fn() }, clients: [] as unknown[], MockAPIError };
 });
 vi.mock("@anthropic-ai/sdk", () => {
   class Anthropic {
     static APIError = MockAPIError;
     messages = { batches };
+    constructor(options: unknown) {
+      clients.push(options);
+    }
   }
   return { default: Anthropic, AnthropicError: MockAPIError };
 });
@@ -65,6 +68,8 @@ describe("sending the fortnight's review", () => {
     const { requests } = batches.create.mock.calls[0]![0];
     expect(requests).toEqual([{ custom_id: "review-2026-12-12", params: reviewParams(REVIEW) }]);
     expect(requests[0].params.model).toBe(FEEDBACK_REVIEW_MODEL);
+    // Never sent again by the client itself: a create whose reply was lost may already have made the batch.
+    expect(clients.at(-1)).toEqual({ maxRetries: 0 });
   });
 
   it("sends nothing without a key, under an id the API would refuse, with no pieces, or for a fortnight too long", async () => {
