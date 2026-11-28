@@ -17835,37 +17835,37 @@
      "label": "Yes / No / Thank you",
      "does": "Writes the parent's answer ('Yes.') with the button's code beside it, once even if pressed twice",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:277"
+     "at": "app/parent/ParentConversation.tsx:278"
     },
     {
      "label": "Thank you, that's all",
      "does": "Writes 'Thank you.' and marks the conversation done; the school is told in For your information",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:277"
+     "at": "app/parent/ParentConversation.tsx:278"
     },
     {
      "label": "Send (Your reply, Write again)",
      "does": "Adds the parent's words to the open conversation, once even if pressed twice",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:255"
+     "at": "app/parent/ParentConversation.tsx:256"
     },
     {
      "label": "I'll do it",
      "does": "The family takes on something the school asked; it stays in their Waiting for you until Done",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:324"
+     "at": "app/parent/ParentConversation.tsx:325"
     },
     {
      "label": "Can't do it",
      "does": "Declines something the school asked, with a reason and words for Other; the school is told in For your information",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:353"
+     "at": "app/parent/ParentConversation.tsx:354"
     },
     {
      "label": "Mark it done / Take it back",
      "does": "Closes the conversation for both sides, Done from either side, Take it back from the family on its own question",
      "calls": "app/api/parent/requests/[requestId] (POST)",
-     "at": "app/parent/ParentConversation.tsx:393"
+     "at": "app/parent/ParentConversation.tsx:394"
     }
    ],
    "leadsTo": [
@@ -17873,7 +17873,7 @@
      "label": "Messages (back)",
      "to": "/parent/messages",
      "when": null,
-     "at": "app/parent/ParentConversation.tsx:89"
+     "at": "app/parent/ParentConversation.tsx:90"
     },
     {
      "label": "automatic redirect",
@@ -21080,7 +21080,7 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/[requestId]/page.tsx:191"
+     "at": "app/[school]/messages/[requestId]/page.tsx:192"
     },
     {
      "label": "Hand over",
@@ -21111,7 +21111,7 @@
      "label": "Open 4-A's register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The recipient of an open substitution request (R8) who takes that register anyway, or on its day once they said I'll do it (#718)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:211",
+     "at": "app/[school]/messages/[requestId]/page.tsx:215",
      "toNote": "With ?day= when the day asked for has gone"
     },
     {
@@ -21131,13 +21131,13 @@
      "label": "Staff, from 'Making the change'",
      "to": "/[school]/admin/staff",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:257"
+     "at": "app/[school]/messages/[requestId]/page.tsx:261"
     },
     {
      "label": "Who teaches what, from 'Making the change'",
      "to": "/[school]/admin/teaching",
      "when": "The admin, on an open conversation a colleague addressed to them",
-     "at": "app/[school]/messages/[requestId]/page.tsx:260"
+     "at": "app/[school]/messages/[requestId]/page.tsx:264"
     }
    ],
    "access": [
@@ -21179,7 +21179,7 @@
      ],
      "result": "opens",
      "note": "Its asker, while still on the staff, and its current recipient, or anyone in the department it went to, and the admin, for a department's (row-level security, requests_i_see(), migrations 20261110150000 and 20261121180000); only a side's own buttons show",
-     "at": "app/[school]/messages/[requestId]/page.tsx:131",
+     "at": "app/[school]/messages/[requestId]/page.tsx:132",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     },
     {
@@ -21193,7 +21193,7 @@
      ],
      "result": "not-found",
      "note": "Anyone else on staff (the principal included, and the admin for a conversation that is not a department's), a conversation of another school, or an address that is not a conversation's id: 'This page doesn't exist.' beside the side menu, so Rahat never says whether it exists (#228)",
-     "at": "app/[school]/messages/[requestId]/page.tsx:131",
+     "at": "app/[school]/messages/[requestId]/page.tsx:132",
      "text": "if (!conversation || conversation.request.schoolId !== actor.schoolId) notFound();"
     }
    ],
