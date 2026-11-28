@@ -37,7 +37,7 @@ export function failed(where: string, error: unknown): CaseRefusal<never> {
 
 export type CaseMember = {
   supabase: Awaited<ReturnType<typeof createClient>>;
-  school: { id: string; slug: string; caseId: string | null };
+  school: { id: string; slug: string; name: string; caseId: string | null };
 };
 
 /** The signed-in member of the Rahat team, and the school the page is for. */
@@ -54,7 +54,7 @@ export async function caseMember(slug: unknown): Promise<({ ok: true } & CaseMem
   if (schools.error) return failed("reading the schools", schools.error);
   const school = caseSchool(schools.data ?? [], typeof slug === "string" ? slug : "");
   if (!school) return refuse(words.refusals.notFound);
-  return { ok: true, supabase, school: { id: school.id, slug: school.slug, caseId: school.caseId } };
+  return { ok: true, supabase, school: { id: school.id, slug: school.slug, name: school.name, caseId: school.caseId } };
 }
 
 /** The same, for a school whose case file is open. */

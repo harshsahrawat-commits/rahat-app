@@ -125,15 +125,18 @@ const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
 const isPlace = (place: string | null): place is string => place !== null && Object.hasOwn(PLACES, place);
 const headingOf = (place: string) => HEADINGS[place] ?? SETTINGS;
 
-/** The plan from the case, never throwing; what is missing comes back beside it. */
-export function makePlan(input: PlanInput): PlanCheck {
-  const findingById = new Map(input.findings.map((f) => [f.id, f]));
-  const personOf = new Map(input.sources.map((s) => [s.id, s.personId]));
-
-  // Each finding's group: follow "same as" within the case to the finding that says it first. Links that
-  // go round in a loop make one group, led by the finding of the loop the case lists first.
-  const order = new Map(input.findings.map((f, i) => [f.id, i]));
-  const rootOf = (id: string): string => {
+/**
+ * Each finding's group, as the plan reads it: "same as" is followed within
+ * the case to the finding that says it first, which speaks for the group.
+ * Links that go round in a loop make one group, led by the finding of the
+ * loop the case lists first. The answer gives the lead for any finding's id;
+ * an id the case does not hold leads itself. The plan's screen uses it to ask
+ * the owner only about the findings that speak for a group.
+ */
+export function groupLeads(findings: readonly Pick<PlanFinding, "id" | "sameAs">[]): (id: string) => string {
+  const findingById = new Map(findings.map((f) => [f.id, f]));
+  const order = new Map(findings.map((f, i) => [f.id, i]));
+  return (id: string): string => {
     const path: string[] = [];
     let at = id;
     while (!path.includes(at)) {
@@ -145,6 +148,14 @@ export function makePlan(input: PlanInput): PlanCheck {
     const loop = path.slice(path.indexOf(at));
     return loop.reduce((a, b) => (order.get(b)! < order.get(a)! ? b : a));
   };
+}
+
+/** The plan from the case, never throwing; what is missing comes back beside it. */
+export function makePlan(input: PlanInput): PlanCheck {
+  const findingById = new Map(input.findings.map((f) => [f.id, f]));
+  const personOf = new Map(input.sources.map((s) => [s.id, s.personId]));
+
+  const rootOf = groupLeads(input.findings);
   const groups = new Map<string, PlanFinding[]>();
   for (const f of input.findings) {
     const root = rootOf(f.id);
@@ -294,7 +305,7 @@ export function makePlan(input: PlanInput): PlanCheck {
   return { plan, ready: missing.length === 0, missing, namesToCheck };
 }
 
-const ANSWER_WORDS: Record<OwnerAnswer, string> = {
+export const ANSWER_WORDS: Record<OwnerAnswer, string> = {
   build_for_every_school: "Rahat is building this for every school.",
   not_planned: "This is not planned.",
 };
@@ -309,10 +320,10 @@ function dateWords(day: string): string {
 }
 
 /** A line as a sentence, ending in a full stop unless it already ends a sentence. */
-const sentence = (text: string) => (/[.!?]["')]?$/.test(text) ? text : `${text}.`);
+export const sentence = (text: string) => (/[.!?]["')]?$/.test(text) ? text : `${text}.`);
 
 /** A line with who backs it, as section 5.5 writes it: "The leave form is not used (three Class teachers say so)." */
-function withSource(line: PlanLine): string {
+export function withSource(line: PlanLine): string {
   if (line.whoSays === null) return sentence(line.text);
   const who = line.whoSays.charAt(0).toLowerCase() + line.whoSays.slice(1);
   return sentence(`${line.text.replace(/\.$/, "")} (${who} so)`);

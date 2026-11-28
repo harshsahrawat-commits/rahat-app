@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-27 at bd59fc1
+verified: 2026-11-28 at 687f21d
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -814,6 +814,51 @@ already on the list for before parents sign in (#135), for a reason that is
 not this one. No single spend here reaches the US$10 that needs the owner's
 approval.
 
+**As built (A9, part 1: the record, 28 November 2026).** Migration
+`20261128010000_case_question_emails.sql` (change 3), with its reverse in
+`supabase/reverse/`. A9 is built in two pull requests, the migration alone
+first as every migration is, then the team's screen that approves and sends;
+A10's webhook needs no migration of its own, because this one holds what it
+writes.
+
+- `case_emails`: each email of questions to one chosen person, written down
+  before it is sent: the address, its words as sent, whether it is the first
+  (which must name who at the school asked Rahat to learn, `asked_by`), and
+  the 32-character token of its reply address, `reply+<token>@<receiving
+  domain>`. It is marked sent (with the provider's id) or failed (with why),
+  once and never both; a failed email's questions stay to be sent in another.
+  It is never added already sent, never to someone taken off the case or who
+  said stop, and a person's first email, the one that introduces Rahat, comes
+  before any other and only once.
+- `case_email_questions`: the questions an email carries, at most three, each
+  the person's own, asked by email, approved by the team and not yet sent,
+  answered or withdrawn, and waiting in no other email. While a question
+  waits in an email that is neither sent nor failed, its words, its approval
+  and its withdrawal are held as they are, so what is sent is what was
+  approved; the night (`case_night_save()`, redefined here) leaves such a
+  question alone rather than withdrawing it. Marking the email sent marks its questions sent; an email with no
+  question cannot be marked sent. Once the provider has taken an email it is
+  always marked sent, even when the person said stop a moment before, because
+  by then it has gone.
+- `case_mail_received`: every email that comes back, once by the provider's
+  id, so a webhook delivered twice is one email. It is matched to the email of
+  questions by its token, or kept apart as unknown and never enters a case by
+  itself. The team sees the unknown ones without their words
+  (`case_mail_strays()`).
+- The reply reader's functions, for the service role alone:
+  `case_mail_reply_to()` finds an email by its token (a reply can arrive
+  before the email is marked sent),
+  `case_mail_take()` keeps a received email, `case_mail_answer()` saves the
+  person's words into the case as an `email_answer` source tied to the
+  questions it answers, and marks the person stopped from that moment when
+  they said stop (a reply with no words of its own, only a photo or an empty
+  one whose subject says stop, is kept as one that says it had no words), and
+  `case_mail_file()` keeps an attachment with the reply
+  in the case's own folder. A reply from a person taken off the case is not
+  saved into it. Like every case table, none of these tables has a grant: the
+  team reaches the emails through its own functions (`case_rows`,
+  `case_add`, `case_change`).
+
 ### 5.5 The plan for the school's heads, and applying it
 
 At the start of week two the case's findings become **one plan**, written as a
@@ -847,6 +892,39 @@ not left to the wording of a model.
 Since N8 (section 8) the plan is made by plain code with no model, so the
 same case always makes the same plan, and code says what still keeps it from
 the heads.
+
+**As built (A11, 27 November 2026).** The plan has its own page,
+`/team/[school]/plan` (`app/team/[school]/plan/`), linked from the case file,
+with its actions in `app/actions/case-plan.ts`. No database change: each
+version is a row of `case_plans`.
+
+- **A version** is made on the server by `makePlan()` from what the case still
+  stands by: the people chosen who were not taken off the list, the sources
+  not removed and not from someone taken off, the findings not struck out,
+  and each reading of a document the team checked against the file, as one
+  plain line under the place it fills saying what Rahat will set up from it
+  ("84 staff from the school's staff list", under Staff); what the team still
+  has to settle in a reading stays on its reading screen. The screen sends only the owner's own lines: who
+  will be in Finance and can sign in, and who will be able to see what. They
+  are kept in the version, and the next version starts from them. A version
+  never changes; a version that would say what the newest one says is
+  refused. Its body keeps the plan, whether it was ready, what kept it from
+  the heads and the lines that hold a chosen person's name.
+- **The owner's answers the plan waits on** are on the same page: his answer
+  on each thing Rahat does not do yet (`owner_answer`), asked only of the
+  finding that speaks for its group, and which account the heads chose
+  where the school said two things (`chosen_finding_id`), which he records
+  and can take back. Rahat never chooses one itself.
+- **The check and the go-ahead.** Only the newest version takes the owner's
+  check, and only one with nothing keeping it from the heads. The go-ahead,
+  with who gave it in the owner's words, goes only on the newest version he
+  checked, and only when the heads have no choice left open in it: they
+  choose at the meeting, the owner records their choices, makes the next
+  version, checks it and records the go-ahead on it, so the version applied
+  says which account to follow. Either can be taken back while the plan is
+  not applied; the check cannot be taken back while the go-ahead stands.
+- **Not yet here:** sorting a finding by hand (the nightly run sorts them; an
+  unsorted one keeps the plan from the heads), and applying the plan (A12).
 
 The owner checks it first (decision 4), shows it to the heads, and records
 their go-ahead in the case. Only then is anything applied: through the same
@@ -1051,7 +1129,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A6 | Built (section 5.3, "As built: step 4"), in two parts: the clock, the record and the saving; then the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | Built (section 5.7, "As built"). The onboarding's namespace in Supermemory: the copy brought up to date before each night, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
-| A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
+| A9 | Part 1 built (section 5.4, "As built"): the record of emails, their questions and the replies. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |

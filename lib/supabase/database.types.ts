@@ -1649,6 +1649,127 @@ export type Database = {
           },
         ]
       }
+      case_email_questions: {
+        Row: {
+          added_at: string
+          approved_at: string | null
+          case_id: string
+          email_id: string
+          question_id: string
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          approved_at?: string | null
+          case_id: string
+          email_id: string
+          question_id: string
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          approved_at?: string | null
+          case_id?: string
+          email_id?: string
+          question_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_email_questions_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_email_questions_email_id_case_id_fkey"
+            columns: ["email_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_emails"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_email_questions_question_id_case_id_fkey"
+            columns: ["question_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_questions"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_emails: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          asked_by: string | null
+          body: string
+          case_id: string
+          failed_at: string | null
+          failed_why: string | null
+          first: boolean
+          id: string
+          person_id: string
+          provider_id: string | null
+          reply_token: string
+          school_id: string
+          sent_at: string | null
+          subject: string
+          to_address: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          asked_by?: string | null
+          body: string
+          case_id: string
+          failed_at?: string | null
+          failed_why?: string | null
+          first: boolean
+          id?: string
+          person_id: string
+          provider_id?: string | null
+          reply_token?: string
+          school_id: string
+          sent_at?: string | null
+          subject: string
+          to_address: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          asked_by?: string | null
+          body?: string
+          case_id?: string
+          failed_at?: string | null
+          failed_why?: string | null
+          first?: boolean
+          id?: string
+          person_id?: string
+          provider_id?: string | null
+          reply_token?: string
+          school_id?: string
+          sent_at?: string | null
+          subject?: string
+          to_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_emails_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_emails_person_id_case_id_fkey"
+            columns: ["person_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_people"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
       case_files: {
         Row: {
           added_at: string
@@ -1822,6 +1943,73 @@ export type Database = {
           },
           {
             foreignKeyName: "case_findings_source_id_case_id_fkey"
+            columns: ["source_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_sources"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_mail_received: {
+        Row: {
+          added_at: string
+          case_id: string | null
+          email_id: string | null
+          from_address: string
+          id: string
+          provider_email_id: string
+          received_at: string
+          school_id: string | null
+          source_id: string | null
+          state: string
+          subject: string | null
+          to_address: string
+        }
+        Insert: {
+          added_at?: string
+          case_id?: string | null
+          email_id?: string | null
+          from_address: string
+          id?: string
+          provider_email_id: string
+          received_at: string
+          school_id?: string | null
+          source_id?: string | null
+          state: string
+          subject?: string | null
+          to_address: string
+        }
+        Update: {
+          added_at?: string
+          case_id?: string | null
+          email_id?: string | null
+          from_address?: string
+          id?: string
+          provider_email_id?: string
+          received_at?: string
+          school_id?: string | null
+          source_id?: string | null
+          state?: string
+          subject?: string | null
+          to_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_mail_received_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_mail_received_email_id_case_id_fkey"
+            columns: ["email_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_emails"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_mail_received_source_id_case_id_fkey"
             columns: ["source_id", "case_id"]
             isOneToOne: false
             referencedRelation: "case_sources"
@@ -10975,6 +11163,27 @@ export type Database = {
       }
       // Called only inside the case functions (no grant to anyone).
       case_row_columns: { Args: { p_row: Json; p_table: string }; Returns: string }
+      // Called only by the reply reader as the service role.
+      case_mail_answer: { Args: { p_body: string; p_received: string; p_stop: boolean }; Returns: string }
+      case_mail_file: {
+        Args: {
+          p_content_type: string
+          p_file_id: string
+          p_name: string
+          p_part: number
+          p_sha256: string
+          p_size: number
+          p_source: string
+          p_storage_path: string
+        }
+        Returns: undefined
+      }
+      case_mail_reply_to: { Args: { p_token: string }; Returns: Json }
+      case_mail_strays: { Args: Record<PropertyKey, never>; Returns: Json }
+      case_mail_take: {
+        Args: { p_email: string | null; p_from: string; p_provider_email_id: string; p_received_at: string; p_subject: string | null; p_to: string }
+        Returns: Json
+      }
       // Called only by the pg_cron job rahat-night (no grant to anyone).
       case_night_call: { Args: Record<PropertyKey, never>; Returns: number | null }
       // Kept by hand: since is null before a case's first saved night.
