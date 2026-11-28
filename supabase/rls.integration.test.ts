@@ -30812,10 +30812,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       "case_contradiction_findings",
       "case_question_findings",
       "case_plans",
+      "case_emails",
+      "case_email_questions",
     ];
     // What the team's functions take, table by table (case_table_takes()).
     const READ = CASE_TABLES.filter((t) => t !== "onboarding_cases");
-    const CHANGE = ["case_people", "case_nights", "case_questions", "case_sources", "case_proposals", "case_findings", "case_contradictions", "case_plans"];
+    const CHANGE = ["case_people", "case_nights", "case_questions", "case_sources", "case_proposals", "case_findings", "case_contradictions", "case_plans", "case_emails"];
     const UNLINK = ["case_contradiction_findings", "case_question_findings"];
     const SHA = "a".repeat(64);
     type Row = Record<string, unknown> & { id: string };
@@ -30884,6 +30886,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     type Case = {
       id: string; sharma: string; verma: string; night: string; question: string; handbook: string; note: string;
       answer: string; proposal: string; file: string; fHandbook: string; fNote: string; contradiction: string; plan: string;
+      asked: string; email: string;
     };
 
     /** Inside inTx: the team's accounts, then a case for a school with a row in every table, each added by a member through case_add(). */
@@ -30929,8 +30932,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const f of [fHandbook, fNote]) await add("case_contradiction_findings", { ...own, contradiction_id: contradiction, finding_id: f });
       await add("case_question_findings", { ...own, question_id: question, finding_id: fHandbook });
       const plan = (await add("case_plans", { ...own, version_no: 1, body: { sections: [] } })).id;
+      // An email of questions to Mrs Sharma, written down and not yet sent (A9, 20261128010000).
+      const asked = (await add("case_questions", { ...own, person_id: sharma, body: "Who keeps the leave register?", via: "email" })).id;
+      await change("case_questions", id, asked, { approved_at: new Date().toISOString() });
+      const email = (
+        await add("case_emails", {
+          ...own, person_id: sharma, to_address: "sharma@school.test", first: true, asked_by: "Mr Verma, the vice principal",
+          subject: "Sunrise School and Rahat: one question", body: "Dear Mrs Sharma, ...",
+        })
+      ).id;
+      await add("case_email_questions", { ...own, email_id: email, question_id: asked });
       await as(null);
-      return { id, sharma, verma, night, question, handbook, note, answer, proposal, file, fHandbook, fNote, contradiction, plan };
+      return { id, sharma, verma, night, question, handbook, note, answer, proposal, file, fHandbook, fNote, contradiction, plan, asked, email };
     };
 
     it("an account is put on the team only by Rahat's own tools, and never one that belongs to a school or a family", async () => {
@@ -31414,7 +31427,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const c = await fullCase(as);
         expect(one(await client.query("select added_by from onboarding_cases where id = $1", [c.id])).added_by).toBe(TEAM);
         // Every row fullCase() added through case_add() carries the member who added it.
-        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t) && t !== "case_source_replies")) {
+        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t) && t !== "case_source_replies" && t !== "case_email_questions")) {
           expect(
             (await client.query<{ by: string }>(`select distinct added_by as by from ${table} where school_id = $1`, [S1])).rows,
             table,
@@ -31987,7 +32000,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             );
             expect(read.sources!.find((s) => s.id === c.answer)!.replies_to).toEqual([c.question]);
             expect(read.findings!.map((f) => f.id).sort()).toEqual([c.fHandbook, c.fNote].sort());
-            expect(read.questions).toEqual([{ id: c.question, person_id: c.verma, body: "Is the lunch-duty rota followed?", sent_at: null, answered: true, withdrawn: false }]);
+            expect(read.questions).toEqual(
+              expect.arrayContaining([
+                { id: c.question, person_id: c.verma, body: "Is the lunch-duty rota followed?", sent_at: null, answered: true, withdrawn: false },
+                { id: c.asked, person_id: c.sharma, body: "Who keeps the leave register?", sent_at: null, answered: false, withdrawn: false },
+              ]),
+            );
+            expect(read.questions).toHaveLength(2);
             expect(read.contradictions).toEqual([{ about: "Whether the rota is followed.", finding_ids: [c.fHandbook, c.fNote].sort() }]);
           });
         });
@@ -32132,6 +32151,273 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
           expect(one(await client.query<{ n: number }>("select count(*)::int as n from case_nights where case_id = $1 and night_on = '2026-11-25'", [c.id])).n).toBe(0);
           expect(one(await client.query("select state from case_night_runs where id = $1", [run]))).toEqual({ state: "sent" });
+        });
+      });
+    });
+
+    describe("emails of questions and their replies (20261128010000)", () => {
+      const approvedQuestion = async (caseId: string, person: string, body: string) => {
+        const q = (await add("case_questions", { case_id: caseId, school_id: S1, person_id: person, body, via: "email" })).id;
+        await change("case_questions", caseId, q, { approved_at: new Date().toISOString() });
+        return q;
+      };
+      const newEmail = async (caseId: string, person: string, first = false) =>
+        (await add("case_emails", {
+          case_id: caseId, school_id: S1, person_id: person, to_address: "verma@school.test", first, ...(first ? { asked_by: "Mrs Rao, the principal" } : {}),
+          subject: "A few more questions from Rahat", body: "Dear Mr Verma, ...",
+        })).id;
+      const link = (caseId: string, email: string, question: string) =>
+        attempt(ADD, ["case_email_questions", JSON.stringify({ case_id: caseId, school_id: S1, email_id: email, question_id: question })]);
+
+      it("an email carries only the person's own approved questions still to ask, a few at most, and only until it is sent", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          // A person's first email is the one that introduces Rahat: no later one before it, and never a second.
+          const EMAIL = (first: boolean, extra: Record<string, unknown> = {}) =>
+            JSON.stringify({ case_id: c.id, school_id: S1, person_id: c.verma, to_address: "verma@school.test", first, asked_by: first ? "Mrs Rao" : null, subject: "Hello", body: "Hi", ...extra });
+          expect(await hintFrom(ADD, ["case_emails", EMAIL(false)])).toBe("case_email_first_missing");
+          const email = await newEmail(c.id, c.verma, true);
+          expect(await hintFrom(ADD, ["case_emails", EMAIL(true)])).toBe("case_email_first_again");
+          // An email is written down before it is sent: never added already sent or failed.
+          for (const extra of [{ sent_at: "2026-11-28T03:00:00Z" }, { provider_id: "re_1" }, { failed_at: "2026-11-28T03:00:00Z", failed_why: "bounced" }]) {
+            expect(await hintFrom(ADD, ["case_emails", EMAIL(false, extra)]), JSON.stringify(extra)).toBe("case_email_not_yet");
+          }
+          // Mrs Sharma's question is not Mr Verma's; an unapproved one has not been seen; an answered one is done.
+          expect((await link(c.id, email, c.asked))?.hint).toBe("case_email_question");
+          const unseen = (await add("case_questions", { case_id: c.id, school_id: S1, person_id: c.verma, body: "Who signs leave?", via: "email" })).id;
+          expect((await link(c.id, email, unseen))?.hint).toBe("case_email_question");
+          expect((await link(c.id, email, c.question))?.hint).toBe("case_email_question");
+          const inPerson = (await add("case_questions", { case_id: c.id, school_id: S1, person_id: c.verma, body: "Can we meet?", via: "in_person" })).id;
+          await change("case_questions", c.id, inPerson, { approved_at: new Date().toISOString() });
+          expect((await link(c.id, email, inPerson))?.hint).toBe("case_email_question");
+          // Three at most.
+          for (const body of ["One?", "Two?", "Three?"]) expect(await link(c.id, email, await approvedQuestion(c.id, c.verma, body))).toBeNull();
+          // A question waits in one email at a time, so nobody is asked it twice.
+          const waiting = await newEmail(c.id, c.verma);
+          const one1 = (await rows("case_questions", c.id)).find((q) => q.body === "One?")!.id;
+          expect((await link(c.id, waiting, one1))?.hint).toBe("case_email_question_taken");
+          expect((await link(c.id, email, await approvedQuestion(c.id, c.verma, "Four?")))?.hint).toBe("case_email_full");
+
+          // An empty email is never marked sent; one with questions marks them sent at the same moment, once.
+          const empty = await newEmail(c.id, c.verma);
+          expect(await hintFrom(CHANGE_ROW, ["case_emails", c.id, empty, JSON.stringify({ sent_at: "2026-11-28T03:00:00Z" })])).toBe("case_email_empty");
+          await change("case_emails", c.id, email, { sent_at: "2026-11-28T03:00:00Z", provider_id: "re_123" });
+          const sent = await rows("case_questions", c.id);
+          expect(sent.filter((q) => ["One?", "Two?", "Three?"].includes(q.body as string)).map((q) => q.sent_at)).toEqual([
+            "2026-11-28T03:00:00+00:00", "2026-11-28T03:00:00+00:00", "2026-11-28T03:00:00+00:00",
+          ]);
+          expect((await link(c.id, empty, await approvedQuestion(c.id, c.verma, "Late?")))).toBeNull();
+          expect((await link(c.id, email, await approvedQuestion(c.id, c.verma, "After?")))?.hint).toBe("case_email_closed");
+          // What was sent never changes, and an email is sent or failed, never both.
+          for (const set of [{ body: "Other words" }, { to_address: "x@school.test" }, { reply_token: "f".repeat(32) }, { sent_at: "2026-11-29T03:00:00Z" }]) {
+            expect(await hintFrom(CHANGE_ROW, ["case_emails", c.id, email, JSON.stringify(set)]), JSON.stringify(set)).toBe("case_row_fixed");
+          }
+          expect((await attempt(CHANGE_ROW, ["case_emails", c.id, email, JSON.stringify({ failed_at: "2026-11-28T03:01:00Z", failed_why: "bounced" })]))?.code).toBe("23514");
+          // A first email says who asked Rahat to learn.
+          expect(
+            (await attempt(ADD, ["case_emails", JSON.stringify({ case_id: c.id, school_id: S1, person_id: c.verma, to_address: "verma@school.test", first: true, subject: "Hello", body: "Hi" })]))?.code,
+          ).toBe("23514");
+          // Its reply token is Rahat's own: 32 hex characters, never two alike.
+          const tokens = (await rows("case_emails", c.id)).map((e) => e.reply_token as string);
+          expect(tokens.every((t) => /^[0-9a-f]{32}$/.test(t))).toBe(true);
+          expect(new Set(tokens).size).toBe(tokens.length);
+        });
+      });
+
+      it("a question waiting in an email is held as it is, and nothing new goes to someone who said stop", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          const email = await newEmail(c.id, c.verma, true);
+          const q = await approvedQuestion(c.id, c.verma, "Who keeps the leave register?");
+          expect(await link(c.id, email, q)).toBeNull();
+          // While it waits in the email, the team cannot take back its approval, change it or withdraw it.
+          for (const set of [{ approved_at: null }, { approved_at: new Date(Date.now() + 60_000).toISOString() }, { withdrawn_at: new Date().toISOString() }]) {
+            expect(await hintFrom(CHANGE_ROW, ["case_questions", c.id, q, JSON.stringify(set)]), JSON.stringify(set)).toBe("case_question_in_email");
+          }
+          // Once the email failed, the question is the team's again, and goes in another with its new words.
+          await change("case_emails", c.id, email, { failed_at: "2026-11-28T03:00:00Z", failed_why: "refused" });
+          await change("case_questions", c.id, q, { approved_at: null });
+          await change("case_questions", c.id, q, { body: "Who signs leave?" });
+          await change("case_questions", c.id, q, { approved_at: new Date().toISOString() });
+          const again = await newEmail(c.id, c.verma, true);
+          expect(await link(c.id, again, q)).toBeNull();
+
+          await as(null);
+          // The failed email keeps its question as a record; the new one carries it, with the approval it went in under.
+          expect((await client.query("select email_id from case_email_questions where question_id = $1 order by added_at, email_id = $2", [q, again])).rows.map((r) => r.email_id)).toEqual([email, again]);
+          // Mr Verma says stop while the email is going: nothing more is put in it or written to him,
+          await client.query("update case_people set stopped_at = now() where id = $1", [c.verma]);
+          await as(TEAM);
+          expect((await link(c.id, again, await approvedQuestion(c.id, c.verma, "One more?")))?.hint).toBe("case_email_person_stopped");
+          expect(await hintFrom(ADD, ["case_emails", JSON.stringify({ case_id: c.id, school_id: S1, person_id: c.verma, to_address: "verma@school.test", first: false, subject: "Hello", body: "Hi" })])).toBe("case_email_person_stopped");
+          // but the email that has already gone is recorded as sent, with its question.
+          await change("case_emails", c.id, again, { sent_at: "2026-11-28T03:05:00Z" });
+          expect((await rows("case_questions", c.id)).find((r) => r.id === q)!.sent_at).toBe("2026-11-28T03:05:00+00:00");
+        });
+      });
+
+      it("the night leaves a question waiting in an email alone, and a reply to an email not marked sent still finds it", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          const email = await newEmail(c.id, c.verma, true);
+          const q = await approvedQuestion(c.id, c.verma, "Who keeps the leave register?");
+          expect(await link(c.id, email, q)).toBeNull();
+          await as(null);
+          // Tonight's night would withdraw it: the night is saved, and the question waits in its email as it was.
+          const run = await asRahat(async () =>
+            one(await client.query<{ id: string }>(
+              "insert into case_night_runs (case_id, school_id, night_on, night, batch_id) values ($1, $2, '2026-11-25', '{\"schoolName\":\"x\"}', 'msgbatch_1') returning id",
+              [c.id, S1],
+            )).id,
+          );
+          const brief = { learned: [], contradicted: [], stillOpen: [], cannotDo: [], toLookAt: [], dropped: { newFindings: 0 } };
+          const thought = { new_findings: [], sorted: [], contradictions: [], answered: [], withdrawn: [{ question_id: q, why: "Not needed." }], questions: [] };
+          await asRahat(() => client.query("select case_night_save($1, $2::jsonb, $3::jsonb, 'claude-opus-5-5', 5000, 900, true)", [run, JSON.stringify(brief), JSON.stringify(thought)]));
+          expect(one(await client.query("select state from case_night_runs where id = $1", [run]))).toEqual({ state: "saved" });
+          expect(one(await client.query("select withdrawn_at from case_questions where id = $1", [q]))).toEqual({ withdrawn_at: null });
+
+          // The email went but could not be recorded as sent: a reply to it is still matched, by its token.
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [email])).t;
+          const kept = await asRahat(async () =>
+            one(await client.query<{ r: { state: string; email_id: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_unsent", "verma@school.test", `reply+${token}@mail.userahat.com`, "Re: hello", "2026-11-28T05:00:00Z", email])).r,
+          );
+          expect([kept.state, kept.email_id]).toEqual(["matched", email]);
+          // And one marked failed after it had in fact gone.
+          await as(TEAM);
+          await change("case_emails", c.id, email, { failed_at: "2026-11-28T03:00:00Z", failed_why: "network" });
+          await as(null);
+          const late = await asRahat(async () =>
+            one(await client.query<{ r: { state: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_failed", "verma@school.test", `reply+${token}@mail.userahat.com`, "Re: hello", "2026-11-28T06:00:00Z", email])).r,
+          );
+          expect(late.state).toBe("matched");
+        });
+      });
+
+      it("a reply with no words of its own, or a long subject, is still saved, and its stop kept", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_emails", c.id, c.email, { sent_at: "2026-11-28T03:00:00Z" });
+          await as(null);
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [c.email])).t;
+          // A subject whose 300th character is a space.
+          const subject = `Re: ${"a".repeat(295)} ${"b".repeat(50)}`;
+          const source = await asRahat(async () => {
+            const kept = one(await client.query<{ r: { id: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_9", "sharma@school.test", `reply+${token}@mail.userahat.com`, subject, "2026-11-28T05:00:00Z", c.email])).r;
+            return one(await client.query<{ r: string }>("select case_mail_answer($1, $2, $3) as r", [kept.id, "  ", true])).r;
+          });
+          expect(one(await client.query("select title, body from case_sources where id = $1", [source]))).toEqual({
+            title: `Re: ${"a".repeat(295)}`, body: "[The reply had no words of its own.]",
+          });
+          expect(one(await client.query("select stopped_at from case_people where id = $1", [c.sharma]))).toEqual({ stopped_at: new Date("2026-11-28T05:00:00Z") });
+        });
+      });
+
+      it("the reply reader finds a sent email by its token, keeps each email once, saves a reply into the case and keeps a stranger's apart", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_emails", c.id, c.email, { sent_at: "2026-11-28T03:00:00Z" });
+          await as(null);
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [c.email])).t;
+
+          const can = async (role: string, fn: string) =>
+            one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+          for (const fn of [
+            "case_mail_reply_to(text)", "case_mail_take(text,text,text,text,timestamptz,uuid)", "case_mail_answer(uuid,text,boolean)",
+            "case_mail_file(uuid,uuid,smallint,text,text,bigint,text,text)",
+          ]) {
+            expect(await can("service_role", fn), fn).toBe(true);
+            for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+          }
+          for (const fn of ["case_email_question_check()", "case_emails_sent()", "case_emails_check()", "case_question_in_email_check()"]) {
+            for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+          }
+          expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = 'public.case_mail_received'::regclass")).on).toBe(true);
+          for (const uid of [TEAM, ...OUTSIDERS]) {
+            await as(uid);
+            expect((await attempt("select 1 from case_mail_received"))?.code, uid).toBe("42501");
+            expect((await attempt("select case_mail_reply_to($1)", [token]))?.code, uid).toBe("42501");
+          }
+          await as(null);
+
+          await asRahat(async () => {
+            for (const sql of ["select 1 from case_mail_received", "select 1 from case_emails", "insert into case_mail_received (provider_email_id, from_address, to_address, received_at, state) values ('x', 'a@b.c', 'd@e.f', now(), 'unknown')"]) {
+              expect((await attempt(sql))?.code, sql).toBe("42501");
+            }
+            const target = one(await client.query<{ r: Record<string, unknown> | null }>("select case_mail_reply_to($1) as r", [token])).r!;
+            expect(target).toMatchObject({ email_id: c.email, case_id: c.id, school_id: S1, person_id: c.sharma, to_address: "sharma@school.test", person_removed: false, person_stopped: false, question_ids: [c.asked] });
+            expect(one(await client.query<{ r: unknown }>("select case_mail_reply_to($1) as r", ["0".repeat(32)])).r).toBeNull();
+
+            const TAKE = "select case_mail_take($1, $2, $3, $4, $5, $6) as r";
+            const take = async (id: string, email: string | null, from = "Sharma@School.test ") =>
+              one(await client.query<{ r: Record<string, unknown> }>(TAKE, [id, from, `reply+${token}@mail.userahat.com`, "Re: one question", "2026-11-28T05:00:00Z", email])).r;
+            const kept = await take("em_1", c.email);
+            expect(kept).toMatchObject({ state: "matched", email_id: c.email, source_id: null });
+            // Delivered twice, kept once.
+            expect(await take("em_1", c.email)).toEqual(kept);
+            // The tables themselves stay closed to the server: what it saved is read back as the owner.
+            const asOwner = async <T>(q: () => Promise<T>): Promise<T> => {
+              await client.query("reset role");
+              try {
+                return await q();
+              } finally {
+                await client.query("set local role service_role");
+              }
+            };
+            const ANSWER = "select case_mail_answer($1, $2, $3) as r";
+            const source = one(await client.query<{ r: string }>(ANSWER, [kept.id, "The office keeps it.", true])).r;
+            expect(one(await client.query<{ r: string }>(ANSWER, [kept.id, "The office keeps it.", true])).r).toBe(source);
+            expect(await asOwner(async () => one(await client.query("select kind, via, person_id, title, body, received_at from case_sources where id = $1", [source])))).toEqual({
+              kind: "email_answer", via: "email", person_id: c.sharma, title: "Re: one question", body: "The office keeps it.", received_at: new Date("2026-11-28T05:00:00Z"),
+            });
+            expect(await asOwner(async () => (await client.query("select question_id from case_source_replies where source_id = $1", [source])).rows)).toEqual([{ question_id: c.asked }]);
+            // Stop marks the person stopped, from the moment the reply came.
+            expect(await asOwner(async () => one(await client.query("select stopped_at from case_people where id = $1", [c.sharma])))).toEqual({ stopped_at: new Date("2026-11-28T05:00:00Z") });
+
+            // A stranger's email is kept apart and never saved into a case.
+            const stray = await take("em_2", null, "someone@else.test");
+            expect(stray).toMatchObject({ state: "unknown", email_id: null });
+            expect((await attempt(ANSWER, [stray.id, "Hello", false]))?.hint).toBe("case_mail_not_matched");
+
+            // An attachment is kept with the reply it came with, in the case's own folder, and nowhere else.
+            const FILE = "select case_mail_file($1, $2, $3, $4, $5, $6, $7, $8)";
+            const fid = randomUUID();
+            expect(await attempt(FILE, [source, fid, 1, `${S1}/case/${c.id}/${fid}.jpg`, "image/jpeg", 1000, SHA, "register.jpg"])).toBeNull();
+            expect(await attempt(FILE, [source, fid, 1, `${S1}/case/${c.id}/${fid}.jpg`, "image/jpeg", 1000, SHA, "register.jpg"])).toBeNull();
+            expect((await attempt(FILE, [c.note, randomUUID(), 1, `${S1}/case/${c.id}/x.jpg`, "image/jpeg", 1000, SHA, "x.jpg"]))?.hint).toBe("case_mail_no_reply");
+            const other = randomUUID();
+            expect((await attempt(FILE, [source, other, 2, `${S2}/case/${c.id}/${other}.jpg`, "image/jpeg", 1000, SHA, "x.jpg"]))).not.toBeNull();
+          });
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from case_files where source_id = (select source_id from case_mail_received where provider_email_id = 'em_1')")).n).toBe(1);
+
+          // The team sees the strays without their words; nobody else sees them at all.
+          await as(TEAM);
+          const strays = one(await client.query<{ s: Record<string, unknown>[] }>("select case_mail_strays() as s")).s;
+          expect(strays).toEqual([expect.objectContaining({ from_address: "someone@else.test", subject: "Re: one question" })]);
+          for (const uid of OUTSIDERS) {
+            await as(uid);
+            expect(await hintFrom("select case_mail_strays()"), uid).toBe("case_team_only");
+          }
+        });
+      });
+
+      it("a reply from someone taken off the case is not saved into it", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_emails", c.id, c.email, { sent_at: "2026-11-28T03:00:00Z" });
+          await change("case_people", c.id, c.sharma, { removed_at: "2026-11-28T04:00:00Z" });
+          await as(null);
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [c.email])).t;
+          await asRahat(async () => {
+            const kept = one(await client.query<{ r: { id: string } }>("select case_mail_take('em_9', 'sharma@school.test', 'x@y.z', null, now(), $1) as r", [c.email])).r;
+            expect(await hintFrom("select case_mail_answer($1, 'Hello', false)", [kept.id])).toBe("case_mail_person_removed");
+            expect(one(await client.query<{ r: Record<string, unknown> }>("select case_mail_reply_to($1) as r", [token])).r).toMatchObject({ person_removed: true });
+          });
         });
       });
     });

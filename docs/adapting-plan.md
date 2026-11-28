@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-27 at bcf791e
+verified: 2026-11-28 at 687f21d
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -814,6 +814,51 @@ already on the list for before parents sign in (#135), for a reason that is
 not this one. No single spend here reaches the US$10 that needs the owner's
 approval.
 
+**As built (A9, part 1: the record, 28 November 2026).** Migration
+`20261128010000_case_question_emails.sql` (change 3), with its reverse in
+`supabase/reverse/`. A9 is built in two pull requests, the migration alone
+first as every migration is, then the team's screen that approves and sends;
+A10's webhook needs no migration of its own, because this one holds what it
+writes.
+
+- `case_emails`: each email of questions to one chosen person, written down
+  before it is sent: the address, its words as sent, whether it is the first
+  (which must name who at the school asked Rahat to learn, `asked_by`), and
+  the 32-character token of its reply address, `reply+<token>@<receiving
+  domain>`. It is marked sent (with the provider's id) or failed (with why),
+  once and never both; a failed email's questions stay to be sent in another.
+  It is never added already sent, never to someone taken off the case or who
+  said stop, and a person's first email, the one that introduces Rahat, comes
+  before any other and only once.
+- `case_email_questions`: the questions an email carries, at most three, each
+  the person's own, asked by email, approved by the team and not yet sent,
+  answered or withdrawn, and waiting in no other email. While a question
+  waits in an email that is neither sent nor failed, its words, its approval
+  and its withdrawal are held as they are, so what is sent is what was
+  approved; the night (`case_night_save()`, redefined here) leaves such a
+  question alone rather than withdrawing it. Marking the email sent marks its questions sent; an email with no
+  question cannot be marked sent. Once the provider has taken an email it is
+  always marked sent, even when the person said stop a moment before, because
+  by then it has gone.
+- `case_mail_received`: every email that comes back, once by the provider's
+  id, so a webhook delivered twice is one email. It is matched to the email of
+  questions by its token, or kept apart as unknown and never enters a case by
+  itself. The team sees the unknown ones without their words
+  (`case_mail_strays()`).
+- The reply reader's functions, for the service role alone:
+  `case_mail_reply_to()` finds an email by its token (a reply can arrive
+  before the email is marked sent),
+  `case_mail_take()` keeps a received email, `case_mail_answer()` saves the
+  person's words into the case as an `email_answer` source tied to the
+  questions it answers, and marks the person stopped from that moment when
+  they said stop (a reply with no words of its own, only a photo or an empty
+  one whose subject says stop, is kept as one that says it had no words), and
+  `case_mail_file()` keeps an attachment with the reply
+  in the case's own folder. A reply from a person taken off the case is not
+  saved into it. Like every case table, none of these tables has a grant: the
+  team reaches the emails through its own functions (`case_rows`,
+  `case_add`, `case_change`).
+
 ### 5.5 The plan for the school's heads, and applying it
 
 At the start of week two the case's findings become **one plan**, written as a
@@ -1084,7 +1129,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A6 | Built (section 5.3, "As built: step 4"), in two parts: the clock, the record and the saving; then the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | Built (section 5.7, "As built"). The onboarding's namespace in Supermemory: the copy brought up to date before each night, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
-| A9 | Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
+| A9 | Part 1 built (section 5.4, "As built"): the record of emails, their questions and the replies. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |
