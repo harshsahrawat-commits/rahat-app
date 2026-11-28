@@ -359,6 +359,9 @@ async function registerFor(
       .eq("day", r.aboutOn)
       .maybeSingle(),
   );
+  // The tick may reach only some Sections (an in-charge's, her own Classes'),
+  // so the buttons follow the child's own register.
+  if (mark && !(await codesForSection(actor, mark.section_id)).includes("attendance.mark")) return null;
   const reason = messages.find((m) => m.side === "asker")?.body ?? null;
   return {
     offer: registerOffer(r, mark, reason, today),

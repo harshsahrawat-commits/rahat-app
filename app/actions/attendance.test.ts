@@ -102,8 +102,8 @@ describe("markAttendance", () => {
     );
   });
 
-  it("lets only those who hold the tick take attendance: by default not the principal, office, counsellor or admin", async () => {
-    for (const role of ["principal", "office", "counselor", "admin", "custom"]) {
+  it("lets only those who hold the tick take attendance: by default not the office, counsellor or admin (the principal holds it since 27 November 2026)", async () => {
+    for (const role of ["office", "counselor", "admin", "custom"]) {
       const supabase = setup(placed, role);
       expect(await mark(), role).toEqual({ ok: false, error: "You don't take this class's attendance." });
       // Only asked whether they cover this register today (#718); nothing read or written.
@@ -117,14 +117,14 @@ describe("markAttendance", () => {
 
   it("lets whoever said I'll do it on a cover request mark that register today, and only that one (#718)", async () => {
     const covering = { "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] } };
-    const supabase = setup({ ...covering, ...placed, "attendance.upsert": { data: { id: "mark-1" } } }, "principal");
+    const supabase = setup({ ...covering, ...placed, "attendance.upsert": { data: { id: "mark-1" } } }, "office");
     expect(await mark()).toEqual({ ok: true, markId: "mark-1" });
     expect(callsOf(supabase, "attendance", "upsert")).toHaveLength(1);
-    setup({ ...covering, ...placed }, "principal");
+    setup({ ...covering, ...placed }, "office");
     expect(await mark({ sectionId: id(9) })).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    setup({ "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: "2026-10-07" }] }, ...placed }, "principal");
+    setup({ "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: "2026-10-07" }] }, ...placed }, "office");
     expect(await mark()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "principal");
+    setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "office");
     expect(await mark()).toEqual({ ok: false, error: COULDNT_REACH });
   });
 
@@ -207,7 +207,7 @@ describe("saveAttendanceNote", () => {
   });
 
   it("lets only a teacher write a note, or someone covering the register today", async () => {
-    const supabase = setup({}, "principal");
+    const supabase = setup({}, "office");
     expect(await note("Came at 10")).toEqual({ ok: false, error: "You don't take this class's attendance." });
     expect(supabase.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
   });
@@ -244,9 +244,9 @@ describe("takeBackAttendanceMark", () => {
   });
 
   it("checks the form and the tick first, and puts the database's refusals into words", async () => {
-    const principal = setup({}, "principal");
+    const office = setup({}, "office");
     expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    expect(principal.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
+    expect(office.calls.map((c) => c.table)).toEqual(["rpc.registers_i_cover"]);
     expect(await takeBack({ markId: "nope" })).toMatchObject({ ok: false });
     const refusals: [string, string][] = [
       ["attendance_take_back_closed", "A mark can be taken back only in the half hour after it was made."],
@@ -263,15 +263,15 @@ describe("takeBackAttendanceMark", () => {
     const covering = setup({
       "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] },
       "rpc.take_back_attendance_mark": { data: { outcome: "taken_back", section_id: SECTION, student_id: CHILD, day: TODAY } },
-    }, "principal");
+    }, "office");
     expect(await takeBack()).toEqual({ ok: true, outcome: "taken_back" });
     expect(covering.callsFor("rpc.take_back_attendance_mark")[0]!.args[0]).toEqual({ p_mark: MARK });
     setup({
       "rpc.registers_i_cover": { data: [{ section_id: SECTION, day: TODAY }] },
       "rpc.take_back_attendance_mark": { data: null, error: { code: "42501", hint: "attendance_not_yours", message: "x" } },
-    }, "principal");
+    }, "office");
     expect(await takeBack()).toEqual({ ok: false, error: "You don't take this class's attendance." });
-    const down = setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "principal");
+    const down = setup({ "rpc.registers_i_cover": { error: { message: "down" } } }, "office");
     expect(await takeBack()).toEqual({ ok: false, error: COULDNT_REACH });
     expect(down.callsFor("rpc.take_back_attendance_mark")).toHaveLength(0);
   });

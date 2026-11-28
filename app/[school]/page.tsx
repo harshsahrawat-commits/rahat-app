@@ -245,16 +245,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   let classGuess: ClassGuess | null = null;
   const currentSession = schoolRow ? readData(schoolRow)?.current_session_id : null;
   if (teacher && currentSession) {
-    const sections =
-      readData(
-        await supabase
-          .from("sections")
-          .select("id, name, class_levels(name, short_name, sort_order)")
-          .eq("school_id", schoolId)
-          .eq("session_id", currentSession),
-      ) ?? [];
+    // Only the Sections the tick reaches: every one for the Teacher kind, an
+    // in-charge's own Classes' for hers (sections_in_scope()).
+    const [sectionRows, reach] = await Promise.all([
+      supabase
+        .from("sections")
+        .select("id, name, class_levels(name, short_name, sort_order)")
+        .eq("school_id", schoolId)
+        .eq("session_id", currentSession),
+      supabase.rpc("sections_in_scope", { p_code: "attendance.mark" }),
+    ]);
+    const sections = readData(sectionRows) ?? [];
+    const inReach = new Set((readData(reach) ?? []) as string[]);
     choices = sections
-      .filter((s) => s.class_levels)
+      .filter((s) => s.class_levels && inReach.has(s.id))
       .sort(
         (a, b) =>
           a.class_levels!.sort_order - b.class_levels!.sort_order ||
