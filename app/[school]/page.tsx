@@ -61,6 +61,8 @@ import { notFound } from "next/navigation";
 import { readData } from "@/lib/supabase/read-guard";
 import { ownCodes, staffForPage } from "@/lib/school/staff-actor";
 import { isAdminRole } from "@/lib/roles";
+import { issuesCards } from "@/lib/documents/issuer-cards";
+import { seesClasses } from "./classes/read";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { sectionLabel } from "@/lib/school/labels";
 import { headshipOn } from "@/lib/school/departments";
@@ -142,6 +144,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // The same lists the bell shows, read once for the request (./waiting.ts,
   // ./information.ts).
   const admin = isAdminRole(actor.role);
+  // Whoever issues report cards without Classes in their menu (someone given
+  // "Issue report cards", #533) keeps a way back to Report cards from Your
+  // responsibilities once nothing waits; the principal and the admin open
+  // each Section's cards from its page under Classes.
+  const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
   const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
@@ -493,9 +500,21 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : issuesReportCards ? null : (
             <p className="mt-3 text-text text-[18px] leading-[1.55]">{words.responsibilities.none}</p>
           )}
+          {issuesReportCards ? (
+            <p className="mt-4 text-text text-[18px] leading-[1.55]">
+              {words.responsibilities.reportCards.before}
+              <Link
+                href={`/${school}/report-cards`}
+                className="text-text underline underline-offset-4 decoration-1 decoration-muted/40 hover:decoration-muted"
+              >
+                {words.responsibilities.reportCards.link}
+              </Link>
+              {words.responsibilities.reportCards.after}
+            </p>
+          ) : null}
           {admin ? (
             <p className="mt-4 text-muted text-[15px] leading-[1.55]">
               {words.responsibilities.checkAdmin.before}

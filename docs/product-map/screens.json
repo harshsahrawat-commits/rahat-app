@@ -1103,7 +1103,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:335"
+     "at": "app/[school]/page.tsx:342"
     },
     {
      "label": "Class (Choose a class)",
@@ -1209,14 +1209,14 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:350",
+     "at": "app/[school]/page.tsx:357",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:341",
+     "at": "app/[school]/page.tsx:348",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1390,7 +1390,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:682"
+     "at": "app/[school]/page.tsx:701"
     },
     {
      "label": "Open the register",
@@ -1399,10 +1399,16 @@
      "at": "app/[school]/AnotherClass.tsx:78"
     },
     {
+     "label": "Open Report cards (under Your responsibilities)",
+     "to": "/[school]/report-cards",
+     "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
+     "at": "app/[school]/page.tsx:510"
+    },
+    {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:503"
+     "at": "app/[school]/page.tsx:522"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1468,14 +1474,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:298",
+     "at": "app/[school]/page.tsx:305",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:514",
+     "at": "app/[school]/page.tsx:533",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1488,7 +1494,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:392"
+     "at": "app/[school]/page.tsx:399"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1530,13 +1536,13 @@
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:650"
+     "at": "app/[school]/page.tsx:669"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:622"
+     "at": "app/[school]/page.tsx:641"
     }
    ],
    "access": [
@@ -1573,7 +1579,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance by their own place in the school (the Teacher kind's tick, or an ability from the admin, #64; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:136",
+     "at": "app/[school]/page.tsx:138",
      "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
@@ -1585,7 +1591,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
-     "at": "app/[school]/page.tsx:136",
+     "at": "app/[school]/page.tsx:138",
      "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
@@ -13481,13 +13487,13 @@
      "label": "A term's button",
      "to": "/[school]/report-cards",
      "when": "Two or more terms in the current session",
-     "at": "app/[school]/report-cards/page.tsx:78"
+     "at": "app/[school]/report-cards/page.tsx:81"
     },
     {
      "label": "Open",
      "to": "/[school]/report-cards/[sectionId]",
      "when": null,
-     "at": "app/[school]/report-cards/page.tsx:127"
+     "at": "app/[school]/report-cards/page.tsx:130"
     },
     {
      "label": "Back to your home page",
@@ -13537,7 +13543,7 @@
      ],
      "result": "opens",
      "note": "The admin (every class of the session) and whoever holds reports.issue (the classes in their reach, sections_in_scope('reports.issue'); the seeded principal reaches every class). Counts are read through their own sign-in",
-     "at": "app/[school]/report-cards/page.tsx:65",
+     "at": "app/[school]/report-cards/page.tsx:68",
      "text": "const [sections, counts] = await Promise.all([readIssuerSections(actor), readCardCounts(actor, termId)]);"
     },
     {
@@ -13549,7 +13555,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff, unless a responsibility gives them reports.issue, is told report cards are issued by the principal and the admin, beside the side menu",
-     "at": "app/[school]/report-cards/page.tsx:43",
+     "at": "app/[school]/report-cards/page.tsx:46",
      "text": "if (!issuesCards(actor)) {"
     }
    ],
