@@ -32535,13 +32535,42 @@
     },
     {
      "kind": "link",
+     "computed": "i.href",
+     "at": "app/[school]/classes/TermChips.tsx:23",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "${sectionPage(id)}/analytics/tests/${cell.testId}",
+     "at": "app/[school]/classes/[classId]/page.tsx:119",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "written": "/${school}/classes/sections/${s.id}",
      "pattern": "/*/classes/sections/*",
-     "at": "app/[school]/classes/[classId]/page.tsx:78",
+     "at": "app/[school]/classes/[classId]/page.tsx:135",
      "from": "screen",
      "targets": [
       "/[school]/classes/sections/[sectionId]"
      ]
+    },
+    {
+     "kind": "link",
+     "written": "/${school}/students/${c.studentId}",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/classes/[classId]/page.tsx:296",
+     "from": "screen",
+     "targets": [
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "app/[school]/classes/[classId]/page.tsx:63",
+     "from": "screen"
     },
     {
      "kind": "redirect",
@@ -32941,27 +32970,27 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/classes/[classId]/page.tsx:44",
+     "at": "app/[school]/classes/[classId]/page.tsx:83",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/classes/[classId]/page.tsx:59",
+     "at": "app/[school]/classes/[classId]/page.tsx:99",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/classes/[classId]/page.tsx:63",
-     "from": "screen"
-    },
-    {
-     "gate": "staffForPage",
-     "at": "app/[school]/classes/[classId]/page.tsx:31",
+     "at": "app/[school]/classes/[classId]/page.tsx:103",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
      "at": "app/[school]/classes/[classId]/page.tsx:43",
+     "from": "screen"
+    },
+    {
+     "gate": "staffForPage",
+     "at": "app/[school]/classes/[classId]/page.tsx:82",
      "from": "screen"
     },
     {

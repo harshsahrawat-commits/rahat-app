@@ -53,6 +53,35 @@ export function classesWords(terms: Terms) {
     },
     open: "Open",
 
+    // How a Class's Sections compare (Harsh, 27 November 2026, proposal 3):
+    // every subject, every test and attendance side by side, each number
+    // opening the Section's own page, then the children below the pass mark.
+    compareHeading: (name: string) => `How ${name}'s ${terms.Sections} compare`,
+    compareIntro: `From the marks teachers have published and from the registers. Each mark is counted as on the ${terms.Section}'s own pages and opens them; attendance opens the ${terms.Section}'s page for a term, when one is chosen.`,
+    compareTable: (name: string) => `${name}'s ${terms.Sections} side by side`,
+    attendanceRow: (term: string | null) => (term ? `Attendance, ${term}` : "Attendance, this session"),
+    attendanceCell: (percent: number | null) => (percent === null ? "Not taken yet" : `${percent}% present`),
+    // No reason given: the admin may have taken attendance away from this person for one Section of their own Class.
+    attendanceNotYours: "You don't read its register",
+    attendanceNotYoursLine: (label: string) => `Those who take or see ${label}'s register do`,
+    attendanceDays: (n: number) => (n === 0 ? "" : `register taken on ${days(n)}`),
+    allSubjectsRow: "All subjects",
+    cellAverage: (n: number | null) => (n === null ? "No marks yet" : `${n}%`),
+    cellLine: (count: number, below: number | null) => (below === null ? tests(count) : `${tests(count)} · ${below} below`),
+    noTest: "No test",
+    compareNoTests: (term: string | null) =>
+      term ? `No tests have been published for ${term} yet, so only attendance is compared.` : "No tests have been published this session yet, so only attendance is compared.",
+    everyTestHeading: "Every test",
+    everyTestHint: `Each ${terms.Section}'s own tests, counting its own children. Tests of the same subject and name share a row, dated by the first day any ${terms.Section} held one; where a ${terms.Section} has two of one name, each has a row of its own. A group drawn from more than one ${terms.Section} shows its test under each.`,
+    testRowDay: (day: string | null) => (day ? (dayInWords(day) ?? day) : "No date"),
+    testCellLine: (marked: number, absent: number, below: number | null) =>
+      [`${marked} marked`, absent > 0 ? `${absent} absent` : null, below !== null && marked > 0 ? `${below} below` : null].filter(Boolean).join(" · "),
+    classBelowHeading: "Below the pass mark",
+    classBelowHint: (pass: number) =>
+      `Children whose marks in a subject average under ${pass}%, ${terms.Section} by ${terms.Section}, for remedial teaching. Each name opens the child's page.`,
+    classBelowNone: (pass: number) => `No child's marks in any subject average under ${pass}%.`,
+    classBelowSubjects: (subjects: { subject: string; average: number }[]) => subjects.map((x) => `${x.subject} ${x.average}%`).join(", "),
+
     // One Section's page: a summary card for each part, each opening the whole of it (Harsh, 3 November 2026).
     sectionFacts: (classTeachers: string[], placed: number) =>
       [classTeachers.length > 0 ? `Class teacher: ${classTeachers.join(" and ")}` : "No Class teacher set", children(placed)].join(" · "),
