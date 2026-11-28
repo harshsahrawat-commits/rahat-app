@@ -52,6 +52,7 @@ export const CIRCULAR_COPY = {
   none: "No circulars yet. Rahat checks CBSE's site every morning, and new ones appear here.",
   noneFound: (words: string) => `No circular matches "${words}".`,
   notCbse: "Board circulars reach CBSE schools. Your school's board on Settings is not CBSE.",
+  couldntCheck: "Rahat couldn't check CBSE's site today, so a circular sent today may not be here yet. Rahat tries again tomorrow morning.",
   /** The waiting item's button: clears it for this person. */
   done: "Done",
   /** The item's link. */
@@ -72,6 +73,11 @@ function lines(c: BoardCircular): { what: string; detail: string | null } {
   const classes = classesInWords(c.reading.stages, c.reading.everyClass);
   const detail = [rest.join(" ").trim(), classes, c.reading.aboutAssessment ? CIRCULAR_COPY.assessment : null].filter((p): p is string => Boolean(p));
   return { what: `${CIRCULAR_COPY.board}: ${first!.trim()}`, detail: detail.length > 0 ? detail.join(" · ") : null };
+}
+
+/** Whether to say "Rahat couldn't check CBSE today": the last check failed, and it was today's, in India. */
+export function couldntCheckToday(last: { checkedAt: string; failed: boolean } | null, today: string): boolean {
+  return Boolean(last?.failed) && todayInIndia(new Date(last!.checkedAt)) === today;
 }
 
 /** Where the circular is read on the page. */

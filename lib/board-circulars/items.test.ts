@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circularItems, CIRCULAR_COPY, stillReading } from "./items";
+import { circularItems, CIRCULAR_COPY, couldntCheckToday, stillReading } from "./items";
 import { circularMatches, type BoardCircular, type CircularReading } from "./read";
 
 const TODAY = "2026-11-28";
@@ -74,6 +74,15 @@ describe("the board's circulars as the person's items", () => {
       expect.objectContaining({ key: "circular:u", what: "CBSE: Circular u", detail: CIRCULAR_COPY.unread }),
       expect.objectContaining({ key: "circular:n", what: "CBSE: Circular n", detail: CIRCULAR_COPY.noCopy }),
     ]);
+  });
+});
+
+describe("Rahat couldn't check CBSE today", () => {
+  it("says so only when the last check failed, and was today's in India", () => {
+    expect(couldntCheckToday({ checkedAt: "2026-11-27T23:40:00Z", failed: true }, TODAY)).toBe(true); // 05:10 on the 28th in India
+    expect(couldntCheckToday({ checkedAt: "2026-11-27T00:10:00Z", failed: true }, TODAY)).toBe(false);
+    expect(couldntCheckToday({ checkedAt: "2026-11-27T23:40:00Z", failed: false }, TODAY)).toBe(false);
+    expect(couldntCheckToday(null, TODAY)).toBe(false);
   });
 });
 

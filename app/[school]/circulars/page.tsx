@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { isCbse } from "@/lib/attendance-rules/setup";
 import { todayInIndia } from "@/lib/attendance/register";
-import { CIRCULAR_COPY as words, stillReading } from "@/lib/board-circulars/items";
+import { CIRCULAR_COPY as words, couldntCheckToday, stillReading } from "@/lib/board-circulars/items";
 import { classesInWords } from "@/lib/board-circulars/judgments";
-import { circularMatches, type BoardCircular } from "@/lib/board-circulars/read";
+import { circularMatches, readLastBoardCheck, type BoardCircular } from "@/lib/board-circulars/read";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -24,6 +24,8 @@ const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-
  * Row-level security answers which circulars (boards_i_follow()); someone
  * without the tick is turned away, as the menu never shows them the page. A
  * failed read throws to the "couldn't load" screen, never an empty list.
+ * When the watcher's check of CBSE's page failed today, a line says so
+ * (board_checks), so an empty morning is never read as a quiet one.
  * Plain links, not Next.js's Link (#252).
  */
 export default async function BoardCircularsPage({
@@ -39,9 +41,10 @@ export default async function BoardCircularsPage({
   if (!actor || !actor.codes.includes(RECEIVE_CODE)) notFound();
 
   const today = todayInIndia();
-  const [row, circulars] = await Promise.all([
+  const [row, circulars, lastCheck] = await Promise.all([
     actor.supabase.from("schools").select("board").eq("id", actor.schoolId).maybeSingle().then(readData),
     staffBoardCirculars(school),
+    readLastBoardCheck(actor.supabase),
   ]);
   const cbse = isCbse(row?.board);
   const q = (Array.isArray(asked.q) ? asked.q[0] : asked.q)?.trim().slice(0, 100) ?? "";
@@ -51,6 +54,12 @@ export default async function BoardCircularsPage({
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <h1 className="font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{words.title}</h1>
       <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{cbse ? words.intro : words.notCbse}</p>
+
+      {cbse && couldntCheckToday(lastCheck, today) ? (
+        <p role="status" className={`mt-4 text-primary-hover text-[18px] leading-[1.55] ${PROSE}`}>
+          {words.couldntCheck}
+        </p>
+      ) : null}
 
       {cbse ? (
         <>

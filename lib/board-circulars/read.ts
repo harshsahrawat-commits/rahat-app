@@ -87,6 +87,16 @@ export async function readBoardCirculars(
   });
 }
 
+/** The watcher's last check of the board's page, for "Rahat couldn't check CBSE today"; null before the first. */
+export type LastCheck = { checkedAt: string; failed: boolean };
+
+/** The newest row of board_checks the person may read (the same receivers as the circulars). */
+export async function readLastBoardCheck(supabase: SupabaseClient<Database>): Promise<LastCheck | null> {
+  const rows = readData(await supabase.from("board_checks").select("checked_at, outcome").order("checked_at", { ascending: false }).limit(1)) ?? [];
+  const last = rows[0];
+  return last ? { checkedAt: last.checked_at, failed: last.outcome === "failed" } : null;
+}
+
 /** Whether the words are found in the circular's title or its lines: the page's search, case aside. */
 export function circularMatches(c: Pick<BoardCircular, "title" | "reading">, words: string): boolean {
   const terms = words.toLowerCase().split(/\s+/).filter((t) => t !== "");

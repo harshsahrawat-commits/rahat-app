@@ -170,7 +170,9 @@ the newest first, a year of them; row-level security decides whose they are.
   date, its Classes, the two lines, and **Open the circular**, which shows Rahat's own copy
   (`/api/circulars/<id>/pdf`: the row is read through the person's own client, then the file is
   fetched from the private bucket with the secret key). A search finds every word in the titles
-  and the lines (`?q=`). It has no row in the side menu yet: a row would need the nightly summary's
+  and the lines (`?q=`). When the watcher's check failed today, the page says "Rahat couldn't check CBSE's site
+  today" above the list (the newest row of `board_checks`), so an empty morning is never read as
+  a quiet one. It has no row in the side menu yet: a row would need the nightly summary's
   list of menu places (`habits_suggest_links()`) changed by a migration. It can be pinned as a
   Quick link, and the principal's home page is to link to it.
 
