@@ -249,6 +249,208 @@ comment on function public.case_question_in_email_check() is
 create trigger case_questions_in_email before update on public.case_questions
   for each row execute function public.case_question_in_email_check();
 
+-- The night withdraws questions no longer worth asking (case_night_save(),
+-- migration 20261127200000). A question waiting in an email not yet sent or
+-- failed is held as it is (above), so the night now leaves such a question
+-- alone instead of failing the whole night; the team sees it answered or
+-- asks again. The function is otherwise as it was.
+-- Saves one night into its case in one go, and marks the night saved. What
+-- changed in the case since the night was sent is respected: a source marked
+-- removed, or one given by a person marked removed, gives no finding, answers
+-- nothing and has no finding sorted or linked; a person marked removed, or
+-- who said stop, is asked nothing; a struck finding, or a gap the owner has
+-- already answered, is not sorted again; a question already answered or
+-- withdrawn stays as it is, and so does one waiting in an email of questions
+-- not yet sent or failed (A9: what is sent is what was approved); a finding of another case is never named. The
+-- server has already checked the answer against the night as it was sent
+-- (checkNight in lib/adapting/night.ts) and clipped every text to the case's
+-- limits, so anything the case still refuses fails the whole night, which
+-- the server then records as failed.
+create or replace function public.case_night_save(
+  p_run uuid, p_brief jsonb, p_thought jsonb, p_model text, p_input integer, p_output integer, p_in_batch boolean
+) returns uuid
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_run public.case_night_runs;
+  v_night uuid;
+  v_new uuid[] := '{}';
+  v_item jsonb;
+  v_at integer;
+  v_id uuid;
+  v_target uuid;
+  v_ids uuid[];
+  v_email text;
+begin
+  select * into v_run from public.case_night_runs r where r.id = p_run for update;
+  if not found then
+    raise exception 'there is no such night'
+      using errcode = 'no_data_found', hint = 'case_night_none';
+  end if;
+  if v_run.state not in ('sent', 'to_ask') then
+    raise exception 'this night has already ended'
+      using errcode = 'check_violation', hint = 'case_night_ended';
+  end if;
+
+  insert into public.case_nights (case_id, school_id, night_on, brief, model, input_tokens, output_tokens)
+  values (v_run.case_id, v_run.school_id, v_run.night_on, p_brief, p_model, p_input, p_output)
+  returning id into v_night;
+
+  -- Tonight's new findings, in order; a place keeps null for one not kept,
+  -- so {"new": n} still names the n-th. A finding is kept only while its
+  -- source, and the person who gave it, are still in the case: someone
+  -- removed after the night read the case is in nothing it saves.
+  for v_item in
+    select e.value from jsonb_array_elements(coalesce(p_thought -> 'new_findings', '[]'::jsonb)) with ordinality e(value, n) order by e.n
+  loop
+    v_id := null;
+    if exists (
+      select 1 from public.case_sources s
+       where s.id = (v_item ->> 'source_id')::uuid and s.case_id = v_run.case_id and s.removed_at is null
+         and (s.person_id is null or exists (
+               select 1 from public.case_people p
+                where p.id = s.person_id and p.case_id = v_run.case_id and p.removed_at is null))
+    ) then
+      insert into public.case_findings (
+        case_id, school_id, source_id, kind, sentence, words, unsure, outcome, place, gap_why, night_id
+      ) values (
+        v_run.case_id, v_run.school_id, (v_item ->> 'source_id')::uuid, v_item ->> 'kind', v_item ->> 'sentence',
+        coalesce(v_item ->> 'words', ''), v_item ->> 'unsure', v_item ->> 'outcome', v_item ->> 'place',
+        v_item ->> 'gap_why', v_night
+      ) returning id into v_id;
+    end if;
+    v_new := array_append(v_new, v_id);
+  end loop;
+
+  -- What each new finding says the same as, once all of them have ids.
+  for v_item, v_at in
+    select e.value, e.n from jsonb_array_elements(coalesce(p_thought -> 'new_findings', '[]'::jsonb)) with ordinality e(value, n)
+  loop
+    if v_new[v_at] is not null then
+      v_target := public.case_night_ref(v_item -> 'same_as', v_new, v_run.case_id);
+      if v_target is not null and v_target <> v_new[v_at] then
+        update public.case_findings set same_as = v_target where id = v_new[v_at];
+      end if;
+    end if;
+  end loop;
+
+  -- The findings the case already held, sorted tonight: each then names this
+  -- night as the one that sorted it.
+  for v_item in select e.value from jsonb_array_elements(coalesce(p_thought -> 'sorted', '[]'::jsonb)) e(value) loop
+    v_target := public.case_night_ref(v_item -> 'same_as', v_new, v_run.case_id);
+    update public.case_findings f
+       set outcome = v_item ->> 'outcome',
+           place = v_item ->> 'place',
+           gap_why = v_item ->> 'gap_why',
+           same_as = case when v_target is distinct from f.id then v_target end,
+           night_id = v_night
+     where f.id = (v_item ->> 'finding_id')::uuid
+       and f.case_id = v_run.case_id
+       and f.struck_at is null
+       and f.owner_answer is null
+       and exists (
+         select 1 from public.case_sources s
+          where s.id = f.source_id and s.removed_at is null
+            and (s.person_id is null or exists (
+                  select 1 from public.case_people p
+                   where p.id = s.person_id and p.case_id = v_run.case_id and p.removed_at is null))
+       );
+  end loop;
+
+  -- Contradictions: two findings or more, from two sources or more.
+  for v_item in select e.value from jsonb_array_elements(coalesce(p_thought -> 'contradictions', '[]'::jsonb)) e(value) loop
+    select coalesce(array_agg(distinct t.id), '{}') into v_ids
+      from (
+        select public.case_night_ref(r.value, v_new, v_run.case_id) as id
+          from jsonb_array_elements(coalesce(v_item -> 'findings', '[]'::jsonb)) r(value)
+      ) t
+     where t.id is not null;
+    if cardinality(v_ids) >= 2
+       and (select count(distinct f.source_id) from public.case_findings f where f.id = any(v_ids)) >= 2 then
+      insert into public.case_contradictions (case_id, school_id, what, night_id)
+      values (v_run.case_id, v_run.school_id, v_item ->> 'about', v_night)
+      returning id into v_id;
+      insert into public.case_contradiction_findings (contradiction_id, finding_id, case_id, school_id)
+      select v_id, x, v_run.case_id, v_run.school_id from unnest(v_ids) x;
+    end if;
+  end loop;
+
+  -- Questions tonight's answers and notes answered: by the reply of the
+  -- person asked, or by the owner's note, still in the case, from someone
+  -- still in the case.
+  update public.case_questions q
+     set answered_by_source_id = a.source_id
+    from (
+      select distinct on (e.value ->> 'question_id')
+             (e.value ->> 'question_id')::uuid as question_id, (e.value ->> 'source_id')::uuid as source_id
+        from jsonb_array_elements(coalesce(p_thought -> 'answered', '[]'::jsonb)) e(value)
+    ) a
+   where q.id = a.question_id
+     and q.case_id = v_run.case_id
+     and q.answered_by_source_id is null
+     and q.withdrawn_at is null
+     and exists (
+       select 1 from public.case_sources s
+        where s.id = a.source_id and s.case_id = v_run.case_id and s.removed_at is null
+          and (s.kind = 'owner_note' or (s.kind = 'email_answer' and s.person_id = q.person_id))
+          and (s.person_id is null or exists (
+                select 1 from public.case_people p
+                 where p.id = s.person_id and p.case_id = v_run.case_id and p.removed_at is null))
+     );
+
+  -- Questions no longer worth asking.
+  update public.case_questions q
+     set withdrawn_at = now(), withdrawn_why = w.why
+    from (
+      select distinct on (e.value ->> 'question_id')
+             (e.value ->> 'question_id')::uuid as question_id, e.value ->> 'why' as why
+        from jsonb_array_elements(coalesce(p_thought -> 'withdrawn', '[]'::jsonb)) e(value)
+    ) w
+   where q.id = w.question_id
+     and q.case_id = v_run.case_id
+     and q.withdrawn_at is null
+     and q.answered_by_source_id is null
+     and not exists (
+       select 1 from public.case_email_questions l
+         join public.case_emails e on e.id = l.email_id
+        where l.question_id = q.id and e.sent_at is null and e.failed_at is null
+     );
+
+  -- Tomorrow's questions, each to a chosen person still in the case who has
+  -- not said stop: by email when the case has their address, otherwise for
+  -- the owner to ask in person.
+  for v_item in select e.value from jsonb_array_elements(coalesce(p_thought -> 'questions', '[]'::jsonb)) e(value) loop
+    select p.email into v_email
+      from public.case_people p
+     where p.id = (v_item ->> 'person_id')::uuid and p.case_id = v_run.case_id
+       and p.removed_at is null and p.stopped_at is null;
+    if found then
+      insert into public.case_questions (case_id, school_id, person_id, body, why, unsure, via, night_id)
+      values (
+        v_run.case_id, v_run.school_id, (v_item ->> 'person_id')::uuid, v_item ->> 'body', v_item ->> 'why',
+        v_item ->> 'unsure', case when v_email is null then 'in_person' else 'email' end, v_night
+      ) returning id into v_id;
+      insert into public.case_question_findings (question_id, finding_id, case_id, school_id)
+      select distinct v_id, t.id, v_run.case_id, v_run.school_id
+        from (
+          select public.case_night_ref(r.value, v_new, v_run.case_id) as id
+            from jsonb_array_elements(coalesce(v_item -> 'about', '[]'::jsonb)) r(value)
+        ) t
+       where t.id is not null;
+    end if;
+  end loop;
+
+  update public.case_night_runs
+     set state = 'saved', reason = null, night_id = v_night, ended_at = now(),
+         model = p_model, input_tokens = p_input, output_tokens = p_output, in_batch = p_in_batch
+   where id = p_run;
+  return v_night;
+end;
+$$;
+revoke execute on function public.case_night_save(uuid, jsonb, jsonb, text, integer, integer, boolean) from public, anon, authenticated;
+grant execute on function public.case_night_save(uuid, jsonb, jsonb, text, integer, integer, boolean) to service_role;
+comment on function public.case_night_save(uuid, jsonb, jsonb, text, integer, integer, boolean) is
+  'For the nightly run only: saves one night into its case in one go (the brief, new findings, the sorting, contradictions, questions answered and withdrawn, tomorrow''s questions) and marks the night saved. Respects what changed in the case since the night was sent. Refuses a night that has already ended (hint case_night_ended).';
+
 -- Nobody holds a right on either table, as on every case table: the team's
 -- functions read and write them, and they take them from here on.
 revoke all on public.case_emails, public.case_email_questions from anon, authenticated, service_role;
@@ -353,9 +555,9 @@ declare
   v_email public.case_emails%rowtype;
 begin
   if p_email is not null then
-    select * into v_email from public.case_emails e where e.id = p_email and e.sent_at is not null;
+    select * into v_email from public.case_emails e where e.id = p_email;
     if v_email.id is null then
-      raise exception 'a reply is matched only to an email that was sent'
+      raise exception 'a reply is matched only to an email of questions'
         using errcode = 'invalid_parameter_value', hint = 'case_mail_no_email';
     end if;
   end if;
@@ -375,7 +577,7 @@ $$;
 revoke execute on function public.case_mail_take(text, text, text, text, timestamptz, uuid) from public, anon, authenticated;
 grant execute on function public.case_mail_take(text, text, text, text, timestamptz, uuid) to service_role;
 comment on function public.case_mail_take(text, text, text, text, timestamptz, uuid) is
-  'For the reply reader only: keeps one email received, once by the provider''s id, matched to the sent email of questions named or kept apart as unknown; answers the row kept (id, state, email_id, source_id), the first one on a second delivery.';
+  'For the reply reader only: keeps one email received, once by the provider''s id, matched to the email of questions named or kept apart as unknown; answers the row kept (id, state, email_id, source_id), the first one on a second delivery.';
 
 -- Saves a matched reply's words into its case: an emailed answer from the
 -- person, tied to the questions of the email it came back to; on stop, the

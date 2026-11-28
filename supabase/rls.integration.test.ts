@@ -32258,6 +32258,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the night leaves a question waiting in an email alone, and a reply to an email not marked sent still finds it", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          const email = await newEmail(c.id, c.verma, true);
+          const q = await approvedQuestion(c.id, c.verma, "Who keeps the leave register?");
+          expect(await link(c.id, email, q)).toBeNull();
+          await as(null);
+          // Tonight's night would withdraw it: the night is saved, and the question waits in its email as it was.
+          const run = await asRahat(async () =>
+            one(await client.query<{ id: string }>(
+              "insert into case_night_runs (case_id, school_id, night_on, night, batch_id) values ($1, $2, '2026-11-25', '{\"schoolName\":\"x\"}', 'msgbatch_1') returning id",
+              [c.id, S1],
+            )).id,
+          );
+          const brief = { learned: [], contradicted: [], stillOpen: [], cannotDo: [], toLookAt: [], dropped: { newFindings: 0 } };
+          const thought = { new_findings: [], sorted: [], contradictions: [], answered: [], withdrawn: [{ question_id: q, why: "Not needed." }], questions: [] };
+          await asRahat(() => client.query("select case_night_save($1, $2::jsonb, $3::jsonb, 'claude-opus-5-5', 5000, 900, true)", [run, JSON.stringify(brief), JSON.stringify(thought)]));
+          expect(one(await client.query("select state from case_night_runs where id = $1", [run]))).toEqual({ state: "saved" });
+          expect(one(await client.query("select withdrawn_at from case_questions where id = $1", [q]))).toEqual({ withdrawn_at: null });
+
+          // The email went but could not be recorded as sent: a reply to it is still matched, by its token.
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [email])).t;
+          const kept = await asRahat(async () =>
+            one(await client.query<{ r: { state: string; email_id: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_unsent", "verma@school.test", `reply+${token}@mail.userahat.com`, "Re: hello", "2026-11-28T05:00:00Z", email])).r,
+          );
+          expect([kept.state, kept.email_id]).toEqual(["matched", email]);
+          // And one marked failed after it had in fact gone.
+          await as(TEAM);
+          await change("case_emails", c.id, email, { failed_at: "2026-11-28T03:00:00Z", failed_why: "network" });
+          await as(null);
+          const late = await asRahat(async () =>
+            one(await client.query<{ r: { state: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_failed", "verma@school.test", `reply+${token}@mail.userahat.com`, "Re: hello", "2026-11-28T06:00:00Z", email])).r,
+          );
+          expect(late.state).toBe("matched");
+        });
+      });
+
       it("a reply with no words of its own, or a long subject, is still saved, and its stop kept", async () => {
         await inTx(async (as) => {
           const c = await fullCase(as);

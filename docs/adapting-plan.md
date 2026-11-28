@@ -835,7 +835,8 @@ writes.
   answered or withdrawn, and waiting in no other email. While a question
   waits in an email that is neither sent nor failed, its words, its approval
   and its withdrawal are held as they are, so what is sent is what was
-  approved. Marking the email sent marks its questions sent; an email with no
+  approved; the night (`case_night_save()`, redefined here) leaves such a
+  question alone rather than withdrawing it. Marking the email sent marks its questions sent; an email with no
   question cannot be marked sent. Once the provider has taken an email it is
   always marked sent, even when the person said stop a moment before, because
   by then it has gone.
