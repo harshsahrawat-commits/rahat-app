@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-28 at 2343e72
+verified: 2026-11-28 at 687f21d
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -892,6 +892,39 @@ not left to the wording of a model.
 Since N8 (section 8) the plan is made by plain code with no model, so the
 same case always makes the same plan, and code says what still keeps it from
 the heads.
+
+**As built (A11, 27 November 2026).** The plan has its own page,
+`/team/[school]/plan` (`app/team/[school]/plan/`), linked from the case file,
+with its actions in `app/actions/case-plan.ts`. No database change: each
+version is a row of `case_plans`.
+
+- **A version** is made on the server by `makePlan()` from what the case still
+  stands by: the people chosen who were not taken off the list, the sources
+  not removed and not from someone taken off, the findings not struck out,
+  and each reading of a document the team checked against the file, as one
+  plain line under the place it fills saying what Rahat will set up from it
+  ("84 staff from the school's staff list", under Staff); what the team still
+  has to settle in a reading stays on its reading screen. The screen sends only the owner's own lines: who
+  will be in Finance and can sign in, and who will be able to see what. They
+  are kept in the version, and the next version starts from them. A version
+  never changes; a version that would say what the newest one says is
+  refused. Its body keeps the plan, whether it was ready, what kept it from
+  the heads and the lines that hold a chosen person's name.
+- **The owner's answers the plan waits on** are on the same page: his answer
+  on each thing Rahat does not do yet (`owner_answer`), asked only of the
+  finding that speaks for its group, and which account the heads chose
+  where the school said two things (`chosen_finding_id`), which he records
+  and can take back. Rahat never chooses one itself.
+- **The check and the go-ahead.** Only the newest version takes the owner's
+  check, and only one with nothing keeping it from the heads. The go-ahead,
+  with who gave it in the owner's words, goes only on the newest version he
+  checked, and only when the heads have no choice left open in it: they
+  choose at the meeting, the owner records their choices, makes the next
+  version, checks it and records the go-ahead on it, so the version applied
+  says which account to follow. Either can be taken back while the plan is
+  not applied; the check cannot be taken back while the go-ahead stands.
+- **Not yet here:** sorting a finding by hand (the nightly run sorts them; an
+  unsorted one keeps the plan from the heads), and applying the plan (A12).
 
 The owner checks it first (decision 4), shows it to the heads, and records
 their go-ahead in the case. Only then is anything applied: through the same
