@@ -10,13 +10,14 @@
  * Sections (codes_for_section). The Class teacher reaches her own Section
  * from "Your class" on the home page; any other teacher, such as the one who
  * has 8-B in the first period, chooses the class there. Rahat shows who took
- * the day, and the admin takes any Section's (#1051). The other staff (by
- * default the principal, the office and the counsellor) are told the page
+ * the day, and the admin takes any Section's (#1051), as does the principal
+ * since 20261128000000 (an in-charge, her own Classes'). The other staff (by
+ * default the office and the counsellor) are told the page
  * is for the staff who take the class's attendance and who they are signed in
  * as (#228); an address that names no Section of the school says the page
  * doesn't exist. Whoever said "I'll do it" on a cover request for this
  * register today takes it too, today only, even if they don't normally take
- * it, such as the principal (#718; registers_i_cover(), migration
+ * it, such as the office (#718; registers_i_cover(), migration
  * 20261111020000), and so does whoever has a substitution in the Section's
  * first lesson today while its Class teacher is away (docs/timetable.md, "The
  * first period's register"): the page offers them today's day alone and says

@@ -27,7 +27,7 @@ const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true
 const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
 const ADMIN: QuickLinkReach = { ...NONE, isAdmin: true, seesClasses: true, runsAdmissions: true };
 
-/** The pages' own check, as the seed has it: a teacher takes any Section's attendance; the principal and the admin do not. */
+/** The pages' own check: a teacher takes any Section's attendance, and so do the admin and the principal; here `takes(false)` stands for whoever reads the register without taking it, such as the office or the counsellor. */
 const REGISTER = "/sections/[sectionId]/attendance";
 const takes = (yes: boolean): OpensPage => async (screen) => screen !== REGISTER || yes;
 

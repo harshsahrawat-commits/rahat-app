@@ -22,14 +22,14 @@ const NONE: QuickLinkReach = {
 };
 const TEACHER: QuickLinkReach = { ...NONE, isClassTeacher: true, usesMarks: true, writesRemarks: true };
 const PRINCIPAL: QuickLinkReach = { ...NONE, seesClasses: true, writesNotices: true, runsAdmissions: true };
-/** The register's own check: a teacher takes attendance; the principal does not, and reads it under Classes. */
+/** The register's own check: a teacher takes attendance, and so does the principal since 27 November 2026 (a principal may teach). */
 const takes = (yes: boolean): OpensPage => async (screen) => screen !== "/sections/[sectionId]/attendance" || yes;
 
 /** What the bar opens for a spoken request with no model, as ask.ts tries it. */
 async function opened(t: SpokenTask) {
   if (!mayNamePage(t.words)) return null;
   const teacher = t.who === "teacher";
-  return matchPage(t.words, { school: "dev-school", sections: teacher ? SECTIONS_4A : SECTIONS_ALL, reach: teacher ? TEACHER : PRINCIPAL, opens: takes(teacher) });
+  return matchPage(t.words, { school: "dev-school", sections: teacher ? SECTIONS_4A : SECTIONS_ALL, reach: teacher ? TEACHER : PRINCIPAL, opens: takes(true) });
 }
 
 const answer = (over: Partial<RaceAnswer>): RaceAnswer => ({
