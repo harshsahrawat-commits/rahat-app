@@ -32,6 +32,23 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
   let caseId: string;
 
   const one = async (sql: string, values: unknown[] = []) => (await db.query(sql, values)).rows[0]!;
+  const financeMembers = async () =>
+    (
+      await db.query(
+        "select st.full_name from public.department_members m join public.departments d on d.id = m.department_id join public.staff st on st.id = m.staff_id where d.school_id = $1 and d.built_in_key = 'finance' order by 1",
+        [schoolId],
+      )
+    ).rows.map((r) => r.full_name as string);
+  const financeOn = async () => (await one("select is_on from public.departments where school_id = $1 and built_in_key = 'finance'", [schoolId])).is_on as boolean;
+  /** Between tests: Finance off, its work with the Office, nobody in it and no department sending it work, as the school started. */
+  const financeOffAndEmpty = async () => {
+    await db.query("update public.departments set work_goes_to = null where school_id = $1 and built_in_key = 'hr'", [schoolId]);
+    await db.query(
+      "update public.departments set is_on = false, work_goes_to = (select id from public.departments where school_id = $1 and built_in_key = 'office') where school_id = $1 and built_in_key = 'finance' and is_on",
+      [schoolId],
+    );
+    await db.query("delete from public.department_members m using public.departments d where d.id = m.department_id and d.school_id = $1 and d.built_in_key = 'finance'", [schoolId]);
+  };
 
   /** A new version of the plan made from the case as it stands, checked and carrying the heads' go-ahead. */
   const versionWithGoAhead = async (finance: string[]): Promise<string> => {
@@ -138,12 +155,15 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect(out).toMatchObject({
       ok: true,
       putBack: ["Switched Finance on", "Put Kiran Das Mini in Finance", "Added to the rulebook: Payslips are checked by the principal before they go out."],
-      leftAsItIs: ["Added to the rulebook: Mrs Rao is the exam in-charge."],
+      leftAsItIs: [{ summary: "Added to the rulebook: Mrs Rao is the exam in-charge.", why: APPLY_DB_WORDS.changedSince }],
     });
 
-    const finance = await one("select d.is_on, d.work_goes_to = o.id as to_office from public.departments d join public.departments o on o.school_id = d.school_id and o.built_in_key = 'office' where d.school_id = $1 and d.built_in_key = 'finance'", [schoolId]);
+    const finance = await one(
+      "select d.is_on, d.work_goes_to = o.id as to_office from public.departments d join public.departments o on o.school_id = d.school_id and o.built_in_key = 'office' where d.school_id = $1 and d.built_in_key = 'finance'",
+      [schoolId],
+    );
     expect(finance).toEqual({ is_on: false, to_office: true });
-    expect((await one("select count(*)::int as n from public.department_members m join public.departments d on d.id = m.department_id where d.school_id = $1 and d.built_in_key = 'finance'", [schoolId])).n).toBe(0);
+    expect(await financeMembers()).toEqual([]);
     const rules = await db.query("select place, removed_at is not null as out from public.school_rulebook where school_id = $1 order by place", [schoolId]);
     expect(rules.rows).toEqual([
       { place: "procedure", out: true },
@@ -156,7 +176,7 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect(await putBackPlan(db, SLUG)).toEqual({ ok: false, why: APPLY_DB_WORDS.nothingApplied });
   });
 
-  it("applies again once put back, with Finance's sign-in counted", async () => {
+  it("applies again once put back, with Finance's sign-in counted and the corrected line not added twice", async () => {
     const user = randomUUID();
     await db.query("insert into auth.users (id, email) values ($1, 'kiran@mini-school.test')", [user]);
     await db.query("update public.staff set user_id = $2 where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId, user]);
@@ -164,21 +184,75 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     const out = await applyPlan(db, SLUG, TODAY);
     expect(out.ok).toBe(true);
     if (!out.ok) return;
+    expect(out.changes).toEqual(["Added to the rulebook: Payslips are checked by the principal before they go out.", "Put Kiran Das Mini in Finance", "Switched Finance on"]);
     expect(out.counted.finance).toEqual({ on: true, canSignIn: ["Kiran Das Mini"] });
     expect(out.counted.lines).not.toContain("Nobody in Finance can sign in yet.");
-    // The corrected line stands from the first time; the batch adds its lines again beside it.
-    expect((await one("select count(*)::int as n from public.school_rulebook where school_id = $1 and removed_at is null", [schoolId])).n).toBe(3);
-    expect((await putBackPlan(db, SLUG)).ok).toBe(true);
+    // The corrected line stands from the first time, as the admin has it; the batch adds only the procedure again.
+    const standing = await db.query("select words from public.school_rulebook where school_id = $1 and removed_at is null order by words", [schoolId]);
+    expect(standing.rows.map((r) => r.words)).toEqual(["Mrs Rao is the exam in-charge for Classes 4 and 5.", "Payslips are checked by the principal before they go out."]);
   });
 
-  it("writes nothing when the plan names someone for Finance the school does not have, or two people could be meant", async () => {
-    await versionWithGoAhead(["Nobody Of That Name"]);
+  it("keeps Finance on with its person when the admin changed Finance since, so it is never on with nobody", async () => {
+    await db.query("update public.departments set purpose = 'Fees and salaries' where school_id = $1 and built_in_key = 'finance'", [schoolId]);
+    const out = await putBackPlan(db, SLUG);
+    expect(out).toMatchObject({
+      ok: true,
+      putBack: ["Added to the rulebook: Payslips are checked by the principal before they go out."],
+      leftAsItIs: [
+        { summary: "Switched Finance on", why: APPLY_DB_WORDS.changedSince },
+        { summary: "Put Kiran Das Mini in Finance", why: APPLY_DB_WORDS.wouldBeEmpty },
+      ],
+    });
+    expect(await financeOn()).toBe(true);
+    expect(await financeMembers()).toEqual(["Kiran Das Mini"]);
+  });
+
+  it("leaves Finance as it is when a member holds one of its jobs since, or another department sends its work there", async () => {
+    await financeOffAndEmpty();
+    expect((await applyPlan(db, SLUG, TODAY)).ok).toBe(true);
+    await db.query(
+      `insert into public.department_member_jobs (school_id, member_id, job_id)
+       select m.school_id, m.id, j.id from public.department_members m join public.department_jobs j on j.department_id = m.department_id and j.built_in_key = 'payslips'
+        join public.departments d on d.id = m.department_id where d.school_id = $1 and d.built_in_key = 'finance'`,
+      [schoolId],
+    );
+    await db.query(
+      "update public.departments set work_goes_to = (select id from public.departments where school_id = $1 and built_in_key = 'finance') where school_id = $1 and built_in_key = 'hr'",
+      [schoolId],
+    );
+    const out = await putBackPlan(db, SLUG);
+    expect(out).toMatchObject({
+      ok: true,
+      putBack: ["Added to the rulebook: Payslips are checked by the principal before they go out."],
+      leftAsItIs: [
+        { summary: "Switched Finance on", why: APPLY_DB_WORDS.takesWork("HR") },
+        { summary: "Put Kiran Das Mini in Finance", why: APPLY_DB_WORDS.holdsJob },
+      ],
+    });
+    expect(await financeOn()).toBe(true);
+    expect(await financeMembers()).toEqual(["Kiran Das Mini"]);
+  });
+
+  it("writes nothing when the plan names someone for Finance the school does not have today, who leaves it empty, or two people could be meant", async () => {
+    await financeOffAndEmpty();
     const before = (await one("select count(*)::int as n from public.case_applications where case_id = $1", [caseId])).n;
+    const rules = (await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n;
+
+    await versionWithGoAhead(["Nobody Of That Name"]);
     expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeName("Nobody Of That Name") });
 
-    await db.query("insert into public.staff (school_id, role, full_name) values ($1, 'teacher', 'Kiran Das Mini')", [schoolId]);
     await versionWithGoAhead(FINANCE);
+    await db.query("update public.staff set joined_on = '2026-12-01' where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
+    expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeName("Kiran Das Mini") });
+    await db.query("update public.staff set joined_on = '2018-06-01', left_on = '2026-12-15' where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
+    expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeEmpty("2026-12-16") });
+    await db.query("update public.staff set left_on = null where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
+
+    await db.query("insert into public.staff (school_id, role, full_name) values ($1, 'teacher', 'Kiran Das Mini')", [schoolId]);
     expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeTwice("Kiran Das Mini") });
+
     expect((await one("select count(*)::int as n from public.case_applications where case_id = $1", [caseId])).n).toBe(before);
+    expect((await one("select count(*)::int as n from public.school_rulebook where school_id = $1", [schoolId])).n).toBe(rules);
+    expect(await financeMembers()).toEqual([]);
   });
 });

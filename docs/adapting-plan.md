@@ -1005,8 +1005,9 @@ the loader's connection that refuses any database not on this machine.
   a place in Rahat and every procedure Rahat wrote down, one row each, with
   no word of who backs it (what Rahat does not do yet is never a rule).
   Finance: each person the version names, matched by name to exactly one
-  member of the school's staff who has not left, then Finance switched on
-  (decision 19); a name that matches nobody, or two people, writes nothing.
+  member of the school's staff today (joined and not left), then Finance
+  switched on (decision 19); a name that matches nobody, or two people, or
+  a Finance that would be empty once someone named leaves, writes nothing.
   Every row is noted in `case_applied_changes` with its state before and
   after, then the count is kept on the application.
 - **The count** (`countAfter()`): the Sections of the current session, the
@@ -1018,8 +1019,13 @@ the loader's connection that refuses any database not on this machine.
 - **Put back** goes the other way. A row that still reads exactly as the
   batch left it is put back: a rulebook line is taken out (never deleted), a
   member the batch put in Finance comes out, and Finance is switched off
-  again with its work going to the Office. A row changed since, such as a
-  line the admin corrected, is left as it is and marked so. The go-ahead
+  again with its work going to the Office (or to the department that took
+  it before, if that one is still on). A row is left as it is, and marked so
+  with why, when it changed since (a line the admin corrected) or when what
+  the school did since depends on it: a member who holds one of Finance's
+  jobs, the last member of a Finance that stays on, a Finance another
+  department now sends its work to. Applied again, a line whose words still
+  stand from the time before, as applied, is not added twice. The go-ahead
   cannot be taken back while the plan stands applied (the plan's page says
   to put it back first).
 - **Not yet here:** the readings of the school's lists through the loader's

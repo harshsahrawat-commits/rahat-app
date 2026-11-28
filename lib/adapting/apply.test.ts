@@ -92,6 +92,14 @@ describe("what applying the plan writes", () => {
     expect(rules).not.toContain("every period");
   });
 
+  it("makes no rule of a sentence that is nothing but spaces", () => {
+    const c = base();
+    c.findings = [...c.findings, finding("f11", "doc", "  ", { outcome: "written_down" })];
+    const answer = batchForCase(c, [version(c, 1, true)], [], "2026-11-28");
+    expect(answer.ok && answer.batch.rulebook.every((r) => r.words.trim() !== "")).toBe(true);
+    expect(answer.ok && answer.batch.rulebook.length).toBe(4);
+  });
+
   it("applies nothing without a go-ahead, while a plan stands applied, or once the case says something else", () => {
     const c = base();
     expect(batchForCase(c, [version(c, 1, false)], [], "2026-11-28")).toEqual({ ok: false, why: APPLY_WORDS.noGoAhead });

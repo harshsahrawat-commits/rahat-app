@@ -1,9 +1,3 @@
-import { describe, it } from "vitest";
-import { todayInIndia } from "@/lib/attendance/register";
-import { testLimit } from "@/lib/test-time";
-import { connectLocal } from "@/scripts/school-import/db.mjs";
-import { applyPlan, putBackPlan } from "./apply-db";
-
 /**
  * The Rahat team's command for applying a school's week-two plan, and
  * putting it back (A12, part 2; ./apply-db.ts), on a database on this
@@ -16,9 +10,15 @@ import { applyPlan, putBackPlan } from "./apply-db";
  * The connection refuses any database not on this machine, so it never
  * reaches the live system; A13 brings applying there as the team's action.
  * Applying prints each record it wrote and the count; putting back prints
- * what went back and what was left because it changed since. A refusal
+ * what went back and what was left as it is, and why. A refusal
  * says why in plain words and writes nothing.
  */
+
+import { describe, it } from "vitest";
+import { todayInIndia } from "@/lib/attendance/register";
+import { testLimit } from "@/lib/test-time";
+import { connectLocal } from "@/scripts/school-import/db.mjs";
+import { applyPlan, putBackPlan } from "./apply-db";
 
 const SKIP = process.env.SKIP_PLAN_APPLY !== "0";
 const STEP = process.env.PLAN_STEP === "put-back" ? "put-back" : "apply";
@@ -45,8 +45,8 @@ describe.skipIf(SKIP)(`the week-two plan: ${STEP} (local only)`, () => {
         if (!out.ok) throw new Error(out.why);
         say(`Put back the plan of /${slug}:`);
         for (const line of out.putBack) say(`  ${line}`);
-        if (out.leftAsItIs.length > 0) say("Left as it is, because it changed since:");
-        for (const line of out.leftAsItIs) say(`  ${line}`);
+        if (out.leftAsItIs.length > 0) say("Left as it is:");
+        for (const line of out.leftAsItIs) say(`  ${line.summary} (${line.why})`);
       }
     } finally {
       await db.end();

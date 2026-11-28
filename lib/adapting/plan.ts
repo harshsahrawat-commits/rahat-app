@@ -232,6 +232,11 @@ export function makePlan(input: PlanInput): PlanCheck {
 
   const procedures: PlanLine[] = [];
   const rules: { place: string; words: string }[] = [];
+  // A sentence of nothing but spaces makes no rule.
+  const rule = (place: string, sentence: string) => {
+    const words = tidy(sentence);
+    if (words !== "") rules.push({ place, words });
+  };
   const notYet: WeekTwoPlan["notYet"] = [];
   const findingLines: string[] = [];
   let unsorted = 0;
@@ -253,11 +258,11 @@ export function makePlan(input: PlanInput): PlanCheck {
       if (!isPlace(lead.place)) unplaced += 1;
       else {
         addSetUp(lead.place, lineOf(root));
-        rules.push({ place: lead.place, words: tidy(lead.sentence) });
+        rule(lead.place, lead.sentence);
       }
     } else if (lead.outcome === "written_down") {
       procedures.push(lineOf(root));
-      rules.push({ place: "procedure", words: tidy(lead.sentence) });
+      rule("procedure", lead.sentence);
     }
     else if (lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
     else {

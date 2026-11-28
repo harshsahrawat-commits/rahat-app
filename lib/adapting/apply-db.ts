@@ -19,8 +19,12 @@
  * that still reads exactly as the batch left it is put back: a line the
  * batch added to the rulebook is taken out (nothing in the rulebook is
  * deleted), a member it added to Finance comes out, and Finance is switched
- * off again if the batch switched it on. A row that changed since is left as
- * it is and marked so, for the Rahat team to see.
+ * off again if the batch switched it on. A row is left as it is, and marked
+ * so with why for the Rahat team, when it changed since, or when what the
+ * school did since depends on it: a member who holds one of Finance's jobs,
+ * the last member of a Finance that stays on, a Finance another department
+ * now sends its work to. A line applied again while an earlier time's line
+ * of the same words still stands is not added twice.
  *
  * WHAT THIS PART WRITES: the school's rulebook, and Finance switched on with
  * the people the owner named in it (decision 19), each matched by name to
@@ -50,8 +54,14 @@ export const APPLY_DB_WORDS = {
   noSchool: (slug: string) => `There is no school at /${slug}.`,
   noCase: "This school has no case file.",
   noFinance: "This school has no Finance department.",
-  financeName: (name: string) => `Nobody on the school's staff is called ${name}, so they cannot be put in Finance. Correct the name in a new version of the plan.`,
+  financeName: (name: string) => `Nobody on the school's staff today is called ${name}, so they cannot be put in Finance. Correct the name in a new version of the plan.`,
   financeTwice: (name: string) => `Two people on the school's staff are called ${name}. Rahat will not guess which one goes in Finance: say it in a new version of the plan.`,
+  financeEmpty: (from: string) =>
+    `Finance would have nobody in it from ${from}, for example because someone named for it leaves then. Name someone who stays in a new version of the plan.`,
+  changedSince: "it changed since",
+  holdsJob: "the person holds one of the department's jobs since",
+  takesWork: (names: string) => `${names} now sends its work there`,
+  wouldBeEmpty: "the department would have nobody in it",
   nothingApplied: "No plan of this school stands applied, so there is nothing to put back.",
 } as const;
 
@@ -59,7 +69,10 @@ export type ApplyResult =
   | { ok: true; applicationId: string; batch: Batch; changes: string[]; counted: Counted }
   | { ok: false; why: string };
 
-export type PutBackResult = { ok: true; applicationId: string; putBack: string[]; leftAsItIs: string[] } | { ok: false; why: string };
+/** A change put back leaves the school as it was; one left as it is says why, in plain words. */
+export type PutBackResult =
+  | { ok: true; applicationId: string; putBack: string[]; leftAsItIs: { summary: string; why: string }[] }
+  | { ok: false; why: string };
 
 const cut = (s: string) => (s.length <= SUMMARY_CHARS ? s : `${s.slice(0, SUMMARY_CHARS - 1)}…`);
 
@@ -149,7 +162,7 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
           await db.query(
             `select id, full_name from public.staff
               where school_id = $1 and lower(btrim(full_name)) = lower(btrim($2))
-                and (left_on is null or left_on >= $3::date)`,
+                and (joined_on is null or joined_on <= $3::date) and (left_on is null or left_on >= $3::date)`,
             [schoolId, name, today],
           )
         ).rows;
@@ -171,18 +184,23 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
         );
       };
 
-      // The rulebook: one line a row, with where it belongs and no word of who backs it.
+      // The rulebook: one line a row, with where it belongs and no word of who backs it. A line already
+      // standing from an earlier time, as applied, stays as the school has it: the admin may have corrected it.
       for (const line of batch.rulebook) {
+        const standing = await db.query(
+          "select 1 from public.school_rulebook where school_id = $1 and place = $2 and applied_words = $3 and removed_at is null",
+          [schoolId, line.place, line.words],
+        );
+        if (standing.rows.length > 0) continue;
         const row = (await db.query("insert into public.school_rulebook (school_id, place, words) values ($1, $2, $3) returning to_jsonb(school_rulebook.*) as row", [schoolId, line.place, line.words]))
           .rows[0]!.row as Record<string, unknown>;
         await record("school_rulebook", row.id as string, `Added to the rulebook: ${line.words}`, null, row);
       }
 
-      // Finance: each person named, unless already in it today, then switched on (decision 19).
+      // Finance: each person named, unless already in it from today on, then switched on (decision 19).
       for (const person of staffIds) {
         const inIt = await db.query(
-          `select 1 from public.department_members
-            where department_id = $1 and staff_id = $2 and valid_from <= $3::date and (valid_to is null or valid_to >= $3::date)`,
+          "select 1 from public.department_members where department_id = $1 and staff_id = $2 and (valid_to is null or valid_to >= $3::date)",
           [finance.id, person.id, today],
         );
         if (inIt.rows.length > 0) continue;
@@ -196,8 +214,22 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
       }
       if (!finance.is_on) {
         const before = await rowOf(db, "departments", finance.id as string);
-        const after = (await db.query("update public.departments set is_on = true where id = $1 returning to_jsonb(departments.*) as row", [finance.id])).rows[0]!
-          .row as Record<string, unknown>;
+        let after: Record<string, unknown>;
+        try {
+          after = (await db.query("update public.departments set is_on = true where id = $1 returning to_jsonb(departments.*) as row", [finance.id])).rows[0]!
+            .row as Record<string, unknown>;
+        } catch (e) {
+          // Finance is never on with nobody in it (departments_guard).
+          const err = e as { hint?: string; detail?: string };
+          if (err.hint !== "department_needs_member") throw e;
+          let from = today;
+          try {
+            from = String((JSON.parse(err.detail ?? "{}") as { from?: unknown }).from ?? today);
+          } catch {
+            // The day is a help to the reader, not needed to refuse.
+          }
+          throw new Refused(APPLY_DB_WORDS.financeEmpty(from));
+        }
         await record("departments", finance.id as string, "Switched Finance on", before, after);
       }
 
@@ -279,6 +311,44 @@ type Change = { id: string; position: number; table_name: string; row_key: { id?
 const isApplied = (t: string): t is AppliedTable => (APPLIED_TABLES as readonly string[]).includes(t);
 
 /**
+ * Puts back one row the batch wrote and that still reads as the batch left
+ * it, or says why it stays: what the school did since depends on it.
+ */
+async function putBackOne(db: Sql, table: AppliedTable, id: string, before: Record<string, unknown> | null, office: unknown): Promise<string | null> {
+  if (table === "school_rulebook") {
+    // Taken out, never deleted.
+    await db.query("update public.school_rulebook set removed_at = now() where id = $1", [id]);
+    return null;
+  }
+  if (table === "department_members") {
+    // The member's jobs would go with the membership.
+    if ((await db.query("select 1 from public.department_member_jobs where member_id = $1", [id])).rows.length > 0) return APPLY_DB_WORDS.holdsJob;
+    const member = (await db.query("select department_id from public.department_members where id = $1", [id])).rows[0]!;
+    await db.query("savepoint put_back_member");
+    await db.query("delete from public.department_members where id = $1", [id]);
+    // A department that is on always has somebody in it.
+    const empty = (
+      await db.query("select d.is_on and public.department_first_empty_day(d.id) is not null as empty from public.departments d where d.id = $1", [member.department_id])
+    ).rows[0]?.empty;
+    if (empty === true) {
+      await db.query("rollback to savepoint put_back_member");
+      return APPLY_DB_WORDS.wouldBeEmpty;
+    }
+    await db.query("release savepoint put_back_member");
+    return null;
+  }
+  // A department the batch switched on: off again, unless another department's work now comes to it.
+  const takes = (await db.query("select name from public.departments where work_goes_to = $1 order by name", [id])).rows.map((r) => r.name as string);
+  if (takes.length > 0) return APPLY_DB_WORDS.takesWork(takes.join(", "));
+  const wasOn = before?.is_on === true;
+  const target = wasOn
+    ? null
+    : ((await db.query("select id from public.departments where id = $1 and is_on", [before?.work_goes_to ?? null])).rows[0]?.id ?? office);
+  await db.query("update public.departments set is_on = $2, work_goes_to = $3 where id = $1", [id, wasOn, target]);
+  return null;
+}
+
+/**
  * Puts back the plan that stands applied to the school at `slug`, as one
  * step: every change in the opposite order to the one it was written in.
  */
@@ -299,10 +369,10 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
         )
       ).rows as unknown as Change[];
 
-      // The Office takes Finance's work when Finance is switched off again, as it did before Finance was on (null means the Office).
+      // The Office takes a department's work when it is switched off again and the department that took it before is off now (null means the Office).
       const office = (await db.query("select id from public.departments where school_id = $1 and built_in_key = 'office'", [read.schoolId])).rows[0]?.id ?? null;
       const putBack: string[] = [];
-      const leftAsItIs: string[] = [];
+      const leftAsItIs: { summary: string; why: string }[] = [];
       for (const ch of changes) {
         if (!isApplied(ch.table_name) || typeof ch.row_key.id !== "string") throw new Error(`a batch never writes ${ch.table_name}`);
         const table = ch.table_name;
@@ -310,18 +380,11 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
         const now = await rowOf(db, table, id);
         // Compared in the database, so a value reads the same however it was written.
         const same = now !== null && ((await db.query("select $1::jsonb = $2::jsonb as same", [JSON.stringify(now), JSON.stringify(ch.after)])).rows[0]!.same as boolean);
-        if (!same) {
+        const why = !same ? APPLY_DB_WORDS.changedSince : await putBackOne(db, table, id, ch.before, office);
+        if (why !== null) {
           await db.query("update public.case_applied_changes set put_back = 'changed_since' where id = $1", [ch.id]);
-          leftAsItIs.push(ch.summary);
+          leftAsItIs.push({ summary: ch.summary, why });
           continue;
-        }
-        if (table === "school_rulebook") {
-          await db.query("update public.school_rulebook set removed_at = now() where id = $1", [id]);
-        } else if (table === "department_members") {
-          await db.query("delete from public.department_members where id = $1", [id]);
-        } else {
-          const before = ch.before ?? {};
-          await db.query("update public.departments set is_on = $2, work_goes_to = $3 where id = $1", [id, before.is_on === true, before.is_on === true ? null : (before.work_goes_to ?? office)]);
         }
         await db.query("update public.case_applied_changes set put_back = 'put_back' where id = $1", [ch.id]);
         putBack.push(ch.summary);
