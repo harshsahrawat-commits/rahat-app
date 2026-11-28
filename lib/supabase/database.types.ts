@@ -7830,6 +7830,61 @@ export type Database = {
           },
         ]
       }
+      request_escalations: {
+        Row: {
+          id: string
+          reached_as: string
+          reached_at: string
+          request_id: string
+          school_days_late: number
+          school_id: string
+          staff_id: string | null
+          step: number
+        }
+        Insert: {
+          id?: string
+          reached_as: string
+          reached_at?: string
+          request_id: string
+          school_days_late: number
+          school_id: string
+          staff_id?: string | null
+          step: number
+        }
+        Update: {
+          id?: string
+          reached_as?: string
+          reached_at?: string
+          request_id?: string
+          school_days_late?: number
+          school_id?: string
+          staff_id?: string | null
+          step?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_escalations_request_id_school_id_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "requests"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "request_escalations_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "request_escalations_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       request_messages: {
         Row: {
           author_name: string | null
@@ -11518,6 +11573,34 @@ export type Database = {
         }[]
       }
       issued_document_readable: { Args: { p_issue: string }; Returns: boolean }
+      // The late-work helpers here are called only by requests_upkeep(); no role may call them.
+      late_work_above: {
+        Args: { p_asker: string; p_holder: string; p_request: string; s: string }
+        Returns: { reached_as: string; staff_id: string }[]
+      }
+      // Kept by hand: holder_staff_id and holder_name are empty for a
+      // department's work nobody is handling, department_name for work to a
+      // person; Postgres records no "may be empty" for a returned column.
+      late_work_i_see: {
+        Args: { s: string }
+        Returns: {
+          asker_name: string
+          department_name: string | null
+          holder_name: string | null
+          holder_staff_id: string | null
+          kind: string
+          needed_by: string
+          opens: boolean
+          reached_as: string
+          reached_at: string
+          request_id: string
+          school_days_late: number
+          title: string
+        }[]
+      }
+      late_work_principals: { Args: { p_asker: string; p_holder: string; s: string }; Returns: string[] }
+      late_work_step_days: { Args: { s: string }; Returns: number }
+      late_work_steps: { Args: { p_today: string }; Returns: number }
       leave_approvers: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
       leave_back_today: { Args: { p_leave: string }; Returns: undefined }
       leave_balances: {
@@ -12678,6 +12761,7 @@ export type Database = {
       }
       // Called only inside the requests' functions (no grant to anyone).
       request_family_on_rahat: { Args: { p_student: string; s: string }; Returns: boolean }
+      request_is_dated_work: { Args: { p_request: string; s: string }; Returns: boolean }
       // Called only inside the requests' functions (no grant to anyone).
       request_office_today: { Args: { s: string }; Returns: string[] }
       // Kept by hand: a row is a member of staff, the office or a child's family,
@@ -12783,6 +12867,7 @@ export type Database = {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
       }
+      school_days_late: { Args: { p_needed_by: string; p_today: string; s: string }; Returns: number }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
         Args: { p_part: string; p_school_id: string; p_session_id: string; p_value: Json }
@@ -13177,6 +13262,7 @@ export type Database = {
         Args: { p_from: string; p_school: string; p_to: string }
         Returns: { ends_on: string; full_name: string; half: boolean; staff_id: string; starts_on: string }[]
       }
+      staff_on_rahat_today: { Args: { p_staff: string; s: string }; Returns: boolean }
       start_arranging_again: { Args: { p_school_id: string }; Returns: undefined }
       start_entry_list_notice: { Args: { p_list_id: string }; Returns: boolean }
       staff_kind_codes_valid: { Args: { base_role: string; codes: string[] }; Returns: boolean }

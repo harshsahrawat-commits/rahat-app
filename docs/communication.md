@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-24 at bfd7646
+verified: 2026-11-28 at 2343e72
 ---
 # Requests: people reach each other through Rahat
 
@@ -75,12 +75,14 @@ assignments, puts each conversation in its two people's lists and "Waiting
 for you", prepares a reply or the office's answers before anyone opens them,
 gives a teacher's kept answer again when both checks agree, tells the asker
 of a decline, a move or a close, closes a cover request once the register is
-taken, and expires a conversation nobody wrote in for seven days. It only
+taken, expires a conversation nobody wrote in for seven days, and moves late
+work between staff up the line (section 3, "Late work moves up the line"). It only
 proposes sending, replying, and the record change that follows a reply (the
 register note, the sign-in email sent again, the set-up card). It never sends
 words in a person's name without that person's tap, replies for a person,
 puts in a draft anything the recipient may not read, reminds or chases on a
-conversation (decision 11; the one nudge is a notice's, decision 19), asks
+conversation other than late dated work (decision 11; the one nudge is a
+notice's, decision 19), asks
 what the asker could read, or reaches a leaver, another school or a child.
 
 **Who may write to whom.** A parent may write to any member of staff about
@@ -164,7 +166,8 @@ either side (decision 14). What the build settled:
   reader's own access rules decide what that name opens for them.
 - **The clock's upkeep** (`requests_upkeep()`, wired to the clock in R3)
   closes a cover request once that day's register is taken, expires the quiet
-  ones, moves a request whose Class teacher or subject teacher changed or
+  ones (never dated work between staff, which moves up the line instead:
+  section 3, "Late work moves up the line"), moves a request whose Class teacher or subject teacher changed or
   left, moves a department's request on when the department is switched off,
   and lets a department's request go back to the others when whoever was
   handling it is out of the department, or still away on the day it is
@@ -525,6 +528,59 @@ and a parent's New message offers only the people the choice allows.
 from 0 (never) to 168, where an empty box goes back to 36; an answer already
 kept keeps the window it was kept with. While no checker is switched on, the
 card says Rahat isn't giving answers again yet.
+
+### Late work moves up the line
+
+Mrs Sharma asks Finance about her October payslip, needed by Monday, and Mr
+Arun is handling it. On Tuesday, the first school day it is late, it comes
+back to Mr Arun. On Wednesday Mrs Iyer, Finance's head, sees one item: the
+payslip question from Mrs Sharma, two school days late, with Mr Arun. On
+Thursday, still not done, the principal sees the same one item. Once Mr Arun
+marks it done, or Mrs Sharma takes it back, it waits for nobody. The owner
+decided this on 27 November 2026 (in place of decision 11's "no reminders"
+for work with a needed-by day), and that it is never monitoring: the one
+above and the principal each see only the pieces of work that reached their
+step, one item each, never a list of who is slow or a count per person.
+
+**What counts.** An open request a member of staff sent with a needed-by day,
+to a member of staff, a department or the office, past that day
+(`request_is_dated_work()`). Not a substitution request, which its register
+closes; nothing a family asked or was asked; nothing without a needed-by day,
+which keeps decision 11's seven quiet days. Dated work between staff no longer
+closes itself for silence: it stays until it is done, declined or taken back.
+
+**The steps.** Counted in school days after the needed-by day, by the calendar
+leave counts by (`school_days_late()`, `school_open_on()`), with N the
+school's `late_work_step_days` (1 by default, 1 to 5; the setting's card on
+School set-up comes with the screens): day 1, whoever has it is reminded; day
+1 + N, the one above them; day 1 + 2N, the principal. Each step is taken once,
+by Rahat's clock (`late_work_steps()`, run last by `requests_upkeep()`), to
+whoever holds that place that day, each person at most once for each piece of
+work, with a `request.late` event in the ledger; a step that found nobody is
+tried again at the next run.
+
+**The one above** (`late_work_above()`): for work to a department, the office's
+included, its head today; for work to a person, the head today of a
+switched-on department they are in and do not head, else the in-charge of the
+Class it is about (its Section, the Class teacher's Section it went through,
+or the teaching group's Sections), one of only some Classes before one of
+the whole school, else the school's admin. **The principal**
+(`late_work_principals()`): the Principal kind, not an in-charge of only some
+Classes, as `schools_i_principal()` reads it. Never the person who has it,
+never the person who asked.
+
+**Who reads what.** `request_escalations` keeps each step: whom it reached, as
+what and how late it was; each member of staff reads only their own rows, and
+only the clock writes them. `late_work_i_see(school)` gives a person their
+late work while it is open: what they hold that was found late, and what
+reached them, with its title, who asked, who has it, the department, the
+needed-by day, how many school days late it is today, and whether they may
+open the conversation (they are already a side of it, as a department's head
+or the admin is of a department's work). Never its messages: a head of
+someone's own conversation, or the principal, sees the item and not the words.
+
+Built so far: the database (migration `20261128100000_late_work_moves_up.sql`).
+The items in "Waiting for you" and the setting's card come next.
 
 ## 4. Rahat's part
 
@@ -969,7 +1025,7 @@ so; the code follows the later.
 | 8 | Standing answers | Only for answers a person typed; found by "look first" for 36 hours; two automatic judgements, same question and does the answer fit this asker; no tap; the author and date named; "Not what you asked? Ask Ritu"; one wrong reuse fails the gate and the feature is cut. JEV is tried against the baseline and the bank picks |
 | 9 | Who reads a conversation | Its two sides only; the office's shared among its clerks (since D3 of the departments, a department's, the office's included, among everyone in it today); the admin and the principal see none (for the admin, replaced on 21 November 2026: the admin reads and acts on every department's requests, the office's included, and the owner's wider rule that the admin sees everything in the school is later work); rows kept so a formal review on the database stays possible on the school's written request; an in-app review switch waits for the first school that asks |
 | 10 | An email nudge to parents | No. Web first; the native apps bring notifications |
-| 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders |
+| 11 | Reminders | Two kinds of item (25 October 2026, settling the documents plan's follow-ups). A question between people: no reminders, from Rahat or from the sender; nobody answers, it expires on day seven, or at the sender's deadline when that is later, and the sender is told. A deadline item (a consent, a form, a document to sign, later a fee): never expires by itself; stays at the top of "Waiting for you"; Rahat brings it back once, two school days before the deadline, in Rahat's voice; after the deadline it shows "Overdue" until done or closed by the sender, who sees who is waiting and may nudge once. No email reminders. Since 27 November 2026 (the owner, proposal 5a), work one member of staff asked of another with a needed-by day is the exception to the first kind: once late it reminds its holder, then reaches the one above them, then the principal, one school day at each step unless the school changes it, and no longer expires for silence (section 3, "Late work moves up the line") |
 | 12 | Read status | None, for anyone; the report shows sent and done |
 | 13 | Can a teacher switch off parents' questions | No; the school's admin sets who may start a message to each audience; a teacher's own hours sit within the school's; the office is the fallback route |
 | 14 | How long conversations are kept | For good; neither side can delete a request or a message; the admin removes a leaver's diary (capability 1) but not their requests, which belong to two people |
@@ -1019,6 +1075,10 @@ counters run from day one, read on the Rahat team's side only.
   person's tap; NextGen's data carries several of them as data without a flow.
 - **A sender closing an overdue family deadline item without withdrawing the
   notice** (decision 11's "closed by the sender").
+- **Late work's screens**: the holder's, the one above's and the principal's
+  items in "Waiting for you", and the step's card in School set-up (section
+  3, "Late work moves up the line"), built in the pull request after its
+  migration.
 - **Attachments on a request**, which wait for parents' uploads (documents).
 - **A request between staff about an applicant**, which waits for the child's
   record, since a request has no column for an application.

@@ -5,6 +5,7 @@ import { sentInWords } from "@/lib/notices/compose";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import { can } from "@/lib/permissions/check";
 import { ASK_ADMIN_WORDS, offersSetup } from "@/lib/requests/ask-admin";
+import { isDatedWork, LATE_WORK_WORDS } from "@/lib/requests/late";
 import { isId } from "@/lib/requests/compose";
 import { COVER_WORDS, goesToRegisterOnAccept, opensRegister, registerHref } from "@/lib/requests/cover";
 import {
@@ -204,7 +205,10 @@ export default async function ConversationPage({
         <p className="mt-1 text-muted text-[15px] leading-[1.5]">{COVER_WORDS.conversation.closesByRegister(coverLabel, r.aboutOn, today)}</p>
       ) : null}
       {r.state === "open" ? (
-        <p className="mt-1 text-muted text-[15px] leading-[1.5]">{talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}</p>
+        <p className="mt-1 text-muted text-[15px] leading-[1.5]">
+          {/* Dated work between staff never closes itself for silence: it moves up the line once late (lib/requests/late.ts). */}
+          {isDatedWork(r) ? LATE_WORK_WORDS.staysOpen : talk.closes(dayInWords(r.expiresOn) ?? r.expiresOn)}
+        </p>
       ) : null}
       {r.state === "open" && coverLabel && register && coverOf && opensRegister(coverOf) ? (
         <a
