@@ -550,11 +550,13 @@ step, one item each, never a list of who is slow or a count per person.
 counts from). Two kinds of open request: work a member of staff sent with a
 needed-by day, to a member of staff, a department or the office, past that
 day; and a family's message to the office or a department whose last message
-is still the family's, from the first school day on or after the day it was
-written (or reached the office, if Rahat moved it there later from a Class
-teacher who left), so one written on a Sunday is first late on Tuesday, as one
-written on Monday is (`first_school_day_from()`). A reply stops a family's;
-the family writing again starts a new climb from that day, the reminder
+is still the family's, from the first school day on or after the day the
+family first wrote since the school last answered (or the day it reached the
+office, if Rahat moved it there later from a Class teacher who left), so one
+written on a Sunday is first late on Tuesday, as one written on Monday is
+(`first_school_day_from()`). A family chasing it ("Any update?") changes
+nothing: the climb carries on from its first message. A reply stops a
+family's; the family's next message starts a new climb from that day, the reminder
 first, each step reaching whoever holds its place again only when the new
 round gets there (`request_escalations.late_from` keys each round). Not a
 substitution request, which its register closes; not a family's message to a

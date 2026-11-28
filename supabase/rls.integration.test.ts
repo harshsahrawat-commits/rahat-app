@@ -30537,6 +30537,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [S5, office, w.t2, w.ar],
         );
         const child = await insStudent(S5, "Ravi Kumar");
+        /** On the owner connection: the family writes in the conversation now, as reply_to_request() records it. */
+        const familyWrites = async (request: string, body: string) => {
+          await client.query(
+            "insert into request_messages (request_id, school_id, side, author_name, body, message_key) values ($1, $2, 'asker', 'Parent of Ravi', $3, gen_random_uuid())",
+            [request, S5, body],
+          );
+          await client.query("set local session_replication_role = replica");
+          await client.query("update requests set last_message_side = 'asker', last_message_at = now() where id = $1", [request]);
+          await client.query("set local session_replication_role = origin");
+        };
         /** On the owner connection: a family's question, to the office or to a member of staff, written today. */
         const familyAsks = async (to: { office: true } | { staff: string }) => {
           const id = await insId(
@@ -30550,6 +30560,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               : "insert into request_recipients (request_id, school_id, kind, staff_id, via, name) values ($1, $2, 'staff', $3, 'class_teacher', 'e5t2')",
             [id, S5, "office" in to ? office : to.staff],
           );
+          await familyWrites(id, "Please could Ravi's bus pass be renewed?");
           return id;
         };
         /** On the owner connection: the family's message written (and reaching the office) on a school day `late` school days before today. */
@@ -30562,11 +30573,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               [S5, late],
             ),
           ).d;
-          const at = "(($2::date + time '10:00') at time zone 'Asia/Kolkata')";
+          // Everything in the conversation moves back together, so this round's first family message (since the last reply) is written on that day.
+          const shift = one(
+            await client.query<{ n: number }>(
+              `select $2::date - (coalesce(
+                 (select min(m.sent_at) from request_messages m
+                   where m.request_id = $1 and m.side = 'asker'
+                     and m.sent_at > coalesce((select max(a.sent_at) from request_messages a where a.request_id = $1 and a.side = 'recipient'), '-infinity'::timestamptz)),
+                 (select last_message_at from requests where id = $1)) at time zone 'Asia/Kolkata')::date as n`,
+              [request, day],
+            ),
+          ).n;
+          const by = "make_interval(days => $2)";
           const before = one(await client.query<{ d: string | null }>("select request_late_from($1, $2)::text as d", [request, S5])).d;
           await client.query("set local session_replication_role = replica");
-          await client.query(`update requests set sent_at = ${at}, sent_on = $2::date, last_message_at = ${at} where id = $1`, [request, day]);
-          await client.query(`update request_recipients set reached_at = ${at} where request_id = $1`, [request, day]);
+          await client.query(`update requests set sent_at = sent_at + ${by}, sent_on = sent_on + $2::int, last_message_at = last_message_at + ${by} where id = $1`, [request, shift]);
+          await client.query(`update request_recipients set reached_at = reached_at + ${by} where request_id = $1`, [request, shift]);
+          await client.query(`update request_messages set sent_at = sent_at + ${by} where request_id = $1`, [request, shift]);
           // Time passing, not a new round: this round's steps keep counting from the moved day.
           await client.query("update request_escalations set late_from = request_late_from($1, $3) where request_id = $1 and late_from = $2::date", [request, before, S5]);
           await client.query("set local session_replication_role = origin");
@@ -30607,6 +30630,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ).toEqual({ asker_kind: "family", needed_by: null });
         await as(null);
 
+        // The parent chases it ("Any update?"): the climb carries on from Monday, and the head and the principal still have it.
+        await familyWrites(request, "Any update?");
+        await upkeep();
+        expect((await steps(request)).length).toBe(4);
+        expect((await lateFor(as, PR)).map((r) => [r.reached_as, r.school_days_late])).toEqual([["principal", 3]]);
+        expect((await lateFor(as, T2)).map((r) => r.reached_as)).toEqual(["head"]);
+
         // Unanswered, it does not close itself for silence.
         await client.query("set local session_replication_role = replica");
         await client.query("update requests set expires_on = " + TODAY + " - 1 where id = $1", [request]);
@@ -30622,9 +30652,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await upkeep()).toMatchObject({ late: 0, expired: 0 });
 
         // The family writes again today: it waits for nobody until it is late again.
-        await client.query("set local session_replication_role = replica");
-        await client.query("update requests set last_message_side = 'asker', last_message_at = now() where id = $1", [request]);
-        await client.query("set local session_replication_role = origin");
+        await familyWrites(request, "Thank you. Can his sister's be renewed too?");
         expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) >= " + TODAY + " as ok", [request, S5])).ok).toBe(true);
         for (const uid of [AR, T2, PR]) expect(await lateFor(as, uid), uid).toEqual([]);
 

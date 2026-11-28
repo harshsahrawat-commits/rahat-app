@@ -29,7 +29,8 @@
 --   §2 school_days_late(school, from, today): the school days after a day up
 --      to today, by school_open_on(), the calendar leave counts by; and
 --      request_late_from(): the day a request's lateness counts from (its
---      needed-by day, or the day a family's unanswered message was written),
+--      needed-by day, or the day a family first wrote since the school last
+--      answered),
 --      null when it is not late work.
 --   §3 request_escalations: one row each time late work reached someone, the
 --      holder's reminder (step 1), the one above (step 2) and the principal
@@ -67,7 +68,9 @@
 --   - a family's message to the office or a department whose last message
 --     is still the family's, from the school day after it was written (or
 --     after it reached the office, if Rahat moved it there later). A reply
---     stops it; the family writing again starts it from that day.
+--     stops it; the family's first message after a reply starts it again
+--     from that day, and a family chasing it ("Any update?") changes
+--     nothing.
 -- Left out: a substitution request, which closes when its register is taken
 -- and means nothing once its day is over; a family's message to a member of
 -- staff, such as their child's Class teacher, and anything sent to a family,
@@ -204,18 +207,28 @@ language sql stable security definer set search_path = '' as $$
   select case
            when r.asker_kind = 'staff' then r.needed_by
            else public.first_school_day_from(r.school_id,
-                  greatest((r.last_message_at at time zone 'Asia/Kolkata')::date,
+                  greatest((coalesce(asked.first_at, r.last_message_at) at time zone 'Asia/Kolkata')::date,
                            (rr.reached_at at time zone 'Asia/Kolkata')::date))
          end
     from public.requests r
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
+    -- A family's round starts at its first message since the school last
+    -- answered, so a parent's own "Any update?" never starts it again.
+    left join lateral (
+      select min(m.sent_at) as first_at
+        from public.request_messages m
+       where m.request_id = r.id and m.school_id = r.school_id and m.side = 'asker'
+         and m.sent_at > coalesce((select max(a.sent_at) from public.request_messages a
+                                    where a.request_id = r.id and a.school_id = r.school_id
+                                      and a.side = 'recipient'), '-infinity'::timestamptz)
+    ) asked on r.asker_kind = 'family'
    where r.id = p_request and r.school_id = s and r.closes_by is null
      and ((r.asker_kind = 'staff' and r.needed_by is not null and rr.kind in ('staff', 'office', 'department'))
           or (r.asker_kind = 'family' and r.last_message_side = 'asker' and rr.kind in ('office', 'department')));
 $$;
 revoke execute on function public.request_late_from(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.request_late_from(uuid, uuid) is
-  'The day a request''s lateness counts from, null when it is not late work: the needed-by day of work a member of staff asked of a member of staff, a department or the office (never a substitution request); the first school day on or after the day a family''s still unanswered message to the office or a department was written (or reached it, if later). Late work moves up the line and does not close itself for silence.';
+  'The day a request''s lateness counts from, null when it is not late work: the needed-by day of work a member of staff asked of a member of staff, a department or the office (never a substitution request); the first school day on or after the day a family first wrote since the school last answered, to the office or a department (or the day it reached them, if later), so the family writing again does not start it afresh. Late work moves up the line and does not close itself for silence.';
 
 -- Whether a member of staff is on Rahat today: a sign-in, a role that signs
 -- in, joined and not yet left, as department_people_today() reads it.
