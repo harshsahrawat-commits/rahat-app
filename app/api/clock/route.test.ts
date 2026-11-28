@@ -9,6 +9,7 @@ import { runRahatClock } from "@/lib/agent/clock";
 import { runRequestsClock } from "@/lib/requests/clock";
 import { runRecheckClock } from "@/lib/recheck/clock";
 import { runBoardClock } from "@/lib/board-circulars/watch";
+import { runReaderClock } from "@/lib/board-circulars/reader";
 
 // The address the database calls each hour. What is tested is its contract:
 // nothing runs without a long enough secret or with a wrong one, each run is a
@@ -39,6 +40,10 @@ vi.mock("@/lib/requests/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/requests/clock")>();
   return { ...actual, runRequestsClock: vi.fn() };
 });
+vi.mock("@/lib/board-circulars/reader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/board-circulars/reader")>();
+  return { ...actual, runReaderClock: vi.fn() };
+});
 vi.mock("@/lib/board-circulars/watch", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/board-circulars/watch")>();
   return { ...actual, runBoardClock: vi.fn() };
@@ -49,6 +54,8 @@ vi.mock("@/lib/recheck/clock", async (importOriginal) => {
 });
 
 const SECRET = "a".repeat(40);
+// The board's circulars run only when switched on; the suite runs them.
+process.env.BOARD_CIRCULARS = "on";
 const RUN_ID = "00000000-0000-4000-8000-000000000001";
 
 const COUNTS = {
@@ -86,6 +93,7 @@ const REQUESTS = {
 };
 
 const BOARD = { outcome: "unchanged" as const, kept: 0, notFetched: 0 };
+const BOARD_READING = { read: 0, failed: 0, waiting: 0 };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
 
@@ -119,6 +127,7 @@ beforeEach(() => {
   vi.mocked(runRequestsClock).mockReset().mockResolvedValue({ ...REQUESTS });
   vi.mocked(runRecheckClock).mockReset().mockResolvedValue({ ...RECHECK });
   vi.mocked(runBoardClock).mockReset().mockResolvedValue({ ...BOARD });
+  vi.mocked(runReaderClock).mockReset().mockResolvedValue({ ...BOARD_READING });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -160,7 +169,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, board: BOARD });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, board: BOARD, boardReading: BOARD_READING });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -171,7 +180,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, board: BOARD }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, board: BOARD, boardReading: BOARD_READING }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -215,6 +224,7 @@ describe("POST /api/clock", () => {
     vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
     vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
     vi.mocked(runBoardClock).mockResolvedValueOnce({ outcome: "failed", kept: 0, notFetched: 0 });
+    vi.mocked(runReaderClock).mockResolvedValueOnce({ read: 0, failed: 1, waiting: 0 });
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false, outcome: "failed" });
