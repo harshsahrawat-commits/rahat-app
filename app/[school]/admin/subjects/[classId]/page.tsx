@@ -42,7 +42,7 @@ export async function generateMetadata({
   return {
     title: data
       ? ADMIN_COPY.titles.forArea(subjectsCopy(DEFAULT_TERMS).classPage.title(data.name))
-      : undefined,
+      : ADMIN_COPY.titles.refused,
   };
 }
 

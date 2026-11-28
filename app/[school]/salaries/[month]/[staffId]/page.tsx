@@ -34,9 +34,11 @@ async function person(school: string, month: string, staffId: string) {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; month: string; staffId: string }> }): Promise<Metadata> {
-  const { month } = await params;
+  const { school, month, staffId } = await params;
   const first = monthFromSlug(month);
-  return { title: `${first ? words.monthTitle(monthWords(first)) : words.title} — Rahat` };
+  // The tab names the page only for who may open it, as the page itself decides (#880).
+  if (!first || first > monthOf(todayInIndia()) || !isUuid(staffId) || !(await salariesForPage(school))) return { title: "Page not found — Rahat" };
+  return { title: `${words.monthTitle(monthWords(first))} — Rahat` };
 }
 
 export default async function SalaryPersonPage({ params }: { params: Promise<{ school: string; month: string; staffId: string }> }) {
