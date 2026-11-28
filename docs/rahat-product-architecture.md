@@ -201,8 +201,9 @@ school is promoted by the admin, with versions kept and rollback possible
 29 September: **a workflow is a skill the person approves.** No workflow engine is built.
 
 **Product growth.** An unsupported need goes to the founder. If the answer is yes, the
-capability is built once, for every school, through GitHub Flow; the school that asked then
-configures it. If the answer is no, the item stays visibly unsupported.
+capability is built once, in the one codebase, through GitHub Flow, as a module switched on for
+the school that asked or as a feature for every school; the school then configures it. If the
+answer is no, the item stays visibly unsupported.
 
 ## 7. How a person's agent adapts to a school
 
