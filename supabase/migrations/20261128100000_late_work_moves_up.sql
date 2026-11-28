@@ -172,25 +172,40 @@ revoke execute on function public.school_days_late(uuid, date, date) from public
 comment on function public.school_days_late(uuid, date, date) is
   'The school days after a day (a needed-by day, the day a family''s message was written) up to and including today (school_open_on()), counted over at most a year. For late work moving up the line.';
 
+-- The first school day on or after a day (school_open_on()), looking a
+-- year ahead; the day itself when none is found. Called only by the
+-- functions below.
+create or replace function public.first_school_day_from(s uuid, p_day date) returns date
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select min(g.d::date) from generate_series(p_day, p_day + 366, interval '1 day') as g(d)
+      where public.school_open_on(s, g.d::date)),
+    p_day);
+$$;
+revoke execute on function public.first_school_day_from(uuid, date) from public, anon, authenticated, service_role;
+
 -- The day a request's lateness counts from, or null when it is not late
 -- work:
 --   - work a member of staff asked, with a needed-by day, of a member of
 --     staff, a department or the office: its needed-by day. Not a
 --     substitution request, which its register closes.
 --   - a family's message to the office or a department still waiting for an
---     answer (the last message is the family's): the day in India it was
---     written, or the day it reached the office if Rahat moved it there
---     later (from a Class teacher who left), so the office is not counted
---     late for days it never had it. A reply stops it; the family writing
---     again starts it from that day.
+--     answer (the last message is the family's): the first school day on or
+--     after the day in India it was written, or after the day it reached the
+--     office if Rahat moved it there later (from a Class teacher who left),
+--     so the office is not counted late for days it never had it, and a
+--     message written on a Sunday is first late on Tuesday, as one written
+--     on Monday is. A reply stops it; the family writing again starts it
+--     from that day.
 -- Such a request moves up the line once late and does not close itself for
 -- silence. Called only by the functions below.
 create or replace function public.request_late_from(p_request uuid, s uuid) returns date
 language sql stable security definer set search_path = '' as $$
   select case
            when r.asker_kind = 'staff' then r.needed_by
-           else greatest((r.last_message_at at time zone 'Asia/Kolkata')::date,
-                         (rr.reached_at at time zone 'Asia/Kolkata')::date)
+           else public.first_school_day_from(r.school_id,
+                  greatest((r.last_message_at at time zone 'Asia/Kolkata')::date,
+                           (rr.reached_at at time zone 'Asia/Kolkata')::date))
          end
     from public.requests r
     join public.request_recipients rr on rr.request_id = r.id and rr.school_id = r.school_id and rr.current
@@ -200,7 +215,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.request_late_from(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.request_late_from(uuid, uuid) is
-  'The day a request''s lateness counts from, null when it is not late work: the needed-by day of work a member of staff asked of a member of staff, a department or the office (never a substitution request); the day a family''s still unanswered message to the office or a department was written (or reached it, if later). Late work moves up the line and does not close itself for silence.';
+  'The day a request''s lateness counts from, null when it is not late work: the needed-by day of work a member of staff asked of a member of staff, a department or the office (never a substitution request); the first school day on or after the day a family''s still unanswered message to the office or a department was written (or reached it, if later). Late work moves up the line and does not close itself for silence.';
 
 -- Whether a member of staff is on Rahat today: a sign-in, a role that signs
 -- in, joined and not yet left, as department_people_today() reads it.
@@ -257,6 +272,10 @@ create table public.request_escalations (
   -- As what: the holder, the head of a department, the in-charge of the
   -- Class, the admin, or the principal.
   reached_as text not null,
+  -- The day its lateness counted from (request_late_from()): a round of
+  -- the climb. A family's message answered and written again climbs again
+  -- from its new day; the rows of the earlier round stay as they were.
+  late_from date not null,
   -- How many school days late it was when it reached them.
   school_days_late integer not null,
   reached_at timestamptz not null default now(),
@@ -273,12 +292,12 @@ create table public.request_escalations (
 );
 
 comment on table public.request_escalations is
-  'Each time late work reached someone (the owner, 27 November 2026): the holder''s reminder (step 1), the one above them (step 2: a department''s head, the in-charge of the Class, or the admin) and the principal (step 3), with whom it reached and how many school days late it was. Written only by Rahat''s clock (late_work_steps()); never changed; each member of staff reads only the rows that reached them.';
+  'Each time late work reached someone (the owner, 27 November 2026): the holder''s reminder (step 1), the one above them (step 2: a department''s head, the in-charge of the Class, or the admin) and the principal (step 3), with whom it reached, the day its lateness counted from (one round of the climb each) and how many school days late it was. Written only by Rahat''s clock (late_work_steps()); never changed; each member of staff reads only the rows that reached them.';
 
 alter table public.request_escalations enable row level security;
 -- One reminder per piece of work, and each person reached at most once by it.
-create unique index request_escalations_one_reminder on public.request_escalations (request_id) where step = 1;
-create unique index request_escalations_once_each on public.request_escalations (request_id, staff_id) where step > 1;
+create unique index request_escalations_one_reminder on public.request_escalations (request_id, late_from) where step = 1;
+create unique index request_escalations_once_each on public.request_escalations (request_id, late_from, staff_id) where step > 1;
 create index request_escalations_request_idx on public.request_escalations (request_id, school_id);
 create index request_escalations_staff_idx on public.request_escalations (staff_id, school_id);
 create index request_escalations_school_idx on public.request_escalations (school_id);
@@ -314,7 +333,8 @@ create policy request_escalations_own_read on public.request_escalations for sel
 
 -- The one above whoever has a piece of work (the owner, 27 November 2026):
 --   - work to a department (the office's included): the department's head
---     today;
+--     today, unless whoever took it is the principal or in charge of the
+--     whole school;
 --   - work to a person: the head today of a switched-on department they are
 --     in and do not head, unless they are the principal or in charge of the
 --     whole school, whom a department's head is not above;
@@ -349,7 +369,7 @@ begin
     return query
       select distinct m.staff_id, 'head'::text
         from public.department_members m
-       where m.school_id = s and m.department_id = v_rr.department_id and m.is_head
+       where m.school_id = s and m.department_id = v_rr.department_id and m.is_head and v_rank < 2
          and public.heads_department_today(s, v_rr.department_id, m.staff_id)
          and m.staff_id is distinct from p_holder and m.staff_id is distinct from p_asker;
     if found then
@@ -446,7 +466,9 @@ revoke execute on function public.late_work_principals(uuid, uuid, uuid) from pu
 -- named later is not sent work already past her step), each person at most
 -- once for each piece of work, and an event is kept for each. A step that
 -- found nobody (no head, no admin) is taken again at the next run, so it
--- reaches whoever holds the place once someone does. Answers how many rows
+-- reaches whoever holds the place once someone does. Each round of the
+-- climb (its late_from) takes its steps afresh: a family's message answered
+-- and written again starts from the reminder. Answers how many rows
 -- it wrote.
 -- Called only by requests_upkeep().
 create or replace function public.late_work_steps(p_today date) returns integer
@@ -482,9 +504,9 @@ begin
     v_holder := case when v_r.to_kind = 'staff' then v_r.to_staff else v_r.claimed_by end;
 
     with put as (
-      insert into public.request_escalations (request_id, school_id, step, staff_id, reached_as, school_days_late)
-      values (v_r.id, v_r.school_id, 1, v_holder, 'holder', v_late)
-      on conflict (request_id) where step = 1 do nothing
+      insert into public.request_escalations (request_id, school_id, step, staff_id, reached_as, late_from, school_days_late)
+      values (v_r.id, v_r.school_id, 1, v_holder, 'holder', v_r.late_from, v_late)
+      on conflict (request_id, late_from) where step = 1 do nothing
       returning request_id, school_id, step, reached_as
     )
     insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
@@ -496,11 +518,13 @@ begin
 
     if v_late >= 1 + v_step then
       with put as (
-        insert into public.request_escalations (request_id, school_id, step, staff_id, reached_as, school_days_late)
-        select v_r.id, v_r.school_id, 2, a.staff_id, a.reached_as, v_late
+        insert into public.request_escalations (request_id, school_id, step, staff_id, reached_as, late_from, school_days_late)
+        select v_r.id, v_r.school_id, 2, a.staff_id, a.reached_as, v_r.late_from, v_late
           from public.late_work_above(v_r.school_id, v_r.id, v_holder, v_r.asker_staff_id) a
-         where not exists (select 1 from public.request_escalations e where e.request_id = v_r.id and e.step = 2)
-        on conflict (request_id, staff_id) where step > 1 do nothing
+         where not exists (
+           select 1 from public.request_escalations e where e.request_id = v_r.id and e.late_from = v_r.late_from and e.step = 2
+         )
+        on conflict (request_id, late_from, staff_id) where step > 1 do nothing
         returning request_id, school_id, step, reached_as
       )
       insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
@@ -513,11 +537,13 @@ begin
 
     if v_late >= 1 + 2 * v_step then
       with put as (
-        insert into public.request_escalations (request_id, school_id, step, staff_id, reached_as, school_days_late)
-        select v_r.id, v_r.school_id, 3, p.id, 'principal', v_late
+        insert into public.request_escalations (request_id, school_id, step, staff_id, reached_as, late_from, school_days_late)
+        select v_r.id, v_r.school_id, 3, p.id, 'principal', v_r.late_from, v_late
           from public.late_work_principals(v_r.school_id, v_holder, v_r.asker_staff_id) as p(id)
-         where not exists (select 1 from public.request_escalations e where e.request_id = v_r.id and e.step = 3)
-        on conflict (request_id, staff_id) where step > 1 do nothing
+         where not exists (
+           select 1 from public.request_escalations e where e.request_id = v_r.id and e.late_from = v_r.late_from and e.step = 3
+         )
+        on conflict (request_id, late_from, staff_id) where step > 1 do nothing
         returning request_id, school_id, step, reached_as
       )
       insert into public.events (school_id, actor_id, entity_type, entity_id, action, payload)
@@ -799,9 +825,9 @@ comment on function public.requests_upkeep() is
 -- With its title, whether a member of staff or a family asked and who, who
 -- has it (nobody named for a department's that nobody is handling), the
 -- department it went to, the needed-by day (staff work only), the day it
--- counts from, the school days late today (an item shows only while it is
--- late, so a family's message answered and written again waits until it is
--- late again), when it reached them, and whether they may
+-- counts from, the school days late today (only this round's steps: a
+-- family's message answered and written again reaches each person again
+-- only when its new round reaches their step), when it reached them, and whether they may
 -- open the conversation (they are a side of it: requests_i_see()). One
 -- item per piece of work, and never the asker's own as its holder. Never
 -- its messages.
@@ -823,12 +849,14 @@ language sql stable security definer set search_path = '' as $$
       from public.request_escalations e
       join me on me.id = e.staff_id
      where e.school_id = s and e.step > 1
+       and e.late_from = public.request_late_from(e.request_id, s)
     union all
     select e.request_id, 'holder', e.reached_at
       from public.request_escalations e
       join public.request_recipients rr on rr.request_id = e.request_id and rr.school_id = e.school_id and rr.current
       cross join me
      where e.school_id = s and e.step = 1
+       and e.late_from = public.request_late_from(e.request_id, s)
        and not exists (
          select 1 from public.requests ra where ra.id = e.request_id and ra.school_id = s and ra.asker_staff_id = me.id
        )

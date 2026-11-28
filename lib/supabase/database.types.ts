@@ -7833,6 +7833,7 @@ export type Database = {
       request_escalations: {
         Row: {
           id: string
+          late_from: string
           reached_as: string
           reached_at: string
           request_id: string
@@ -7843,6 +7844,7 @@ export type Database = {
         }
         Insert: {
           id?: string
+          late_from: string
           reached_as: string
           reached_at?: string
           request_id: string
@@ -7853,6 +7855,7 @@ export type Database = {
         }
         Update: {
           id?: string
+          late_from?: string
           reached_as?: string
           reached_at?: string
           request_id?: string
@@ -11441,6 +11444,7 @@ export type Database = {
       file_readable: { Args: { p_file: string }; Returns: boolean }
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
+      first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
       forget_habit: { Args: { p_habit_key: string; p_school_id: string }; Returns: undefined }
       forget_memory: { Args: { p_entry: string }; Returns: string[] }

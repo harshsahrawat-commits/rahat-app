@@ -550,9 +550,13 @@ step, one item each, never a list of who is slow or a count per person.
 counts from). Two kinds of open request: work a member of staff sent with a
 needed-by day, to a member of staff, a department or the office, past that
 day; and a family's message to the office or a department whose last message
-is still the family's, from the day it was written (or reached the office, if
-Rahat moved it there later from a Class teacher who left). A reply stops a
-family's; the family writing again starts it from that day. Not a
+is still the family's, from the first school day on or after the day it was
+written (or reached the office, if Rahat moved it there later from a Class
+teacher who left), so one written on a Sunday is first late on Tuesday, as one
+written on Monday is (`first_school_day_from()`). A reply stops a family's;
+the family writing again starts a new climb from that day, the reminder
+first, each step reaching whoever holds its place again only when the new
+round gets there (`request_escalations.late_from` keys each round). Not a
 substitution request, which its register closes; not a family's message to a
 member of staff, such as their child's Class teacher, nor anything sent to a
 family; nothing between staff without a needed-by day. Those keep decision
@@ -583,9 +587,9 @@ never the person who asked, and never anyone below whoever has it
 (`late_work_rank()`: the principal, then an in-charge of the whole school,
 then one of only some Classes, then everyone else). So a wing's in-charge's
 late work goes to an in-charge of the whole school, not another wing's; a
-vice principal's skips the department head and the in-charges, goes to the
-admin, then to the principal only; and the principal's own goes to the admin
-and stops there.
+vice principal's skips the department head (also of a department's work she
+took on) and the in-charges, goes to the admin, then to the principal only;
+and the principal's own goes to the admin and stops there.
 
 **Who reads what.** `request_escalations` keeps each step: whom it reached, as
 what and how late it was; each member of staff reads only their own rows, and

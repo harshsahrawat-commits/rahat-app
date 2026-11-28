@@ -30282,6 +30282,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         ),
       ).d;
       await client.query("set local session_replication_role = replica");
+      // Time passing: the steps already taken keep counting from the moved needed-by day (one round of the climb).
+      await client.query("update request_escalations set late_from = $2::date where request_id = $1 and late_from = (select needed_by from requests where id = $1)", [request, needed]);
       await client.query("update requests set sent_on = least(sent_on, $2::date), needed_by = $2::date where id = $1", [request, needed]);
       await client.query("set local session_replication_role = origin");
       expect(one(await client.query<{ n: number }>("select school_days_late($1, $2::date, " + TODAY + ") as n", [S5, needed])).n).toBe(late);
@@ -30503,8 +30505,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await reached(withVice)).toEqual([[1, w.vp, "holder"], [2, w.ad, "admin"], [3, w.pr, "principal"]]);
         // Class VI's in-charge's: the in-charge of the whole school, then the principal (the vice principal is reached once only).
         expect(await reached(withWing)).toEqual([[1, w.ic, "holder"], [2, w.vp, "in_charge"], [3, w.pr, "principal"]]);
-        // The principal in a department she does not head: its head is not above her either.
+        // A department's work the principal took on: its head is not above her, so it goes to the admin.
         await client.query("insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, false, null)", [S5, w.finance, w.pr]);
+        await as(SH);
+        const toFinance = await ask({ toDepartment: w.finance });
+        await as(PR);
+        await client.query("select claimed_by_name from claim_request($1)", [toFinance]);
+        await as(null);
+        await lateBy(toFinance, 2);
+        await upkeep();
+        expect((await steps(toFinance)).filter((x) => x.step === 2).map((x) => [x.staff_id, x.reached_as])).toEqual([[w.ad, "admin"]]);
+
+        // The principal in a department she does not head: its head is not above her either.
         await as(SH);
         const inFinance = await ask({ toStaff: w.pr });
         await as(null);
@@ -30540,20 +30552,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           return id;
         };
-        /** On the owner connection: the family's message written (and reaching the office) `late` school days before today. */
+        /** On the owner connection: the family's message written (and reaching the office) on a school day `late` school days before today. */
         const writtenLateBy = async (request: string, late: number, late_work = true) => {
           const day = one(
             await client.query<{ d: string }>(
-              `select (d - 1)::text as d from (
+              `select d::text as d from (
                  select g::date as d from generate_series(${TODAY}, ${TODAY} - 60, interval '-1 day') g
                   where school_open_on($1, g::date) order by g desc offset $2 limit 1) x`,
-              [S5, late - 1],
+              [S5, late],
             ),
           ).d;
           const at = "(($2::date + time '10:00') at time zone 'Asia/Kolkata')";
+          const before = one(await client.query<{ d: string | null }>("select request_late_from($1, $2)::text as d", [request, S5])).d;
           await client.query("set local session_replication_role = replica");
           await client.query(`update requests set sent_at = ${at}, sent_on = $2::date, last_message_at = ${at} where id = $1`, [request, day]);
           await client.query(`update request_recipients set reached_at = ${at} where request_id = $1`, [request, day]);
+          // Time passing, not a new round: this round's steps keep counting from the moved day.
+          await client.query("update request_escalations set late_from = request_late_from($1, $3) where request_id = $1 and late_from = $2::date", [request, before, S5]);
           await client.query("set local session_replication_role = origin");
           if (late_work) {
             expect(one(await client.query<{ n: number }>("select school_days_late($1, request_late_from($2, $1), " + TODAY + ") as n", [S5, request])).n).toBe(late);
@@ -30610,8 +30625,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("set local session_replication_role = replica");
         await client.query("update requests set last_message_side = 'asker', last_message_at = now() where id = $1", [request]);
         await client.query("set local session_replication_role = origin");
-        expect(one(await client.query<{ d: string }>("select (request_late_from($1, $2) = " + TODAY + ")::text as d", [request, S5])).d).toBe("true");
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) >= " + TODAY + " as ok", [request, S5])).ok).toBe(true);
         for (const uid of [AR, T2, PR]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // Unanswered again, it climbs again from the reminder: the office first, the head and the principal only at their steps.
+        await writtenLateBy(request, 1);
+        expect((await upkeep()).late).toBe(1);
+        expect((await lateFor(as, AR)).map((r) => [r.reached_as, r.school_days_late])).toEqual([["holder", 1]]);
+        // Mr Arun took it on when he replied, so the reminder is his alone this time.
+        for (const uid of [T2, PR, VP]) expect(await lateFor(as, uid), uid).toEqual([]);
+        await writtenLateBy(request, 2);
+        await upkeep();
+        expect((await lateFor(as, T2)).map((r) => r.reached_as)).toEqual(["head"]);
+        expect(await lateFor(as, PR)).toEqual([]);
+        expect((await steps(request)).length).toBe(6); // the first round's four, and this one's reminder and head
+
+        // A message written on a day the school is closed counts from its next school day, as one written that morning would.
+        const closed = (
+          await client.query<{ d: string; first: string; open: boolean }>(
+            `select g::date::text as d, first_school_day_from($1, g::date)::text as first, school_open_on($1, first_school_day_from($1, g::date)) as open
+               from generate_series(${TODAY} - 14, ${TODAY}, interval '1 day') g where not school_open_on($1, g::date) limit 1`,
+            [S5],
+          )
+        ).rows[0];
+        if (closed) {
+          expect(closed.first > closed.d).toBe(true);
+          expect(closed.open).toBe(true);
+        }
 
         // A family's message to a member of staff, such as a Class teacher, is not late work: it keeps the seven quiet days.
         const toTeacher = await familyAsks({ staff: w.t2 });
@@ -30640,6 +30680,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         "request_late_from(uuid,uuid)",
         "staff_on_rahat_today(uuid,uuid)",
         "late_work_rank(uuid,uuid)",
+        "first_school_day_from(uuid,date)",
         "request_escalations_guard()",
       ]) {
         for (const role of ["anon", "authenticated", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);

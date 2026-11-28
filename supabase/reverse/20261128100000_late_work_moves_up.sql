@@ -268,6 +268,7 @@ drop function public.request_escalations_guard();
 drop function public.late_work_rank(uuid, uuid);
 drop function public.staff_on_rahat_today(uuid, uuid);
 drop function public.request_late_from(uuid, uuid);
+drop function public.first_school_day_from(uuid, date);
 drop function public.school_days_late(uuid, date, date);
 drop function public.late_work_step_days(uuid);
 
