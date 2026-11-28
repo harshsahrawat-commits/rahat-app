@@ -52833,7 +52833,7 @@
      "kind": "link",
      "written": "/${school}/messages",
      "pattern": "/*/messages",
-     "at": "app/[school]/messages/[requestId]/page.tsx:191",
+     "at": "app/[school]/messages/[requestId]/page.tsx:192",
      "from": "screen",
      "targets": [
       "/[school]/messages",
@@ -52844,7 +52844,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/messages/[requestId]/page.tsx:257",
+     "at": "app/[school]/messages/[requestId]/page.tsx:261",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -52854,7 +52854,7 @@
      "kind": "link",
      "written": "/${school}/admin/teaching",
      "pattern": "/*/admin/teaching",
-     "at": "app/[school]/messages/[requestId]/page.tsx:260",
+     "at": "app/[school]/messages/[requestId]/page.tsx:264",
      "from": "screen",
      "targets": [
       "/[school]/admin/teaching"
@@ -52863,7 +52863,7 @@
     {
      "kind": "link",
      "computed": "register",
-     "at": "app/[school]/messages/[requestId]/page.tsx:211",
+     "at": "app/[school]/messages/[requestId]/page.tsx:215",
      "from": "screen"
     },
     {
@@ -53289,32 +53289,32 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:125",
+     "at": "app/[school]/messages/[requestId]/page.tsx:126",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:129",
+     "at": "app/[school]/messages/[requestId]/page.tsx:130",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/messages/[requestId]/page.tsx:131",
+     "at": "app/[school]/messages/[requestId]/page.tsx:132",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/messages/[requestId]/page.tsx:124",
+     "at": "app/[school]/messages/[requestId]/page.tsx:125",
      "from": "screen"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/messages/[requestId]/page.tsx:351",
+     "at": "app/[school]/messages/[requestId]/page.tsx:355",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/messages/[requestId]/page.tsx:147",
+     "at": "app/[school]/messages/[requestId]/page.tsx:148",
      "from": "screen"
     },
     {
@@ -76554,7 +76554,7 @@
     {
      "kind": "link",
      "computed": "FAMILY_MESSAGES_PATH",
-     "at": "app/parent/ParentConversation.tsx:89",
+     "at": "app/parent/ParentConversation.tsx:90",
      "from": "screen"
     },
     {

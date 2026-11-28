@@ -61,6 +61,7 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   cover_max_a_day: "at most how many substitutions one person is suggested for in a day",
   cover_principal: "whether the principal is suggested as a substitute: never, or only when nobody else is free",
   cover_order: "whom Rahat suggests first as a substitute: whoever already teaches the class, or whoever has taken fewest",
+  late_work_step_days: "how many school days late work waits with one person before it moves up to the one above them, then the principal",
 };
 
 /**

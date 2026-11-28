@@ -32,6 +32,11 @@
  * teaches the class or whoever covered least this month ("knows_the_class" by
  * default).
  *
+ * Late work's step (migration 20261128100000, the owner, 27 November 2026;
+ * docs/communication.md, "Late work moves up the line"): how many school days
+ * late work waits with whoever has it, then with the one above them, before it
+ * moves up again (1 to 5, 1 by default).
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -56,6 +61,7 @@ export const SETTING_KEYS = [
   "cover_max_a_day",
   "cover_principal",
   "cover_order",
+  "late_work_step_days",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -81,6 +87,9 @@ export type CoverPrincipal = (typeof COVER_PRINCIPAL)[number];
 export const COVER_ORDER = ["knows_the_class", "fewest_covers"] as const;
 export type CoverOrder = (typeof COVER_ORDER)[number];
 
+/** How many school days late work waits at each step before it moves up the line (the owner, 27 November 2026). */
+export const LATE_WORK_STEP_DAYS_RANGE = { min: 1, max: 5 } as const;
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -99,6 +108,8 @@ export type SchoolSettings = {
   coverPrincipal: CoverPrincipal;
   /** Whom Rahat puts first among the free. */
   coverOrder: CoverOrder;
+  /** How many school days late work waits at each step before it moves up the line. */
+  lateWorkStepDays: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -111,6 +122,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   coverMaxADay: 2,
   coverPrincipal: "never",
   coverOrder: "knows_the_class",
+  lateWorkStepDays: 1,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -137,6 +149,15 @@ function isCoverMaxADay(value: unknown): value is number {
     Number.isInteger(value) &&
     value >= COVER_MAX_A_DAY_RANGE.min &&
     value <= COVER_MAX_A_DAY_RANGE.max
+  );
+}
+
+function isLateWorkStepDays(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= LATE_WORK_STEP_DAYS_RANGE.min &&
+    value <= LATE_WORK_STEP_DAYS_RANGE.max
   );
 }
 
@@ -178,6 +199,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (COVER_PRINCIPAL as readonly unknown[]).includes(value);
     case "cover_order":
       return (COVER_ORDER as readonly unknown[]).includes(value);
+    case "late_work_step_days":
+      return isLateWorkStepDays(value);
     default:
       return false;
   }
@@ -204,6 +227,7 @@ export function settingsFromRows(
     else if (key === "cover_max_a_day") out.coverMaxADay = value as number;
     else if (key === "cover_principal") out.coverPrincipal = value as CoverPrincipal;
     else if (key === "cover_order") out.coverOrder = value as CoverOrder;
+    else if (key === "late_work_step_days") out.lateWorkStepDays = value as number;
   }
   return out;
 }
@@ -225,6 +249,13 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);
     if (!isStandingAnswerHours(n)) return { ok: false, reason: "out_of_range" };
+    return { ok: true, value: n };
+  }
+  if (key === "late_work_step_days") {
+    if (text === "") return { ok: true, value: null };
+    if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
+    const n = Number(text);
+    if (!isLateWorkStepDays(n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
   }
   if (key === "cover_max_a_day") {

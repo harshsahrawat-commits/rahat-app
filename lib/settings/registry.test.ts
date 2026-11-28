@@ -10,7 +10,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two and cover's three", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, cover's three and late work's step", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -21,6 +21,7 @@ describe("the settings registry", () => {
       "cover_max_a_day",
       "cover_principal",
       "cover_order",
+      "late_work_step_days",
     ]);
   });
 
@@ -29,7 +30,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to cover suggested twice a day at most, never the principal, those who know the class first", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to cover suggested twice a day at most, never the principal, those who know the class first, and to late work moving up a step each school day", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -40,6 +41,7 @@ describe("the settings registry", () => {
       coverMaxADay: 2,
       coverPrincipal: "never",
       coverOrder: "knows_the_class",
+      lateWorkStepDays: 1,
     });
   });
 });
@@ -121,6 +123,17 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(isValidSettingValue("cover_order", "never")).toBe(false);
   });
 
+  it("accepts late work's step only as a whole number of school days from 1 to 5", () => {
+    for (const v of [1, 2, 5]) expect(isValidSettingValue("late_work_step_days", v)).toBe(true);
+    for (const v of [0, 6, 1.5, "2", null]) {
+      expect(isValidSettingValue("late_work_step_days", v), String(v)).toBe(false);
+    }
+    expect(parseSettingInput("late_work_step_days", " 3 ")).toEqual({ ok: true, value: 3 });
+    expect(parseSettingInput("late_work_step_days", "")).toEqual({ ok: true, value: null });
+    expect(parseSettingInput("late_work_step_days", "9")).toEqual({ ok: false, reason: "out_of_range" });
+    expect(parseSettingInput("late_work_step_days", "two")).toEqual({ ok: false, reason: "not_a_whole_number" });
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -143,6 +156,7 @@ describe("settingsFromRows", () => {
         { key: "cover_max_a_day", value: 3 },
         { key: "cover_principal", value: "last" },
         { key: "cover_order", value: "fewest_covers" },
+        { key: "late_work_step_days", value: 2 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -154,6 +168,7 @@ describe("settingsFromRows", () => {
       coverMaxADay: 3,
       coverPrincipal: "last",
       coverOrder: "fewest_covers",
+      lateWorkStepDays: 2,
     });
   });
 

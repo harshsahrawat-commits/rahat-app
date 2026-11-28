@@ -8,7 +8,9 @@
  * wrote on for seven days (or past its needed-by day, if later), moves an
  * open request on from a Class teacher who handed over, a group's teacher
  * who no longer teaches it or a leaver, and frees an office request a leaver
- * had taken. Rahat's line on each tells the people in it.
+ * had taken. Rahat's line on each tells the people in it. Late work (lib/requests/late.ts)
+ * never expires: the same call moves it up the line and answers how many it
+ * reached as `late`.
  *
  * Then the counters the plan asks for from day one (docs/communication.md,
  * section 2, "The lists, the clock and the counters"), as the help desks define
