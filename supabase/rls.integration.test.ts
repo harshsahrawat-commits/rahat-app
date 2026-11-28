@@ -33458,7 +33458,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(
         one(await client.query("select public, file_size_limit::int as file_size_limit, allowed_mime_types from storage.buckets where id = 'board-circulars'")),
       ).toEqual({ public: false, file_size_limit: 20971520, allowed_mime_types: ["application/pdf"] });
-      const policies = (await client.query("select policyname from pg_policies where schemaname = 'storage' and qual like '%board-circulars%'")).rows;
+      const policies = (await client.query("select policyname from pg_policies where schemaname = 'storage' and (qual like '%board-circulars%' or with_check like '%board-circulars%')")).rows;
       expect(policies).toEqual([]);
       for (const table of ["board_circulars", "board_circular_readings", "board_checks"]) {
         expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);

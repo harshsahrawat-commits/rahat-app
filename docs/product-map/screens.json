@@ -1397,7 +1397,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:746"
+     "at": "app/[school]/page.tsx:703"
     },
     {
      "label": "Open the register",
@@ -1409,13 +1409,13 @@
      "label": "Open Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:516"
+     "at": "app/[school]/page.tsx:512"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:528"
+     "at": "app/[school]/page.tsx:524"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1488,7 +1488,7 @@
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:539",
+     "at": "app/[school]/page.tsx:535",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1501,7 +1501,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:405"
+     "at": "app/[school]/page.tsx:401"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1549,13 +1549,13 @@
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:714"
+     "at": "app/[school]/page.tsx:671"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:647"
+     "at": "app/[school]/page.tsx:643"
     }
    ],
    "access": [
@@ -1613,7 +1613,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:183",
+     "at": "app/[school]/waiting.ts:189",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -2458,6 +2458,96 @@
    ],
    "differences": null,
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show, and accounts@dev-school.test looks after salaries (supabase/seed.sql, block 10)."
+  },
+  {
+   "route": "/[school]/circulars",
+   "name": "Board circulars",
+   "area": "Staff",
+   "purpose": "Every CBSE circular Rahat kept in the last year, in two plain lines each, for whoever receives the board's circulars at a CBSE school: the principal, the vice principal and the admin by default (docs/board-circulars.md; the owner, 31 October 2026). Reached from a circular's item in Waiting for you or For your information; it has no side menu row yet, and can be pinned as a Quick link.",
+   "shows": [
+    "The heading 'Board circulars' and 'Every circular CBSE has sent since Rahat began watching, in two plain lines: what it is about, and what it asks of your school and by when.'; at a school whose board on Settings is not CBSE, 'Board circulars reach CBSE schools. Your school's board on Settings is not CBSE.' and nothing else",
+    "When the watcher's check of CBSE's page failed today, in red: 'Rahat couldn't check CBSE's site today, so a circular sent today may not be here yet. Rahat tries again tomorrow morning.'",
+    "'Search the circulars', a search box with 'Search', and 'Show every circular' while a search is shown; a search that finds nothing says 'No circular matches \"…\".'",
+    "Each circular, the newest first: its title, its standing ('Act by 30 Nov 2026', 'Asks schools to act; no last date given' or 'For information'), 'Source: CBSE', its date and its Classes ('Classes 9 to 12', 'Every Class'), the two plain lines, 'This may change your report card layout.' for one about assessment, and 'Open the circular'. One not read yet says 'Rahat is reading this one.', one Rahat could not read 'Rahat couldn't read this one. Open it to see what it says.', and one with no PDF 'CBSE gave no PDF for this one.'",
+    "With no circular yet: 'No circulars yet. Rahat checks CBSE's site every morning, and new ones appear here.'"
+   ],
+   "actions": [
+    {
+     "label": "Search",
+     "does": "Shows only the circulars whose title or lines hold every word typed (?q=)",
+     "calls": null,
+     "at": "app/[school]/circulars/page.tsx:66"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Show every circular",
+     "to": "/[school]/circulars",
+     "when": "while a search is shown",
+     "at": "app/[school]/circulars/page.tsx:86"
+    },
+    {
+     "label": "Open the circular",
+     "to": null,
+     "when": "On each circular Rahat keeps a copy of; opens in a new tab",
+     "at": "app/[school]/circulars/page.tsx:141",
+     "toNote": "Rahat's own copy of the PDF, through /api/circulars/<id>/pdf, which reads the circular as the person before fetching the file"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Receive the board's circulars' at this school: the Principal kind by default and the school's admin, as the admin (migration 20261128120000), or anyone the school gave the tick to. Row-level security shows the circulars only at a school whose board is CBSE (boards_i_follow()).",
+     "at": "app/[school]/circulars/page.tsx:40",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them the tick: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/circulars/page.tsx:41",
+     "text": "if (!actor || !actor.codes.includes(RECEIVE_CODE)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Board circulars shows only the school of the address.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is kept on production yet: the watcher and reader run only once BOARD_CIRCULARS is on, after the bank's paid check. The seed school's board is not set, so on the local stack the page says the school is not CBSE until the admin types CBSE on Settings."
   },
   {
    "route": "/[school]/salaries/[month]",

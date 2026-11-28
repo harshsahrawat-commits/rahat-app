@@ -37,6 +37,7 @@ describe("the side menu's places", () => {
       writesNotices: false,
       looksAfterSalaries: false,
       arrangesCover: false,
+      followsBoard: false,
     });
     expect(db.calls.some((c) => c.table === "rpc.my_codes")).toBe(false);
   });
@@ -129,6 +130,7 @@ describe("the side menu's places", () => {
       writesNotices: false,
       looksAfterSalaries: false,
       arrangesCover: false,
+      followsBoard: false,
     });
   });
 });
