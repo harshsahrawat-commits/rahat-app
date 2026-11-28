@@ -52,7 +52,13 @@ const ReadingSchema = z.object({
   last_date_quote: z.string().nullable().describe("The circular's own words giving the last date for schools, or null."),
 });
 
-export type Lines = { summary: string; account: string; lastDateQuote: string | null };
+export type Lines = {
+  summary: string;
+  account: string;
+  lastDateQuote: string | null;
+  /** The tokens the reading took, for the cost the by-hand check reports. */
+  usage?: { inputTokens: number; outputTokens: number };
+};
 
 /** The two lines as one summary: trimmed, the first two kept, within the table's 600 characters. */
 export function summaryOf(lines: readonly string[]): string | null {
@@ -87,7 +93,12 @@ export async function readCircularPdf(pdf: Uint8Array, circular: { title: string
     const summary = summaryOf(out.lines);
     if (!summary) return null;
     const quote = out.last_date_quote?.trim() || null;
-    return { summary, account: out.account.trim().slice(0, 2000), lastDateQuote: quote };
+    return {
+      summary,
+      account: out.account.trim().slice(0, 2000),
+      lastDateQuote: quote,
+      usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
+    };
   } catch (e) {
     console.error("[board-circulars] reading failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
     return null;

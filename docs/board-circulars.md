@@ -89,8 +89,46 @@ Firecrawl, if CBSE's page ever changes shape or blocks Rahat, changes those two 
 The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest; the next
 day's check then keeps the last 30 days' circulars again.
 
+## The switch
+
+Both the watcher and the reader run only when `BOARD_CIRCULARS=on` (`lib/feature-flags.ts`,
+`.env.example`). It stays off on production until the bank's paid check below has been judged and
+the circulars reach a screen.
+
+## The reader
+
+`lib/board-circulars/reader.ts`, on the same clock, reads each circular the watcher kept with a
+copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while the run has time:
+
+- **One bounded Claude call** (`DEFAULT_MODEL` at `CIRCULAR_EFFORT`, `lib/ai-models.ts`) reads
+  Rahat's copy of the PDF and answers in a fixed shape: the **two plain lines** (what it is about;
+  what it asks of schools and by when, or "For information: schools need do nothing."), a short
+  **account** for the judgments, and **the sentence that gives its last date, copied word for
+  word**. A Hindi or bilingual circular is read into English.
+- **The date is never the model's.** `lib/board-circulars/dates.ts` reads CBSE's ways of writing
+  a date from the quote (30.11.2026, 30/11/2026, 30th November 2026, November 30, 2026) and takes
+  the last one, if it falls on or after the circular's own date and within a year of it. "Within
+  15 days of this letter" gives no date: Rahat shows "act, no date given" rather than work one out.
+- **JEV judges the account** (`lib/board-circulars/judgments.ts`, the candidate the owner liked
+  on 1 November 2026) in one request: a Noul "does it ask schools to do anything?" with a Choice
+  of by a date / no date / information, read only above 0.7; one Noul per stage (Foundational,
+  Preparatory, Middle, Secondary, Senior Secondary) and one for every Class; one for assessment
+  and report cards. The code decides from the answers. Without TypeSafe's key, or when JEV fails,
+  only what code can tell is kept: a date the circular gives means "by a date", otherwise
+  information, with no Classes.
+- **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
+  answer with the quote. A circular is tried on the two days after it was kept, so a PDF the model
+  cannot read costs at most eight tries and is then shown by its title alone.
+
+**The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
+2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),
+with the close calls flagged. Its free test checks that the code reads every marked date from the
+circular's own words. `npm run circulars:read` (`reader.live.test.ts`, skipped by default) reads
+all thirty for real on a machine that can reach CBSE with both keys, and writes report.json and
+report.md with every line, quote, JEV answer and miss, and the cost. The 0.7 and 0.5 lines are set
+from that report before the switch is turned on.
+
 ## Still to build
 
-The reader of each new circular (two plain lines and the judgments), the items in For your
-information and Waiting for you, and the Board circulars page come in the next pull requests of
-this flow; this document grows with each.
+The items in For your information and Waiting for you, and the Board circulars page, come in the
+next pull requests of this flow; this document grows with each.
