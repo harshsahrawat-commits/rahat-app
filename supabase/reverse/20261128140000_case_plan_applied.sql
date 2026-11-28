@@ -28,6 +28,7 @@ drop function public.school_rulebook_guard();
 drop trigger case_plans_applied_guard on public.case_plans;
 drop function public.case_plan_applied_guard();
 drop table public.case_applied_changes;
+drop function public.case_applied_change_check();
 drop table public.case_applications;
 drop function public.case_application_check();
 

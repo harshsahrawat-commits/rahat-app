@@ -75,24 +75,35 @@ create trigger case_applications_guard before insert or update on public.case_ap
 
 -- A plan is applied only from the version carrying the heads' go-ahead. The
 -- version's row is locked first, so a go-ahead taken back at the same moment
--- waits for this and is then refused by the guard on case_plans below.
+-- waits for this and is then refused by the guard on case_plans below. An
+-- application is never born put back, and once put back its count is not
+-- filled any more: what was put back stays as it was put back.
 create or replace function public.case_application_check() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform 1 from public.case_plans p
-   where p.id = new.plan_id and p.case_id = new.case_id and p.go_ahead_at is not null
-     for update;
-  if not found then
-    raise exception 'a plan is applied only from the version that carries the heads'' go-ahead'
-      using errcode = 'check_violation', hint = 'case_plan_no_go_ahead';
+  if tg_op = 'INSERT' then
+    if new.put_back_at is not null then
+      raise exception 'a plan is applied before it can be put back'
+        using errcode = 'check_violation', hint = 'case_application_put_back';
+    end if;
+    perform 1 from public.case_plans p
+     where p.id = new.plan_id and p.case_id = new.case_id and p.go_ahead_at is not null
+       for update;
+    if not found then
+      raise exception 'a plan is applied only from the version that carries the heads'' go-ahead'
+        using errcode = 'check_violation', hint = 'case_plan_no_go_ahead';
+    end if;
+  elsif old.put_back_at is not null and new.counted is distinct from old.counted then
+    raise exception 'a plan put back is not counted again'
+      using errcode = 'check_violation', hint = 'case_application_put_back';
   end if;
   return new;
 end;
 $$;
 revoke execute on function public.case_application_check() from public, anon, authenticated, service_role;
 comment on function public.case_application_check() is
-  'Refuses an application of a plan version that does not carry the heads'' go-ahead (hint case_plan_no_go_ahead), locking the version first. Fired only by its trigger on case_applications.';
-create trigger case_applications_check before insert on public.case_applications
+  'Refuses an application of a plan version that does not carry the heads'' go-ahead (hint case_plan_no_go_ahead), locking the version first; an application born put back, or counted after it was put back (hint case_application_put_back). Fired only by its trigger on case_applications.';
+create trigger case_applications_check before insert or update on public.case_applications
   for each row execute function public.case_application_check();
 
 -- The go-ahead stays while the plan stands applied: it is what the batch
@@ -155,10 +166,14 @@ create table public.case_applied_changes (
     and (before is null or (jsonb_typeof(before) = 'object' and octet_length(before::text) <= 262144))
     and (after is null or (jsonb_typeof(after) = 'object' and octet_length(after::text) <= 262144))
   ),
-  -- A row of another school's never enters this school's record.
+  -- A row of another school's never enters this school's record: a row
+  -- that names a school names this one, and the school's own row is only
+  -- this school's. A table whose rows name no school (a link between two of
+  -- the school's records) is the applying's to keep inside the school.
   constraint case_applied_changes_school_check check (
-    (before is null or not before ? 'school_id' or before ->> 'school_id' = school_id::text)
-    and (after is null or not after ? 'school_id' or after ->> 'school_id' = school_id::text)
+    (before is null or not before ? 'school_id' or before ->> 'school_id' is not distinct from school_id::text)
+    and (after is null or not after ? 'school_id' or after ->> 'school_id' is not distinct from school_id::text)
+    and (table_name <> 'schools' or row_key ->> 'id' is not distinct from school_id::text)
   ),
   constraint case_applied_changes_put_back_check check (put_back is null or put_back in ('put_back', 'changed_since'))
 );
@@ -166,6 +181,28 @@ comment on table public.case_applied_changes is
   'Each record of the school''s Rahat that applying a plan added or changed (docs/adapting-plan.md, section 5.5), in the order it was written: its table and key, a plain line for the Rahat team, and the row as it was before and after, so the plan can be put back as one step; then whether put back did so, or left it because it changed since. Never changes but for that outcome, filled once. Read by the Rahat team through case_rows(); written only by the applying.';
 alter table public.case_applied_changes enable row level security;
 create index case_applied_changes_case_idx on public.case_applied_changes (case_id, school_id);
+
+-- A change is recorded only into an application that stands: one put back
+-- takes no more, so nothing is written that putting back would miss. The
+-- application's row is locked first, so a put back at the same moment waits.
+create or replace function public.case_applied_change_check() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.case_applications a
+   where a.id = new.application_id and a.case_id = new.case_id and a.put_back_at is null
+     for update;
+  if not found then
+    raise exception 'a change is recorded only into a plan that stands applied'
+      using errcode = 'check_violation', hint = 'case_application_put_back';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.case_applied_change_check() from public, anon, authenticated, service_role;
+comment on function public.case_applied_change_check() is
+  'Refuses a change recorded into an application that has been put back (hint case_application_put_back), locking the application first. Fired only by its trigger on case_applied_changes.';
+create trigger case_applied_changes_check before insert on public.case_applied_changes
+  for each row execute function public.case_applied_change_check();
 create trigger case_applied_changes_guard before insert or update on public.case_applied_changes
   for each row execute function public.case_row_guard(
     'fixed:application_id', 'fixed:position', 'fixed:table_name', 'fixed:row_key', 'fixed:summary',
@@ -280,6 +317,10 @@ begin
     new.changed_by := old.changed_by;
   end if;
   if new.removed_at is distinct from old.removed_at then
+    -- Taken out now, by whoever is signed in: never on a day of their choosing.
+    if v_me is not null and new.removed_at is not null then
+      new.removed_at := now();
+    end if;
     new.removed_by := case when new.removed_at is null then null else coalesce(v_me, new.removed_by) end;
   elsif v_me is not null then
     new.removed_by := old.removed_by;

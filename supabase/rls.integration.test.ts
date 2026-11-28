@@ -33074,7 +33074,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(TEAM);
           expect(await hintFrom(CHANGE_ROW, ["case_plans", c.id, c.plan, JSON.stringify({ go_ahead_from: "Mrs Kapoor and Mr Verma" })])).toBe("no error");
           await as(null);
-          expect(await hintFrom(INSERT, [c.id, S1, c.plan])).toBe("no error");
+          const again = await insId(INSERT, [c.id, S1, c.plan]);
+          // An application put back takes no more changes and is not counted any more; none is born put back.
+          await client.query("update case_applications set put_back_at = now() where id = $1", [again]);
+          expect(await hintFrom("update case_applications set counted = '{}' where id = $1", [again])).toBe("case_application_put_back");
+          expect(
+            await hintFrom(
+              `insert into case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, after)
+               values ($1, $2, $3, 1, 'staff', '{"id": "x"}', 'Late', '{}')`,
+              [c.id, S1, again],
+            ),
+          ).toBe("case_application_put_back");
+          expect(await hintFrom(INSERT.replace("plan_id)", "plan_id, put_back_at)").replace("$3)", "$3, now())"), [c.id, S1, c.plan])).toBe("case_application_put_back");
         });
       });
 
@@ -33087,6 +33098,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                               values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`;
           const good = [c.id, S1, app, 9, "staff", '{"id": "x"}', "Added Mrs Sharma to the staff", null, '{"school_id": "' + S1 + '"}'];
           expect(await hintFrom(ADD_CHANGE, good)).toBe("no error");
+          // The school's own row is this school's to record.
+          expect(await hintFrom(ADD_CHANGE, [...good.slice(0, 3), 11, "schools", `{"id": "${S1}"}`, "Renamed the school", `{"id": "${S1}"}`, `{"id": "${S1}"}`])).toBe("no error");
           const bad: [string, unknown[]][] = [
             ["the same place twice", [...good.slice(0, 3), 9, ...good.slice(4)]],
             ["a case table", [...good.slice(0, 3), 10, "case_findings", ...good.slice(5)]],
@@ -33100,6 +33113,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ["another school's row after", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Other", null, `{"school_id": "${S2}"}`]],
             ["another school's row before", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Other", `{"school_id": "${S2}"}`, `{"school_id": "${S1}"}`]],
             ["position nought", [...good.slice(0, 3), 0, ...good.slice(4)]],
+            ["a row that names no school", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Nobody's", null, '{"school_id": null}']],
+            ["another school's own row", [...good.slice(0, 3), 10, "schools", `{"id": "${S2}"}`, "Renamed", `{"id": "${S2}"}`, `{"id": "${S2}"}`]],
           ];
           for (const [why, params] of bad) {
             const err = await attempt(ADD_CHANGE, params);
@@ -33194,8 +33209,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
           // Taking a line out and putting it back in are stamped too; empty words are refused.
           await as(ADM);
-          await client.query("update school_rulebook set removed_at = now() where id = $1", [leave]);
-          expect(one(await client.query("select removed_by from school_rulebook where id = $1", [leave])).removed_by).toBe(ADM);
+          // Taken out now, whatever day the admin's change names.
+          await client.query("update school_rulebook set removed_at = '2026-01-01' where id = $1", [leave]);
+          expect(one(await client.query("select removed_by, removed_at > now() - interval '1 minute' as now from school_rulebook where id = $1", [leave]))).toEqual({ removed_by: ADM, now: true });
           await client.query("update school_rulebook set removed_at = null where id = $1", [leave]);
           expect(one(await client.query("select removed_by from school_rulebook where id = $1", [leave])).removed_by).toBe(null);
           expect((await attempt("update school_rulebook set words = '  ' where id = $1", [leave]))?.code).toBe("23514");

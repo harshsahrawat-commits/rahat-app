@@ -948,12 +948,14 @@ teacher, and is Finance switched on with someone in it who can sign in
   (hint `case_plan_no_go_ahead`), one application of a case stands at a
   time, and the go-ahead cannot be taken back or reworded while it stands
   (`case_plan_applied`); once the plan is put back the go-ahead is free
-  again, and the plan may be applied again.
+  again, and the plan may be applied again. An application put back takes
+  no more changes and is not counted again (`case_application_put_back`),
+  so nothing is written that putting back would miss.
 - **Each record the batch added or changed** is a row of
   `case_applied_changes`, in the order it was written: the school's table
   and the columns that find the row, a plain line for the Rahat team ("Added
   Mrs Sharma to the staff"), and the row before (none when the batch added
-  it) and after. Nothing in it changes but the outcome of putting back, filled
+  it) and after; a row that names a school names this one. Nothing in it changes but the outcome of putting back, filled
   once: put back, or left as it was because it changed since. It never names
   a case table or the team's list, and a row carrying another school's id is
   refused. Both are case tables like A1's: nobody holds a right on them, the
@@ -962,7 +964,8 @@ teacher, and is Finance switched on with someone in it who can sign in
   in Rahat it belongs (a place of the plan, or `procedure`) and no name of
   who said it. Every member of staff reads the lines in use, and the admin
   also the ones taken out; only the admin corrects a line's words or takes it
-  out (or back in), each stamped with who and when, and the words as applied
+  out (or back in), each stamped with who and when (taken out now, never on a
+  day of their choosing), and the words as applied
   are kept beside a correction. Nobody at the school adds or deletes a line,
   parents and the Rahat team read none of it, and nothing is deleted. Lines
   are added only by applying the plan.
