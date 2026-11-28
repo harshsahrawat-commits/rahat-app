@@ -142,6 +142,21 @@ export function settingsCopy(t: Terms) {
         outOfRange: "The hours must be from 0 to 168.",
       },
     },
+    lateWork: {
+      heading: "Late work moving up",
+      current: (days: number) => (days === 1 ? "1 school day at each step" : `${days} school days at each step`),
+      label: "School days",
+      hint: "A whole number from 1 to 5. Leave it empty for Rahat's 1 school day.",
+      /** Beside the box; hidden from screen readers, as the hint says it. */
+      suffix: "school days",
+      note:
+        "When work a colleague asked for with a needed-by day is still not done after that day, or a parent's message to the office or a department has no reply, Rahat first reminds whoever has it. After this many more school days it reaches the one above them (their department's head, the in-charge of that part of the school, or the admin), and after as many again, the principal. They see only that it is late and who has it, never the messages.",
+      reset: "Saved. Back to Rahat's 1 school day.",
+      errors: {
+        notWholeNumber: "Write the school days as a whole number, such as 2.",
+        outOfRange: "The school days must be from 1 to 5.",
+      },
+    },
     errors: {
       notAnOption: "Choose one of the words offered.",
       notWholeNumber: "Write the pass mark as a whole number, such as 33.",

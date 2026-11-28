@@ -5,12 +5,14 @@ import { isId } from "@/lib/requests/compose";
 import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS, coverDayOk, registerHref } from "@/lib/requests/cover";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
-import { NOTICE_REPLY_WORDS, offersReply } from "@/lib/requests/notice-reply";
+import { NOTICE_REPLY_WORDS, offersReply, replyTitle } from "@/lib/requests/notice-reply";
 import { readRequestDepartments, readRequestPeople, withDepartments } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { readSectionLabel } from "../names";
 import { staffNotices } from "../../notices/received";
+import { staffLateWork } from "../../requests-reads";
+import { LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, lateAskee } from "@/lib/requests/late";
 import NewMessageForm from "./NewMessageForm";
 
 export const metadata = { title: "New message — Rahat" };
@@ -58,6 +60,13 @@ const words = MESSAGES_WORDS.compose;
  * one child's parents (?child=<id>&from=notice), the ordinary form about that
  * child, with the family chosen and the words typed on the notice carried
  * over by the browser (lib/requests/notice-ask.ts), never through the address.
+ *
+ * ASK ABOUT LATE WORK: from "Ask <name>" on a late item in Waiting for you
+ * (?late=<request>; lib/requests/late.ts), for the one above or the principal
+ * who may not open the late conversation: the same form writes to whoever has
+ * it (or the department nobody in which has taken it) only, a question titled
+ * "About: <its title>". A request that is not late work waiting for the
+ * person opens the ordinary form.
  */
 export default async function NewMessagePage({
   params,
@@ -71,10 +80,11 @@ export default async function NewMessagePage({
     setup?: string | string[];
     notice?: string | string[];
     from?: string | string[];
+    late?: string | string[];
   }>;
 }) {
   const { school } = await params;
-  const { child, register, day, setup, notice, from } = await searchParams;
+  const { child, register, day, setup, notice, from, late } = await searchParams;
   const actor = await staffForPage(school);
   if (!actor) notFound();
   const today = todayInIndia();
@@ -173,7 +183,7 @@ export default async function NewMessagePage({
               people={people}
               about={null}
               today={today}
-              reply={{ back, noticeTitle: reached.title }}
+              reply={{ back, title: replyTitle(reached.title) }}
             />
           </>
         ) : (
@@ -181,6 +191,54 @@ export default async function NewMessagePage({
             {reply.gone(reached.sender_name)}{" "}
             <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
               {reply.other}
+            </a>
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  // "Ask <name>" from a late item: whoever has the late work only.
+  const lateId = typeof late === "string" && isId(late) ? late.toLowerCase() : null;
+  const lateRow = lateId ? ((await staffLateWork(school)) ?? []).find((r) => r.request_id === lateId) : undefined;
+  const askee = lateRow ? lateAskee(lateRow) : null;
+  if (lateRow && askee) {
+    const ask = LATE_COMPOSE_WORDS;
+    const back = `/${school}`;
+    const book = await readRequestPeople(actor.supabase, actor.schoolId, "staff", null);
+    // The department by its name, as late_work_i_see() gives it; the office is the address book's own entry.
+    const departments = lateRow.holder_staff_id === null && lateRow.department_name !== "The office" ? await readRequestDepartments(actor.supabase, actor.schoolId) : [];
+    const people =
+      lateRow.holder_staff_id !== null
+        ? book.filter((p) => p.kind === "staff" && p.staffId === lateRow.holder_staff_id)
+        : lateRow.department_name === "The office"
+          ? book.filter((p) => p.kind === "office")
+          : departments.filter((d) => d.name === lateRow.department_name);
+    return (
+      <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
+        <a href={back} className="text-[15px] text-muted hover:text-text underline underline-offset-4 decoration-muted/40">
+          {ask.back}
+        </a>
+        <h1 className="mt-4 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{ask.heading(askee)}</h1>
+        {people.length === 1 ? (
+          <>
+            <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
+              {ask.intro(lateRow.title, LATE_ITEM_WORDS.daysLate(lateRow.school_days_late))}
+            </p>
+            <NewMessageForm
+              school={school}
+              schoolId={actor.schoolId}
+              people={people}
+              about={null}
+              today={today}
+              reply={{ back, title: LATE_ITEM_WORDS.askTitle(lateRow.title), legend: ask.toLegend, hint: ask.toHint }}
+            />
+          </>
+        ) : (
+          <p className={`mt-3 text-text text-[18px] leading-[1.55] ${PROSE}`}>
+            {ask.gone(askee)}{" "}
+            <a href={`/${school}/messages/new`} className="underline underline-offset-4 decoration-muted/60 hover:decoration-text">
+              {ask.other}
             </a>
           </p>
         )}
