@@ -609,7 +609,7 @@ export const TASK_BANK: readonly BankTask[] = [
     lang: "en",
     words: "Put Kabir's mark in Sample test 2 as 30",
     reads: ["my_tests"],
-    // The principal keeps no group's marks: no card.
+    // The principal teaches no group in the seed, so keeps no group's marks (marks.enter reaches only taught groups): no card.
     card: null,
     says: [],
   },

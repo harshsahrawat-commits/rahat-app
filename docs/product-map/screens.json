@@ -1103,7 +1103,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:331"
+     "at": "app/[school]/page.tsx:335"
     },
     {
      "label": "Class (Choose a class)",
@@ -1209,14 +1209,14 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:346",
+     "at": "app/[school]/page.tsx:350",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:337",
+     "at": "app/[school]/page.tsx:341",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1390,7 +1390,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:678"
+     "at": "app/[school]/page.tsx:682"
     },
     {
      "label": "Open the register",
@@ -1402,7 +1402,7 @@
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:499"
+     "at": "app/[school]/page.tsx:503"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1468,14 +1468,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:294",
+     "at": "app/[school]/page.tsx:298",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:510",
+     "at": "app/[school]/page.tsx:514",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1488,7 +1488,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:388"
+     "at": "app/[school]/page.tsx:392"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1530,13 +1530,13 @@
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:646"
+     "at": "app/[school]/page.tsx:650"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:618"
+     "at": "app/[school]/page.tsx:622"
     }
    ],
    "access": [
@@ -8710,20 +8710,20 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:255"
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:256"
     },
     {
      "label": "Today / Yesterday / day buttons",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Any day but today; today's button has no ?day",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:282",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:283",
      "toNote": "/[school]/sections/[sectionId]/attendance?day=YYYY-MM-DD"
     },
     {
      "label": "Ask a colleague to take it",
      "to": "/[school]/messages/new",
      "when": "Today's register, while a child is not marked yet",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:303",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:304",
      "toNote": "/[school]/messages/new?register=<the Section>&day=<today>: New message as a substitution request"
     },
     {
@@ -8797,7 +8797,7 @@
      ],
      "result": "opens",
      "note": "Any teacher can open any class of their school (the owner, 1 October 2026), unless the admin took that class's register from them (#64)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:110",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:111",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -8806,7 +8806,7 @@
      ],
      "result": "opens",
      "note": "The school's admin opens every class's register and takes it, as a teacher does, under the same seven-day rule (admin_holds(), #1051); they reach it from the Section's attendance in Classes",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:110",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:111",
      "text": "const covering = !(await takesHere(actor, sectionId));"
     },
     {
@@ -8815,7 +8815,7 @@
      ],
      "result": "not-found",
      "note": "Only when the class in the address is not one of this school's, or is malformed",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:108",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:109",
      "text": "if (!section?.class_levels || !section.academic_sessions) return null;"
     },
     {
@@ -8828,7 +8828,7 @@
      ],
      "result": "opens",
      "note": "Whoever said \"I'll do it\" on a substitution request for this register about today, while it is open or done: today's day only (#718; registers_i_cover(), migration 20261111020000)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:111",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:112",
      "text": "if (covering && !(await coversHere(actor, sectionId))) return null;"
     },
     {
@@ -8840,7 +8840,7 @@
      ],
      "result": "refused",
      "note": "They do not take attendance (the owner, 1 October 2026): 'This page is for the staff who take this class's attendance.' and who they are signed in as, with 'Go to your home', beside the side menu (#228). An ability from the admin can give them a class's register (#64). Whoever said \"I'll do it\" on a substitution request for this register opens it on that day only (#718)",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:164",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:165",
      "text": "if (refused) return <RefusalView words={refused} />;"
     },
     {
@@ -8853,7 +8853,7 @@
      ],
      "result": "not-found",
      "note": "Only when the address names no Section of this school, or is malformed: 'This page doesn't exist.'",
-     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:131",
+     "at": "app/[school]/sections/[sectionId]/attendance/page.tsx:132",
      "text": "if (!section) return null;"
     }
    ],

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-27 at 67e4307
+verified: 2026-11-28 at e9b5c5b
 ---
 
 # How Rahat understands a school
@@ -694,10 +694,13 @@ next Section. A year-end promotion screen is designed but not built yet
   The Class teacher takes her own Section's; when she is away, the teacher who
   has the Section in the first period takes it. **Rahat records who marked
   each child**, and when, and keeps every earlier mark with its marker in the
-  ledger. The principal, the office and the counsellor do not mark or change
-  attendance; they, and every teacher, can see it. The admin may take any
+  ledger. The office and the counsellor do not mark or change attendance;
+  they, the principal and every teacher can see it. The admin may take any
   Section's register since #1051 ([part 10](#10-what-the-admin-controls)),
-  and is not asked to. **The one
+  and is not asked to. The principal takes any Section's register since
+  20261128000000 (an in-charge, her own Classes'), because a principal is a
+  teacher with more responsibilities and may teach (the owner, 27 November
+  2026). **The one
   exception is a cover**: whoever says "I'll do it" on a colleague's request
   to take a Section's register can take that register on that day only, even
   the principal or the office (#718, the owner's decision of 10 November
