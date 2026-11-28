@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CASE_COPY, caseSchool } from "../case-view";
 import PlanDocument from "./PlanDocument";
 import { GapAnswers, HeadsChoices, MakePlan, VersionMarks } from "./PlanForms";
-import { choicesView, gapsView, PLAN_COPY, planBody, planNow, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
+import { choicesView, gapsView, PLAN_COPY, planBody, planNow, planPdfHref, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
 
 /**
  * The week-two plan of a school's case file, for the Rahat team
@@ -119,6 +119,20 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
               </h2>
               <VersionStatus version={latest} />
               <VersionMarks slug={school.slug} version={latest} />
+              {latest.saved && latest.checked ? (
+                <p className="mt-6 max-w-[80ch] text-[15px] leading-[1.5] text-muted">
+                  {/* A new tab, not the download attribute: a refusal comes back as plain words, which the member reads there. */}
+                  <a
+                    href={planPdfHref(school.caseId, latest.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-text underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted"
+                  >
+                    {w.pdf.download}
+                  </a>
+                  <span className="ml-2">{w.pdf.downloadHint}</span>
+                </p>
+              ) : null}
               {latest.saved ? (
                 <div className={`mt-8 ${box}`}>
                   <p className={`mb-6 ${muted}`}>{w.version.document}</p>

@@ -49,6 +49,14 @@ export const PLAN_COPY = {
     openChoices: "The heads still have a choice to make in this version. Record their choices, then make the next version.",
     document: "The plan as the heads read it",
   },
+  pdf: {
+    download: "Download as PDF, for the school",
+    downloadHint: "The plan as the principal and the school's other decision makers read it, to give their go-ahead on.",
+    notChecked: "Check this version first: the school reads only what you have checked.",
+    gone: "That version is not in this case file.",
+    failed: "The PDF couldn't be made. Try again.",
+    tooMany: "That's a lot of downloads at once. Wait a moment, then carry on.",
+  },
   gaps: {
     title: "Your answer on what Rahat does not do yet",
     lead: "The plan tells the heads, for each of these, whether Rahat is building it for every school or does not plan it.",
