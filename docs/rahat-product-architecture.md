@@ -51,7 +51,8 @@ nearly every need a new school brings will already be a setting or a module in t
 so onboarding gets shorter with every school.
 
 The test that separates a product from an agency is *what varies from one school to the
-next*. In an agency, code varies per client. In Rahat, only data varies. The founder's
+next*. In an agency, code varies per client. In Rahat, only data varies: a school's settings, and which
+modules of the one codebase are switched on for it. The founder's
 reasoning: schools in India share foundations set by their board, whether CBSE, ICSE or a
 state board, and the differences between schools do not need a separate codebase each.
 
@@ -81,7 +82,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
 | Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned |
-| The modules switched on for it | section 1, "One Rahat, many loadouts" | Not built yet: the per-school switch and the first module come with capability 6 ([the capability 6 plan](adapting-plan.md), section 8) |
+| The modules switched on for it | section 1, "One Rahat, many loadouts" | Not built yet: the per-school switch is A16 of [the capability 6 plan](adapting-plan.md), section 8 |
 | Procedures, reasons and reference material | section 3, "School knowledge" | Partly built: the school's skills ([the Rahat bar](rahat-bar.md), section 7), notes for the record on a child or an application ([memory](memory.md)) and the school's documents; the reasons and the informal who-does-what are not |
 | Each person's memory and approved skills | section 3, "Personal" | Built: the diary ([memory](memory.md)) and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
 
@@ -381,15 +382,16 @@ one for each school's shared notes, both named on the server from the row
    may show a record kept elsewhere, clearly marked as not managed by Rahat
    ([model](school-configuration-model.md#the-five-cbse-foundations)).
 2. Check it is not simply an unfamiliar name or value; those are configuration (section 4).
-3. Open a GitHub issue for it, linked to the vision inventory
+3. Check the library first: what Rahat already has (the code, the code graph, the shared
+   development memory and the product map) may already do it, as a setting or a module
+   another school switched on (the founder, 28 November 2026). If it does, it is set-up,
+   not a gap.
+4. Open a GitHub issue for it, linked to the vision inventory
    ([#157](https://github.com/harshsahrawat-commits/rahat-app/issues/157)), written for the
    founder: what it is, who it affects, the proposed capability.
-4. Check the library first: what Rahat already has (the code, the code graph, the shared
-   development memory and the product map) may already do it, as a setting or a module
-   another school switched on (the founder, 28 November 2026).
 5. The founder decides: build it as a module for this school, switched on for it; build it
    for every school; or leave it unsupported (the founder, 28 November 2026, in place of
-   "every school or unsupported"). Either way it is built once, in the one codebase.
+   "every school or unsupported"). Whatever is built is built once, in the one codebase.
 6. Until then the school works around it, and Rahat's screens say so where it matters.
 
 ## 12. Five contrasting schools
@@ -478,7 +480,7 @@ is built yet, and nothing above depends on them.
 - **On phones**, one Rahat app in each store, never one app per school. It opens on a common
   sign-in page, where the person chooses their school and then signs in to it.
 
-## 14. Decisions recorded on 29 September 2026
+## 14. Decisions recorded (29 September 2026, and decision 6 on 28 November 2026)
 
 1. **Boundary.** Rahat is one product for many schools; only data differs per school (decision 6
    adds the modules a school switches on). In the

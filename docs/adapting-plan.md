@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-28 at 687f21d
+verified: 2026-11-28 at 3b85e5f
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -875,7 +875,9 @@ document the heads can read in ten minutes:
 - **How this school does things**: the procedures Rahat has written down.
 - **Where the school said two things**, for the heads to choose.
 - **What Rahat does not do yet**, with the owner's answer on each: being
-  built for every school, or not planned.
+  built for this school, being built for every school, or not planned (the
+  founder, 28 November 2026, adding "for this school"; the plan screen offers
+  the first answer once A16 is built).
 
 It never names who said what, and it never lets a role do the naming. A
 finding carries a role only when at least three of the chosen people hold
@@ -1069,12 +1071,15 @@ Every thing a school tells Rahat lands in one of three places.
 | --- | --- | --- | --- |
 | **It fits** | Rahat already has a place for it: a setting, a list, a person, a record | "A teacher covers at most two periods a day." "Ms Kapoor handles payslips." "Second and fourth Saturdays are off." | It goes in the plan and is applied after the go-ahead |
 | **It is written down** | A procedure or a reason, in words. It guides Rahat and people; it does not stop anyone | "When a bus is late, the transport in-charge calls the Class teacher first." | A school skill, or a line in the school's rulebook |
-| **It is a gap** | Rahat would need a new screen, a new kind of record, a new permission, a new setting, or to stop someone doing something | "Attendance is taken every period." "Marks cannot be issued until the exam cell has signed." | It goes to the owner with who asked, by role, and why. Yes means it is built once, for every school, through the usual pull requests. No means the school's plan says "Rahat does not do this" |
+| **It is a gap** | Rahat would need a new screen, a new kind of record, a new permission, a new setting, or to stop someone doing something | "Attendance is taken every period." "Marks cannot be issued until the exam cell has signed." | First the Rahat team checks what Rahat already has (A17), so a gap is never something Rahat does already. Then it goes to the owner with who asked, by role, and why. The owner builds it as a module for this school, switched on only for it; builds it for every school; or says no, and the school's plan says "Rahat does not do this". Either kind is built once, in the one product, through the usual pull requests (the founder, 28 November 2026) |
 
 The line in one sentence: if the school's answer can be stored as a value in
 a list or a setting Rahat already has, or as words a person approves, it is
 set-up; if it needs Rahat to hold something new or to enforce something new,
-it is code, and code is never written for one school and never at night.
+it is code, and code is never written at night. Code written because one
+school needed it is a module of the one product, switched on for that school
+and ready for the next ([what Rahat is](rahat-product-architecture.md),
+section 1, "One Rahat, many loadouts").
 
 **The school's rulebook** is the one new kind of thing this adds. It is what
 [the product document](rahat-product-architecture.md) calls school knowledge
@@ -1114,7 +1119,7 @@ pass US$10 waits for the owner's yes.
 
 "Database" marks a pull request that carries a migration; one database change
 is in flight at a time. Every pull request that carries a migration (A1, A6,
-A9, A12, A13 and A14) is sensitive under [the review rules](code-review.md),
+A9, A12, A13, A14, A16 and A17) is sensitive under [the review rules](code-review.md),
 and so is A10, whose public webhook decides which school's case an outside
 email enters. Each of these runs on a careful thread and gets the security
 review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
@@ -1136,8 +1141,10 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
+| A16 | Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
+| A17 | Checking the library before a gap: each gap marked as already built, partly built or new after a look at the code, the code graph, the shared development memory and the product map, with what was found; the plan cannot be checked while a gap is unmarked | Change 8 |
 
-Fifteen pull requests and about six database changes, counted from this table;
+Seventeen pull requests and about eight database changes, counted from this table;
 a pull request that proves too large is split, as elsewhere.
 
 **Built ahead of the database slot (21 November 2026).** While the groundwork
