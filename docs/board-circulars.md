@@ -26,9 +26,10 @@ change your report card layout". A Board circulars page keeps them all.
 - **The tick "Receive the board's circulars"**, marked "Not in Rahat yet." on the Kinds screen until
   the circulars reach a screen, (`circulars.receive`, `lib/permissions/catalogue.ts`)
   is on for the Principal kind, which the principal, the vice principal and the in-charges sit on,
-  and the school's admin holds it by being the admin (`admin_holds()`). A school ticks it for any
-  other kind, or gives it to one person, on the Kinds and staff screens
-  ([staff kinds](staff-kinds.md)). Like salaries, it is given or taken for the whole school only.
+  and the school's admin holds it by being the admin (`admin_holds()`). Once the circulars reach a
+  screen, a school can tick it for any other kind on the Kinds screen, or give it to one person on
+  their page, which hides a tick marked not built until then ([staff kinds](staff-kinds.md)). Like
+  salaries, it is given or taken for the whole school only.
 - **Only a school whose board is CBSE.** `school_board()` reads the board the admin typed on
   Settings ("CBSE", "Central Board of Secondary Education", in any case), the same words
   `isCbse()` in `lib/attendance-rules/setup.ts` reads. Another board, or none, receives nothing.
@@ -58,8 +59,38 @@ admission documents bucket does ([operations](operations.md), "The board circula
 asks permission before linking to its site, so Rahat shows its own copy labelled "Source: CBSE",
 not a link.
 
+## The watcher
+
+`lib/board-circulars/watch.ts`, run by Rahat's clock (`app/api/clock/route.ts`) every hour, works
+once a day, from 5 in India's morning:
+
+- **One request for the page**, `https://www.cbse.gov.in/cbsenew/cbse.html`, with an honest
+  User-Agent naming Rahat and, when the last good check kept an ETag, `If-None-Match`, so an
+  unchanged page answers 304 and costs almost nothing. It runs from Rahat's own region in Mumbai
+  (`vercel.json`: `bom1`). No retries: a failed check waits for the next day.
+- **The list** is read by `parseLatest()` in `lib/board-circulars/cbse-page.ts`: the `<ul>` after
+  the heading "Latest @ CBSE", each live `<li>` (entries left in HTML comments are skipped), known
+  by its first link, with its title (no file size) and its dd/mm/yyyy date wherever the entry puts
+  it. The test holds real entries of the page as read on 28 November 2026. A page without the list
+  is a failed check, never a quiet day.
+- **Only entries dated in the last 30 days** are kept, at most 15 a day: older ones were news
+  before Rahat watched, and an undated one cannot be placed in time.
+- **Each new PDF is downloaded once**, refused when its first bytes are not a PDF or it passes
+  20 MB, stored at `cbse/<id>.pdf`, and its row written. A link that is not a PDF is kept with its
+  title and date only. A circular whose copy could not be fetched or stored is left for the next
+  day, and that day's check keeps no ETag, so the next request reads the whole page again.
+- **Each check is a row in `board_checks`**: changed (with how many were kept), unchanged, or
+  failed with a short plain reason, which becomes "Rahat couldn't check CBSE today". The clock's
+  own run records the counts too (`clock_runs.summary.board`).
+
+Fetching sits behind `fetchPage` and `fetchFile`, so moving it to a scraping service such as
+Firecrawl, if CBSE's page ever changes shape or blocks Rahat, changes those two only.
+
+The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest; the next
+day's check then keeps the last 30 days' circulars again.
+
 ## Still to build
 
-The watcher on Rahat's clock and the reader of each new circular, the items in For your
+The reader of each new circular (two plain lines and the judgments), the items in For your
 information and Waiting for you, and the Board circulars page come in the next pull requests of
 this flow; this document grows with each.
