@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-28 at 2343e72
+verified: 2026-11-28 at 3b85e5f
 ---
 
 # How Rahat understands a school
@@ -705,6 +705,20 @@ next Section. A year-end promotion screen is designed but not built yet
   to take a Section's register can take that register on that day only, even
   the principal or the office (#718, the owner's decision of 10 November
   2026; `registers_i_cover()`, migration 20261111020000).
+- **The principal sees the whole school's attendance today** on her home
+  page, under "Your school at a glance": the "Attendance today" tile counts
+  the children marked present across every Section open today, says how many
+  are marked so far, and names each Section whose register is late, with a
+  link to it while she takes registers. Only the marks of children placed in
+  the Section today count. A register is late once the Section's first
+  whole-Section lesson of the day has ended by its timetable (an optional
+  early period for some of its children does not count), or at 10:00 am
+  when it has no such lesson that day;
+  until then it is the Class teacher's alone, in their "Waiting for you"
+  (the owner, 3 November 2026: the principal need not watch work still
+  within its deadline; `lib/attendance/school-today.ts`, read in
+  `app/[school]/attendance-today-read.ts`). For the principal as the
+  database knows them (`schools_i_principal()`), as the other tiles are.
 - **Only the last seven days can be changed**: today and the six days before
   it, by the date in India. An older day is never changed through Rahat, and
   a day still to come is not marked. Only the Rahat team, working directly on

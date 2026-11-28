@@ -110,6 +110,8 @@ import MyAbsences from "./cover/MyAbsences";
 import { CoverVoice, VoiceLine } from "./cover/voice";
 import { payTileWords, readPayTile, type PayTile } from "@/lib/pay/tile";
 import { readCoversTile, type CoversTile } from "./cover/month-read";
+import { readAttendanceTodayTile, type AttendanceTodayTile } from "./attendance-today-read";
+import { schoolAttendanceTileWords } from "@/lib/attendance/school-today";
 import { readRulesTile } from "./classes/attendance-rules-read";
 import { rulesTileWords, SCHOOL_RULE_WORDS, type RulesTile } from "@/lib/attendance-rules/school";
 import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from "@/lib/school/departments-tile";
@@ -149,7 +151,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -207,6 +209,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // The "Attendance rules" tile for the principal and the admin: the children below a
     // Class's line or close to it (docs/attendance-rules.md); null for everyone else.
     readRulesTile(actor, today, () => schoolCalendars(schoolId)),
+    // The principal's "Attendance today": children present across the school, and the
+    // registers whose time has passed (lib/attendance/school-today.ts); null for everyone else.
+    readAttendanceTodayTile(actor, today, new Date(drawnAt), () => schoolCalendars(schoolId)),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -311,13 +316,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {payTile || coversTile || leave.tile || departmentsTile || rulesTile ? (
+      {attendanceTile || payTile || coversTile || leave.tile || departmentsTile || rulesTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
           </h2>
-          {/* Three a row from 52rem of content, so a 1440 px laptop takes three with the side menu open or closed, and five tiles sit 3 + 2 (#911). */}
+          {/* Three a row from 52rem of content, so a 1440 px laptop takes three with the side menu open or closed, and six tiles sit 3 + 3 (#911). */}
           <ul className="mt-5 grid grid-cols-1 gap-4 @min-[36rem]:grid-cols-2 @min-[52rem]:grid-cols-3">
+            {attendanceTile ? <AttendanceTodayTileCard tile={attendanceTile} school={school} links={teacher} /> : null}
             {payTile ? <PayTileCard tile={payTile} /> : null}
             {coversTile ? <CoversTileCard tile={coversTile} school={school} /> : null}
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
@@ -644,6 +650,45 @@ function RulesTileCard({ tile, school }: { tile: RulesTile; school: string }) {
           {SCHOOL_RULE_WORDS.tile.see}
         </a>
       )}
+    </li>
+  );
+}
+
+/**
+ * The principal's "Attendance today" tile: the children present across the
+ * school large, how many are marked so far, and each register whose time
+ * has passed with a way to it. A failed count says so in place of a number.
+ */
+function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceTodayTile; school: string; links: boolean }) {
+  const t = schoolAttendanceTileWords(tile);
+  return (
+    <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+      <p className="text-[15px] font-medium text-muted">{t.label}</p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+      {t.late.length > 0 ? (
+        <ul className="mt-1 flex flex-col">
+          {t.late.map((r) => (
+            <li key={r.sectionId}>
+              {/* A link only for a principal who takes registers: the register refuses anyone else. */}
+              {links ? (
+                <a
+                  href={`/${school}/sections/${r.sectionId}/attendance`}
+                  className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                >
+                  {r.words}
+                </a>
+              ) : (
+                <span className="text-[15px] leading-[1.5] text-text">{r.words}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {t.more ? <p className="text-[15px] leading-[1.5] text-muted">{t.more}</p> : null}
     </li>
   );
 }
