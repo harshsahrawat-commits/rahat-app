@@ -223,7 +223,7 @@ export default async function NewMessagePage({
         {people.length === 1 ? (
           <>
             <p className={`mt-3 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
-              {ask.intro(lateRow.title, LATE_ITEM_WORDS.daysLate(lateRow.school_days_late))}
+              {ask.intro(lateRow.title, LATE_ITEM_WORDS.daysLate(lateRow.school_days_late), lateRow.holder_staff_id === null)}
             </p>
             <NewMessageForm
               school={school}

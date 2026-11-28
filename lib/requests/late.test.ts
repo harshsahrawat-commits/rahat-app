@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaitingItem } from "@/lib/waiting/items";
-import { isLateWork, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
+import { isLateWork, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
 import type { RequestRecipient } from "./read";
 
 const to = (kind: RequestRecipient["kind"]) => ({ kind }) as RequestRecipient;
@@ -88,6 +88,19 @@ describe("withLateWork", () => {
     const { items, conversations } = withLateWork("s", [row({ reached_as: "holder", school_days_late: 1, opens: true })], [conversation("r1"), conversation("r2")]);
     expect(items).toEqual([]);
     expect(conversations.map((c) => c.detail)).toEqual(["1 school day late · For Finance · You're handling it", "For Finance · You're handling it"]);
+  });
+
+  it("never names the holder to the holder, and names the office in lower case mid-line", () => {
+    const [mine] = withLateWork("s", [row({ reached_as: "holder", school_days_late: 1, opens: true })], []).items;
+    expect(mine).toMatchObject({ detail: "From Mrs Sharma · 1 school day late", action: "Open" });
+    const [office] = withLateWork("s", [row({ department_name: "The office", holder_name: "Mrs Rao" })], []).items;
+    expect(office.detail).toBe("From Mrs Sharma · 3 school days late · With Mrs Rao (the office)");
+  });
+
+  it("asks a department in words that say its people read it, and starts a sentence with a capital", () => {
+    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", true)).toContain("everyone who handles the department's messages");
+    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", false)).toContain("only you and they read it");
+    expect(LATE_COMPOSE_WORDS.gone("the office")).toBe("The office can't be written to on Rahat now.");
   });
 
   it("keeps the asking title within a title's length", () => {

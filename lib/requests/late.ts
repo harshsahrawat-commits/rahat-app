@@ -114,12 +114,15 @@ const istDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "As
 /** The item's second line: who asked, how late, and with whom. */
 export function lateDetail(row: LateWorkRow): string {
   const w = LATE_ITEM_WORDS;
+  // Whoever holds it is never told who has it: it is them, or their department.
   const where =
-    row.holder_name !== null
-      ? w.withHolder(row.holder_name, row.reached_as === "holder" ? null : row.department_name)
-      : row.department_name !== null && row.reached_as !== "holder"
-        ? w.withDepartment(departmentWords(row.department_name)!)
-        : null;
+    row.reached_as === "holder"
+      ? null
+      : row.holder_name !== null
+        ? w.withHolder(row.holder_name, departmentWords(row.department_name))
+        : row.department_name !== null
+          ? w.withDepartment(departmentWords(row.department_name)!)
+          : null;
   return [w.from(row.asker_name), w.daysLate(row.school_days_late), where].filter(Boolean).join(" · ");
 }
 
@@ -166,10 +169,12 @@ export function withLateWork<T extends WaitingItem>(
 export const LATE_COMPOSE_WORDS = {
   back: "Back to Waiting for you",
   heading: (who: string) => `Ask ${who}`,
-  intro: (title: string, daysLate: string) =>
-    `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
+  intro: (title: string, daysLate: string, toDepartment: boolean) =>
+    toDepartment
+      ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and everyone who handles the department's messages; the late work's own messages stay with its two sides.`
+      : `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
   toLegend: "To",
   toHint: "Whoever has the late work.",
-  gone: (who: string) => `${who} can't be written to on Rahat now.`,
+  gone: (who: string) => `${who.charAt(0).toUpperCase()}${who.slice(1)} can't be written to on Rahat now.`,
   other: "Write a new message instead",
 } as const;
