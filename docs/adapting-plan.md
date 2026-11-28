@@ -1033,7 +1033,22 @@ the loader's connection that refuses any database not on this machine.
   first, and the count measures them), the procedures as school skills, and
   the settings a plan line names only in words ("the pass mark is 40
   percent"), which wait on the owner's answer on how such a line becomes an
-  exact change.
+  exact change; and each procedure drawn as a flow diagram in the PDF (below).
+- **The owner's answers of 28 November 2026**, for the parts still to come:
+  - *Procedures.* A procedure the school shares, in an interview, a document
+    or a list of steps, goes into the case like any other answer and is read
+    with the rest. In the document the school reads, each procedure is drawn
+    as a flow diagram, with its steps in words beside it.
+  - *Put back and the people.* Once the school's lists load through the plan,
+    putting the plan back undoes the settings and keeps the staff and children
+    it loaded, marked as loaded by the plan. Someone who really leaves goes
+    through Rahat's own leaving, which ends each of their links: a child's
+    last day (`app/actions/leaving.ts`), a member of staff's last day
+    ([the school's architecture](school-architecture.md), "A last day at the
+    school ends what a person holds") and a department switched off
+    ([departments](departments.md)).
+  - *Modules.* Only the Rahat team adds a module or switches one on or off for
+    a school; the school's admin switches the ordinary settings.
 
 ### 5.6 Rahat as a colleague
 
