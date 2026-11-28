@@ -1,0 +1,336 @@
+/**
+ * Applying a school's week-two plan to its database, and putting it back
+ * (docs/adapting-plan.md, section 5.5; pull request A12, part 2). The plain
+ * rules of what goes in are ./apply.ts; this writes them, over a direct
+ * connection as the migrations' role, the way the loader writes a school
+ * (scripts/school-import/db.mjs), so nobody is signed in and the tables' own
+ * rules and guards still check every row. It runs only as the Rahat team's
+ * command on a database on this machine (`npm run plan:apply`, ./apply.live.test.ts);
+ * A13 brings it to the live system as the team's action.
+ *
+ * ONE BATCH, BEFORE AND AFTER KEPT. Everything is written in one
+ * transaction: the application (case_applications), then each record added
+ * or changed, each noted in case_applied_changes in the order it was
+ * written with the row as it was before (none when the batch added it) and
+ * after. Then code counts the school (countAfter()) and keeps the count on
+ * the application. If any row is refused, nothing is written.
+ *
+ * PUT BACK AS ONE STEP. The changes go back in the opposite order. A row
+ * that still reads exactly as the batch left it is put back: a line the
+ * batch added to the rulebook is taken out (nothing in the rulebook is
+ * deleted), a member it added to Finance comes out, and Finance is switched
+ * off again if the batch switched it on. A row that changed since is left as
+ * it is and marked so, for the Rahat team to see.
+ *
+ * WHAT THIS PART WRITES: the school's rulebook, and Finance switched on with
+ * the people the owner named in it (decision 19), each matched by name to
+ * exactly one member of the school's staff. The readings of the school's
+ * lists go in through the loader's import code in the next step; the
+ * settings a plan line names in words wait on the owner's answer on how a
+ * line becomes an exact change. Until then a school's lists are loaded with
+ * `npm run school:import` first, and the count measures them.
+ *
+ * NO MODEL. Plain code decides every row.
+ */
+
+import type { PlanCase } from "@/app/team/[school]/plan/plan-view";
+import { batchForCase, countAfter, listTallies, type Application, type Batch, type CountInput, type Counted, type PlanVersion } from "./apply";
+
+/** The one thing this needs of a database connection: pg's Client has it. */
+export type Sql = { query: (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> };
+
+/** The school tables a batch writes, and so the only ones a put back touches; never the ledger, a document or a file. */
+export const APPLIED_TABLES = ["school_rulebook", "department_members", "departments"] as const;
+export type AppliedTable = (typeof APPLIED_TABLES)[number];
+
+/** A summary line is at most this long (case_applied_changes_summary_check). */
+const SUMMARY_CHARS = 500;
+
+export const APPLY_DB_WORDS = {
+  noSchool: (slug: string) => `There is no school at /${slug}.`,
+  noCase: "This school has no case file.",
+  noFinance: "This school has no Finance department.",
+  financeName: (name: string) => `Nobody on the school's staff is called ${name}, so they cannot be put in Finance. Correct the name in a new version of the plan.`,
+  financeTwice: (name: string) => `Two people on the school's staff are called ${name}. Rahat will not guess which one goes in Finance: say it in a new version of the plan.`,
+  nothingApplied: "No plan of this school stands applied, so there is nothing to put back.",
+} as const;
+
+export type ApplyResult =
+  | { ok: true; applicationId: string; batch: Batch; changes: string[]; counted: Counted }
+  | { ok: false; why: string };
+
+export type PutBackResult = { ok: true; applicationId: string; putBack: string[]; leftAsItIs: string[] } | { ok: false; why: string };
+
+const cut = (s: string) => (s.length <= SUMMARY_CHARS ? s : `${s.slice(0, SUMMARY_CHARS - 1)}…`);
+
+/** The rows of one case table, as the team's case_rows() hands them to the plan's page: the same columns and order. */
+async function caseTable(db: Sql, table: string, caseId: string): Promise<unknown[]> {
+  const got = await db.query(
+    `select coalesce(jsonb_agg(r.item order by (r.item ->> 'added_at')::timestamptz nulls last, r.item::text collate "C"), '[]'::jsonb) as rows
+       from (select to_jsonb(t.*) as item from public.${table} t where t.case_id = $1) r`,
+    [caseId],
+  );
+  return (got.rows[0]?.rows as unknown[]) ?? [];
+}
+
+export type CaseOnFile = { schoolId: string; caseId: string; c: PlanCase; plans: PlanVersion[]; applications: Application[] };
+
+/** The school's case, read as the plan's page reads it, with the case row locked so two runs never apply at once. */
+export async function readSchoolCase(db: Sql, slug: string): Promise<CaseOnFile | { why: string }> {
+  const school = (await db.query("select id, name from public.schools where slug = $1", [slug])).rows[0];
+  if (!school) return { why: APPLY_DB_WORDS.noSchool(slug) };
+  const opened = (await db.query("select id from public.onboarding_cases where school_id = $1 for update", [school.id])).rows[0];
+  if (!opened) return { why: APPLY_DB_WORDS.noCase };
+  const caseId = opened.id as string;
+  // One after another: a connection runs one query at a time.
+  const tables = ["case_people", "case_sources", "case_findings", "case_contradictions", "case_contradiction_findings", "case_proposals", "case_plans", "case_applications"];
+  const rows: unknown[][] = [];
+  for (const t of tables) rows.push(await caseTable(db, t, caseId));
+  const [people, sources, findings, contradictions, links, proposals, plans, applications] = rows;
+  return {
+    schoolId: school.id as string,
+    caseId,
+    c: {
+      schoolName: school.name as string,
+      people: people as PlanCase["people"],
+      sources: sources as PlanCase["sources"],
+      findings: findings as PlanCase["findings"],
+      contradictions: contradictions as PlanCase["contradictions"],
+      links: links as PlanCase["links"],
+      proposals: proposals as PlanCase["proposals"],
+    },
+    plans: plans as PlanVersion[],
+    applications: applications as Application[],
+  };
+}
+
+async function inTransaction<T>(db: Sql, fn: () => Promise<T>): Promise<T> {
+  await db.query("begin");
+  try {
+    const out = await fn();
+    await db.query("commit");
+    return out;
+  } catch (e) {
+    await db.query("rollback");
+    throw e;
+  }
+}
+
+/** A refusal that undoes the whole transaction but is an answer, not a fault. */
+class Refused extends Error {}
+
+/** A school row as JSON, the way case_applied_changes keeps it and a put back compares it. */
+async function rowOf(db: Sql, table: AppliedTable, id: string): Promise<Record<string, unknown> | null> {
+  const got = await db.query(`select to_jsonb(t.*) as row from public.${table} t where t.id = $1`, [id]);
+  return (got.rows[0]?.row as Record<string, unknown>) ?? null;
+}
+
+/**
+ * Applies the version of the plan carrying the heads' go-ahead to the school
+ * at `slug`, as one batch, and counts the school after. `today` is the day in
+ * India, from which new Finance members belong.
+ */
+export async function applyPlan(db: Sql, slug: string, today: string): Promise<ApplyResult> {
+  try {
+    return await inTransaction(db, async () => {
+      const read = await readSchoolCase(db, slug);
+      if ("why" in read) throw new Refused(read.why);
+      const answer = batchForCase(read.c, read.plans, read.applications, today);
+      if (!answer.ok) throw new Refused(answer.why);
+      const batch = answer.batch;
+      const { schoolId, caseId } = read;
+
+      // Finance's people first, so nothing is written for a plan that names someone the school does not have.
+      const finance = (await db.query("select id, is_on from public.departments where school_id = $1 and built_in_key = 'finance'", [schoolId])).rows[0];
+      if (!finance) throw new Refused(APPLY_DB_WORDS.noFinance);
+      const staffIds: { id: string; name: string }[] = [];
+      for (const name of batch.finance) {
+        const found = (
+          await db.query(
+            `select id, full_name from public.staff
+              where school_id = $1 and lower(btrim(full_name)) = lower(btrim($2))
+                and (left_on is null or left_on >= $3::date)`,
+            [schoolId, name, today],
+          )
+        ).rows;
+        if (found.length === 0) throw new Refused(APPLY_DB_WORDS.financeName(name));
+        if (found.length > 1) throw new Refused(APPLY_DB_WORDS.financeTwice(name));
+        staffIds.push({ id: found[0]!.id as string, name: found[0]!.full_name as string });
+      }
+
+      const applicationId = (
+        await db.query("insert into public.case_applications (case_id, school_id, plan_id) values ($1, $2, $3) returning id", [caseId, schoolId, batch.planId])
+      ).rows[0]!.id as string;
+      const changes: string[] = [];
+      const record = async (table: AppliedTable, id: string, summary: string, before: unknown, after: unknown) => {
+        changes.push(summary);
+        await db.query(
+          `insert into public.case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, before, after)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [caseId, schoolId, applicationId, changes.length, table, JSON.stringify({ id }), cut(summary), before === null ? null : JSON.stringify(before), JSON.stringify(after)],
+        );
+      };
+
+      // The rulebook: one line a row, with where it belongs and no word of who backs it.
+      for (const line of batch.rulebook) {
+        const row = (await db.query("insert into public.school_rulebook (school_id, place, words) values ($1, $2, $3) returning to_jsonb(school_rulebook.*) as row", [schoolId, line.place, line.words]))
+          .rows[0]!.row as Record<string, unknown>;
+        await record("school_rulebook", row.id as string, `Added to the rulebook: ${line.words}`, null, row);
+      }
+
+      // Finance: each person named, unless already in it today, then switched on (decision 19).
+      for (const person of staffIds) {
+        const inIt = await db.query(
+          `select 1 from public.department_members
+            where department_id = $1 and staff_id = $2 and valid_from <= $3::date and (valid_to is null or valid_to >= $3::date)`,
+          [finance.id, person.id, today],
+        );
+        if (inIt.rows.length > 0) continue;
+        const row = (
+          await db.query(
+            "insert into public.department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, $4) returning to_jsonb(department_members.*) as row",
+            [schoolId, finance.id, person.id, today],
+          )
+        ).rows[0]!.row as Record<string, unknown>;
+        await record("department_members", row.id as string, `Put ${person.name} in Finance`, null, row);
+      }
+      if (!finance.is_on) {
+        const before = await rowOf(db, "departments", finance.id as string);
+        const after = (await db.query("update public.departments set is_on = true where id = $1 returning to_jsonb(departments.*) as row", [finance.id])).rows[0]!
+          .row as Record<string, unknown>;
+        await record("departments", finance.id as string, "Switched Finance on", before, after);
+      }
+
+      const counted = countAfter(await countSchool(db, schoolId, today, listTallies(batch.readings)));
+      await db.query("update public.case_applications set counted = $2 where id = $1", [applicationId, JSON.stringify(counted)]);
+      return { ok: true as const, applicationId, batch, changes, counted };
+    });
+  } catch (e) {
+    if (e instanceof Refused) return { ok: false, why: e.message };
+    throw e;
+  }
+}
+
+/**
+ * What the school's Rahat holds today, for countAfter(): the Sections of its
+ * current session, the staff who have not left (the admin, whom school:create
+ * makes and no staff list names, aside), the children with a place in a
+ * Section of the current session, the Sections with no Class teacher today,
+ * and whether Finance is on and who in it can sign in. `lists` is what the
+ * school's own lists say (listTallies()).
+ */
+export async function countSchool(
+  db: Sql,
+  schoolId: string,
+  today: string,
+  lists: { staff: number | null; sections: number | null; children: number | null },
+): Promise<CountInput> {
+  const n = (
+    await db.query(
+      `select
+         (select count(*) from public.sections s join public.schools sc on sc.id = s.school_id and sc.current_session_id = s.session_id
+           where s.school_id = $1)::int as sections,
+         (select count(*) from public.staff st
+           where st.school_id = $1 and st.role <> 'admin' and (st.left_on is null or st.left_on >= $2::date))::int as staff,
+         (select count(distinct e.student_id) from public.enrollments e join public.schools sc on sc.id = e.school_id and sc.current_session_id = e.session_id
+           where e.school_id = $1 and e.status = 'active' and e.valid_from <= $2::date and (e.valid_to is null or e.valid_to >= $2::date))::int as children`,
+      [schoolId, today],
+    )
+  ).rows[0]!;
+  const without = (
+    await db.query(
+      `select public.section_label(cl.name, cl.short_name, s.name) as label
+         from public.sections s
+         join public.schools sc on sc.id = s.school_id and sc.current_session_id = s.session_id
+         join public.class_levels cl on cl.id = s.class_level_id
+        where s.school_id = $1
+          and not exists (
+            select 1 from public.responsibility_assignments ra
+             where ra.section_id = s.id and ra.code = 'class_teacher'
+               and ra.valid_from <= $2::date and (ra.valid_to is null or ra.valid_to >= $2::date))
+        order by cl.sort_order, s.name nulls first`,
+      [schoolId, today],
+    )
+  ).rows.map((r) => r.label as string);
+  const finance = (await db.query("select id, is_on from public.departments where school_id = $1 and built_in_key = 'finance'", [schoolId])).rows[0];
+  const canSignIn = finance
+    ? (
+        await db.query(
+          `select st.full_name from public.department_members m join public.staff st on st.id = m.staff_id
+            where m.department_id = $1 and m.valid_from <= $2::date and (m.valid_to is null or m.valid_to >= $2::date)
+              and st.user_id is not null and (st.left_on is null or st.left_on >= $2::date)
+            order by st.full_name`,
+          [finance.id, today],
+        )
+      ).rows.map((r) => r.full_name as string)
+    : [];
+  return {
+    sections: { inRahat: n.sections as number, inList: lists.sections },
+    staff: { inRahat: n.staff as number, inList: lists.staff },
+    children: { inRahat: n.children as number, inList: lists.children },
+    sectionsWithoutClassTeacher: without,
+    finance: { on: Boolean(finance?.is_on), canSignIn },
+  };
+}
+
+/** One change of an application, as case_applied_changes keeps it. */
+type Change = { id: string; position: number; table_name: string; row_key: { id?: unknown }; summary: string; before: Record<string, unknown> | null; after: Record<string, unknown> };
+
+const isApplied = (t: string): t is AppliedTable => (APPLIED_TABLES as readonly string[]).includes(t);
+
+/**
+ * Puts back the plan that stands applied to the school at `slug`, as one
+ * step: every change in the opposite order to the one it was written in.
+ */
+export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult> {
+  try {
+    return await inTransaction(db, async () => {
+      const read = await readSchoolCase(db, slug);
+      if ("why" in read) throw new Refused(read.why);
+      const standing = (
+        await db.query("select id from public.case_applications where case_id = $1 and put_back_at is null for update", [read.caseId])
+      ).rows[0];
+      if (!standing) throw new Refused(APPLY_DB_WORDS.nothingApplied);
+      const applicationId = standing.id as string;
+      const changes = (
+        await db.query(
+          "select id, position, table_name, row_key, summary, before, after from public.case_applied_changes where application_id = $1 order by position desc",
+          [applicationId],
+        )
+      ).rows as unknown as Change[];
+
+      // The Office takes Finance's work when Finance is switched off again, as it did before Finance was on (null means the Office).
+      const office = (await db.query("select id from public.departments where school_id = $1 and built_in_key = 'office'", [read.schoolId])).rows[0]?.id ?? null;
+      const putBack: string[] = [];
+      const leftAsItIs: string[] = [];
+      for (const ch of changes) {
+        if (!isApplied(ch.table_name) || typeof ch.row_key.id !== "string") throw new Error(`a batch never writes ${ch.table_name}`);
+        const table = ch.table_name;
+        const id = ch.row_key.id;
+        const now = await rowOf(db, table, id);
+        // Compared in the database, so a value reads the same however it was written.
+        const same = now !== null && ((await db.query("select $1::jsonb = $2::jsonb as same", [JSON.stringify(now), JSON.stringify(ch.after)])).rows[0]!.same as boolean);
+        if (!same) {
+          await db.query("update public.case_applied_changes set put_back = 'changed_since' where id = $1", [ch.id]);
+          leftAsItIs.push(ch.summary);
+          continue;
+        }
+        if (table === "school_rulebook") {
+          await db.query("update public.school_rulebook set removed_at = now() where id = $1", [id]);
+        } else if (table === "department_members") {
+          await db.query("delete from public.department_members where id = $1", [id]);
+        } else {
+          const before = ch.before ?? {};
+          await db.query("update public.departments set is_on = $2, work_goes_to = $3 where id = $1", [id, before.is_on === true, before.is_on === true ? null : (before.work_goes_to ?? office)]);
+        }
+        await db.query("update public.case_applied_changes set put_back = 'put_back' where id = $1", [ch.id]);
+        putBack.push(ch.summary);
+      }
+      await db.query("update public.case_applications set put_back_at = now() where id = $1", [applicationId]);
+      return { ok: true as const, applicationId, putBack, leftAsItIs };
+    });
+  } catch (e) {
+    if (e instanceof Refused) return { ok: false, why: e.message };
+    throw e;
+  }
+}

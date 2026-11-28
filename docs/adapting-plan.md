@@ -988,6 +988,47 @@ teacher, and is Finance switched on with someone in it who can sign in
 - **A school skill can come from the plan**: `rahat_skills.origin` takes
   `onboarding` beside `asked` and `pattern`.
 
+**As built (A12, part 2, 28 November 2026): applying, on a database on this
+machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
+the writing is `lib/adapting/apply-db.ts`, run as the Rahat team's command
+`PLAN_SCHOOL=<slug> npm run plan:apply` (and `npm run plan:put-back`), over
+the loader's connection that refuses any database not on this machine.
+
+- **Which version, and only while it still says the same.** Only the version
+  carrying the heads' go-ahead is applied, and only while no other
+  application stands, it was ready, and the heads had no choice left open in
+  it. The case is made into a plan again, now, with that version's own lines
+  on Finance and on who can see what, and it must say exactly what the
+  version says: a finding struck, a reading set aside or a choice changed
+  since means the heads agreed to something else, so nothing is applied.
+- **What goes in, as one batch.** The rulebook: every line the plan says fits
+  a place in Rahat and every procedure Rahat wrote down, one row each, with
+  no word of who backs it (what Rahat does not do yet is never a rule).
+  Finance: each person the version names, matched by name to exactly one
+  member of the school's staff who has not left, then Finance switched on
+  (decision 19); a name that matches nobody, or two people, writes nothing.
+  Every row is noted in `case_applied_changes` with its state before and
+  after, then the count is kept on the application.
+- **The count** (`countAfter()`): the Sections of the current session, the
+  staff who have not left (the admin aside) and the children placed in it
+  today, against the school's own lists where one was read (the newest
+  reading of each); every Section's Class teacher today; Finance on, with
+  someone in it who can sign in. Each thing that does not match is one plain
+  line for the Rahat team.
+- **Put back** goes the other way. A row that still reads exactly as the
+  batch left it is put back: a rulebook line is taken out (never deleted), a
+  member the batch put in Finance comes out, and Finance is switched off
+  again with its work going to the Office. A row changed since, such as a
+  line the admin corrected, is left as it is and marked so. The go-ahead
+  cannot be taken back while the plan stands applied (the plan's page says
+  to put it back first).
+- **Not yet here:** the readings of the school's lists through the loader's
+  import code (until then the lists are loaded with `npm run school:import`
+  first, and the count measures them), the procedures as school skills, and
+  the settings a plan line names only in words ("the pass mark is 40
+  percent"), which wait on the owner's answer on how such a line becomes an
+  exact change.
+
 ### 5.6 Rahat as a colleague
 
 Rahat writes as "Rahat": first person, warm, short, the way a considerate new
@@ -1183,7 +1224,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A9 | Built in two parts (section 5.4, "As built"): the record of emails, their questions and the replies; then approving and sending. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
-| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2: applying, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system as the team's action): one batch through the existing set-up operations and the loader's import code with before and after kept, "put back" as one step, the procedures as school skills, the rulebook's lines, and the count against the school's own lists, Finance switched on with someone in it included (decision 19). Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
+| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system as the team's action), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists. Still to come in part 2: the readings through the loader's import code, the procedures as school skills, and the settings a line names in words. Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
