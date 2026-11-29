@@ -57,6 +57,26 @@ describe("colleagues on leave in What's happening in school", () => {
   });
 });
 
+describe("one absence in two leaves", () => {
+  it("reads leaves that follow on each other as one line, from the first day to the last", () => {
+    // Two days of casual leave, then the third day from another kind: two rows, one absence.
+    const rows = [row("a", "Ritu Sharma", "2026-11-17", "2026-11-18"), row("a", "Ritu Sharma", "2026-11-19", "2026-11-19")];
+    const items = leaveNewsItems({ rows }, "me", today);
+    expect(items.map((i) => i.what)).toEqual(["Ritu Sharma is on leave until 19 November 2026"]);
+  });
+
+  it("keeps a half day beside another day as its own line, so half a day is still said", () => {
+    const rows = [row("a", "Ritu Sharma", today, today, true), row("a", "Ritu Sharma", "2026-11-18", "2026-11-18")];
+    expect(leaveNewsItems({ rows }, "me", today).map((i) => i.what)).toEqual(["Ritu Sharma is on leave today, for half a day", "Ritu Sharma will be on leave, 18 November 2026"]);
+    expect(leaveTileOf({ rows }, today)).toMatchObject({ today: 1, half: 1 });
+  });
+
+  it("keeps two separate absences, and two people, apart", () => {
+    const rows = [row("a", "Ritu Sharma", "2026-11-17", "2026-11-17"), row("a", "Ritu Sharma", "2026-11-20", "2026-11-20"), row("b", "Amit Verma", "2026-11-18", "2026-11-18")];
+    expect(leaveNewsItems({ rows }, "me", today)).toHaveLength(3);
+  });
+});
+
 describe("the principal's On leave today tile", () => {
   it("counts people away today, those for half a day, and more in the next seven days", () => {
     const tile = leaveTileOf(
@@ -84,7 +104,7 @@ describe("the principal's On leave today tile", () => {
 
   it("says nobody is away today, and still counts the week", () => {
     const words = leaveTileWords(leaveTileOf({ rows: [row("c", "Neha Gupta", "2026-11-20", "2026-11-21")] }, today));
-    expect(words).toMatchObject({ count: null, line: "Nobody is on leave today.", detail: "1 more in the next 7 days" });
+    expect(words).toMatchObject({ count: null, line: "Nobody is on leave today.", detail: "1 in the next 7 days" });
   });
 
   it("puts a failed read on the tile, never a count", () => {

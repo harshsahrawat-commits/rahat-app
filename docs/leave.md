@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-25 at 45b28c1
+verified: 2026-11-27 at f81e132
 ---
 # Staff leave
 
@@ -686,7 +686,11 @@ What leave changes on the screens that were there before it:
   `staff_on_leave()` to say when each leave was approved).
 - **On leave today,** the principal's tile under "Your school at a glance":
   how many are away today, how many of them for half a day, and how many
-  more in the next seven days. Numbers only, like the tiles beside it.
+  more in the next seven days ("1 in the next 7 days" when nobody is away
+  today). Numbers only, like the tiles beside it. Leave of one person that
+  starts on the same day, overlaps or follows on the next day is one line
+  and one count (`joinHalves()`, #903); a weekend or holiday between two
+  leaves is not joined, since that read does not know the closed days.
 - **Leave without pay,** under each month on Salaries for whoever looks
   after salaries: one line a person with any ("Ritu Sharma: 2 days"), from
   `leave_without_pay_days()`, with "Rahat only counts the days: any change

@@ -12,7 +12,7 @@
 
 import { useId, useState } from "react";
 import { saveSickDayOrder } from "@/app/actions/setup-leave";
-import { sickDayPlaces, takesSickDays, type LeaveType } from "@/lib/leave/types";
+import { sickDayOrder, sickDayPlaces, takesSickDays, type LeaveType } from "@/lib/leave/types";
 import type { Terms } from "@/lib/terms";
 import { PrimaryButton } from "../ui/buttons";
 import { FormMessage, SelectField, WIDTH } from "../ui/fields";
@@ -67,7 +67,16 @@ export default function SickDayOrder({
             const chosenPlaces = Object.fromEntries(
               Object.entries(places).map(([id, p]) => [id, p === "" ? null : Number(p)] as const),
             );
-            action.run(() => saveSickDayOrder(school, chosenPlaces), { doneMessage: c.saved });
+            // The places close up when saved (First and Third become First and
+            // Second), and a save that changes nothing redraws nothing, so
+            // after a save the boxes are set to what was saved.
+            const saved = sickDayOrder(types, chosenPlaces);
+            action.run(() => saveSickDayOrder(school, chosenPlaces), {
+              doneMessage: c.saved,
+              onDone: () => {
+                if (saved) setPlaces(Object.fromEntries(eligible.map((t) => [t.id, saved.includes(t.id) ? String(saved.indexOf(t.id) + 1) : ""])));
+              },
+            });
           }}
         >
           <div className="grid gap-4 @min-[40rem]:grid-cols-2">
