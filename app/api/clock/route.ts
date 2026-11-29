@@ -91,6 +91,8 @@ export async function POST(request: Request) {
         asker: jevAsker(process.env, fetch, undefined, 15_000),
         now: () => new Date(),
         stopBy: runStarted + STOP_STARTING_MS,
+        // Ten seconds before the function is stopped, to record the run.
+        endBy: runStarted + maxDuration * 1000 - 10_000,
       })
     : { read: 0, failed: 0, waiting: 0 };
   const outcome = runOutcome(

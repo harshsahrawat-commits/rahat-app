@@ -118,6 +118,8 @@ export async function runBoardClock(db: Db, deps: WatchDeps): Promise<BoardClock
   const checks = last.data ?? [];
   if (checks.some((c) => Date.parse(c.checked_at) >= Date.parse(startOfIndiaDay(now)))) return { outcome: "skipped", ...none };
   const etag = checks.find((c) => c.outcome !== "failed")?.etag ?? null;
+  // A run with no time left records nothing, so a later hour today still checks.
+  if (Date.now() >= deps.stopBy) return { outcome: "skipped", ...none };
 
   const page = await deps.fetchPage(etag);
   if (page.kind === "failed") {
@@ -141,10 +143,13 @@ export async function runBoardClock(db: Db, deps: WatchDeps): Promise<BoardClock
     return { outcome: "failed", ...none };
   }
   const known = new Set((held.data ?? []).map((r) => r.source_url));
-  const fresh = recent.filter((e) => !known.has(e.url)).slice(0, MOST_A_DAY);
+  const unknown = recent.filter((e) => !known.has(e.url));
+  const fresh = unknown.slice(0, MOST_A_DAY);
 
   let kept = 0;
-  let notFetched = 0;
+  // Those past the day's limit wait for tomorrow like any not fetched, so the
+  // check keeps no ETag and tomorrow reads the whole page again.
+  let notFetched = unknown.length - fresh.length;
   for (const entry of fresh) {
     if (Date.now() >= deps.stopBy) {
       notFetched += 1;
@@ -215,6 +220,34 @@ export async function fetchCbsePage(etag: string | null): Promise<PageAnswer> {
   }
 }
 
+/**
+ * The body's bytes, or null once it passes `most`: read piece by piece, so a
+ * server that names no length cannot fill the function's memory.
+ */
+export async function readAtMost(res: Response, most: number): Promise<Uint8Array | null> {
+  if (!res.body) return new Uint8Array(0);
+  const reader = res.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > most) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    parts.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const part of parts) {
+    bytes.set(part, at);
+    at += part.length;
+  }
+  return bytes;
+}
+
 /** One circular's PDF over the network, refused when it is not a PDF or is larger than the bucket keeps. */
 export async function fetchCircularFile(url: string): Promise<FileAnswer> {
   try {
@@ -227,8 +260,8 @@ export async function fetchCircularFile(url: string): Promise<FileAnswer> {
     if (!res.ok) return { kind: "failed", reason: `The file answered ${res.status}.` };
     const length = Number(res.headers.get("content-length") ?? "0");
     if (length > MOST_BYTES) return { kind: "failed", reason: "The file is larger than Rahat keeps." };
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.length > MOST_BYTES) return { kind: "failed", reason: "The file is larger than Rahat keeps." };
+    const bytes = await readAtMost(res, MOST_BYTES);
+    if (bytes === null) return { kind: "failed", reason: "The file is larger than Rahat keeps." };
     if (!looksLikePdf(bytes)) return { kind: "failed", reason: "The file is not a PDF." };
     return { kind: "file", bytes };
   } catch (e) {

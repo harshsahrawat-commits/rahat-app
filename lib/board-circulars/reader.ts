@@ -67,11 +67,26 @@ export function summaryOf(lines: readonly string[]): string | null {
   return kept.join("\n").slice(0, 600).trim();
 }
 
-/** Claude reads one circular's PDF. Null when it could not; the reason is logged. */
-export async function readCircularPdf(pdf: Uint8Array, circular: { title: string; publishedOn: string | null }): Promise<Lines | null> {
+/** The longest one reading may take, and the shortest worth starting. */
+export const READ_TIMEOUT_MS = 60_000;
+export const SHORTEST_READ_MS = 20_000;
+/** JEV's worst after a reading: 15 seconds, one retry after a short pause. */
+export const JUDGE_WORST_MS = 35_000;
+/** Room after the judgment to save the row. */
+const SAVE_MS = 5_000;
+
+/**
+ * Claude reads one circular's PDF, within `timeoutMs` and with no retry, so a
+ * reading never outlasts the clock's run. Null when it could not; the reason is logged.
+ */
+export async function readCircularPdf(
+  pdf: Uint8Array,
+  circular: { title: string; publishedOn: string | null },
+  timeoutMs: number = READ_TIMEOUT_MS,
+): Promise<Lines | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
-    const client = new Anthropic({ timeout: 90_000, maxRetries: 1 });
+    const client = new Anthropic({ timeout: timeoutMs, maxRetries: 0 });
     const response = await client.messages.parse({
       model: DEFAULT_MODEL,
       // Two lines, an account and a quote, with room for the thinking before them.
@@ -126,7 +141,10 @@ export type ReaderDeps = {
   read: typeof readCircularPdf;
   asker: Asker | null;
   now: () => Date;
+  /** Start no reading at or after this time (ms since 1970). */
   stopBy: number;
+  /** Every reading, its judgment and its row done by this time: the end of the clock's run, less a margin. */
+  endBy: number;
 };
 
 export type ReaderClock = { read: number; failed: number; waiting: number };
@@ -155,7 +173,10 @@ export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderCl
   }
   const unread = (kept.data ?? []).filter((c) => (c.board_circular_readings ?? []).length === 0);
   for (const c of unread) {
-    if (out.read + out.failed >= READS_A_RUN || Date.now() >= deps.stopBy) {
+    // What a reading may take: what is left of the run once the judgment and
+    // the save are allowed for. Too little, and it waits for the next hour.
+    const room = Math.min(READ_TIMEOUT_MS, deps.endBy - Date.now() - JUDGE_WORST_MS - SAVE_MS);
+    if (out.read + out.failed >= READS_A_RUN || Date.now() >= deps.stopBy || room < SHORTEST_READ_MS) {
       out.waiting += 1;
       continue;
     }
@@ -166,7 +187,7 @@ export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderCl
       continue;
     }
     const circular = { title: c.title, publishedOn: c.published_on };
-    const lines = await deps.read(new Uint8Array(await file.data.arrayBuffer()), circular);
+    const lines = await deps.read(new Uint8Array(await file.data.arrayBuffer()), circular, room);
     if (!lines) {
       out.failed += 1;
       continue;

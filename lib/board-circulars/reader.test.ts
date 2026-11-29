@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Asker, AskResult } from "@/lib/jev/system-one";
-import { judgeCircular, READS_A_RUN, runReaderClock, summaryOf, type Lines } from "./reader";
+import { judgeCircular, JUDGE_WORST_MS, READ_TIMEOUT_MS, READS_A_RUN, runReaderClock, SHORTEST_READ_MS, summaryOf, type Lines } from "./reader";
 import { STAGES } from "./judgments";
 
 type Row = Record<string, unknown>;
@@ -76,7 +76,7 @@ describe("the reader on Rahat's clock", () => {
       read: async () => LINES,
       asker: asker({ asks: 0.97, action: "by_date", secondary: 0.9, senior_secondary: 0.9, assessment: 0.95 }),
       now: () => SIX_AM,
-      stopBy: Date.now() + 60_000,
+      stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000,
     });
     expect(done).toEqual({ read: 1, failed: 0, waiting: 0 });
     expect(f.readings).toEqual([
@@ -93,34 +93,53 @@ describe("the reader on Rahat's clock", () => {
       }),
     ]);
     // Read again the same morning: nothing new.
-    const again = await runReaderClock(f.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000 });
+    const again = await runReaderClock(f.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 });
     expect(again).toEqual({ read: 0, failed: 0, waiting: 0 });
     // Only circulars kept since yesterday are read.
     expect(f.asked.since).toBe("2026-11-27T00:00:00+05:30");
   });
 
   it("reads only in the morning hours after the watcher, a few a run, and only while there is time", async () => {
-    const noon = await runReaderClock(fakeDb([circular("a")]).db, { read: async () => LINES, asker: null, now: () => new Date("2026-11-28T06:30:00Z"), stopBy: Date.now() + 60_000 });
+    const noon = await runReaderClock(fakeDb([circular("a")]).db, { read: async () => LINES, asker: null, now: () => new Date("2026-11-28T06:30:00Z"), stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 });
     expect(noon).toEqual({ read: 0, failed: 0, waiting: 0 });
     const many = fakeDb(Array.from({ length: READS_A_RUN + 2 }, (_, i) => circular(`c${i}`)));
-    expect(await runReaderClock(many.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000 })).toEqual({
+    expect(await runReaderClock(many.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 })).toEqual({
       read: READS_A_RUN,
       failed: 0,
       waiting: 2,
     });
     const late = fakeDb([circular("a")]);
-    expect(await runReaderClock(late.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() - 1 })).toEqual({
+    expect(await runReaderClock(late.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() - 1, endBy: Date.now() + 170_000 })).toEqual({
       read: 0,
       failed: 0,
       waiting: 1,
     });
   });
 
+  it("gives each reading only the time the run has left, and starts none it cannot finish", async () => {
+    const given: number[] = [];
+    const read = async (_pdf: Uint8Array, _c: unknown, timeoutMs?: number) => (given.push(timeoutMs!), LINES);
+    const roomy = fakeDb([circular("a")]);
+    await runReaderClock(roomy.db, { read, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 });
+    expect(given[0]).toBe(READ_TIMEOUT_MS);
+    const tight = fakeDb([circular("a")]);
+    await runReaderClock(tight.db, { read, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + JUDGE_WORST_MS + 35_000 });
+    expect(given[1]).toBeLessThan(READ_TIMEOUT_MS);
+    expect(given[1]).toBeGreaterThanOrEqual(SHORTEST_READ_MS);
+    const none = fakeDb([circular("a")]);
+    expect(await runReaderClock(none.db, { read, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + JUDGE_WORST_MS + 10_000 })).toEqual({
+      read: 0,
+      failed: 0,
+      waiting: 1,
+    });
+    expect(given).toHaveLength(2);
+  });
+
   it("counts a copy it cannot open, or a reading Claude could not give, as failed, and keeps nothing for it", async () => {
     const gone = fakeDb([circular("a")], { downloadFails: true });
-    expect((await runReaderClock(gone.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000 })).failed).toBe(1);
+    expect((await runReaderClock(gone.db, { read: async () => LINES, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 })).failed).toBe(1);
     const unread = fakeDb([circular("a")]);
-    expect((await runReaderClock(unread.db, { read: async () => null, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000 })).failed).toBe(1);
+    expect((await runReaderClock(unread.db, { read: async () => null, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 })).failed).toBe(1);
     expect(unread.readings).toEqual([]);
   });
 
@@ -128,7 +147,7 @@ describe("the reader on Rahat's clock", () => {
     delete process.env.ANTHROPIC_API_KEY;
     const f = fakeDb([circular("a")]);
     const { readCircularPdf } = await import("./reader");
-    expect(await runReaderClock(f.db, { read: readCircularPdf, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000 })).toEqual({ read: 0, failed: 0, waiting: 0 });
+    expect(await runReaderClock(f.db, { read: readCircularPdf, asker: null, now: () => SIX_AM, stopBy: Date.now() + 60_000, endBy: Date.now() + 170_000 })).toEqual({ read: 0, failed: 0, waiting: 0 });
   });
 });
 

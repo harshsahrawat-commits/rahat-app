@@ -69,16 +69,19 @@ once a day, from 5 in India's morning:
   unchanged page answers 304 and costs almost nothing. It runs from Rahat's own region in Mumbai
   (`vercel.json`: `bom1`). No retries: a failed check waits for the next day.
 - **The list** is read by `parseLatest()` in `lib/board-circulars/cbse-page.ts`: the `<ul>` after
-  the heading "Latest @ CBSE", each live `<li>` (entries left in HTML comments are skipped), known
-  by its first link, with its title (no file size) and its dd/mm/yyyy date wherever the entry puts
-  it. The test holds real entries of the page as read on 28 November 2026. A page without the list
+  the heading "Latest @ CBSE", each live `<li>` (HTML comments are taken out of the whole page
+  first, so old markup in them cannot cut the list short), known by its first link, with its title
+  (no file size, at most 500 characters) and its dd/mm/yyyy date: the one outside the links, or else
+  the last in the first link, so a last date in the title is not taken for the day it was posted. The test holds real entries of the page as read on 28 November 2026. A page without the list
   is a failed check, never a quiet day.
 - **Only entries dated in the last 30 days** are kept, at most 15 a day: older ones were news
-  before Rahat watched, and an undated one cannot be placed in time.
+  before Rahat watched, and an undated one cannot be placed in time. Those past the 15 wait for the
+  next day like a copy not fetched (below).
 - **Each new PDF is downloaded once**, refused when its first bytes are not a PDF or it passes
   20 MB, stored at `cbse/<id>.pdf`, and its row written. A link that is not a PDF is kept with its
   title and date only. A circular whose copy could not be fetched or stored is left for the next
-  day, and that day's check keeps no ETag, so the next request reads the whole page again.
+  day, and that day's check keeps no ETag, so the next request reads the whole page again. A
+  run of the clock with no time left records no check at all, so a later hour that day still checks.
 - **Each check is a row in `board_checks`**: changed (with how many were kept), unchanged, or
   failed with a short plain reason, which becomes "Rahat couldn't check CBSE today". The clock's
   own run records the counts too (`clock_runs.summary.board`).
@@ -86,8 +89,9 @@ once a day, from 5 in India's morning:
 Fetching sits behind `fetchPage` and `fetchFile`, so moving it to a scraping service such as
 Firecrawl, if CBSE's page ever changes shape or blocks Rahat, changes those two only.
 
-The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest; the next
-day's check then keeps the last 30 days' circulars again.
+The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest, but
+removes files from the `documents` bucket only, so the copies in `board-circulars` stay behind
+with no row (#1110); the next day's check keeps the last 30 days' circulars again under new names.
 
 ## The switch
 
@@ -100,7 +104,9 @@ the circulars reach a screen.
 `lib/board-circulars/reader.ts`, on the same clock, reads each circular the watcher kept with a
 copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while the run has time:
 
-- **One bounded Claude call** (`DEFAULT_MODEL` at `CIRCULAR_EFFORT`, `lib/ai-models.ts`) reads
+- **One bounded Claude call** (`DEFAULT_MODEL` at `CIRCULAR_EFFORT`, `lib/ai-models.ts`), with no
+  retry and at most a minute, less when the clock's run has less left once JEV's half-minute and the
+  save are allowed for; with under 20 seconds to give it, the circular waits for the next hour. It reads
   Rahat's copy of the PDF and answers in a fixed shape: the **two plain lines** (what it is about;
   what it asks of schools and by when, or "For information: schools need do nothing."), a short
   **account** for the judgments, and **the sentence that gives its last date, copied word for
@@ -117,8 +123,9 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
   only what code can tell is kept: a date the circular gives means "by a date", otherwise
   information, with no Classes.
 - **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
-  answer with the quote. A circular is tried on the two days after it was kept, so a PDF the model
-  cannot read costs at most eight tries and is then shown by its title alone.
+  answer with the quote. A circular is tried on the day it was kept and the day after, in the
+  morning's four hours, so a PDF the model cannot read costs at most eight tries and is then
+  shown by its title alone.
 
 **The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
 2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),

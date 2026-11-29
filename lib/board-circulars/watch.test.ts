@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { boardOutcome, looksLikePdf, MOST_A_DAY, recentEntries, runBoardClock, type FileAnswer, type PageAnswer } from "./watch";
+import { boardOutcome, looksLikePdf, MOST_A_DAY, readAtMost, recentEntries, runBoardClock, type FileAnswer, type PageAnswer } from "./watch";
 
 type Row = Record<string, unknown>;
 
@@ -153,14 +153,49 @@ describe("the watcher of CBSE's circulars", () => {
     expect((await runBoardClock(h.db, deps({ kind: "page", html: page(item("C_27112026.pdf", "C", "27/11/2026")), etag: null }).deps)).notFetched).toBe(1);
   });
 
-  it("keeps at most a day's worth, and stops starting downloads when the clock's time is up", async () => {
+  it("keeps at most a day's worth, and leaves the rest for tomorrow's full page", async () => {
     const many = Array.from({ length: MOST_A_DAY + 3 }, (_, i) => item(`N${i}_27112026.pdf`, `N${i}`, "27/11/2026")).join("");
     const f = fakeDb();
-    expect((await runBoardClock(f.db, deps({ kind: "page", html: page(many), etag: null }).deps)).kept).toBe(MOST_A_DAY);
+    expect(await runBoardClock(f.db, deps({ kind: "page", html: page(many), etag: '"e1"' }).deps)).toEqual({ outcome: "changed", kept: MOST_A_DAY, notFetched: 3 });
+    // No ETag kept, so tomorrow's request cannot be answered "unchanged".
+    expect(f.tables.board_checks!.at(-1)).toMatchObject({ outcome: "changed", etag: null });
+  });
+
+  it("records nothing when the clock's time is already up, so a later hour today still checks", async () => {
     const g = fakeDb();
     const late = deps({ kind: "page", html: page(item("A_27112026.pdf", "A", "27/11/2026")), etag: null });
     late.deps.stopBy = Date.now() - 1;
-    expect(await runBoardClock(g.db, late.deps)).toEqual({ outcome: "changed", kept: 0, notFetched: 1 });
+    expect(await runBoardClock(g.db, late.deps)).toEqual({ outcome: "skipped", kept: 0, notFetched: 0 });
+    expect(late.asked.etags).toEqual([]);
+    expect(g.tables.board_checks).toEqual([]);
+  });
+
+  it("stops starting downloads when the time runs out partway", async () => {
+    const h = fakeDb();
+    const two = deps({ kind: "page", html: page(item("A_27112026.pdf", "A", "27/11/2026") + item("B_27112026.pdf", "B", "27/11/2026")), etag: '"e1"' });
+    const fetchFile = two.deps.fetchFile;
+    two.deps.fetchFile = async (url: string) => {
+      two.deps.stopBy = Date.now() - 1;
+      return fetchFile(url);
+    };
+    expect(await runBoardClock(h.db, two.deps)).toEqual({ outcome: "changed", kept: 1, notFetched: 1 });
+    expect(h.tables.board_checks!.at(-1)).toMatchObject({ etag: null });
+  });
+});
+
+describe("reading a file at most so large", () => {
+  it("returns the bytes under the limit, and null once a body with no length passes it", async () => {
+    const stream = (chunks: number[]) =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            for (const n of chunks) c.enqueue(new Uint8Array(n));
+            c.close();
+          },
+        }),
+      );
+    expect((await readAtMost(stream([3, 4]), 10))!.length).toBe(7);
+    expect(await readAtMost(stream([6, 6]), 10)).toBeNull();
   });
 });
 

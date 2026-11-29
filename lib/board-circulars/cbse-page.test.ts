@@ -81,6 +81,27 @@ describe("CBSE's Latest list", () => {
       { url: "https://www.cbse.gov.in/cbsenew/documents/A_01112026.pdf", title: "A", publishedOn: "2026-11-01", isPdf: true },
     ]);
   });
+
+  it("reads past old markup in a comment, even one that closes a list", () => {
+    const html = `<h2>Latest @ CBSE</h2><ul><li><a href="a.pdf">A</a> 01/11/2026</li><!-- <ul><li><a href="old.pdf">Old</a></li></ul> --><li><a href="b.pdf">B</a> 02/11/2026</li></ul>`;
+    expect(parseLatest(html).map((e) => e.title)).toEqual(["A", "B"]);
+  });
+
+  it("takes the posting date, not a last date written in the title, and keeps that date in the title", () => {
+    const outside = `<h2>Latest @ CBSE</h2><ul><li><a href="a.pdf">Extension of last date till 15/12/2026 (300 KB)</a> 01/12/2026</li></ul>`;
+    expect(parseLatest(outside)[0]).toMatchObject({ title: "Extension of last date till 15/12/2026", publishedOn: "2026-12-01" });
+    const inside = `<h2>Latest @ CBSE</h2><ul><li><a href="a.pdf">Extension of last date till 15/12/2026 (300 KB) 01/12/2026</a></li></ul>`;
+    expect(parseLatest(inside)[0]).toMatchObject({ title: "Extension of last date till 15/12/2026", publishedOn: "2026-12-01" });
+  });
+
+  it("cuts a long title at 500 whole characters with no space left at its end", () => {
+    const words = `${"a".repeat(499)} ${"😀".repeat(10)}`;
+    const title = parseLatest(`<h2>Latest @ CBSE</h2><ul><li><a href="a.pdf">${words}</a> 01/11/2026</li></ul>`)[0]!.title;
+    expect(title).toBe("a".repeat(499));
+    const emoji = parseLatest(`<h2>Latest @ CBSE</h2><ul><li><a href="a.pdf">${"😀".repeat(600)}</a> 01/11/2026</li></ul>`)[0]!.title;
+    expect(Array.from(emoji)).toHaveLength(500);
+    expect(emoji).toBe("😀".repeat(500));
+  });
 });
 
 describe("dates and entities", () => {

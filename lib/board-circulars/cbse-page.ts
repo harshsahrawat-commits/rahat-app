@@ -72,10 +72,20 @@ export function dateIn(text: string): string | null {
   return d.toISOString().slice(0, 10);
 }
 
-/** The link's words as a title: no file size "(1.36 MB)", no date, no trailing dash or bar. */
+/** The last dd/mm/yyyy in the words, as dateIn reads it. */
+function lastDateIn(text: string): string | null {
+  const all = text.match(new RegExp(DATE.source, "g"));
+  return all ? dateIn(all[all.length - 1]!) : null;
+}
+
+/**
+ * The link's words as a title: no file size "(1.36 MB)", no trailing dash or
+ * bar, and no date when the date is the whole tail of the link (the posting
+ * date put inside it); a date within the words ("till 15/12/2026 for ...") stays.
+ */
 function cleanTitle(words: string): string {
   return words
-    .replace(new RegExp(DATE.source, "g"), " ")
+    .replace(new RegExp(`(?:${DATE.source}[\\s|:–—-]*)+$`, "u"), " ")
     .replace(/\(\s*\d+(?:\.\d+)?\s*(?:KB|MB|GB)\s*\)/gi, " ")
     .replace(/\s+/g, " ")
     .replace(/[\s|:–—-]+$/u, "")
@@ -88,12 +98,15 @@ function cleanTitle(words: string): string {
  * changed page must never look like a quiet day.
  */
 export function parseLatest(html: string, pageUrl = CBSE_PAGE_URL): ListEntry[] {
-  const heading = html.search(/Latest\s*@\s*CBSE/i);
+  // Comments out first, from the whole page: old markup CBSE leaves in them
+  // can hold a <ul> or a </ul> that would cut the live list short.
+  const live = html.replace(/<!--[\s\S]*?-->/g, "");
+  const heading = live.search(/Latest\s*@\s*CBSE/i);
   if (heading < 0) return [];
-  const open = html.indexOf("<ul", heading);
+  const open = live.indexOf("<ul", heading);
   if (open < 0) return [];
-  const close = html.indexOf("</ul>", open);
-  const list = (close < 0 ? html.slice(open) : html.slice(open, close)).replace(/<!--[\s\S]*?-->/g, "");
+  const close = live.indexOf("</ul>", open);
+  const list = close < 0 ? live.slice(open) : live.slice(open, close);
 
   const entries: ListEntry[] = [];
   const seen = new Set<string>();
@@ -113,9 +126,14 @@ export function parseLatest(html: string, pageUrl = CBSE_PAGE_URL): ListEntry[] 
     seen.add(url);
     entries.push({
       url,
-      title: title.slice(0, 500),
-      // The date sits after the link mostly, inside it sometimes: the entry's first.
-      publishedOn: dateIn(plainText(item)),
+      // Whole characters, trimmed after the cut: the table refuses a title with a space at either end.
+      title: Array.from(title).slice(0, 500).join("").trim(),
+      // The date sits after the links mostly, at the end of the first link
+      // sometimes. Outside every link first (a second link, "Admit Card
+      // 12/10/2026", carries its own date), then the first link's last date,
+      // so a last date in the title ("till 15/12/2026") is not taken for the
+      // day it was posted.
+      publishedOn: dateIn(plainText(item.replace(/<a\b[\s\S]*?<\/a>/gi, " "))) ?? lastDateIn(words),
       isPdf: /\.pdf$/i.test(new URL(url).pathname),
     });
   }
