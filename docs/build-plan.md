@@ -186,13 +186,13 @@ was decided and where it sits in the order.
 
 The owner planned what happens when someone leaves the school and answered
 every question in the project chat on 29 November 2026. The design, the
-answers in the owner's words, the pull requests and the ten checks they must pass are
+answers in the owner's words, the pull requests and the checks they must pass are
 in [the leaving plan](leaving-plan.md); this table says what was decided and
 where it sits in the order.
 
 | # | Decision | The owner's answer | Plan files changed |
 | --- | --- | --- | --- |
-| 19 | When someone leaves the school | Before a last day is saved, Rahat shows everything that stands on the person and where each piece goes, the way Graphify shows what a change to the code touches; every kind of link a person can have is listed once, and a new table that names a person cannot merge without saying what happens on a last day. Each school sets how many days' notice its staff and its families give; a shorter notice warns and is never refused. During the notice period Rahat helps the school adapt: share the leaver's teaching among colleagues, with one- or two-lesson swaps the admin approves, or hire. A family that leaves keeps the child's pages and documents for 90 days and gets a school transfer package (the signed transfer certificate, every report card, this session's progress, a cover page with the APAAR ID and PEN), which the office can email to the new school. A member of staff keeps two days of their own things after the last day. Fifteen pull requests, seven of them database changes, built beside step 9 | `leaving-plan.md` |
+| 19 | When someone leaves the school | Before a last day is saved, Rahat shows everything that stands on the person and where each piece goes, the way Graphify shows what a change to the code touches; every kind of link a person can have is listed once, and a new table that names a person cannot merge without saying what happens on a last day. Each school sets how many days' notice its staff and its families give; a shorter notice warns and is never refused. During the notice period Rahat helps the school adapt: share the leaver's teaching among colleagues, with one- or two-lesson swaps the admin approves, or hire. A family that leaves keeps the child's pages and documents for 90 days and gets a school transfer package (the signed transfer certificate, every report card, this session's progress, a cover page with the APAAR ID and PEN), which the office can email to the new school. A member of staff keeps two days of their own things after the last day, and whoever takes over any part of their work gets Rahat's handover package for it. Sixteen pull requests, eight of them database changes, built beside step 9 | `leaving-plan.md` |
 
 ## 4. Everything to build
 

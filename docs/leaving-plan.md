@@ -1,5 +1,5 @@
 ---
-purpose: The agreed plan for what Rahat does when a member of staff or a child leaves the school, with the owner's decisions of 29 November 2026, the design, the pull requests in order and the ten checks they must pass
+purpose: The agreed plan for what Rahat does when a member of staff or a child leaves the school, with the owner's decisions of 29 November 2026, the design, the pull requests in order and the eleven checks they must pass
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
@@ -8,9 +8,9 @@ verified: 2026-11-29 at cfb0865
 # When someone leaves the school
 
 The owner planned this on 29 November 2026 and decided every question that
-evening (section 7). This file is the plan: what Rahat does today when a member
+evening (section 7), adding the staff handover package later that night (Part 10). This file is the plan: what Rahat does today when a member
 of staff or a child leaves (sections 2 and 3), the design (section 5), the
-fifteen pull requests that build it (section 6) and the ten checks they must
+sixteen pull requests that build it (section 6) and the eleven checks they must
 pass (section 8). The checks are the owner's answers written as scenes; a
 builder writes a failing test for a check before the code and never changes a
 check's expected answer to make a test pass. A check that looks wrong goes to
@@ -122,6 +122,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 **Part 1. The notice period, a setting for each school.** People leaving a school almost always tell it weeks ahead. School set-up gets two settings: how many days' notice a member of staff gives, and how many days' notice a family gives. Both start at 30 days. Notice is given in Rahat itself:
 - A member of staff presses "Give notice" on My details and names their last day. It reaches the admin, who confirms it. Confirming saves the last day, as the admin's own Save does today. The principal is told.
 - A family presses "Tell the school Aarav is leaving" on his page, with his last day, the reason and, if they like, the new school. It reaches the office, whose "Record leaving" is already filled in. The office can record a leaving up to 60 days ahead (`docs/school-architecture.md`), so a family's notice setting can be at most 60 days.
+- A notice is never turned away. A family that tells the school more than 60 days ahead is kept, and Rahat fills in the office's "Record leaving" once the day is within 60 days (section 7.1).
 - A last day with less notice than the setting is never refused (question 4). The page says "Less than the school's 30 days' notice", and the plan below starts at once. The refusals Rahat already makes for other reasons stay: a last day that would leave a switched-on department with nobody in it, and a child's leaving while a test after his last day holds a mark for him (section 7.1).
 
 **Part 2. The registry of every link.** Every kind of link a person can have is written down once, with what happens on a last day. A check fails when a new table names a person and is missing from the list, so fees, transport and every future module must say what happens when someone leaves. This is the Graphify part.
@@ -134,7 +135,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 
 **Part 4. The list before saving.** Before the last day is saved, the page lists everything that depends on the person, with where each piece goes. Signatures she still has to give, her open notices and her working files go to whoever holds her post next, or to the admin (question 3, #1107, #1108, #1109). The same list is built for a child.
 
-**Part 5. "Before your last day"** (question 5). From the day her last day is saved, the person's own home page lists only what she alone can finish: marks to enter, report card remarks, documents to sign, and notices still collecting answers.
+**Part 5. "Before your last day"** (question 5). From the day her last day is saved, the person's own home page lists only what she alone can finish: marks to enter, report card remarks, documents to sign, notices still collecting answers, and the handover note for each part of her work (Part 10).
 
 **Part 6. The day-after check** (question 4). The day after a last day, anything still pointing at the person becomes one card in the admin's "Waiting for you". If it is ignored, it moves up the line like late work.
 
@@ -155,6 +156,16 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 - **The last payslip.** A month's salary is paid after the month ends (the 1st of the next month to start, `docs/pay.md`), so every leaver's last payslip arrives after their access has closed. Any payslip saved after the two days is emailed to the leaver, at the address they sign in with, with the payslip attached. So is the relieving letter when the office issues it.
 - **The relieving letter is new.** Rahat's documents today are all about a child (`docs/documents.md`, section 4). The relieving letter is the first document about a member of staff: the office issues it from the leaver's page, with a number, a check line and the principal's signature.
 
+**Part 10. The staff handover package** (the owner, 29 November 2026, answering section 7.1's question 3: "Just as I mentioned about a package that Rahat would generate for a student leaving ... similarly, if any employee of a school is leaving ... we would again have a package generated by Rahat for the person leaving." The contents were left to the plan.) Whenever a member of staff leaves a post, Rahat prepares a handover package, so whoever takes each part over, a colleague already at the school or someone hired later, starts with everything the work needs. It is the staff version of Part 7.
+- **One part for each thing handed over.** Mrs Gupta's package has a part for each Section's Hindi, one for being Class teacher of 6-B, and one for each department job or headship. Each part goes to whoever takes that piece over (the Apply of Part 3, or the post's next holder of Part 4). A part nobody has taken yet waits with the admin, and "Give her the rest" (Part 3) gives it to the new teacher with the work.
+- **A teaching part:** the Section and subject, its periods in the timetable, the tests held this session with whether marks are entered, published and shared, the tests and marks still to come, the remarks and report card entries still to write, the book list, and the notices and messages about that Section still open.
+- **A Class teacher part:** everything in a teaching part for the Section, plus its children with their roll numbers, the children with a health note to know about, this session's attendance so far and any attendance warnings open, children's leave told ahead, families' messages and notices still waiting on families, and the documents for the Section's children waiting to be signed or issued.
+- **A department part:** the department's open requests, the jobs she held in it, and what each job does each week or month.
+- **Her working files for that part,** handed over as Part 4 says, listed by name, and the meetings or classes she organised for it, which the new holder can set up again.
+- **Her handover note.** During the notice period, "Before your last day" (Part 5) asks her to write a few lines for each part: what is half-done, what to watch, whom to ask. It is the one thing in the package only she can give.
+- **What it never holds:** her private diary, her chats with Rahat, her own skills and habits, her leave and her pay. Those stay hers, as `docs/memory.md` decision 3 keeps them.
+- **When and who.** The package is kept up to date through the notice period, and each part opens to its new holder on the day the handover takes effect, the day after the last day. It is a page in Rahat and one PDF download, like the transfer package. Each part shows only what its new holder may see in their new post; the admin sees every part.
+
 ## 6. Build order, as pull requests
 
 Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from another task and touches no file or table another running task touches. **In order:** needs another task's result, or shares its files or tables. **Mac:** needs the owner's MacBook (a migration pushed through Remote Control, or a browser check). Only one database change is in flight at a time, so every pull request with a database change is also In order behind the project's database queue. Each database step is one pull request holding its migration and the code that uses it, never combined with other work. Pull requests with no database change share one browser check for two or three in a row.
@@ -163,7 +174,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 
 | # | Pull request | Database change | Mark |
 |---|---|---|---|
-| L1 | The agreed leaving design and its ten checks, written into `docs/` as this plan (deleted when the last pull request here merges) | no | Parallel |
+| L1 | The agreed leaving design and its checks, written into `docs/` as this plan (deleted when the last pull request here merges) | no | Parallel |
 | L2 | The registry of every link a person can have, and the check that fails when a new table names a person without saying what happens on a last day (Part 2) | no | Parallel |
 | L3 | Safety net: from the day after a teacher's last day, each of her lessons nobody has taken over shows on the Substitution page as needing a teacher (#1106). A warning only: the database saves a substitute only for a teacher who is absent (`confirm_cover()`, `cover_teacher_present`; `substitutions.absence_id` is not null), so the fix it points to is the admin giving the lesson to another teacher in the timetable. Day-by-day substitutes for a leaver's lessons join L6 (coordinator, 29 Nov 22:19Z) | no | Parallel; Mac browser check |
 | L4 | Rahat's emails can carry attached files (for L9 and L13) | no | Parallel |
@@ -179,6 +190,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | L10 | What a family keeps for 90 days, and the two days' "Your time at the school" page for staff (Parts 8 and 9, answer C; #453) | yes; a sensitive change (signing in, children's data), reviewed on Opus 5.5 at high | In order, after L8; Mac |
 | L11 | The relieving letter, Rahat's first document about a member of staff (Part 9) | yes | In order, after L10; Mac |
 | L14 | The day-after card in the admin's "Waiting for you", moving up the line if ignored (Part 6) | yes | In order, after L11 and L2; Mac |
+| L16 | The staff handover package: a part for each piece handed over, her handover note from "Before your last day", the page and the PDF, each part opening to its new holder (Part 10) | yes (where her handover notes are kept) | In order, after L7, L12 and L15; Mac |
 
 **Screens with no database change, each as soon as what it needs has merged**
 
@@ -189,7 +201,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | L13 | Later payslips and the relieving letter emailed to the leaver (Part 9) | no | In order, after L10, L11 and L4 |
 | L15 | "Before your last day" on the leaver's home page (Part 5) | no | In order, after L7; Mac browser check |
 
-That is 15 pull requests, 7 of them with a database change. Numbers follow the order in which each can start.
+That is 16 pull requests, 8 of them with a database change. Numbers follow the order in which each can start.
 
 ## 7. Decided by the owner on 29 November 2026
 
@@ -202,6 +214,8 @@ That is 15 pull requests, 7 of them with a database change. Numbers follow the o
 - **A (a)** (the owner's answer 7): free periods, plus one- or two-lesson swaps the admin approves; the timetable maker stays for later.
 - **B (a)** (the owner's answer 8): when the family asks, the office sends the package straight to the new school by email; the family has it in Documents too.
 - **C (a)** (the owner's answer 9): the two days show only the leaver's own things; later payslips and the relieving letter are emailed.
+- **The staff handover package** (the owner, later on 29 November 2026): whenever a member of staff leaves a post, Rahat prepares a package so the work carries over to a colleague or a new hire; its contents were left to the plan (Part 10).
+- **A notice is never turned away** (the owner, answering section 7.1's question 4), and **a family that has left can still message the office and the principal** for the 90 days (question 5).
 
 One reading is the plan's, not the owner's: everyone on the staff gets the two days, not only a sudden leaver (Part 9).
 
@@ -210,13 +224,14 @@ One reading is the plan's, not the owner's: everyone on the staff gets the two d
 Writing the plan down against the code on 29 November 2026 turned up five
 places where two parts, or the plan and Rahat as built, could be read two
 ways. Each has the plan's reading, which builders follow until the owner says
-otherwise; the last three went to the owner as questions.
+otherwise. The last three went to the owner as questions, answered the same
+night.
 
 1. **Check 8's two days.** "Until Wednesday 18 November" means the two days after Mr Khan's last day, Tuesday 17 and Wednesday 18 November. On Monday 16 November itself he is still staff, as every leaver is on their last day.
 2. **Short notice, and the refusals that stay.** Decision 4 is about short notice. Rahat's two existing refusals of a last day, a department left with nobody in it and a child's mark in a test after his last day, stay as they are.
-3. **Working files during the two days** (a question). Part 4 hands the leaver's working files to the post's next holder, and Part 9 shows the leaver their own files for two days. The plan's reading: the files pass to Mr Rao on Friday 1 January, the day after her last day, like every other hand-over (checks 5 and 10), and for Friday 1 and Saturday 2 January Mrs Gupta can still open the files that were hers, to read only.
-4. **A family's notice more than 60 days ahead** (a question). The office can record a leaving at most 60 days ahead. The plan's reading: a family may name any last day; Rahat keeps the notice and fills in the office's "Record leaving" once the day is within 60 days, and the transfer package starts from the notice.
-5. **The principal, for a family that has left** (a question). Today a family can message the office and the principal (`request_people()`). Part 8 and check 7 name only the office. The plan's reading: for the 90 days the family can still message both, as today.
+3. **Working files during the two days** (answered: the owner added the staff handover package, Part 10). Part 4 hands the leaver's working files to the post's next holder, and Part 9 shows the leaver their own files for two days. The plan's reading: the files pass to Mr Rao on Friday 1 January, the day after her last day, like every other hand-over (checks 5 and 10), and for Friday 1 and Saturday 2 January Mrs Gupta can still open the files that were hers, to read only.
+4. **A family's notice more than 60 days ahead** (answered: "we don't ever want to turn away a notice"). The office can record a leaving at most 60 days ahead. So a family may name any last day; Rahat keeps the notice and fills in the office's "Record leaving" once the day is within 60 days, and the transfer package starts from the notice.
+5. **The principal, for a family that has left** (answered: as recommended). Today a family can message the office and the principal (`request_people()`). Part 8 and check 7 name only the office. So for the 90 days the family can still message both, as today.
 
 ## 8. The plan's checks, from the owner's answers
 
@@ -230,6 +245,7 @@ otherwise; the last three went to the owner as questions.
 8. Mr Khan resigns with immediate effect, and the admin records Monday 16 November as his last day that same day. The page says it is less than the school's 30 days' notice and still saves it. Until Wednesday 18 November he signs in only to "Your time at the school", with his payslips, his own files, his relieving letter and messages to the office, and sees no child. His November payslip, saved on Tuesday 1 December, reaches him by email with the payslip attached.
 9. A new table that names a member of staff, a child or a family cannot merge until it says what happens on a last day.
 10. Moving Mrs Gupta's last day to Sunday 31 January 2027 gives January back to her: the handovers start on Monday 1 February instead.
+11. Mrs Gupta's last day is Thursday 31 December. On Friday 1 January Mr Verma, who takes Hindi in 6-A and 6-C, opens Rahat's handover package for those two Sections: their periods, the tests held and still to come with the marks entered so far, what is still open about them, her working files for them and her handover note. When the new Hindi teacher joins and the admin presses "Give her the rest", she gets the parts for 6-B and 7-B and for the Class teacher post of 6-B. Neither of them sees Mrs Gupta's diary or her chats with Rahat.
 
 ## 9. Issues
 
