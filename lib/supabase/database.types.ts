@@ -1233,6 +1233,122 @@ export type Database = {
           },
         ]
       }
+      board_checks: {
+        Row: {
+          board: string
+          checked_at: string
+          etag: string | null
+          id: string
+          new_circulars: number
+          outcome: string
+          reason: string | null
+        }
+        Insert: {
+          board: string
+          checked_at?: string
+          etag?: string | null
+          id?: string
+          new_circulars?: number
+          outcome: string
+          reason?: string | null
+        }
+        Update: {
+          board?: string
+          checked_at?: string
+          etag?: string | null
+          id?: string
+          new_circulars?: number
+          outcome?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      board_circular_readings: {
+        Row: {
+          about_assessment: boolean
+          act_by: string | null
+          action: string
+          circular_id: string
+          every_class: boolean
+          id: string
+          judgments: Json
+          model: string
+          read_at: string
+          stages: string[]
+          summary: string
+        }
+        Insert: {
+          about_assessment: boolean
+          act_by?: string | null
+          action: string
+          circular_id: string
+          every_class: boolean
+          id?: string
+          judgments?: Json
+          model: string
+          read_at?: string
+          stages?: string[]
+          summary: string
+        }
+        Update: {
+          about_assessment?: boolean
+          act_by?: string | null
+          action?: string
+          circular_id?: string
+          every_class?: boolean
+          id?: string
+          judgments?: Json
+          model?: string
+          read_at?: string
+          stages?: string[]
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_circular_readings_circular_id_fkey"
+            columns: ["circular_id"]
+            isOneToOne: false
+            referencedRelation: "board_circulars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      board_circulars: {
+        Row: {
+          board: string
+          file_bytes: number | null
+          file_path: string | null
+          file_sha256: string | null
+          found_at: string
+          id: string
+          published_on: string | null
+          source_url: string
+          title: string
+        }
+        Insert: {
+          board: string
+          file_bytes?: number | null
+          file_path?: string | null
+          file_sha256?: string | null
+          found_at?: string
+          id?: string
+          published_on?: string | null
+          source_url: string
+          title: string
+        }
+        Update: {
+          board?: string
+          file_bytes?: number | null
+          file_path?: string | null
+          file_sha256?: string | null
+          found_at?: string
+          id?: string
+          published_on?: string | null
+          source_url?: string
+          title?: string
+        }
+        Relationships: []
+      }
       calendar_announcements: {
         Row: {
           created_at: string
@@ -1544,6 +1660,120 @@ export type Database = {
             columns: ["session_id", "school_id"]
             isOneToOne: false
             referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      case_applications: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          case_id: string
+          counted: Json | null
+          id: string
+          plan_id: string
+          put_back_at: string | null
+          put_back_by: string | null
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          case_id: string
+          counted?: Json | null
+          id?: string
+          plan_id: string
+          put_back_at?: string | null
+          put_back_by?: string | null
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          case_id?: string
+          counted?: Json | null
+          id?: string
+          plan_id?: string
+          put_back_at?: string | null
+          put_back_by?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_applications_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_applications_plan_id_case_id_fkey"
+            columns: ["plan_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_plans"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_applied_changes: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          after: Json | null
+          application_id: string
+          before: Json | null
+          case_id: string
+          id: string
+          position: number
+          put_back: string | null
+          row_key: NonNullable<Json>
+          school_id: string
+          summary: string
+          table_name: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          after?: Json | null
+          application_id: string
+          before?: Json | null
+          case_id: string
+          id?: string
+          position: number
+          put_back?: string | null
+          row_key: NonNullable<Json>
+          school_id: string
+          summary: string
+          table_name: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          after?: Json | null
+          application_id?: string
+          before?: Json | null
+          case_id?: string
+          id?: string
+          position?: number
+          put_back?: string | null
+          row_key?: NonNullable<Json>
+          school_id?: string
+          summary?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_applied_changes_application_id_case_id_fkey"
+            columns: ["application_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_applications"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_applied_changes_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -8627,6 +8857,53 @@ export type Database = {
           },
         ]
       }
+      school_rulebook: {
+        Row: {
+          added_at: string
+          applied_words: string
+          changed_at: string | null
+          changed_by: string | null
+          id: string
+          place: string
+          removed_at: string | null
+          removed_by: string | null
+          school_id: string
+          words: string
+        }
+        Insert: {
+          added_at?: string
+          applied_words: string
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          place: string
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id: string
+          words: string
+        }
+        Update: {
+          added_at?: string
+          applied_words?: string
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          place?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_rulebook_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_settings: {
         Row: {
           created_at: string
@@ -11130,6 +11407,7 @@ export type Database = {
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
       belongs_to_school: { Args: { s: string }; Returns: boolean }
+      boards_i_follow: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
       build_entry_list: {
@@ -13083,6 +13361,7 @@ export type Database = {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
       }
+      school_board: { Args: { p_board: string }; Returns: string }
       school_days_late: { Args: { p_from: string; p_today: string; s: string }; Returns: number }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {

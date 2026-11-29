@@ -30,6 +30,7 @@ import { useId, useRef, useState } from "react";
 import {
   removePassMark,
   saveClassWord,
+  saveLateWorkStepDays,
   saveParentsMayMessage,
   savePassMark,
   saveSchoolDetails,
@@ -110,6 +111,7 @@ export default function SettingsManager({
       <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
+      <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
     </div>
   );
 }
@@ -667,6 +669,84 @@ function StandingAnswersCard({
         />
 
         <p className={`mt-4 ${NOTE}`}>{words.note(givenAgain)}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={fieldError ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── late work moving up the line ────────────────────────────────────────────
+
+function LateWorkCard({ school, days, copy }: { school: string; days: number; copy: SettingsCopy }) {
+  // The box shows the school's own number; Rahat's 1 shows as an empty box with the hint.
+  const [value, setValue] = useState(days === DEFAULT_SETTINGS.lateWorkStepDays ? "" : String(days));
+  const [shown, setShown] = useState(days);
+  const [fieldError, setFieldError] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.lateWork;
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setFieldError(false);
+    // The same check the action makes, only to know what the save will do.
+    const parsed = parseSettingInput("late_work_step_days", value);
+    const resets = parsed.ok && parsed.value === null;
+    action.run(
+      async () => {
+        const result = await saveLateWorkStepDays(school, value);
+        if (!result.ok && result.field === "value") {
+          setFieldError(true);
+          setTimeout(() => inputRef.current?.focus(), 0);
+        }
+        return result;
+      },
+      {
+        doneMessage: resets ? words.reset : COMMON.saved,
+        onDone: () => {
+          if (!parsed.ok) return;
+          const next = parsed.value === null ? DEFAULT_SETTINGS.lateWorkStepDays : (parsed.value as number);
+          setShown(next);
+          setValue(parsed.value === null ? "" : String(parsed.value));
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown)}</p>
+      <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col">
+        <TextField
+          ref={inputRef}
+          id="late-work-step-days"
+          label={words.label}
+          hint={words.hint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
 
         <div className="mt-auto pt-6">
           <PrimaryButton type="submit" busy={action.pending}>

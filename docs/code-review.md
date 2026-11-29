@@ -2,7 +2,7 @@
 purpose: How every change is reviewed before it merges, wherever Claude Code is working (a project, a Terminal or Desktop session, a single cloud session), with who reviews, what a reviewer may report, the reviewer's steps and the proof a merge needs
 read_when: Before opening a pull request, reviewing one, answering a review or merging; before changing how review works or setting it up in a new repository
 kind: living
-verified: 2026-11-28 at 3b85e5f
+verified: 2026-11-29 at 6d3ffdb
 ---
 
 # Code review
@@ -105,3 +105,4 @@ You are reviewing one pull request at one commit. You wrote none of it. You are 
   - The tests expect what the owner decided: each check of the plan or issue has a test named by it, and a changed or removed expected answer names its decision or bug.
   - Where a screen or server action works out again a rule the database decides, a test compares the two on a real database, not only on `lib/test-utils/supabase-mock.ts`.
   - The pull request says what changed, why and how it was verified, and lists its checks in plain sentences with passed or failed.
+  - A new name for a thread, feature, screen, page or test (the `describe` and `it` titles, database tests included) is one the owner understands from the name alone, and a feature or screen the owner has named keeps the owner's own words exactly ("class attendance page" is not shortened or swapped for "register"). A vague name, or the owner's word replaced by another, is a finding even though "What a reviewer may report" drops naming comments, because this one is a rule of `CLAUDE.md` you can quote ("Working with the owner"). Judge it from the pull request description, the brief and the code around it, and never report a name only because you would have chosen another.

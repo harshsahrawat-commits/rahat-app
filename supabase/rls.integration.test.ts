@@ -31323,6 +31323,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const READ = CASE_TABLES.filter((t) => t !== "onboarding_cases");
     const CHANGE = ["case_people", "case_nights", "case_questions", "case_sources", "case_proposals", "case_findings", "case_contradictions", "case_plans", "case_emails"];
     const UNLINK = ["case_contradiction_findings", "case_question_findings"];
+    // The record of applying a plan (20261128140000): the team reads it, and nothing on a screen writes it.
+    const READ_ONLY = ["case_applications", "case_applied_changes"];
     const SHA = "a".repeat(64);
     type Row = Record<string, unknown> & { id: string };
     const asRahat = async <T>(fn: () => Promise<T>): Promise<T> => {
@@ -31683,7 +31685,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const label = String(table);
           const known = table !== null && CASE_TABLES.includes(table);
           // Reading: every case table but the case itself, which team_schools() lists.
-          if (!(known && READ.includes(table))) expect(await hint(ROWS, [table, c.id]), `read ${label}`).toBe(NO_TABLE);
+          if (!(known && READ.includes(table)) && !(table !== null && READ_ONLY.includes(table))) {
+            expect(await hint(ROWS, [table, c.id]), `read ${label}`).toBe(NO_TABLE);
+          }
           // Adding: every case table. Any other name is refused before the row is looked at.
           expect(await hint(ADD, [table, "[]"]), `add ${label}`).toBe(known ? SHAPE : NO_TABLE);
           // Changing: the eight that take a change. A case, a file, a reading and a link never change.
@@ -32924,6 +32928,519 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
       });
+    });
+
+    describe("applying a plan, putting it back, and the school's rulebook (20261128140000)", () => {
+      const APPLY_TABLES = READ_ONLY;
+
+      /** Inside inTx, on the owner connection: the case's plan checked and given the heads' go-ahead, as the team records it. */
+      const goAhead = async (as: (uid: string | null) => Promise<void>, c: Case): Promise<void> => {
+        await as(TEAM);
+        await change("case_plans", c.id, c.plan, { checked_at: "2026-11-28T05:00:00Z" });
+        await change("case_plans", c.id, c.plan, { go_ahead_at: "2026-11-28T06:00:00Z", go_ahead_from: "Mrs Kapoor, the principal" });
+        await as(null);
+      };
+      /** Inside inTx, on the applying's own connection (nobody signed in): one application with a change of each shape. */
+      const applied = async (c: Case, school = S1): Promise<{ app: string; changes: string[] }> => {
+        const app = one(
+          await client.query<{ id: string }>("insert into case_applications (case_id, school_id, plan_id) values ($1, $2, $3) returning id", [c.id, school, c.plan]),
+        ).id;
+        const changes: string[] = [];
+        const shapes: [string, unknown, unknown][] = [
+          ["Added a line to the rulebook", null, { id: randomUUID(), school_id: school, words: "Half-day leave needs the vice principal's sign-off." }],
+          ["Set the pass mark to 40", { school_id: school, key: "pass_mark_percent", value: 33 }, { school_id: school, key: "pass_mark_percent", value: 40 }],
+        ];
+        for (const [i, [summary, before, after]] of shapes.entries()) {
+          changes.push(
+            one(
+              await client.query<{ id: string }>(
+                `insert into case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, before, after)
+                 values ($1, $2, $3, $4, 'school_rulebook', $5, $6, $7, $8) returning id`,
+                [c.id, school, app, i + 1, JSON.stringify({ id: randomUUID() }), summary, before === null ? null : JSON.stringify(before), JSON.stringify(after)],
+              ),
+            ).id,
+          );
+        }
+        await client.query("update case_applications set counted = $2 where id = $1", [app, JSON.stringify({ sections: { rahat: 12, list: 12 } })]);
+        return { app, changes };
+      };
+
+      it("nobody holds a right on the record of applying a plan; the team reads it through case_rows() and no function writes it", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          const other = await fullCase(as, S2, false);
+          await goAhead(as, c);
+          await goAhead(as, other);
+          const mine = await applied(c);
+          await applied(other, S2);
+          await client.query("analyze case_applications");
+          await client.query("analyze case_applied_changes");
+
+          for (const uid of [...OUTSIDERS, TEAM, TEAM2]) {
+            await as(uid);
+            for (const table of APPLY_TABLES) {
+              for (const sql of [
+                `select * from ${table}`,
+                `select count(*) from ${table}`,
+                `explain select * from ${table} where school_id = '${S1}'`,
+                `insert into ${table} default values`,
+                `update ${table} set school_id = school_id`,
+                `delete from ${table}`,
+                `truncate ${table}`,
+              ]) {
+                expect((await attempt(sql))?.code, `${uid} ${sql}`).toBe("42501");
+              }
+            }
+          }
+          await as(null);
+          await asRahat(async () => {
+            for (const table of APPLY_TABLES) expect((await attempt(`select * from ${table}`))?.code, `service_role ${table}`).toBe("42501");
+          });
+          for (const table of APPLY_TABLES) {
+            for (const right of ["select", "insert", "update", "delete", "truncate", "references", "trigger"]) {
+              for (const role of ["anon", "authenticated", "service_role"]) {
+                const ok = one(await client.query<{ ok: boolean }>("select has_table_privilege($1, $2, $3) as ok", [role, `public.${table}`, right])).ok;
+                expect(ok, `${role} ${right} ${table}`).toBe(false);
+              }
+            }
+          }
+
+          // The team reads its own case's rows, whole; nobody else reads any.
+          for (const uid of [TEAM, TEAM2]) {
+            await as(uid);
+            const apps = await rows("case_applications", c.id);
+            expect(apps.map((a) => a.id)).toEqual([mine.app]);
+            expect(apps[0]).toMatchObject({ plan_id: c.plan, school_id: S1, counted: { sections: { rahat: 12, list: 12 } }, put_back_at: null });
+            const changes = await rows("case_applied_changes", c.id);
+            expect(changes.map((x) => x.id).sort()).toEqual([...mine.changes].sort());
+            expect(changes.every((x) => x.case_id === c.id && x.school_id === S1)).toBe(true);
+            // Nothing on a screen adds to it or changes it.
+            for (const table of APPLY_TABLES) {
+              expect(await hintFrom(ADD, [table, JSON.stringify({ case_id: c.id })]), `add ${table}`).toBe("case_no_such_table");
+              expect(await hintFrom(CHANGE_ROW, [table, c.id, mine.app, JSON.stringify({ put_back_at: "2026-11-28T07:00:00Z" })]), `change ${table}`).toBe("case_no_such_table");
+            }
+          }
+          for (const uid of OUTSIDERS) {
+            await as(uid);
+            for (const table of APPLY_TABLES) {
+              const err = await attempt(ROWS, [table, c.id]);
+              expect([err?.code, err?.hint], `${uid} ${table}`).toEqual(["42501", "case_team_only"]);
+            }
+          }
+        });
+      });
+
+      it("a plan is applied only from the version with the go-ahead, one at a time, and the go-ahead stays while it stands", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          const INSERT = "insert into case_applications (case_id, school_id, plan_id) values ($1, $2, $3) returning id";
+          // No go-ahead yet: refused.
+          expect(await hintFrom(INSERT, [c.id, S1, c.plan])).toBe("case_plan_no_go_ahead");
+          // Checked by the owner, but no go-ahead from the heads yet: still refused.
+          await as(TEAM);
+          await change("case_plans", c.id, c.plan, { checked_at: "2026-11-28T05:00:00Z" });
+          await as(null);
+          expect(await hintFrom(INSERT, [c.id, S1, c.plan])).toBe("case_plan_no_go_ahead");
+          expect(await count("case_applications")).toBe(0);
+          await goAhead(as, c);
+          // Another case's plan is not this case's to apply, go-ahead or not.
+          const other = await fullCase(as, S2, false);
+          await goAhead(as, other);
+          expect(await hintFrom(INSERT, [c.id, S1, other.plan])).toBe("case_plan_no_go_ahead");
+
+          const app = await insId(INSERT, [c.id, S1, c.plan]);
+          // One application stands at a time.
+          expect((await attempt(INSERT, [c.id, S1, c.plan]))?.code).toBe("23505");
+          // The go-ahead cannot be taken back, or reworded, while the plan stands applied.
+          await as(TEAM);
+          expect(await hintFrom(CHANGE_ROW, ["case_plans", c.id, c.plan, JSON.stringify({ go_ahead_at: null, go_ahead_from: null })])).toBe("case_plan_applied");
+          expect(await hintFrom(CHANGE_ROW, ["case_plans", c.id, c.plan, JSON.stringify({ go_ahead_from: "Someone else" })])).toBe("case_plan_applied");
+          await as(null);
+
+          // The count is filled once; the version never changes.
+          await client.query("update case_applications set counted = '{\"staff\": 3}' where id = $1", [app]);
+          expect(await hintFrom("update case_applications set counted = '{\"staff\": 4}' where id = $1", [app])).toBe("case_row_fixed");
+          expect(await hintFrom("update case_applications set plan_id = $2 where id = $1", [app, other.plan])).toBe("case_row_fixed");
+          expect((await attempt("update case_applications set counted = '[]' where id = $1", [app]))?.code).toBe("23514");
+
+          // Put back once, stamped with who did it; never taken back.
+          await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TEAM, role: "authenticated" })]);
+          await client.query("update case_applications set put_back_at = now() where id = $1", [app]);
+          expect(one(await client.query("select put_back_by from case_applications where id = $1", [app])).put_back_by).toBe(TEAM);
+          expect(await hintFrom("update case_applications set put_back_at = null where id = $1", [app])).toBe("case_row_fixed");
+          await client.query("select set_config('request.jwt.claims', '', true)");
+
+          // Put back, the go-ahead is free again, and the plan may be applied again.
+          await as(TEAM);
+          expect(await hintFrom(CHANGE_ROW, ["case_plans", c.id, c.plan, JSON.stringify({ go_ahead_from: "Mrs Kapoor and Mr Verma" })])).toBe("no error");
+          await as(null);
+          const again = await insId(INSERT, [c.id, S1, c.plan]);
+          // An application put back takes no more changes and is not counted any more; none is born put back.
+          await client.query("update case_applications set put_back_at = now() where id = $1", [again]);
+          expect(await hintFrom("update case_applications set counted = '{}' where id = $1", [again])).toBe("case_application_put_back");
+          expect(
+            await hintFrom(
+              `insert into case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, after)
+               values ($1, $2, $3, 1, 'staff', '{"id": "x"}', 'Late', '{}')`,
+              [c.id, S1, again],
+            ),
+          ).toBe("case_application_put_back");
+          expect(await hintFrom(INSERT.replace("plan_id)", "plan_id, put_back_at)").replace("$3)", "$3, now())"), [c.id, S1, c.plan])).toBe("case_application_put_back");
+        });
+      });
+
+      it("each change keeps the school's row before and after, never changes, takes no case table and no other school's row", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await goAhead(as, c);
+          const { app, changes } = await applied(c);
+          const ADD_CHANGE = `insert into case_applied_changes (case_id, school_id, application_id, position, table_name, row_key, summary, before, after)
+                              values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`;
+          const good = [c.id, S1, app, 9, "staff", '{"id": "x"}', "Added Mrs Sharma to the staff", null, '{"school_id": "' + S1 + '"}'];
+          expect(await hintFrom(ADD_CHANGE, good)).toBe("no error");
+          // The school's own row is this school's to record.
+          expect(await hintFrom(ADD_CHANGE, [...good.slice(0, 3), 11, "schools", `{"id": "${S1}"}`, "Renamed the school", `{"id": "${S1}"}`, `{"id": "${S1}"}`])).toBe("no error");
+          const bad: [string, unknown[]][] = [
+            ["the same place twice", [...good.slice(0, 3), 9, ...good.slice(4)]],
+            ["a case table", [...good.slice(0, 3), 10, "case_findings", ...good.slice(5)]],
+            ["the case itself", [...good.slice(0, 3), 10, "onboarding_cases", ...good.slice(5)]],
+            ["the team's list", [...good.slice(0, 3), 10, "rahat_team_members", ...good.slice(5)]],
+            ["not a name", [...good.slice(0, 3), 10, "staff; drop table schools", ...good.slice(5)]],
+            ["no key", [...good.slice(0, 3), 10, "staff", "{}", ...good.slice(6)]],
+            ["no line", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', " ", ...good.slice(7)]],
+            ["neither before nor after", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Nothing", null, null]],
+            ["a row not an object", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "List", null, "[1]"]],
+            ["another school's row after", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Other", null, `{"school_id": "${S2}"}`]],
+            ["another school's row before", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Other", `{"school_id": "${S2}"}`, `{"school_id": "${S1}"}`]],
+            ["position nought", [...good.slice(0, 3), 0, ...good.slice(4)]],
+            ["a row that names no school", [...good.slice(0, 3), 10, "staff", '{"id": "x"}', "Nobody's", null, '{"school_id": null}']],
+            ["another school's own row", [...good.slice(0, 3), 10, "schools", `{"id": "${S2}"}`, "Renamed", `{"id": "${S2}"}`, `{"id": "${S2}"}`]],
+          ];
+          for (const [why, params] of bad) {
+            const err = await attempt(ADD_CHANGE, params);
+            expect(err?.code, why).toMatch(/^23/);
+          }
+          // Only the outcome of putting back is ever written, once.
+          for (const set of [
+            "summary = 'Other words'", "before = '{}'", "after = null", "table_name = 'classes'", "row_key = '{\"id\": \"y\"}'", "position = 99", `application_id = '${randomUUID()}'`,
+          ]) {
+            expect(await hintFrom(`update case_applied_changes set ${set} where id = $1`, [changes[0]]), set).not.toBe("no error");
+          }
+          expect((await attempt("update case_applied_changes set put_back = 'maybe' where id = $1", [changes[0]]))?.code).toBe("23514");
+          await client.query("update case_applied_changes set put_back = 'changed_since' where id = $1", [changes[0]]);
+          expect(await hintFrom("update case_applied_changes set put_back = 'put_back' where id = $1", [changes[0]])).toBe("case_row_fixed");
+          // A case that goes takes its record of applying with it.
+          await client.query("delete from onboarding_cases where id = $1", [c.id]);
+          expect(await count("case_applications")).toBe(0);
+          expect(await count("case_applied_changes")).toBe(0);
+        });
+      });
+
+      it("the rulebook: the school's staff read it, the admin alone corrects it or takes a line out, and nobody else reads anything", async () => {
+        await inTx(async (as) => {
+          const line = async (school: string, place: string, words: string) =>
+            await insId("insert into school_rulebook (school_id, place, words) values ($1, $2, $3) returning id", [school, place, words]);
+          const leave = await line(S1, "procedure", "Half-day leave needs the vice principal's sign-off.");
+          const gone = await line(S1, "attendance_rules", "A child absent three days in a row gets a call from the Class teacher.");
+          await client.query("update school_rulebook set removed_at = now() where id = $1", [gone]);
+          const theirs = await line(S2, "procedure", "Lunch duty goes round the Class teachers.");
+          await client.query("analyze school_rulebook");
+          const seen = async () => (await client.query<{ id: string }>("select id from school_rulebook order by added_at, id")).rows.map((r) => r.id);
+
+          // Born as applied, uncorrected.
+          expect(one(await client.query("select applied_words, changed_at, changed_by from school_rulebook where id = $1", [leave]))).toEqual({
+            applied_words: "Half-day leave needs the vice principal's sign-off.", changed_at: null, changed_by: null,
+          });
+
+          // Every member of staff reads the lines in use; the admin also reads the one taken out.
+          for (const uid of [P1, TPRI, TSEC, OFF, CNS]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([leave]);
+          }
+          await as(ADM);
+          expect((await seen()).sort()).toEqual([leave, gone].sort());
+          // A parent, the other school's principal and the Rahat team read none of it.
+          await as(null);
+          await makeTeam();
+          for (const uid of [PAR, GPAR, GPAR2, TEAM]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([]);
+          }
+          await as(P2);
+          expect(await seen()).toEqual([theirs]);
+          await client.query("reset role");
+          await client.query("set local role anon");
+          expect((await attempt("select * from school_rulebook"))?.code).toBe("42501");
+          await as(null);
+          await asRahat(async () => {
+            expect((await attempt("select * from school_rulebook"))?.code).toBe("42501");
+          });
+
+          // Nobody at the school adds a line or deletes one: only applying the plan adds them.
+          for (const uid of [ADM, P1, TPRI]) {
+            await as(uid);
+            expect((await attempt("insert into school_rulebook (school_id, place, words) values ($1, 'procedure', 'Mine.')", [S1]))?.code, uid).toBe("42501");
+            expect((await attempt("delete from school_rulebook where id = $1", [leave]))?.code, uid).toBe("42501");
+            // What a line is, and its words as applied, are nobody's to change.
+            for (const set of ["place = 'calendar'", "applied_words = 'x'", "changed_at = now()", "removed_by = null", "school_id = school_id"]) {
+              expect((await attempt(`update school_rulebook set ${set} where id = $1`, [leave]))?.code, `${uid} ${set}`).toBe("42501");
+            }
+          }
+          // A teacher, the principal and the other school's principal change nothing.
+          for (const uid of [P1, TPRI, P2]) {
+            await as(uid);
+            await client.query("update school_rulebook set words = 'Changed.' where id = $1", [leave]);
+            await client.query("update school_rulebook set removed_at = now() where id = $1", [leave]);
+          }
+          await as(null);
+          expect(one(await client.query("select words, removed_at from school_rulebook where id = $1", [leave]))).toEqual({
+            words: "Half-day leave needs the vice principal's sign-off.", removed_at: null,
+          });
+
+          // The admin corrects the words: stamped, with the words as applied kept beside them.
+          await as(ADM);
+          await client.query("update school_rulebook set words = 'Half-day leave needs the vice principal''s sign-off, or the principal''s.' where id = $1", [leave]);
+          await as(null);
+          expect(one(await client.query("select words, applied_words, changed_at is not null as stamped, changed_by from school_rulebook where id = $1", [leave]))).toEqual({
+            words: "Half-day leave needs the vice principal's sign-off, or the principal's.",
+            applied_words: "Half-day leave needs the vice principal's sign-off.",
+            stamped: true,
+            changed_by: ADM,
+          });
+          // Taking a line out and putting it back in are stamped too; empty words are refused.
+          await as(ADM);
+          // Taken out now, whatever day the admin's change names.
+          await client.query("update school_rulebook set removed_at = '2026-01-01' where id = $1", [leave]);
+          expect(one(await client.query("select removed_by, removed_at > now() - interval '1 minute' as now from school_rulebook where id = $1", [leave]))).toEqual({ removed_by: ADM, now: true });
+          await client.query("update school_rulebook set removed_at = null where id = $1", [leave]);
+          expect(one(await client.query("select removed_by from school_rulebook where id = $1", [leave])).removed_by).toBe(null);
+          expect((await attempt("update school_rulebook set words = '  ' where id = $1", [leave]))?.code).toBe("23514");
+          // The admin of school 1 changes nothing of school 2's.
+          await client.query("update school_rulebook set words = 'Ours now.' where id = $1", [theirs]);
+          await as(null);
+          expect(one(await client.query("select words from school_rulebook where id = $1", [theirs])).words).toBe("Lunch duty goes round the Class teachers.");
+          // Even on the applying's own connection, a line keeps its place and its words as applied.
+          expect(await hintFrom("update school_rulebook set place = 'calendar' where id = $1", [leave])).toBe("school_rulebook_fixed");
+          expect(await hintFrom("update school_rulebook set applied_words = 'x' where id = $1", [leave])).toBe("school_rulebook_fixed");
+          // A school that goes takes its rulebook with it.
+          const school = await insId("insert into schools (name, slug) values ('Gone Tomorrow', 'gone-tomorrow') returning id", []);
+          await line(school, "procedure", "Assembly is at 7:45.");
+          await client.query("delete from schools where id = $1", [school]);
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from school_rulebook where school_id = $1", [school])).n).toBe(0);
+        });
+      });
+
+      it("a school skill may come from the plan", async () => {
+        await inTx(async () => {
+          expect(
+            await hintFrom(
+              "insert into rahat_skills (school_id, scope, name, origin, status, decided_at) values ($1, 'school', 'Late buses', 'onboarding', 'active', now())",
+              [S1],
+            ),
+          ).toBe("no error");
+          expect((await attempt("insert into rahat_skills (school_id, scope, name, origin, status) values ($1, 'school', 'Other', 'invented', 'active')", [S1]))?.code).toBe("23514");
+        });
+      });
+    });
+  });
+
+  describe("the board's circulars (20261128120000)", () => {
+    const URL1 = "https://www.cbse.gov.in/cbsenew/documents/Circular_Marks_Bifurcation_06112026.pdf";
+    const SHA = "b".repeat(64);
+    const boards = async () => (await client.query<{ b: string }>("select b from boards_i_follow() as b order by b")).rows.map((r) => r.b);
+    const seen = async () => ({
+      circulars: (await client.query<{ title: string }>("select title from board_circulars order by title")).rows.map((r) => r.title),
+      readings: (await client.query<{ summary: string }>("select summary from board_circular_readings order by summary")).rows.map((r) => r.summary),
+      checks: (await client.query<{ outcome: string }>("select outcome from board_checks order by checked_at")).rows.map((r) => r.outcome),
+    });
+    const NONE = { circulars: [], readings: [], checks: [] };
+    const setBoard = (school: string, board: string | null) => client.query("update schools set board = $2 where id = $1", [school, board]);
+
+    /** On the owner connection, as Rahat's clock (the secret key): a circular with a reading, and one check of the page. */
+    async function asClock(): Promise<string> {
+      await client.query("set local role service_role");
+      const id = await insId(
+        `insert into board_circulars (board, source_url, title, published_on, file_path, file_sha256, file_bytes)
+         values ('cbse', $1, 'Bifurcation of marks', '2026-11-06', 'cbse/' || gen_random_uuid() || '.pdf', $2, 120000) returning id`,
+        [URL1, SHA],
+      );
+      await client.query(
+        `insert into board_circular_readings (circular_id, summary, action, act_by, stages, every_class, about_assessment, model, judgments)
+         values ($1, 'CBSE splits theory and internal marks. Schools upload both by 30 November.', 'by_date', '2026-11-30',
+                 array['secondary', 'senior_secondary'], false, true, 'claude-sonnet-5-5', '{"asks": 0.97}'::jsonb)`,
+        [id],
+      );
+      await client.query("insert into board_checks (board, outcome, new_circulars, etag) values ('cbse', 'changed', 1, '\"abc\"')");
+      await client.query("reset role");
+      return id;
+    }
+
+    it("the Principal kind receives the board's circulars in every school, and the admin does by being the admin", async () => {
+      const holders = (
+        await client.query<{ school_id: string; built_in_key: string }>(
+          "select school_id, built_in_key from staff_kinds where 'circulars.receive' = any(codes) order by school_id",
+        )
+      ).rows;
+      expect(holders).toEqual([
+        { school_id: S1, built_in_key: "principal" },
+        { school_id: S2, built_in_key: "principal" },
+      ]);
+      await inTx(async (as) => {
+        await as(P1);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).toContain("circulars.receive");
+        await as(ADM);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).toContain("circulars.receive");
+        // The admin holds it as the admin, so it is not the admin's own work in Waiting for you.
+        expect(one(await client.query<{ c: string[] }>("select my_own_codes($1) as c", [S1])).c).not.toContain("circulars.receive");
+        for (const who of [TPRI, OFF, CNS]) {
+          await as(who);
+          expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c, who).not.toContain("circulars.receive");
+        }
+      });
+    });
+
+    it("reads the board from the words the admin typed, CBSE in any form and nothing else", async () => {
+      const board = async (words: string | null) => one(await client.query<{ b: string | null }>("select school_board($1) as b", [words])).b;
+      expect(await board("CBSE")).toBe("cbse");
+      expect(await board("cbse, New Delhi")).toBe("cbse");
+      expect(await board("Central Board of Secondary Education")).toBe("cbse");
+      expect(await board("ICSE")).toBeNull();
+      expect(await board("CBSEX")).toBeNull();
+      expect(await board("State Board")).toBeNull();
+      expect(await board(null)).toBeNull();
+    });
+
+    it("only whoever receives circulars in a school whose board is CBSE reads them, its readings and the checks", async () => {
+      await inTx(async (as) => {
+        await asClock();
+        // School 1 has typed no board yet: nobody there reads anything.
+        await as(P1);
+        expect(await boards()).toEqual([]);
+        expect(await seen()).toEqual(NONE);
+        await as(null);
+        await setBoard(S1, "CBSE");
+        const all = {
+          circulars: ["Bifurcation of marks"],
+          readings: ["CBSE splits theory and internal marks. Schools upload both by 30 November."],
+          checks: ["changed"],
+        };
+        for (const who of [P1, ADM]) {
+          await as(who);
+          expect(await boards(), who).toEqual(["cbse"]);
+          expect(await seen(), who).toEqual(all);
+        }
+        // Not a teacher, the office, the counsellor or a parent of the school.
+        for (const who of [TPRI, TSEC, OFF, CNS, GPAR, PAR]) {
+          await as(who);
+          expect(await boards(), who).toEqual([]);
+          expect(await seen(), who).toEqual(NONE);
+        }
+        // Not school 2's principal while school 2 follows another board, and yes once it is CBSE too.
+        await as(null);
+        await setBoard(S2, "ICSE");
+        await as(P2);
+        expect(await seen()).toEqual(NONE);
+        await as(null);
+        await setBoard(S2, "Central Board of Secondary Education");
+        await as(P2);
+        expect(await seen()).toEqual(all);
+      });
+    });
+
+    it("an ability given for the whole school brings them, one taken away stops them, and some Classes are refused", async () => {
+      await inTx(async (as) => {
+        await asClock();
+        await setBoard(S1, "CBSE");
+        await giveAbility(TPRI, "circulars.receive");
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'circulars.receive', false, 'school', '2026-04-01')`,
+          [S1, P1],
+        );
+        await as(TPRI);
+        expect((await seen()).circulars).toEqual(["Bifurcation of marks"]);
+        await as(P1);
+        expect(await seen()).toEqual(NONE);
+        await as(null);
+        const some = await attempt(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'circulars.receive', true, 'classes', array[$3::uuid], '2026-04-01')`,
+          [S1, OFF, s.lvl3],
+        );
+        expect(some?.constraint).toBe("staff_abilities_circulars_whole_school");
+        // Someone added ahead of their joining day reads nothing until that day.
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 7 where user_id = $1 and school_id = $2", [TPRI, S1]);
+        await as(TPRI);
+        expect(await seen()).toEqual(NONE);
+      });
+    });
+
+    it("is written once, by Rahat's clock alone: nobody signed in writes, and nothing is changed or removed", async () => {
+      await inTx(async (as) => {
+        const id = await asClock();
+        await setBoard(S1, "CBSE");
+        await as(P1);
+        for (const sql of [
+          "insert into board_circulars (board, source_url, title) values ('cbse', 'https://example.test/a.pdf', 'A')",
+          "insert into board_checks (board, outcome) values ('cbse', 'unchanged')",
+          "update board_circulars set title = 'Changed'",
+          "delete from board_checks",
+        ]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        expect((await attempt("insert into board_circular_readings (circular_id, summary, action, every_class, about_assessment, model) values ($1, 'x', 'info', true, false, 'm')", [id]))?.code).toBe("42501");
+        await as(null);
+        await client.query("set local role service_role");
+        for (const sql of ["update board_circulars set title = 'Changed'", "delete from board_circular_readings", "update board_checks set outcome = 'failed'"]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        await client.query("reset role");
+        await client.query("set local role anon");
+        expect((await attempt("select 1 from board_circulars"))?.code).toBe("42501");
+        await client.query("reset role");
+      });
+    });
+
+    it("keeps a circular's link once, its copy whole, a date only for a dated action, known stages, and a reason for every failed check", async () => {
+      await inTx(async () => {
+        const id = await asClock();
+        await client.query("set local role service_role");
+        const refused = async (sql: string, params: unknown[] = []) => {
+          const e = await attempt(sql, params);
+          return e === null ? "no error" : (e.constraint ?? e.code);
+        };
+        expect(await refused("insert into board_circulars (board, source_url, title) values ('cbse', $1, 'Again')", [URL1])).toBe("board_circulars_one_per_link");
+        expect(await refused("insert into board_circulars (board, source_url, title, file_sha256) values ('cbse', 'https://example.test/b.pdf', 'B', $1)", [SHA])).toBe(
+          "board_circulars_file_whole",
+        );
+        expect(await refused("insert into board_circulars (board, source_url, title) values ('icse', 'https://example.test/c.pdf', 'C')")).toBe("board_circulars_board_check");
+        const reading = "insert into board_circular_readings (circular_id, summary, action, act_by, stages, every_class, about_assessment, model) values ($1, 'x', $2, $3, $4, false, false, 'm')";
+        expect(await refused(reading, [id, "info", "2026-12-01", []])).toBe("board_circular_readings_date_only_when_dated");
+        expect(await refused(reading, [id, "by_date", null, []])).toBe("board_circular_readings_date_only_when_dated");
+        expect(await refused(reading, [id, "no_date", null, ["primary"]])).toBe("board_circular_readings_stages_check");
+        expect(
+          await refused(
+            "insert into board_circular_readings (circular_id, summary, action, stages, every_class, about_assessment, model) values ($1, 'x', 'info', array['middle'], true, false, 'm')",
+            [id],
+          ),
+        ).toBe("board_circular_readings_every_class_or_stages");
+        expect(await attempt(reading, [id, "no_date", null, ["middle"]])).toBeNull();
+        expect(await refused("insert into board_checks (board, outcome) values ('cbse', 'failed')")).toBe("board_checks_reason_when_failed");
+        expect(await refused("insert into board_checks (board, outcome, reason) values ('cbse', 'unchanged', 'x')")).toBe("board_checks_reason_when_failed");
+        expect(await attempt("insert into board_checks (board, outcome, reason) values ('cbse', 'failed', 'The page answered 503')")).toBeNull();
+        await client.query("reset role");
+      });
+    });
+
+    it("keeps Rahat's copies in a private bucket of PDFs that nobody signed in reads", async () => {
+      expect(
+        one(await client.query("select public, file_size_limit::int as file_size_limit, allowed_mime_types from storage.buckets where id = 'board-circulars'")),
+      ).toEqual({ public: false, file_size_limit: 20971520, allowed_mime_types: ["application/pdf"] });
+      const policies = (await client.query("select policyname from pg_policies where schemaname = 'storage' and qual like '%board-circulars%'")).rows;
+      expect(policies).toEqual([]);
+      for (const table of ["board_circulars", "board_circular_readings", "board_checks"]) {
+        expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);
+      }
     });
   });
 

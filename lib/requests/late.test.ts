@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isLateWork, LATE_WORK_WORDS, lateWorkLine } from "./late";
+import type { WaitingItem } from "@/lib/waiting/items";
+import { isLateWork, LATE_COMPOSE_WORDS, LATE_ITEM_WORDS, LATE_WORK_WORDS, lateWorkLine, withLateWork, type LateWorkRow } from "./late";
 import type { RequestRecipient } from "./read";
 
 const to = (kind: RequestRecipient["kind"]) => ({ kind }) as RequestRecipient;
@@ -34,5 +35,78 @@ describe("lateWorkLine", () => {
     expect(lateWorkLine(work)).toBe(LATE_WORK_WORDS.staysOpen);
     expect(lateWorkLine(family)).toBe(LATE_WORK_WORDS.staysOpenTillAnswered);
     expect(lateWorkLine({ ...family, lastMessageSide: "recipient" })).toBeNull();
+  });
+});
+
+describe("withLateWork", () => {
+  const row = (o: Partial<LateWorkRow> = {}): LateWorkRow => ({
+    request_id: "r1",
+    reached_as: "principal",
+    reached_at: "2026-11-26T03:00:00Z",
+    kind: "question",
+    title: "Payslip question",
+    asker_kind: "staff",
+    asker_name: "Mrs Sharma",
+    holder_staff_id: "s-arun",
+    holder_name: "Mr Arun",
+    department_name: "Finance",
+    needed_by: "2026-11-23",
+    late_from: "2026-11-23",
+    school_days_late: 3,
+    opens: false,
+    ...o,
+  });
+  const conversation = (id: string) =>
+    ({ key: `request:${id}`, what: "Mrs Sharma asked: Payslip question", detail: "For Finance · You're handling it", dueOn: null, arrivedOn: "2026-11-20", arrived: "Asked", urgent: false, href: `/s/messages/${id}`, action: "Reply" }) as WaitingItem;
+
+  it("gives the principal one item, with who asked, how late and with whom, and 'Ask' in place of opening it", () => {
+    const { items, conversations } = withLateWork("s", [row()], []);
+    expect(conversations).toEqual([]);
+    expect(items).toEqual([
+      {
+        key: "late:r1",
+        what: "Late: Payslip question",
+        detail: "From Mrs Sharma · 3 school days late · With Mr Arun (Finance)",
+        dueOn: "2026-11-23",
+        arrivedOn: "2026-11-26",
+        arrived: null,
+        urgent: false,
+        href: "/s/messages/new?late=r1",
+        action: "Ask Mr Arun",
+      },
+    ]);
+  });
+
+  it("opens the conversation for whoever may, and names a department nobody in which has taken it", () => {
+    const [item] = withLateWork("s", [row({ reached_as: "head", holder_staff_id: null, holder_name: null, opens: true })], []).items;
+    expect(item).toMatchObject({ detail: "From Mrs Sharma · 3 school days late · With Finance, nobody handling it yet", href: "/s/messages/r1", action: "Open" });
+    const [office] = withLateWork("s", [row({ holder_staff_id: null, holder_name: null, department_name: "The office", needed_by: null, asker_kind: "family", asker_name: "Parent of Ravi" })], []).items;
+    expect(office).toMatchObject({ detail: "From Parent of Ravi · 3 school days late · With the office, nobody handling it yet", action: "Ask the office", dueOn: null, arrived: "Reached you" });
+  });
+
+  it("puts the lateness on a conversation already waiting for the person instead of a second item", () => {
+    const { items, conversations } = withLateWork("s", [row({ reached_as: "holder", school_days_late: 1, opens: true })], [conversation("r1"), conversation("r2")]);
+    expect(items).toEqual([]);
+    expect(conversations.map((c) => c.detail)).toEqual(["1 school day late · For Finance · You're handling it", "For Finance · You're handling it"]);
+  });
+
+  it("never names the holder to the holder, and names the office in lower case mid-line", () => {
+    const [mine] = withLateWork("s", [row({ reached_as: "holder", school_days_late: 1, opens: true })], []).items;
+    expect(mine).toMatchObject({ detail: "From Mrs Sharma · 1 school day late", action: "Open" });
+    const [office] = withLateWork("s", [row({ department_name: "The office", holder_name: "Mrs Rao" })], []).items;
+    expect(office.detail).toBe("From Mrs Sharma · 3 school days late · With Mrs Rao (the office)");
+  });
+
+  it("asks a department in words that say its people read it, and starts a sentence with a capital", () => {
+    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", true)).toContain("everyone who handles the department's messages");
+    expect(LATE_COMPOSE_WORDS.intro("Bus pass", "2 school days late", false)).toContain("only you and they read it");
+    expect(LATE_COMPOSE_WORDS.gone("the office")).toBe("The office can't be written to on Rahat now.");
+  });
+
+  it("keeps the asking title within a title's length", () => {
+    expect(LATE_ITEM_WORDS.askTitle("Payslip")).toBe("About: Payslip");
+    const long = LATE_ITEM_WORDS.askTitle("x".repeat(200));
+    expect(long.length).toBe(120);
+    expect(long.endsWith("…")).toBe(true);
   });
 });
