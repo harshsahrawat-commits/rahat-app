@@ -122,6 +122,12 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
   a date from the quote (30.11.2026, 30/11/2026, 30th November 2026, November 30, 2026) and takes
   the last one, if it falls on or after the circular's own date and within a year of it. "Within
   15 days of this letter" gives no date: Rahat shows "act, no date given" rather than work one out.
+  When JEV reads the circular as asking by a date and the quote holds none, the date the second
+  line names is read the same way (the paid check of 29 November found quotes like "by the last
+  date of practical examinations"); without a judge only the quote counts.
+- **The reader's own "For information" decides.** When the second line begins "For information",
+  the circular is For your information whatever JEV answers, and JEV's Classes stay. The prompt
+  says that an invitation, an offer, a voluntary programme or a report asks nothing of schools.
 - **JEV judges the account** (`lib/board-circulars/judgments.ts`, the candidate the owner liked
   on 1 November 2026) in one request: a Noul "does it ask schools to do anything?" with a Choice
   of by a date / no date / information, read only above 0.7; one Noul per stage (Foundational,

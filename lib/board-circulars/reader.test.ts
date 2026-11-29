@@ -164,4 +164,27 @@ describe("the reading's parts", () => {
     expect(await judgeCircular(failing, c, LINES)).toMatchObject({ action: "by_date", actBy: "2026-11-30", stages: [] });
     expect(await judgeCircular(null, c, { ...LINES, lastDateQuote: null })).toMatchObject({ action: "info", actBy: null });
   });
+
+  it("takes the reader's own For information over the judge, and keeps the judge's Classes", async () => {
+    const c = { title: "t", publishedOn: "2026-11-20" };
+    const info = { ...LINES, summary: "A press release on a webinar.\nFor information: schools need do nothing." };
+    expect(await judgeCircular(asker({ asks: 0.9, action: "no_date", secondary: 0.9 }), c, info)).toMatchObject({
+      action: "info",
+      actBy: null,
+      stages: ["secondary"],
+    });
+  });
+
+  it("reads the date from the second line when the quote holds none, only when the judge reads a date", async () => {
+    const c = { title: "t", publishedOn: "2026-11-01" };
+    const lines = {
+      ...LINES,
+      summary: "Practicals for winter-bound schools.\nSchools must hold them from 9 November 2026 to 19 December 2026 and upload marks by then.",
+      lastDateQuote: "The uploading of marks shall be completed by last date of practical examinations.",
+    };
+    expect(await judgeCircular(asker({ asks: 0.99, action: "by_date" }), c, lines)).toMatchObject({ action: "by_date", actBy: "2026-12-19" });
+    expect(await judgeCircular(asker({ asks: 0.99, action: "no_date" }), c, lines)).toMatchObject({ action: "no_date", actBy: null });
+    // Without a judge only the quote counts.
+    expect(await judgeCircular(null, c, lines)).toMatchObject({ action: "info", actBy: null });
+  });
 });
