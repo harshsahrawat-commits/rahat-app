@@ -67,7 +67,14 @@ const PRINCIPAL_TEACHES = readFileSync(
   path.join(__dirname, "../../supabase/migrations/20261128000000_principal_teaches.sql"),
   "utf8",
 );
-const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage"];
+// The board's circulars (20261128120000): the database learns "Receive the
+// board's circulars", and the Principal kind gains it (the owner, 31 October
+// 2026; docs/board-circulars.md).
+const BOARD_CIRCULARS = readFileSync(
+  path.join(__dirname, "../../supabase/migrations/20261128120000_board_circulars.sql"),
+  "utf8",
+);
+const ADDED_SINCE = ["notices.send", "remarks.write", "pay.manage", "circulars.receive"];
 const ADDED_TO_PRINCIPAL = ["attendance.mark", "marks.enter"];
 const withoutAdded = (codes: readonly string[], key?: string) =>
   codes.filter((c) => !ADDED_SINCE.includes(c) && !(key === "principal" && ADDED_TO_PRINCIPAL.includes(c)));
@@ -155,6 +162,7 @@ describe("the permission catalogue", () => {
       "pupils.place",
       "documents.capture",
       "tasks.review",
+      "circulars.receive",
       "fees.manage",
       "transport.manage",
       "library.manage",
@@ -169,11 +177,14 @@ describe("the permission catalogue", () => {
     }
   });
 
-  it("gives or takes salaries for the whole school only, as the database holds it", () => {
-    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage"]);
+  it("gives or takes salaries and the board's circulars for the whole school only, as the database holds it", () => {
+    expect(PERMISSION_CODES.filter(isWholeSchoolOnly)).toEqual(["pay.manage", "circulars.receive"]);
     expect(isWholeSchoolOnly("health.manage")).toBe(false);
     expect(isWholeSchoolOnly("no.such")).toBe(false);
     expect(SALARIES).toMatch(/add constraint staff_abilities_pay_whole_school check \(code <> 'pay\.manage' or scope = 'school'\)/);
+    expect(BOARD_CIRCULARS).toMatch(
+      /add constraint staff_abilities_circulars_whole_school check \(code <> 'circulars\.receive' or scope = 'school'\)/,
+    );
   });
 });
 
@@ -238,14 +249,14 @@ describe("the default kinds", () => {
     expect(rows.length).toBe(DEFAULT_KINDS.length);
     // Rewordings since, oldest first, each from the words before it where the
     // school kept them.
-    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES]
+    const rewordings = [SALARIES, ADMIN_ADMITS, ADMIN_OTHER_WORK, PRINCIPAL_TEACHES, BOARD_CIRCULARS]
       .flatMap((sql) => [
         ...sql.matchAll(
           /set description = '((?:[^']|'')*)'\s+where k\.built_in_key = '([a-z_]+)'\s+and k\.description = '((?:[^']|'')*)'/g,
         ),
       ])
       .map(([, to, key, from]) => ({ key: key!, from: from!.replace(/''/g, "'"), to: to!.replace(/''/g, "'") }));
-    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal"]);
+    expect(rewordings.map((r) => r.key)).toEqual(["accounts", "admin", "admin", "principal", "principal"]);
     for (const [, key, codesSql, reach, description] of rows) {
       const kind = defaultKind(key)!;
       expect(codesIn(codesSql!), key).toEqual(withoutAdded(kind.codes, key));
@@ -277,6 +288,12 @@ describe("the default kinds", () => {
     const gained = [...PRINCIPAL_TEACHES.matchAll(/set codes = k\.codes \|\| array\['([a-z_.]+)'\]\s+where k\.built_in_key = '([a-z_]+)'/g)]
       .map(([, code, key]) => `${key}:${code}`);
     expect(gained).toEqual(ADDED_TO_PRINCIPAL.map((c) => `principal:${c}`));
+    // And every school's copy of the Principal kind gained the board's
+    // circulars, the only default kind that holds them.
+    const circulars = [...BOARD_CIRCULARS.matchAll(/set codes = k\.codes \|\| array\['([a-z_.]+)'\]\s+where k\.built_in_key = '([a-z_]+)'/g)]
+      .map(([, code, key]) => `${key}:${code}`);
+    expect(circulars).toEqual(["principal:circulars.receive"]);
+    expect(DEFAULT_KINDS.filter((k) => k.codes.includes("circulars.receive")).map((k) => k.key)).toEqual(["principal"]);
   });
 
   it("names the five original kinds, each keeping its own role word", () => {

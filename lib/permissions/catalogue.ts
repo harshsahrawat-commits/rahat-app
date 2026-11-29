@@ -117,6 +117,19 @@ export const PERMISSIONS = [
     sentence: "Look after salaries: see every employee's pay and record each month's.",
     wholeSchool: true,
   },
+  // The board's circulars (docs/board-circulars.md; the owner, 31 October
+  // 2026): each new CBSE circular in two plain lines, in For your
+  // information, and in Waiting for you when it asks the school to act by a
+  // date. Held by the Principal kind and the admin since migration
+  // 20261128120000; only in a school whose board is CBSE. The school's, not a
+  // Section's, so given or taken for the whole school only.
+  {
+    code: "circulars.receive",
+    sentence: "Receive the board's circulars.",
+    wholeSchool: true,
+    // Until the pull request that shows the circulars on a screen takes it off.
+    notBuilt: "Not in Rahat yet.",
+  },
   { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
   {
     code: "transport.manage",
@@ -211,7 +224,7 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     role: "principal",
     name: "Principal",
     description:
-      "Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child's details, family, attendance, published marks and health; takes a Section's attendance and enters and publishes the marks of the groups they teach; an in-charge for their Classes only.",
+      "Principal, Vice Principal, Headmistress, Headmaster and In-charges: every child's details, family, attendance, published marks and health; takes a Section's attendance and enters and publishes the marks of the groups they teach; receives the board's circulars; an in-charge for their Classes only.",
     // A principal is a teacher with more responsibilities, and some teach
     // (the owner, 27 November 2026; CBSE Affiliation Bye-Laws 9.2.25), so
     // the kind takes registers and keeps the marks of the groups she teaches
@@ -229,6 +242,9 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
       "documents.capture",
       "tasks.review",
       "reports.issue",
+      // The board's circulars, for the principal, the vice principal and the
+      // in-charges (migration 20261128120000).
+      "circulars.receive",
     ],
     reach: "school",
   },
