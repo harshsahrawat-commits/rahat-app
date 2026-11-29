@@ -11032,7 +11032,7 @@
    "area": "Staff",
    "purpose": "Shows one child: the name, admission number, and Class and Section to every member of staff, and the personal details, family and health the person may see (the owner's access rule, #64). Whoever admits children (the office by default) also manages the parent's sign-in here: correcting the email a parent signs in with, giving the sign-in to the child's other parent, or taking it away; so does the admin (#1025). It also lists the documents the school issued for the child, a corrected one with its earlier copy below it. Whoever admits children (the admin among them, #1025) records the child leaving the school (the last day and the reason), and once they have left, the office and whoever may issue for the child make the transfer certificate from the school's own format.",
    "shows": [
-    "A '← Students' link",
+    "A '← Students' link (or '← 4-A', back to the Classes page the child was opened from)",
     "The child's full name as the heading, with a small 'archived' tag if the record is archived",
     "Arriving from 'Admit a child' into a Section (?teacher=), for whoever admits children, a line under the heading: 'Their Class teacher was emailed about the new child.', 'Their Section has no Class teacher yet, so nobody was emailed about the new child.', or 'Couldn't email their Class teacher about the new child. Tell them another way.' (#324)",
     "Admission number, Class and Section today (or 'Not in a Section today'), and the roll number when there is one",
@@ -11141,7 +11141,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:308"
+     "at": "app/[school]/students/[studentId]/page.tsx:329"
     },
     {
      "label": "Take the admission back",
@@ -11278,7 +11278,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:165",
+     "at": "app/[school]/students/[studentId]/page.tsx:166",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -11292,7 +11292,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:178",
+     "at": "app/[school]/students/[studentId]/page.tsx:179",
      "text": "if (!student) notFound();"
     },
     {
@@ -11306,7 +11306,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:164",
+     "at": "app/[school]/students/[studentId]/page.tsx:165",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -12113,7 +12113,7 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:100"
+     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:101"
     },
     {
      "label": "Back to your home page",
@@ -12163,7 +12163,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in",
-     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:58",
+     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:59",
      "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
@@ -12175,7 +12175,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:44",
+     "at": "app/[school]/classes/sections/[sectionId]/children/page.tsx:45",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -12217,13 +12217,13 @@
      "label": "Open the register to mark or change it",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Whoever may mark the Section's register: the admin (#1051), or a principal given its register",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:101"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:102"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:115"
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:116"
     },
     {
      "label": "Back to your home page",
@@ -12273,7 +12273,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; for a Section whose register an in-charge doesn't read, only 'You don't read 4-A's register, so its attendance isn't shown here.', unless she covers it today (#987)",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:60",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:61",
      "text": "const [view, reads] = await Promise.all([readSectionView(actor, sectionId, today), todaysRegistersRead(actor, today)]);"
     },
     {
@@ -12285,7 +12285,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:46",
+     "at": "app/[school]/classes/sections/[sectionId]/attendance/page.tsx:47",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -12330,19 +12330,19 @@
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:265"
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:266"
     },
     {
      "label": "See every Class (the 'Attendance rules' box)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The Class has an attendance rule this school year",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:212"
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:213"
     },
     {
      "label": "[a term, or an order]",
      "to": "/[school]/classes/sections/[sectionId]/term-attendance",
      "when": "More than one term has begun, for the terms",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:96",
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:97",
      "toNote": "the same page with ?term= and ?order=lowest"
     },
     {
@@ -12393,7 +12393,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:131",
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:132",
      "text": "const view = await readSectionView(actor, sectionId, today);"
     },
     {
@@ -12405,7 +12405,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:117",
+     "at": "app/[school]/classes/sections/[sectionId]/term-attendance/page.tsx:118",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -12769,7 +12769,7 @@
      "label": "Open [the child]'s page",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:149"
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:150"
     },
     {
      "label": "Back to your home page",
@@ -12819,7 +12819,7 @@
      ],
      "result": "opens",
      "note": "The admin and the Principal kind (seesClasses), for any Section of the school, read through their own sign-in; the table rule on remarks lets the admin, and whoever sees the child's details, read a shared remark (row-level security, migration 20261030130000), and the page asks for shared ones only",
-     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:76",
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:77",
      "text": "const [view, calendars] = await Promise.all([readSectionView(actor, sectionId, today), schoolCalendars(actor.schoolId)]);"
     },
     {
@@ -12831,7 +12831,7 @@
      ],
      "result": "opens",
      "note": "Anyone else on staff is told 'This page is for the principal and the school's admin.' and 'A Class teacher finds their own class in Your Class.', beside the side menu; the side menu offers Classes only to those two",
-     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:62",
+     "at": "app/[school]/classes/sections/[sectionId]/remarks/page.tsx:63",
      "text": "if (!seesClasses(actor.role)) {"
     }
    ]
@@ -13002,7 +13002,7 @@
      "label": "[a child's name] (below the pass mark)",
      "to": "/[school]/students/[studentId]",
      "when": "A pass mark is set",
-     "at": "app/[school]/classes/ChildList.tsx:16"
+     "at": "app/[school]/classes/ChildList.tsx:27"
     },
     {
      "label": "Back to your home page",
@@ -13122,13 +13122,13 @@
      "label": "[a child's name] (below the pass mark)",
      "to": "/[school]/students/[studentId]",
      "when": "A pass mark is set",
-     "at": "app/[school]/classes/ChildList.tsx:16"
+     "at": "app/[school]/classes/ChildList.tsx:27"
     },
     {
      "label": "See every child's mark in Results",
      "to": "/[school]/marks/sections/[sectionId]",
      "when": null,
-     "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:171"
+     "at": "app/[school]/classes/sections/[sectionId]/analytics/tests/[testId]/page.tsx:172"
     },
     {
      "label": "Back to your home page",

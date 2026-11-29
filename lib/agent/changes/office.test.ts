@@ -170,6 +170,14 @@ describe("carrying out a sign-in", () => {
 });
 
 describe("the accept card", () => {
+  it("says nothing of a family's email when the family chose none for a sign-in (#907)", () => {
+    const none = { ...ACCEPT, signIn: null };
+    expect(acceptChange.lines(none).at(-1)).toBe(ACCEPT_WORDS.undoNoEmail);
+    expect(acceptChange.lines({ ...none, sectionId: null, rollNo: null }).at(-1)).toBe(ACCEPT_WORDS.undoNotPlacedNoEmail);
+    expect(ACCEPT_WORDS.undoNoEmail).not.toContain("family's email");
+    expect(ACCEPT_WORDS.undoNotPlacedNoEmail).not.toContain("family's email");
+  });
+
   it("reads the child, the Section, the numbers, the family and who is told", () => {
     expect(acceptChange.lines(ACCEPT)).toEqual([
       "Anaya Kapoor, born 11 Apr 2013, into Class VIII, 8-A, 2026-27 (ADM-5EED-0001)",
