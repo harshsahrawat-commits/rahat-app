@@ -69,6 +69,7 @@ describe("the email of a morning's questions", () => {
     const many = Array.from({ length: QUESTIONS_PER_PERSON + 1 }, (_, i) => `Question ${i}?`);
     expect(buildQuestionEmail(input({ questions: many }))).toEqual({ ok: false, reason: "too_many" });
     expect(buildQuestionEmail(input({ askedBy: " " }))).toEqual({ ok: false, reason: "missing_name" });
+    expect(buildQuestionEmail(input({ askedBy: " , " }))).toEqual({ ok: false, reason: "missing_name" });
     expect(buildQuestionEmail(input({ ownerName: "" }))).toEqual({ ok: false, reason: "missing_name" });
     expect(buildQuestionEmail(input({ schoolName: "" }))).toEqual({ ok: false, reason: "missing_name" });
   });
@@ -76,5 +77,13 @@ describe("the email of a morning's questions", () => {
   it("greets a person with no name written plainly", () => {
     const email = buildQuestionEmail(input({ personName: "  " }));
     expect(email.ok && email.text.startsWith("Hello,\n")).toBe(true);
+  });
+  it("closes an aside in who asked with a comma of its own, however the team typed it", () => {
+    for (const askedBy of ["Mrs Kapoor, the principal", "Mrs Kapoor, the principal,", "  Mrs Kapoor,  the principal ,,", "Mrs Kapoor, the principal, ,", "Mrs Kapoor, the principal."]) {
+      const email = buildQuestionEmail(input({ askedBy }));
+      expect(email.ok && email.text, askedBy).toContain("Mrs Kapoor, the principal, asked me to learn");
+    }
+    const plain = buildQuestionEmail(input({ askedBy: "Mrs Kapoor" }));
+    expect(plain.ok && plain.text).toContain("Mrs Kapoor asked me to learn");
   });
 });

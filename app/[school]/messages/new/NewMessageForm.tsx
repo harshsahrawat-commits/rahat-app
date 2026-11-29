@@ -58,7 +58,7 @@ import { ASK_ADMIN_WORDS } from "@/lib/requests/ask-admin";
 import { COVER_WORDS } from "@/lib/requests/cover";
 import { MESSAGES_WORDS, personValue, pickerMatches } from "@/lib/requests/messages";
 import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, unpackNoticeAsk } from "@/lib/requests/notice-ask";
-import { NOTICE_REPLY_WORDS, replyTitle } from "@/lib/requests/notice-reply";
+import { NOTICE_REPLY_WORDS } from "@/lib/requests/notice-reply";
 import type { RequestPerson } from "@/lib/requests/read";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, TextAreaField, TextField, WIDTH } from "../../admin/ui/fields";
@@ -97,7 +97,8 @@ export default function NewMessageForm({
   today: string;
   cover?: Cover | null;
   setup?: { back: string } | null;
-  reply?: { back: string; noticeTitle: string } | null;
+  /** A fixed form to one person, with its title to begin with: a notice's reply, or asking about late work (its own words above To). */
+  reply?: { back: string; title: string; legend?: string; hint?: string } | null;
   /** Opened from "Ask in Messages" on a notice about `about`: take the words typed there. */
   fromNotice?: boolean;
 }) {
@@ -111,7 +112,7 @@ export default function NewMessageForm({
   );
   const [kind, setKind] = useState<RequestKind>(cover || setup ? "task" : "question");
   const [title, setTitle] = useState(() =>
-    cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? ASK_ADMIN_WORDS.compose.title : reply ? replyTitle(reply.noticeTitle) : "",
+    cover ? COVER_WORDS.title(cover.label, cover.day, today) : setup ? ASK_ADMIN_WORDS.compose.title : reply ? reply.title : "",
   );
   // A form opened for one purpose (cover, asking the admin, replying to a notice): no child, and its own words above To.
   const fixed = cover
@@ -119,7 +120,7 @@ export default function NewMessageForm({
     : setup
       ? { legend: ASK_ADMIN_WORDS.compose.toLegend, hint: ASK_ADMIN_WORDS.compose.toHint, back: setup.back }
       : reply
-        ? { legend: NOTICE_REPLY_WORDS.compose.toLegend, hint: NOTICE_REPLY_WORDS.compose.toHint, back: reply.back }
+        ? { legend: reply.legend ?? NOTICE_REPLY_WORDS.compose.toLegend, hint: reply.hint ?? NOTICE_REPLY_WORDS.compose.toHint, back: reply.back }
         : null;
   const [body, setBody] = useState(() => (cover ? COVER_WORDS.body(cover.label, cover.day, today) : ""));
   const [neededBy, setNeededBy] = useState("");

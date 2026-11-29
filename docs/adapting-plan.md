@@ -859,6 +859,22 @@ writes.
   team reaches the emails through its own functions (`case_rows`,
   `case_add`, `case_change`).
 
+**As built (A9, part 2: approving and sending).** Under "Questions for this
+morning" on the case file (`app/team/[school]/MorningQuestions.tsx`), each
+question by email is approved as it is, approved with its words changed
+(the approval is taken back, the words changed and the approval given
+again), or withdrawn; a question in person is the owner's to ask on a visit.
+Below them, for each person with a question waiting, is the email that
+would go (`lib/adapting/case-email.ts`): the approved questions, oldest
+first, three at most, and for the person's first email a field for who at
+the school asked Rahat to learn, offered from the case's last email. Send
+(`app/actions/case-emails.ts`) writes the email down with its questions in
+the member's own sign-in, sends it through Resend with replies to
+`reply+<token>@<RAHAT_REPLY_DOMAIN>`, and marks it sent with Resend's id or
+failed with why. With no receiving domain set nothing is written or sent.
+The owner's name in the email is Harsh. Nothing is sent at a fixed hour:
+the team presses Send.
+
 ### 5.5 The plan for the school's heads, and applying it
 
 At the start of week two the case's findings become **one plan**, written as a
@@ -1134,7 +1150,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A6 | Built (section 5.3, "As built: step 4"), in two parts: the clock, the record and the saving; then the morning's screen. The nightly run: its job on the clock, the record of each run, findings sorted into the three outcomes, contradictions, the next day's questions, and the owner's morning brief | Change 2 |
 | A7 | Built (section 5.7, "As built"). The onboarding's namespace in Supermemory: the copy brought up to date before each night, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
-| A9 | Part 1 built (section 5.4, "As built"): the record of emails, their questions and the replies. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
+| A9 | Built in two parts (section 5.4, "As built"): the record of emails, their questions and the replies; then approving and sending. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan: one batch through the existing set-up operations with before and after kept, "put back", the procedures as school skills, the rulebook for the admin and the bar, and the count against the school's own lists, Finance switched on with someone in it included (decision 19) | Change 4 |

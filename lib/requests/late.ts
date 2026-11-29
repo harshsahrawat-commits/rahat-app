@@ -15,6 +15,8 @@
  * Pure: no Supabase, no React.
  */
 
+import type { WaitingItem } from "@/lib/waiting/items";
+import { REQUEST_LIMITS } from "./compose";
 import type { RequestSummary } from "./read";
 
 /** The words late work's screens use. */
@@ -46,3 +48,133 @@ export function lateWorkLine(r: LateFields): string | null {
   if (!isLateWork(r)) return null;
   return r.askerKind === "staff" ? LATE_WORK_WORDS.staysOpen : LATE_WORK_WORDS.staysOpenTillAnswered;
 }
+
+// ─── "Waiting for you" ───────────────────────────────────────────────────────
+//
+// late_work_i_see() gives each person their late work: what they hold (the
+// reminder) and what reached them as the one above or the principal. In
+// "Waiting for you" (the owner's proposal 2a, 27 November 2026: "escalated
+// late work arrives in her Waiting for you like any other task") each is one
+// item: "Late: Payslip question" with "From Mrs Sharma · 3 school days late ·
+// With Mr Arun (Finance)". A conversation that already waits for the person
+// (lib/requests/news.ts) is not shown twice: it carries the lateness in its
+// own second line instead. Whoever may open the conversation opens it; the
+// one above who may not (the principal, a head of someone's own question)
+// gets "Ask Mr Arun" instead, a new message to whoever has it
+// (lateAskHref()), never the conversation's words.
+
+/** One row of late_work_i_see(). */
+export type LateWorkRow = {
+  request_id: string;
+  reached_as: string;
+  reached_at: string;
+  kind: string;
+  title: string;
+  asker_kind: string;
+  asker_name: string;
+  holder_staff_id: string | null;
+  holder_name: string | null;
+  department_name: string | null;
+  needed_by: string | null;
+  late_from: string;
+  school_days_late: number;
+  opens: boolean;
+};
+
+export const LATE_ITEM_WORDS = {
+  what: (title: string) => `Late: ${title}`,
+  from: (asker: string) => `From ${asker}`,
+  daysLate: (n: number) => (n === 1 ? "1 school day late" : `${n} school days late`),
+  withHolder: (holder: string, department: string | null) => (department ? `With ${holder} (${department})` : `With ${holder}`),
+  withDepartment: (department: string) => `With ${department}, nobody handling it yet`,
+  open: "Open",
+  ask: (who: string) => `Ask ${who}`,
+  /** New message from a late item: its title to begin with, within a request title's length. */
+  askTitle: (title: string) => {
+    const t = `About: ${title.trim()}`;
+    return t.length <= REQUEST_LIMITS.title ? t : `${t.slice(0, REQUEST_LIMITS.title - 1).trimEnd()}…`;
+  },
+} as const;
+
+/** The department as the item names it: "the office" mid-sentence, a department by its name. */
+const departmentWords = (name: string | null) => (name === "The office" ? "the office" : name);
+
+/** Whom "Ask …" writes to: whoever has it, else the department nobody in which has taken it. */
+export function lateAskee(row: Pick<LateWorkRow, "holder_name" | "department_name">): string | null {
+  return row.holder_name ?? departmentWords(row.department_name);
+}
+
+/** New message to whoever has a piece of late work, from its item. */
+export function lateAskHref(slug: string, requestId: string): string {
+  return `/${slug}/messages/new?late=${encodeURIComponent(requestId)}`;
+}
+
+const istDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
+
+/** The item's second line: who asked, how late, and with whom. */
+export function lateDetail(row: LateWorkRow): string {
+  const w = LATE_ITEM_WORDS;
+  // Whoever holds it is never told who has it: it is them, or their department.
+  const where =
+    row.reached_as === "holder"
+      ? null
+      : row.holder_name !== null
+        ? w.withHolder(row.holder_name, departmentWords(row.department_name))
+        : row.department_name !== null
+          ? w.withDepartment(departmentWords(row.department_name)!)
+          : null;
+  return [w.from(row.asker_name), w.daysLate(row.school_days_late), where].filter(Boolean).join(" · ");
+}
+
+/**
+ * The person's late work as items of "Waiting for you", with the
+ * conversations already waiting for them: a conversation that waits for them
+ * carries its lateness in its second line; the rest become items of their
+ * own. Answers the conversations (changed where late) and the new items.
+ */
+export function withLateWork<T extends WaitingItem>(
+  slug: string,
+  rows: readonly LateWorkRow[],
+  conversations: readonly T[],
+): { conversations: T[]; items: WaitingItem[] } {
+  const w = LATE_ITEM_WORDS;
+  const byId = new Map(rows.map((r) => [r.request_id, r]));
+  const shown = new Set<string>();
+  const merged = conversations.map((c) => {
+    const row = byId.get(c.key.replace(/^request:/, ""));
+    if (!row || c.key !== `request:${row.request_id}`) return c;
+    shown.add(row.request_id);
+    return { ...c, detail: [w.daysLate(row.school_days_late), c.detail].filter(Boolean).join(" · ") };
+  });
+  const items: WaitingItem[] = rows
+    .filter((r) => !shown.has(r.request_id))
+    .map((r) => {
+      const askee = r.opens ? null : lateAskee(r);
+      return {
+        key: `late:${r.request_id}`,
+        what: w.what(r.title),
+        detail: lateDetail(r),
+        dueOn: r.needed_by,
+        arrivedOn: istDay(r.reached_at),
+        arrived: r.needed_by === null ? "Reached you" : null,
+        urgent: false,
+        href: askee ? lateAskHref(slug, r.request_id) : `/${slug}/messages/${r.request_id}`,
+        action: askee ? w.ask(askee) : w.open,
+      };
+    });
+  return { conversations: merged, items };
+}
+
+/** New message from a late item's "Ask …" (app/[school]/messages/new, ?late=). */
+export const LATE_COMPOSE_WORDS = {
+  back: "Back to Waiting for you",
+  heading: (who: string) => `Ask ${who}`,
+  intro: (title: string, daysLate: string, toDepartment: boolean) =>
+    toDepartment
+      ? `About "${title}", ${daysLate}. Your message is a new conversation, read by you and everyone who handles the department's messages; the late work's own messages stay with its two sides.`
+      : `About "${title}", ${daysLate}. Your message is a new conversation: only you and they read it, and the late work's own messages stay with its two sides.`,
+  toLegend: "To",
+  toHint: "Whoever has the late work.",
+  gone: (who: string) => `${who.charAt(0).toUpperCase()}${who.slice(1)} can't be written to on Rahat now.`,
+  other: "Write a new message instead",
+} as const;
