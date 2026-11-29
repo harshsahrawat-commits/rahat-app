@@ -148,7 +148,8 @@ export function reviewView(data: unknown): ReviewView | null {
   const reviewOn = str(data.review_on)!;
   const day = dayInIndia(`${reviewOn}T12:00:00+05:30`);
   const brief = isObject(data.brief) ? { patterns: strings(data.brief.patterns), urgent: strings(data.brief.urgent) } : null;
-  const dropped = isObject(data.dropped) && num(data.dropped.groups) + num(data.dropped.pieces) > 0 ? w.page.dropped(num(data.dropped.groups), num(data.dropped.pieces)) : null;
+  const left = isObject(data.dropped) ? { groups: num(data.dropped.groups), pieces: num(data.dropped.pieces), joined: num(data.dropped.joined) } : null;
+  const dropped = left && left.groups + left.pieces + left.joined > 0 ? w.page.dropped(left.groups, left.pieces, left.joined) : null;
   const reason = str(data.reason);
   const sends = num(data.sends);
   const groups = (Array.isArray(data.groups) ? data.groups : []).flatMap((g): GroupView[] => {

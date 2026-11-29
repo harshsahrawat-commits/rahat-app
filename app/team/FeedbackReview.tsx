@@ -4,7 +4,7 @@ import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
 import { REVIEW_COPY } from "./review-copy";
 import { reviewList, reviewView, type GroupView, type PieceView } from "./review-view";
-import { GroupAnswerForm, IssueForm, PlacePieceForm, TakeOutButton } from "./ReviewForms";
+import { ClearIssueButton, GroupAnswerForm, IssueForm, PlacePieceForm, TakeOutButton } from "./ReviewForms";
 
 /**
  * The Rahat team's fortnightly review of Feedback and ideas
@@ -247,12 +247,16 @@ function Group({ group: g }: { group: GroupView }) {
           </div>
         </div>
       ) : g.issueUrl ? (
-        <p className="mt-4 text-[15px] text-muted">
-          {w.issue.kept}:{" "}
-          <a href={g.issueUrl} target="_blank" rel="noopener noreferrer" className={link}>
-            {g.issueUrl}
-          </a>
-        </p>
+        // Kept from when the answer was a build: shown, with a way to clear it.
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[15px] text-muted">
+          <p>
+            {w.issue.kept}:{" "}
+            <a href={g.issueUrl} target="_blank" rel="noopener noreferrer" className={link}>
+              {g.issueUrl}
+            </a>
+          </p>
+          <ClearIssueButton groupId={g.id} />
+        </div>
       ) : null}
     </article>
   );

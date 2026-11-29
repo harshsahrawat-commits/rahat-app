@@ -46,7 +46,7 @@ const data = () => ({
   input_tokens: 12000,
   output_tokens: 3400,
   brief: { patterns: ["Homework comes up at three schools"], urgent: ["A parent cannot sign in"] },
-  dropped: { groups: 1, pieces: 2 },
+  dropped: { joined: 3, groups: 1, pieces: 2 },
   groups: [
     {
       id: G_BUILD,
@@ -132,7 +132,9 @@ describe("reviewView", () => {
     expect(v.state).toBe("saved");
     expect(v.againWords).toBeNull();
     expect(v.cost).toBe(w.page.cost(1, 12000, 3400));
-    expect(v.dropped).toBe(w.page.dropped(1, 2));
+    expect(v.dropped).toBe(w.page.dropped(1, 2, 3));
+    expect(reviewView({ ...data(), dropped: { joined: 1, groups: 0, pieces: 0 } })!.dropped).toBe(w.page.dropped(0, 0, 1));
+    expect(reviewView({ ...data(), dropped: { joined: 0, groups: 0, pieces: 0 } })!.dropped).toBeNull();
     expect(v.brief).toEqual({ patterns: ["Homework comes up at three schools"], urgent: ["A parent cannot sign in"] });
   });
 

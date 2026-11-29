@@ -124,6 +124,19 @@ export function IssueForm({ groupId, issueUrl, newIssue, unsure }: { groupId: st
   );
 }
 
+/** Clears the issue address of a group whose answer is no longer a build. */
+export function ClearIssueButton({ groupId }: { groupId: string }) {
+  const { pending, rest, run } = useCaseAction<ReviewField>();
+  return (
+    <div>
+      <TextButton type="button" busy={pending} onClick={() => run(() => keepFeedbackIssue({ groupId, url: "" }))}>
+        {pending ? w.issue.clearing : w.issue.clear}
+      </TextButton>
+      <FormMessage error={rest} />
+    </div>
+  );
+}
+
 /** Places a piece no group holds in one of the page's open groups. */
 export function PlacePieceForm({ pieceId, groups }: { pieceId: string; groups: readonly { id: string; title: string }[] }) {
   const [group, setGroup] = useState("");

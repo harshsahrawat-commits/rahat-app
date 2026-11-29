@@ -30,8 +30,12 @@ export const REVIEW_COPY = {
     notFound: "Rahat has no such review.",
     cost: (sends: number, input: number, output: number) =>
       `Sent ${sends === 1 ? "once" : `${sends} times`} at the batch price; ${input.toLocaleString("en-IN")} tokens read and ${output.toLocaleString("en-IN")} written.`,
-    dropped: (groups: number, pieces: number) =>
-      `Rahat's checks left out ${groups === 1 ? "1 group" : `${groups} groups`} and ${pieces === 1 ? "1 mention of a piece" : `${pieces} mentions of pieces`} it could not use.`,
+    dropped: (groups: number, pieces: number, joined: number) =>
+      `Rahat's checks left out what they could not use: ${[
+        `${groups === 1 ? "1 group" : `${groups} groups`}`,
+        `${pieces === 1 ? "1 mention of a piece" : `${pieces} mentions of pieces`}`,
+        `${joined === 1 ? "1 addition to an earlier group" : `${joined} additions to earlier groups`}`,
+      ].join(", ")}.`,
     brief: "What stands out",
     patterns: "Patterns",
     urgent: "Look at first",
@@ -63,6 +67,7 @@ export const REVIEW_COPY = {
     nothing_new: "there was nothing to read",
     bad_id: "the batch refused its name",
     no_key: "Rahat has no key for the model",
+    unreachable: "the batch could not be looked at for two days",
   } as Readonly<Record<string, string>>,
   againLater: "The next review is tried tomorrow, with these pieces in it.",
   inFlightReason: (why: string) => `Sent again, because ${why}.`,
@@ -116,6 +121,7 @@ export const REVIEW_COPY = {
     hint: "Paste it here once the issue is made, such as https://github.com/harshsahrawat-commits/rahat-app/issues/12.",
     save: "Keep the address",
     clear: "Clear it",
+    clearing: "Clearing…",
     saving: "Saving…",
     saved: "Kept.",
     kept: "The issue",

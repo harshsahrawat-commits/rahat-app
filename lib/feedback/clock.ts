@@ -17,7 +17,8 @@
  * refused or cut short, it is recorded as failed with why, the Rahat team
  * sees it on its review screen, and the database offers the next review the
  * day after. A batch still running a day and an hour after it was sent, past
- * its own expiry, is asked to stop.
+ * its own expiry, is asked to stop, and one that still cannot be looked at
+ * two days after it was sent is given up as failed.
  *
  * Counts and one-word reasons only, never a word anyone sent. Nothing here
  * throws: a failed call is counted and logged, and the next hour tries again.
@@ -45,6 +46,12 @@ type Db = SupabaseClient<Database>;
 export const MAX_SENDS = 3;
 /** A batch running longer than this is asked to stop; the Batches API ends one by itself at 24 hours. */
 export const STOP_BATCH_AFTER_MS = 25 * 60 * 60_000;
+/**
+ * A batch that still cannot be looked at this long after it was sent (its
+ * number unknown to the API, say) is given up, so one lost batch cannot hold
+ * every later review back: only one review is in flight at a time.
+ */
+export const GIVE_UP_LOOKING_AFTER_MS = 48 * 60 * 60_000;
 
 /** The limits feedback_groups and feedback_reviews keep, so a long answer is clipped here and never fails the save. */
 const LIMITS = { title: 120, ask: 2000, place: 200, need: 2000, why: 2000, unsure: 3000, briefLine: 500 } as const;
@@ -125,7 +132,10 @@ async function advance(db: Db, row: OpenReview, at: number): Promise<FeedbackClo
   const sentAt = row.batch_sent_at === null ? at : Date.parse(row.batch_sent_at);
   const looked = await collectReview(row.batch_id, row.id, review, at - sentAt > STOP_BATCH_AFTER_MS);
   if (looked.state === "running" || looked.state === "canceling") return result("running");
-  if (looked.state === "failed") return result("nothing", { reason: looked.reason, errors: 1 });
+  if (looked.state === "failed") {
+    if (at - sentAt > GIVE_UP_LOOKING_AFTER_MS) return fail(db, row, "unreachable", null);
+    return result("nothing", { reason: looked.reason, errors: 1 });
+  }
   if ("again" in looked) return again(db, row, review, at, looked.again, null);
 
   const read = looked.read;
@@ -171,7 +181,12 @@ async function send(db: Db, row: OpenReview, review: FeedbackReview, at: number,
     return result("sent", { reason, pieces: review.pieces.length });
   }
   if (sent.reason === "failed" || sent.reason === "no_key") {
-    const counted = await db.from("feedback_reviews").update({ sends: row.sends + 1 }).eq("id", row.id).eq("state", "sent");
+    // The batch it replaces, if any, is let go: read again next hour, its cost would be counted twice.
+    const counted = await db
+      .from("feedback_reviews")
+      .update({ sends: row.sends + 1, batch_id: null, batch_sent_at: null })
+      .eq("id", row.id)
+      .eq("state", "sent");
     if (counted.error) console.error("[feedback-clock] counting a send failed:", counted.error.code, counted.error.message);
     if (row.sends + 1 >= MAX_SENDS) return fail(db, { ...row, sends: row.sends + 1 }, "not_sent", null);
     return result("nothing", { reason: "not_sent", errors: 1 });
@@ -288,10 +303,14 @@ export function fitted(review: FeedbackReview): FeedbackReview {
   return { ...kept, schools: review.schools.filter((sc) => schools.has(sc.id)) };
 }
 
-/** A text clipped to a column's limit, still trimmed; null when nothing is left. */
+/**
+ * A text clipped to a column's limit, still trimmed; null when nothing is
+ * left. Cut by characters, as Postgres counts them, so an emoji is never
+ * split in half, which the database would refuse.
+ */
 function clip(value: string | null, limit: number): string | null {
   if (value === null) return null;
-  const out = value.slice(0, limit).trim();
+  const out = Array.from(value).slice(0, limit).join("").trim();
   return out === "" ? null : out;
 }
 

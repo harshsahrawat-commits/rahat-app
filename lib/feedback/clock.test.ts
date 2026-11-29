@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./review-batch", () => ({ startReview: vi.fn(), collectReview: vi.fn() }));
 
 import { MAX_CASE_TOKENS } from "@/lib/adapting/night";
-import { feedbackOutcome, fitted, forSaving, fortnightReview, MAX_SENDS, runFeedbackClock, STOP_BATCH_AFTER_MS } from "./clock";
+import { feedbackOutcome, fitted, forSaving, fortnightReview, GIVE_UP_LOOKING_AFTER_MS, MAX_SENDS, runFeedbackClock, STOP_BATCH_AFTER_MS } from "./clock";
 import { collectReview, startReview } from "./review-batch";
 import type { FeedbackReview, ReviewThought } from "./review";
 
@@ -180,11 +180,11 @@ describe("a review whose batch could not be sent", () => {
     vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "failed" });
     const first = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: 1 }) });
     expect(await run(first.db)).toMatchObject({ did: "nothing", reason: "not_sent", errors: 1 });
-    expect(first.writes.updates).toEqual([{ sends: 2 }]);
+    expect(first.writes.updates).toEqual([{ sends: 2, batch_id: null, batch_sent_at: null }]);
 
     const last = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: MAX_SENDS - 1 }) });
     expect(await run(last.db)).toMatchObject({ did: "failed", reason: "not_sent" });
-    expect(last.writes.updates).toEqual([{ sends: MAX_SENDS }, expect.objectContaining({ state: "failed", reason: "not_sent" })]);
+    expect(last.writes.updates).toEqual([{ sends: MAX_SENDS, batch_id: null, batch_sent_at: null }, expect.objectContaining({ state: "failed", reason: "not_sent" })]);
 
     const spent = fakeDb({ open: inFlight({ batch_id: null, batch_sent_at: null, sends: MAX_SENDS }) });
     vi.mocked(startReview).mockClear();
@@ -259,11 +259,28 @@ describe("a review in a batch", () => {
     expect(unreached.writes.updates).toEqual([]);
   });
 
-  it("counts a batch it could not read as an error, for the next hour", async () => {
+  it("counts a batch it could not read as an error, for the next hour, and gives it up two days after it was sent", async () => {
     vi.mocked(collectReview).mockResolvedValue({ state: "failed", reason: "failed" });
-    const result = await run(fakeDb({ open: inFlight() }).db);
+    const fresh = fakeDb({ open: inFlight() });
+    const result = await run(fresh.db);
     expect(result).toMatchObject({ did: "nothing", errors: 1 });
     expect(feedbackOutcome(result)).toBe("failed");
+    expect(fresh.writes.updates).toEqual([]);
+
+    const lost = fakeDb({ open: inFlight({ batch_sent_at: new Date(NOW - GIVE_UP_LOOKING_AFTER_MS - 60_000).toISOString() }) });
+    expect(await run(lost.db)).toMatchObject({ did: "failed", reason: "unreachable" });
+    expect(lost.writes.updates).toEqual([expect.objectContaining({ state: "failed", reason: "unreachable", ended_at: expect.any(String) })]);
+  });
+
+  it("lets go of the old batch when sending again fails, so the next hour sends rather than counting its cost twice", async () => {
+    vi.mocked(collectReview).mockResolvedValue({ state: "ended", read: { ok: false, reason: "failed", model: "claude-opus-5-5", usage, batch: true } });
+    vi.mocked(startReview).mockResolvedValue({ ok: false, reason: "failed" });
+    const { db, writes } = fakeDb({ open: inFlight({ input_tokens: 0, output_tokens: 0 }) });
+    expect(await run(db)).toMatchObject({ did: "nothing", reason: "not_sent", errors: 1 });
+    expect(writes.updates).toEqual([
+      { input_tokens: 9000, output_tokens: 2000, model: "claude-opus-5-5" },
+      { sends: 2, batch_id: null, batch_sent_at: null },
+    ]);
   });
 
   it("never logs a word anyone sent", async () => {
@@ -316,5 +333,13 @@ describe("the fortnight as the review reads it", () => {
     expect(saved.groups[0]).toMatchObject({ ask: "a".repeat(2000), why: null, unsure: "u".repeat(3000), pieceIds: ["f-1", "f-2"] });
     expect(saved.groups[0]).not.toHaveProperty("counts");
     expect(saved.brief).toEqual({ patterns: ["p".repeat(500)], urgent: [] });
+  });
+
+  it("never cuts an emoji in half at a limit, which the database would refuse", () => {
+    const t = thought();
+    // 119 letters and then emoji: a cut by UTF-16 units at 120 would keep half of the first.
+    const saved = forSaving({ ...t, groups: [{ ...t.groups[0]!, title: `${"t".repeat(119)}🙂🙂` }] });
+    expect(saved.groups[0]!.title).toBe(`${"t".repeat(119)}🙂`);
+    expect(Array.from(saved.groups[0]!.title!)).toHaveLength(120);
   });
 });
