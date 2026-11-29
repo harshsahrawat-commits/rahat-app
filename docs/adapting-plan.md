@@ -1022,11 +1022,14 @@ the loader's connection that refuses any database not on this machine.
   batch left it is put back: a rulebook line is taken out (never deleted), a
   member the batch put in Finance comes out, and Finance is switched off
   again with its work going to the Office (or to the department that took
-  it before, if that one is still on). A row is left as it is, and marked so
-  with why, when it changed since (a line the admin corrected) or when what
-  the school did since depends on it: a member who holds one of Finance's
-  jobs, the last member of a Finance that stays on, a Finance another
-  department now sends its work to. Applied again, a line whose words still
+  it before, if that one is still on). A row is left as it is, with why in
+  the answer to the team, when it changed since (a line the admin corrected,
+  marked `changed_since` in the record) or when what the school did since
+  depends on it: a member who holds one of Finance's jobs, the last member
+  of a Finance that stays on, a Finance one of whose members holds one of
+  its jobs or that another department now sends its work to. Such a row is
+  not marked yet, because the record has no value for it; a value and the
+  why come in a migration before A13 (#1116). Applied again, a line whose words still
   stand from the time before, as applied, is not added twice. The go-ahead
   cannot be taken back while the plan stands applied (the plan's page says
   to put it back first).

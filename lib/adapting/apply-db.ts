@@ -343,9 +343,15 @@ async function putBackOne(db: Sql, table: AppliedTable, id: string, before: Reco
     await db.query("release savepoint put_back_member");
     return null;
   }
-  // A department the batch switched on: off again, unless another department's work now comes to it.
+  // A department the batch switched on: off again, unless another department's work now comes to it, or one
+  // of its members holds one of its jobs. Changes go back newest first, so this comes before the members' own rows.
   const takes = (await db.query("select name from public.departments where work_goes_to = $1 order by name", [id])).rows.map((r) => r.name as string);
   if (takes.length > 0) return APPLY_DB_WORDS.takesWork(takes.join(", "));
+  const jobHeld = await db.query(
+    "select 1 from public.department_member_jobs mj join public.department_members m on m.id = mj.member_id where m.department_id = $1 limit 1",
+    [id],
+  );
+  if (jobHeld.rows.length > 0) return APPLY_DB_WORDS.holdsJob;
   const wasOn = before?.is_on === true;
   const target = wasOn
     ? null
@@ -388,7 +394,10 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
         const same = now !== null && ((await db.query("select $1::jsonb = $2::jsonb as same", [JSON.stringify(now), JSON.stringify(ch.after)])).rows[0]!.same as boolean);
         const why = !same ? APPLY_DB_WORDS.changedSince : await putBackOne(db, table, id, ch.before, office);
         if (why !== null) {
-          await db.query("update public.case_applied_changes set put_back = 'changed_since' where id = $1", [ch.id]);
+          // The record holds only 'put_back' and 'changed_since', so a row left because the school now depends
+          // on it is not marked: its why goes to the team in the answer. A value of its own, and the why, come
+          // with a migration before the team's screen of the record (A13).
+          if (!same) await db.query("update public.case_applied_changes set put_back = 'changed_since' where id = $1", [ch.id]);
           leftAsItIs.push({ summary: ch.summary, why });
           continue;
         }

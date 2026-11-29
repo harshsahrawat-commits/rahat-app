@@ -207,6 +207,31 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect(await financeMembers()).toEqual(["Kiran Das Mini"]);
   });
 
+  it("keeps Finance on when a member it put in holds one of its jobs since, with no department sending work there", async () => {
+    await financeOffAndEmpty();
+    expect((await applyPlan(db, SLUG, TODAY)).ok).toBe(true);
+    await db.query(
+      `insert into public.department_member_jobs (school_id, member_id, job_id)
+       select m.school_id, m.id, j.id from public.department_members m join public.department_jobs j on j.department_id = m.department_id and j.built_in_key = 'payslips'
+        join public.departments d on d.id = m.department_id where d.school_id = $1 and d.built_in_key = 'finance'`,
+      [schoolId],
+    );
+    const out = await putBackPlan(db, SLUG);
+    expect(out).toMatchObject({
+      ok: true,
+      putBack: ["Added to the rulebook: Payslips are checked by the principal before they go out."],
+      leftAsItIs: [
+        { summary: "Switched Finance on", why: APPLY_DB_WORDS.holdsJob },
+        { summary: "Put Kiran Das Mini in Finance", why: APPLY_DB_WORDS.holdsJob },
+      ],
+    });
+    expect(await financeOn()).toBe(true);
+    expect(await financeMembers()).toEqual(["Kiran Das Mini"]);
+    // Neither row changed since, so neither is marked "changed since" (#1116 keeps their why).
+    const marks = await db.query("select summary, put_back from public.case_applied_changes where application_id = $1 order by position", [out.ok ? out.applicationId : null]);
+    expect(marks.rows.map((r) => r.put_back)).toEqual(["put_back", null, null]);
+  });
+
   it("leaves Finance as it is when a member holds one of its jobs since, or another department sends its work there", async () => {
     await financeOffAndEmpty();
     expect((await applyPlan(db, SLUG, TODAY)).ok).toBe(true);
