@@ -140,7 +140,7 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
             {t.absences.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <p className="text-[16px] leading-[1.45] text-text">
-                  {absenceSaid(a, (id) => period.get(id)?.name, today)}
+                  {absenceSaid(a, (id) => period.get(id)?.name, today, periods.map((p) => p.id))}
                   {a.reason ? <span className="text-muted">{` · ${copy.reasons[a.reason as keyof typeof copy.reasons] ?? ""}`}</span> : null}
                   <span className="text-muted">{` · ${a.source === "leave" ? copy.onLeave : a.source === "self" ? copy.saidSelf : copy.markedBy(names[a.reportedBy] ?? "")}`}</span>
                 </p>
