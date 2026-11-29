@@ -33,8 +33,8 @@ import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
-import { useSetupAction } from "../admin/ui/useSetupAction";
 import { EMERGENCY_REASONS, coverCopy } from "../cover/copy";
+import { useCoverAction } from "../cover/voice";
 import { LEAVE_COPY } from "./copy";
 import type { LeavePerson, LeaveTypeChoice } from "./read";
 
@@ -81,7 +81,8 @@ export default function ApplyForm(props: Props) {
   const [reason, setReason] = useState("");
   const [words, setWords] = useState("");
   const key = useRef<string | null>(null);
-  const action = useSetupAction();
+  // The page's one voice (../cover/voice.tsx): a later action on the page quiets "Sent." (#899).
+  const action = useCoverAction();
   const oneDay = from === to;
   /** Her own leave from today: an emergency, sent as an absence. */
   const emergency = !recording && from === today;
