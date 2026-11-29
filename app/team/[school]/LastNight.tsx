@@ -1,13 +1,16 @@
 import { PROSE } from "@/lib/page-frame";
+import MorningQuestions from "./MorningQuestions";
+import type { PersonEmailView } from "./emails-view";
 import { NIGHT_COPY, type NightView } from "./night-view";
 
 /**
  * Last night's reading, at the top of a school's case file (A6 part 2): the
  * owner's brief and what to look at on the left, this morning's questions
- * and the contradictions found on the right. Read only; the words are built
- * in night-view.ts.
+ * and the contradictions found on the right. The questions are approved and
+ * sent from here (MorningQuestions, A9); the words are built in
+ * night-view.ts and emails-view.ts.
  */
-export default function LastNight({ view }: { view: NightView }) {
+export default function LastNight({ view, slug, emails }: { view: NightView; slug: string; emails: PersonEmailView[] }) {
   const h3 = "text-[18px] font-semibold text-text";
   const muted = "text-[15px] leading-[1.5] text-muted";
   const list = "mt-2 list-disc space-y-1.5 pl-5 text-[16px] leading-[1.5] text-text";
@@ -53,20 +56,7 @@ export default function LastNight({ view }: { view: NightView }) {
               <div>
                 <h4 className={h3}>{NIGHT_COPY.questions}</h4>
                 <p className={`mt-1 ${muted}`}>{NIGHT_COPY.questionsLead}</p>
-                {view.saved.questions.length ? (
-                  <ol className="mt-3 space-y-4">
-                    {view.saved.questions.map((q) => (
-                      <li key={q.id} className="rounded-md border border-border p-4">
-                        <p className={muted}>{q.to}</p>
-                        <p className="mt-1 text-[17px] leading-[1.5] text-text">{q.text}</p>
-                        {q.why ? <p className={`mt-1 ${muted}`}>{NIGHT_COPY.whyAsk(q.why)}</p> : null}
-                        {q.unsure ? <p className="mt-1 text-[15px] leading-[1.5] text-text">{NIGHT_COPY.lookClosely(q.unsure)}</p> : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className={`mt-2 ${muted}`}>{NIGHT_COPY.noQuestions}</p>
-                )}
+                <MorningQuestions slug={slug} questions={view.saved.questions} emails={emails} />
               </div>
               <div>
                 <h4 className={h3}>{NIGHT_COPY.contradictions}</h4>

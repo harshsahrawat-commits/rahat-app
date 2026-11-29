@@ -455,11 +455,21 @@ export async function readCoverPage(
   // back today only when that took her out of one of her lessons in the
   // person's Sections, by today's session; an absence is only ever taken back
   // up to now, so a later day counts only those that stand.
-  const strip = (here: ReadonlySet<string>, todays: SessionData | null): CoverDayPill[] => {
+  // Each pill counts the teachers of its own day's session, not of the day being viewed: in the fortnight before a new
+  // session starts, a teacher who teaches 4-A this session but not the next is away "Today" however the page is viewed (#853).
+  const hereBySession = new Map<string, ReadonlySet<string>>();
+  const strip = async (known: ReadonlyMap<string, ReadonlySet<string>>, todays: SessionData | null, until: string): Promise<CoverDayPill[]> => {
     const periods = todays?.periods ?? [];
     const taughtToday = todays ? taughtIn(today, todays.lessons, todays.groups, closedSectionsOn(calendars, today, todays.classOf), mine, periods) : [];
-    return Array.from({ length: COVER_AHEAD + 1 }, (_, i) => {
-      const d = addDays(today, i);
+    const days = Array.from({ length: COVER_AHEAD + 1 }, (_, i) => addDays(today, i));
+    for (const d of days) {
+      const s = sessionFor(sessions, d);
+      if (s && !known.has(s.id) && !hereBySession.has(s.id)) hereBySession.set(s.id, teachersHere(await readSession(supabase, schoolId, s, d, false), mine, until));
+    }
+    return days.map((d) => {
+      const s = sessionFor(sessions, d);
+      // A day no session covers (the gap between two years) is counted by the session being viewed, as the whole strip was.
+      const here = (s ? (known.get(s.id) ?? hereBySession.get(s.id)) : [...known.values()][0]) ?? new Set<string>();
       const away = new Set(absences.filter((a) => here.has(a.staffId) && listedFor(a, d, d === today ? taughtToday : [], periods)).map((a) => a.staffId));
       return { day: d, away: away.size };
     });
@@ -469,7 +479,7 @@ export async function readCoverPage(
   if (!session) {
     // A day in the holidays still shows the strip, counted by today's session.
     const now = current ? await readSession(supabase, schoolId, current, today, false) : null;
-    return { kind: "no_session", today, day, days: strip(now ? teachersHere(now, mine, last) : new Set(), now) };
+    return { kind: "no_session", today, day, days: await strip(new Map(now && current ? [[current.id, teachersHere(now, mine, last)]] : []), now, last) };
   }
 
   const onLeave = new Set(absences.filter((a) => a.source === "leave" && a.startsOn <= day && day <= a.endsOn).map((a) => a.staffId));
@@ -505,7 +515,7 @@ export async function readCoverPage(
     kind: "day",
     today,
     day,
-    days: strip(here, todays),
+    days: await strip(new Map([[session.id, here], ...(todays && current ? [[current.id, teachersHere(todays, mine, reach)] as const] : [])]), todays, reach),
     session: { id: session.id, name: session.name },
     periods: data.periods,
     teachers,
