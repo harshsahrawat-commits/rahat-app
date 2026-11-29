@@ -153,6 +153,7 @@ export default async function SectionTestDoingPage({ params }: { params: Promise
             {d.below.length === 0 ? null : (
               <ChildList
                 school={school}
+                from={`${base}/tests/${askedTest.toLowerCase()}`}
                 rows={d.below.map((c) => ({
                   studentId: c.studentId,
                   name: c.name,
