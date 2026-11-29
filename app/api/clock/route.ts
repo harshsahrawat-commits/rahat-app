@@ -5,7 +5,8 @@ import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
-import { boardOutcome, fetchCbsePage, fetchCircularFile, runBoardClock } from "@/lib/board-circulars/watch";
+import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
+import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
 import { jevAsker } from "@/lib/jev/system-one";
 import { boardCircularsEnabled } from "@/lib/feature-flags";
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
   // (boardCircularsEnabled), when it reports itself skipped.
   const circularsOn = boardCircularsEnabled();
   const board = circularsOn
-    ? await runBoardClock(db, { fetchPage: fetchCbsePage, fetchFile: fetchCircularFile, now: () => new Date(), stopBy: runStarted + STOP_STARTING_MS })
+    ? await runBoardClock(db, { fetchPage: firecrawlPage(), fetchFile: firecrawlFile(), now: () => new Date(), stopBy: runStarted + STOP_STARTING_MS })
     : { outcome: "skipped" as const, kept: 0, notFetched: 0 };
   // Each new circular's two lines and judgments: a few Claude and JEV calls
   // in the morning's first hours, started only before the moment to stop.

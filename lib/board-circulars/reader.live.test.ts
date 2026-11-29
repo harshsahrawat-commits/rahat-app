@@ -8,12 +8,12 @@ import { testLimit } from "@/lib/test-time";
 import { CIRCULAR_BANK, type BankCircular } from "./bank";
 import type { Judged } from "./judgments";
 import { judgeCircular, readCircularPdf, type Lines } from "./reader";
-import { fetchCircularFile } from "./watch";
+import { firecrawlFile } from "./firecrawl";
 
 /**
  * Rahat reading the bank of past CBSE circulars for real (./bank.ts;
  * docs/board-circulars.md, "The reader"): each of the thirty PDFs is fetched
- * from CBSE, read by Claude into its two lines, an account and the sentence
+ * from CBSE through Firecrawl, as the clock does (one credit each), read by Claude into its two lines, an account and the sentence
  * that gives its last date, judged by JEV, and decided in code, exactly as
  * the clock does; the decision is then compared with the bank's marks.
  *
@@ -24,9 +24,8 @@ import { fetchCircularFile } from "./watch";
  * run cut short keeps what was paid for (the owner asked for the full report
  * after every paid check, 1 November 2026).
  *
- * SKIPPED BY DEFAULT: it makes paid calls with real keys (Anthropic's and
- * TypeSafe's). Run it by hand, on a machine that can reach cbse.gov.in, with
- * both keys in .env.local:
+ * SKIPPED BY DEFAULT: it makes paid calls with real keys (Anthropic's,
+ * TypeSafe's and Firecrawl's). Run it by hand with the three keys in .env.local:
  *
  *   npm run circulars:read
  *
@@ -36,7 +35,7 @@ import { fetchCircularFile } from "./watch";
  * by the budget; the rest is for the owner to judge.
  */
 
-for (const name of ["ANTHROPIC_API_KEY", "TYPESAFE_API_KEY"]) {
+for (const name of ["ANTHROPIC_API_KEY", "TYPESAFE_API_KEY", "FIRECRAWL_API_KEY"]) {
   if (process.env[name]) continue;
   try {
     const match = readFileSync(".env.local", "utf8").match(new RegExp(`^${name}=(.+)$`, "m"));
@@ -74,7 +73,7 @@ const sum = (rows: Row[], key: keyof Row["tokens"]) => rows.reduce((n, r) => n +
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-function report(rows: Row[], spent: number, stopped: boolean): string {
+function report(rows: Row[], spent: number, stopped: boolean, credits: number): string {
   const read = rows.filter((r) => r.agrees);
   const parts = ["action", "actBy", "stages", "everyClass", "aboutAssessment"] as const;
   const tally = (rs: Row[]) => parts.map((p) => `${p} ${rs.filter((r) => r.agrees![p]).length}/${rs.length}`).join(", ");
@@ -83,7 +82,7 @@ function report(rows: Row[], spent: number, stopped: boolean): string {
     "",
     `Read ${read.length} of ${rows.length}${stopped ? ", stopped by the budget" : ""}; failed ${rows.filter((r) => r.failed).length}. Spent US$${spent.toFixed(3)}.`,
     "",
-    `Tokens: Claude ${sum(rows, "claudeIn")} in, ${sum(rows, "claudeOut")} out; JEV ${sum(rows, "jevIn")} in.`,
+    `Tokens: Claude ${sum(rows, "claudeIn")} in, ${sum(rows, "claudeOut")} out; JEV ${sum(rows, "jevIn")} in. Firecrawl: ${credits} credits.`,
     "",
     `- All: ${tally(read)}`,
     `- Clear calls: ${tally(read.filter((r) => !r.marked.close))}`,
@@ -119,6 +118,8 @@ describe.skipIf(SKIP)("the bank of past circulars, read for real", () => {
     async () => {
       mkdirSync(OUT, { recursive: true });
       const jev = jevAsker(process.env, fetch, undefined, 30_000);
+      const fetchFile = firecrawlFile();
+      let credits = 0;
       let last: AskResult | null = null;
       const asker: Asker | null = jev && { ask: async (state, questions) => (last = await jev.ask(state, questions)) };
       const rows: Row[] = [];
@@ -132,7 +133,9 @@ describe.skipIf(SKIP)("the bank of past circulars, read for real", () => {
         const marked = { action: c.action, actBy: c.actBy, stages: c.stages, everyClass: c.everyClass, aboutAssessment: c.aboutAssessment, close: c.close, note: c.note };
         const row: Row = { n: c.n, title: c.title, url: c.url, bytes: null, failed: null, lines: null, jev: null, decided: null, marked, agrees: null, tokens: { claudeIn: 0, claudeOut: 0, jevIn: 0 }, usd: 0 };
         rows.push(row);
-        const file = await fetchCircularFile(c.url);
+        const file = await fetchFile(c.url);
+        // Firecrawl bills a credit for every document it returns, a refusal included.
+        if (file.kind === "file" || / answered \d+\./.test(file.reason)) credits += 1;
         if (file.kind !== "file") {
           row.failed = file.reason;
         } else {
@@ -164,11 +167,11 @@ describe.skipIf(SKIP)("the bank of past circulars, read for real", () => {
           }
         }
         spent += row.usd;
-        writeFileSync(join(OUT, "report.json"), JSON.stringify({ model: DEFAULT_MODEL, effort: CIRCULAR_EFFORT, spent, rows }, null, 2));
-        writeFileSync(join(OUT, "report.md"), report(rows, spent, stopped));
+        writeFileSync(join(OUT, "report.json"), JSON.stringify({ model: DEFAULT_MODEL, effort: CIRCULAR_EFFORT, spent, firecrawlCredits: credits, rows }, null, 2));
+        writeFileSync(join(OUT, "report.md"), report(rows, spent, stopped, credits));
       }
-      writeFileSync(join(OUT, "report.md"), report(rows, spent, stopped));
-      console.log(`[circulars:read] US$${spent.toFixed(3)} spent; report in ${OUT}`);
+      writeFileSync(join(OUT, "report.md"), report(rows, spent, stopped, credits));
+      console.log(`[circulars:read] US$${spent.toFixed(3)} spent and ${credits} Firecrawl credits; report in ${OUT}`);
       expect(rows.length + (stopped ? 1 : 0)).toBeGreaterThan(0);
       if (!stopped) expect(rows).toHaveLength(CIRCULAR_BANK.length);
     },

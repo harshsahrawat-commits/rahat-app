@@ -6,10 +6,12 @@
  * The two plain lines and the judgments come after, from the reader, for each
  * circular kept here.
  *
- * How Rahat stays welcome on CBSE's site (the plan Harsh agreed): one request
- * a day for the page, sent with If-None-Match so an unchanged page costs
- * almost nothing; one download for each new circular; an honest User-Agent
- * naming Rahat; no retries in a loop, since a failure waits for the next day.
+ * How Rahat stays light on CBSE's site (the plan Harsh agreed): one request a
+ * day for the page; one download for each new circular; no retries in a loop,
+ * since a failure waits for the next day. CBSE refuses requests that name
+ * Rahat, so both go through Firecrawl (`firecrawl.ts`; Harsh, 29 November
+ * 2026), which reads the page whole and keeps no ETag. The ETag paths below
+ * stay for a fetcher that can ask If-None-Match.
  *
  * Only entries dated in the last NEW_DAYS days are taken: older ones on the
  * list (it reaches back years) were news before Rahat watched, and an undated
@@ -17,7 +19,7 @@
  * not the whole list, and the same rule holds every day after.
  *
  * Fetching is behind `fetchPage` and `fetchFile`, so a test can stand in for
- * CBSE and a later move to a scraping service (Firecrawl) changes only them.
+ * CBSE and a change of fetcher touches only them.
  *
  * Runs as service_role (the secret key). Nothing here throws: a failure is
  * logged and recorded as a failed check, and the next day tries again.
@@ -27,7 +29,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
-import { CBSE_PAGE_URL, parseLatest, type ListEntry } from "./cbse-page";
+import { parseLatest, type ListEntry } from "./cbse-page";
 
 type Db = SupabaseClient<Database>;
 
@@ -44,11 +46,6 @@ export const CHECK_FROM_HOUR = 5;
 
 /** The largest copy Rahat keeps, the bucket's own limit. */
 export const MOST_BYTES = 20 * 1024 * 1024;
-
-export const USER_AGENT = "Rahat/1.0 (+https://userahat.com; daily check of Latest @ CBSE)";
-
-const PAGE_TIMEOUT_MS = 20_000;
-const FILE_TIMEOUT_MS = 30_000;
 
 export type PageAnswer =
   | { kind: "page"; html: string; etag: string | null }
@@ -200,71 +197,4 @@ export async function runBoardClock(db: Db, deps: WatchDeps): Promise<BoardClock
 export function boardOutcome(b: BoardClock): "ok" | "partial" | "failed" {
   if (b.outcome === "failed") return "failed";
   return b.notFetched > 0 ? "partial" : "ok";
-}
-
-/** CBSE's page over the network: one request, with If-None-Match when Rahat holds an ETag. */
-export async function fetchCbsePage(etag: string | null): Promise<PageAnswer> {
-  try {
-    const res = await fetch(CBSE_PAGE_URL, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html", ...(etag ? { "If-None-Match": etag } : {}) },
-      redirect: "follow",
-      cache: "no-store",
-      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
-    });
-    if (res.status === 304) return { kind: "unchanged", etag: res.headers.get("etag") ?? etag };
-    if (!res.ok) return { kind: "failed", reason: `The page answered ${res.status}.` };
-    const html = await res.text();
-    return { kind: "page", html, etag: res.headers.get("etag") };
-  } catch (e) {
-    return { kind: "failed", reason: e instanceof Error && e.name === "TimeoutError" ? "The page did not answer in time." : "The page could not be reached." };
-  }
-}
-
-/**
- * The body's bytes, or null once it passes `most`: read piece by piece, so a
- * server that names no length cannot fill the function's memory.
- */
-export async function readAtMost(res: Response, most: number): Promise<Uint8Array | null> {
-  if (!res.body) return new Uint8Array(0);
-  const reader = res.body.getReader();
-  const parts: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > most) {
-      await reader.cancel().catch(() => undefined);
-      return null;
-    }
-    parts.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let at = 0;
-  for (const part of parts) {
-    bytes.set(part, at);
-    at += part.length;
-  }
-  return bytes;
-}
-
-/** One circular's PDF over the network, refused when it is not a PDF or is larger than the bucket keeps. */
-export async function fetchCircularFile(url: string): Promise<FileAnswer> {
-  try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, Accept: "application/pdf" },
-      redirect: "follow",
-      cache: "no-store",
-      signal: AbortSignal.timeout(FILE_TIMEOUT_MS),
-    });
-    if (!res.ok) return { kind: "failed", reason: `The file answered ${res.status}.` };
-    const length = Number(res.headers.get("content-length") ?? "0");
-    if (length > MOST_BYTES) return { kind: "failed", reason: "The file is larger than Rahat keeps." };
-    const bytes = await readAtMost(res, MOST_BYTES);
-    if (bytes === null) return { kind: "failed", reason: "The file is larger than Rahat keeps." };
-    if (!looksLikePdf(bytes)) return { kind: "failed", reason: "The file is not a PDF." };
-    return { kind: "file", bytes };
-  } catch (e) {
-    return { kind: "failed", reason: e instanceof Error && e.name === "TimeoutError" ? "The file did not answer in time." : "The file could not be reached." };
-  }
 }

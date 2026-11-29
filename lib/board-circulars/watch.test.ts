@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { boardOutcome, looksLikePdf, MOST_A_DAY, readAtMost, recentEntries, runBoardClock, type FileAnswer, type PageAnswer } from "./watch";
+import { boardOutcome, looksLikePdf, MOST_A_DAY, recentEntries, runBoardClock, type FileAnswer, type PageAnswer } from "./watch";
 
 type Row = Record<string, unknown>;
 
@@ -180,22 +180,6 @@ describe("the watcher of CBSE's circulars", () => {
     };
     expect(await runBoardClock(h.db, two.deps)).toEqual({ outcome: "changed", kept: 1, notFetched: 1 });
     expect(h.tables.board_checks!.at(-1)).toMatchObject({ etag: null });
-  });
-});
-
-describe("reading a file at most so large", () => {
-  it("returns the bytes under the limit, and null once a body with no length passes it", async () => {
-    const stream = (chunks: number[]) =>
-      new Response(
-        new ReadableStream({
-          start(c) {
-            for (const n of chunks) c.enqueue(new Uint8Array(n));
-            c.close();
-          },
-        }),
-      );
-    expect((await readAtMost(stream([3, 4]), 10))!.length).toBe(7);
-    expect(await readAtMost(stream([6, 6]), 10)).toBeNull();
   });
 });
 

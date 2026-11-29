@@ -64,10 +64,12 @@ not a link.
 `lib/board-circulars/watch.ts`, run by Rahat's clock (`app/api/clock/route.ts`) every hour, works
 once a day, from 5 in India's morning:
 
-- **One request for the page**, `https://www.cbse.gov.in/cbsenew/cbse.html`, with an honest
-  User-Agent naming Rahat and, when the last good check kept an ETag, `If-None-Match`, so an
-  unchanged page answers 304 and costs almost nothing. It runs from Rahat's own region in Mumbai
-  (`vercel.json`: `bom1`). No retries: a failed check waits for the next day.
+- **One request for the page**, `https://www.cbse.gov.in/cbsenew/cbse.html`, **through
+  Firecrawl** (`lib/board-circulars/firecrawl.ts`, its v2 scrape API, fresh with `maxAge: 0`). CBSE
+  answers 403 to a request that names Rahat (checked on 29 November 2026), and Harsh chose Firecrawl
+  over passing Rahat off as a browser (29 November 2026). Firecrawl takes no `If-None-Match`, so the
+  page is read whole each day and the check keeps no ETag. No retries: a failed check, a refusal
+  by CBSE included (`metadata.statusCode`), waits for the next day.
 - **The list** is read by `parseLatest()` in `lib/board-circulars/cbse-page.ts`: the `<ul>` after
   the heading "Latest @ CBSE", each live `<li>` (HTML comments are taken out of the whole page
   first, so old markup in them cannot cut the list short), known by its first link, with its title
@@ -77,8 +79,8 @@ once a day, from 5 in India's morning:
 - **Only entries dated in the last 30 days** are kept, at most 15 a day: older ones were news
   before Rahat watched, and an undated one cannot be placed in time. Those past the 15 wait for the
   next day like a copy not fetched (below).
-- **Each new PDF is downloaded once**, refused when its first bytes are not a PDF or it passes
-  20 MB, stored at `cbse/<id>.pdf`, and its row written. A link that is not a PDF is kept with its
+- **Each new PDF is downloaded once**, through Firecrawl unparsed (`parsers: []`, the file as
+  base64), refused when its first bytes are not a PDF or it passes 20 MB, stored at `cbse/<id>.pdf`, and its row written. A link that is not a PDF is kept with its
   title and date only. A circular whose copy could not be fetched or stored is left for the next
   day, and that day's check keeps no ETag, so the next request reads the whole page again. A
   run of the clock with no time left records no check at all, so a later hour that day still checks.
@@ -86,8 +88,13 @@ once a day, from 5 in India's morning:
   failed with a short plain reason, which becomes "Rahat couldn't check CBSE today". The clock's
   own run records the counts too (`clock_runs.summary.board`).
 
-Fetching sits behind `fetchPage` and `fetchFile`, so moving it to a scraping service such as
-Firecrawl, if CBSE's page ever changes shape or blocks Rahat, changes those two only.
+Fetching sits behind `fetchPage` and `fetchFile`, so a change of fetcher touches those two only.
+
+**What Firecrawl costs** (its billing docs, read on 29 November 2026): one credit for the page and
+one for each new PDF, also when CBSE answers with an error page. CBSE posts a few circulars a week,
+so about 2 credits a day and 40 to 80 a month, well inside the free plan's 1,000 a month; a paid plan
+starts at US$19 a month for 5,000. The key is `FIRECRAWL_API_KEY` (`.env.example`), set in Vercel
+for Production; without it each day's check is recorded as failed with "Rahat has no Firecrawl key."
 
 The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest, but
 removes files from the `documents` bucket only, so the copies in `board-circulars` stay behind
@@ -131,7 +138,7 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
 2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),
 with the close calls flagged. Its free test checks that the code reads every marked date from the
 circular's own words. `npm run circulars:read` (`reader.live.test.ts`, skipped by default) reads
-all thirty for real on a machine that can reach CBSE with both keys, and writes report.json and
+all thirty for real through Firecrawl with the three keys (Anthropic, TypeSafe, Firecrawl), and writes report.json and
 report.md with every line, quote, JEV answer and miss, and the cost. The 0.7 and 0.5 lines are set
 from that report before the switch is turned on.
 
