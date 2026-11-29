@@ -17,6 +17,7 @@
  * "couldn't load" screen (#75). Plain links (#252).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -146,7 +147,7 @@ export default async function SectionRemarksPage({
                     ))}
                   </ul>
                   <p className="pb-3 pl-[30px] text-[15px]">
-                    <a href={`/${school}/students/${c.studentId}`} className="text-primary underline-offset-4 hover:underline">
+                    <a href={childPageFrom(school, c.studentId, `/${school}/classes/sections/${sectionId}/remarks`)} className="text-primary underline-offset-4 hover:underline">
                       {COPY.openChild(c.name)}
                     </a>
                   </p>
