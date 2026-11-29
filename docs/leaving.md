@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 22b4a1e
+verified: 2026-11-30 at 5aac839
 ---
 # When someone leaves the school
 
@@ -73,6 +73,23 @@ meeting invitation's `targets`, an imported record's `rahat_id`) is named by
 hand in `SEVERAL_BY_HAND` in `lib/leaving/schema-people.ts` when it is built,
 and then needs its row like any other. A person named only inside text or
 JSON (a notice's audience) is not found by the check.
+
+## Emails that carry files
+
+Two parts of leaving reach someone who cannot open Rahat: the school
+transfer package the office sends to Aarav's new school, and the payslip or
+relieving letter that reaches Mrs Sharma after her access has closed. So
+Rahat's emails can carry files: `sendEmail()` and `sendTrackedEmail()` in
+`lib/email/resend.ts` take `attachments` (a name, the bytes and a type such
+as `application/pdf`) and send each as its own file, through Resend or, on
+the local stack, Mailpit. A file that is empty, has a blank name, a name that
+is a path or breaks a line, or a type that is not `type/subtype` is refused
+before anything is sent, and so are files that together pass the 40 MB after
+Base64 that Resend takes in one email. Built in L4 of the plan; the screens
+that use it are L9 and L13. A family still receives its documents inside
+Rahat, in Documents on the child's page, and Rahat's emails to families stay
+plain text: files go by email only to a new school and to a member of staff
+whose access has closed.
 
 ## Every link a person can have
 
