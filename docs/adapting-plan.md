@@ -887,9 +887,13 @@ with its stop, and its attachments (ten at most, of the kinds a case takes,
 up to 25 MB each, checked by their bytes) are copied at once into the case's
 own folder under file ids made from Resend's ids, so a second delivery adds
 nothing. A failure Resend may get past is answered 500 and tried again.
-One difference from the plan's words: a reply from an unknown address is
-kept apart but not answered, because an automatic answer to an unknown
-sender can start a loop with another automatic answer.
+Two differences from the plan's words. The second check on which email a
+reply answers is the address it came from, which must be the address that
+email went to, in place of the email's threading headers: a reply from any
+other address (a colleague, a forward, the same person's second account) is
+kept apart, and the team sees only who wrote and the subject. And a reply
+from an unknown address is not answered, because an automatic answer to an
+unknown sender can start a loop with another automatic answer.
 
 **What the owner sets up for it**, once: in Resend, receiving turned on for
 a subdomain kept for replies (for example `reply.userahat.com`), with the MX
