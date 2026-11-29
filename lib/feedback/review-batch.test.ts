@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * The fortnightly review as a Message Batch (review-batch.ts), with
  * Anthropic's client mocked so no paid call runs: what is sent, how a batch
  * still running is read and stopped, and the review coming back either read
- * or named to be asked again as a direct call. Never an exception.
+ * or named to be sent again. Never an exception.
  */
 
 const { batches, clients, MockAPIError } = vi.hoisted(() => {

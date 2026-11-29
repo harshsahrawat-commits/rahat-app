@@ -9,12 +9,13 @@
  * request's custom_id, and a batch request cannot set streaming or a backup
  * model, which Rahat does not use anyway.
  *
- * Part of F2 with no database and no clock, like review.ts: F2's clock sends
- * the batch, keeps its id and the FeedbackReview with the review's record,
- * and calls collectReview until it says the batch has ended. A review that
- * comes back to be asked again, or one still running when the clock gives it
- * up, is asked as a direct call (thinkReview in review.ts), so the Rahat
- * team's fortnightly reading is never a day late.
+ * Part of F2 with no database and no clock, like review.ts: F2's clock
+ * (clock.ts) sends the batch, keeps its id and the FeedbackReview with the
+ * review's record, and calls collectReview until it says the batch has
+ * ended. A review that comes back to be asked again is sent again as a new
+ * batch, a few times at most: the hourly clock has three minutes, too short
+ * to wait for a fortnight's answer as a direct call, and a fortnightly
+ * reading an hour later than planned harms nobody.
  *
  * Never throws. For the server only (it reads ANTHROPIC_API_KEY).
  */
@@ -66,11 +67,11 @@ export type CollectReviewResult =
   /**
    * Ended and read, from its message with review.ts's checks. A read that
    * failed because the answer was not in the asked shape (reason "failed") is
-   * asked again as a direct call, since a second reading may well succeed; a
-   * refused or cut-off one is not.
+   * sent again, since a second reading may well succeed; a refused or cut-off
+   * one is not.
    */
   | { state: "ended"; read: ReviewResult & { batch: true } }
-  /** Ended without an answer to read: ask it again as a direct call. */
+  /** Ended without an answer to read: send it again. */
   | { state: "ended"; again: "errored" | "canceled" | "expired" | "missing" }
   | { state: "failed"; reason: "no_key" | "failed" };
 

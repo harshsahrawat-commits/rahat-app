@@ -36,7 +36,7 @@
  * For the server only (it reads ANTHROPIC_API_KEY).
  */
 
-import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { looksPersonal } from "@/lib/adapting/document-reader";
@@ -117,7 +117,7 @@ const NOT_NAMES = new Set(["a parent", "a member of staff", "a parent no longer 
 export const MAX_TITLE_CHARS = 120;
 /** At most this many lines under each heading of the brief. */
 export const MAX_BRIEF_LINES = 12;
-/** Room for a long fortnight's answer and the thinking before it; the direct call streams. */
+/** Room for a long fortnight's answer and the thinking before it; a batch request waits for the whole answer, so nothing streams. */
 const MAX_TOKENS = 64000;
 
 const GroupSchema = z.object({
@@ -288,7 +288,7 @@ export function reviewText(review: FeedbackReview): string {
   return out.join("\n");
 }
 
-/** The request for one review, the same for a direct call and for a batch. */
+/** The request for one review, as review-batch.ts sends it. */
 export function reviewParams(review: FeedbackReview, model: string = FEEDBACK_REVIEW_MODEL, effort: "low" | "medium" | "high" = FEEDBACK_REVIEW_EFFORT) {
   const format = zodOutputFormat(ReviewAnswerSchema);
   return {
@@ -304,8 +304,9 @@ export function reviewParams(review: FeedbackReview, model: string = FEEDBACK_RE
 /**
  * Why a review is not sent: no pieces since the last one, or a fortnight
  * too long to read in one call, as caseTokens counts it. A fortnight that long
- * is a sign something went wrong (the same words sent hundreds of times), so it
- * waits for the Rahat team instead of costing a large call.
+ * is a sign something went wrong (the same words sent hundreds of times), so
+ * F2's clock (clock.ts) sends the oldest pieces that fit and leaves the rest
+ * for the next review rather than costing one very large call.
  */
 export function reviewRefusal(review: FeedbackReview, params: ReturnType<typeof reviewParams>): "nothing_new" | "too_big" | null {
   if (review.pieces.length === 0) return "nothing_new";
@@ -466,8 +467,8 @@ function countsOf(pieces: readonly ReviewPiece[]): GroupCounts {
 }
 
 /**
- * Reads the model's message about one review, from a direct call or from a
- * batch: the reason it stopped and the tokens first, so a cut-off answer
+ * Reads the model's message about one review, as its batch returned it
+ * (review-batch.ts): the reason it stopped and the tokens first, so a cut-off answer
  * still reports its cost, then the answer in the asked shape, then code's
  * checks.
  */
@@ -486,31 +487,4 @@ export function readReviewMessage(message: Anthropic.Message, review: FeedbackRe
     return { ok: false, reason: "failed", model, usage };
   }
   return { ok: true, thought: checkReview(answer, review), model, usage };
-}
-
-/**
- * One review as a direct call, for a review the batch did not answer in time
- * (review-batch.ts) or for the Rahat team running one by hand. Never throws.
- * Streams, because a long fortnight's answer takes minutes. The client's
- * fifteen-minute timeout bounds the wait for the answer to start, not the
- * stream once it has; MAX_TOKENS bounds how long the answer can run.
- */
-export async function thinkReview(
-  review: FeedbackReview,
-  model: string = FEEDBACK_REVIEW_MODEL,
-  effort: "low" | "medium" | "high" = FEEDBACK_REVIEW_EFFORT,
-): Promise<ReviewResult> {
-  if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key" };
-  const params = reviewParams(review, model, effort);
-  const refusal = reviewRefusal(review, params);
-  if (refusal !== null) return { ok: false, reason: refusal };
-  try {
-    const client = new Anthropic({ timeout: 15 * 60_000, maxRetries: 0 });
-    const message = await client.messages.stream(params).finalMessage();
-    return readReviewMessage(message, review);
-  } catch (e) {
-    if (e instanceof Anthropic.APIError || e instanceof AnthropicError) console.error("[feedback-review] run failed:", e.message);
-    else console.error("[feedback-review] run failed:", e);
-    return { ok: false, reason: "failed" };
-  }
 }

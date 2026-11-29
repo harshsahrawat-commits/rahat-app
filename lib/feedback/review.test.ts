@@ -4,29 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The thinking step of the fortnightly review of Feedback and ideas
- * (review.ts), with Anthropic's client mocked so no paid call runs: how the
+ * (review.ts), which calls nothing itself: how the
  * fortnight is shown to the model (short names, every piece's words inside
  * their own tags, never who sent it), what it is told, what code checks in
  * the answer before the Rahat team sees it (every piece in one place and
  * never lost, a look's place real, the counts code's own, a group that may
- * name a sender or hold a child's details marked), and that every failure
- * comes back as a reason instead of an exception.
+ * name a sender or hold a child's details marked), and that every answer it
+ * cannot use comes back as a reason instead of an exception.
  */
 
-const { mockStream, MockAPIError } = vi.hoisted(() => {
-  class MockAPIError extends Error {}
-  return { mockStream: vi.fn(), MockAPIError };
-});
-vi.mock("@anthropic-ai/sdk", () => {
-  class Anthropic {
-    static APIError = MockAPIError;
-    messages = { stream: mockStream };
-  }
-  return { default: Anthropic, AnthropicError: MockAPIError };
-});
-
-import { MAX_CASE_TOKENS, PLACES } from "@/lib/adapting/night";
-import { FEEDBACK_REVIEW_EFFORT, FEEDBACK_REVIEW_MODEL, NIGHTLY_RUN_MODEL } from "@/lib/ai-models";
+import { PLACES } from "@/lib/adapting/night";
+import { FEEDBACK_REVIEW_MODEL, NIGHTLY_RUN_MODEL } from "@/lib/ai-models";
 import { SCREEN_TITLES } from "@/lib/habits/quick-links";
 import {
   checkReview,
@@ -37,7 +25,6 @@ import {
   reviewParams,
   reviewText,
   SYSTEM_PROMPT,
-  thinkReview,
   type FeedbackReview,
   type ReviewAnswer,
 } from "./review";
@@ -282,36 +269,5 @@ describe("reading the model's message", () => {
     expect(readReviewMessage(message("The canteen food is cold."), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
     expect(readReviewMessage(message('{"groups": "The canteen food is cold."}'), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("canteen");
-  });
-});
-
-describe("the review as a direct call", () => {
-  const ok = { model: "claude-opus-5-5", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(answer()) }], usage: { input_tokens: 1, output_tokens: 1 } };
-
-  it("streams the review and reads its answer", async () => {
-    mockStream.mockReturnValue({ finalMessage: () => Promise.resolve(ok) });
-    expect(await thinkReview(REVIEW)).toMatchObject({ ok: true });
-    const params = mockStream.mock.calls[0]![0];
-    expect(params).toMatchObject({ model: FEEDBACK_REVIEW_MODEL, output_config: { effort: FEEDBACK_REVIEW_EFFORT } });
-    expect(params.messages[0].content).toBe(reviewText(REVIEW));
-  });
-
-  it("calls nothing without a key, with no pieces, or for a fortnight too long to read", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
-    expect(await thinkReview(REVIEW)).toEqual({ ok: false, reason: "no_key" });
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    expect(await thinkReview({ ...REVIEW, pieces: [] })).toEqual({ ok: false, reason: "nothing_new" });
-    const huge = { ...REVIEW, pieces: [{ ...REVIEW.pieces[0]!, words: "x".repeat(MAX_CASE_TOKENS * 4) }] };
-    expect(await thinkReview(huge)).toEqual({ ok: false, reason: "too_big" });
-    expect(mockStream).not.toHaveBeenCalled();
-  });
-
-  it("never throws: a failed call comes back as a reason", async () => {
-    mockStream.mockReturnValue({ finalMessage: () => Promise.reject(new MockAPIError("overloaded")) });
-    expect(await thinkReview(REVIEW)).toEqual({ ok: false, reason: "failed" });
-    mockStream.mockImplementation(() => {
-      throw new Error("socket");
-    });
-    expect(await thinkReview(REVIEW)).toEqual({ ok: false, reason: "failed" });
   });
 });
