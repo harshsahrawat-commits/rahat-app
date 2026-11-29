@@ -2083,6 +2083,10 @@ export type Database = {
           gap_why: string | null
           id: string
           kind: string
+          library_found: string | null
+          library_mark: string | null
+          library_marked_at: string | null
+          library_marked_by: string | null
           night_id: string | null
           outcome: string | null
           owner_answer: string | null
@@ -2108,6 +2112,10 @@ export type Database = {
           gap_why?: string | null
           id?: string
           kind: string
+          library_found?: string | null
+          library_mark?: string | null
+          library_marked_at?: string | null
+          library_marked_by?: string | null
           night_id?: string | null
           outcome?: string | null
           owner_answer?: string | null
@@ -2133,6 +2141,10 @@ export type Database = {
           gap_why?: string | null
           id?: string
           kind?: string
+          library_found?: string | null
+          library_mark?: string | null
+          library_marked_at?: string | null
+          library_marked_by?: string | null
           night_id?: string | null
           outcome?: string | null
           owner_answer?: string | null

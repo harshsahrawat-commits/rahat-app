@@ -32611,6 +32611,51 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a gap carries the team's check of what Rahat already has, stamped, and loses it when sorted again (A17)", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          const marked = await change("case_findings", c.id, c.fNote, {
+            library_mark: "partly_built", library_found: "Substitution keeps who takes a period, but no rota of duties.",
+          });
+          expect(marked).toMatchObject({ library_mark: "partly_built", library_marked_by: TEAM });
+          expect(marked?.library_marked_at).not.toBeNull();
+          // The stamp is Rahat's: never written or emptied by hand.
+          expect(await hintFrom("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_marked_by: null })])).toBe("case_row_fixed");
+          expect(await hintFrom("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_marked_at: "2026-01-01T00:00:00Z" })])).toBe("case_row_fixed");
+          // A mark says what was found, and is only one of the three.
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_found: null })]))?.constraint).toBe("case_findings_library_check");
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_mark: "maybe" })]))?.constraint).toBe("case_findings_library_check");
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_found: "  padded " })]))?.constraint).toBe("case_findings_library_check");
+          // Only a gap is checked.
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fHandbook, JSON.stringify({ library_mark: "new", library_found: "Nothing." })]))?.constraint).toBe("case_findings_library_check");
+          // The owner's answer leaves the check as it is; rewording the need, or sorting it again, empties it.
+          const answered = await change("case_findings", c.id, c.fNote, { owner_answer: "build_for_this_school" });
+          expect(answered).toMatchObject({ library_mark: "partly_built", library_marked_by: TEAM });
+          const reworded = await change("case_findings", c.id, c.fNote, { gap_why: "A rota of lunch duties." });
+          expect(reworded).toMatchObject({ library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere in Rahat or the product map." });
+          const resorted = await change("case_findings", c.id, c.fNote, { outcome: "written_down", gap_why: null, owner_answer: null });
+          expect(resorted).toMatchObject({ outcome: "written_down", library_mark: null, library_marked_by: null });
+          // Correcting a gap's words empties its check; taking a check back takes its stamp too.
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "A rota of lunch duties." });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere." });
+          expect(await change("case_findings", c.id, c.fNote, { sentence: "Lunch duty goes by a rota." })).toMatchObject({ library_mark: null, library_marked_at: null, library_marked_by: null });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere." });
+          expect(await change("case_findings", c.id, c.fNote, { library_mark: null, library_found: null })).toMatchObject({
+            library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null,
+          });
+          // Never born checked.
+          const own = { case_id: c.id, school_id: S1 };
+          const born = await add("case_findings", { ...own, source_id: c.answer, kind: "practice", sentence: "Born checked?", words: "", outcome: "gap", gap_why: "x", library_mark: "new", library_found: "Nothing." });
+          expect(born).toMatchObject({ library_mark: null, library_found: null, library_marked_by: null });
+          // Nobody at the school reads or writes it.
+          await as(ADM);
+          expect((await attempt("select library_mark from case_findings"))?.code).toBe("42501");
+        });
+      });
+
       it("saves a night into its case in one go, respecting what changed since it was sent", async () => {
         await inTx(async (as) => {
           const c = await fullCase(as);
