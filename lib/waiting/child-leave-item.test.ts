@@ -117,6 +117,12 @@ describe("the Class teacher's news of a child's leave", () => {
       href: "/sunrise/sections/sec-4a/attendance",
       action: "Change today's mark to Approved leave",
     });
+    // Told weeks ago, it is today's news: the mark waits for her today (#972).
+    const old = childLeaveItems("sunrise", [leave({ toldAt: "2026-11-01T06:00:00Z" })], "2026-10-01T00:00:00Z", { today, absent })[0]!;
+    expect(Date.parse(old.arrivedAt)).toBe(Date.parse("2026-11-20T00:00:00+05:30"));
+    // Told later today, after she last looked: it is new to her, not earlier than her visit.
+    const later = childLeaveItems("sunrise", [leave({ toldAt: "2026-11-20T05:30:00Z" })], "2026-11-20T04:30:00Z", { today, absent })[0]!;
+    expect(later.arrivedAt).toBe("2026-11-20T05:30:00Z");
     // Not marked absent, a day before the leave, or a leave taken back: the item opens the leave as before.
     const plain = { href: "/sunrise/students/c1#leave", action: "See the leave" };
     expect(childLeaveItems("sunrise", [leave()], SINCE, { today, absent: new Map() })[0]).toMatchObject({ ...plain, key: "child-leave:l1:told" });
@@ -139,7 +145,7 @@ describe("the Class teacher's news of a child's leave", () => {
         key: "child-leave:l1:absent:2026-11-20",
         what: "You recorded that Aarav will be away 20 to 22 November",
         detail: "Aarav is marked absent today.",
-        arrivedAt: "2026-11-19T13:00:00Z",
+        arrivedAt: "2026-11-20T00:00:00+05:30",
         href: "/sunrise/sections/sec-4a/attendance",
         action: "Change today's mark to Approved leave",
       },
