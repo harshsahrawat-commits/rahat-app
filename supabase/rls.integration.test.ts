@@ -33244,6 +33244,206 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("the board's circulars (20261128120000)", () => {
+    const URL1 = "https://www.cbse.gov.in/cbsenew/documents/Circular_Marks_Bifurcation_06112026.pdf";
+    const SHA = "b".repeat(64);
+    const boards = async () => (await client.query<{ b: string }>("select b from boards_i_follow() as b order by b")).rows.map((r) => r.b);
+    const seen = async () => ({
+      circulars: (await client.query<{ title: string }>("select title from board_circulars order by title")).rows.map((r) => r.title),
+      readings: (await client.query<{ summary: string }>("select summary from board_circular_readings order by summary")).rows.map((r) => r.summary),
+      checks: (await client.query<{ outcome: string }>("select outcome from board_checks order by checked_at")).rows.map((r) => r.outcome),
+    });
+    const NONE = { circulars: [], readings: [], checks: [] };
+    const setBoard = (school: string, board: string | null) => client.query("update schools set board = $2 where id = $1", [school, board]);
+
+    /** On the owner connection, as Rahat's clock (the secret key): a circular with a reading, and one check of the page. */
+    async function asClock(): Promise<string> {
+      await client.query("set local role service_role");
+      const id = await insId(
+        `insert into board_circulars (board, source_url, title, published_on, file_path, file_sha256, file_bytes)
+         values ('cbse', $1, 'Bifurcation of marks', '2026-11-06', 'cbse/' || gen_random_uuid() || '.pdf', $2, 120000) returning id`,
+        [URL1, SHA],
+      );
+      await client.query(
+        `insert into board_circular_readings (circular_id, summary, action, act_by, stages, every_class, about_assessment, model, judgments)
+         values ($1, 'CBSE splits theory and internal marks. Schools upload both by 30 November.', 'by_date', '2026-11-30',
+                 array['secondary', 'senior_secondary'], false, true, 'claude-sonnet-5-5', '{"asks": 0.97}'::jsonb)`,
+        [id],
+      );
+      await client.query("insert into board_checks (board, outcome, new_circulars, etag) values ('cbse', 'changed', 1, '\"abc\"')");
+      await client.query("reset role");
+      return id;
+    }
+
+    it("the Principal kind receives the board's circulars in every school, and the admin does by being the admin", async () => {
+      const holders = (
+        await client.query<{ school_id: string; built_in_key: string }>(
+          "select school_id, built_in_key from staff_kinds where 'circulars.receive' = any(codes) order by school_id",
+        )
+      ).rows;
+      expect(holders).toEqual([
+        { school_id: S1, built_in_key: "principal" },
+        { school_id: S2, built_in_key: "principal" },
+      ]);
+      await inTx(async (as) => {
+        await as(P1);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).toContain("circulars.receive");
+        await as(ADM);
+        expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c).toContain("circulars.receive");
+        // The admin holds it as the admin, so it is not the admin's own work in Waiting for you.
+        expect(one(await client.query<{ c: string[] }>("select my_own_codes($1) as c", [S1])).c).not.toContain("circulars.receive");
+        for (const who of [TPRI, OFF, CNS]) {
+          await as(who);
+          expect(one(await client.query<{ c: string[] }>("select my_codes($1) as c", [S1])).c, who).not.toContain("circulars.receive");
+        }
+      });
+    });
+
+    it("reads the board from the words the admin typed, CBSE in any form and nothing else", async () => {
+      const board = async (words: string | null) => one(await client.query<{ b: string | null }>("select school_board($1) as b", [words])).b;
+      expect(await board("CBSE")).toBe("cbse");
+      expect(await board("cbse, New Delhi")).toBe("cbse");
+      expect(await board("Central Board of Secondary Education")).toBe("cbse");
+      expect(await board("ICSE")).toBeNull();
+      expect(await board("CBSEX")).toBeNull();
+      expect(await board("State Board")).toBeNull();
+      expect(await board(null)).toBeNull();
+    });
+
+    it("only whoever receives circulars in a school whose board is CBSE reads them, its readings and the checks", async () => {
+      await inTx(async (as) => {
+        await asClock();
+        // School 1 has typed no board yet: nobody there reads anything.
+        await as(P1);
+        expect(await boards()).toEqual([]);
+        expect(await seen()).toEqual(NONE);
+        await as(null);
+        await setBoard(S1, "CBSE");
+        const all = {
+          circulars: ["Bifurcation of marks"],
+          readings: ["CBSE splits theory and internal marks. Schools upload both by 30 November."],
+          checks: ["changed"],
+        };
+        for (const who of [P1, ADM]) {
+          await as(who);
+          expect(await boards(), who).toEqual(["cbse"]);
+          expect(await seen(), who).toEqual(all);
+        }
+        // Not a teacher, the office, the counsellor or a parent of the school.
+        for (const who of [TPRI, TSEC, OFF, CNS, GPAR, PAR]) {
+          await as(who);
+          expect(await boards(), who).toEqual([]);
+          expect(await seen(), who).toEqual(NONE);
+        }
+        // Not school 2's principal while school 2 follows another board, and yes once it is CBSE too.
+        await as(null);
+        await setBoard(S2, "ICSE");
+        await as(P2);
+        expect(await seen()).toEqual(NONE);
+        await as(null);
+        await setBoard(S2, "Central Board of Secondary Education");
+        await as(P2);
+        expect(await seen()).toEqual(all);
+      });
+    });
+
+    it("an ability given for the whole school brings them, one taken away stops them, and some Classes are refused", async () => {
+      await inTx(async (as) => {
+        await asClock();
+        await setBoard(S1, "CBSE");
+        await giveAbility(TPRI, "circulars.receive");
+        await client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'circulars.receive', false, 'school', '2026-04-01')`,
+          [S1, P1],
+        );
+        await as(TPRI);
+        expect((await seen()).circulars).toEqual(["Bifurcation of marks"]);
+        await as(P1);
+        expect(await seen()).toEqual(NONE);
+        await as(null);
+        const some = await attempt(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+           values ($1, (select id from staff where user_id = $2 and school_id = $1), 'circulars.receive', true, 'classes', array[$3::uuid], '2026-04-01')`,
+          [S1, OFF, s.lvl3],
+        );
+        expect(some?.constraint).toBe("staff_abilities_circulars_whole_school");
+        // Someone added ahead of their joining day reads nothing until that day.
+        await client.query("update staff set joined_on = (now() at time zone 'Asia/Kolkata')::date + 7 where user_id = $1 and school_id = $2", [TPRI, S1]);
+        await as(TPRI);
+        expect(await seen()).toEqual(NONE);
+      });
+    });
+
+    it("is written once, by Rahat's clock alone: nobody signed in writes, and nothing is changed or removed", async () => {
+      await inTx(async (as) => {
+        const id = await asClock();
+        await setBoard(S1, "CBSE");
+        await as(P1);
+        for (const sql of [
+          "insert into board_circulars (board, source_url, title) values ('cbse', 'https://example.test/a.pdf', 'A')",
+          "insert into board_checks (board, outcome) values ('cbse', 'unchanged')",
+          "update board_circulars set title = 'Changed'",
+          "delete from board_checks",
+        ]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        expect((await attempt("insert into board_circular_readings (circular_id, summary, action, every_class, about_assessment, model) values ($1, 'x', 'info', true, false, 'm')", [id]))?.code).toBe("42501");
+        await as(null);
+        await client.query("set local role service_role");
+        for (const sql of ["update board_circulars set title = 'Changed'", "delete from board_circular_readings", "update board_checks set outcome = 'failed'"]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        await client.query("reset role");
+        await client.query("set local role anon");
+        expect((await attempt("select 1 from board_circulars"))?.code).toBe("42501");
+        await client.query("reset role");
+      });
+    });
+
+    it("keeps a circular's link once, its copy whole, a date only for a dated action, known stages, and a reason for every failed check", async () => {
+      await inTx(async () => {
+        const id = await asClock();
+        await client.query("set local role service_role");
+        const refused = async (sql: string, params: unknown[] = []) => {
+          const e = await attempt(sql, params);
+          return e === null ? "no error" : (e.constraint ?? e.code);
+        };
+        expect(await refused("insert into board_circulars (board, source_url, title) values ('cbse', $1, 'Again')", [URL1])).toBe("board_circulars_one_per_link");
+        expect(await refused("insert into board_circulars (board, source_url, title, file_sha256) values ('cbse', 'https://example.test/b.pdf', 'B', $1)", [SHA])).toBe(
+          "board_circulars_file_whole",
+        );
+        expect(await refused("insert into board_circulars (board, source_url, title) values ('icse', 'https://example.test/c.pdf', 'C')")).toBe("board_circulars_board_check");
+        const reading = "insert into board_circular_readings (circular_id, summary, action, act_by, stages, every_class, about_assessment, model) values ($1, 'x', $2, $3, $4, false, false, 'm')";
+        expect(await refused(reading, [id, "info", "2026-12-01", []])).toBe("board_circular_readings_date_only_when_dated");
+        expect(await refused(reading, [id, "by_date", null, []])).toBe("board_circular_readings_date_only_when_dated");
+        expect(await refused(reading, [id, "no_date", null, ["primary"]])).toBe("board_circular_readings_stages_check");
+        expect(
+          await refused(
+            "insert into board_circular_readings (circular_id, summary, action, stages, every_class, about_assessment, model) values ($1, 'x', 'info', array['middle'], true, false, 'm')",
+            [id],
+          ),
+        ).toBe("board_circular_readings_every_class_or_stages");
+        expect(await attempt(reading, [id, "no_date", null, ["middle"]])).toBeNull();
+        expect(await refused("insert into board_checks (board, outcome) values ('cbse', 'failed')")).toBe("board_checks_reason_when_failed");
+        expect(await refused("insert into board_checks (board, outcome, reason) values ('cbse', 'unchanged', 'x')")).toBe("board_checks_reason_when_failed");
+        expect(await attempt("insert into board_checks (board, outcome, reason) values ('cbse', 'failed', 'The page answered 503')")).toBeNull();
+        await client.query("reset role");
+      });
+    });
+
+    it("keeps Rahat's copies in a private bucket of PDFs that nobody signed in reads", async () => {
+      expect(
+        one(await client.query("select public, file_size_limit::int as file_size_limit, allowed_mime_types from storage.buckets where id = 'board-circulars'")),
+      ).toEqual({ public: false, file_size_limit: 20971520, allowed_mime_types: ["application/pdf"] });
+      const policies = (await client.query("select policyname from pg_policies where schemaname = 'storage' and qual like '%board-circulars%'")).rows;
+      expect(policies).toEqual([]);
+      for (const table of ["board_circulars", "board_circular_readings", "board_checks"]) {
+        expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power

@@ -186,7 +186,6 @@ function DaysRow({
           label={c.days}
           hint={usual === null ? undefined : c.daysHint(usual)}
           inputMode="decimal"
-          placeholder={usual === null ? undefined : String(usual)}
           value={days}
           onChange={(e) => setDays(e.target.value)}
           readOnly={action.pending}
