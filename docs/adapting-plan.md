@@ -1245,7 +1245,7 @@ The build, in order:
 | --- | --- | --- |
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
 | F1b | A screenshot or photo with a piece of feedback | Maybe (its storage rules) |
-| F2 | The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
+| F2 | Built (below). The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
 | F3 | Hearing back: each piece's state on the person's page ("Sent", "Planned", "Now in Rahat") and in their bell, and the team's proposal to the school's chosen decision maker with their yes | Not expected |
 | Later | Feedback by email to Rahat's address, once reading replies (A10) is live, and "I have an idea" from the Rahat bar | No |
 
@@ -1316,6 +1316,36 @@ implementation"):
   not grouped, and the counts of what the checks left out.
 - **Infrastructure added:** none beyond the batch the nightly run already
   uses.
+
+**As built (F2's records, clock and screen, 29 November 2026).** Migration
+`20261130100000_feedback_review.sql` adds three tables nobody signed in
+reaches: `feedback_reviews`, one row per review with the fortnight as it was
+read, its batch, where it stands (`sent`, `saved` or `failed`, with why), how
+many times it was sent and what it cost; `feedback_groups`, each group with
+its first look and the team's answer; and `feedback_group_pieces`, which
+group holds each piece, placed by a review or by the team's hand. The server
+alone runs `feedback_review_fortnight()` (whether a review is due, and what it
+reads) and `feedback_review_save()` (one review's groups in one go: a piece
+the review did not read, or a group no longer open, is left out, and a new
+group left with no piece is not kept). Rahat's clock runs it each hour
+(`lib/feedback/clock.ts`; `docs/operations.md`, "Rahat's clock"). A review
+that came back unanswered is sent again as a new batch, three times at most,
+rather than asked directly, so it always costs the batch price. Its reverse
+is `supabase/reverse/20261130100000_feedback_review.sql`.
+
+The Rahat team reads the reviews under its list of schools on `/team` and
+opens one at `/team?review=<id>` (`app/team/FeedbackReview.tsx`), because
+every other address under `/team` is a school's. A review's page shows what
+stands out, each group with its counts, where it points, its pieces with who
+sent them, and the team's answer; a piece no group holds can be placed in an
+open group by hand, and a piece can be taken out of its group, so the next
+review reads it again. A group the team chose to build opens a new GitHub
+issue filled in from Rahat's summary of it (never a word anyone wrote, nor who
+wrote it), and the team keeps the issue's address with the group. The team's
+functions `team_feedback_reviews()`, `team_feedback_review()`,
+`team_feedback_answer()`, `team_feedback_issue()` and `team_feedback_place()`
+refuse anyone else, and every change goes through
+`app/actions/feedback-review.ts`.
 
 ### 5.9 A real school on the live system
 
