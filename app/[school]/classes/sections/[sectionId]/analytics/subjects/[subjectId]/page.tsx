@@ -161,6 +161,7 @@ export default async function SectionSubjectDoingPage({
                 {detail.below.length === 0 ? null : (
                   <ChildList
                     school={school}
+                    from={`${base}/subjects/${subjectId}`}
                     rows={detail.below.map((c) => ({ studentId: c.studentId, name: c.name, roll: COPY.rollNo(c.rollNo), value: COPY.average(c.average ?? 0) }))}
                   />
                 )}
