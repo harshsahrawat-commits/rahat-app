@@ -7,7 +7,8 @@
  * every rule (the person arranges each lesson's Section, its teacher is away
  * then, whoever covers is on the staff, present and free in that period, the
  * period is not over), all or nothing. A second Approve confirms nothing
- * more: a cover already confirmed for the same person and kind is kept.
+ * more: a cover already confirmed for the same person and kind is kept, and a card whose
+ * covers all stand already says so and records nothing.
  *
  * confirm_cover() replaces a lesson's cover that stands with another, as the
  * page's Change does. The card was drawn for periods nobody covered (or
@@ -58,6 +59,7 @@ export const ARRANGE_RUN_WORDS = {
   since: (n: number) =>
     `${n === 1 ? "Someone arranged a substitute for one of these periods" : `Someone arranged substitutes for ${n} of these periods`} since Rahat proposed this, so nothing was confirmed. Ask Rahat again for the periods still needing a substitute.`,
   noUndo: "Each teacher already sees their substitution, so it can't be taken back here. You can call a substitution off on the Substitution page.",
+  alreadyDone: "These substitutions were already confirmed, so nothing more was done.",
   over: "A period on this card is over now, so nothing was confirmed. Ask Rahat again for the periods that still need a substitute.",
 } as const;
 
@@ -77,6 +79,11 @@ export function arrangeCoverRuntime(actions: ArrangeActions = REAL_ARRANGE_ACTIO
         return s !== undefined && !(s.staffId === c.staffId && s.kind === c.kind) && s.staffId !== c.was;
       });
       if (since.length > 0) return { ok: false, reason: "changed_since", words: ARRANGE_RUN_WORDS.since(since.length) };
+      // Every cover on the card already stands as the card has it (a second Approve on an older card): nothing new is
+      // confirmed, so none is recorded under "What Rahat did for you" (#884).
+      if (a.covers.every((c) => standing.get(c.lessonId)?.staffId === c.staffId && standing.get(c.lessonId)?.kind === c.kind)) {
+        return { ok: false, reason: "already_confirmed", words: ARRANGE_RUN_WORDS.alreadyDone };
+      }
       const done = await actions.confirm(
         ctx.slug,
         a.covers.map((c) => ({ lessonId: c.lessonId, onDate: a.day, kind: c.kind, staffId: c.staffId })),

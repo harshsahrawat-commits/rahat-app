@@ -63,13 +63,20 @@ export function absenceSaid(
   a: { startsOn: string; endsOn: string; periodIds: readonly string[] | null },
   periodName: (id: string) => string | undefined,
   today: string,
+  /** The ids of the session's periods in the order of the school day; the absence's periods are named in that order (#977). */
+  dayOrder: readonly string[] = [],
 ): string {
   if (a.startsOn !== a.endsOn) {
     const end = a.endsOn === addDays(today, 1) ? "tomorrow" : dayNamed(a.endsOn);
     return `${daySaid(a.startsOn, today)} to ${end}`;
   }
   if (a.periodIds === null) return `${daySaid(a.startsOn, today)}, the whole day`;
-  const names = a.periodIds.flatMap((id) => periodName(id) ?? []);
+  // report_absence() stores the chosen periods sorted by id, which is not the order of the day.
+  const rank = (id: string) => {
+    const i = dayOrder.indexOf(id);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const names = [...a.periodIds].sort((x, y) => rank(x) - rank(y)).flatMap((id) => periodName(id) ?? []);
   return names.length > 0 ? `${daySaid(a.startsOn, today)}, ${listSaid(names)}` : daySaid(a.startsOn, today);
 }
 
