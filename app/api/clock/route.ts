@@ -102,8 +102,11 @@ export async function POST(request: Request) {
     rahatOutcome(rahat),
     requestsOutcome(requests),
     recheckOutcome(recheck),
-    boardOutcome(board),
-    readerOutcome(boardReading),
+    // The circulars' parts count only when they ran: skipped (switched off,
+    // outside the morning, or already done today) or with nothing to read,
+    // they would turn a run whose every other part failed into a "partial".
+    ...(board.outcome === "skipped" ? [] : [boardOutcome(board)]),
+    ...(boardReading.read + boardReading.failed === 0 ? [] : [readerOutcome(boardReading)]),
   );
 
   if (started.data) {

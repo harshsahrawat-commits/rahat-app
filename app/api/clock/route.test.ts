@@ -230,6 +230,35 @@ describe("POST /api/clock", () => {
     expect(await res.json()).toMatchObject({ ok: false, outcome: "failed" });
   });
 
+  it("leaves the circulars out of the run's word when they did not run, so every other part failing is still a 500", async () => {
+    const failAllButCirculars = () => {
+      vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+      vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
+      vi.mocked(runDocumentsClock).mockResolvedValueOnce({ ...DOCUMENTS, purged: 0, erased: 0, callsFailed: 1 });
+      vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
+      vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
+      vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
+    };
+    wireRuns();
+    // Switched off: neither part runs.
+    process.env.BOARD_CIRCULARS = "";
+    try {
+      failAllButCirculars();
+      const off = await call(`Bearer ${SECRET}`);
+      expect(off.status).toBe(500);
+      expect(await off.json()).toMatchObject({ ok: false, outcome: "failed", board: { outcome: "skipped" } });
+    } finally {
+      process.env.BOARD_CIRCULARS = "on";
+    }
+    // Switched on, but skipped for the day with nothing to read.
+    failAllButCirculars();
+    vi.mocked(runBoardClock).mockResolvedValueOnce({ outcome: "skipped", kept: 0, notFetched: 0 });
+    vi.mocked(runReaderClock).mockResolvedValueOnce({ read: 0, failed: 0, waiting: 0 });
+    const idle = await call(`Bearer ${SECRET}`);
+    expect(idle.status).toBe(500);
+    expect(await idle.json()).toMatchObject({ ok: false, outcome: "failed" });
+  });
+
   it("calls a run partial when Rahat's own records' upkeep failed, and still runs it after the rest", async () => {
     wireRuns();
     vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });

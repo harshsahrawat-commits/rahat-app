@@ -65,8 +65,12 @@ type Row = {
   decided: Omit<Judged, "answers"> | null;
   marked: Pick<BankCircular, "action" | "actBy" | "stages" | "everyClass" | "aboutAssessment" | "close" | "note">;
   agrees: Record<"action" | "actBy" | "stages" | "everyClass" | "aboutAssessment", boolean> | null;
+  /** Claude's tokens for the reading, and JEV's input tokens: what the cost is worked out from. */
+  tokens: { claudeIn: number; claudeOut: number; jevIn: number };
   usd: number;
 };
+
+const sum = (rows: Row[], key: keyof Row["tokens"]) => rows.reduce((n, r) => n + r.tokens[key], 0);
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -78,6 +82,8 @@ function report(rows: Row[], spent: number, stopped: boolean): string {
     `# The bank of past circulars, read by ${DEFAULT_MODEL} (effort ${CIRCULAR_EFFORT}) and judged by ${read.find((r) => r.jev)?.jev?.model ?? "no JEV"}`,
     "",
     `Read ${read.length} of ${rows.length}${stopped ? ", stopped by the budget" : ""}; failed ${rows.filter((r) => r.failed).length}. Spent US$${spent.toFixed(3)}.`,
+    "",
+    `Tokens: Claude ${sum(rows, "claudeIn")} in, ${sum(rows, "claudeOut")} out; JEV ${sum(rows, "jevIn")} in.`,
     "",
     `- All: ${tally(read)}`,
     `- Clear calls: ${tally(read.filter((r) => !r.marked.close))}`,
@@ -124,7 +130,7 @@ describe.skipIf(SKIP)("the bank of past circulars, read for real", () => {
           break;
         }
         const marked = { action: c.action, actBy: c.actBy, stages: c.stages, everyClass: c.everyClass, aboutAssessment: c.aboutAssessment, close: c.close, note: c.note };
-        const row: Row = { n: c.n, title: c.title, url: c.url, bytes: null, failed: null, lines: null, jev: null, decided: null, marked, agrees: null, usd: 0 };
+        const row: Row = { n: c.n, title: c.title, url: c.url, bytes: null, failed: null, lines: null, jev: null, decided: null, marked, agrees: null, tokens: { claudeIn: 0, claudeOut: 0, jevIn: 0 }, usd: 0 };
         rows.push(row);
         const file = await fetchCircularFile(c.url);
         if (file.kind !== "file") {
@@ -137,13 +143,16 @@ describe.skipIf(SKIP)("the bank of past circulars, read for real", () => {
             row.failed = "Claude gave no reading (see the log above).";
           } else {
             const price = MODEL_PRICES[DEFAULT_MODEL]!;
-            row.usd += ((lines.usage?.inputTokens ?? 0) * price.in + (lines.usage?.outputTokens ?? 0) * price.out) / 1_000_000;
+            row.tokens.claudeIn = lines.usage?.inputTokens ?? 0;
+            row.tokens.claudeOut = lines.usage?.outputTokens ?? 0;
+            row.usd += (row.tokens.claudeIn * price.in + row.tokens.claudeOut * price.out) / 1_000_000;
             last = null;
             const judged = await judgeCircular(asker, circular, lines);
             const decided = { action: judged.action, actBy: judged.actBy, stages: judged.stages, everyClass: judged.everyClass, aboutAssessment: judged.aboutAssessment };
             row.lines = { summary: lines.summary, account: lines.account, lastDateQuote: lines.lastDateQuote };
             row.jev = last;
-            row.usd += ((last as AskResult | null)?.usage?.inputTokens ?? 0) * JEV_DOLLARS_PER_INPUT_TOKEN;
+            row.tokens.jevIn = (last as AskResult | null)?.usage?.inputTokens ?? 0;
+            row.usd += row.tokens.jevIn * JEV_DOLLARS_PER_INPUT_TOKEN;
             row.decided = decided;
             row.agrees = {
               action: decided.action === c.action,
