@@ -19,7 +19,7 @@ vi.mock("@/app/[school]/admin/action-gate", () => ({ gateAdmin: mockGateAdmin })
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/events", () => ({ recordEvent: mockRecordEvent }));
 
-import { removePassMark, saveClassWord, saveCoverRules, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
+import { removePassMark, saveClassWord, saveCoverRules, saveLateWorkStepDays, saveParentsMayMessage, savePassMark, saveSchoolDetails, saveSectionWord, saveStandingAnswerHours } from "./setup-settings";
 
 const SCHOOL = "school-1";
 const STAFF = "staff-admin";
@@ -619,5 +619,38 @@ describe("saveCoverRules", () => {
   it("puts the database's refusal of the most a day into the box's own words", async () => {
     setup({ "school_settings.upsert": { error: { code: "23514", message: "violates check constraint" } } });
     expect(await saveCoverRules("sunrise", { maxADay: "4", principal: "never", order: "knows_the_class" })).toEqual(MAX_WRONG);
+  });
+});
+
+describe("saveLateWorkStepDays", () => {
+  it("checks the school days before asking the database anything, in their own words", async () => {
+    setup();
+    const notWhole = { ok: false, error: "Write the school days as a whole number, such as 2.", field: "value" };
+    const outOfRange = { ok: false, error: "The school days must be from 1 to 5.", field: "value" };
+    expect(await saveLateWorkStepDays("sunrise", "1.5")).toEqual(notWhole);
+    expect(await saveLateWorkStepDays("sunrise", "two")).toEqual(notWhole);
+    expect(await saveLateWorkStepDays("sunrise", "0")).toEqual(outOfRange);
+    expect(await saveLateWorkStepDays("sunrise", "6")).toEqual(outOfRange);
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("saves a whole number of school days and records it", async () => {
+    const supabase = setup({ "school_settings.upsert": { data: [{ id: "set-9" }] } });
+    expect(await saveLateWorkStepDays("sunrise", " 2 ")).toEqual({ ok: true, id: "set-9" });
+    expect(supabase.callsFor("school_settings").find((c) => c.method === "upsert")?.args[0]).toEqual({
+      school_id: SCHOOL,
+      key: "late_work_step_days",
+      value: 2,
+    });
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ action: "school_setting.updated", payload: { key: "late_work_step_days", value: 2 } });
+  });
+
+  it("goes back to Rahat's 1 when the box is left empty, by removing the school's row", async () => {
+    const supabase = setup({ "school_settings.delete": { data: [{ id: "set-9" }] } });
+    expect(await saveLateWorkStepDays("sunrise", "")).toEqual({ ok: true });
+    expect(supabase.callsFor("school_settings").filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
+      ["school_id", SCHOOL],
+      ["key", "late_work_step_days"],
+    ]);
   });
 });

@@ -42,6 +42,8 @@ export function homeCopy(t: Terms) {
       departmentHead: (department: string) =>
         department === "Office" ? "Head of the Office" : `Head of the ${department} department`,
       none: "Nothing is recorded for you yet.",
+      /** Someone given "Issue report cards" outside Classes (#533): the way to them that stays. */
+      reportCards: { before: "You issue report cards. ", link: "Open Report cards", after: "." },
       /** The admin is the one who updates it (#404): "School set-up" is the link. */
       checkAdmin: { before: "Something missing or wrong? Update it in ", link: "School set-up", after: "." },
     },

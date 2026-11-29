@@ -11942,14 +11942,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the principal, the office, the counsellor and a school's own kind neither record nor change it; the admin may (#1051)", async () => {
-      await inTx(async (as) => {
-        const todays = await insId(markSql(0), [S1, s.secPriB, s.stuPriB]);
-        await as(ADM);
-        expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA])).toBe("no error");
-        expect((await client.query("update attendance set status = 'absent' where id = $1", [todays])).rowCount).toBe(1);
-      });
-      for (const uid of [P1, OFF, CNS, CUSTA]) {
+    it("the office, the counsellor and a school's own kind neither record nor change it; the admin (#1051) and the principal (20261128000000) may", async () => {
+      for (const uid of [ADM, P1]) {
+        await inTx(async (as) => {
+          const todays = await insId(markSql(0), [S1, s.secPriB, s.stuPriB]);
+          await as(uid);
+          expect(await hintFrom(markSql(0), [S1, s.secPriA, s.stuPriA]), uid).toBe("no error");
+          expect((await client.query("update attendance set status = 'absent' where id = $1", [todays])).rowCount, uid).toBe(1);
+        });
+      }
+      for (const uid of [OFF, CNS, CUSTA]) {
         await inTx(async (as) => {
           const todays = await insId(markSql(0), [S1, s.secPriB, s.stuPriB]);
           await as(uid);
@@ -12112,15 +12114,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
 
       it("refuses anyone who does not take the register, another school's mark, and no sign-in", async () => {
-        // The admin takes any register (#1051), so is answered as anyone who takes it: only one's own mark is taken back.
-        await inTx(async (as) => {
-          await as(TPRI);
-          const mark = await freshMark();
-          await as(ADM);
-          expect((await takeBack(mark.id)).said).toEqual({ outcome: "changed_since" });
-          expect(await stillThere(mark.id)).toBe(true);
-        });
-        for (const uid of [P1, OFF, CNS, CUSTA]) {
+        // The admin (#1051) and the principal (20261128000000) take any register, so are answered as anyone who
+        // takes it: only one's own mark is taken back.
+        for (const uid of [ADM, P1]) {
+          await inTx(async (as) => {
+            await as(TPRI);
+            const mark = await freshMark();
+            await as(uid);
+            expect((await takeBack(mark.id)).said, uid).toEqual({ outcome: "changed_since" });
+            expect(await stillThere(mark.id), uid).toBe(true);
+          });
+        }
+        for (const uid of [OFF, CNS, CUSTA]) {
           await inTx(async (as) => {
             await as(TPRI);
             const mark = await freshMark();
@@ -12824,6 +12829,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a principal who teaches keeps the tests and marks of the groups she teaches, and no other group's (20261128000000)", async () => {
+      await inTx(async (as) => {
+        await as(P1);
+        // Teaching nothing, she keeps no group's marks.
+        expect((await client.query("select g from groups_i_mark() as g")).rows).toEqual([]);
+        expect((await attempt("insert into assessments (school_id, teaching_group_id, name, max_marks) values ($1, $2, 'Dictation', 10)", [S1, s.grpSec]))?.message).toMatch(/row-level security/i);
+        await as(null);
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+          [S1, await staffOf(P1), s.grpSec],
+        );
+        await as(P1);
+        expect((await client.query<{ g: string }>("select g from groups_i_mark() as g")).rows.map((r) => r.g)).toEqual([s.grpSec]);
+        const test = await rowOf<{ id: string }>(
+          "insert into assessments (school_id, teaching_group_id, name, max_marks, conducted_on) values ($1, $2, 'Dictation', 10, '2026-05-12') returning id",
+          [S1, s.grpSec],
+        );
+        expect(await hintFrom("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 9)", [S1, test.id, s.stuSec])).toBe("no error");
+        expect((await client.query("update marks set obtained_marks = 8 where id = $1", [s.mrkSec])).rowCount).toBe(1);
+        // Another teacher's group stays that teacher's: no test added, no unpublished mark read or changed.
+        expect((await attempt("insert into assessments (school_id, teaching_group_id, name, max_marks) values ($1, $2, 'Dictation', 10)", [S1, s.grpPriA]))?.message).toMatch(/row-level security/i);
+        expect((await client.query("update marks set obtained_marks = 1 where id = $1", [s.mrkPriA])).rowCount).toBe(0);
+      });
+    });
+
     it("a test's marks are its teacher's own, and the admin's, until published; then the principal, office and counsellor see them, and nobody changes them", async () => {
       await inTx(async (as) => {
         await as(TPRI);
@@ -12999,7 +13029,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
-    it("attendance: any teacher, and the admin, takes any Section's; the principal, office and counsellor see it and take none; the nurse and accountant see none", async () => {
+    it("attendance: any teacher, the admin and the principal (20261128000000) take any Section's; the office and counsellor see it and take none; the nurse and accountant see none", async () => {
       await inTx(async (as) => {
         await as(TPRI);
         expect(
@@ -13014,7 +13044,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         c.query(`insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present')`, [S1, s.secSec, s.stuSec]),
       );
       expect(byAdmin.rowCount).toBe(1);
-      for (const uid of [P1, OFF, CNS]) {
+      expect(await visibleIds(P1, "attendance")).toEqual(expect.arrayContaining([s.attPriA, s.attSec]));
+      const byPrincipal = await asUser(P1, (c) =>
+        c.query(`insert into attendance (school_id, section_id, student_id, day, status) values ($1, $2, $3, ${TODAY}, 'present')`, [S1, s.secSec, s.stuSec]),
+      );
+      expect(byPrincipal.rowCount).toBe(1);
+      for (const uid of [OFF, CNS]) {
         expect(await visibleIds(uid, "attendance"), uid).toEqual(expect.arrayContaining([s.attPriA, s.attSec]));
         await expect(
           asUser(uid, (c) =>
@@ -21755,7 +21790,6 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     it("a cover taken on (20261111020000): whoever said I'll do it takes that register, that day only, and nobody else gains it", async () => {
       await inTx(async (as) => {
         await people();
-        const p1 = await staffOf(P1);
         const off = await staffOf(OFF);
         const cns = await staffOf(CNS);
         const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
@@ -21766,10 +21800,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           (await client.query<{ section_id: string; day: string }>("select section_id, day::text from registers_i_cover()")).rows;
         const cover = { kind: "task", title: "Take 3-A's attendance today", section: s.secPriA, on: today, closes: "register" };
 
-        // 3-A's teacher asks the principal, who doesn't take registers.
+        // 3-A's teacher asks the office, which doesn't take registers.
         await as(TPRI);
-        const asked = (await send("staff", "staff", p1, cover)).request_id;
-        await as(P1);
+        const asked = (await send("staff", "staff", off, cover)).request_id;
+        await as(OFF);
         expect(await covers()).toEqual([]);
         expect((await attempt(mark(s.secPriA, s.stuPriA)))?.code).toBe("42501");
 
@@ -21781,7 +21815,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             `${mark(s.secPriA, s.stuPriA)}, marked_by, marked_at is not null as marked`,
           ),
         );
-        expect(made).toMatchObject({ marked_by: p1, marked: true });
+        expect(made).toMatchObject({ marked_by: off, marked: true });
         // Rahat's Undo of a mark she has just made works for her too.
         expect(one(await client.query<{ r: { outcome: string } }>("select take_back_attendance_mark($1) as r", [made.id])).r.outcome).toBe("taken_back");
         const again = await insId(mark(s.secPriA, s.stuPriA), []);
@@ -21798,7 +21832,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await attempt(mark(s.secPriA, s.stuPriA)))?.code).toBe("42501");
 
         // Done (by her, or by Rahat once the register is taken), she can still put a mark right that day.
-        await as(P1);
+        await as(OFF);
         expect(await hintFrom("select mark_request_done($1)", [asked])).toBe("no error");
         expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
         expect((await client.query("update attendance set status = 'present' where id = $1", [again])).rowCount).toBe(1);
@@ -21814,10 +21848,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         );
         await client.query(
           `insert into request_recipients (request_id, school_id, kind, staff_id, via, name, accepted_at, accepted_by)
-           values ($1, $2, 'staff', $3, 'person', 'p1', now() - interval '1 day', $4)`,
-          [yesterdays, S1, p1, P1],
+           values ($1, $2, 'staff', $3, 'person', 'off', now() - interval '1 day', $4)`,
+          [yesterdays, S1, off, OFF],
         );
-        await as(P1);
+        await as(OFF);
         expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
         expect((await attempt(mark(s.secPriA, s.stuPriA, `${TODAY} - 1`)))?.code).toBe("42501");
 
@@ -21828,15 +21862,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await hintFrom("select accept_request($1)", [later])).toBe("no error");
         expect(await covers()).toEqual([]);
 
-        // Withdrawn by the asker after the office took it on: the cover ends.
+        // Withdrawn by the asker after the counsellor took it on: the cover ends.
         await as(TPRI);
-        const toOffice = (await send("staff", "staff", off, cover)).request_id;
-        await as(OFF);
-        expect(await hintFrom("select accept_request($1)", [toOffice])).toBe("no error");
+        const toCounsellor = (await send("staff", "staff", cns, cover)).request_id;
+        await as(CNS);
+        expect(await hintFrom("select accept_request($1)", [toCounsellor])).toBe("no error");
         expect(await covers()).toEqual([{ section_id: s.secPriA, day: today }]);
         await as(TPRI);
-        expect(await hintFrom("select withdraw_request($1)", [toOffice])).toBe("no error");
-        await as(OFF);
+        expect(await hintFrom("select withdraw_request($1)", [toCounsellor])).toBe("no error");
+        await as(CNS);
         expect(await covers()).toEqual([]);
         expect((await attempt(mark(s.secPriA, s.stuPriA)))?.code).toBe("42501");
       });
@@ -30178,6 +30212,510 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("late work moves up the line (20261128100000)", () => {
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const S5 = "51c00000-0000-0000-0000-0000000000e5"; // a school of this section's own, made inside each case
+    const AD = "00000000-e5e5-e5e5-e5e5-000000000001"; // its admin
+    const PR = "00000000-e5e5-e5e5-e5e5-000000000002"; // its principal
+    const HD = "00000000-e5e5-e5e5-e5e5-000000000003"; // Mrs Iyer, head of Finance
+    const AR = "00000000-e5e5-e5e5-e5e5-000000000004"; // Mr Arun, in Finance
+    const SH = "00000000-e5e5-e5e5-e5e5-000000000005"; // Mrs Sharma, a teacher who asks
+    const T2 = "00000000-e5e5-e5e5-e5e5-000000000006"; // a teacher in no department
+    const IC = "00000000-e5e5-e5e5-e5e5-000000000007"; // in charge of Class VI
+    const VP = "00000000-e5e5-e5e5-e5e5-000000000008"; // in charge of the whole school
+
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S5]);
+    type World = { ad: string; pr: string; hd: string; ar: string; sh: string; t2: string; ic: string; vp: string; finance: string; sec6: string };
+    /** On the owner connection inside inTx: the school, Finance with its head and Mr Arun, two teachers, Class VI-A, and two in-charges. */
+    async function school(): Promise<World> {
+      await client.query("insert into schools (id, slug, name) values ($1, 'late-work', 'Late Work School')", [S5]);
+      await addStaff(AD, S5, "admin", "e5adm");
+      await addStaff(PR, S5, "principal", "e5pri");
+      await addStaff(HD, S5, "teacher", "e5iyer");
+      await addStaff(AR, S5, "teacher", "e5arun");
+      await addStaff(SH, S5, "teacher", "e5sharma");
+      await addStaff(T2, S5, "teacher", "e5t2");
+      await addStaff(IC, S5, "principal", "e5ic");
+      await addStaff(VP, S5, "principal", "e5vp");
+      const finance = await insId("select id from departments where school_id = $1 and built_in_key = 'finance'", [S5]);
+      const w: World = {
+        ad: await staffOf(AD), pr: await staffOf(PR), hd: await staffOf(HD), ar: await staffOf(AR), sh: await staffOf(SH),
+        t2: await staffOf(T2), ic: await staffOf(IC), vp: await staffOf(VP), finance, sec6: "",
+      };
+      await client.query(
+        "insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, true, " + TODAY + "), ($1, $2, $4, false, null)",
+        [S5, finance, w.hd, w.ar],
+      );
+      await client.query("update departments set is_on = true where id = $1", [finance]);
+      const sess = await insId(
+        `insert into academic_sessions (school_id, name, starts_on, ends_on)
+         values ($1, '2026-27', ${TODAY} - 200, ${TODAY} + 200) returning id`,
+        [S5],
+      );
+      const lvl6 = await insClassLevel(S5, "Class VI", "6", 6);
+      w.sec6 = await insSection(S5, sess, lvl6, "A");
+      await client.query(
+        "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', $3, " + TODAY + " - 30), ($1, $4, 'in_charge', null, " + TODAY + " - 30)",
+        [S5, w.ic, [lvl6], w.vp],
+      );
+      return w;
+    }
+
+    type Sent = { request_id: string };
+    /** As whoever is signed in: something to do for a person or a department, needed by tomorrow. */
+    const ask = async (o: { toStaff?: string; toDepartment?: string; section?: string | null; kind?: string }) =>
+      one(
+        await client.query<Sent>(
+          `select * from send_request($1, gen_random_uuid(), 'staff', $2, $3, $4, 'October payslip question', 'My payslip has not come.',
+                                      null, $5, null, ${TODAY} + 1, null, false, $6, null)`,
+          [S5, o.toDepartment ? "department" : "staff", o.toStaff ?? null, o.kind ?? "task", o.section ?? null, o.toDepartment ?? null],
+        ),
+      ).request_id;
+    /** On the owner connection: the request's needed-by day moved back so that today is `late` school days after it. */
+    const lateBy = async (request: string, late: number) => {
+      const needed = one(
+        await client.query<{ d: string }>(
+          `select (d - 1)::text as d from (
+             select g::date as d from generate_series(${TODAY}, ${TODAY} - 60, interval '-1 day') g
+              where school_open_on($1, g::date) order by g desc offset $2 limit 1) x`,
+          [S5, late - 1],
+        ),
+      ).d;
+      await client.query("set local session_replication_role = replica");
+      // Time passing: the steps already taken keep counting from the moved needed-by day (one round of the climb).
+      await client.query("update request_escalations set late_from = $2::date where request_id = $1 and late_from = (select needed_by from requests where id = $1)", [request, needed]);
+      await client.query("update requests set sent_on = least(sent_on, $2::date), needed_by = $2::date where id = $1", [request, needed]);
+      await client.query("set local session_replication_role = origin");
+      expect(one(await client.query<{ n: number }>("select school_days_late($1, $2::date, " + TODAY + ") as n", [S5, needed])).n).toBe(late);
+    };
+    const upkeep = async () => {
+      await client.query("reset role");
+      await client.query("set local role service_role");
+      try {
+        return one(await client.query<{ r: Record<string, number> }>("select requests_upkeep() as r")).r;
+      } finally {
+        await client.query("reset role");
+      }
+    };
+    type Late = { request_id: string; reached_as: string; holder_name: string | null; department_name: string | null; school_days_late: number; opens: boolean };
+    const lateFor = async (as: (uid: string | null) => Promise<void>, uid: string) => {
+      await as(uid);
+      const rows = (
+        await client.query<Late>(
+          "select request_id, reached_as, holder_name, department_name, school_days_late, opens from late_work_i_see($1) order by reached_as",
+          [S5],
+        )
+      ).rows;
+      await as(null);
+      return rows;
+    };
+    const steps = async (request: string) =>
+      (
+        await client.query<{ step: number; staff_id: string | null; reached_as: string; school_days_late: number }>(
+          "select step, staff_id, reached_as, school_days_late from request_escalations where request_id = $1 order by step, reached_as, staff_id",
+          [request],
+        )
+      ).rows;
+
+    it("a person's late work reminds them, then reaches their head, then the principal, one school day at a time, and never anyone else", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(SH);
+        const request = await ask({ toStaff: w.ar });
+        await as(null);
+
+        // Not late yet: nothing moves.
+        expect((await upkeep()).late).toBe(0);
+        expect(await steps(request)).toEqual([]);
+
+        // 1 school day late: Mr Arun is reminded; nobody else hears of it.
+        await lateBy(request, 1);
+        expect((await upkeep()).late).toBe(1);
+        expect(await steps(request)).toEqual([{ step: 1, staff_id: w.ar, reached_as: "holder", school_days_late: 1 }]);
+        expect(await lateFor(as, AR)).toEqual([
+          { request_id: request, reached_as: "holder", holder_name: "e5arun", department_name: null, school_days_late: 1, opens: true },
+        ]);
+        for (const uid of [HD, PR, AD, SH, IC, VP, T2]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // 2: Mrs Iyer, who heads the Finance department he is in, sees one item, and cannot open the conversation.
+        await lateBy(request, 2);
+        expect((await upkeep()).late).toBe(1);
+        expect(await lateFor(as, HD)).toEqual([
+          { request_id: request, reached_as: "head", holder_name: "e5arun", department_name: null, school_days_late: 2, opens: false },
+        ]);
+        for (const uid of [PR, AD, SH, IC, VP, T2]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // 3: the principal (and the vice principal, in charge of the whole school), never an in-charge of only some Classes.
+        await lateBy(request, 3);
+        expect((await upkeep()).late).toBe(2);
+        expect(await lateFor(as, PR)).toEqual([
+          { request_id: request, reached_as: "principal", holder_name: "e5arun", department_name: null, school_days_late: 3, opens: false },
+        ]);
+        for (const uid of [AD, SH, IC, T2]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // Each step once: later runs add nothing, and silence no longer closes it.
+        await lateBy(request, 9);
+        await client.query("set local session_replication_role = replica");
+        await client.query("update requests set expires_on = " + TODAY + " - 1 where id = $1", [request]);
+        await client.query("set local session_replication_role = origin");
+        expect(await upkeep()).toMatchObject({ late: 0, expired: 0 });
+        expect((await steps(request)).map((s) => [s.step, s.staff_id])).toEqual([[1, w.ar], [2, w.hd], ...[w.pr, w.vp].sort().map((id) => [3, id])]);
+        expect(one(await client.query<{ state: string }>("select state from requests where id = $1", [request])).state).toBe("open");
+
+        // Each person reads only their own rows of the table, and nobody writes it.
+        for (const [uid, n] of [[AR, 1], [HD, 1], [PR, 1], [SH, 0], [AD, 0]] as const) {
+          await as(uid);
+          expect((await client.query("select id from request_escalations")).rowCount, uid).toBe(n);
+        }
+        expect((await attempt("insert into request_escalations (request_id, school_id, step, reached_as, school_days_late) values ($1, $2, 1, 'holder', 1)", [request, S5]))?.message).toMatch(/permission denied/i);
+        await as(null);
+        expect(await hintFrom("update request_escalations set school_days_late = 5 where request_id = $1", [request])).toBe("request_as_sent");
+
+        // Done: it waits for nobody.
+        await as(AR);
+        expect(await hintFrom("select mark_request_done($1)", [request])).toBe("no error");
+        await as(null);
+        for (const uid of [AR, HD, PR]) expect(await lateFor(as, uid), uid).toEqual([]);
+      });
+    });
+
+    it("a department's late work reaches its head, then the principal; with no head, the admin", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(SH);
+        const request = await ask({ toDepartment: w.finance });
+        await as(null);
+
+        // Nobody is handling it: both of Finance are reminded, and nobody is named as having it.
+        await lateBy(request, 1);
+        await upkeep();
+        expect(await steps(request)).toEqual([{ step: 1, staff_id: null, reached_as: "holder", school_days_late: 1 }]);
+        for (const uid of [AR, HD]) {
+          expect(await lateFor(as, uid), uid).toEqual([
+            { request_id: request, reached_as: "holder", holder_name: null, department_name: "Finance", school_days_late: 1, opens: true },
+          ]);
+        }
+        // The admin reads every department's, but is no holder of it.
+        expect(await lateFor(as, AD)).toEqual([]);
+
+        // Mr Arun's own question to Finance never reminds him, as if he were late with his own answer.
+        await as(AR);
+        const his = await ask({ toDepartment: w.finance });
+        await as(null);
+        await lateBy(his, 1);
+        await upkeep();
+        expect((await lateFor(as, AR)).map((r) => r.request_id)).toEqual([request]);
+        expect((await lateFor(as, HD)).map((r) => r.request_id).sort()).toEqual([request, his].sort());
+
+        // Nobody takes his: day 2 reaches Mrs Iyer as its head, one item, not also as one of Finance.
+        await lateBy(his, 2);
+        await upkeep();
+        expect((await lateFor(as, HD)).filter((r) => r.request_id === his).map((r) => r.reached_as)).toEqual(["head"]);
+
+        // Mr Arun takes it; day 2 reaches Mrs Iyer as its head, who reads it as one of Finance.
+        await as(AR);
+        await client.query("select claimed_by_name from claim_request($1)", [request]);
+        await as(null);
+        await lateBy(request, 2);
+        await upkeep();
+        expect(await lateFor(as, HD)).toEqual(
+          expect.arrayContaining([{ request_id: request, reached_as: "head", holder_name: "e5arun", department_name: "Finance", school_days_late: 2, opens: true }]),
+        );
+        expect(await lateFor(as, AR)).toEqual([
+          { request_id: request, reached_as: "holder", holder_name: "e5arun", department_name: "Finance", school_days_late: 2, opens: true },
+        ]);
+        await lateBy(request, 3);
+        await upkeep();
+        expect((await lateFor(as, PR)).map((r) => r.reached_as)).toEqual(["principal"]);
+
+        // With no head, the one above is the admin; work already past that step stays with whoever it reached then.
+        await client.query("update department_members set is_head = false, head_from = null where staff_id = $1", [w.hd]);
+        await as(SH);
+        const second = await ask({ toDepartment: w.finance });
+        await as(AR);
+        await client.query("select claimed_by_name from claim_request($1)", [second]);
+        await as(null);
+        await lateBy(second, 2);
+        await upkeep();
+        expect((await steps(second)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ad, reached_as: "admin", school_days_late: 2 }]);
+        expect((await lateFor(as, AD)).map((r) => [r.request_id, r.reached_as, r.opens])).toEqual([[second, "admin", true]]);
+      });
+    });
+
+    it("a teacher in no department: the in-charge of the Class it is about, before one of the whole school; never the asker; the school's own step", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(SH);
+        const aboutSix = await ask({ toStaff: w.t2, section: w.sec6 });
+        const aboutNothing = await ask({ toStaff: w.t2 });
+        await as(null);
+        await lateBy(aboutSix, 2);
+        await lateBy(aboutNothing, 2);
+        await upkeep();
+        expect((await steps(aboutSix)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.ic, reached_as: "in_charge", school_days_late: 2 }]);
+        expect((await steps(aboutNothing)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.vp, reached_as: "in_charge", school_days_late: 2 }]);
+
+        // The principal's own late request never comes back to her; it goes to the in-charge and stops there.
+        await as(PR);
+        const own = await ask({ toStaff: w.t2 });
+        await as(null);
+        await lateBy(own, 3);
+        await upkeep();
+        expect((await steps(own)).map((s) => [s.step, s.reached_as])).toEqual([[1, "holder"], [2, "in_charge"]]);
+
+        // Two school days at each step: day 2 is still only the reminder.
+        await client.query("insert into school_settings (school_id, key, value) values ($1, 'late_work_step_days', '2')", [S5]);
+        await as(SH);
+        const slow = await ask({ toStaff: w.t2 });
+        await as(null);
+        await lateBy(slow, 2);
+        await upkeep();
+        expect((await steps(slow)).map((s) => s.step)).toEqual([1]);
+        await lateBy(slow, 3);
+        await upkeep();
+        expect((await steps(slow)).map((s) => s.step)).toEqual([1, 2]);
+        await lateBy(slow, 5);
+        await upkeep();
+        expect((await steps(slow)).map((s) => s.step)).toEqual([1, 2, 3]);
+
+        // Not late work: a question between staff with no needed-by day.
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) is not null as ok", [aboutSix, S5])).ok).toBe(true);
+        await as(SH);
+        const undated = (await client.query<Sent>("select * from send_request($1, gen_random_uuid(), 'staff', 'staff', $2, 'question', 'A question', 'Hello')", [S5, w.t2])).rows[0]!.request_id;
+        await as(null);
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) is null as ok", [undated, S5])).ok).toBe(true);
+      });
+    });
+
+    it("late work only climbs: never from the principal or an in-charge down to an in-charge below them", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        await as(SH);
+        // Work about Class VI held by the principal, by the vice principal (in charge of the whole school), and by Class VI's in-charge.
+        const withPrincipal = await ask({ toStaff: w.pr, section: w.sec6 });
+        const withVice = await ask({ toStaff: w.vp, section: w.sec6 });
+        const withWing = await ask({ toStaff: w.ic, section: w.sec6 });
+        await as(null);
+        for (const r of [withPrincipal, withVice, withWing]) await lateBy(r, 3);
+        await upkeep();
+        const reached = async (r: string) => (await steps(r)).map((x) => [x.step, x.staff_id, x.reached_as]);
+        // The principal's own: the admin, and nobody after (not the vice principal, not Class VI's in-charge).
+        expect(await reached(withPrincipal)).toEqual([[1, w.pr, "holder"], [2, w.ad, "admin"]]);
+        // The vice principal's: the admin, then the principal only.
+        expect(await reached(withVice)).toEqual([[1, w.vp, "holder"], [2, w.ad, "admin"], [3, w.pr, "principal"]]);
+        // Class VI's in-charge's: the in-charge of the whole school, then the principal (the vice principal is reached once only).
+        expect(await reached(withWing)).toEqual([[1, w.ic, "holder"], [2, w.vp, "in_charge"], [3, w.pr, "principal"]]);
+        // A department's work the principal took on: its head is not above her, so it goes to the admin.
+        await client.query("insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, false, null)", [S5, w.finance, w.pr]);
+        await as(SH);
+        const toFinance = await ask({ toDepartment: w.finance });
+        await as(PR);
+        await client.query("select claimed_by_name from claim_request($1)", [toFinance]);
+        await as(null);
+        await lateBy(toFinance, 2);
+        await upkeep();
+        expect((await steps(toFinance)).filter((x) => x.step === 2).map((x) => [x.staff_id, x.reached_as])).toEqual([[w.ad, "admin"]]);
+
+        // The principal in a department she does not head: its head is not above her either.
+        await as(SH);
+        const inFinance = await ask({ toStaff: w.pr });
+        await as(null);
+        await lateBy(inFinance, 2);
+        await upkeep();
+        expect((await steps(inFinance)).filter((x) => x.step === 2).map((x) => x.reached_as)).toEqual(["admin"]);
+      });
+    });
+
+    it("a family's message to the office that nobody answers reaches the office, then its head, then the principal; a reply stops it", async () => {
+      await inTx(async (as) => {
+        const w = await school();
+        // The Office department: Mr Arun works in it, and the teacher in no department above heads it here.
+        const office = await insId("select id from departments where school_id = $1 and built_in_key = 'office'", [S5]);
+        await client.query("update departments set is_on = true where id = $1", [office]);
+        await client.query(
+          "insert into department_members (school_id, department_id, staff_id, is_head, head_from) values ($1, $2, $3, true, " + TODAY + "), ($1, $2, $4, false, null)",
+          [S5, office, w.t2, w.ar],
+        );
+        const child = await insStudent(S5, "Ravi Kumar");
+        /** On the owner connection: the family writes in the conversation now, as reply_to_request() records it. */
+        const familyWrites = async (request: string, body: string) => {
+          await client.query(
+            "insert into request_messages (request_id, school_id, side, author_name, body, message_key) values ($1, $2, 'asker', 'Parent of Ravi', $3, gen_random_uuid())",
+            [request, S5, body],
+          );
+          await client.query("set local session_replication_role = replica");
+          await client.query("update requests set last_message_side = 'asker', last_message_at = now() where id = $1", [request]);
+          await client.query("set local session_replication_role = origin");
+        };
+        /** On the owner connection: a family's question, to the office or to a member of staff, written today. */
+        const familyAsks = async (to: { office: true } | { staff: string }) => {
+          const id = await insId(
+            `insert into requests (school_id, request_key, asker_kind, asker_student_id, asker_name, kind, title, about_student_id, expires_on)
+             values ($1, gen_random_uuid(), 'family', $2, 'Parent of Ravi', 'question', 'Bus pass', $2, ${TODAY} + 7) returning id`,
+            [S5, child],
+          );
+          await client.query(
+            "office" in to
+              ? "insert into request_recipients (request_id, school_id, kind, department_id, via, name) values ($1, $2, 'office', $3, 'office', 'The office')"
+              : "insert into request_recipients (request_id, school_id, kind, staff_id, via, name) values ($1, $2, 'staff', $3, 'class_teacher', 'e5t2')",
+            [id, S5, "office" in to ? office : to.staff],
+          );
+          await familyWrites(id, "Please could Ravi's bus pass be renewed?");
+          return id;
+        };
+        /** On the owner connection: the family's message written (and reaching the office) on a school day `late` school days before today. */
+        const writtenLateBy = async (request: string, late: number, late_work = true) => {
+          const day = one(
+            await client.query<{ d: string }>(
+              `select d::text as d from (
+                 select g::date as d from generate_series(${TODAY}, ${TODAY} - 60, interval '-1 day') g
+                  where school_open_on($1, g::date) order by g desc offset $2 limit 1) x`,
+              [S5, late],
+            ),
+          ).d;
+          // Everything in the conversation moves back together, so this round's first family message (since the last reply) is written on that day.
+          const shift = one(
+            await client.query<{ n: number }>(
+              `select $2::date - (coalesce(
+                 (select min(m.sent_at) from request_messages m
+                   where m.request_id = $1 and m.side = 'asker'
+                     and m.sent_at > coalesce((select max(a.sent_at) from request_messages a where a.request_id = $1 and a.side = 'recipient'), '-infinity'::timestamptz)),
+                 (select last_message_at from requests where id = $1)) at time zone 'Asia/Kolkata')::date as n`,
+              [request, day],
+            ),
+          ).n;
+          const by = "make_interval(days => $2)";
+          const before = one(await client.query<{ d: string | null }>("select request_late_from($1, $2)::text as d", [request, S5])).d;
+          await client.query("set local session_replication_role = replica");
+          await client.query(`update requests set sent_at = sent_at + ${by}, sent_on = sent_on + $2::int, last_message_at = last_message_at + ${by} where id = $1`, [request, shift]);
+          await client.query(`update request_recipients set reached_at = reached_at + ${by} where request_id = $1`, [request, shift]);
+          await client.query(`update request_messages set sent_at = sent_at + ${by} where request_id = $1`, [request, shift]);
+          // Time passing, not a new round: this round's steps keep counting from the moved day.
+          await client.query("update request_escalations set late_from = request_late_from($1, $3) where request_id = $1 and late_from = $2::date", [request, before, S5]);
+          await client.query("set local session_replication_role = origin");
+          if (late_work) {
+            expect(one(await client.query<{ n: number }>("select school_days_late($1, request_late_from($2, $1), " + TODAY + ") as n", [S5, request])).n).toBe(late);
+          }
+        };
+
+        // Monday: the parent writes to the office about a bus pass. Nothing moves that day.
+        const request = await familyAsks({ office: true });
+        expect((await upkeep()).late).toBe(0);
+        expect(await steps(request)).toEqual([]);
+
+        // Tuesday, nobody has replied: everyone in the office is reminded, and nobody is named as having it.
+        await writtenLateBy(request, 1);
+        expect((await upkeep()).late).toBe(1);
+        expect(await steps(request)).toEqual([{ step: 1, staff_id: null, reached_as: "holder", school_days_late: 1 }]);
+        for (const uid of [AR, T2]) {
+          expect(await lateFor(as, uid), uid).toEqual([
+            { request_id: request, reached_as: "holder", holder_name: null, department_name: "The office", school_days_late: 1, opens: true },
+          ]);
+        }
+        for (const uid of [HD, PR, SH, IC, VP]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // Wednesday: the office's head; Thursday: the principal (and the vice principal), each one item.
+        await writtenLateBy(request, 2);
+        await upkeep();
+        expect((await steps(request)).filter((s) => s.step === 2)).toEqual([{ step: 2, staff_id: w.t2, reached_as: "head", school_days_late: 2 }]);
+        expect((await lateFor(as, T2)).map((r) => r.reached_as)).toEqual(["head"]);
+        await writtenLateBy(request, 3);
+        await upkeep();
+        expect((await steps(request)).filter((s) => s.step === 3).map((s) => s.staff_id)).toEqual([w.pr, w.vp].sort());
+        const seen = await lateFor(as, PR);
+        expect(seen.map((r) => [r.reached_as, r.department_name, r.school_days_late])).toEqual([["principal", "The office", 3]]);
+        await as(PR);
+        expect(
+          one(await client.query<{ asker_kind: string; needed_by: string | null }>("select asker_kind, needed_by from late_work_i_see($1)", [S5])),
+        ).toEqual({ asker_kind: "family", needed_by: null });
+        await as(null);
+
+        // The parent chases it ("Any update?"): the climb carries on from Monday, and the head and the principal still have it.
+        await familyWrites(request, "Any update?");
+        await upkeep();
+        expect((await steps(request)).length).toBe(4);
+        expect((await lateFor(as, PR)).map((r) => [r.reached_as, r.school_days_late])).toEqual([["principal", 3]]);
+        expect((await lateFor(as, T2)).map((r) => r.reached_as)).toEqual(["head"]);
+
+        // Unanswered, it does not close itself for silence.
+        await client.query("set local session_replication_role = replica");
+        await client.query("update requests set expires_on = " + TODAY + " - 1 where id = $1", [request]);
+        await client.query("set local session_replication_role = origin");
+        expect(await upkeep()).toMatchObject({ late: 0, expired: 0 });
+        expect(one(await client.query<{ state: string }>("select state from requests where id = $1", [request])).state).toBe("open");
+
+        // Mr Arun replies: it waits for nobody, and the seven quiet days count again from his reply.
+        await as(AR);
+        await client.query("select reply_to_request($1, gen_random_uuid(), 'Your bus pass is ready at the office.', null, false)", [request]);
+        await as(null);
+        for (const uid of [AR, T2, PR, VP]) expect(await lateFor(as, uid), uid).toEqual([]);
+        expect(await upkeep()).toMatchObject({ late: 0, expired: 0 });
+
+        // The family writes again today: it waits for nobody until it is late again.
+        await familyWrites(request, "Thank you. Can his sister's be renewed too?");
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) >= " + TODAY + " as ok", [request, S5])).ok).toBe(true);
+        for (const uid of [AR, T2, PR]) expect(await lateFor(as, uid), uid).toEqual([]);
+
+        // Unanswered again, it climbs again from the reminder: the office first, the head and the principal only at their steps.
+        await writtenLateBy(request, 1);
+        expect((await upkeep()).late).toBe(1);
+        expect((await lateFor(as, AR)).map((r) => [r.reached_as, r.school_days_late])).toEqual([["holder", 1]]);
+        // Mr Arun took it on when he replied, so the reminder is his alone this time.
+        for (const uid of [T2, PR, VP]) expect(await lateFor(as, uid), uid).toEqual([]);
+        await writtenLateBy(request, 2);
+        await upkeep();
+        expect((await lateFor(as, T2)).map((r) => r.reached_as)).toEqual(["head"]);
+        expect(await lateFor(as, PR)).toEqual([]);
+        expect((await steps(request)).length).toBe(6); // the first round's four, and this one's reminder and head
+
+        // A message written on a day the school is closed counts from its next school day, as one written that morning would.
+        const closed = (
+          await client.query<{ d: string; first: string; open: boolean }>(
+            `select g::date::text as d, first_school_day_from($1, g::date)::text as first, school_open_on($1, first_school_day_from($1, g::date)) as open
+               from generate_series(${TODAY} - 14, ${TODAY}, interval '1 day') g where not school_open_on($1, g::date) limit 1`,
+            [S5],
+          )
+        ).rows[0];
+        if (closed) {
+          expect(closed.first > closed.d).toBe(true);
+          expect(closed.open).toBe(true);
+        }
+
+        // A family's message to a member of staff, such as a Class teacher, is not late work: it keeps the seven quiet days.
+        const toTeacher = await familyAsks({ staff: w.t2 });
+        await writtenLateBy(toTeacher, 3, false);
+        expect(one(await client.query<{ ok: boolean }>("select request_late_from($1, $2) is null as ok", [toTeacher, S5])).ok).toBe(true);
+        await upkeep();
+        expect(await steps(toTeacher)).toEqual([]);
+      });
+    });
+
+    it("the setting takes 1 to 5 whole school days; the clock's functions are no one's but Rahat's", async () => {
+      for (const [value, ok] of [[1, true], [5, true], [0, false], [6, false], [2.5, false], ["2", false]] as const) {
+        const res = one(await client.query<{ ok: boolean }>("select school_setting_is_valid('late_work_step_days', $1::jsonb) as ok", [JSON.stringify(value)]));
+        expect(res.ok, String(value)).toBe(ok);
+      }
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      expect(await can("authenticated", "late_work_i_see(uuid)")).toBe(true);
+      expect(await can("anon", "late_work_i_see(uuid)")).toBe(false);
+      for (const fn of [
+        "late_work_steps(date)",
+        "late_work_above(uuid,uuid,uuid,uuid)",
+        "late_work_principals(uuid,uuid,uuid)",
+        "late_work_step_days(uuid)",
+        "school_days_late(uuid,date,date)",
+        "request_late_from(uuid,uuid)",
+        "staff_on_rahat_today(uuid,uuid)",
+        "late_work_rank(uuid,uuid)",
+        "first_school_day_from(uuid,date)",
+        "request_escalations_guard()",
+      ]) {
+        for (const role of ["anon", "authenticated", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
+
   describe("a staff notice to a department (20261122090000)", () => {
     const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
     const S7 = "51c00000-0000-0000-0000-0000000000d7"; // a school of this section's own, made inside each case
@@ -30778,10 +31316,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       "case_contradiction_findings",
       "case_question_findings",
       "case_plans",
+      "case_emails",
+      "case_email_questions",
     ];
     // What the team's functions take, table by table (case_table_takes()).
     const READ = CASE_TABLES.filter((t) => t !== "onboarding_cases");
-    const CHANGE = ["case_people", "case_nights", "case_questions", "case_sources", "case_proposals", "case_findings", "case_contradictions", "case_plans"];
+    const CHANGE = ["case_people", "case_nights", "case_questions", "case_sources", "case_proposals", "case_findings", "case_contradictions", "case_plans", "case_emails"];
     const UNLINK = ["case_contradiction_findings", "case_question_findings"];
     const SHA = "a".repeat(64);
     type Row = Record<string, unknown> & { id: string };
@@ -30850,6 +31390,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     type Case = {
       id: string; sharma: string; verma: string; night: string; question: string; handbook: string; note: string;
       answer: string; proposal: string; file: string; fHandbook: string; fNote: string; contradiction: string; plan: string;
+      asked: string; email: string;
     };
 
     /** Inside inTx: the team's accounts, then a case for a school with a row in every table, each added by a member through case_add(). */
@@ -30895,8 +31436,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       for (const f of [fHandbook, fNote]) await add("case_contradiction_findings", { ...own, contradiction_id: contradiction, finding_id: f });
       await add("case_question_findings", { ...own, question_id: question, finding_id: fHandbook });
       const plan = (await add("case_plans", { ...own, version_no: 1, body: { sections: [] } })).id;
+      // An email of questions to Mrs Sharma, written down and not yet sent (A9, 20261128010000).
+      const asked = (await add("case_questions", { ...own, person_id: sharma, body: "Who keeps the leave register?", via: "email" })).id;
+      await change("case_questions", id, asked, { approved_at: new Date().toISOString() });
+      const email = (
+        await add("case_emails", {
+          ...own, person_id: sharma, to_address: "sharma@school.test", first: true, asked_by: "Mr Verma, the vice principal",
+          subject: "Sunrise School and Rahat: one question", body: "Dear Mrs Sharma, ...",
+        })
+      ).id;
+      await add("case_email_questions", { ...own, email_id: email, question_id: asked });
       await as(null);
-      return { id, sharma, verma, night, question, handbook, note, answer, proposal, file, fHandbook, fNote, contradiction, plan };
+      return { id, sharma, verma, night, question, handbook, note, answer, proposal, file, fHandbook, fNote, contradiction, plan, asked, email };
     };
 
     it("an account is put on the team only by Rahat's own tools, and never one that belongs to a school or a family", async () => {
@@ -31380,7 +31931,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const c = await fullCase(as);
         expect(one(await client.query("select added_by from onboarding_cases where id = $1", [c.id])).added_by).toBe(TEAM);
         // Every row fullCase() added through case_add() carries the member who added it.
-        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t) && t !== "case_source_replies")) {
+        for (const table of CASE_TABLES.filter((t) => !UNLINK.includes(t) && t !== "case_source_replies" && t !== "case_email_questions")) {
           expect(
             (await client.query<{ by: string }>(`select distinct added_by as by from ${table} where school_id = $1`, [S1])).rows,
             table,
@@ -31953,7 +32504,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             );
             expect(read.sources!.find((s) => s.id === c.answer)!.replies_to).toEqual([c.question]);
             expect(read.findings!.map((f) => f.id).sort()).toEqual([c.fHandbook, c.fNote].sort());
-            expect(read.questions).toEqual([{ id: c.question, person_id: c.verma, body: "Is the lunch-duty rota followed?", sent_at: null, answered: true, withdrawn: false }]);
+            expect(read.questions).toEqual(
+              expect.arrayContaining([
+                { id: c.question, person_id: c.verma, body: "Is the lunch-duty rota followed?", sent_at: null, answered: true, withdrawn: false },
+                { id: c.asked, person_id: c.sharma, body: "Who keeps the leave register?", sent_at: null, answered: false, withdrawn: false },
+              ]),
+            );
+            expect(read.questions).toHaveLength(2);
             expect(read.contradictions).toEqual([{ about: "Whether the rota is followed.", finding_ids: [c.fHandbook, c.fNote].sort() }]);
           });
         });
@@ -32098,6 +32655,273 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
           expect(one(await client.query<{ n: number }>("select count(*)::int as n from case_nights where case_id = $1 and night_on = '2026-11-25'", [c.id])).n).toBe(0);
           expect(one(await client.query("select state from case_night_runs where id = $1", [run]))).toEqual({ state: "sent" });
+        });
+      });
+    });
+
+    describe("emails of questions and their replies (20261128010000)", () => {
+      const approvedQuestion = async (caseId: string, person: string, body: string) => {
+        const q = (await add("case_questions", { case_id: caseId, school_id: S1, person_id: person, body, via: "email" })).id;
+        await change("case_questions", caseId, q, { approved_at: new Date().toISOString() });
+        return q;
+      };
+      const newEmail = async (caseId: string, person: string, first = false) =>
+        (await add("case_emails", {
+          case_id: caseId, school_id: S1, person_id: person, to_address: "verma@school.test", first, ...(first ? { asked_by: "Mrs Rao, the principal" } : {}),
+          subject: "A few more questions from Rahat", body: "Dear Mr Verma, ...",
+        })).id;
+      const link = (caseId: string, email: string, question: string) =>
+        attempt(ADD, ["case_email_questions", JSON.stringify({ case_id: caseId, school_id: S1, email_id: email, question_id: question })]);
+
+      it("an email carries only the person's own approved questions still to ask, a few at most, and only until it is sent", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          // A person's first email is the one that introduces Rahat: no later one before it, and never a second.
+          const EMAIL = (first: boolean, extra: Record<string, unknown> = {}) =>
+            JSON.stringify({ case_id: c.id, school_id: S1, person_id: c.verma, to_address: "verma@school.test", first, asked_by: first ? "Mrs Rao" : null, subject: "Hello", body: "Hi", ...extra });
+          expect(await hintFrom(ADD, ["case_emails", EMAIL(false)])).toBe("case_email_first_missing");
+          const email = await newEmail(c.id, c.verma, true);
+          expect(await hintFrom(ADD, ["case_emails", EMAIL(true)])).toBe("case_email_first_again");
+          // An email is written down before it is sent: never added already sent or failed.
+          for (const extra of [{ sent_at: "2026-11-28T03:00:00Z" }, { provider_id: "re_1" }, { failed_at: "2026-11-28T03:00:00Z", failed_why: "bounced" }]) {
+            expect(await hintFrom(ADD, ["case_emails", EMAIL(false, extra)]), JSON.stringify(extra)).toBe("case_email_not_yet");
+          }
+          // Mrs Sharma's question is not Mr Verma's; an unapproved one has not been seen; an answered one is done.
+          expect((await link(c.id, email, c.asked))?.hint).toBe("case_email_question");
+          const unseen = (await add("case_questions", { case_id: c.id, school_id: S1, person_id: c.verma, body: "Who signs leave?", via: "email" })).id;
+          expect((await link(c.id, email, unseen))?.hint).toBe("case_email_question");
+          expect((await link(c.id, email, c.question))?.hint).toBe("case_email_question");
+          const inPerson = (await add("case_questions", { case_id: c.id, school_id: S1, person_id: c.verma, body: "Can we meet?", via: "in_person" })).id;
+          await change("case_questions", c.id, inPerson, { approved_at: new Date().toISOString() });
+          expect((await link(c.id, email, inPerson))?.hint).toBe("case_email_question");
+          // Three at most.
+          for (const body of ["One?", "Two?", "Three?"]) expect(await link(c.id, email, await approvedQuestion(c.id, c.verma, body))).toBeNull();
+          // A question waits in one email at a time, so nobody is asked it twice.
+          const waiting = await newEmail(c.id, c.verma);
+          const one1 = (await rows("case_questions", c.id)).find((q) => q.body === "One?")!.id;
+          expect((await link(c.id, waiting, one1))?.hint).toBe("case_email_question_taken");
+          expect((await link(c.id, email, await approvedQuestion(c.id, c.verma, "Four?")))?.hint).toBe("case_email_full");
+
+          // An empty email is never marked sent; one with questions marks them sent at the same moment, once.
+          const empty = await newEmail(c.id, c.verma);
+          expect(await hintFrom(CHANGE_ROW, ["case_emails", c.id, empty, JSON.stringify({ sent_at: "2026-11-28T03:00:00Z" })])).toBe("case_email_empty");
+          await change("case_emails", c.id, email, { sent_at: "2026-11-28T03:00:00Z", provider_id: "re_123" });
+          const sent = await rows("case_questions", c.id);
+          expect(sent.filter((q) => ["One?", "Two?", "Three?"].includes(q.body as string)).map((q) => q.sent_at)).toEqual([
+            "2026-11-28T03:00:00+00:00", "2026-11-28T03:00:00+00:00", "2026-11-28T03:00:00+00:00",
+          ]);
+          expect((await link(c.id, empty, await approvedQuestion(c.id, c.verma, "Late?")))).toBeNull();
+          expect((await link(c.id, email, await approvedQuestion(c.id, c.verma, "After?")))?.hint).toBe("case_email_closed");
+          // What was sent never changes, and an email is sent or failed, never both.
+          for (const set of [{ body: "Other words" }, { to_address: "x@school.test" }, { reply_token: "f".repeat(32) }, { sent_at: "2026-11-29T03:00:00Z" }]) {
+            expect(await hintFrom(CHANGE_ROW, ["case_emails", c.id, email, JSON.stringify(set)]), JSON.stringify(set)).toBe("case_row_fixed");
+          }
+          expect((await attempt(CHANGE_ROW, ["case_emails", c.id, email, JSON.stringify({ failed_at: "2026-11-28T03:01:00Z", failed_why: "bounced" })]))?.code).toBe("23514");
+          // A first email says who asked Rahat to learn.
+          expect(
+            (await attempt(ADD, ["case_emails", JSON.stringify({ case_id: c.id, school_id: S1, person_id: c.verma, to_address: "verma@school.test", first: true, subject: "Hello", body: "Hi" })]))?.code,
+          ).toBe("23514");
+          // Its reply token is Rahat's own: 32 hex characters, never two alike.
+          const tokens = (await rows("case_emails", c.id)).map((e) => e.reply_token as string);
+          expect(tokens.every((t) => /^[0-9a-f]{32}$/.test(t))).toBe(true);
+          expect(new Set(tokens).size).toBe(tokens.length);
+        });
+      });
+
+      it("a question waiting in an email is held as it is, and nothing new goes to someone who said stop", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          const email = await newEmail(c.id, c.verma, true);
+          const q = await approvedQuestion(c.id, c.verma, "Who keeps the leave register?");
+          expect(await link(c.id, email, q)).toBeNull();
+          // While it waits in the email, the team cannot take back its approval, change it or withdraw it.
+          for (const set of [{ approved_at: null }, { approved_at: new Date(Date.now() + 60_000).toISOString() }, { withdrawn_at: new Date().toISOString() }]) {
+            expect(await hintFrom(CHANGE_ROW, ["case_questions", c.id, q, JSON.stringify(set)]), JSON.stringify(set)).toBe("case_question_in_email");
+          }
+          // Once the email failed, the question is the team's again, and goes in another with its new words.
+          await change("case_emails", c.id, email, { failed_at: "2026-11-28T03:00:00Z", failed_why: "refused" });
+          await change("case_questions", c.id, q, { approved_at: null });
+          await change("case_questions", c.id, q, { body: "Who signs leave?" });
+          await change("case_questions", c.id, q, { approved_at: new Date().toISOString() });
+          const again = await newEmail(c.id, c.verma, true);
+          expect(await link(c.id, again, q)).toBeNull();
+
+          await as(null);
+          // The failed email keeps its question as a record; the new one carries it, with the approval it went in under.
+          expect((await client.query("select email_id from case_email_questions where question_id = $1 order by added_at, email_id = $2", [q, again])).rows.map((r) => r.email_id)).toEqual([email, again]);
+          // Mr Verma says stop while the email is going: nothing more is put in it or written to him,
+          await client.query("update case_people set stopped_at = now() where id = $1", [c.verma]);
+          await as(TEAM);
+          expect((await link(c.id, again, await approvedQuestion(c.id, c.verma, "One more?")))?.hint).toBe("case_email_person_stopped");
+          expect(await hintFrom(ADD, ["case_emails", JSON.stringify({ case_id: c.id, school_id: S1, person_id: c.verma, to_address: "verma@school.test", first: false, subject: "Hello", body: "Hi" })])).toBe("case_email_person_stopped");
+          // but the email that has already gone is recorded as sent, with its question.
+          await change("case_emails", c.id, again, { sent_at: "2026-11-28T03:05:00Z" });
+          expect((await rows("case_questions", c.id)).find((r) => r.id === q)!.sent_at).toBe("2026-11-28T03:05:00+00:00");
+        });
+      });
+
+      it("the night leaves a question waiting in an email alone, and a reply to an email not marked sent still finds it", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          const email = await newEmail(c.id, c.verma, true);
+          const q = await approvedQuestion(c.id, c.verma, "Who keeps the leave register?");
+          expect(await link(c.id, email, q)).toBeNull();
+          await as(null);
+          // Tonight's night would withdraw it: the night is saved, and the question waits in its email as it was.
+          const run = await asRahat(async () =>
+            one(await client.query<{ id: string }>(
+              "insert into case_night_runs (case_id, school_id, night_on, night, batch_id) values ($1, $2, '2026-11-25', '{\"schoolName\":\"x\"}', 'msgbatch_1') returning id",
+              [c.id, S1],
+            )).id,
+          );
+          const brief = { learned: [], contradicted: [], stillOpen: [], cannotDo: [], toLookAt: [], dropped: { newFindings: 0 } };
+          const thought = { new_findings: [], sorted: [], contradictions: [], answered: [], withdrawn: [{ question_id: q, why: "Not needed." }], questions: [] };
+          await asRahat(() => client.query("select case_night_save($1, $2::jsonb, $3::jsonb, 'claude-opus-5-5', 5000, 900, true)", [run, JSON.stringify(brief), JSON.stringify(thought)]));
+          expect(one(await client.query("select state from case_night_runs where id = $1", [run]))).toEqual({ state: "saved" });
+          expect(one(await client.query("select withdrawn_at from case_questions where id = $1", [q]))).toEqual({ withdrawn_at: null });
+
+          // The email went but could not be recorded as sent: a reply to it is still matched, by its token.
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [email])).t;
+          const kept = await asRahat(async () =>
+            one(await client.query<{ r: { state: string; email_id: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_unsent", "verma@school.test", `reply+${token}@mail.userahat.com`, "Re: hello", "2026-11-28T05:00:00Z", email])).r,
+          );
+          expect([kept.state, kept.email_id]).toEqual(["matched", email]);
+          // And one marked failed after it had in fact gone.
+          await as(TEAM);
+          await change("case_emails", c.id, email, { failed_at: "2026-11-28T03:00:00Z", failed_why: "network" });
+          await as(null);
+          const late = await asRahat(async () =>
+            one(await client.query<{ r: { state: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_failed", "verma@school.test", `reply+${token}@mail.userahat.com`, "Re: hello", "2026-11-28T06:00:00Z", email])).r,
+          );
+          expect(late.state).toBe("matched");
+        });
+      });
+
+      it("a reply with no words of its own, or a long subject, is still saved, and its stop kept", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_emails", c.id, c.email, { sent_at: "2026-11-28T03:00:00Z" });
+          await as(null);
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [c.email])).t;
+          // A subject whose 300th character is a space.
+          const subject = `Re: ${"a".repeat(295)} ${"b".repeat(50)}`;
+          const source = await asRahat(async () => {
+            const kept = one(await client.query<{ r: { id: string } }>("select case_mail_take($1, $2, $3, $4, $5, $6) as r", ["em_9", "sharma@school.test", `reply+${token}@mail.userahat.com`, subject, "2026-11-28T05:00:00Z", c.email])).r;
+            return one(await client.query<{ r: string }>("select case_mail_answer($1, $2, $3) as r", [kept.id, "  ", true])).r;
+          });
+          expect(one(await client.query("select title, body from case_sources where id = $1", [source]))).toEqual({
+            title: `Re: ${"a".repeat(295)}`, body: "[The reply had no words of its own.]",
+          });
+          expect(one(await client.query("select stopped_at from case_people where id = $1", [c.sharma]))).toEqual({ stopped_at: new Date("2026-11-28T05:00:00Z") });
+        });
+      });
+
+      it("the reply reader finds a sent email by its token, keeps each email once, saves a reply into the case and keeps a stranger's apart", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_emails", c.id, c.email, { sent_at: "2026-11-28T03:00:00Z" });
+          await as(null);
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [c.email])).t;
+
+          const can = async (role: string, fn: string) =>
+            one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+          for (const fn of [
+            "case_mail_reply_to(text)", "case_mail_take(text,text,text,text,timestamptz,uuid)", "case_mail_answer(uuid,text,boolean)",
+            "case_mail_file(uuid,uuid,smallint,text,text,bigint,text,text)",
+          ]) {
+            expect(await can("service_role", fn), fn).toBe(true);
+            for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+          }
+          for (const fn of ["case_email_question_check()", "case_emails_sent()", "case_emails_check()", "case_question_in_email_check()"]) {
+            for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+          }
+          expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = 'public.case_mail_received'::regclass")).on).toBe(true);
+          for (const uid of [TEAM, ...OUTSIDERS]) {
+            await as(uid);
+            expect((await attempt("select 1 from case_mail_received"))?.code, uid).toBe("42501");
+            expect((await attempt("select case_mail_reply_to($1)", [token]))?.code, uid).toBe("42501");
+          }
+          await as(null);
+
+          await asRahat(async () => {
+            for (const sql of ["select 1 from case_mail_received", "select 1 from case_emails", "insert into case_mail_received (provider_email_id, from_address, to_address, received_at, state) values ('x', 'a@b.c', 'd@e.f', now(), 'unknown')"]) {
+              expect((await attempt(sql))?.code, sql).toBe("42501");
+            }
+            const target = one(await client.query<{ r: Record<string, unknown> | null }>("select case_mail_reply_to($1) as r", [token])).r!;
+            expect(target).toMatchObject({ email_id: c.email, case_id: c.id, school_id: S1, person_id: c.sharma, to_address: "sharma@school.test", person_removed: false, person_stopped: false, question_ids: [c.asked] });
+            expect(one(await client.query<{ r: unknown }>("select case_mail_reply_to($1) as r", ["0".repeat(32)])).r).toBeNull();
+
+            const TAKE = "select case_mail_take($1, $2, $3, $4, $5, $6) as r";
+            const take = async (id: string, email: string | null, from = "Sharma@School.test ") =>
+              one(await client.query<{ r: Record<string, unknown> }>(TAKE, [id, from, `reply+${token}@mail.userahat.com`, "Re: one question", "2026-11-28T05:00:00Z", email])).r;
+            const kept = await take("em_1", c.email);
+            expect(kept).toMatchObject({ state: "matched", email_id: c.email, source_id: null });
+            // Delivered twice, kept once.
+            expect(await take("em_1", c.email)).toEqual(kept);
+            // The tables themselves stay closed to the server: what it saved is read back as the owner.
+            const asOwner = async <T>(q: () => Promise<T>): Promise<T> => {
+              await client.query("reset role");
+              try {
+                return await q();
+              } finally {
+                await client.query("set local role service_role");
+              }
+            };
+            const ANSWER = "select case_mail_answer($1, $2, $3) as r";
+            const source = one(await client.query<{ r: string }>(ANSWER, [kept.id, "The office keeps it.", true])).r;
+            expect(one(await client.query<{ r: string }>(ANSWER, [kept.id, "The office keeps it.", true])).r).toBe(source);
+            expect(await asOwner(async () => one(await client.query("select kind, via, person_id, title, body, received_at from case_sources where id = $1", [source])))).toEqual({
+              kind: "email_answer", via: "email", person_id: c.sharma, title: "Re: one question", body: "The office keeps it.", received_at: new Date("2026-11-28T05:00:00Z"),
+            });
+            expect(await asOwner(async () => (await client.query("select question_id from case_source_replies where source_id = $1", [source])).rows)).toEqual([{ question_id: c.asked }]);
+            // Stop marks the person stopped, from the moment the reply came.
+            expect(await asOwner(async () => one(await client.query("select stopped_at from case_people where id = $1", [c.sharma])))).toEqual({ stopped_at: new Date("2026-11-28T05:00:00Z") });
+
+            // A stranger's email is kept apart and never saved into a case.
+            const stray = await take("em_2", null, "someone@else.test");
+            expect(stray).toMatchObject({ state: "unknown", email_id: null });
+            expect((await attempt(ANSWER, [stray.id, "Hello", false]))?.hint).toBe("case_mail_not_matched");
+
+            // An attachment is kept with the reply it came with, in the case's own folder, and nowhere else.
+            const FILE = "select case_mail_file($1, $2, $3, $4, $5, $6, $7, $8)";
+            const fid = randomUUID();
+            expect(await attempt(FILE, [source, fid, 1, `${S1}/case/${c.id}/${fid}.jpg`, "image/jpeg", 1000, SHA, "register.jpg"])).toBeNull();
+            expect(await attempt(FILE, [source, fid, 1, `${S1}/case/${c.id}/${fid}.jpg`, "image/jpeg", 1000, SHA, "register.jpg"])).toBeNull();
+            expect((await attempt(FILE, [c.note, randomUUID(), 1, `${S1}/case/${c.id}/x.jpg`, "image/jpeg", 1000, SHA, "x.jpg"]))?.hint).toBe("case_mail_no_reply");
+            const other = randomUUID();
+            expect((await attempt(FILE, [source, other, 2, `${S2}/case/${c.id}/${other}.jpg`, "image/jpeg", 1000, SHA, "x.jpg"]))).not.toBeNull();
+          });
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from case_files where source_id = (select source_id from case_mail_received where provider_email_id = 'em_1')")).n).toBe(1);
+
+          // The team sees the strays without their words; nobody else sees them at all.
+          await as(TEAM);
+          const strays = one(await client.query<{ s: Record<string, unknown>[] }>("select case_mail_strays() as s")).s;
+          expect(strays).toEqual([expect.objectContaining({ from_address: "someone@else.test", subject: "Re: one question" })]);
+          for (const uid of OUTSIDERS) {
+            await as(uid);
+            expect(await hintFrom("select case_mail_strays()"), uid).toBe("case_team_only");
+          }
+        });
+      });
+
+      it("a reply from someone taken off the case is not saved into it", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_emails", c.id, c.email, { sent_at: "2026-11-28T03:00:00Z" });
+          await change("case_people", c.id, c.sharma, { removed_at: "2026-11-28T04:00:00Z" });
+          await as(null);
+          const token = one(await client.query<{ t: string }>("select reply_token as t from case_emails where id = $1", [c.email])).t;
+          await asRahat(async () => {
+            const kept = one(await client.query<{ r: { id: string } }>("select case_mail_take('em_9', 'sharma@school.test', 'x@y.z', null, now(), $1) as r", [c.email])).r;
+            expect(await hintFrom("select case_mail_answer($1, 'Hello', false)", [kept.id])).toBe("case_mail_person_removed");
+            expect(one(await client.query<{ r: Record<string, unknown> }>("select case_mail_reply_to($1) as r", [token])).r).toMatchObject({ person_removed: true });
+          });
         });
       });
     });

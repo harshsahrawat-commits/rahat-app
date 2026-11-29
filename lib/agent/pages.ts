@@ -71,8 +71,9 @@ export const PAGE_WORDS: readonly PageWords[] = [
   { screen: "/admin/settings", words: ["school settings", "settings"] },
   { screen: "/admin/staff", words: ["staff", "staff list"] },
   { screen: "/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true },
-  // The register as the principal reads it, under Classes, for whoever reads
-  // it without taking it (#619); the admin takes any (#1051), so opens it.
+  // The register as it is read under Classes, for whoever reads it without
+  // taking it, such as the office or the counsellor (#619); the admin (#1051)
+  // and the principal (20261128000000) take any, so open the register itself.
   { screen: "/classes/sections/[sectionId]/attendance", words: REGISTER_WORDS, aboutSection: true, insteadOf: "/sections/[sectionId]/attendance" },
   { screen: "/marks/sections/[sectionId]", words: ["results", "marks"], aboutSection: true },
   { screen: "/remarks/sections/[sectionId]", words: ["remarks"], aboutSection: true },

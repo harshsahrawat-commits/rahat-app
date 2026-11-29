@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-11-27 at d97019c
+verified: 2026-11-28 at 2343e72
 ---
 
 # How Rahat understands a school
@@ -694,10 +694,13 @@ next Section. A year-end promotion screen is designed but not built yet
   The Class teacher takes her own Section's; when she is away, the teacher who
   has the Section in the first period takes it. **Rahat records who marked
   each child**, and when, and keeps every earlier mark with its marker in the
-  ledger. The principal, the office and the counsellor do not mark or change
-  attendance; they, and every teacher, can see it. The admin may take any
+  ledger. The office and the counsellor do not mark or change attendance;
+  they, the principal and every teacher can see it. The admin may take any
   Section's register since #1051 ([part 10](#10-what-the-admin-controls)),
-  and is not asked to. **The one
+  and is not asked to. The principal takes any Section's register since
+  20261128000000 (an in-charge, her own Classes'), because a principal is a
+  teacher with more responsibilities and may teach (the owner, 27 November
+  2026). **The one
   exception is a cover**: whoever says "I'll do it" on a colleague's request
   to take a Section's register can take that register on that day only, even
   the principal or the office (#718, the owner's decision of 10 November
@@ -918,7 +921,9 @@ default:
 Step 3 stores the first three. The words are used in School set-up at once, and on
 the other staff screens as they are rebuilt from step 5. Since 3 November 2026
 the pass mark draws the line on a Section's "How it is doing" pages in Classes
-(`lib/marks/section-analytics.ts`), and no line while none is set; step 6 puts
+(`lib/marks/section-analytics.ts`), and since 27 November 2026 on a Class's
+comparison of its Sections (`lib/marks/class-analytics.ts`), and no line while
+none is set; step 6 puts
 the reviewed scheme for the Class, subject and session in its place where one
 applies. The quiet hours are stored since 4 November 2026 (migration
 `20261104120000`, the Rahat bar's records); the admin's box for them and the
@@ -1013,7 +1018,8 @@ The owner decided on 23 September 2026 (issue #125):
 | Admit a new child and place them in a Section | The office (the owner, 3 October 2026), and the admin since #1025 (the owner, 21 November 2026), on the "Admit a child" page (Students). The rest of the paperless admissions journey, from the parent's QR form to the child's teachers, is planned in [admissions.md](admissions.md) |
 | Move children into the new year's Sections, or between Sections | Whoever holds the Section allotment responsibility for those Classes, a teacher the admin chooses (the owner, 3 October 2026); no screen does it yet |
 | Record subject choices in Classes IX to XII | The child's Class teacher and the office, and the admin since #1025; no screen does it yet |
-| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the principal, the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026) |
+| Take or correct a Section's attendance, for the last seven days | Any teacher, and Rahat records who marked each child; not the office or the counsellor (the owner, 1 October 2026); the admin, in any Section, since #1051 (the owner, 21 November 2026); the principal, in any Section (an in-charge, in her own Classes), since 20261128000000, because a principal is a teacher with more responsibilities and may teach (the owner, 27 November 2026) |
+| Add tests and enter marks | Whoever teaches the group and holds "Enter marks": by default the Teacher kind, and since 20261128000000 the Principal kind for the groups she teaches (the owner, 27 November 2026); the admin, for any open group, since #1051 |
 | See a Section's attendance | Every kind that ticks it: by default the principal, teachers, the counsellor and the office; and the admin, who sees every record |
 | A child's details, family, health, and published marks | [The access rule](#the-access-rule-as-decided-on-3-october-2026), in force since #64 |
 
@@ -1959,7 +1965,7 @@ another trigger), and dropped the three helpers.
 | Section | `sections` (`name` null for the unnamed one, `capacity`), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
 | Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
 | Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
-| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, and the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
+| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`, and `late_work_step_days` of `docs/communication.md`, "Late work moves up the line"; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
 | Designation (post title) | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived; since `20261003120000` also `kind_id`, the kind it belongs to, `built_in_key`, the Rahat preset it came from, fixed once set, and `usual_level_from`/`usual_level_to`, the Class levels it usually teaches), `staff.designation_id` (composite key into the same school). Every school is seeded with the 42 presets of `lib/school/presets.ts` by `seed_default_staff_designations` from the schools trigger. Migrations `20260929120000_staff_kinds_and_designations.sql` and `20261003120000_staff_presets_and_abilities.sql` | 4a, #225 |
 | Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's ten defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts`, used since the access rule (#64, #186), for example by the attendance register; `students_select_school_staff` became `students_select_staff` in the tidy-up ([staff-kinds.md](staff-kinds.md)) | 4a |
 | Responsibility, including Class teacher | `responsibility_assignments` (`staff_id`, `code`, optional `section_id`, `class_level_id` and `subject_id`, `valid_from`, `valid_to`, `note`); the codes are the vocab domain `responsibility`: the global row `class_teacher`, which requires a Section (`class_teacher_needs_section`), and the school's own rows, added from the Staff screen. The global `co_class_teacher` row went in the access rule's tidy-up (#198), which also holds a Section to one Class teacher at a time (`class_teacher_taken`, the Section locked while it checks). One open row per person, code and Section; a row keeps its person, code and Section (`responsibility_moves`) and is ended, never deleted (no delete policy or grant). A person's last day, set or moved earlier, ends their rows and their teaching assignments that run past it (`staff_left_ends_assignments`, a trigger on `staff`, #323). Migrations `20260930120000_teaching_groups_and_responsibilities.sql`, `20261110120000_leavers_assignments_end.sql` | 4b |

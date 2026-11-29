@@ -140,6 +140,7 @@ describe("readClass", () => {
     expect(await readClass(a, CLASS4, TUESDAY)).toEqual({
       id: CLASS4,
       name: "Class 4",
+      sessionId: SESSION,
       openToday: true,
       sections: [
         { id: S4A, label: "4-A", classTeachers: ["Anita Rao"], counts: { present: 1, absent: 1, onLeave: 1, notMarked: 0, total: 3 } },
@@ -158,7 +159,7 @@ describe("readClass", () => {
   it("is nothing for a Class that isn't the school's, and has no Sections without a session", async () => {
     expect(await readClass(actor({ "class_levels.select": { data: null } }).actor, CLASS4, TUESDAY)).toBeNull();
     const { actor: a, supabase } = actor({ ...class4, "schools.select": { data: { current_session_id: null } } });
-    expect(await readClass(a, CLASS4, TUESDAY)).toEqual({ id: CLASS4, name: "Class 4", openToday: true, sections: [] });
+    expect(await readClass(a, CLASS4, TUESDAY)).toEqual({ id: CLASS4, name: "Class 4", sessionId: null, openToday: true, sections: [] });
     expect(supabase.callsFor("enrollments")).toHaveLength(0);
   });
 });

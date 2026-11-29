@@ -108,6 +108,8 @@ export type SectionLine = {
 export type ClassView = {
   id: string;
   name: string;
+  /** The school's current session, whose Sections these are; null when none is set. */
+  sessionId: string | null;
   /** Whether today is a school day for this Class (the school calendar); attendance means nothing on a day off. */
   openToday: boolean;
   sections: SectionLine[];
@@ -124,14 +126,14 @@ export async function readClass(actor: StaffActor, classId: string, today: strin
   const level = readData(levelRead);
   if (!level) return null;
   const openToday = schoolDayIn(calendars, today, level.id).open;
-  if (!sessionId) return { id: level.id, name: level.name, openToday, sections: [] };
+  if (!sessionId) return { id: level.id, name: level.name, sessionId: null, openToday, sections: [] };
 
   const sections = (
     readData(
       await db.from("sections").select("id, name").eq("school_id", schoolId).eq("session_id", sessionId).eq("class_level_id", level.id),
     ) ?? []
   ).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en-IN", { numeric: true }));
-  if (sections.length === 0) return { id: level.id, name: level.name, openToday, sections: [] };
+  if (sections.length === 0) return { id: level.id, name: level.name, sessionId, openToday, sections: [] };
   const ids = sections.map((s) => s.id);
 
   const [placed, marks, teachersRead] = await Promise.all([
@@ -163,6 +165,7 @@ export async function readClass(actor: StaffActor, classId: string, today: strin
   return {
     id: level.id,
     name: level.name,
+    sessionId,
     openToday,
     sections: sections.map((s) => {
       const children = [...new Set(placed.filter((p) => p.section_id === s.id).map((p) => p.student_id))];
