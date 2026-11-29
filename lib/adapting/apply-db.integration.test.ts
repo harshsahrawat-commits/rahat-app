@@ -232,6 +232,30 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect(marks.rows.map((r) => r.put_back)).toEqual(["put_back", null, null]);
   });
 
+  it("switches Finance off again when its only job was held from before the plan was applied", async () => {
+    await financeOffAndEmpty();
+    // Switching Finance off keeps its members and their jobs: Kiran is in it from earlier, with Payslips.
+    const placed = await one(
+      `insert into public.department_members (school_id, department_id, staff_id, valid_from)
+         select $1, d.id, st.id, '2026-11-01' from public.departments d, public.staff st
+          where d.school_id = $1 and d.built_in_key = 'finance' and st.school_id = $1 and st.full_name = 'Kiran Das Mini'
+       returning id`,
+      [schoolId],
+    );
+    await db.query(
+      `insert into public.department_member_jobs (school_id, member_id, job_id)
+       select m.school_id, m.id, j.id from public.department_members m join public.department_jobs j on j.department_id = m.department_id and j.built_in_key = 'payslips'
+        where m.id = $1`,
+      [placed.id],
+    );
+    const applied = await applyPlan(db, SLUG, TODAY);
+    expect(applied).toMatchObject({ ok: true, changes: ["Added to the rulebook: Payslips are checked by the principal before they go out.", "Switched Finance on"] });
+    const out = await putBackPlan(db, SLUG);
+    expect(out).toMatchObject({ ok: true, putBack: ["Switched Finance on", "Added to the rulebook: Payslips are checked by the principal before they go out."], leftAsItIs: [] });
+    expect(await financeOn()).toBe(false);
+    await db.query("delete from public.department_members where id = $1", [placed.id]);
+  });
+
   it("leaves Finance as it is when a member holds one of its jobs since, or another department sends its work there", async () => {
     await financeOffAndEmpty();
     expect((await applyPlan(db, SLUG, TODAY)).ok).toBe(true);

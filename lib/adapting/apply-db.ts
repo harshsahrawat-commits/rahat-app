@@ -320,7 +320,14 @@ const isApplied = (t: string): t is AppliedTable => (APPLIED_TABLES as readonly 
  * Puts back one row the batch wrote and that still reads as the batch left
  * it, or says why it stays: what the school did since depends on it.
  */
-async function putBackOne(db: Sql, table: AppliedTable, id: string, before: Record<string, unknown> | null, office: unknown): Promise<string | null> {
+async function putBackOne(
+  db: Sql,
+  table: AppliedTable,
+  id: string,
+  before: Record<string, unknown> | null,
+  office: unknown,
+  applicationId: string,
+): Promise<string | null> {
   if (table === "school_rulebook") {
     // Taken out, never deleted.
     await db.query("update public.school_rulebook set removed_at = now() where id = $1", [id]);
@@ -344,12 +351,15 @@ async function putBackOne(db: Sql, table: AppliedTable, id: string, before: Reco
     return null;
   }
   // A department the batch switched on: off again, unless another department's work now comes to it, or one
-  // of its members holds one of its jobs. Changes go back newest first, so this comes before the members' own rows.
+  // of its members was given one of its jobs since. Changes go back newest first, so this comes before the
+  // members' own rows. A job held from before the plan was applied does not count: switching a department off
+  // keeps its members and their jobs, so it was there when Finance was off.
   const takes = (await db.query("select name from public.departments where work_goes_to = $1 order by name", [id])).rows.map((r) => r.name as string);
   if (takes.length > 0) return APPLY_DB_WORDS.takesWork(takes.join(", "));
   const jobHeld = await db.query(
-    "select 1 from public.department_member_jobs mj join public.department_members m on m.id = mj.member_id where m.department_id = $1 limit 1",
-    [id],
+    `select 1 from public.department_member_jobs mj join public.department_members m on m.id = mj.member_id
+      where m.department_id = $1 and mj.created_at >= (select a.added_at from public.case_applications a where a.id = $2) limit 1`,
+    [id, applicationId],
   );
   if (jobHeld.rows.length > 0) return APPLY_DB_WORDS.holdsJob;
   const wasOn = before?.is_on === true;
@@ -392,7 +402,7 @@ export async function putBackPlan(db: Sql, slug: string): Promise<PutBackResult>
         const now = await rowOf(db, table, id);
         // Compared in the database, so a value reads the same however it was written.
         const same = now !== null && ((await db.query("select $1::jsonb = $2::jsonb as same", [JSON.stringify(now), JSON.stringify(ch.after)])).rows[0]!.same as boolean);
-        const why = !same ? APPLY_DB_WORDS.changedSince : await putBackOne(db, table, id, ch.before, office);
+        const why = !same ? APPLY_DB_WORDS.changedSince : await putBackOne(db, table, id, ch.before, office, applicationId);
         if (why !== null) {
           // The record holds only 'put_back' and 'changed_since', so a row left because the school now depends
           // on it is not marked: its why goes to the team in the answer. A value of its own, and the why, come
