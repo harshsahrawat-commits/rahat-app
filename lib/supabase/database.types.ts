@@ -1233,6 +1233,122 @@ export type Database = {
           },
         ]
       }
+      board_checks: {
+        Row: {
+          board: string
+          checked_at: string
+          etag: string | null
+          id: string
+          new_circulars: number
+          outcome: string
+          reason: string | null
+        }
+        Insert: {
+          board: string
+          checked_at?: string
+          etag?: string | null
+          id?: string
+          new_circulars?: number
+          outcome: string
+          reason?: string | null
+        }
+        Update: {
+          board?: string
+          checked_at?: string
+          etag?: string | null
+          id?: string
+          new_circulars?: number
+          outcome?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      board_circular_readings: {
+        Row: {
+          about_assessment: boolean
+          act_by: string | null
+          action: string
+          circular_id: string
+          every_class: boolean
+          id: string
+          judgments: Json
+          model: string
+          read_at: string
+          stages: string[]
+          summary: string
+        }
+        Insert: {
+          about_assessment: boolean
+          act_by?: string | null
+          action: string
+          circular_id: string
+          every_class: boolean
+          id?: string
+          judgments?: Json
+          model: string
+          read_at?: string
+          stages?: string[]
+          summary: string
+        }
+        Update: {
+          about_assessment?: boolean
+          act_by?: string | null
+          action?: string
+          circular_id?: string
+          every_class?: boolean
+          id?: string
+          judgments?: Json
+          model?: string
+          read_at?: string
+          stages?: string[]
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_circular_readings_circular_id_fkey"
+            columns: ["circular_id"]
+            isOneToOne: false
+            referencedRelation: "board_circulars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      board_circulars: {
+        Row: {
+          board: string
+          file_bytes: number | null
+          file_path: string | null
+          file_sha256: string | null
+          found_at: string
+          id: string
+          published_on: string | null
+          source_url: string
+          title: string
+        }
+        Insert: {
+          board: string
+          file_bytes?: number | null
+          file_path?: string | null
+          file_sha256?: string | null
+          found_at?: string
+          id?: string
+          published_on?: string | null
+          source_url: string
+          title: string
+        }
+        Update: {
+          board?: string
+          file_bytes?: number | null
+          file_path?: string | null
+          file_sha256?: string | null
+          found_at?: string
+          id?: string
+          published_on?: string | null
+          source_url?: string
+          title?: string
+        }
+        Relationships: []
+      }
       calendar_announcements: {
         Row: {
           created_at: string
@@ -11130,6 +11246,7 @@ export type Database = {
       auth_account_id: { Args: { addr: string }; Returns: string | null }
       auth_end_sessions: { Args: { target: string }; Returns: number }
       belongs_to_school: { Args: { s: string }; Returns: boolean }
+      boards_i_follow: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand: a child may have no relation, phone or email recorded;
       // Postgres records no nullability for a RETURNS TABLE column.
       build_entry_list: {
@@ -13083,6 +13200,7 @@ export type Database = {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
       }
+      school_board: { Args: { p_board: string }; Returns: string }
       school_days_late: { Args: { p_from: string; p_today: string; s: string }; Returns: number }
       school_exists: { Args: { p_slug: string }; Returns: boolean }
       save_entry_scheme: {
