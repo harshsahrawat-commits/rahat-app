@@ -11,6 +11,7 @@
  * (#252).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -97,7 +98,7 @@ export default async function SectionChildrenPage({ params }: { params: Promise<
                 <tr key={c.studentId} className="border-b border-border">
                   <td className="py-3 pr-4 tabular-nums text-muted">{c.rollNo ?? COPY.dash}</td>
                   <td className="py-3 pr-4">
-                    <a href={`/${school}/students/${c.studentId}`} className="text-primary underline-offset-4 hover:underline">
+                    <a href={childPageFrom(school, c.studentId, `/${school}/classes/sections/${sectionId}/children`)} className="text-primary underline-offset-4 hover:underline">
                       {c.name}
                     </a>
                   </td>

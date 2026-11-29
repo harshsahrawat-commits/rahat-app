@@ -13,6 +13,7 @@
  * load" screen (#75). Plain links (#252).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -112,7 +113,7 @@ export default async function SectionAttendancePage({ params }: { params: Promis
                 {g.children.map((c) => (
                   <li key={c.studentId} className="flex items-baseline gap-3">
                     <span className="w-8 shrink-0 text-right tabular-nums text-muted">{c.rollNo ?? COPY.dash}</span>
-                    <a href={`/${school}/students/${c.studentId}`} className="text-primary underline-offset-4 hover:underline">
+                    <a href={childPageFrom(school, c.studentId, `/${school}/classes/sections/${sectionId}/attendance`)} className="text-primary underline-offset-4 hover:underline">
                       {c.name}
                     </a>
                     {c.status === "medical_leave" ? <span className="text-[15px] text-muted">{COPY.medicalLeave}</span> : null}
