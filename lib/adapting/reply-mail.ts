@@ -171,8 +171,15 @@ export async function receiveReply(event: unknown, domain: string, deps: ReplyDe
   const list = await deps.resend(`/emails/receiving/${encodeURIComponent(providerId)}/attachments?limit=100`);
   if (!list.ok) return { kept: "retry", where: `listing attachments (${list.status})` };
   type Item = { id?: unknown; filename?: unknown; size?: unknown; content_type?: unknown; download_url?: unknown };
-  // In one order every time, so a second delivery gives each attachment the same page.
-  const items = ((((await list.json()) as { data?: unknown[] })?.data ?? []) as Item[]).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  // In the order the email holds them, as the signed event lists them, so photos of one paper keep their
+  // page order; the event is the same on every delivery, so a second delivery gives each the same page.
+  // One the event does not name goes last, by id.
+  const order = (Array.isArray(d.attachments) ? d.attachments : []).map((x) => String((x as { id?: unknown } | null)?.id));
+  const place = (x: Item) => {
+    const n = order.indexOf(String(x.id));
+    return n < 0 ? order.length : n;
+  };
+  const items = ((((await list.json()) as { data?: unknown[] })?.data ?? []) as Item[]).sort((a, b) => place(a) - place(b) || String(a.id).localeCompare(String(b.id)));
   let files = 0;
   let filesLeft = 0;
   for (const [i, a] of items.slice(0, MAX_ATTACHMENTS).entries()) {

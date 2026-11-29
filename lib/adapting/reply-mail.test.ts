@@ -88,6 +88,21 @@ describe("receiveReply", () => {
     expect(d.rpc).toHaveBeenCalledWith("case_mail_file", expect.objectContaining({ p_source: "src-1", p_file_id: fid, p_part: 1, p_content_type: "application/pdf", p_name: "register.pdf" }));
   });
 
+  it("numbers photos of one paper in the order the email holds them, not by Resend's ids, and the same on a second delivery", async () => {
+    const photo = (id: string, name: string) => ({ id, filename: name, size: PDF.length, content_type: "application/pdf", download_url: `https://inbound-cdn.resend.com/${id}` });
+    const listed = [photo("2a", "p2.pdf"), photo("7f", "p3.pdf"), photo("c9", "p1.pdf"), photo("zz", "extra.pdf")];
+    const signed = event({ attachments: [{ id: "c9" }, { id: "2a" }, { id: "7f" }] });
+    const parts = async () => {
+      const d = deps({ attachments: [...listed] });
+      await receiveReply(signed, "reply.userahat.com", d);
+      return d.rpc.mock.calls.filter(([fn]) => fn === "case_mail_file").map(([, a]) => [a.p_name, a.p_part]);
+    };
+    // One the signed event does not name goes last.
+    const first = await parts();
+    expect(first).toEqual([["p1.pdf", 1], ["p2.pdf", 2], ["p3.pdf", 3], ["extra.pdf", 4]]);
+    expect(await parts()).toEqual(first);
+  });
+
   it("keeps apart a reply from another address, or to no email Rahat sent, and fetches nothing of it", async () => {
     for (const [ev, target] of [[event({ from: "someone@else.test" }), TARGET], [event(), null], [event({ to: ["hello@reply.userahat.com"] }), TARGET]] as const) {
       const d = deps({ target });
