@@ -21,6 +21,11 @@ describe("cover words", () => {
     expect(namesSaid(["Mrs Sharma", "Mr Mehta", "Ms Rao", "Mr Das"])).toBe("Mrs Sharma, Mr Mehta and 2 others");
   });
 
+  it("names an absence's periods in the order of the school day, not the order they are stored in (#977)", () => {
+    const a = { startsOn: TODAY, endsOn: TODAY, periodIds: ["p2", "p1"] };
+    expect(absenceSaid(a, (id) => PERIOD[id], TODAY, ["p1", "p2", "p3"])).toBe("Today, Period 1 and Period 2");
+  });
+
   it("says when an absence is: a whole day, some periods, or a run of days", () => {
     const one = { startsOn: TODAY, endsOn: TODAY, periodIds: null };
     expect(absenceSaid(one, (id) => PERIOD[id], TODAY)).toBe("Today, the whole day");
