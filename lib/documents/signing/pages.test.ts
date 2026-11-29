@@ -130,6 +130,7 @@ describe("a long typed name on the stamp (#831)", () => {
   it("shrinks to fit, to a floor, and never grows past the usual size", () => {
     expect(typedNameSize("Ritu", 250)).toBe(17);
     expect(typedNameSize("Tarun Teacher TTarun Teacher Testst", 250)).toBeLessThan(17);
+    expect(typedNameSize("Tarun Teacher TTarun Teacher Testst", 250)).toBeGreaterThanOrEqual(9);
     expect(typedNameSize("x".repeat(100), 250)).toBe(9);
   });
 

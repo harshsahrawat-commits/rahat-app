@@ -48,20 +48,20 @@ export type StampInput = {
   image: string | null;
 };
 
+/** The typed name's size on the stamp: 17 pt, smaller for a long name, never below 9 pt (#831). */
+export function typedNameSize(name: string, width: number): number {
+  const widest = 17;
+  const floor = 9;
+  // A letter of an italic typeface is a little over half as wide as the type is high (0.55, to stay on the safe side of wide capitals); counted by letters, not code units.
+  const fits = (width - 4) / (0.55 * Math.max(1, [...name].length));
+  return Math.round(Math.min(widest, Math.max(floor, fits)) * 10) / 10;
+}
+
 /**
  * A stamp, the size of a slot on the signatures page (pdf.ts scales it into
  * a box on the document): the signature above a thin rule, then the name,
  * the role and when.
  */
-/** The typed name's size on the stamp: 17 pt, smaller for a long name, never below 9 pt (#831). */
-export function typedNameSize(name: string, width: number): number {
-  const widest = 17;
-  const floor = 9;
-  // A letter of an italic typeface is about half as wide as the type is high; counted by letters, not code units.
-  const fits = (width - 4) / (0.5 * Math.max(1, [...name].length));
-  return Math.round(Math.min(widest, Math.max(floor, fits)) * 10) / 10;
-}
-
 export async function stampHtml(d: StampInput): Promise<string> {
   const s = SIGNATURES_PAGE;
   const mark =
@@ -74,7 +74,7 @@ export async function stampHtml(d: StampInput): Promise<string> {
     `.stamp{box-sizing:border-box;width:${s.stampWidth}pt;height:${s.stampHeight}pt;padding:1pt 2pt;overflow:hidden;}
 .mark{box-sizing:border-box;height:${STAMP_RULE - 1}pt;display:flex;align-items:flex-end;border-bottom:0.6pt solid #555;}
 .mark img{max-height:29pt;max-width:${s.stampWidth - 4}pt;object-fit:contain;}
-.typed{font-size:17pt;font-style:italic;line-height:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.typed{font-size:17pt;font-style:italic;line-height:1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0.15em 0.1em 0.25em;margin:-0.15em -0.1em -0.25em;}
 .who{font-size:7.5pt;line-height:1.3;margin-top:1.5pt;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}`,
     `<div class="stamp"><div class="mark">${mark}</div><div class="who">${escape(w.stamp.by(d.name, d.role))}<br>${escape(
       w.stamp.at(signedAtInWords(d.signedAt)),
