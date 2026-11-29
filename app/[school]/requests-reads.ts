@@ -20,6 +20,8 @@ import { requestNews, staffRequestHref, type RequestInfoItem, type RequestWaitin
 import { isDepartmentRequest } from "@/lib/requests/messages";
 import { readMyDepartments, readRequests } from "@/lib/requests/read";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { readData } from "@/lib/supabase/read-guard";
+import type { LateWorkRow } from "@/lib/requests/late";
 
 export type StaffRequestNews = { waiting: RequestWaitingItem[]; information: RequestInfoItem[] };
 
@@ -33,4 +35,16 @@ export const staffRequestNews = cache(async (slug: string): Promise<StaffRequest
     ? await readMyDepartments(actor.supabase, actor.schoolId, actor.staffId, today)
     : new Map<string, string>();
   return requestNews(requests, { today, staffId: actor.staffId, departments, href: staffRequestHref(slug) });
+});
+
+/**
+ * The person's late work at the school in the address (late_work_i_see(),
+ * migration 20261128100000; lib/requests/late.ts): what they hold that Rahat
+ * found late, and what moved up the line to them. Never a conversation's
+ * words. Null when they are not the school's staff.
+ */
+export const staffLateWork = cache(async (slug: string): Promise<LateWorkRow[] | null> => {
+  const actor = await staffForPage(slug);
+  if (!actor) return null;
+  return readData(await actor.supabase.rpc("late_work_i_see", { s: actor.schoolId })) ?? [];
 });

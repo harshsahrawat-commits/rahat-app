@@ -215,7 +215,7 @@ export function thingsSinceYesterday(changes: readonly Pick<DoneChange, "doneAt"
 /** The words of "What Rahat did for you" (docs/rahat-bar.md, decisions 13 and 17). */
 export const DONE_WORDS = {
   title: "What Rahat did for you",
-  intro: "Every change Rahat made for you in the last 30 days, the newest first. Each can be undone for 30 minutes after it was made.",
+  intro: "Every change Rahat made for you in the last 30 days, the newest first. Most can be undone for 30 minutes after they were made.",
   none: "Rahat hasn't changed anything for you yet. When you approve one of its cards, what it did is listed here.",
   loading: "Reading what Rahat did…",
   /** The home page's opening line. */

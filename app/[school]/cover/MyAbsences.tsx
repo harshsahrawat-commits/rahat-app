@@ -42,9 +42,9 @@ export default function MyAbsences({
       <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-surface">
         {absences.map((a) =>
           a.source === "leave" ? (
-            <OnLeave key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today)} />
+            <OnLeave key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today, Object.keys(periodNames))} />
           ) : (
-            <Away key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today)} absenceId={a.id} />
+            <Away key={a.id} slug={slug} words={copy} when={absenceSaid(a, (id) => periodNames[id], today, Object.keys(periodNames))} absenceId={a.id} />
           ),
         )}
       </ul>
