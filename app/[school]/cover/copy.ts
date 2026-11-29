@@ -274,6 +274,24 @@ export function coverCopy(t: Terms) {
       takenBack: "Taken back.",
       covered: "A substitution is arranged, so ask whoever arranged it to undo it.",
     },
+    /**
+     * A teacher whose last day has passed, whose lessons nobody has taken
+     * over (#1106): on the Substitution page and in "Waiting for you". A
+     * substitute is confirmed only for a teacher who is away
+     * (confirm_cover()), so the way out is the admin's timetable.
+     */
+    left: {
+      heading: "Lessons of teachers who have left",
+      lastDay: (day: string) => `Their last day was ${day}. Nobody teaches these lessons now.`,
+      hint: "The admin gives each lesson to another teacher in School set-up › Timetable. Until then, find someone to take each class: a substitution here is only for a teacher who is away.",
+      tableLabel: (name: string) => `${name}'s lessons with no teacher`,
+      teacher: "Teacher",
+      nobody: "Nobody",
+      what: (name: string, when: string) => `${name}'s lessons have no teacher ${when}`,
+      detail: (lastDay: string, passed: boolean) =>
+        `Their last day ${passed ? "was" : "is"} ${lastDay}. The admin gives each lesson to another teacher in School set-up › Timetable; until then, each class needs someone.`,
+      action: "See the lessons",
+    },
     arrange: "Arrange substitutions for absent teachers",
     waiting: {
       what: (n: number, when: string) => (n === 1 ? `1 period needs a substitute ${when}` : `${n} periods need a substitute ${when}`),

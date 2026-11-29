@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-22 at 0b09086
+verified: 2026-11-29 at cfb0865
 ---
 # The timetable and cover
 
@@ -429,7 +429,20 @@ inside each save, so the screens only propose.
   (#856): "Substitution called off." and "Mrs Sharma is marked back." show under the
   day's heading, since their row or card goes, and each new action clears
   what an earlier one said (`app/[school]/cover/voice.tsx`).
-  `app/[school]/cover/CoverDay.tsx`. Reached from "Substitution" in the side menu,
+  `app/[school]/cover/CoverDay.tsx`. Below them, "Lessons of teachers who
+  have left" (#1106): for each teacher whose last day has passed, the lessons
+  that day in the person's Sections that are still hers in the timetable,
+  "Their last day was Monday 30 November. Nobody teaches these lessons now.",
+  each lesson with "Nobody", or "Over" once its period has ended today. It
+  only shows them: `confirm_cover()` saves a substitute only for a teacher who
+  is away, and `report_absence()` refuses an absence after a last day, so the
+  page says the admin gives each lesson to another teacher here in School
+  set-up › Timetable (on the Section's week, Edit), and that until then someone
+  has to take each class. A lesson the admin gave to another teacher has ended
+  and is that teacher's lesson from then, so it leaves the list; a lesson an
+  absence of hers still takes her out of stays on her card among those away.
+  Day-by-day substitutes for a leaver's lessons come with the leaving plan's
+  handover (L6). `app/[school]/cover/LeftLessons.tsx`. Reached from "Substitution" in the side menu,
   after Workspace, for whoever arranges cover at the school
   (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
   `20261116213000` keeps it out of habits' suggested Quick links), from
@@ -441,7 +454,13 @@ inside each save, so the screens only propose.
   periods need cover tomorrow", "Mrs Sharma is away."), due that day, until
   every period is covered or over (`app/[school]/cover/waiting-item.ts`, read
   by `readCoverNeeds()`). For everyone else one read of the absences answers,
-  and nobody away answers for everyone.
+  and nobody away answers for everyone. Beside them, one item for each teacher
+  whose lessons there will have no teacher in those days because her last day
+  passes, "Mrs Gupta's lessons have no teacher from Friday 1 January" ("today"
+  once it has passed), with her last day and the admin's way out, due on the
+  first such day and opening the page on it, until the admin gives each lesson
+  away (`leftWaitingItems()`, read by `readLeftNeeds()`). Until someone has a
+  last day, one read of the staff with one answers for everyone.
 - **Cover suggestions** in School set-up › Timetable
   (`app/[school]/admin/timetable/CoverRules.tsx`, `saveCoverRules()` in
   `app/actions/setup-settings.ts`): the three settings below, saved together.
@@ -454,7 +473,10 @@ to cover). A lesson needs cover when the absence reported earliest takes its
 teacher out of that period, as `confirm_cover()` reads it: an absence taken
 back counts for the periods that began before she said she was back, to the
 second, so a teacher back at 10:05 still leaves her 9:40 period to cover and
-is free from the next. The strip of days counts as the day's list shows
+is free from the next. The lessons of a teacher whose last day has passed,
+in periods no absence of hers takes her out of, are read apart
+(`leftOnDay()`); the strip of days counts only those away.
+The strip of days counts as the day's list shows
 (`listedFor()`): someone marked back counts only when that took her out of one
 of her lessons in the person's Sections, so back at 8:50 with her only lesson
 there in Period 3 is not counted. Whoever may cover is on the staff, not the admin, has not left by

@@ -5,13 +5,17 @@
  * that day, opening the Cover page on it. It goes once every period is
  * covered or over, so it is never cleared by hand.
  *
+ * Beside them, one item for each teacher who leaves and whose lessons nobody
+ * has taken over (leftWaitingItems()).
+ *
  * Pure: no Supabase, no React.
  */
 
+import { addDays } from "@/lib/calendar/days";
 import type { WaitingItem } from "@/lib/waiting/items";
 import type { Terms } from "@/lib/terms";
-import { coverCopy, namesSaid, whenSaid } from "./copy";
-import type { CoverNeedDay } from "./read";
+import { coverCopy, dayNamed, namesSaid, whenSaid } from "./copy";
+import type { CoverNeedDay, LeftNeed } from "./read";
 
 export function coverWaitingItems(slug: string, needs: readonly CoverNeedDay[], today: string, terms: Terms): WaitingItem[] {
   const w = coverCopy(terms).waiting;
@@ -24,6 +28,29 @@ export function coverWaitingItems(slug: string, needs: readonly CoverNeedDay[], 
     arrived: null,
     urgent: false,
     href: n.day === today ? `/${slug}/cover` : `/${slug}/cover?on=${n.day}`,
+    action: w.action,
+  }));
+}
+
+/**
+ * One item for each teacher whose lessons in the person's Sections will have
+ * no teacher in the next 14 days, because her last day passes and nobody has
+ * taken them over (#1106): due on the first such day, opening the
+ * Substitution page on it. It stays until the admin gives each lesson to
+ * another teacher in the timetable, since a substitute can be confirmed only
+ * for a teacher who is away.
+ */
+export function leftWaitingItems(slug: string, left: readonly LeftNeed[], today: string, terms: Terms): WaitingItem[] {
+  const w = coverCopy(terms).left;
+  return left.map((n) => ({
+    key: `cover-left:${n.staffId}`,
+    what: w.what(n.name, n.from === today ? "today" : n.from === addDays(today, 1) ? "from tomorrow" : `from ${dayNamed(n.from)}`),
+    detail: w.detail(dayNamed(n.leftOn), n.leftOn < today),
+    dueOn: n.from,
+    arrivedOn: today,
+    arrived: null,
+    urgent: false,
+    href: n.from === today ? `/${slug}/cover` : `/${slug}/cover?on=${n.from}`,
     action: w.action,
   }));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, lessonsOn, listedFor, needingCover, taughtIn, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
+import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, leftOnDay, lessonsOn, listedFor, needingCover, taughtIn, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
 
 // One day of cover as the Cover page reads it (docs/timetable.md, "The Cover
 // page"). Tuesday 17 November 2026: Mrs Sharma (3-A's English) is away.
@@ -273,5 +273,79 @@ describe("needingCover", () => {
   it("counts the periods still needing cover and whose they are", () => {
     expect(needingCover(buildCoverDay(input({ now: "08:45" })))).toEqual({ periods: 2, teacherIds: ["sharma"] });
     expect(needingCover(buildCoverDay(input({ absences: [] })))).toEqual({ periods: 0, teacherIds: [] });
+  });
+});
+
+// The safety net for a teacher who leaves (#1106; the leaving plan's check 3,
+// from Harsh's answers of 29 November 2026): from the day after her last day,
+// each of her lessons nobody has taken over shows on the Substitution page.
+// Mrs Gupta teaches Hindi to 6-A, 6-B and 7-A, and her last day is Thursday
+// 31 December 2026. Mr Verma arranges substitutions for 6-A and 6-B.
+describe("leftOnDay", () => {
+  const THU = "2026-12-31";
+  const FRI = "2027-01-01";
+  const HINDI: DayGroup[] = [
+    { id: "hin6a", subjectId: "hindi", sectionIds: ["6a"], closedOn: null },
+    { id: "hin6b", subjectId: "hindi", sectionIds: ["6b"], closedOn: null },
+    { id: "hin7a", subjectId: "hindi", sectionIds: ["7a"], closedOn: null },
+  ];
+  const onFriday = (id: string, staffId: string, groupId: string, periodId: string, over: Partial<DayLesson> = {}) => lesson(id, staffId, groupId, periodId, { weekday: 5, ...over });
+  const person = (id: string, name: string, leftOn: string | null = null) => ({ id, name, isAdmin: false, isPrincipal: false, leftOn });
+  function gupta(over: Partial<CoverDayInput> = {}): CoverDayInput {
+    return input({
+      day: FRI,
+      lessons: [onFriday("g1", "gupta", "hin6a", "p1"), onFriday("g2", "gupta", "hin6b", "p2"), onFriday("g3", "gupta", "hin7a", "p3"), onFriday("v1", "verma", "hin6a", "p2")],
+      groups: HINDI,
+      absences: [],
+      staff: [person("gupta", "Mrs Gupta", THU), person("verma", "Mr Verma"), person("iyer", "Mrs Iyer")],
+      mySections: new Set(["6a", "6b"]),
+      ...over,
+    });
+  }
+  const nobody = (lessonId: string, periodId: string, groupId: string) => ({ lessonId, periodId, groupId, roomId: null, status: "nobody" });
+
+  it("shows each of Mrs Gupta's lessons in Mr Verma's Sections on Friday 1 January, the day after her last day, with nobody teaching it, in the order the day runs", () => {
+    expect(leftOnDay(gupta())).toEqual([{ staffId: "gupta", leftOn: THU, rows: [nobody("g1", "p1", "hin6a"), nobody("g2", "p2", "hin6b")] }]);
+  });
+
+  it("shows nothing on Thursday 31 December, her last day, when she still teaches them", () => {
+    const thursday = gupta().lessons.map((l) => ({ ...l, weekday: 4 }));
+    expect(leftOnDay(gupta({ day: THU, lessons: thursday }))).toEqual([]);
+  });
+
+  it("leaves out a lesson the admin gave to Mrs Iyer from 1 January", () => {
+    const lessons = [...gupta().lessons.map((l) => (l.id === "g1" ? { ...l, validTo: THU } : l)), onFriday("i1", "iyer", "hin6a", "p1", { validFrom: FRI })];
+    expect(leftOnDay(gupta({ lessons }))).toEqual([{ staffId: "gupta", leftOn: THU, rows: [nobody("g2", "p2", "hin6b")] }]);
+  });
+
+  it("gives January back to her when her last day moves to Sunday 31 January 2027: nothing on 1 January, and her lessons show again on Monday 1 February", () => {
+    const later = [person("gupta", "Mrs Gupta", "2027-01-31"), person("verma", "Mr Verma")];
+    expect(leftOnDay(gupta({ staff: later }))).toEqual([]);
+    const monday = gupta().lessons.map((l) => ({ ...l, weekday: 1 }));
+    expect(leftOnDay(gupta({ staff: later, day: "2027-02-01", lessons: monday })).map((t) => t.rows.map((r) => r.lessonId))).toEqual([["g1", "g2"]]);
+  });
+
+  it("shows nothing for a Section the calendar closes that day", () => {
+    expect(leftOnDay(gupta({ closedSections: new Set(["6a"]) }))).toEqual([{ staffId: "gupta", leftOn: THU, rows: [nobody("g2", "p2", "hin6b")] }]);
+  });
+
+  it("marks a period already over today as over", () => {
+    expect(leftOnDay(gupta({ now: "08:45" }))[0]!.rows.map((r) => [r.lessonId, r.status])).toEqual([
+      ["g1", "over"],
+      ["g2", "nobody"],
+    ]);
+  });
+
+  it("leaves a lesson an absence of hers still takes her out of to her card among those away, so it is never listed twice", () => {
+    const absences = [away("a", "gupta", { startsOn: FRI, endsOn: FRI, periodIds: ["p1"] })];
+    expect(leftOnDay(gupta({ absences }))[0]!.rows.map((r) => r.lessonId)).toEqual(["g2"]);
+    expect(buildCoverDay(gupta({ absences })).map((t) => [t.staffId, t.rows.map((r) => r.lessonId)])).toEqual([["gupta", ["g1"]]]);
+  });
+
+  it("lists whoever left first first, and counts none of their lessons among the periods needing a substitute for someone away", () => {
+    const staff = [person("gupta", "Mrs Gupta", THU), person("khan", "Mr Khan", "2026-11-16"), person("verma", "Mr Verma")];
+    const lessons = [...gupta().lessons, onFriday("k1", "khan", "hin6b", "p3")];
+    expect(leftOnDay(gupta({ staff, lessons })).map((t) => t.staffId)).toEqual(["khan", "gupta"]);
+    expect(needingCover(buildCoverDay(gupta({ staff, lessons })))).toEqual({ periods: 0, teacherIds: [] });
   });
 });
