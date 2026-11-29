@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-28 at 3b85e5f
+verified: 2026-11-29 at 1b0e6e2
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -1006,8 +1006,10 @@ the loader's connection that refuses any database not on this machine.
   no word of who backs it (what Rahat does not do yet is never a rule).
   Finance: each person the version names, matched by name to exactly one
   member of the school's staff today (joined and not left), then Finance
-  switched on (decision 19); a name that matches nobody, or two people, or
-  a Finance that would be empty once someone named leaves, writes nothing.
+  switched on (decision 19). Someone already in Finance from today with no
+  last day is left as they are; a name that matches nobody, or two people,
+  someone whose place in Finance starts later or ends on a set day, or a
+  Finance that would be empty once someone named leaves, writes nothing.
   Every row is noted in `case_applied_changes` with its state before and
   after, then the count is kept on the application.
 - **The count** (`countAfter()`): the Sections of the current session, the

@@ -244,9 +244,21 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     await versionWithGoAhead(FINANCE);
     await db.query("update public.staff set joined_on = '2026-12-01' where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
     expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeName("Kiran Das Mini") });
-    await db.query("update public.staff set joined_on = '2018-06-01', left_on = '2026-12-15' where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
-    expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeEmpty("2026-12-16") });
+    await db.query("update public.staff set joined_on = '2018-06-01', left_on = '2099-12-15' where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
+    expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeEmpty("2099-12-16") });
     await db.query("update public.staff set left_on = null where school_id = $1 and full_name = 'Kiran Das Mini'", [schoolId]);
+    // A place in Finance that ends on a set day, or starts later, is named, not taken as Kiran staying.
+    for (const [from, to] of [[TODAY, "2099-01-31"], ["2099-02-01", null]] as const) {
+      const placed = await one(
+        `insert into public.department_members (school_id, department_id, staff_id, valid_from, valid_to)
+           select $1, d.id, st.id, $2, $3 from public.departments d, public.staff st
+            where d.school_id = $1 and d.built_in_key = 'finance' and st.school_id = $1 and st.full_name = 'Kiran Das Mini'
+         returning id`,
+        [schoolId, from, to],
+      );
+      expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeDated("Kiran Das Mini") });
+      await db.query("delete from public.department_members where id = $1", [placed.id]);
+    }
 
     await db.query("insert into public.staff (school_id, role, full_name) values ($1, 'teacher', 'Kiran Das Mini')", [schoolId]);
     expect(await applyPlan(db, SLUG, TODAY)).toEqual({ ok: false, why: APPLY_DB_WORDS.financeTwice("Kiran Das Mini") });

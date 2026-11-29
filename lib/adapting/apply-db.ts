@@ -56,6 +56,8 @@ export const APPLY_DB_WORDS = {
   noFinance: "This school has no Finance department.",
   financeName: (name: string) => `Nobody on the school's staff today is called ${name}, so they cannot be put in Finance. Correct the name in a new version of the plan.`,
   financeTwice: (name: string) => `Two people on the school's staff are called ${name}. Rahat will not guess which one goes in Finance: say it in a new version of the plan.`,
+  financeDated: (name: string) =>
+    `${name} already has a place in Finance that starts later or ends on a set day, so Rahat will not add a second one. Change that place in School set-up, or name someone else in a new version of the plan.`,
   financeEmpty: (from: string) =>
     `Finance would have nobody in it from ${from}, for example because someone named for it leaves then. Name someone who stays in a new version of the plan.`,
   changedSince: "it changed since",
@@ -197,13 +199,17 @@ export async function applyPlan(db: Sql, slug: string, today: string): Promise<A
         await record("school_rulebook", row.id as string, `Added to the rulebook: ${line.words}`, null, row);
       }
 
-      // Finance: each person named, unless already in it from today on, then switched on (decision 19).
+      // Finance: each person named, unless already in it from today for good, then switched on (decision 19).
+      // A place of theirs that starts later or ends on a set day is not that, and a second place on the same
+      // days is refused by department_members_guard, so it is named plainly rather than skipped.
       for (const person of staffIds) {
         const inIt = await db.query(
-          "select 1 from public.department_members where department_id = $1 and staff_id = $2 and (valid_to is null or valid_to >= $3::date)",
+          `select (valid_from <= $3::date and valid_to is null) as for_good from public.department_members
+            where department_id = $1 and staff_id = $2 and (valid_to is null or valid_to >= $3::date)`,
           [finance.id, person.id, today],
         );
-        if (inIt.rows.length > 0) continue;
+        if (inIt.rows.some((r) => r.for_good === true)) continue;
+        if (inIt.rows.length > 0) throw new Refused(APPLY_DB_WORDS.financeDated(person.name));
         const row = (
           await db.query(
             "insert into public.department_members (school_id, department_id, staff_id, valid_from) values ($1, $2, $3, $4) returning to_jsonb(department_members.*) as row",
