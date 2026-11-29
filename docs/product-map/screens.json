@@ -1600,7 +1600,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:182",
+     "at": "app/[school]/waiting.ts:183",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -4953,55 +4953,55 @@
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:229"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:231"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:163"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:165"
     },
     {
      "label": "Also rename … (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:356"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:358"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:308"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:310"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:407"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:409"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:473"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:475"
     },
     {
      "label": "Remove the pass mark",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:494"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:496"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:560"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:562"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:627"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:629"
     }
    ],
    "leadsTo": [
@@ -21222,13 +21222,13 @@
      "label": "Send",
      "does": "Sends the request to the chosen person, once even if pressed twice (the form's own key), after the database checks the choice again",
      "calls": "app/actions/requests.sendRequest",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:126"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:127"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach for notices by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:368"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:369"
     }
    ],
    "leadsTo": [
@@ -21236,33 +21236,33 @@
      "label": "Messages (back)",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/page.tsx:211"
+     "at": "app/[school]/messages/new/page.tsx:269"
     },
     {
      "label": "Cancel",
      "to": "/[school]/messages",
      "when": null,
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:360"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:361"
     },
     {
      "label": "Send",
      "to": "/[school]/messages/[requestId]",
      "when": "Once it is sent",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:195",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:196",
      "toNote": "/[school]/messages/<the new conversation>?sent=1"
     },
     {
      "label": "A child found",
      "to": "/[school]/messages/new",
      "when": "A child chosen: the same page about that child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:224",
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:225",
      "toNote": "/[school]/messages/new?child=<the child>"
     },
     {
      "label": "Not about a child",
      "to": "/[school]/messages/new",
      "when": "About a child",
-     "at": "app/[school]/messages/new/NewMessageForm.tsx:219"
+     "at": "app/[school]/messages/new/NewMessageForm.tsx:220"
     },
     {
      "label": "Back to your home page",
@@ -21274,31 +21274,43 @@
      "label": "Attendance, 4-A (back), and Cancel, on a substitution request",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Arriving from a register's 'Ask a colleague to take it' (?register=<Section>&day=<day>)",
-     "at": "app/[school]/messages/new/page.tsx:91"
+     "at": "app/[school]/messages/new/page.tsx:101"
     },
     {
      "label": "Home (back), and Cancel, when asking the admin",
      "to": "/[school]",
      "when": "Arriving from 'Your responsibilities' 'Ask the admin' (?setup=1)",
-     "at": "app/[school]/messages/new/page.tsx:129"
+     "at": "app/[school]/messages/new/page.tsx:139"
     },
     {
      "label": "New message, when the school has no admin on Rahat",
      "to": "/[school]/messages/new",
      "when": "Asking the admin (?setup=1) in a school with no admin on Rahat",
-     "at": "app/[school]/messages/new/page.tsx:141"
+     "at": "app/[school]/messages/new/page.tsx:151"
     },
     {
      "label": "Back to the notice, and Cancel, when replying to a notice",
      "to": "/[school]/notices/[noticeId]",
      "when": "Arriving from a notice's 'Reply to Ritu Sharma' (?notice=; requests, R10)",
-     "at": "app/[school]/messages/new/page.tsx:161"
+     "at": "app/[school]/messages/new/page.tsx:171"
     },
     {
      "label": "Write a new message instead, when the notice's sender isn't on Rahat any more",
      "to": "/[school]/messages/new",
      "when": "Replying to a notice whose sender has left the staff or no longer signs in",
-     "at": "app/[school]/messages/new/page.tsx:182"
+     "at": "app/[school]/messages/new/page.tsx:192"
+    },
+    {
+     "label": "Back to Waiting for you, and Cancel, when asking about late work",
+     "to": "/[school]",
+     "when": "Arriving from a late item's 'Ask Mr Arun' in Waiting for you (?late=; late work moving up the line)",
+     "at": "app/[school]/messages/new/page.tsx:219"
+    },
+    {
+     "label": "Write a new message instead, when whoever has the late work can't be written to",
+     "to": "/[school]/messages/new",
+     "when": "Asking about late work whose holder has left or no longer signs in",
+     "at": "app/[school]/messages/new/page.tsx:240"
     }
    ],
    "access": [
@@ -21340,7 +21352,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff, offered the office and every colleague on Rahat, and about a child within their reach for notices whose parent is on Rahat, the child's parents (request_people(), migration 20261110150000). Nobody is offered a leaver, a child or themselves",
-     "at": "app/[school]/messages/new/page.tsx:204",
+     "at": "app/[school]/messages/new/page.tsx:262",
      "text": "readRequestPeople(actor.supabase, actor.schoolId, \"staff\", about?.id ?? null),"
     }
    ],

@@ -46,9 +46,19 @@ export const BELL_DAYS = 3;
  * oldest came in" for one card that stands for several; "Proposed" for a
  * change Rahat proposed in a chat, waiting for Approve (./rahat-card-items.ts);
  * "Handed to you" for a department's message its head or the admin handed on
- * (lib/requests/news.ts).
+ * (lib/requests/news.ts); "Reached you" for late work that moved up the line
+ * to the person (lib/requests/late.ts).
  */
-export type ArrivedVerb = "Asked" | "Sent" | "Sent back" | "Applied" | "The oldest came in" | "Proposed" | "Prepared while you were away" | "Handed to you";
+export type ArrivedVerb =
+  | "Asked"
+  | "Sent"
+  | "Sent back"
+  | "Applied"
+  | "The oldest came in"
+  | "Proposed"
+  | "Prepared while you were away"
+  | "Handed to you"
+  | "Reached you";
 
 export type WaitingItem = {
   /** Stable for the same piece of work, so a person's clearing can name it. */
