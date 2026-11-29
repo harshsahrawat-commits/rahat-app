@@ -600,8 +600,9 @@ export type LeftNeed = { staffId: string; name: string; leftOn: string; from: st
  * person's Sections that nobody has taken over (leftOnDay()), with the first
  * day such a lesson is still to come. Until someone leaves, one read of the
  * staff with a last day answers: nothing. Only then does it ask whom the
- * person arranges for, and whether any of those leavers' lessons still runs
- * from today; a teacher who left in an earlier session has none.
+ * person arranges for, and whether a lesson of one of them in the sessions
+ * of those days still runs from today. A lesson of an earlier session, which
+ * may carry no last day of its own, is not asked.
  */
 export async function readLeftNeeds(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<LeftNeed[]> {
   const { supabase, schoolId } = actor;
@@ -610,19 +611,26 @@ export async function readLeftNeeds(actor: StaffActor, today: string, calendars:
   if (leavers.length === 0) return [];
   const mine = await sectionsIArrange(supabase, schoolId);
   if (mine.size === 0) return [];
+  const sessions = await sessionsBetween(supabase, schoolId, today, last);
+  if (sessions.length === 0) return [];
   const running = await Promise.all(
     inPieces(leavers.map((s) => s.id)).map(
       async (ids) =>
-        readData(await supabase.from("lessons").select("id").eq("school_id", schoolId).in("staff_id", ids).or(`valid_to.is.null,valid_to.gte.${today}`).limit(1)) ?? [],
+        readData(
+          await supabase
+            .from("lessons")
+            .select("id")
+            .eq("school_id", schoolId)
+            .in("session_id", sessions.map((s) => s.id))
+            .in("staff_id", ids)
+            .or(`valid_to.is.null,valid_to.gte.${today}`)
+            .limit(1),
+        ) ?? [],
     ),
   );
   if (running.every((r) => r.length === 0)) return [];
 
-  const [sessions, absences, staff] = await Promise.all([
-    sessionsBetween(supabase, schoolId, today, last),
-    readAbsences(supabase, schoolId, today, last, { takenBack: true }),
-    readStaff(supabase, schoolId, today),
-  ]);
+  const [absences, staff] = await Promise.all([readAbsences(supabase, schoolId, today, last, { takenBack: true }), readStaff(supabase, schoolId, today)]);
   const names = new Map(staff.map((s) => [s.id, s.name] as const));
   // Each session is read once, however many of its days are looked at.
   const read = new Map<string, Promise<SessionData>>();

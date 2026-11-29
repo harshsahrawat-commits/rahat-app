@@ -5,10 +5,13 @@
  * the day runs. It only shows them: a substitute is confirmed only for a
  * teacher who is away (confirm_cover()), so the page says the admin gives
  * each lesson to another teacher in the timetable, and that until then
- * someone has to take each class. Read by leftOnDay() in
+ * someone has to take each class. On a day ahead whose last day has not
+ * passed yet, it says the admin does that the day after it, since a change
+ * in the timetable starts the day it is made. Read by leftOnDay() in
  * lib/timetable/cover-day.ts.
  */
 
+import { addDays } from "@/lib/calendar/days";
 import type { DayPeriod, LeftTeacher } from "@/lib/timetable/cover-day";
 import { PROSE } from "@/lib/page-frame";
 import { clockInWords } from "@/lib/timetable/times";
@@ -17,13 +20,15 @@ import type { CoverLabels } from "./read";
 
 type Props = {
   left: readonly LeftTeacher[];
+  /** Today in India: a last day not passed yet is spoken of ahead. */
+  today: string;
   periods: readonly DayPeriod[];
   names: Record<string, string>;
   labels: CoverLabels;
   copy: CoverCopy;
 };
 
-export default function LeftLessons({ left, periods, names, labels, copy }: Props) {
+export default function LeftLessons({ left, today, periods, names, labels, copy }: Props) {
   const w = copy.left;
   const period = new Map(periods.map((p) => [p.id, p] as const));
   return (
@@ -38,7 +43,8 @@ export default function LeftLessons({ left, periods, names, labels, copy }: Prop
             <h3 id={`left-${t.staffId}`} className="font-heading text-[22px] font-semibold leading-[1.25] text-text">
               {names[t.staffId] ?? ""}
             </h3>
-            <p className="mt-2 text-[16px] leading-[1.45] text-text">{w.lastDay(dayNamed(t.leftOn))}</p>
+            <p className="mt-2 text-[16px] leading-[1.45] text-text">{w.lastDay(dayNamed(t.leftOn), t.leftOn < today)}</p>
+            {t.leftOn < today ? null : <p className="mt-1 text-[16px] leading-[1.45] text-muted">{w.notYet(dayNamed(addDays(t.leftOn, 1)))}</p>}
             <table className="mt-4 w-full border-collapse text-left">
               <caption className="sr-only">{w.tableLabel(names[t.staffId] ?? "")}</caption>
               <thead>

@@ -133,7 +133,7 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
               mayEndLeaveOf={page.mayEndLeaveOf}
             />
           )}
-          {page.periods.length > 0 && page.left.length > 0 ? <LeftLessons left={page.left} periods={page.periods} names={page.names} labels={page.labels} copy={copy} /> : null}
+          {page.periods.length > 0 && page.left.length > 0 ? <LeftLessons left={page.left} today={today} periods={page.periods} names={page.names} labels={page.labels} copy={copy} /> : null}
         </CoverVoice>
       )}
     </div>

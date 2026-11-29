@@ -282,14 +282,24 @@ export function coverCopy(t: Terms) {
      */
     left: {
       heading: "Lessons of teachers who have left",
-      lastDay: (day: string) => `Their last day was ${day}. Nobody teaches these lessons now.`,
-      hint: "The admin gives each lesson to another teacher in School set-up › Timetable. Until then, find someone to take each class: a substitution here is only for a teacher who is away.",
+      hint: "A substitution here is only for a teacher who is away. Until the admin gives each of these lessons to another teacher in School set-up › Timetable, find someone to take the class.",
+      /** Her last day has passed (today is after it); otherwise the page is looking ahead. */
+      lastDay: (day: string, passed: boolean) =>
+        passed ? `Their last day was ${day}. Nobody teaches these lessons now.` : `Their last day is ${day}. Nobody teaches these lessons after it.`,
+      /**
+       * A change in the timetable starts the day it is made
+       * (app/actions/setup-lessons.ts), so giving a lesson away before her
+       * last day would take it off her early.
+       */
+      notYet: (dayAfter: string) => `A change in the timetable starts the day it is made, so the admin gives them away on ${dayAfter}.`,
       tableLabel: (name: string) => `${name}'s lessons with no teacher`,
       teacher: "Teacher",
       nobody: "Nobody",
       what: (name: string, when: string) => `${name}'s lessons have no teacher ${when}`,
-      detail: (lastDay: string, passed: boolean) =>
-        `Their last day ${passed ? "was" : "is"} ${lastDay}. The admin gives each lesson to another teacher in School set-up › Timetable; until then, each class needs someone.`,
+      detail: (lastDay: string, dayAfter: string, passed: boolean) =>
+        passed
+          ? `Their last day was ${lastDay}. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.`
+          : `Their last day is ${lastDay}. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on ${dayAfter}.`,
       action: "See the lessons",
     },
     arrange: "Arrange substitutions for absent teachers",

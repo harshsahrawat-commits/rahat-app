@@ -38,14 +38,15 @@ export function coverWaitingItems(slug: string, needs: readonly CoverNeedDay[], 
  * taken them over (#1106): due on the first such day, opening the
  * Substitution page on it. It stays until the admin gives each lesson to
  * another teacher in the timetable, since a substitute can be confirmed only
- * for a teacher who is away.
+ * for a teacher who is away. Before her last day it says to do that the day
+ * after: a change in the timetable starts the day it is made.
  */
 export function leftWaitingItems(slug: string, left: readonly LeftNeed[], today: string, terms: Terms): WaitingItem[] {
   const w = coverCopy(terms).left;
   return left.map((n) => ({
     key: `cover-left:${n.staffId}`,
     what: w.what(n.name, n.from === today ? "today" : n.from === addDays(today, 1) ? "from tomorrow" : `from ${dayNamed(n.from)}`),
-    detail: w.detail(dayNamed(n.leftOn), n.leftOn < today),
+    detail: w.detail(dayNamed(n.leftOn), dayNamed(addDays(n.leftOn, 1)), n.leftOn < today),
     dueOn: n.from,
     arrivedOn: today,
     arrived: null,

@@ -438,7 +438,10 @@ inside each save, so the screens only propose.
   is away, and `report_absence()` refuses an absence after a last day, so the
   page says the admin gives each lesson to another teacher here in School
   set-up › Timetable (on the Section's week, Edit), and that until then someone
-  has to take each class. A lesson the admin gave to another teacher has ended
+  has to take each class. On a day ahead whose teacher's last day has not
+  passed yet, it reads "Their last day is …" and says the admin gives the
+  lessons away the day after it, since a change in the timetable starts the
+  day it is made and would take them off her early. A lesson the admin gave to another teacher has ended
   and is that teacher's lesson from then, so it leaves the list; a lesson an
   absence of hers still takes her out of stays on her card among those away.
   Day-by-day substitutes for a leaver's lessons come with the leaving plan's
@@ -457,7 +460,8 @@ inside each save, so the screens only propose.
   and nobody away answers for everyone. Beside them, one item for each teacher
   whose lessons there will have no teacher in those days because her last day
   passes, "Mrs Gupta's lessons have no teacher from Friday 1 January" ("today"
-  once it has passed), with her last day and the admin's way out, due on the
+  once it has passed), with her last day and the admin's way out (on the day
+  after it, while it has not passed), due on the
   first such day and opening the page on it, until the admin gives each lesson
   away (`leftWaitingItems()`, read by `readLeftNeeds()`). Until someone has a
   last day, one read of the staff with one answers for everyone.
