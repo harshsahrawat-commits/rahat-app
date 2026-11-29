@@ -57,7 +57,7 @@ describe("schoolAttendanceTileWords", () => {
     expect(words).toMatchObject({
       count: "36",
       line: "present, of 40 children marked so far (60 in school)",
-      detail: "1 register is late:",
+      detail: "1 attendance register is late:",
       late: [{ sectionId: "b", words: "8-B: 10 of 30 marked (due by 8:40 am)" }],
       more: null,
       failed: false,
@@ -68,10 +68,10 @@ describe("schoolAttendanceTileWords", () => {
     expect(schoolAttendanceTileWords(schoolAttendanceToday([section({ marked: 30, present: 29 })], "12:00"))).toMatchObject({
       count: "29",
       line: "present, of all 30 children",
-      detail: "Every register is in.",
+      detail: "Every attendance register is in.",
     });
     expect(schoolAttendanceTileWords(schoolAttendanceToday([section({ open: false })], "12:00"))).toMatchObject({ count: null, line: "No Section has school today." });
-    expect(schoolAttendanceTileWords(schoolAttendanceToday([section({})], "08:00"))).toMatchObject({ count: null, line: "No register is taken yet today.", detail: null });
+    expect(schoolAttendanceTileWords(schoolAttendanceToday([section({})], "08:00"))).toMatchObject({ count: null, line: "No attendance register is taken yet today.", detail: null });
     expect(schoolAttendanceTileWords({ failed: true })).toMatchObject({ count: null, failed: true });
   });
 
@@ -81,6 +81,6 @@ describe("schoolAttendanceTileWords", () => {
     expect(words.late).toHaveLength(6);
     expect(words.late[0]).toEqual({ sectionId: "0", words: "1-A: not taken (due by 8:40 am)" });
     expect(words.more).toBe("and 2 more");
-    expect(words.detail).toBe("8 registers are late:");
+    expect(words.detail).toBe("8 attendance registers are late:");
   });
 });

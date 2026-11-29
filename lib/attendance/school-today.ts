@@ -78,10 +78,10 @@ export const SCHOOL_ATTENDANCE_WORDS = {
   /** Under the count: "present, of 412 children marked so far". */
   line: (marked: number, all: number) =>
     marked >= all ? `present, of all ${children(all)}` : `present, of ${children(marked)} marked so far (${all} in school)`,
-  noneMarked: "No register is taken yet today.",
+  noneMarked: "No attendance register is taken yet today.",
   closed: "No Section has school today.",
-  allIn: "Every register is in.",
-  lateHeading: (n: number) => (n === 1 ? "1 register is late:" : `${n} registers are late:`),
+  allIn: "Every attendance register is in.",
+  lateHeading: (n: number) => (n === 1 ? "1 attendance register is late:" : `${n} attendance registers are late:`),
   late: (r: LateRegister) =>
     r.marked === 0 ? `${r.label}: not taken (due by ${clockInWords(r.lateAt)})` : `${r.label}: ${r.marked} of ${r.children} marked (due by ${clockInWords(r.lateAt)})`,
   more: (n: number) => `and ${n} more`,
