@@ -143,7 +143,8 @@ import { signingsWaitingForMe } from "./workspace/signing-reads";
 import { cardsSentBack, cardsToIssue } from "./report-cards/waiting-reads";
 import { staffReminders } from "./reminders";
 import { staffMeetingSlots } from "./meeting-slots";
-import { staffRequestNews } from "./requests-reads";
+import { staffLateWork, staffRequestNews } from "./requests-reads";
+import { withLateWork } from "@/lib/requests/late";
 import { slotItem } from "@/lib/my-calendar/soon";
 import { readCoverNeeds } from "./cover/read";
 import { coverWaitingItems } from "./cover/waiting-item";
@@ -176,7 +177,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
   const own = ownCodes(actor);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late] = await Promise.all([
     // Both by the person's own codes: the admin may take any register and admit children but is not asked to (#1025, #1051).
     own.then((codes) => (takesAttendance({ codes }) ? registerItems(actor, slug, today, calendars) : [])),
     own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
@@ -212,6 +213,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     recheckItems(actor, slug, today),
     datedRecheckItems(actor, slug, today, calendars),
     attendanceRuleWarnings(actor, slug, today, calendars),
+    staffLateWork(slug),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -229,7 +231,9 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const fromRahat = answers.cards.map((c) => rahatCardItem(slug, c));
   const due = (reminders?.due ?? []).map((r) => reminderItem(slug, r, today));
   const meetingsToday = (meetings?.slots ?? []).map((m) => slotItem(m, `/${slug}/calendar?on=${m.day}`));
-  const fromConversations = prepared.conversations;
+  // Late work that waits for them: a conversation already in the list carries its lateness; the rest are items of their own.
+  const lateWork = withLateWork(slug, late ?? [], prepared.conversations);
+  const fromConversations = [...lateWork.conversations, ...lateWork.items];
   const items = inSchoolDays(
     [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings],
     calendars,

@@ -22,6 +22,10 @@
  * fails the renames already made are put back, so a save never leaves a
  * school half renamed.
  *
+ * How many school days late work waits at each step before it moves up the
+ * line is one more (docs/communication.md, "Late work moves up the line"): an
+ * empty box is Rahat's 1, and removes the row.
+ *
  * The cover suggestions (docs/timetable.md, "The Substitution page") are three more:
  * the most covers Rahat suggests for one teacher in a day (an empty box is
  * Rahat's 2, and removes the row), whether it suggests the principal, and
@@ -73,17 +77,8 @@ const notAdmin: Refusal = { ok: false, error: ADMIN_COPY.refusals.notAdmin };
 
 /** The registry's reason for refusing a value, in words, against the field. */
 function inputRefusal(reason: Extract<SettingInput, { ok: false }>["reason"], key?: SettingKey): Refusal {
-  const hours = key === "standing_answer_hours";
-  const error =
-    reason === "not_an_option"
-      ? copy.errors.notAnOption
-      : reason === "not_a_whole_number"
-        ? hours
-          ? copy.standingAnswers.errors.notWholeNumber
-          : copy.errors.notWholeNumber
-        : hours
-          ? copy.standingAnswers.errors.outOfRange
-          : copy.errors.outOfRange;
+  const own = key === "standing_answer_hours" ? copy.standingAnswers.errors : key === "late_work_step_days" ? copy.lateWork.errors : copy.errors;
+  const error = reason === "not_an_option" ? copy.errors.notAnOption : reason === "not_a_whole_number" ? own.notWholeNumber : own.outOfRange;
   return { ok: false, error, field: "value" };
 }
 
@@ -98,7 +93,9 @@ function settingRefusal(error: DbError, key: SettingKey): Refusal {
             ? copy.errors.outOfRange
             : key === "standing_answer_hours"
               ? copy.standingAnswers.errors.outOfRange
-              : key === "cover_max_a_day"
+              : key === "late_work_step_days"
+                ? copy.lateWork.errors.outOfRange
+                : key === "cover_max_a_day"
                 ? timetableCover.maxADayWrong
                 : copy.errors.notAnOption,
         field: "value",
@@ -302,7 +299,10 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  * Rahat's default. Already having none is not a refusal: the school ends up as
  * the admin asked, and the page redraws to show it.
  */
-async function clearSetting(actor: AdminActor, key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day"): Promise<SetupResult> {
+async function clearSetting(
+  actor: AdminActor,
+  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days",
+): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
     .delete()
@@ -391,6 +391,31 @@ export async function saveStandingAnswerHours(slug: string, raw: string): Promis
   if (!saved.ok) return saved;
 
   await recordSetting(actor, saved.id, "school_setting.updated", "standing_answer_hours", value);
+  revalidatePath("/[school]", "layout");
+  return { ok: true, id: saved.id };
+}
+
+/**
+ * Saves how many school days late work waits at each step before it moves up
+ * the line (docs/communication.md, "Late work moves up the line"), as typed:
+ * a whole number from 1 to 5. An empty box removes the row, so the school is
+ * back on Rahat's 1. Rahat's clock reads it at each run, so work already late
+ * takes its next step by the new number.
+ */
+export async function saveLateWorkStepDays(slug: string, raw: string): Promise<SetupResult> {
+  const parsed = parseSettingInput("late_work_step_days", String(raw ?? ""));
+  if (!parsed.ok) return inputRefusal(parsed.reason, "late_work_step_days");
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  if (parsed.value === null) return clearSetting(actor, "late_work_step_days");
+  const value = parsed.value as number;
+
+  const saved = await writeSetting(actor, "late_work_step_days", value);
+  if (!saved.ok) return saved;
+
+  await recordSetting(actor, saved.id, "school_setting.updated", "late_work_step_days", value);
   revalidatePath("/[school]", "layout");
   return { ok: true, id: saved.id };
 }
