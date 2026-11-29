@@ -81714,7 +81714,7 @@
      "kind": "link",
      "written": "/team",
      "pattern": "/team",
-     "at": "app/team/[school]/page.tsx:56",
+     "at": "app/team/[school]/page.tsx:58",
      "from": "screen",
      "targets": [
       "/team"
@@ -81724,7 +81724,7 @@
      "kind": "link",
      "written": "/team/${school.slug}/feedback",
      "pattern": "/team/*/feedback",
-     "at": "app/team/[school]/page.tsx:91",
+     "at": "app/team/[school]/page.tsx:93",
      "from": "screen",
      "targets": [
       "/team/[school]/feedback"
@@ -81734,7 +81734,7 @@
      "kind": "link",
      "written": "/team/${school.slug}/plan",
      "pattern": "/team/*/plan",
-     "at": "app/team/[school]/page.tsx:150",
+     "at": "app/team/[school]/page.tsx:161",
      "from": "screen",
      "targets": [
       "/team/[school]/plan"
@@ -81744,7 +81744,7 @@
      "kind": "link",
      "written": "/team/${school.slug}/feedback",
      "pattern": "/team/*/feedback",
-     "at": "app/team/[school]/page.tsx:156",
+     "at": "app/team/[school]/page.tsx:167",
      "from": "screen",
      "targets": [
       "/team/[school]/feedback"
@@ -81839,6 +81839,31 @@
     {
      "action": "case-file.addCaseNote",
      "at": "app/team/[school]/AddNote.tsx:15",
+     "from": "screen"
+    },
+    {
+     "action": "case-emails.approveCaseQuestion",
+     "at": "app/team/[school]/MorningQuestions.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "case-emails.changeCaseQuestion",
+     "at": "app/team/[school]/MorningQuestions.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "case-emails.sendCaseEmail",
+     "at": "app/team/[school]/MorningQuestions.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "case-emails.withdrawCaseQuestion",
+     "at": "app/team/[school]/MorningQuestions.tsx:14",
+     "from": "screen"
+    },
+    {
+     "action": "case-emails.CaseEmailField",
+     "at": "app/team/[school]/MorningQuestions.tsx:14",
      "from": "screen"
     },
     {

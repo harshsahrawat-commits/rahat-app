@@ -14,6 +14,7 @@ import PeopleChosen from "./PeopleChosen";
 import SourceList from "./SourceList";
 import UploadFiles from "./UploadFiles";
 import { CASE_COPY, caseSchool, peopleView, sourcesView } from "./case-view";
+import { emailsView } from "./emails-view";
 import { findingsLines } from "./findings-view";
 import { nightView, type NightStatus } from "./night-view";
 import { PLAN_COPY } from "./plan/plan-copy";
@@ -28,10 +29,11 @@ import { readLines } from "./reading-view";
  * document and photo is what Rahat has read in it so far, with the way to
  * its own page (sources/[source]/page.tsx), where a member has Rahat read
  * it and checks the reading. Above them is last night's reading (A6): the
- * owner's brief, this morning's questions and the contradictions found. The
- * week-two plan has its own page (plan/page.tsx, A11), linked under the lead,
- * and so does the school's Feedback and ideas (feedback/page.tsx, F1), linked
- * whether or not a case is open, since feedback arrives after go-live.
+ * owner's brief, this morning's questions, approved and emailed from here
+ * (A9), and the contradictions found. The week-two plan has its own page
+ * (plan/page.tsx, A11), linked under the lead, and so does the school's
+ * Feedback and ideas (feedback/page.tsx, F1), linked whether or not a case is
+ * open, since feedback arrives after go-live.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
  * Next builds this page whether or not the layout renders it, and for anyone
@@ -98,7 +100,7 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
   }
 
   // Through the team's own functions: nobody holds a right on a case table.
-  const [peopleRead, sourcesRead, filesRead, proposalsRead, findingsRead, readingsRead, nightsRead, questionsRead, contradictionsRead, linksRead, statusRead] =
+  const [peopleRead, sourcesRead, filesRead, proposalsRead, findingsRead, readingsRead, nightsRead, questionsRead, contradictionsRead, linksRead, statusRead, emailsRead, emailLinksRead] =
     await Promise.all([
       caseRows(supabase, "case_people", school.caseId),
       caseRows(supabase, "case_sources", school.caseId),
@@ -111,6 +113,8 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
       caseRows(supabase, "case_contradictions", school.caseId),
       caseRows(supabase, "case_contradiction_findings", school.caseId),
       supabase.rpc("case_night_status", { p_case: school.caseId }),
+      caseRows(supabase, "case_emails", school.caseId),
+      caseRows(supabase, "case_email_questions", school.caseId),
     ]);
   const peopleRows = readData(peopleRead) ?? [];
   const people = peopleView(peopleRows);
@@ -131,6 +135,13 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
     findings: findingRows,
     contradictions: readData(contradictionsRead) ?? [],
     links: readData(linksRead) ?? [],
+  });
+  // Who has approved questions to send by email, and how their last email went (A9).
+  const emails = emailsView({
+    people: peopleRows,
+    questions: readData(questionsRead) ?? [],
+    emails: readData(emailsRead) ?? [],
+    links: readData(emailLinksRead) ?? [],
   });
   const cut = sources.all > sources.shown ? CASE_COPY.sources.cut(sources.shown, sources.all) : null;
   const askable = people.chosen.map((p) => ({ id: p.id, name: p.name }));
@@ -159,7 +170,7 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
         <span className="text-muted">{`: ${TEAM_FEEDBACK_WORDS.toFeedbackLead}`}</span>
       </p>
 
-      <LastNight view={night} />
+      <LastNight view={night} slug={school.slug} emails={emails} />
 
       <div className="mt-12 grid gap-x-16 gap-y-14 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <section aria-labelledby="case-sources">

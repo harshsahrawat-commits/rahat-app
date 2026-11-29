@@ -21,7 +21,7 @@ const NIGHT = {
 };
 const question = (over: Record<string, unknown> = {}) => ({
   id: "q-1", person_id: SHARMA.id, body: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.",
-  via: "email", night_id: NIGHT.id, sent_at: null, withdrawn_at: null, answered_by_source_id: null, ...over,
+  via: "email", night_id: NIGHT.id, approved_at: null, sent_at: null, withdrawn_at: null, answered_by_source_id: null, ...over,
 });
 const FINDINGS = [
   { id: "f-1", source_id: "s-hand", sentence: "A lunch-duty rota is followed.", outcome: "written_down", struck_at: null },
@@ -60,7 +60,7 @@ describe("nightView", () => {
       // A struck finding is not looked at again.
       toLookAt: ["A lunch-duty rota is followed. The page is hard to read."],
       questions: [
-        { id: "q-1", to: "To Mrs Sharma, Class teacher, by email", text: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first." },
+        { id: "q-1", personId: SHARMA.id, to: "To Mrs Sharma, Class teacher, by email", text: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.", byEmail: true, approved: false },
       ],
       contradictions: [{ about: "Whether the rota is followed.", findings: ["A lunch-duty rota is followed.", "Nobody follows the rota."] }],
     });
@@ -82,8 +82,8 @@ describe("nightView", () => {
     });
     // q-old was written by an earlier night and is still waiting: no later night writes it again.
     expect(v.saved!.questions).toEqual([
-      { id: "q-old", to: "To Mrs Sharma, Class teacher, by email", text: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first." },
-      { id: "q-rao", to: "To Ms Rao, Office, in person", text: "Who takes lunch duty on Saturdays?", why: null, unsure: null },
+      { id: "q-old", personId: SHARMA.id, to: "To Mrs Sharma, Class teacher, by email", text: "Who takes lunch duty on Saturdays?", why: "Turns may skip Saturdays.", unsure: "Check the handbook first.", byEmail: true, approved: false },
+      { id: "q-rao", personId: RAO.id, to: "To Ms Rao, Office, in person", text: "Who takes lunch duty on Saturdays?", why: null, unsure: null, byEmail: false, approved: false },
     ]);
   });
 

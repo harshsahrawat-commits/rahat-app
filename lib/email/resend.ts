@@ -25,9 +25,17 @@ const DEFAULT_FROM = "Rahat <no-reply@mail.userahat.com>";
 const DEFAULT_REPLY_TO = "harsh@userahat.com";
 
 export type SendEmailInput = { to: string; subject: string; text: string; html?: string };
+/** An email whose replies come back to an address of its own (an email of questions, A9). */
+export type SendTrackedEmailInput = SendEmailInput & { replyTo: string };
 
 export type SendEmailResult =
   | { ok: true }
+  | { ok: false; skipped: true }
+  | { ok: false; skipped: false; error: string };
+
+/** As SendEmailResult, with the provider's id for the email once it was taken (null from Mailpit, or when none came back). */
+export type SendTrackedEmailResult =
+  | { ok: true; id: string | null }
   | { ok: false; skipped: true }
   | { ok: false; skipped: false; error: string };
 
@@ -44,7 +52,7 @@ function localMailpit(): string | null {
   }
 }
 
-async function sendToMailpit(origin: string, input: SendEmailInput): Promise<SendEmailResult> {
+async function sendToMailpit(origin: string, input: SendEmailInput & { replyTo?: string }): Promise<SendTrackedEmailResult> {
   const from = process.env.PRODUCT_FROM_EMAIL || DEFAULT_FROM;
   const match = /^(.*)<([^>]+)>\s*$/.exec(from);
   try {
@@ -54,6 +62,7 @@ async function sendToMailpit(origin: string, input: SendEmailInput): Promise<Sen
       body: JSON.stringify({
         From: match ? { Name: match[1]!.trim(), Email: match[2]!.trim() } : { Email: from.trim() },
         To: [{ Email: input.to }],
+        ...(input.replyTo ? { ReplyTo: [{ Email: input.replyTo }] } : {}),
         Subject: input.subject,
         Text: input.text,
         ...(input.html ? { HTML: input.html } : {}),
@@ -63,7 +72,7 @@ async function sendToMailpit(origin: string, input: SendEmailInput): Promise<Sen
       console.error(`[email] the local Mailpit returned ${res.status}`);
       return { ok: false, skipped: false, error: `mailpit_${res.status}` };
     }
-    return { ok: true };
+    return { ok: true, id: null };
   } catch (err) {
     console.error("[email] Failed to reach the local Mailpit:", err);
     return { ok: false, skipped: false, error: "network" };
@@ -71,6 +80,20 @@ async function sendToMailpit(origin: string, input: SendEmailInput): Promise<Sen
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+  const sent = await deliver(input);
+  return sent.ok ? { ok: true } : sent;
+}
+
+/**
+ * Sends an email whose replies go to `replyTo` in place of Rahat's usual
+ * reply address, and hands back the provider's id for it, so the email can
+ * be recorded as sent with that id (an email of questions, A9).
+ */
+export async function sendTrackedEmail(input: SendTrackedEmailInput): Promise<SendTrackedEmailResult> {
+  return deliver(input);
+}
+
+async function deliver(input: SendEmailInput & { replyTo?: string }): Promise<SendTrackedEmailResult> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     const mailpit = localMailpit();
@@ -79,7 +102,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     return { ok: false, skipped: true };
   }
   const from = process.env.PRODUCT_FROM_EMAIL || DEFAULT_FROM;
-  const replyTo = process.env.PRODUCT_REPLY_TO || DEFAULT_REPLY_TO;
+  const replyTo = input.replyTo || process.env.PRODUCT_REPLY_TO || DEFAULT_REPLY_TO;
   try {
     const res = await fetch(RESEND_ENDPOINT, {
       method: "POST",
@@ -98,7 +121,9 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       console.error(`[email] Resend returned ${res.status}: ${detail.slice(0, 300)}`);
       return { ok: false, skipped: false, error: `resend_${res.status}` };
     }
-    return { ok: true };
+    // Resend answers { id } for an email it took (its API reference, read through Context7).
+    const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
+    return { ok: true, id: typeof body?.id === "string" && body.id !== "" ? body.id : null };
   } catch (err) {
     console.error("[email] Failed to send:", err);
     return { ok: false, skipped: false, error: "network" };
