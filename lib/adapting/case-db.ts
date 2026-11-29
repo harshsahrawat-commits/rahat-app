@@ -33,7 +33,9 @@ export type CaseReadTable =
   | "case_contradictions"
   | "case_contradiction_findings"
   | "case_question_findings"
-  | "case_plans";
+  | "case_plans"
+  | "case_emails"
+  | "case_email_questions";
 /** Every case table takes a new row; adding to onboarding_cases opens a case. */
 export type CaseAddTable = CaseReadTable | "onboarding_cases";
 /** The tables whose rows take a change. A case, a file, a reading and a link never change. */
@@ -45,7 +47,8 @@ export type CaseChangeTable =
   | "case_proposals"
   | "case_findings"
   | "case_contradictions"
-  | "case_plans";
+  | "case_plans"
+  | "case_emails";
 /** The two tables of links, the only rows of a case that are ever taken out. */
 export type CaseLinkTable = "case_contradiction_findings" | "case_question_findings";
 

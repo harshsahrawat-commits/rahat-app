@@ -47,7 +47,10 @@ export function buildQuestionEmail(input: QuestionEmailInput): QuestionEmail {
   if (questions.length === 0) return { ok: false, reason: "no_questions" };
   if (questions.length > QUESTIONS_PER_PERSON) return { ok: false, reason: "too_many" };
   const school = tidy(input.schoolName);
-  const askedBy = tidy(input.askedBy);
+  // "Mrs Kapoor, the principal" is written as the team types it; set before "asked me", an aside
+  // like that is closed with a comma of its own ("Mrs Kapoor, the principal, asked me").
+  const named = tidy(input.askedBy).replace(/[\s,.;:]+$/, "");
+  const askedBy = named.includes(",") ? `${named},` : named;
   const owner = tidy(input.ownerName);
   if (!school || !owner || (input.first && !askedBy)) return { ok: false, reason: "missing_name" };
 
