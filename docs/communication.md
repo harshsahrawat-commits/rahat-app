@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask the admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-11-28 at 2343e72
+verified: 2026-11-28 at 3b85e5f
 ---
 # Requests: people reach each other through Rahat
 
@@ -570,7 +570,7 @@ page included.
 **The steps.** Counted in school days after that day, by the calendar
 leave counts by (`school_days_late()`, `school_open_on()`), with N the
 school's `late_work_step_days` (1 by default, 1 to 5; the setting's card on
-School set-up comes with the screens): day 1, whoever has it is reminded; day
+School set-up is "Late work moving up"): day 1, whoever has it is reminded; day
 1 + N, the one above them; day 1 + 2N, the principal. Each step is taken once,
 by Rahat's clock (`late_work_steps()`, run last by `requests_upkeep()`), to
 whoever holds that place that day, each person at most once for each piece of
@@ -604,8 +604,24 @@ open the conversation (they are already a side of it, as a department's head
 or the admin is of a department's work). Never its messages: a head of
 someone's own conversation, or the principal, sees the item and not the words.
 
-Built so far: the database (migration `20261128100000_late_work_moves_up.sql`).
-The items in "Waiting for you" and the setting's card come next.
+**In "Waiting for you"** (`withLateWork()`, `lib/requests/late.ts`, read by
+`app/[school]/waiting.ts`): each piece of late work is one item, "Late:
+Payslip question" with "From Mrs Sharma · 3 school days late · With Mr Arun
+(Finance)", counted by the bell (its needed-by day past, or, for a family's
+message, from the day it reached the person). A conversation already waiting
+for the person carries "1 school day late" in its own second line instead of
+a second item, which is how the holder's reminder usually shows. Whoever may
+open the conversation opens it; the one above or the principal who may not
+gets "Ask Mr Arun" (or "Ask Finance", "Ask the office" when nobody has taken
+it), New message with `?late=` written to whoever has it only, titled
+"About: Payslip question": a new conversation, never the late one's words.
+
+**The setting** is the card "Late work moving up" in School set-up's
+Settings (`saveLateWorkStepDays()`, `app/actions/setup-settings.ts`): a whole
+number of school days from 1 to 5, an empty box for Rahat's 1.
+
+Built: the database (migration `20261128100000_late_work_moves_up.sql`), the
+items, "Ask" and the setting's card.
 
 ## 4. Rahat's part
 
@@ -1100,10 +1116,6 @@ counters run from day one, read on the Rahat team's side only.
   person's tap; NextGen's data carries several of them as data without a flow.
 - **A sender closing an overdue family deadline item without withdrawing the
   notice** (decision 11's "closed by the sender").
-- **Late work's screens**: the holder's, the one above's and the principal's
-  items in "Waiting for you", and the step's card in School set-up (section
-  3, "Late work moves up the line"), built in the pull request after its
-  migration.
 - **Attachments on a request**, which wait for parents' uploads (documents).
 - **A request between staff about an applicant**, which waits for the child's
   record, since a request has no column for an application.
