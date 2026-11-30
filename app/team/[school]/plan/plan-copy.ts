@@ -4,7 +4,7 @@
  * in the browser, take only these and none of the case's readers.
  */
 
-import type { OwnerAnswer } from "@/lib/adapting/plan";
+import type { LibraryMark, OwnerAnswer } from "@/lib/adapting/plan";
 
 export const PLAN_COPY = {
   title: "The week-two plan",
@@ -59,13 +59,38 @@ export const PLAN_COPY = {
   },
   gaps: {
     title: "Your answer on what Rahat does not do yet",
-    lead: "The plan tells the heads, for each of these, whether Rahat is building it for every school or does not plan it.",
+    lead: "The plan tells the heads, for each of these, whether Rahat is building it for this school, building it for every school, or does not plan it. Built for this school, it is a part of Rahat switched on for them, ready for any later school that needs it.",
     none: "Nothing in the case needs this answer.",
     need: (why: string) => `Rahat would need: ${why}`,
+    buildHere: "Building it for this school",
     build: "Building it for every school",
     notPlanned: "Not planned",
-    answered: { build_for_every_school: "Your answer: Rahat is building this for every school.", not_planned: "Your answer: this is not planned." } as Record<OwnerAnswer, string>,
+    answered: {
+      build_for_this_school: "Your answer: Rahat is building this for this school.",
+      build_for_every_school: "Your answer: Rahat is building this for every school.",
+      not_planned: "Your answer: this is not planned.",
+    } as Record<OwnerAnswer, string>,
     change: "Change the answer",
+  },
+  library: {
+    lead: "Before your answer, check what Rahat already has: the code, the code graph, the shared memory and the product map. Rahat has no modules yet; once it has, one another school has switched on will count too.",
+    found: "What you found, or where you looked",
+    foundHint: "In plain words, for whoever reads the case next.",
+    built: "Rahat already does this",
+    partlyBuilt: "Rahat does part of this",
+    isNew: "Rahat has nothing like this",
+    marked: {
+      built: "Checked: Rahat already does this. Sort it again as something that fits.",
+      partly_built: "Checked: Rahat does part of this.",
+      new: "Checked: Rahat has nothing like this.",
+    } as Record<LibraryMark, string>,
+    change: "Change the check",
+    takeBack: "Take the check back",
+    cancel: "Cancel",
+    where: "Where Rahat already has it",
+    whereHint: "It becomes a finding that fits there, and the plan sets it up with the rest.",
+    choosePlace: "Choose a place",
+    sortAgain: "Sort it as something that fits",
   },
   choices: {
     title: "The heads' choices",
@@ -83,6 +108,9 @@ export const PLAN_COPY = {
     finance: "Write at most 20 names, each under 200 characters.",
     access: "Write at most 60 lines, each under 400 characters.",
     from: "Say who gave the go-ahead, in under 300 characters.",
+    found: "Say what you found, or where you looked, in under 2,000 characters.",
+    place: "Choose where in Rahat it already is.",
+    unchecked: "Check what Rahat already has first.",
     sameAsLatest: (n: number) => `Nothing has changed since version ${n}.`,
     raced: "Another version was made at the same moment. Reload the page.",
     notLatest: "A newer version has been made since. Reload the page.",
@@ -101,3 +129,4 @@ export const FINANCE_CHARS = 200;
 export const ACCESS_MAX = 60;
 export const ACCESS_CHARS = 400;
 export const GO_AHEAD_FROM_CHARS = 300;
+export { LIBRARY_FOUND_CHARS } from "@/lib/adapting/library-found";

@@ -157,12 +157,34 @@ export function settingsCopy(t: Terms) {
         outOfRange: "The school days must be from 1 to 5.",
       },
     },
+    noticePeriod: {
+      heading: "Notice period",
+      current: (staff: number, family: number) => `Staff give ${daysNotice(staff)} notice; families give ${daysNotice(family)}.`,
+      staffLabel: "Days' notice from a member of staff",
+      staffHint: "A whole number from 0 to 180. Leave it empty for Rahat's 30 days.",
+      familyLabel: "Days' notice from a family",
+      familyHint: "A whole number from 0 to 60. Leave it empty for Rahat's 30 days.",
+      /** Beside each box; hidden from screen readers, as the hint says it. */
+      suffix: "days",
+      note:
+        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it.",
+      errors: {
+        notWholeNumber: "Write the days as a whole number, such as 30.",
+        staffOutOfRange: "A member of staff's notice must be from 0 to 180 days.",
+        familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
+      },
+    },
     errors: {
       notAnOption: "Choose one of the words offered.",
       notWholeNumber: "Write the pass mark as a whole number, such as 33.",
       outOfRange: "The pass mark must be from 1 to 100.",
     },
   };
+}
+
+/** "30 days'", "1 day's". */
+function daysNotice(n: number): string {
+  return n === 1 ? "1 day's" : `${n} days'`;
 }
 
 export type SettingsCopy = ReturnType<typeof settingsCopy>;

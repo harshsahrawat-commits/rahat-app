@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CASE_COPY, caseSchool } from "../case-view";
 import PlanDocument from "./PlanDocument";
 import { GapAnswers, HeadsChoices, MakePlan, VersionMarks } from "./PlanForms";
-import { choicesView, gapsView, PLAN_COPY, planBody, planNow, planPdfHref, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
+import { choicesView, gapsView, PLAN_COPY, placeChoices, planBody, planNow, planPdfHref, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
 
 /**
  * The week-two plan of a school's case file, for the Rahat team
@@ -17,7 +17,7 @@ import { choicesView, gapsView, PLAN_COPY, planBody, planNow, planPdfHref, sameP
  * heads and the lines that hold a chosen person's name, checks it (decision
  * 4), shows it to the heads and records their go-ahead. Beside it are the
  * two answers the plan waits on from him: whether Rahat is building each
- * thing it does not do yet for every school, and which account the heads
+ * thing it does not do yet for this school, for every school or not at all, and which account the heads
  * chose where the school said two things.
  *
  * FOR THE TEAM ONLY, as the case's own page: the check is repeated here
@@ -190,7 +190,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
               {w.gaps.title}
             </h2>
             <p className={`${PROSE} mt-2 ${muted}`}>{w.gaps.lead}</p>
-            <GapAnswers slug={school.slug} gaps={gaps} />
+            <GapAnswers slug={school.slug} gaps={gaps} places={placeChoices()} />
           </section>
           <section aria-labelledby="plan-choices">
             <h2 id="plan-choices" className={h2}>

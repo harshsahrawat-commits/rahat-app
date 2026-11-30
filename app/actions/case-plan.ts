@@ -6,7 +6,7 @@
  * version of the plan from the case, the owner's check before the heads see
  * it (decision 4), the heads' go-ahead as the owner records it, and the two
  * answers the plan waits on from him: whether Rahat is building each thing
- * it does not do yet for every school, and which account the heads chose
+ * it does not do yet for this school, for every school or not at all, and which account the heads chose
  * where the school said two things.
  *
  * MADE BY PLAIN CODE, ON THE SERVER. A version is made here from the case as
@@ -43,6 +43,7 @@ import {
   FINANCE_CHARS,
   FINANCE_MAX,
   gapsView,
+  isPlanPlace,
   PLAN_COPY,
   planBody,
   planNow,
@@ -53,13 +54,14 @@ import {
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
-import type { OwnerAnswer } from "@/lib/adapting/plan";
+import { libraryFoundFits } from "@/lib/adapting/library-found";
+import { LIBRARY_MARKS, OWNER_ANSWERS } from "@/lib/adapting/plan";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Json, Tables } from "@/lib/supabase/database.types";
 
 const r = PLAN_COPY.refusals;
 
-export type PlanField = "finance" | "access" | "from";
+export type PlanField = "finance" | "access" | "from" | "found" | "place";
 type Refusal = CaseRefusal<PlanField>;
 export type PlanResult<T = undefined> = { ok: true; value: T } | Refusal;
 
@@ -239,12 +241,10 @@ export async function recordCasePlanGoAhead(slug: string, input: { planId?: unkn
   return done;
 }
 
-const ANSWERS: readonly OwnerAnswer[] = ["build_for_every_school", "not_planned"];
-
 /** The owner's answer on something Rahat does not do yet, or his answer taken back. Asked only of a finding that speaks for its group. */
 export async function answerCaseGap(slug: string, input: { findingId?: unknown; answer?: unknown }): Promise<PlanResult> {
   if (!isCaseId(input?.findingId)) return refuse(r.gone);
-  const answer = input.answer === null ? null : ANSWERS.find((a) => a === input.answer);
+  const answer = input.answer === null ? null : OWNER_ANSWERS.find((a) => a === input.answer);
   if (answer === undefined) return refuse(r.gone);
   const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
@@ -256,9 +256,62 @@ export async function answerCaseGap(slug: string, input: { findingId?: unknown; 
   if (finding.struck_at !== null) return refuse(r.struck);
   const gap = gapsView(read.c).find((g) => g.id === id);
   if (!gap) return refuse(r.notGap);
+  // The owner answers only once the team's check says Rahat does not already do it.
+  if (answer !== null && (gap.library === null || gap.library.mark === "built")) return refuse(r.unchecked);
   if (gap.answer === answer) return done;
   const changed = await caseChange(m.supabase, "case_findings", m.caseId, id, { owner_answer: answer });
   if (changed.error) return failed("saving the answer on a gap", changed.error);
+  if (changed.data === null) return refuse(r.gone);
+  refresh(m);
+  return done;
+}
+
+/**
+ * The team's check of what Rahat already has before a gap goes to the owner
+ * (A17): already built, partly built or new, with what was found or where
+ * the team looked; or the check taken back (mark null). Asked only of a gap
+ * that speaks for its group, like the owner's answer.
+ */
+export async function markCaseGapLibrary(
+  slug: string,
+  input: { findingId?: unknown; mark?: unknown; found?: unknown; place?: unknown },
+): Promise<PlanResult> {
+  if (!isCaseId(input?.findingId)) return refuse(r.gone);
+  const mark = input.mark === null ? null : LIBRARY_MARKS.find((k) => k === input.mark);
+  if (mark === undefined) return refuse(r.gone);
+  // Rahat already does it: no gap at all, so it is sorted again as a finding that fits, at its place.
+  const place = mark === "built" ? (isPlanPlace(input.place) ? input.place : null) : undefined;
+  if (place === null) return refuse(r.place, "place");
+  const found = mark === null ? null : typeof input.found === "string" ? input.found.trim() : "";
+  if (found !== null && !libraryFoundFits(found)) return refuse(r.found, "found");
+  const m = await caseMemberOfCase(slug);
+  if (!m.ok) return m;
+  const read = await readCase(m);
+  if (!read.ok) return read;
+  const id = input.findingId.toLowerCase();
+  const finding = read.c.findings.find((f) => f.id === id);
+  if (!finding) return refuse(r.gone);
+  if (finding.struck_at !== null) return refuse(r.struck);
+  const gap = gapsView(read.c).find((g) => g.id === id);
+  if (!gap) return refuse(r.notGap);
+  if (place !== undefined) {
+    // The finding that fits keeps the check, so the case still shows what was found, by whom and when.
+    const sorted = await caseChange(m.supabase, "case_findings", m.caseId, id, {
+      outcome: "fits",
+      place,
+      gap_why: null,
+      owner_answer: null,
+      library_mark: "built",
+      library_found: found,
+    });
+    if (sorted.error) return failed("sorting a gap Rahat already does as one that fits", sorted.error);
+    if (sorted.data === null) return refuse(r.gone);
+    refresh(m);
+    return done;
+  }
+  if ((gap.library?.mark ?? null) === mark && (gap.library?.found ?? null) === found) return done;
+  const changed = await caseChange(m.supabase, "case_findings", m.caseId, id, { library_mark: mark, library_found: found });
+  if (changed.error) return failed("saving the check of what Rahat already has", changed.error);
   if (changed.data === null) return refuse(r.gone);
   refresh(m);
   return done;

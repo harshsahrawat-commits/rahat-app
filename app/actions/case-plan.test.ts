@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 
 import { CASE_COPY } from "@/app/team/[school]/case-view";
 import { PLAN_COPY, planBody, planNow, type PlanCase } from "@/app/team/[school]/plan/plan-view";
-import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, recordCasePlanGoAhead } from "./case-plan";
+import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, recordCasePlanGoAhead } from "./case-plan";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
@@ -40,6 +40,9 @@ const finding = (n: number, over: Record<string, unknown> = {}) => ({
   place: null,
   gap_why: null,
   owner_answer: null,
+  // A gap in these fixtures has had the team's check (A17) unless a test says otherwise.
+  library_mark: over.outcome === "gap" ? "new" : null,
+  library_found: over.outcome === "gap" ? "Nothing like it in Rahat." : null,
   same_as: null,
   struck_at: null,
   ...over,
@@ -241,6 +244,71 @@ describe("the owner's answers the plan waits on", () => {
     expect(await answerCaseGap("sunrise", { findingId: id(32), answer: "not_planned" })).toEqual({ ok: false, error: r.notGap });
     setup(rows);
     expect(await answerCaseGap("sunrise", { findingId: id(30), answer: "maybe" })).toEqual({ ok: false, error: r.gone });
+    // Built as a module for this school is the third answer (A16).
+    const here = setup(rows);
+    expect(await answerCaseGap("sunrise", { findingId: id(30), answer: "build_for_this_school" })).toEqual({ ok: true, value: undefined });
+    expect(sent(here, "case_change", "case_findings")[0]).toMatchObject({ p_id: id(30), p_change: { owner_answer: "build_for_this_school" } });
+  });
+
+  it("saves the team's check of what Rahat already has on a gap, with what was found, and takes it back", async () => {
+    const rows = { case_findings: [finding(30, { outcome: "gap", library_mark: null, library_found: null }), finding(32)] };
+    const s = setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "partly_built", found: "  Substitution keeps who takes a period.  " })).toEqual({ ok: true, value: undefined });
+    expect(sent(s, "case_change", "case_findings")[0]).toMatchObject({
+      p_id: id(30),
+      p_change: { library_mark: "partly_built", library_found: "Substitution keeps who takes a period." },
+    });
+    const back = setup({ case_findings: [finding(30, { outcome: "gap", library_mark: "new", library_found: "Nothing." })] });
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: null })).toEqual({ ok: true, value: undefined });
+    expect(sent(back, "case_change", "case_findings")[0]).toMatchObject({ p_change: { library_mark: null, library_found: null } });
+    // A check says what was found; it is one of the three; and only a gap is checked.
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "new", found: "  " })).toEqual({ ok: false, error: r.found, field: "found" });
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "new", found: "x".repeat(2001) })).toEqual({ ok: false, error: r.found, field: "found" });
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "maybe", found: "x" })).toEqual({ ok: false, error: r.gone });
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(32), mark: "new", found: "x" })).toEqual({ ok: false, error: r.notGap });
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "built", found: "x", place: "nowhere" })).toEqual({ ok: false, error: r.place, field: "place" });
+  });
+
+  it("a gap Rahat already does is sorted again as a finding that fits, at the place the team chose, and keeps what the team found", async () => {
+    const built = setup({ case_findings: [finding(30, { outcome: "gap", library_mark: null, library_found: null })] });
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "built", found: "  Substitution already keeps who takes each period.  ", place: "teaching" })).toEqual({ ok: true, value: undefined });
+    expect(sent(built, "case_change", "case_findings")).toHaveLength(1);
+    expect(sent(built, "case_change", "case_findings")[0]).toMatchObject({
+      p_id: id(30),
+      p_change: {
+        outcome: "fits",
+        place: "teaching",
+        gap_why: null,
+        owner_answer: null,
+        library_mark: "built",
+        library_found: "Substitution already keeps who takes each period.",
+      },
+    });
+  });
+
+  it("counts what the team found as the database does, by character: 2,000 emoji are kept and 2,001 are refused", async () => {
+    const rows = { case_findings: [finding(30, { outcome: "gap", library_mark: null, library_found: null })] };
+    const kept = setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "new", found: "\u{1F68C}".repeat(2000) })).toEqual({ ok: true, value: undefined });
+    expect(sent(kept, "case_change", "case_findings")).toHaveLength(1);
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "new", found: "\u{1F68C}".repeat(2001) })).toEqual({ ok: false, error: r.found, field: "found" });
+  });
+
+  it("asks the owner's answer only once the team's check says Rahat does not already do it", async () => {
+    for (const library_mark of [null, "built"]) {
+      setup({ case_findings: [finding(30, { outcome: "gap", library_mark, library_found: library_mark ? "Found." : null })] });
+      expect(await answerCaseGap("sunrise", { findingId: id(30), answer: "not_planned" }), String(library_mark)).toEqual({ ok: false, error: r.unchecked });
+    }
+    // Taking an answer back is never refused.
+    const s = setup({ case_findings: [finding(30, { outcome: "gap", library_mark: null, library_found: null, owner_answer: "not_planned" })] });
+    expect(await answerCaseGap("sunrise", { findingId: id(30), answer: null })).toEqual({ ok: true, value: undefined });
+    expect(sent(s, "case_change", "case_findings")[0]).toMatchObject({ p_change: { owner_answer: null } });
   });
 
   it("records the heads' choice only among what the school said, and takes it back", async () => {

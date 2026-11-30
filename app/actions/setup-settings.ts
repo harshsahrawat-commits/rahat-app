@@ -301,7 +301,7 @@ export async function saveSectionWord(slug: string, word: string): Promise<Setup
  */
 async function clearSetting(
   actor: AdminActor,
-  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days",
+  key: "pass_mark_percent" | "standing_answer_hours" | "cover_max_a_day" | "late_work_step_days" | "staff_notice_days" | "family_notice_days",
 ): Promise<SetupResult> {
   const { data, error } = await actor.supabase
     .from("school_settings")
@@ -418,6 +418,41 @@ export async function saveLateWorkStepDays(slug: string, raw: string): Promise<S
   await recordSetting(actor, saved.id, "school_setting.updated", "late_work_step_days", value);
   revalidatePath("/[school]", "layout");
   return { ok: true, id: saved.id };
+}
+
+/**
+ * School set-up › Settings, "Notice period" (docs/leaving-plan.md, Part 1;
+ * the owner, 29 November 2026): how many days' notice a member of staff
+ * gives and how many a family gives, saved together. Both boxes are checked
+ * before anything is written; an empty box removes the row, so the school is
+ * back on Rahat's 30 days. Neither refuses a last day: the screens only say
+ * when one comes with less notice.
+ */
+export async function saveNoticePeriod(slug: string, input: { staff: string; family: string }): Promise<SetupResult> {
+  const words = copy.noticePeriod.errors;
+  const staff = parseSettingInput("staff_notice_days", String(input?.staff ?? ""));
+  if (!staff.ok) return { ok: false, error: staff.reason === "out_of_range" ? words.staffOutOfRange : words.notWholeNumber, field: "staff" };
+  const family = parseSettingInput("family_notice_days", String(input?.family ?? ""));
+  if (!family.ok) return { ok: false, error: family.reason === "out_of_range" ? words.familyOutOfRange : words.notWholeNumber, field: "family" };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  for (const [key, parsed] of [
+    ["staff_notice_days", staff],
+    ["family_notice_days", family],
+  ] as const) {
+    if (parsed.value === null) {
+      const cleared = await clearSetting(actor, key);
+      if (!cleared.ok) return cleared;
+      continue;
+    }
+    const saved = await writeSetting(actor, key, parsed.value);
+    if (!saved.ok) return saved;
+    await recordSetting(actor, saved.id, "school_setting.updated", key, parsed.value);
+  }
+  revalidatePath("/[school]", "layout");
+  return { ok: true };
 }
 
 // ─── the school's details ─────────────────────────────────────────────────────

@@ -69,7 +69,10 @@
  * docs/recheck.md, "Everything else dated"). And, for whoever receives the
  * board's circulars, each CBSE circular that asks nothing by a date, or whose
  * date has passed (lib/board-circulars/items.ts, read in ./circulars-read.ts;
- * docs/board-circulars.md). Remarks add theirs in a later pull request.
+ * docs/board-circulars.md). And, for the principal, each member of staff's
+ * notice of leaving once the admin has confirmed it by saving the last day
+ * (lib/leaving/notice.ts, read in ./leaving-notice-reads.ts;
+ * docs/leaving-plan.md, Part 1). Remarks add theirs in a later pull request.
  * The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
@@ -111,7 +114,7 @@ import { readPublishedForMyClass } from "./marks/waiting-reads";
 import { readAskedReplies, staffNotices } from "./notices/received";
 import { myIssueRequests } from "./workspace/request-reads";
 import { staffCoverNews } from "./cover/news-reads";
-import { readAbsentOn, readMyClassLeaves, readMyTestsChildrenOnLeave } from "@/lib/children-leave/read";
+import { type AbsentMark, readAbsentOn, readMyClassLeaves, readMyTestsChildrenOnLeave } from "@/lib/children-leave/read";
 import { awayOn } from "@/lib/children-leave/leave";
 import { childLeaveItems } from "@/lib/waiting/child-leave-item";
 import { testLeaveItems } from "@/lib/waiting/test-leave-item";
@@ -121,6 +124,9 @@ import { noticeNoteItem, reachNoteItem } from "@/lib/recheck/dated-items";
 import { readNoticeNotes, readReachNotes } from "./recheck-reads";
 import { circularItems } from "@/lib/board-circulars/items";
 import { staffBoardCircularsForLists } from "./circulars-read";
+import { noticeConfirmedInfoItem } from "@/lib/leaving/notice";
+import { readSettledStaffNotices } from "./leaving-notice-reads";
+import { isThePrincipal } from "./cover/month-read";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -140,7 +146,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -175,17 +181,21 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     readNoticeNotes(actor, today, new Date()),
     // A failed read leaves the circulars out, and Waiting for you says so, so the page still opens (#1133).
     staffBoardCircularsForLists(slug),
+    // The principal is told once the admin confirms a notice (the leaving plan's reading 2).
+    isThePrincipal(actor).then((is) => (is ? readSettledStaffNotices(actor, since) : [])),
   ]);
   const newSince = readData(visit) ?? null;
   // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
   const groupsClosed = await readReachNotes(actor, meetings, today);
   // The children of her class on leave today whom the register has marked absent: their telling offers the change.
   const awayToday = (classLeaves ?? []).filter((l) => awayOn(l, today)).map((l) => l.studentId);
-  const absentRead = readData(await readAbsentOn(supabase, { schoolId, day: today, studentIds: awayToday })) ?? new Map<string, string>();
+  const absentRead = readData(await readAbsentOn(supabase, { schoolId, day: today, studentIds: awayToday })) ?? new Map<string, AbsentMark>();
   // Only in a register she takes: the register opens for nobody else, and the item's button must lead to the press.
   const takes = new Map<string, boolean>();
-  for (const sectionId of new Set(absentRead.values())) takes.set(sectionId, (await codesForSection(actor, sectionId)).includes("attendance.mark"));
-  const absentToday = new Map([...absentRead].filter(([, sectionId]) => takes.get(sectionId)));
+  for (const sectionId of new Set([...absentRead.values()].map((m) => m.sectionId))) takes.set(sectionId, (await codesForSection(actor, sectionId)).includes("attendance.mark"));
+  const takenAbsent = [...absentRead].filter(([, mark]) => takes.get(mark.sectionId));
+  const absentToday = new Map(takenAbsent.map(([studentId, mark]) => [studentId, mark.sectionId] as const));
+  const markedAtToday = new Map(takenAbsent.map(([studentId, mark]) => [studentId, mark.markedAt] as const));
   const items = [
     ...children.map((c) => newChildItem(slug, c)),
     ...comingChildItems(slug, coming, today),
@@ -210,9 +220,10 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...approverLeaveNews(slug, leave.theirs, since),
     ...planNews(slug, handedOver, actor.staffId, since),
     ...shortenedNews(slug, shortened, leave.theirs),
-    ...childLeaveItems(slug, classLeaves ?? [], since, { today, absent: absentToday }),
+    ...childLeaveItems(slug, classLeaves ?? [], since, { today, absent: absentToday, markedAt: markedAtToday }),
     ...testLeaveItems(slug, testLeaves ?? []),
     ...shortageInfoItems(slug, shortage, today),
+    ...leavers.map((n) => noticeConfirmedInfoItem(slug, n)),
     // A note stays 30 days from the closure, as every item does, while the deadline is still to come.
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
     // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.

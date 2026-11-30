@@ -327,11 +327,15 @@ export function toldLine(leave: Pick<ChildLeave, "source" | "toldByName" | "told
 export const reasonWords = (reason: LeaveReason | null) => (reason === null ? W.reasonLater : REASON_WORDS[reason]);
 
 /** A leave in two lines: "Away 20 to 22 November", then the reason, who told it, who gave the reason later and how it ended early. */
-export function leaveLines(leave: ChildLeave, reader: LeaveSide): { what: string; detail: string[] } {
+export function leaveLines(
+  // The staff side knows by the sign-in when the reader gave the reason or took the leave back, and says "you" then, as it does for who told it (#965).
+  leave: ChildLeave & { reasonGivenByMe?: boolean; takenBackByMe?: boolean },
+  reader: LeaveSide,
+): { what: string; detail: string[] } {
   const detail = [reasonWords(leave.reason), toldLine(leave, reader)];
-  if (leave.reasonGivenAt !== null) detail.push(W.reasonGivenBy(reasonGivenBy(leave, reader)));
+  if (leave.reasonGivenAt !== null) detail.push(W.reasonGivenBy(leave.reasonGivenByMe ? W.you : reasonGivenBy(leave, reader)));
   if (leave.withdrawnAt !== null) {
-    detail.push(W.takenBack(takenBackBy(leave, reader)));
+    detail.push(W.takenBack(leave.takenBackByMe ? W.you : takenBackBy(leave, reader)));
   } else if (leave.endsOnWas !== null) {
     const back = addDays(leave.endsOn, 1);
     detail.push(W.backFrom(dayNoYearInWords(back) ?? back, dayNoYearInWords(leave.endsOnWas) ?? leave.endsOnWas));

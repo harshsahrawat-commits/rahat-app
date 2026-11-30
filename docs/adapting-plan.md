@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-30 at f743359
+verified: 2026-11-30 at 3a86903
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -923,8 +923,8 @@ document the heads can read in ten minutes:
 - **Where the school said two things**, for the heads to choose.
 - **What Rahat does not do yet**, with the owner's answer on each: being
   built for this school, being built for every school, or not planned (the
-  founder, 28 November 2026, adding "for this school"; the plan screen offers
-  the first answer once A16 is built).
+  founder, 28 November 2026, adding "for this school"; the plan screen has
+  offered all three since A16).
 
 It never names who said what, and it never lets a role do the naming. A
 finding carries a role only when at least three of the chosen people hold
@@ -961,7 +961,8 @@ version is a row of `case_plans`.
   the heads and the lines that hold a chosen person's name.
 - **The owner's answers the plan waits on** are on the same page: his answer
   on each thing Rahat does not do yet (`owner_answer`), asked only of the
-  finding that speaks for its group, and which account the heads chose
+  finding that speaks for its group and only once the Rahat team's check of
+  what Rahat already has is made (A17, "As built (A17)" below), and which account the heads chose
   where the school said two things (`chosen_finding_id`), which he records
   and can take back. Rahat never chooses one itself.
 - **The check and the go-ahead.** Only the newest version takes the owner's
@@ -1096,6 +1097,43 @@ the loader's connection that refuses any database not on this machine.
     ([departments](departments.md)).
   - *Modules.* Only the Rahat team adds a module or switches one on or off for
     a school; the school's admin switches the ordinary settings.
+
+**As built (A16).**
+
+- **Modules for one school** (migration `20261128200000`): `rahat_modules`
+  is the library, one row a module, added only by the migration that builds
+  it and read by anyone signed in, since it names no school; it starts empty.
+  `school_modules` holds each school's switches with their history: a row is
+  born on, is switched off once and never reopened, so switching back on is a
+  new row; the school's staff read it, and only Rahat's own applying writes
+  it, with nobody signed in. The test-data wipe leaves the library as it is
+  (`PRODUCT_TABLES` in `scripts/wipe-school-data-lib.mjs`). A gap's owner's
+  answer may now be `build_for_this_school`: the plan screen offers
+  "Building it for this school", and the heads read "Rahat is building this
+  for your school." Nothing writes a switch yet, and School set-up does not
+  list a school's modules yet: both come with the first module.
+
+**As built (A17).**
+
+- **Checking what Rahat already has** (migration `20261130180000`): every gap
+  carries the Rahat team's check, made on the plan page before the owner's
+  answer: "Rahat already does this", "Rahat does part of this" or "Rahat has
+  nothing like this", with what was found or where the team looked (the
+  code, the code graph, the shared development memory and
+  `docs/product-map/screens.json`), stamped with who checked and when. The
+  plan waits while a gap is unchecked, and while one is marked as already
+  done, which is sorted again as a finding that fits; the owner's answer is
+  offered only after the check, and refused before it, and it goes with the
+  check whenever the check is taken back, changes its mark or is emptied. A
+  gap Rahat already does is sorted again on the spot as a finding that fits,
+  at the place in Rahat the team chooses, and keeps the check, so the case
+  still shows what was found, by whom and when; no other finding that fits
+  carries one. A finding is never added checked, and one sorted again,
+  reworded or whose need is reworded loses its check; a check taken back
+  leaves no stamp. Rahat has no modules yet, so "Rahat already does this"
+  offers only a place in Rahat; a module as the answer comes with the first
+  module. The looking itself is done by Claude Code for the
+  Rahat team; the plan page records it.
 
 ### 5.6 Rahat as a colleague
 
@@ -1338,7 +1376,7 @@ review; A1, A9, A12, A13, F1 and F2 also touch who can see what or signing in.
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Replaced by F1 to F3, Feedback and ideas (section 5.8; the owner, 28 November 2026). F1 is built | Change 6 (F1), and F2 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
-| A16 | Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
+| A16 | Built (section 5.5, "As built (A16)"). Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
 | A17 | Checking the library before a gap: each gap marked as already built, partly built or new after a look at the code, the code graph, the shared development memory and the product map, with what was found; the plan cannot be checked while a gap is unmarked | Change 8 |
 
 Seventeen pull requests and about eight database changes, counted from this table
@@ -1359,7 +1397,7 @@ Each pull request that wires them into the case uses them as they are:
 | N5 | The general document reader's core, with no screen: one bounded call into findings with their page, kind, the document's own words and what is unsure, checked by code | A5 | `lib/adapting/document-reader.ts` |
 | N6 | The five readers that exist, returning proposed set-up and saving nothing: the year planner read for the session the Rahat team names, the timetable sheet by names alone, the salary sheet as its layout from the headings Rahat knows and its pay lines' names (any other cell of the headings row left out with only its column named, and no row holding an amount, a day or an email taken as the headings), which the Rahat team checks against the file before anything is kept | A3 | `lib/adapting/propose.ts`, `lib/adapting/proposals.ts` |
 | N7 | The nightly run's thinking, with no clock and no database: the case shown to the model, findings drawn from the day's answers and notes, every finding sorted into the three outcomes (with a place from Rahat's own list for one that fits), contradictions listed and never settled, the next day's questions (a few to each chosen person, only for what the case cannot settle, asked fresh and naming nobody), the owner's brief, all checked by code; sent each evening for every school as one Message Batch, with whatever has not come back by the morning asked again directly. Opus 5.5 at high, a proposal until the rehearsal | A6 | `lib/adapting/night.ts`, `lib/adapting/night-batch.ts` |
-| N8 | The week-two plan's making, with no screen and no database: plain code, no model, from the case's sorted findings and the documents' checked lines, in the four parts of section 5.5 under a short heading for each place, who backs a line only by N1's rule, findings the heads must choose between held out of the other parts until they choose (and what they turned down in one choice never offered again in another), what still keeps the plan from the heads (an unsorted or unplaced finding, a gap with no answer from the owner, the accounts of an open choice included, a choice that picks what another turned down, nobody in Finance who can sign in), the finding lines that hold a chosen person's name listed for the owner's check, and the document the heads read | A11 | `lib/adapting/plan.ts` |
+| N8 | The week-two plan's making, with no screen and no database: plain code, no model, from the case's sorted findings and the documents' checked lines, in the four parts of section 5.5 under a short heading for each place, who backs a line only by N1's rule, findings the heads must choose between held out of the other parts until they choose (and what they turned down in one choice never offered again in another), what still keeps the plan from the heads (an unsorted or unplaced finding, a gap the Rahat team has not checked against what Rahat already has or found Rahat already does (A17), a gap with no answer from the owner, the accounts of an open choice included, a choice that picks what another turned down, nobody in Finance who can sign in), the finding lines that hold a chosen person's name listed for the owner's check, and the document the heads read | A11 | `lib/adapting/plan.ts` |
 | N9 | The question email's words, with no sending: Rahat's introduction the first time (that it is software, who at the school asked it, that a reply is all it takes), a few questions at most, that nobody at the school is told who said what, the owner's name for anyone who would rather talk to a person, and how to say stop | A9 | `lib/adapting/question-email.ts` |
 | N10 | A reply's reading, with no webhook: the person's own words with the email replied to (Gmail, in English or Hindi, Outlook, Thunderbird, or a bare quoted block, and a footer their mail adds under it), the signature and the phone's last line taken off, a reply written between the quoted questions kept with them, cut to what a case keeps, and stop read by code only when the person's own lines, less a greeting and a sign-off, say it (or the subject of an empty reply does) | A10 | `lib/adapting/reply-reader.ts` |
 

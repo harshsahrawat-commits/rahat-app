@@ -62,16 +62,22 @@ const after = (at: string | null, since: string): at is string => at !== null &&
  * back herself is left out, by her sign-in and never her name: a colleague
  * of the same name taking a leave back is still news to her.
  */
+/** The later of two moments: a leave told earlier today is today's news from the start of today, one told later from when it was told. */
+function laterOf(a: string, b: string): string {
+  return Date.parse(a) >= Date.parse(b) ? a : b;
+}
+
 export function childLeaveItems(
   slug: string,
   leaves: readonly LeaveNews[],
   since: string,
   /**
    * Today, and the children marked absent today in a register the person
-   * takes, each with that Section; none when not read. A register she may
+   * takes, each with that Section and the time of the mark (start of today
+   * when the mark has no time, as Rahat's own marks have none); none when not read. A register she may
    * not open is left out by the reader, so the button never leads to a refusal.
    */
-  register: { today: string; absent: ReadonlyMap<string, string> } | null = null,
+  register: { today: string; absent: ReadonlyMap<string, string>; markedAt?: ReadonlyMap<string, string | null> } | null = null,
 ): InfoItem[] {
   return leaves.flatMap((l): InfoItem[] => {
     const child = firstNameOf(l.childName) || "a child";
@@ -92,7 +98,8 @@ export function childLeaveItems(
         what: l.toldByMe ? (l.source === "family" ? N.youTold : N.youRecorded)(child, days) : (l.source === "family" ? N.says : N.recorded)(who, child, days),
         // As it was told: a reason that came later has an item of its own.
         detail: l.toldByMe ? N.markedAbsent(child) : withWords(l.reason === null || l.reasonGivenAt !== null ? N.reasonFollows : REASON_WORDS[l.reason], l.note),
-        arrivedAt: l.toldAt,
+        // The mark waits for her today, so the item is today's news whenever the leave was told (#972).
+        arrivedAt: absentIn ? laterOf(l.toldAt, register!.markedAt?.get(l.studentId) ?? `${register!.today}T00:00:00+05:30`) : l.toldAt,
       });
     }
     if (l.reason !== null && after(l.reasonGivenAt, since) && !l.reasonGivenByMe) {
