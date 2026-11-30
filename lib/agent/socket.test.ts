@@ -293,6 +293,36 @@ describe("Rahat's socket", () => {
       expect(mem.runs[2]).toMatchObject({ chatId, routedBy: "chat", model: RAHAT_BAR_MODEL, effort: "medium" });
     });
 
+    it("does not read the answer to Rahat's own question as a move to a page (#827)", async () => {
+      const asked: string[] = [];
+      const pages: SocketDeps["pages"] = async (words) => {
+        asked.push(words);
+        return words === "8-B" ? { href: "/dev-school/classes/sections/s-8b", title: "8-B" } : null;
+      };
+      const { mem, model, run } = setup([{ text: "Which Section is the notice for?" }, { text: "Here is the notice for 8-B." }], { router: false, pages });
+      await run({ words: "Write a notice about the picnic" });
+      const chatId = mem.chats[0].id;
+      // The chat's last word is Rahat's question: "8-B" answers it.
+      expect(await run({ chatId, words: "8-B" })).not.toContainEqual(expect.objectContaining({ type: "go" }));
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(asked).toEqual(["Write a notice about the picnic"]);
+    });
+
+    it("still reads the answer to Rahat's question as an answer when Rahat added a line of help after it (#827)", async () => {
+      const asked: string[] = [];
+      const pages: SocketDeps["pages"] = async (words) => {
+        asked.push(words);
+        return words === "8-B" ? { href: "/dev-school/classes/sections/s-8b", title: "8-B" } : null;
+      };
+      const { mem, model, run } = setup([{ text: "Which Section is the notice for? You teach 8-A and 8-B." }, { text: "Here is the notice for 8-B." }], { router: false, pages });
+      await run({ words: "Write a notice about the picnic" });
+      const chatId = mem.chats[0].id;
+      // The chat's last word is Rahat's question: "8-B" answers it.
+      expect(await run({ chatId, words: "8-B" })).not.toContainEqual(expect.objectContaining({ type: "go" }));
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(asked).toEqual(["Write a notice about the picnic"]);
+    });
+
     it("tries every question against the pages, opening a match with no model, and never a scheduled task's", async () => {
       const asked: string[] = [];
       const pages: SocketDeps["pages"] = async (words) => {
