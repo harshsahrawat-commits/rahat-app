@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circularItems, CIRCULAR_COPY, couldntCheckToday, stillReading } from "./items";
+import { circularItems, circularsUnreadItem, CIRCULAR_COPY, couldntCheckToday, stillReading } from "./items";
 import { circularMatches, type BoardCircular, type CircularReading } from "./read";
 
 const TODAY = "2026-11-28";
@@ -122,5 +122,18 @@ describe("the page's search", () => {
     expect(circularMatches(c, "Internal  MARKS")).toBe(true);
     expect(circularMatches(c, "loc practical")).toBe(false);
     expect(circularMatches({ ...c, reading: null }, "marks")).toBe(false);
+  });
+});
+
+describe("when the CBSE circulars can't be read (#1133)", () => {
+  it("says so in For your information, opening the Board circulars page, so a failed read is never an empty list", () => {
+    expect(circularsUnreadItem("dev-school", new Date("2026-11-30T03:00:00Z"))).toEqual({
+      key: "circulars-unread:2026-11-30",
+      what: "Couldn't read the CBSE circulars just now",
+      detail: "Everything else on this page is up to date. Reload the page to try again.",
+      arrivedAt: "2026-11-30T03:00:00.000Z",
+      href: "/dev-school/circulars",
+      action: "Open Board circulars",
+    });
   });
 });

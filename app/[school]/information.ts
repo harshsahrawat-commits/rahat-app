@@ -119,8 +119,8 @@ import { shortageInfoItems } from "@/lib/attendance-rules/shortage";
 import { readShortageNews } from "./classes/shortage-news";
 import { noticeNoteItem, reachNoteItem } from "@/lib/recheck/dated-items";
 import { readNoticeNotes, readReachNotes } from "./recheck-reads";
-import { circularItems } from "@/lib/board-circulars/items";
-import { staffBoardCirculars } from "./circulars-read";
+import { circularItems, circularsUnreadItem } from "@/lib/board-circulars/items";
+import { staffBoardCircularsForLists } from "./circulars-read";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -173,7 +173,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     // The Board rules of this school year, for the admin and the principal of the whole school; shortageInfoItems keeps the 30 days.
     readShortageNews(actor),
     readNoticeNotes(actor, today, new Date()),
-    staffBoardCirculars(slug),
+    // A failed read leaves the circulars out and says so below, so the page still opens (#1133).
+    staffBoardCircularsForLists(slug),
   ]);
   const newSince = readData(visit) ?? null;
   // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
@@ -216,7 +217,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
     // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.
     ...groupsClosed.filter((n) => Date.parse(n.arrivedAt) >= Date.parse(since)).map((n) => reachNoteItem(slug, n, today)),
-    ...circularItems(slug, circulars, today).information,
+    ...circularItems(slug, circulars.circulars, today).information,
+    ...(circulars.failed ? [circularsUnreadItem(slug, new Date())] : []),
   ];
 
   // What the person cleared, among these items only: cleared_items keeps

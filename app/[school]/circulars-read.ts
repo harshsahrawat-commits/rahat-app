@@ -24,3 +24,19 @@ export const staffBoardCirculars = cache(async (slug: string): Promise<BoardCirc
   if (!actor || !actor.codes.includes(RECEIVE_CODE)) return [];
   return readSchoolBoardCirculars(actor.supabase, actor.schoolId, { since: `${addDays(todayInIndia(), -365)}T00:00:00+05:30` });
 });
+
+/**
+ * The circulars for the home page's lists ("Waiting for you", "For your
+ * information"): a failed read leaves them out and says it failed, so the
+ * rest of the home page still opens and "For your information" says the
+ * circulars couldn't be read (#1133). The Board circulars page and the
+ * principal's tile read staffBoardCirculars() and say a failure their own way.
+ */
+export const staffBoardCircularsForLists = cache(async (slug: string): Promise<{ circulars: BoardCircular[]; failed: boolean }> => {
+  try {
+    return { circulars: await staffBoardCirculars(slug), failed: false };
+  } catch (error) {
+    console.error("[home] couldn't read the board's circulars:", error);
+    return { circulars: [], failed: true };
+  }
+});

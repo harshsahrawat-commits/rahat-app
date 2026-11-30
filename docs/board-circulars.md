@@ -180,6 +180,11 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   list of menu places (`habits_suggest_links()`) changed by a migration. It can be pinned as a
   Quick link, and the principal's tile opens it.
 
+When the circulars cannot be read, the two lists leave them out and "For your information" says
+"Couldn't read the CBSE circulars just now", opening the page, so the rest of the home page still
+opens and a failed read is never shown as no circulars (`staffBoardCircularsForLists()` in
+`app/[school]/circulars-read.ts`; #1133).
+
 The items are made in `lib/board-circulars/items.ts` (pure).
 
 ## The principal's tile

@@ -57,6 +57,12 @@ export const CIRCULAR_COPY = {
   done: "Done",
   /** The item's link. */
   open: "Read it",
+  /** For your information, when the circulars could not be read (#1133). */
+  couldntRead: {
+    what: "Couldn't read the CBSE circulars just now",
+    detail: "Everything else on this page is up to date. Reload the page to try again.",
+    action: "Open Board circulars",
+  },
 } as const;
 
 /** Whether Rahat is still reading the circular: it has a copy, no reading, and is within its days of tries. */
@@ -126,4 +132,14 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
     }
   }
   return { waiting, information };
+}
+
+/**
+ * "For your information"'s line when the person's circulars could not be
+ * read, so a failed read is never shown as no circulars (#1133); one a day,
+ * so clearing it clears that day's alone.
+ */
+export function circularsUnreadItem(slug: string, now: Date): InfoItem {
+  const w = CIRCULAR_COPY.couldntRead;
+  return { key: `circulars-unread:${todayInIndia(now)}`, what: w.what, detail: w.detail, arrivedAt: now.toISOString(), href: `/${slug}/circulars`, action: w.action };
 }
