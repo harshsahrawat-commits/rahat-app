@@ -350,7 +350,7 @@ describe("leftOnDay", () => {
   });
 });
 
-describe("markableOn, offeredFrom and lastDayTo", () => {
+describe("Mark a teacher absent offers a teacher only up to her last day", () => {
   const TODAY = "2026-11-30"; // Monday
   const person = (id: string, name: string, leftOn: string | null = null, isAdmin = false) => ({ id, name, isAdmin, isPrincipal: false, leftOn });
   const staff = [person("gupta", "Mrs Gupta", "2026-12-02"), person("verma", "Mr Verma"), person("iyer", "Mrs Iyer"), person("anita", "Anita Admin", null, true)];
@@ -369,6 +369,12 @@ describe("markableOn, offeredFrom and lastDayTo", () => {
     expect(lastDayTo("2026-12-02", "2026-12-31")).toBe("2026-12-02");
     expect(lastDayTo(null, "2026-12-31")).toBe("2026-12-31");
     expect(lastDayTo("2027-03-31", "2026-12-31")).toBe("2026-12-31");
+  });
+
+  it("still offers Mrs Rao, whose last day is today, Monday 30 November, for an absence today", () => {
+    const rao = [person("rao", "Mrs Rao", TODAY)];
+    expect(names(offeredFrom(markableOn(rao, new Set(["rao"]), "verma", TODAY), TODAY))).toEqual(["Mrs Rao"]);
+    expect(lastDayTo(TODAY, "2026-12-30")).toBe(TODAY);
   });
 
   it("never offers the admin, the person themselves, a teacher not teaching in their Sections, or one whose last day passed before today", () => {
