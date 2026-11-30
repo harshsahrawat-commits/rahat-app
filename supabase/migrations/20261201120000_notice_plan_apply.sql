@@ -30,7 +30,7 @@
 --        - each of her lessons of a class given to a colleague ends the day
 --          before, and the colleague's runs from then with the same period,
 --          day and room; one not begun by then is the colleague's whole;
---          covers of hers on those days are called off (plan_applied);
+--          covers of hers on those days are called off (notice_plan);
 --        - the colleague gets a teaching assignment from then, for whichever
 --          days no assignment of theirs to the class covers already;
 --        - the Class teacher post her last day ended goes to the colleague
@@ -58,11 +58,28 @@
 -- other.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. Expand only: a new table, a new
--- function and two new triggers that do nothing until Apply has been pressed.
+-- function, two new triggers that do nothing until Apply has been pressed,
+-- and one more reason a substitution may be called off (notice_plan).
 --
 -- The reverse is supabase/reverse/20261201120000_notice_plan_apply.sql.
 
 set lock_timeout = '10s';
+
+-- A substitution Apply (or a moved last day) calls off gets a reason of its
+-- own, notice_plan, so the substitute is not told the class's teacher is on
+-- leave, which is what plan_applied (the long-leave plan) says. Adding a
+-- value is safe for the deployed app: no row carries it until Apply runs.
+alter table public.substitutions drop constraint substitutions_cancelled_why_check;
+alter table public.substitutions add constraint substitutions_cancelled_why_check
+  check (cancelled_why is null or cancelled_why in ('changed', 'absence_withdrawn', 'substitute_away', 'lesson_ended', 'cancelled', 'school_closed', 'plan_applied', 'plan_ended', 'notice_plan'));
+-- Like lesson_ended, notice_plan may be called off by nobody in particular:
+-- a last day saved by Rahat itself, with no member of staff signed in.
+alter table public.substitutions drop constraint substitutions_cancelled_check;
+alter table public.substitutions add constraint substitutions_cancelled_check check (
+  (cancelled_at is null) = (cancelled_why is null)
+  and (cancelled_at is not null or cancelled_by is null)
+  and (cancelled_at is null or cancelled_by is not null or cancelled_why in ('lesson_ended', 'notice_plan'))
+);
 
 -- ─── §1 what Apply handed over ──────────────────────────────────────────────
 
@@ -247,6 +264,7 @@ begin
     v_from := greatest(v_her.left_on + 1, v_today + 1, coalesce(v_who.joined_on, v_her.left_on + 1));
 
     -- The swap the admin approved: each named lesson of the colleague's moves to its new period from then.
+    v_ended := '[]'::jsonb;
     for v_move in select e from jsonb_array_elements(v_moves) as e loop
       if jsonb_typeof(v_move) <> 'object' or coalesce(v_move ->> 'lesson', '') !~ c_uuid
          or coalesce(v_move ->> 'period', '') !~ c_uuid or coalesce(v_move ->> 'weekday', '') !~ '^[1-6]$' then
@@ -278,17 +296,23 @@ begin
           using errcode = 'check_violation', hint = 'notice_plan_items';
       end if;
       update public.substitutions s
-         set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'plan_applied'
+         set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'notice_plan'
        where s.lesson_id = v_l.id and s.school_id = v_her.school_id and s.cancelled_at is null and s.on_date >= v_from;
       update public.lessons set valid_to = v_from - 1 where id = v_l.id;
+      v_ended := coalesce(v_ended, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('l', to_jsonb(v_l), 'weekday', v_weekday, 'period', v_period));
+    end loop;
+    -- Every lesson the swap moves has left its period before any arrives in its new one.
+    for v_move in select e from jsonb_array_elements(coalesce(v_ended, '[]'::jsonb)) as e loop
       insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
-      values (v_l.school_id, v_l.session_id, v_period, v_weekday, v_l.teaching_group_id, v_staff, v_l.room_id, v_from, v_l.valid_to)
+      values ((v_move->'l'->>'school_id')::uuid, (v_move->'l'->>'session_id')::uuid, (v_move->>'period')::uuid, (v_move->>'weekday')::smallint,
+              (v_move->'l'->>'teaching_group_id')::uuid, v_staff, (v_move->'l'->>'room_id')::uuid, v_from, (v_move->'l'->>'valid_to')::date)
       returning id into v_new;
       insert into public.notice_plan_changes
         (school_id, leaver_id, kind, teaching_group_id, lesson_id, to_weekday, to_period_id, staff_id, from_on, ended, made_lessons, applied_by)
       values
-        (v_her.school_id, v_her.id, 'move', v_l.teaching_group_id, v_l.id, v_weekday, v_period, v_staff, v_from,
-         jsonb_build_array(jsonb_build_object('id', v_l.id, 'to_was', v_l.valid_to)), array[v_new], v_me);
+        (v_her.school_id, v_her.id, 'move', (v_move->'l'->>'teaching_group_id')::uuid, (v_move->'l'->>'id')::uuid, (v_move->>'weekday')::smallint,
+         (v_move->>'period')::uuid, v_staff, v_from,
+         jsonb_build_array(jsonb_build_object('id', (v_move->'l'->>'id')::uuid, 'to_was', (v_move->'l'->>'valid_to')::date)), array[v_new], v_me);
     end loop;
 
     -- Her lessons of the class, from then.
@@ -308,7 +332,7 @@ begin
        for update of l
     loop
       update public.substitutions s
-         set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'plan_applied'
+         set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'notice_plan'
        where s.lesson_id = v_l.id and s.school_id = v_her.school_id and s.cancelled_at is null and s.on_date >= v_from;
       if v_l.valid_from < v_from then
         update public.lessons set valid_to = v_from - 1 where id = v_l.id;
@@ -440,7 +464,7 @@ declare
   v_ended jsonb := '[]'::jsonb;
   v_assign uuid[] := '{}';
   v_kept_ended jsonb := '[]'::jsonb;
-  v_why text := case when p_me is null then 'lesson_ended' else 'plan_applied' end;
+  v_why text := 'notice_plan';
 begin
   select c.* into v_c from public.notice_plan_changes c where c.id = p_change for update;
 

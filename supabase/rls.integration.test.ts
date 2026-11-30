@@ -34434,9 +34434,14 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [w.gup, w.p2, "2026-04-01", w.L],
           [w.ver, w.p2, w.H, null],
         ]);
-        // A swap moves only the colleague's own lessons, at most two.
+        // A swap moves only the colleague's own lessons, at most two: another teacher's lesson, still running, is refused.
+        const others = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 3, $4, $5, '2026-04-01') returning id`,
+          [S1, s.sess1, w.p1, s.grpSec, w.leaving],
+        );
         await as(ADM);
-        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver, moves: [{ lesson: w.g3b, weekday: 1, period: w.p3 }] }])).toBe("notice_plan_move_not_theirs");
+        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver, moves: [{ lesson: others, weekday: 1, period: w.p3 }] }])).toBe("notice_plan_move_not_theirs");
         const three = [1, 2, 3].map(() => ({ lesson: w.v7a, weekday: 2, period: w.p1 }));
         expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver, moves: three }])).toBe("notice_plan_items");
       });
@@ -34650,6 +34655,165 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           { staff: w.ver, group: s.grpPriA, period: w.p1, room: w.room, from: w.H, to: ends },
         ]);
       });
+    });
+
+    /** A Monday on or after a day, as text. */
+    const mondayFrom = async (day: string) =>
+      one(await client.query<{ d: string }>("select ($1::date + ((8 - extract(isodow from $1::date)::int) % 7))::text as d", [day])).d;
+    /** On the owner connection: Mrs Gupta away on a day, and Mrs Khan (the leaving colleague) substituting her lesson. */
+    const substituteFor = async (w: Week, lesson: string, day: string) => {
+      const away = await insId(
+        `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+         values ($1, $2, $3::date, $3::date, 'in_charge', $4, gen_random_uuid()) returning id`,
+        [S1, w.gup, day, w.leaving],
+      );
+      return insId(
+        `insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+         values ($1, $2, $3::date, $4, 'substitute', $5, $5) returning id`,
+        [S1, lesson, day, away, w.leaving],
+      );
+    };
+    const calledOff = async (id: string) =>
+      one(await client.query<{ why: string | null }>("select cancelled_why as why from substitutions where id = $1", [id])).why;
+
+    it("Apply calls off a substitution arranged for Mrs Gupta's lesson after her last day, saying the class has a new teacher, not that its teacher is on leave", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        const sub = await substituteFor(w, w.g3a, await mondayFrom(w.H));
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        expect(await calledOff(sub)).toBe("notice_plan");
+      });
+    });
+
+    it("a last day brought sooner calls off a substitution arranged for her lesson after the new last day, saying the class has a new teacher", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        const sooner = addDays(w.L, -10);
+        const sub = await substituteFor(w, w.g3a, await mondayFrom(addDays(sooner, 1)));
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, sooner]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: addDays(sooner, 1), last_change: "moved" }]);
+        expect(await calledOff(sub)).toBe("notice_plan");
+      });
+    });
+
+    it("a colleague who joins after her last day takes the class and the Class teacher post from their first day", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const NEW = "00000000-9696-9696-9696-000000000004";
+        await addStaff(NEW, S1, "teacher", "newhindi");
+        const newcomer = await staffOf(NEW);
+        const first = addDays(w.H, 5);
+        await client.query("update staff set joined_on = $2::date where id = $1", [newcomer, first]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: newcomer }], [{ section: s.secPriB, staff: newcomer }])).toBe(2);
+        await as(null);
+        const theirs = (
+          await client.query<{ valid_from: string }>("select valid_from::text from lessons where staff_id = $1", [newcomer])
+        ).rows.map((r) => r.valid_from);
+        expect(theirs).toEqual([first]);
+        expect((await posts()).filter((p) => p.staff_id === newcomer)).toEqual([{ staff_id: newcomer, valid_from: first, valid_to: null }]);
+      });
+    });
+
+    it("once her last day has passed, Apply hands her class over from tomorrow", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const past = addDays(w.today, -3);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, past]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        const tomorrow = addDays(w.today, 1);
+        expect((await lessons(w)).filter((l) => l.group === s.grpPriA).map((l) => [l.staff, l.from, l.to])).toEqual([
+          [w.gup, "2026-04-01", w.today],
+          [w.ver, tomorrow, null],
+        ]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: tomorrow, last_change: "applied" }]);
+      });
+    });
+
+    it("a moved last day leaves alone a lesson handed over whole that the admin gave someone else after Apply, and says it was kept", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const starts = addDays(w.H, 3);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        const tuesday = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 2, $4, $5, $6::date) returning id`,
+          [S1, s.sess1, w.p1, s.grpPriA, w.gup, starts],
+        );
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        // The admin gives that Tuesday lesson to Mrs Khan in the timetable.
+        await client.query("update lessons set staff_id = $2 where id = $1", [tuesday, w.leaving]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, 10)]);
+        expect(one(await client.query<{ staff_id: string; valid_from: string }>("select staff_id, valid_from::text from lessons where id = $1", [tuesday]))).toEqual({
+          staff_id: w.leaving,
+          valid_from: starts,
+        });
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "kept" }]);
+      });
+    });
+
+    it("a moved last day leaves alone a teaching assignment the admin changed after Apply, and says it was kept", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        // The admin lets Mr Verma start 3-A five days before her last day, to sit in on her lessons.
+        const early = addDays(w.L, -5);
+        await client.query("update teaching_assignments set valid_from = $3::date where staff_id = $1 and teaching_group_id = $2", [w.ver, s.grpPriA, early]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, 10)]);
+        expect((await teaching(w)).filter((t) => t.staff_id === w.ver)).toEqual([
+          { staff_id: w.ver, teaching_group_id: s.grpPriA, valid_from: early, valid_to: null },
+        ]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "kept" }]);
+      });
+    });
+
+    it("a last day brought sooner moves Mr Verma's swapped 7-A lesson first, so he is free for 3-B sooner, whichever was applied first", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, allOf(w))).toBe(2);
+        await as(null);
+        // The swap was recorded last, so only the swap-first rule puts it ahead of the classes.
+        await client.query("update notice_plan_changes set applied_at = applied_at + interval '1 second' where kind = 'move'");
+        const sooner = addDays(w.L, -10);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, sooner]);
+        expect((await changes()).map((c) => [c.kind, c.from_on, c.last_change])).toEqual([
+          ["group", addDays(sooner, 1), "moved"],
+          ["group", addDays(sooner, 1), "moved"],
+          ["move", addDays(sooner, 1), "moved"],
+        ]);
+      });
+    });
+
+    it("a two-lesson swap applies whichever order the admin's two moves come in, when one moves into the period the other leaves", async () => {
+      for (const order of ["first", "second"] as const) {
+        await inTx(async (as) => {
+          const w = await week(as);
+          const tue = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, 2, $4, $5, '2026-04-01') returning id`,
+            [S1, s.sess1, w.p3, s.grpSec, w.ver],
+          );
+          const a = { lesson: w.v7a, weekday: 2, period: w.p3 };
+          const b = { lesson: tue, weekday: 2, period: w.p1 };
+          await as(ADM);
+          expect(await apply(w.gup, [{ group: s.grpPriB, staff: w.ver, moves: order === "first" ? [a, b] : [b, a] }])).toBe(1);
+        });
+      }
     });
 
     it("clearing her last day leaves alone a Class teacher post the admin changed after Apply, and says it was kept", async () => {
