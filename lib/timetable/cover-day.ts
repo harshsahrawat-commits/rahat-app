@@ -30,7 +30,14 @@ export type DayLesson = {
   validTo: string | null;
 };
 
-export type DayGroup = { id: string; subjectId: string; sectionIds: readonly string[]; closedOn: string | null };
+export type DayGroup = {
+  id: string;
+  subjectId: string;
+  sectionIds: readonly string[];
+  closedOn: string | null;
+  /** The group's kind ("whole_section", an option or a split), where the reader knows it. */
+  kind?: string;
+};
 
 export type DayAbsence = {
   id: string;

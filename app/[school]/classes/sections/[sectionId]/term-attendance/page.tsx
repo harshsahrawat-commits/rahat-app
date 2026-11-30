@@ -19,6 +19,7 @@
  * that fails reaches the "couldn't load" screen (#75). Plain links (#252).
  */
 
+import { childPageFrom } from "@/lib/school/child-back";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { todayInIndia } from "@/lib/attendance/register";
@@ -262,7 +263,7 @@ export default async function SectionTermAttendancePage({
                   <tr key={c.studentId}>
                     <td className={`${CELL} text-right text-muted`}>{c.rollNo ?? COPY.dash}</td>
                     <td className={CELL}>
-                      <a href={`/${school}/students/${c.studentId}`} className="text-primary underline-offset-4 hover:underline">
+                      <a href={childPageFrom(school, c.studentId, `/${school}/classes/sections/${sectionId}/term-attendance`)} className="text-primary underline-offset-4 hover:underline">
                         {c.name}
                       </a>
                       <RuleTag worst={worst.get(c.studentId)} />
