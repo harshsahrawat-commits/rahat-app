@@ -150,7 +150,11 @@ and the admin's screen, "After Mrs Gupta leaves", is L12.
   not begun, and a handover that has begun stays. The last day is always
   saved. Each row moves on its own: one the timetable cannot follow (a clash
   on the new days), or one whose lessons or post the admin changed in the
-  timetable after Apply, is left as it is and marked kept. The two triggers
+  timetable after Apply, is left as it is and marked kept. So is one whose
+  new day would pass the set end of a lesson or teaching assignment it
+  handed over, because that part could not be made again if the day came
+  back. A lesson of hers that a moved day split, and that a sooner day
+  reaches back before, goes back to the colleague whole. The two triggers
   that do this, `staff_left_a_notice_plan_waits` and
   `staff_left_notice_plan_comes_sooner`, are named so they run on either side
   of `staff_left_back` and `staff_left_ends_assignments`.

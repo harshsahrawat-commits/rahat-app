@@ -9,10 +9,10 @@
 -- her Class teacher post, but her lessons stayed hers in the timetable
 -- (#1106): from Friday 1 January her periods would go untaught, and only the
 -- Substitution page's warning (L3) said so. Rahat's plan for the notice
--- period (lib/leaving/notice-plan.ts) now proposes who takes each class,
--- the one- or two-lesson swaps that would let a colleague take more, the
--- next Class teacher and what is left for a new teacher. The admin chooses,
--- and Apply makes it so, from the day after her last day.
+-- period, which comes in the pull request after this one, proposes who takes
+-- each class, the one- or two-lesson swaps that would let a colleague take
+-- more, the next Class teacher and what is left for a new teacher. The admin
+-- chooses, and Apply (here) makes it so, from the day after her last day.
 --
 -- WHAT IT DOES. One expand step: nothing the deployed app uses changes.
 --   §1 notice_plan_changes: one row for each class (teaching group), Class
@@ -315,7 +315,7 @@ begin
         insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
         values (v_l.school_id, v_l.session_id, v_l.period_id, v_l.weekday, v_l.teaching_group_id, v_staff, v_l.room_id, v_from, v_l.valid_to)
         returning id into v_new;
-        v_ended := v_ended || jsonb_build_array(jsonb_build_object('id', v_l.id, 'to_was', v_l.valid_to));
+        v_ended := v_ended || jsonb_build_array(jsonb_build_object('id', v_l.id, 'to_was', v_l.valid_to, 'made', v_new));
         v_made := v_made || v_new;
       else
         -- Not begun by then: the lesson itself is the colleague's.
@@ -414,9 +414,14 @@ comment on function public.apply_notice_plan(uuid, jsonb, jsonb) is
 -- back when p_from is null (her last day cleared). Returns false, changing
 -- nothing, when anything it made or ended was changed since Apply (by the
 -- admin in the timetable): the admin's own change stands, as
--- staff_left_back() leaves a change made since. Refusals by the guards are
--- raised, for the trigger to catch. Called only by
--- notice_plan_follows_last_day().
+-- staff_left_back() leaves a change made since. It also returns false when
+-- a later day would pass the end of a part it handed over (a lesson or
+-- teaching assignment with a set end before p_from): that part could not be
+-- made again if the day later came back, so the row stays as it is (kept)
+-- rather than lose it. A lesson of hers that was split at the handover day,
+-- and that a sooner day reaches back before, goes back to the colleague
+-- whole. Refusals by the guards are raised, for the trigger to catch.
+-- Called only by notice_plan_follows_last_day().
 create or replace function public.notice_plan_change_moves(p_change uuid, p_from date, p_me uuid)
 returns boolean
 language plpgsql
@@ -434,6 +439,7 @@ declare
   v_whole uuid[] := '{}';
   v_ended jsonb := '[]'::jsonb;
   v_assign uuid[] := '{}';
+  v_kept_ended jsonb := '[]'::jsonb;
   v_why text := case when p_me is null then 'lesson_ended' else 'plan_applied' end;
 begin
   select c.* into v_c from public.notice_plan_changes c where c.id = p_change for update;
@@ -464,6 +470,47 @@ begin
     return false;
   end if;
 
+  -- A later day that passes the set end of a part handed over would give that
+  -- part back with no record to make it again, should the day come back
+  -- sooner: the row stays as it is instead.
+  if p_from is not null and (
+       exists (
+         select 1 from public.lessons l
+           join public.academic_sessions s on s.id = l.session_id and s.school_id = l.school_id
+          where (l.id = any (v_c.made_lessons) or l.id = any (v_c.whole_lessons))
+            and coalesce(l.valid_to, s.ends_on) < p_from)
+       or exists (
+         select 1 from public.teaching_assignments ta
+          where ta.id = any (v_c.assignment_ids) and ta.valid_to is not null and ta.valid_to < p_from))
+  then
+    return false;
+  end if;
+
+  -- A lesson of hers split at the handover day (her part, then the
+  -- colleague's) that begins on or after the new day: the colleague's whole
+  -- again, as it would have been had Apply used that day. The colleague's
+  -- part is removed first, so the two never overlap. Only for a class: a
+  -- swap's lesson is the colleague's own and stays where the swap put it.
+  for v_e in
+    select x.id, x.to_was, x.made, e.entry
+      from jsonb_array_elements(v_c.ended) as e(entry),
+           jsonb_to_record(e.entry) as x(id uuid, to_was date, made uuid)
+  loop
+    if p_from is not null and v_c.kind <> 'move' and v_e.made is not null
+       and v_e.made = any (v_c.made_lessons)
+       and exists (select 1 from public.lessons l where l.id = v_e.id and l.valid_from >= p_from) then
+      update public.substitutions s
+         set cancelled_at = now(), cancelled_by = p_me, cancelled_why = v_why
+       where s.lesson_id in (v_e.made, v_e.id) and s.cancelled_at is null;
+      delete from public.lessons where id = v_e.made and school_id = v_c.school_id;
+      update public.lessons set staff_id = v_c.staff_id, valid_to = v_e.to_was where id = v_e.id;
+      v_c.made_lessons := array_remove(v_c.made_lessons, v_e.made);
+      v_whole := v_whole || v_e.id;
+    else
+      v_kept_ended := v_kept_ended || jsonb_build_array(v_e.entry);
+    end if;
+  end loop;
+
   -- Her lessons that had not begun by then, the colleague's whole: hers again until the new day, or for good.
   for v_l in
     select l.id, l.school_id, l.session_id, l.period_id, l.weekday, l.teaching_group_id, l.room_id,
@@ -488,7 +535,7 @@ begin
       insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
       values (v_l.school_id, v_l.session_id, v_l.period_id, v_l.weekday, v_l.teaching_group_id, v_c.staff_id, v_l.room_id, p_from, v_l.valid_to)
       returning id into v_new;
-      v_ended := v_ended || jsonb_build_array(jsonb_build_object('id', v_l.id, 'to_was', v_l.valid_to));
+      v_ended := v_ended || jsonb_build_array(jsonb_build_object('id', v_l.id, 'to_was', v_l.valid_to, 'made', v_new));
       v_made := v_made || v_new;
     else
       v_whole := v_whole || v_l.id;
@@ -520,7 +567,7 @@ begin
   end loop;
 
   -- What it ended the day before from_on runs to the day before the new one, never past where it ran before.
-  for v_e in select * from jsonb_to_recordset(v_c.ended) as x(id uuid, to_was date) loop
+  for v_e in select * from jsonb_to_recordset(v_kept_ended) as x(id uuid, to_was date) loop
     v_to := case
       when p_from is null then v_e.to_was
       when v_e.to_was is null then p_from - 1
@@ -560,7 +607,7 @@ begin
      set from_on = coalesce(p_from, from_on),
          made_lessons = case when p_from is null then made_lessons else v_made end,
          whole_lessons = case when p_from is null then whole_lessons else v_whole end,
-         ended = case when p_from is null then ended else ended || v_ended end,
+         ended = case when p_from is null then ended else v_kept_ended || v_ended end,
          assignment_ids = case when p_from is null then assignment_ids else v_assign end,
          last_change = case when p_from is null then 'given_back' else 'moved' end,
          changed_at = now()
