@@ -93,7 +93,20 @@ export default function WaitingCard({
         <When item={item} today={today} />
       </div>
       {answersInPlace(item) ? (
-        clear
+        item.alsoOpens ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={item.href}
+              aria-label={`${item.alsoOpens}: ${item.what}`}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-edge bg-bg px-5 text-[15px] font-medium text-text hover:bg-text/[0.06] focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            >
+              {item.alsoOpens}
+            </Link>
+            {clear}
+          </div>
+        ) : (
+          clear
+        )
       ) : (
         <Link href={item.href} aria-label={`${item.action}: ${item.what}`} className={ACTION}>
           {item.action}
