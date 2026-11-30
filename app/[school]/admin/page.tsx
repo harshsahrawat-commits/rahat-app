@@ -15,6 +15,7 @@ import PromiseDoneButton from "@/components/app/PromiseDoneButton";
 import ReminderButtons from "@/components/app/ReminderButtons";
 import RecheckButtons from "@/components/app/RecheckButtons";
 import DatedRecheckButtons from "@/components/app/DatedRecheckButtons";
+import ClearButton from "@/components/app/ClearButton";
 import { staffWaiting } from "../waiting";
 import { readShowsHabitsNotice } from "../me/habits/read";
 import { calendarCopy } from "./calendar/copy";
@@ -285,6 +286,8 @@ export default async function AdminOverview({
                         <RecheckButtons school={school} card={item.recheck.card} step={item.recheck.step} what={item.what} />
                       ) : item.datedRecheck ? (
                         <DatedRecheckButtons school={school} card={item.datedRecheck} what={item.what} href={item.href} />
+                      ) : item.clears ? (
+                        <ClearButton school={school} itemKey={item.key} what={item.what} label={item.action} />
                       ) : undefined
                     }
               />
