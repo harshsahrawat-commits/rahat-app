@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-27 at f81e132
+verified: 2026-11-30 at f25c62f
 ---
 # Staff leave
 
@@ -582,7 +582,9 @@ pinning it by hand is still allowed):
   and Leave without pay (asked once more, since it is never changed). Then,
   folded, **Record leave for someone**, for a person
   whose leave they approve who told them instead: approved at once, from a
-  month back to a year ahead.
+  month back to a year ahead. Someone whose last day at the school is before
+  the first day is not offered, and the last day stops at theirs
+  (`offeredFrom()`, `lastDayTo()` in `lib/timetable/cover-day.ts`; #1124).
 - **Plans for long leave**, for whoever approves the leave of someone away
   longer than two weeks, or arranges cover for their classes once it is
   approved: each with their name and dates, opening Rahat's plan ("The plan
@@ -592,7 +594,9 @@ pinning it by hand is still allowed):
   over: those days are without pay", with the days still waiting for a
   decision.
 - **Apply for leave:** the kind, the first and last days (opening on
-  tomorrow, up to a year ahead, at most a year long), the first or second
+  tomorrow, up to a year ahead, at most a year long, and never past their own
+  last day at the school, which `apply_leave()` refuses as
+  `leave_after_leaving`; #1124), the first or second
   half of one day, and a note at most 300 characters, read only by their
   approvers, the principal and the admin. The principal's own leave, with
   nobody to approve it, is approved as they apply. Each press carries its

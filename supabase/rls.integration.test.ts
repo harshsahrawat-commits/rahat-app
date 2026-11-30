@@ -37,6 +37,7 @@ import {
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { applyWindow } from "../lib/leave/view";
 import { FIELD_LIMITS } from "../lib/text-input";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -25130,6 +25131,34 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const REPORT = "select report_absence($1, $2, $3::date, $4::date, $5::uuid[], $6, $7) as id";
     const report = async (staff: string, from: string, to: string, periods: string[] | null = null, reason: string | null = "unwell") =>
       one(await client.query<{ id: string }>(REPORT, [S1, staff, from, to, periods, reason, randomUUID()])).id;
+
+    it("her own leave and her own absence may run to her last day and not past it, and her forms let her choose exactly those days (#1124)", async () => {
+      await inTx(async (as) => {
+        const p = await people();
+        const today = await todayIs();
+        const d = await openDay(3);
+        const after = addDays(d, 1);
+        await client.query("update staff set left_on = $2::date where id = $1", [p.tpri, d]);
+        // The forms' side reads her last day from her own row, as readMyAbsences() and readLeavePage() do.
+        const leftOn = one(await client.query<{ l: string | null }>("select left_on::text as l from staff where id = $1", [p.tpri])).l;
+        // The Leave page: from the window's first day, a year at most. "I can't come today": within 14 days, 31 days at most.
+        const leaveFits = (from: string, to: string) => from <= lastDayTo(leftOn, applyWindow(today, false).to) && to <= lastDayTo(leftOn, addDays(from, 365));
+        const absenceFits = (from: string, to: string) => from <= lastDayTo(leftOn, addDays(today, 14)) && to <= lastDayTo(leftOn, addDays(from, 30));
+        await as(TPRI);
+        // The refusals first: a saved leave or absence would make a later one overlap.
+        for (const [from, to] of [[d, after], [after, after]] as const) {
+          expect(await applyHint(p.tpri, p.casual, from, to), `leave ${from} to ${to}`).toBe("leave_after_leaving");
+          expect(leaveFits(from, to), `leave ${from} to ${to}`).toBe(false);
+          expect(await hintFrom(REPORT, [S1, p.tpri, from, to, null, "training", randomUUID()]), `absence ${from} to ${to}`).toBe("absence_after_leaving");
+          expect(absenceFits(from, to), `absence ${from} to ${to}`).toBe(false);
+        }
+        expect(await applyHint(p.tpri, p.casual, d, d), `leave ${d}`).toBe("no error");
+        expect(leaveFits(d, d)).toBe(true);
+        const before = addDays(d, -1);
+        expect(await hintFrom(REPORT, [S1, p.tpri, before, before, null, "training", randomUUID()]), `absence ${before}`).toBe("no error");
+        expect(absenceFits(before, before)).toBe(true);
+      });
+    });
 
     it("every school starts with Rahat's leave types and the Leave approver; every member of staff reads the types, only the admin writes them", async () => {
       await inTx(async (as) => {

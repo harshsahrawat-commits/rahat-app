@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-30 at 636bb38
+verified: 2026-11-30 at f25c62f
 ---
 # The timetable and cover
 
@@ -386,7 +386,8 @@ inside each save, so the screens only propose.
 - **"I can't come today"** on the home page, folded under "Waiting for you",
   for anyone on the staff who teaches a lesson in today's session or has an
   absence still to come (the admin teaches none): From and To (today up to 14
-  days ahead, at most 31 days), the whole day or some periods of one day (each
+  days ahead, at most 31 days, and never past her own last day at the school,
+  which `report_absence()` and `apply_leave()` refuse; `lastDayTo()`, #1124), the whole day or some periods of one day (each
   period with the lesson she teaches then, "Period 2 (English, 3-A)"), and a
   reason from the short list or none. Once the school offers a kind of leave,
   her own today is an emergency: the reason is required, one of Unwell or

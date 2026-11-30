@@ -679,6 +679,8 @@ export type MyAbsences = {
   absences: DayAbsence[];
   /** Whether they teach any lesson in today's session from today on: only then is the form shown. */
   teaches: boolean;
+  /** Their last day at the school, if one is set: the form lets no absence or leave run past it (#1124). */
+  leftOn: string | null;
   /** The kinds of leave the school offers, for the form's day ahead, which is leave (docs/leave.md); none when the form is not shown. */
   leaveTypes: LeaveTypeChoice[];
 };
@@ -720,16 +722,18 @@ export async function readGroupLabels(supabase: Supabase, schoolId: string, grou
 export async function readMyAbsences(actor: Pick<StaffActor, "supabase" | "schoolId" | "staffId">, today: string, calendars: readonly DatedCalendar[]): Promise<MyAbsences> {
   const { supabase, schoolId, staffId } = actor;
   const last = addDays(today, COVER_AHEAD);
-  const [sessions, found] = await Promise.all([
+  const [sessions, found, me] = await Promise.all([
     sessionsBetween(supabase, schoolId, today, today),
     // Every absence she says starts within 14 days of the day she said it. A
     // leave starting later is on the Leave page and My calendar; one touching
     // the next 14 days shows here, "On leave".
     readAbsences(supabase, schoolId, today, last, { takenBack: false, staffId }),
+    supabase.from("staff").select("left_on").eq("id", staffId).eq("school_id", schoolId).maybeSingle(),
   ]);
+  const leftOn = readData(me)?.left_on ?? null;
   const absences = found.sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.createdAt.localeCompare(b.createdAt));
   const session = sessionFor(sessions, today);
-  if (!session) return { today, periods: [], sessionEndsOn: null, lessonsByDay: {}, absences, teaches: false, leaveTypes: [] };
+  if (!session) return { today, periods: [], sessionEndsOn: null, lessonsByDay: {}, absences, teaches: false, leftOn, leaveTypes: [] };
   const [periods, lessons, leaveTypes] = await Promise.all([
     readPeriods(supabase, schoolId, session.id),
     readLessons(supabase, schoolId, session.id, today, { staffId }),
@@ -746,7 +750,7 @@ export async function readMyAbsences(actor: Pick<StaffActor, "supabase" | "schoo
       if (Object.keys(byPeriod).length > 0) lessonsByDay[d] = byPeriod;
     }
   }
-  return { today, periods, sessionEndsOn: session.endsOn, lessonsByDay, absences, teaches: lessons.length > 0, leaveTypes };
+  return { today, periods, sessionEndsOn: session.endsOn, lessonsByDay, absences, teaches: lessons.length > 0, leftOn, leaveTypes };
 }
 
 /**

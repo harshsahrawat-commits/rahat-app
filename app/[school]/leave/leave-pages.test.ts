@@ -129,3 +129,21 @@ describe("the Leave page reads only the person's own leave and that of the peopl
     expect(actions).not.toMatch(/createAdminClient|service_role/);
   });
 });
+
+describe("Her own absence and leave stop at her last day (#1124)", () => {
+  const home = read(root, "app", "[school]", "page.tsx");
+  const absenceForm = read(root, "app", "[school]", "cover", "AbsenceForm.tsx");
+  const ownRow = /\.from\("staff"\)\.select\("left_on"\)\.eq\("id", staffId\)\.eq\("school_id", schoolId\)/;
+
+  it("the home page's I can't come today is given her last day, read from her own staff row", () => {
+    expect(screens["the home page's absences"]).toMatch(ownRow);
+    expect(home).toMatch(/mode="self"[\s\S]*?leftOn=\{myAbsences\.leftOn\}[\s\S]*?\/>/);
+    expect(absenceForm).toMatch(/: props\.leftOn\);/);
+  });
+
+  it("the Leave page's Apply for leave is given her last day, read from her own staff row, and Record leave each person's", () => {
+    expect(reads).toMatch(ownRow);
+    expect(screens["the Leave page"]).toMatch(/<ApplyForm id="apply" mode="self"[^>]*leftOn=\{page\.myLeftOn\}/);
+    expect(screens["Apply and Record"]).toMatch(/props\.people\.find\(\(p\) => p\.id === who\)\?\.leftOn \?\? null\) : props\.leftOn\)/);
+  });
+});

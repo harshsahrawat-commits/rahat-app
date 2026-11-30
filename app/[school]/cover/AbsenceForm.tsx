@@ -72,6 +72,8 @@ type Props = {
   | {
       mode: "self";
       staffId: string;
+      /** Her own last day at the school, if one is set: her absence or leave runs to it and no further (#1124). */
+      leftOn: string | null;
       /** The kinds of leave the school offers: a day ahead applies for one of them. With none, a day ahead stays an absence. */
       leaveTypes: readonly LeaveTypeChoice[];
     }
@@ -130,8 +132,8 @@ export default function AbsenceForm(props: Props) {
   /** A colleague marked absent today: what they said may go to whoever approves their leave. */
   const theirWords = props.mode === "mark" && from === today && reason !== "training" && reason !== "school_duty";
   const longest = (day: string) => (leaveFrom(day) ? LONGEST_LEAVE : LONGEST);
-  /** The colleague chosen, and her last day: the absence may run to it and no further (#1121). */
-  const leftOn = (staffId: string) => (props.mode === "mark" ? (props.teachers.find((t) => t.id === staffId)?.leftOn ?? null) : null);
+  /** The colleague chosen, or the person herself, and that last day: the absence may run to it and no further (#1121, #1124). */
+  const leftOn = (staffId: string) => (props.mode === "mark" ? (props.teachers.find((t) => t.id === staffId)?.leftOn ?? null) : props.leftOn);
   const lastTo = (day: string, staffId: string) => lastDayTo(leftOn(staffId), addDays(day, longest(day)));
   const oneDay = from === to;
   const some = !asLeave && oneDay && length === "some";
@@ -252,7 +254,7 @@ export default function AbsenceForm(props: Props) {
           label={f.from}
           value={from}
           min={today}
-          max={addDays(today, AHEAD)}
+          max={props.mode === "self" ? lastDayTo(props.leftOn, addDays(today, AHEAD)) : addDays(today, AHEAD)}
           width={WIDTH.date}
           onChange={(e) => {
             const v = e.target.value;
