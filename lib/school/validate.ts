@@ -8,11 +8,22 @@
 import { isValidISODate } from "@/lib/dates";
 
 /**
+ * Typed or pasted words without the characters nobody can see. The database
+ * takes no zero character (U+0000) in any text, and text copied out of a
+ * scanned PDF or an old export can carry one, so a save would fail with only
+ * its general "try again" (#1013). Tab, line break, vertical tab, form feed and
+ * carriage return are kept: they count as spaces, which the callers fold.
+ */
+export function dropControlCharacters(raw: string): string {
+  return raw.replace(/[\u0000-\u0008\u000e-\u001f\u007f]/g, "");
+}
+
+/**
  * A name as the database stores it: trimmed, with runs of spaces inside it
  * folded to one, so "Class  IV " and "Class IV" are the same name.
  */
 export function cleanName(raw: unknown): string {
-  return String(raw ?? "").trim().replace(/\s+/g, " ");
+  return dropControlCharacters(String(raw ?? "")).trim().replace(/\s+/g, " ");
 }
 
 /** An optional name: empty means none (null). */

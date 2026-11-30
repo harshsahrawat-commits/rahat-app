@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkRange, cleanName, cleanOptionalName, sameName, checkDay, codeFor } from "./validate";
+import { checkRange, cleanName, cleanOptionalName, dropControlCharacters, sameName, checkDay, codeFor } from "./validate";
 
 describe("cleanName", () => {
   it("trims and folds inner runs of spaces, as the database stores a name", () => {
@@ -50,5 +50,17 @@ describe("codeFor", () => {
     expect(codeFor("House duty: Red")).toBe("house_duty_red");
     expect(codeFor("---")).toBe("");
     expect(codeFor("x".repeat(60)).length).toBe(40);
+  });
+});
+
+describe("dropControlCharacters (#1013)", () => {
+  it("drops the zero character and other characters nobody can see, and keeps the words", () => {
+    expect(dropControlCharacters("Half\u0000-yearly\u0007 results\u007f")).toBe("Half-yearly results");
+  });
+  it("keeps tab, line break, vertical tab, form feed and carriage return for the caller to fold into spaces", () => {
+    expect(dropControlCharacters("a\tb\nc\rd\ve\ff")).toBe("a\tb\nc\rd\ve\ff");
+  });
+  it("is what cleanName does first", () => {
+    expect(cleanName("  Class\u0000  IV ")).toBe("Class IV");
   });
 });
