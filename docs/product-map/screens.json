@@ -1039,7 +1039,8 @@
    "shows": [
     "The heading 'Hello, <full name>', or just 'Hello' when the account has no name",
     "Once Rahat has changed something for them from how they use it, one line under the greeting, once: 'Rahat has started arranging a few things for you, from how you use it. Each one says why, with \"Put it back\" beside it.', with 'See what changed' and 'OK'",
-    "For the principal, above 'Waiting for you': 'Your school at a glance', the whole school as tiles, numbers only. First 'Salaries': '58 of 60' large and 'staff paid for October 2026', with '1 recorded, not paid yet' when any are; numbers only, never a name or an amount. It counts this month once anything is recorded for it, else the month before; with nothing recorded, 'No salaries recorded on Rahat for October 2026 yet.' and 'The accounts office records them on Rahat.' A count that could not be read: 'Couldn't count this month's salaries just now. Reload the page to try again.'",
+    "For the principal, above 'Waiting for you': 'Your school at a glance', the whole school as tiles, numbers only. First 'Attendance today' (below), then 'Salaries': '58 of 60' large and 'staff paid for October 2026', with '1 recorded, not paid yet' when any are; numbers only, never a name or an amount. It counts this month once anything is recorded for it, else the month before; with nothing recorded, 'No salaries recorded on Rahat for October 2026 yet.' and 'The accounts office records them on Rahat.' A count that could not be read: 'Couldn't count this month's salaries just now. Reload the page to try again.'",
+    "'Attendance today', the first tile: the children marked present across the school large ('412'), 'present, of 430 children marked so far (450 in school)' (or 'present, of all 450 children' once every register is in, with 'Every attendance register is in.'), and, once a Section's register is late, '2 attendance registers are late:' with one link each, such as '8-B: not taken (due by 8:40 am)' or '5-A: 12 of 35 marked (due by 10:00 am)', six named and 'and 3 more'. A register is late once the Section's first lesson of the day has ended, or at 10:00 am when it has no lesson that day; before then it is the Class teacher's alone, in their 'Waiting for you'. Before any register is taken, 'No attendance register is taken yet today.'; on a day no Section has school, 'No Section has school today.'; a count that could not be read, 'Couldn't count today's attendance just now. Reload the page to try again.' in red",
     "Then 'Substitutions this month': the month's substitutions large ('14'), 'substitutions in November 2026, by 6 teachers', '3 of them are still to come' while some are on a day after today, and 'See each teacher's substitutions'. A substitution on a day the school closed after it was confirmed is not counted. With none, 'No substitutions in November 2026 yet.'; a count that could not be read, 'Couldn't count this month's substitutions just now. Reload the page to try again.', with no link",
     "Then 'On leave today': how many members of staff are on approved leave today large ('3'), 'members of staff', and under it '1 of them for half a day' and '2 more in the next 7 days' when there are; with nobody away, 'Nobody is on leave today.' and, when some are coming, '2 in the next 7 days'; a read that failed, 'Couldn't read who is on leave. Try again in a moment.' in red. Numbers only, never the kind of leave",
     "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
@@ -1103,7 +1104,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:342"
+     "at": "app/[school]/page.tsx:348"
     },
     {
      "label": "Class (Choose a class)",
@@ -1209,14 +1210,14 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:357",
+     "at": "app/[school]/page.tsx:363",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:348",
+     "at": "app/[school]/page.tsx:354",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1390,7 +1391,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:701"
+     "at": "app/[school]/page.tsx:746"
     },
     {
      "label": "Open the register",
@@ -1402,13 +1403,13 @@
      "label": "Open Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:510"
+     "at": "app/[school]/page.tsx:516"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:522"
+     "at": "app/[school]/page.tsx:528"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1474,14 +1475,14 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:305",
+     "at": "app/[school]/page.tsx:310",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:533",
+     "at": "app/[school]/page.tsx:539",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1494,7 +1495,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:399"
+     "at": "app/[school]/page.tsx:405"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1533,16 +1534,22 @@
      "at": "app/[school]/cover/MyAbsences.tsx:63"
     },
     {
+     "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
+     "to": "/[school]/sections/[sectionId]/attendance",
+     "when": "The principal, as the database counts them, once a Section's register is late",
+     "at": "app/[school]/page.tsx:679"
+    },
+    {
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:669"
+     "at": "app/[school]/page.tsx:714"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:641"
+     "at": "app/[school]/page.tsx:647"
     }
    ],
    "access": [
@@ -1579,7 +1586,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance by their own place in the school (the Teacher kind's tick, or an ability from the admin, #64; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:138",
+     "at": "app/[school]/page.tsx:140",
      "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
@@ -1590,8 +1597,8 @@
       "custom"
      ],
      "result": "opens",
-     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
-     "at": "app/[school]/page.tsx:138",
+     "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with 'Attendance today' (each late register a link to it when she takes registers, else its words alone), the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
+     "at": "app/[school]/page.tsx:140",
      "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
