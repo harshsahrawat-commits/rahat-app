@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-11-29 at cfb0865
+verified: 2026-11-30 at 22b4a1e
 ---
 # When someone leaves the school
 
@@ -125,7 +125,7 @@ The owner answered on 29 November 2026: questions 1, 3, 4 and 5 are (a), and lat
 - A notice is never turned away. A family that tells the school more than 60 days ahead is kept, and Rahat fills in the office's "Record leaving" once the day is within 60 days (section 7.1).
 - A last day with less notice than the setting is never refused (question 4). The page says "Less than the school's 30 days' notice", and the plan below starts at once. The refusals Rahat already makes for other reasons stay: a last day that would leave a switched-on department with nobody in it, and a child's leaving while a test after his last day holds a mark for him (section 7.1).
 
-**Part 2. The registry of every link.** Every kind of link a person can have is written down once, with what happens on a last day. A check fails when a new table names a person and is missing from the list, so fees, transport and every future module must say what happens when someone leaves. This is the Graphify part.
+**Part 2. The registry of every link.** Every kind of link a person can have is written down once, with what happens on a last day. A check fails when a new table names a person and is missing from the list, so fees, transport and every future module must say what happens when someone leaves. This is the Graphify part. Built in L2: the registry is the table "Every link a person can have" in [docs/leaving.md](leaving.md), and `lib/leaving/every-link.test.ts` is the check, run by `npm test`. Its open rows are the work of the steps below.
 
 **Part 3. The notice period's plan: Rahat helps the school adapt** (question 2). From the day the last day is saved, the person's page in School set-up has "After Mrs Gupta leaves". Mrs Gupta teaches Hindi to 6-A, 6-B, 6-C, 7-A and 7-B, 30 periods a week, and is Class teacher of 6-B. Rahat shows two ways forward, side by side:
 - **Share among colleagues.** Mr Verma and Mrs Iyer also teach Hindi. Rahat works out which of her Sections each can take in periods when they are free, and what their week would become ("Mr Verma: 6-A and 6-C, 26 to 38 periods"). It uses the long-leave plan's rules, with no end date (`lib/leave/long-leave-plan.ts`). It also proposes who becomes 6-B's Class teacher.
