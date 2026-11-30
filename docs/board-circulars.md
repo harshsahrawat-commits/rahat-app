@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-11-30 at d7ab5a2
+verified: 2026-11-30 at 36e1e9a
 ---
 # The board's circulars
 
@@ -179,6 +179,14 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   a quiet one. It has no row in the side menu yet: a row would need the nightly summary's
   list of menu places (`habits_suggest_links()`) changed by a migration. It can be pinned as a
   Quick link, and the principal's tile opens it.
+
+When the circulars cannot be read, the two lists leave them out and "Waiting for you" says
+"Couldn't read the CBSE circulars just now" in their place, once a day and marked Urgent so it rings
+the bell (a circular due tomorrow can't hide behind "All clear"; the coordinator's call of 30
+November 2026, which the owner may change), wherever the list is drawn: the home page and School set-up. The Board
+circulars page says "Couldn't read the circulars just now" in place of its list. So the pages still
+open and a failed read is never shown as no circulars (`staffBoardCircularsForLists()` in
+`app/[school]/circulars-read.ts`; #1133).
 
 The items are made in `lib/board-circulars/items.ts` (pure).
 
