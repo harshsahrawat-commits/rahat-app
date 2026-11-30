@@ -65,15 +65,15 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-describe("previewStaffLeaving", () => {
+describe("the list before Save on a member of staff's last day", () => {
   it("asks for Mrs Sharma's list on the day being typed, and names who takes her signature, notice and files", async () => {
     const db = admin({
       "rpc.staff_leaving_stands": {
         data: [
           row({ item: "signature", title: "Transfer certificate", takers: [RAO] }),
           row({ item: "notice", title: "Trip money", on_day: "2027-01-04", takers: [RAO] }),
-          row({ item: "files", ref: id(91), title: "3-A reading list", takers: [RAO] }),
-          row({ item: "files", ref: id(92), title: "3-A marks", takers: [RAO] }),
+          row({ item: "files", ref: null, takers: [RAO] }),
+          row({ item: "files", ref: null, takers: [RAO] }),
         ],
         error: null,
       },
@@ -105,7 +105,7 @@ describe("previewStaffLeaving", () => {
   });
 });
 
-describe("previewChildLeaving", () => {
+describe("the list before Save on a child's leaving", () => {
   it("asks for Aarav's list on the day being typed, the test that would refuse the save among it", async () => {
     const db = office({
       "rpc.child_leaving_stands": {
@@ -133,7 +133,7 @@ describe("previewChildLeaving", () => {
   });
 });
 
-describe("chooseFilesReceiver", () => {
+describe("choosing who receives a leaver's working files", () => {
   it("saves Mr Rao as the colleague who receives Mrs Sharma's working files, and refreshes her page", async () => {
     const db = admin({ "rpc.choose_files_receiver": { data: null, error: null } });
     expect(await chooseFilesReceiver("sunrise", { staffId: SHARMA, receiverId: RAO })).toEqual({ ok: true });

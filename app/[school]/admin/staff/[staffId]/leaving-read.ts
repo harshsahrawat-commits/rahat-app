@@ -64,7 +64,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
   const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
   const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
   const deptIds = [...new Set(rows.flatMap((r) => (r.dept_id ? [r.dept_id] : [])))];
-  const sectionIds = [...new Set(rows.flatMap((r) => (r.item === "class_teacher" ? [r.ref] : [])))];
+  const sectionIds = [...new Set(rows.flatMap((r) => (r.item === "class_teacher" && r.ref ? [r.ref] : [])))];
   const [names, depts, groups, periods, sections] = await Promise.all([
     namesOf(supabase, schoolId, people),
     departmentNames(supabase, schoolId, deptIds),
@@ -73,7 +73,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
     sectionNames(supabase, schoolId, sectionIds),
   ]);
   const periodName = new Map(periods.map((p) => [p.id, p.name] as const));
-  // Her working files come one row each; the list counts them on one line.
+  // Her working files come one row each, nameless; the list counts them on one line.
   const files = rows.filter((r) => r.item === "files");
   const who = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? SOMEONE);
   const dept = (id: string | null) => (id ? (depts.get(id) ?? "a department") : "a department");
@@ -116,7 +116,7 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         });
         break;
       case "class_teacher":
-        items.push({ kind: "classTeacher", section: sections.get(r.ref) ?? "a Section", takers: who(r.takers) });
+        items.push({ kind: "classTeacher", section: (r.ref && sections.get(r.ref)) || "a Section", takers: who(r.takers) });
         break;
       case "signature":
         items.push({ kind: "signature", title: r.title ?? "A document", takers: who(r.takers) });
@@ -185,23 +185,26 @@ export type FilesReceiverView = {
   chosenId: string | null;
   /** Set once the files have passed: to whom, and when. */
   passed: { name: string; on: string } | null;
-  /** Current colleagues with a sign-in and no last day, not the admin: those choose_files_receiver() accepts. */
+  /** The colleagues choose_files_receiver() accepts (files_receiver_choices()). */
   colleagues: { id: string; name: string }[];
 };
 
 export async function readFilesReceiver(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<FilesReceiverView> {
-  const [rows, staff] = await Promise.all([
+  const [rows, offered, staff] = await Promise.all([
     readData(await supabase.from("leaver_files").select("chosen_id, passed_to, passed_at").eq("school_id", schoolId).eq("staff_id", staffId)) ?? [],
-    readData(await supabase.from("staff").select("id, full_name, email, user_id, role, left_on").eq("school_id", schoolId)) ?? [],
+    // Exactly whom choose_files_receiver() accepts (files_receiver_choices(), L7b).
+    readData(await supabase.rpc("files_receiver_choices", { p_school: schoolId, p_staff: staffId })) ?? [],
+    readData(await supabase.from("staff").select("id, full_name, email, user_id").eq("school_id", schoolId)) ?? [],
   ]);
   const row = rows[0] ?? null;
   const nameOf = (r: { full_name: string | null; email: string | null }) => r.full_name?.trim() || r.email || SOMEONE;
   const receiver = row?.passed_to ? staff.find((x) => x.user_id === row.passed_to) : undefined;
+  const ids = new Set(offered);
   return {
     chosenId: row?.chosen_id ?? null,
     passed: row?.passed_at ? { name: receiver ? nameOf(receiver) : SOMEONE, on: dayInIndia(row.passed_at) } : null,
     colleagues: staff
-      .filter((x) => x.id !== staffId && x.user_id !== null && x.left_on === null && x.role !== "admin")
+      .filter((x) => ids.has(x.id))
       .map((x) => ({ id: x.id, name: nameOf(x) }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
