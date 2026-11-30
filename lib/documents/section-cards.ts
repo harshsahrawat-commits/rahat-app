@@ -27,6 +27,7 @@
 import { cardRecordsOf, groupsOfTerm, testsOfTerm } from "./card-records";
 import type { CardRecords } from "./fill";
 import { compareRoll } from "@/lib/attendance/register";
+import { onePlacePerChild } from "@/lib/school/one-place";
 import { sectionLabel } from "@/lib/school/labels";
 import type { AdminActor } from "@/lib/school/admin-action";
 import { readData } from "@/lib/supabase/read-guard";
@@ -83,7 +84,7 @@ export async function readSectionCards(
     // The children placed in the Section today.
     db
       .from("enrollments")
-      .select("student_id, roll_no, students(full_name, admission_no)")
+      .select("student_id, roll_no, valid_from, valid_to, students(full_name, admission_no)")
       .eq("school_id", schoolId)
       .eq("section_id", sectionId)
       .lte("valid_from", today)
@@ -109,9 +110,7 @@ export async function readSectionCards(
   const schoolName = readData(schoolRead)?.name ?? null;
   const principal = (readData(principalRead) ?? [])[0]?.full_name ?? null;
 
-  const seen = new Set<string>();
-  const placed = (readData(placedRead) ?? [])
-    .filter((p) => (seen.has(p.student_id) ? false : (seen.add(p.student_id), true)))
+  const placed = onePlacePerChild(readData(placedRead) ?? [])
     .map((p) => {
       const child = p.students as { full_name: string; admission_no: string | null } | null;
       return { studentId: p.student_id, name: child?.full_name ?? "", admissionNo: child?.admission_no ?? null, rollNo: p.roll_no };

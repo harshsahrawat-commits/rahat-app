@@ -120,15 +120,13 @@ export const PERMISSIONS = [
   // The board's circulars (docs/board-circulars.md; the owner, 31 October
   // 2026): each new CBSE circular in two plain lines, in For your
   // information, and in Waiting for you when it asks the school to act by a
-  // date. Held by the Principal kind and the admin since migration
+  // date, and on the Board circulars page. Held by the Principal kind and the admin since migration
   // 20261128120000; only in a school whose board is CBSE. The school's, not a
   // Section's, so given or taken for the whole school only.
   {
     code: "circulars.receive",
     sentence: "Receive the board's circulars.",
     wholeSchool: true,
-    // Until the pull request that shows the circulars on a screen takes it off.
-    notBuilt: "Not in Rahat yet.",
   },
   { code: "fees.manage", sentence: "Keep fee schedules, charges and payments.", notBuilt: "Not in Rahat yet." },
   {

@@ -40,9 +40,10 @@ import { useEffect, useRef, useState } from "react";
 import { reportAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
 import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
-import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
+import { absenceFormDays } from "@/lib/leave/form-days";
+import { offeredFrom, type MarkableTeacher } from "@/lib/timetable/cover-day";
 import { clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
@@ -71,21 +72,17 @@ type Props = {
   | {
       mode: "self";
       staffId: string;
+      /** Her own last day at the school, if one is set: her absence or leave runs to it and no further (#1124). */
+      leftOn: string | null;
       /** The kinds of leave the school offers: a day ahead applies for one of them. With none, a day ahead stays an absence. */
       leaveTypes: readonly LeaveTypeChoice[];
     }
   | {
       mode: "mark";
-      /** The teachers whose cover the person arranges. */
-      teachers: readonly { id: string; name: string }[];
+      /** The teachers whose cover the person arranges, each with her last day if one is set. */
+      teachers: readonly MarkableTeacher[];
     }
 );
-
-/** The 14 days ahead an absence may start in, and its 31 days at most. */
-const AHEAD = 14;
-const LONGEST = 30;
-/** A leave lasts a year at most (apply_leave(), staff_leaves_dates_check), as on the Leave page. */
-const LONGEST_LEAVE = 365;
 
 type Half = "whole" | "first" | "second";
 
@@ -121,14 +118,22 @@ export default function AbsenceForm(props: Props) {
   const emergencyCopy = copy.cantCome.emergency;
 
   const leaveTypes = props.mode === "self" ? props.leaveTypes : [];
+  /** Her own form, at a school that keeps leave. */
+  const keepsLeave = props.mode === "self" && leaveTypes.length > 0;
   /** Her own day ahead, which is leave. */
-  const leaveFrom = (day: string) => props.mode === "self" && leaveTypes.length > 0 && day > today;
+  const leaveFrom = (day: string) => keepsLeave && day > today;
   const asLeave = leaveFrom(from);
   /** Her own today, once the school keeps leave: an emergency, with its reason and her words. */
-  const emergency = props.mode === "self" && leaveTypes.length > 0 && from === today;
+  const emergency = keepsLeave && from === today;
   /** A colleague marked absent today: what they said may go to whoever approves their leave. */
   const theirWords = props.mode === "mark" && from === today && reason !== "training" && reason !== "school_duty";
-  const longest = (day: string) => (leaveFrom(day) ? LONGEST_LEAVE : LONGEST);
+  /** The colleague chosen, or the person herself, and that last day: the absence may run to it and no further (#1121, #1124). */
+  const leftOn = (staffId: string) => (props.mode === "mark" ? (props.teachers.find((t) => t.id === staffId)?.leftOn ?? null) : props.leftOn);
+  // The days the form lets her choose (lib/leave/form-days.ts, which the database suite also checks): an absence
+  // starts within 14 days and lasts 31 at most, her own day ahead is leave and lasts a year at most, and neither
+  // passes the last day of whoever is away.
+  const days = (staffId: string) => absenceFormDays(today, leftOn(staffId), keepsLeave);
+  const lastTo = (day: string, staffId: string) => days(staffId).toMax(day);
   const oneDay = from === to;
   const some = !asLeave && oneDay && length === "some";
 
@@ -222,9 +227,18 @@ export default function AbsenceForm(props: Props) {
       }}
     >
       {props.mode === "mark" ? (
-        <SelectField id={`${id}-teacher`} label={copy.mark.teacher} value={teacher} onChange={(e) => changed(setTeacher)(e.target.value)}>
+        <SelectField
+          id={`${id}-teacher`}
+          label={copy.mark.teacher}
+          value={teacher}
+          onChange={(e) => {
+            const v = e.target.value;
+            changed(setTeacher)(v);
+            if (v && from && to > lastTo(from, v)) setTo(lastTo(from, v));
+          }}
+        >
           <option value="">{copy.mark.chooseTeacher}</option>
-          {props.teachers.map((t) => (
+          {offeredFrom(props.teachers, from || today).map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
@@ -238,13 +252,16 @@ export default function AbsenceForm(props: Props) {
           type="date"
           label={f.from}
           value={from}
-          min={today}
-          max={addDays(today, AHEAD)}
+          min={days(teacher).fromMin}
+          max={days(props.mode === "self" ? teacher : "").fromMax}
           width={WIDTH.date}
           onChange={(e) => {
             const v = e.target.value;
             changed(setFrom)(v);
-            if (v && (to < v || to > addDays(v, longest(v)))) setTo(v);
+            // A colleague whose last day is before the new first day is no longer offered.
+            const still = props.mode !== "mark" || !v || offeredFrom(props.teachers.filter((t) => t.id === teacher), v).length > 0;
+            if (!still) setTeacher("");
+            if (v && (to < v || to > lastTo(v, still ? teacher : ""))) setTo(v);
           }}
           required
         />
@@ -255,7 +272,7 @@ export default function AbsenceForm(props: Props) {
           after={f.toHint}
           value={to}
           min={from || today}
-          max={addDays(from || today, longest(from || today))}
+          max={lastTo(from || today, teacher)}
           width={WIDTH.date}
           onChange={(e) => changed(setTo)(e.target.value)}
           required

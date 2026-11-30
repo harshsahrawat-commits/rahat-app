@@ -15,6 +15,17 @@
  * on 11 November 2026), so a code Rahat emails, such as a signing code,
  * arrives where the sign-in codes do. Only a loopback address is used, so the
  * setting can never send mail anywhere else.
+ *
+ * An email can carry files (L4 of docs/leaving-plan.md): the school transfer
+ * package the office sends to a child's new school, and a payslip or
+ * relieving letter that reaches a member of staff after their access has
+ * closed (checks 6 and 8). Each goes as Base64 in Resend's `attachments`
+ * (filename, content, content_type) or Mailpit's `Attachments` (Filename,
+ * Content, ContentType), both read through Context7 on 29 November 2026.
+ * A file Rahat could not stand behind is refused before anything is sent:
+ * an empty one, a name that is blank, a path or breaks a line, a type that
+ * is not `type/subtype`, or files larger together than the 40 MB after
+ * Base64 that Resend takes in one email.
  */
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
@@ -24,7 +35,16 @@ const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM = "Rahat <no-reply@mail.userahat.com>";
 const DEFAULT_REPLY_TO = "harsh@userahat.com";
 
-export type SendEmailInput = { to: string; subject: string; text: string; html?: string };
+/** A file an email carries: the name its reader sees, its bytes and its type (`application/pdf`). */
+export type EmailAttachment = { filename: string; content: Uint8Array; contentType: string };
+
+export type SendEmailInput = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  attachments?: readonly EmailAttachment[];
+};
 /** An email whose replies come back to an address of its own (an email of questions, A9). */
 export type SendTrackedEmailInput = SendEmailInput & { replyTo: string };
 
@@ -39,6 +59,26 @@ export type SendTrackedEmailResult =
   | { ok: false; skipped: true }
   | { ok: false; skipped: false; error: string };
 
+// Resend takes at most 40 MB in one email after Base64 (its API reference);
+// counted in decimal megabytes, the smaller reading.
+const MAX_ATTACHMENTS_BASE64 = 40 * 1000 * 1000;
+
+type Encoded = { filename: string; content: string; contentType: string };
+
+/** The files as Base64, or why they cannot be sent. Nothing is sent when this refuses. */
+function encodeAttachments(files: readonly EmailAttachment[]): Encoded[] | "attachment_invalid" | "attachments_too_large" {
+  let total = 0;
+  for (const f of files) {
+    const name = f.filename.trim();
+    if (!name || name.length > 200 || /[\u0000-\u001f\u007f/\\]/.test(name) || name === "." || name === "..") return "attachment_invalid";
+    if (!/^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/i.test(f.contentType)) return "attachment_invalid";
+    if (f.content.byteLength === 0) return "attachment_invalid";
+    total += 4 * Math.ceil(f.content.byteLength / 3);
+  }
+  if (total > MAX_ATTACHMENTS_BASE64) return "attachments_too_large";
+  return files.map((f) => ({ filename: f.filename.trim(), content: Buffer.from(f.content).toString("base64"), contentType: f.contentType }));
+}
+
 /** The local stack's Mailpit, when LOCAL_MAILPIT_URL names one on this computer. */
 function localMailpit(): string | null {
   const raw = process.env.LOCAL_MAILPIT_URL;
@@ -52,7 +92,7 @@ function localMailpit(): string | null {
   }
 }
 
-async function sendToMailpit(origin: string, input: SendEmailInput & { replyTo?: string }): Promise<SendTrackedEmailResult> {
+async function sendToMailpit(origin: string, input: SendEmailInput & { replyTo?: string }, files: Encoded[]): Promise<SendTrackedEmailResult> {
   const from = process.env.PRODUCT_FROM_EMAIL || DEFAULT_FROM;
   const match = /^(.*)<([^>]+)>\s*$/.exec(from);
   try {
@@ -66,6 +106,9 @@ async function sendToMailpit(origin: string, input: SendEmailInput & { replyTo?:
         Subject: input.subject,
         Text: input.text,
         ...(input.html ? { HTML: input.html } : {}),
+        ...(files.length > 0
+          ? { Attachments: files.map((f) => ({ Filename: f.filename, Content: f.content, ContentType: f.contentType })) }
+          : {}),
       }),
     });
     if (!res.ok) {
@@ -94,10 +137,15 @@ export async function sendTrackedEmail(input: SendTrackedEmailInput): Promise<Se
 }
 
 async function deliver(input: SendEmailInput & { replyTo?: string }): Promise<SendTrackedEmailResult> {
+  const files = encodeAttachments(input.attachments ?? []);
+  if (typeof files === "string") {
+    console.error(`[email] Not sent: ${files === "attachment_invalid" ? "an attached file is empty, misnamed or of no real type" : "the attached files are too large for one email"}.`);
+    return { ok: false, skipped: false, error: files };
+  }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     const mailpit = localMailpit();
-    if (mailpit) return sendToMailpit(mailpit, input);
+    if (mailpit) return sendToMailpit(mailpit, input, files);
     console.warn("[email] RESEND_API_KEY is not set; skipping the email.");
     return { ok: false, skipped: true };
   }
@@ -114,6 +162,9 @@ async function deliver(input: SendEmailInput & { replyTo?: string }): Promise<Se
         subject: input.subject,
         text: input.text,
         ...(input.html ? { html: input.html } : {}),
+        ...(files.length > 0
+          ? { attachments: files.map((f) => ({ filename: f.filename, content: f.content, content_type: f.contentType })) }
+          : {}),
       }),
     });
     if (!res.ok) {

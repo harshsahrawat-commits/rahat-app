@@ -93,6 +93,11 @@ export type WaitingItem = {
    */
   clears?: boolean;
   /**
+   * With `clears`: the words of a second, plainer link to `href`, so the card
+   * that answers in place still opens the thing (a board circular's "Read it").
+   */
+  alsoOpens?: string;
+  /**
    * One of the person's own promises (its diary entry's id): the button,
    * "Done", marks the promise done instead of opening `href`
    * (./promise-items.ts; the memory plan, Q1). The side drawing it

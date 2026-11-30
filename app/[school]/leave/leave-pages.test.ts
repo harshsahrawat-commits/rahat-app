@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LEAVE_COPY } from "./copy";
 
 // The Leave page, "Waiting for you", the bell and "For your information" show
 // the person's OWN leave and the leave of the people whose leave they approve
@@ -127,5 +128,44 @@ describe("the Leave page reads only the person's own leave and that of the peopl
     expect(actions).toMatch(/const \{ supabase, schoolId, staffId \} = g\.actor;/);
     expect(actions).toMatch(/p_staff: input\.staffId \?\? staffId,/);
     expect(actions).not.toMatch(/createAdminClient|service_role/);
+  });
+});
+
+describe("Her own absence and leave stop at her last day (#1124)", () => {
+  const home = read(root, "app", "[school]", "page.tsx");
+  const absenceForm = read(root, "app", "[school]", "cover", "AbsenceForm.tsx");
+  const ownRow = /\.from\("staff"\)\.select\("left_on"\)\.eq\("id", staffId\)\.eq\("school_id", schoolId\)/;
+
+  it("the home page's I can't come today is given her last day, read from her own staff row", () => {
+    expect(screens["the home page's absences"]).toMatch(ownRow);
+    expect(home).toMatch(/mode="self"[\s\S]*?leftOn=\{myAbsences\.leftOn\}[\s\S]*?\/>/);
+    expect(absenceForm).toMatch(/: props\.leftOn\);/);
+    // Its limits come from lib/leave/form-days.ts, the ones the database suite checks.
+    expect(absenceForm).toMatch(/absenceFormDays\(today, leftOn\(staffId\), keepsLeave\)/);
+    expect(absenceForm).toMatch(/max=\{days\(props\.mode === "self" \? teacher : ""\)\.fromMax\}/);
+    expect(absenceForm).toMatch(/max=\{lastTo\(from \|\| today, teacher\)\}/);
+  });
+
+  it("the Leave page's Apply for leave is given her last day, read from her own staff row, and Record leave each person's", () => {
+    expect(reads).toMatch(ownRow);
+    expect(screens["the Leave page"]).toMatch(/<ApplyForm id="apply" mode="self"[^>]*leftOn=\{page\.myLeftOn\}/);
+    expect(screens["Apply and Record"]).toMatch(/props\.people\.find\(\(p\) => p\.id === who\)\?\.leftOn \?\? null\) : props\.leftOn\)/);
+    // Its limits, and the day it opens on, come from lib/leave/form-days.ts, the ones the database suite checks.
+    expect(screens["Apply and Record"]).toMatch(/const ownLastDay = props\.mode === "self" \? props\.leftOn : null;/);
+    expect(screens["Apply and Record"]).toMatch(/const opensOn = leaveFormDays\(props\.today, recording, ownLastDay\)\.opensOn;/);
+    expect(screens["Apply and Record"]).toMatch(/leaveFormDays\(today, recording, lastDayOf\(who\)\)\.toMax\(day\)/);
+    expect(screens["Apply and Record"]).toMatch(/max=\{days\.fromMax\}/);
+    expect(screens["Apply and Record"]).toMatch(/max=\{lastTo\(from \|\| today, person\)\}/);
+  });
+});
+
+describe("On her last day, Apply for leave does not tell her to apply for the rest from tomorrow (#1128)", () => {
+  it("the emergency keeps \"An emergency that starts today lasts at most 31 days.\" and adds \"For longer, apply for the rest from tomorrow.\" only when her days go on past the 31", () => {
+    const form = screens["Apply and Record"];
+    expect(LEAVE_COPY.apply.todayLongest).toBe("An emergency that starts today lasts at most 31 days.");
+    expect(LEAVE_COPY.apply.todayRest).toBe("For longer, apply for the rest from tomorrow.");
+    expect(form).toMatch(/\{a\.todayWhole\} \{a\.todayLongest\}/);
+    expect(form).toMatch(/\{emergencyCanRunLonger\(today, ownLastDay\) \? ` \$\{a\.todayRest\}` : null\}/);
+    expect(form.match(/a\.todayRest/g)?.length).toBe(1);
   });
 });
