@@ -4,9 +4,10 @@
  * lessons that day are taught to a Section the person arranges for, each of
  * those lessons with its cover or Rahat's suggestion, and whom else the
  * person may choose. The same reading counts the periods still needing
- * cover for "Waiting for you" (needingCover). Beside them, the lessons of a
- * teacher whose last day has passed that nobody has taken over (leftOnDay(),
- * #1106).
+ * cover for "Waiting for you" (needingCover). With `leavers`, it also reads
+ * the lessons of a teacher whose last day has passed that nobody has taken
+ * over, each offered a substitute (L6b); leftOnDay() reads those apart for
+ * "Waiting for you" (#1106).
  *
  * The database holds the rules that may never be broken and checks them
  * again when a cover is confirmed (confirm_cover()); this only reads the day
@@ -436,8 +437,10 @@ export function leftOnDay(
   const { day, now, periods, absences, mySections } = input;
   const left = new Map(input.staff.flatMap((s) => (s.leftOn !== null && s.leftOn < day ? [[s.id, s.leftOn] as const] : [])));
   if (left.size === 0) return [];
-  // A lesson with a substitute confirmed for the day is seen to (L6b).
-  const covered = new Set(input.covers.map((c) => c.lessonId));
+  // A lesson with a substitute confirmed for the day is seen to (L6b), unless
+  // that substitute has left by then herself: buildCoverDay() shows it as
+  // needing someone (coverLeft), so Waiting for you keeps asking too.
+  const covered = new Set(input.covers.filter((c) => !left.has(c.staffId)).map((c) => c.lessonId));
   const groups = new Map(input.groups.map((g) => [g.id, g] as const));
   const period = new Map(periods.map((p) => [p.id, p] as const));
   const theirs = lessonsOn(day, input.lessons, groups, input.closedSections)

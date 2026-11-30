@@ -304,7 +304,7 @@ describe("leftOnDay", () => {
   }
   const nobody = (lessonId: string, periodId: string, groupId: string) => ({ lessonId, periodId, groupId, roomId: null, status: "nobody" });
 
-  it("shows each of Mrs Gupta's lessons in Mr Verma's Sections on Friday 1 January, the day after her last day, with nobody teaching it, in the order the day runs", () => {
+  it("shows each of Mrs Gupta's lessons in the Sections the arranger looks after (6-A and 6-B) on Friday 1 January, the day after her last day, with nobody teaching it, in the order the day runs", () => {
     expect(leftOnDay(gupta())).toEqual([{ staffId: "gupta", leftOn: THU, rows: [nobody("g1", "p1", "hin6a"), nobody("g2", "p2", "hin6b")] }]);
   });
 
@@ -347,6 +347,14 @@ describe("leftOnDay", () => {
     expect(leftOnDay(gupta({ covers }))).toEqual([{ staffId: "gupta", leftOn: THU, rows: [nobody("g2", "p2", "hin6b")] }]);
     const both = [...covers, { id: "c2", lessonId: "g2", kind: "substitute" as const, staffId: "iyer" }];
     expect(leftOnDay(gupta({ covers: both }))).toEqual([]);
+  });
+
+  it("keeps asking about her lesson when its substitute, Mrs Iyer, has herself left by that day, as the Substitution page shows it needing someone", () => {
+    const covers = [{ id: "c1", lessonId: "g1", kind: "substitute" as const, staffId: "iyer" }];
+    const staff = [person("gupta", "Mrs Gupta", THU), person("verma", "Mr Verma"), person("iyer", "Mrs Iyer", THU)];
+    expect(leftOnDay(gupta({ covers, staff })).map((t) => [t.staffId, t.rows.map((r) => r.lessonId)])).toEqual([["gupta", ["g1", "g2"]]]);
+    const page = buildCoverDay(gupta({ covers, staff }), { leavers: true }).find((t) => t.staffId === "gupta")!;
+    expect(page.rows.find((r) => r.lessonId === "g1")!.status).toBe("needs");
   });
 
   it("lists whoever left first first, and counts none of their lessons among the periods needing a substitute for someone away", () => {
@@ -427,7 +435,7 @@ describe("a substitute for a leaving teacher's lesson on the Substitution page (
     });
   }
 
-  it("On Friday 1 January, the day after Mrs Gupta's last day, each of her lessons in Mr Verma's Sections needs a substitute, with Rahat's suggestion and who is free", () => {
+  it("On Friday 1 January, the day after Mrs Gupta's last day, each of her lessons in the Sections the arranger looks after (6-A and 6-B) needs a substitute, with Rahat's suggestion and who is free", () => {
     const left = buildCoverDay(gupta(), { leavers: true }).filter((t) => t.leftOn);
     expect(left.map((t) => [t.staffId, t.leftOn, t.absences, t.rows.map((r) => [r.lessonId, r.status])])).toEqual([
       ["gupta", THU, [], [["g1", "needs"], ["g2", "needs"]]],

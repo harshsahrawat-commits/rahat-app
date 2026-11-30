@@ -451,7 +451,7 @@ inside each save, so the screens only propose.
   `app/[school]/cover/CoverDay.tsx`. Below them, in the same form, "Lessons of teachers who
   have left" (#1106; L6b of `docs/leaving-plan.md`): for each teacher whose last day has passed, the lessons
   that day in the person's Sections that are still hers in the timetable,
-  "Their last day was Monday 30 November. Nobody teaches these lessons now.",
+  "Their last day was Monday 30 November.",
   each lesson with Rahat's suggestion and whom else the person may choose, as
   for a teacher who is away, or "Over" once its period has ended today. One
   Confirm saves them with the rest: `confirm_cover()` (migration
@@ -508,8 +508,10 @@ teacher out of that period, as `confirm_cover()` reads it: an absence taken
 back counts for the periods that began before she said she was back, to the
 second, so a teacher back at 10:05 still leaves her 9:40 period to cover and
 is free from the next. The lessons of a teacher whose last day has passed,
-in periods no absence of hers takes her out of, are read apart
-(`leftOnDay()`); the strip of days counts only those away.
+in periods no absence of hers takes her out of, are read on the same
+reading with `leavers` (`buildCoverDay()`, L6b), and apart for Waiting for
+you (`leftOnDay()`), where a lesson whose substitute has herself left by that
+day still counts as needing one; the strip of days counts only those away.
 The strip of days counts as the day's list shows
 (`listedFor()`): someone marked back counts only when that took her out of one
 of her lessons in the person's Sections, so back at 8:50 with her only lesson

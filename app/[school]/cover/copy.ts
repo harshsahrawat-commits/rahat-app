@@ -283,9 +283,12 @@ export function coverCopy(t: Terms) {
     left: {
       heading: "Lessons of teachers who have left",
       hint: "Until the admin gives each of these lessons to another teacher in School set-up › Timetable, choose a substitute for the day. Confirm saves them with the rest.",
-      /** Her last day has passed (today is after it); otherwise the page is looking ahead. */
-      lastDay: (day: string, passed: boolean) =>
-        passed ? `Their last day was ${day}. Nobody teaches these lessons now.` : `Their last day is ${day}. Nobody teaches these lessons after it.`,
+      /**
+       * Her last day has passed (today is after it); otherwise the page is
+       * looking ahead. It claims no more: each row says whether a substitute
+       * teaches it, since one can be confirmed for each day (L6b).
+       */
+      lastDay: (day: string, passed: boolean) => (passed ? `Their last day was ${day}.` : `Their last day is ${day}.`),
       /**
        * A change in the timetable starts the day it is made
        * (app/actions/setup-lessons.ts), so giving a lesson away before her
@@ -396,7 +399,7 @@ export function coverCopy(t: Terms) {
       coverWhen: "Substitutions are arranged for today and the next 14 days.",
       past: "That period is already over.",
       pastChosen: "A period you chose is already over. Reload the page to see the periods that still need a substitute.",
-      teacherPresent: "The teacher is no longer away then. Reload the page.",
+      teacherPresent: "The teacher is no longer away then, or their last day has moved. Reload the page.",
       absenceOver: "That absence is already over.",
       note: "What happened is at most 300 characters.",
       newDay: "The day has changed since this page opened. Check the form and press again.",
