@@ -6,7 +6,7 @@
  * version of the plan from the case, the owner's check before the heads see
  * it (decision 4), the heads' go-ahead as the owner records it, and the two
  * answers the plan waits on from him: whether Rahat is building each thing
- * it does not do yet for every school, and which account the heads chose
+ * it does not do yet for this school, for every school or not at all, and which account the heads chose
  * where the school said two things.
  *
  * MADE BY PLAIN CODE, ON THE SERVER. A version is made here from the case as
@@ -53,7 +53,7 @@ import {
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
-import type { OwnerAnswer } from "@/lib/adapting/plan";
+import { OWNER_ANSWERS } from "@/lib/adapting/plan";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Json, Tables } from "@/lib/supabase/database.types";
 
@@ -239,12 +239,10 @@ export async function recordCasePlanGoAhead(slug: string, input: { planId?: unkn
   return done;
 }
 
-const ANSWERS: readonly OwnerAnswer[] = ["build_for_every_school", "not_planned"];
-
 /** The owner's answer on something Rahat does not do yet, or his answer taken back. Asked only of a finding that speaks for its group. */
 export async function answerCaseGap(slug: string, input: { findingId?: unknown; answer?: unknown }): Promise<PlanResult> {
   if (!isCaseId(input?.findingId)) return refuse(r.gone);
-  const answer = input.answer === null ? null : ANSWERS.find((a) => a === input.answer);
+  const answer = input.answer === null ? null : OWNER_ANSWERS.find((a) => a === input.answer);
   if (answer === undefined) return refuse(r.gone);
   const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;

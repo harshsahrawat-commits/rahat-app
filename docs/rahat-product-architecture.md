@@ -2,7 +2,7 @@
 purpose: What Rahat is (one product for many schools) and which layer holds each kind of school difference
 read_when: Adding anything that varies by school, or designing an agent, skill or workflow
 kind: living
-verified: 2026-11-28 at 3b85e5f
+verified: 2026-11-30 at b5433d7
 ---
 # What Rahat is, and where each kind of school difference lives
 
@@ -82,7 +82,7 @@ effort be measured ([plan](school-onboarding-plan.md#11-run-the-full-nextgen-onb
 | Its sessions and terms, Classes and Sections, subjects and which Class takes which | [structure migration](../supabase/migrations/20260922180000_school_structure.sql#L1) | Built; the admin writes them through [setup actions](../app/actions/setup-sessions.ts); the marks pages, remarks and Classes read them ([marks](../app/[school]/marks/read.ts)) |
 | Its kinds of staff account, designations, responsibilities and teaching groups | [staff kinds](staff-kinds.md); [architecture §7](school-architecture.md#7-four-facts-about-a-teacher) | Built in steps 4a and 4b; the admin keeps them on the Staff and Who teaches what screens. Since step 5a the home page reads a teacher's responsibilities and teaching groups, admissions tell a Section's Class teacher, and the access rule reads responsibilities (#236, #240) |
 | Assessment schemes, calendars, houses, fees, transport, report layouts | [configuration catalogue](school-configuration-model.md#5-the-configuration-catalogue) | Calendars and report layouts are built: the school calendar, which the admin keeps in School set-up and can have Rahat read from the year planner ([migration](../supabase/migrations/20261030140000_school_calendar.sql)), and the report card's and the school's documents' layouts ([documents](documents.md), section 3). Assessment schemes, houses, fees and transport are planned |
-| The modules switched on for it | section 1, "One Rahat, many loadouts" | Not built yet: the per-school switch is A16 of [the capability 6 plan](adapting-plan.md), section 8 |
+| The modules switched on for it | section 1, "One Rahat, many loadouts" | Partly built: the library of modules and each school's switches, with their history ([migration](../supabase/migrations/20261128200000_school_modules.sql); A16 of [the capability 6 plan](adapting-plan.md), section 8). The library is empty: no module is built yet, and nothing switches one on until the first module comes with its own migration. Only the Rahat team adds or switches a module |
 | Procedures, reasons and reference material | section 3, "School knowledge" | Partly built: the school's skills ([the Rahat bar](rahat-bar.md), section 7), notes for the record on a child or an application ([memory](memory.md)) and the school's documents; the reasons and the informal who-does-what are not |
 | Each person's memory and approved skills | section 3, "Personal" | Built: the diary ([memory](memory.md)) and personal skills ([the Rahat bar](rahat-bar.md), section 7) |
 

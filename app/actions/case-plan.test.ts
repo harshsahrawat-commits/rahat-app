@@ -241,6 +241,10 @@ describe("the owner's answers the plan waits on", () => {
     expect(await answerCaseGap("sunrise", { findingId: id(32), answer: "not_planned" })).toEqual({ ok: false, error: r.notGap });
     setup(rows);
     expect(await answerCaseGap("sunrise", { findingId: id(30), answer: "maybe" })).toEqual({ ok: false, error: r.gone });
+    // Built as a module for this school is the third answer (A16).
+    const here = setup(rows);
+    expect(await answerCaseGap("sunrise", { findingId: id(30), answer: "build_for_this_school" })).toEqual({ ok: true, value: undefined });
+    expect(sent(here, "case_change", "case_findings")[0]).toMatchObject({ p_id: id(30), p_change: { owner_answer: "build_for_this_school" } });
   });
 
   it("records the heads' choice only among what the school said, and takes it back", async () => {
