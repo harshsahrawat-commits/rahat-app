@@ -22,16 +22,35 @@ const SOMEONE = "A colleague";
 export const signingsWaitingForMe = cache(async (slug: string): Promise<SigningToDo[]> => {
   const actor = await staffForPage(slug);
   if (!actor) return [];
-  const rows = readData(await actor.supabase.rpc("signings_waiting_for_me", { p_school_id: actor.schoolId })) ?? [];
-  return rows.map((r) => ({
+  const [waiting, passed] = await Promise.all([
+    actor.supabase.rpc("signings_waiting_for_me", { p_school_id: actor.schoolId }).then((r) => readData(r) ?? []),
+    // On the person's own signings, a place a leaver held that her post's next holder now signs (L7a). Read apart
+    // because the app before L7a showed every row of signings_waiting_for_me() that is not "complete" as "Sign".
+    actor.supabase.rpc("signings_passed_for_me", { p_school_id: actor.schoolId }).then((r) => readData(r) ?? []),
+  ]);
+  return signingToDos(waiting, passed);
+});
+
+type SigningRow = Database["public"]["Functions"]["signings_waiting_for_me"]["Returns"][number];
+
+/**
+ * The person's signing items, oldest first: each row of
+ * signings_waiting_for_me() is theirs to sign or to complete, and each row of
+ * signings_passed_for_me() tells them a place on their own signing passed.
+ */
+export function signingToDos(waiting: readonly SigningRow[], passed: readonly SigningRow[]): SigningToDo[] {
+  const item = (r: SigningRow, waitingFor: SigningToDo["waitingFor"]): SigningToDo => ({
     signingId: r.signing_id,
     title: r.title,
-    waitingFor: r.waiting_for === "complete" ? "complete" : r.waiting_for === "passed" ? "passed" : "sign",
+    waitingFor,
     role: r.role_label,
     sentByName: r.sent_by_name || SOMEONE,
     sentAt: r.sent_at,
-  }));
-});
+  });
+  return [...waiting.map((r) => item(r, r.waiting_for === "complete" ? "complete" : "sign")), ...passed.map((r) => item(r, "passed"))].sort((a, b) =>
+    a.sentAt.localeCompare(b.sentAt),
+  );
+}
 
 /**
  * Of these Workspace documents, the ones whose issue is collecting

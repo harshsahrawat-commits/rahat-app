@@ -163,7 +163,9 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
       savedAt: versions.get(r.id)?.savedAt ?? null,
       savedByName: versions.has(r.id) ? who(versions.get(r.id)!.savedBy) : null,
       sharedWith: mine
-        ? shareRows.filter((s) => s.document_id === r.id).map((s) => ({ name: who(s.user_id), access: s.access as ShareAccess }))
+        ? // A share to the owner themself is left out: it is kept when a leaver's files pass to a colleague who had
+          // the document shared with them, so moving her last day later gives back the access they had (L7a).
+          shareRows.filter((s) => s.document_id === r.id && s.user_id !== w.userId).map((s) => ({ name: who(s.user_id), access: s.access as ShareAccess }))
         : [],
       deletedAt: r.deleted_at,
     };
