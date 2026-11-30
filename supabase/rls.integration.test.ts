@@ -33850,6 +33850,107 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("a notice that comes in while the admin is saving the last day, or while the office is recording the leaving, waits for it and is never left open", async () => {
+      // Committed for real, on two connections, then removed: the owner
+      // connection's transaction (inTx) cannot show one call waiting for
+      // another. A teacher and a child of their own, so nobody else's last day
+      // or leaving is touched.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const signIn = async (c: Client, uid: string) => {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+      };
+      const hintOf = (p: Promise<unknown>) => p.then(() => "no error", (e: { hint?: string }) => e.hint ?? "no hint");
+      /** Starts a call on one connection and says, 300 ms on, whether it is still waiting. */
+      const started = async <T,>(call: Promise<T>) => {
+        let done = false;
+        const result = call.then((r) => {
+          done = true;
+          return r;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return { waiting: !done, result };
+      };
+      const tag = randomUUID().slice(0, 8);
+      const teacherUid = randomUUID();
+      const parentUid = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      let teacher = "";
+      let child = "";
+      let guardian = "";
+      try {
+        const today = await todayIs();
+        await addStaff(teacherUid, S1, "teacher", `notice-race-${tag}`);
+        teacher = await staffOf(teacherUid);
+        await addParentUser(parentUid, `notice-race-parent-${tag}`);
+        guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Sunita Mehta', $2) returning id", [S1, parentUid]);
+        child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'mother', now(), $4)`,
+          [S1, child, guardian, parentUid],
+        );
+        await signIn(client, OFF);
+        await client.query("select public.admit_student($1, $2, $3::date)", [child, s.lvl3, today]);
+        await client.query("commit");
+
+        // The admin's Save of her last day is under way when she gives notice: she waits, then is told it is saved.
+        await other.query("begin");
+        await other.query("update staff set left_on = $2::date where id = $1", [teacher, addDays(today, 40)]);
+        await signIn(client, teacherUid);
+        const given = await started(hintOf(client.query(GIVE, [S1, addDays(today, 30), null, randomUUID()])));
+        expect(given.waiting).toBe(true);
+        await other.query("commit");
+        expect(await given.result).toBe("leaving_notice_day_saved");
+        await client.query("rollback");
+        await client.query("update staff set left_on = null where id = $1", [teacher]);
+
+        // She gives notice first: the admin's Save waits for it, then settles it with the admin's own day.
+        await signIn(client, teacherUid);
+        const id = one(await client.query<{ id: string }>(GIVE, [S1, addDays(today, 30), null, randomUUID()])).id;
+        const saved = await started(other.query("update staff set left_on = $2::date where id = $1", [teacher, addDays(today, 35)]));
+        expect(saved.waiting).toBe(true);
+        await client.query("commit");
+        await saved.result;
+        expect(await staffNotice(id)).toMatchObject({ taken_back: false, settled_last_day: addDays(today, 35) });
+
+        // The office's Record leaving is under way when his mother tells the school: she waits, then is told he has left.
+        await other.query("begin");
+        await other.query("select withdraw_student($1, $2::date, 'Moving to Pune')", [child, addDays(today, 40)]);
+        await signIn(client, parentUid);
+        const told = await started(hintOf(client.query(TELL, tellArgs(child, addDays(today, 30), {}))));
+        expect(told.waiting).toBe(true);
+        await other.query("commit");
+        expect(await told.result).toBe("child_leaving_day");
+        await client.query("rollback");
+        expect((await client.query("select id from child_leaving_notices where student_id = $1", [child])).rows).toEqual([]);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        await client.query("reset role");
+        // Everything the case wrote is removed, the ledger's rows past its guard, so the next test starts clean.
+        if (teacher) await client.query("delete from staff_leaving_notices where staff_id = $1", [teacher]);
+        if (child) {
+          await client.query("delete from child_leaving_notices where student_id = $1", [child]);
+          await client.query("delete from student_guardians where student_id = $1", [child]);
+          await client.query("delete from enrollments where student_id = $1", [child]);
+          await client.query("delete from student_admissions where student_id = $1", [child]);
+          await client.query("delete from students where id = $1", [child]);
+        }
+        if (guardian) await client.query("delete from guardians where id = $1", [guardian]);
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where id > $1::bigint", [lastEvent]);
+        await client.query("commit");
+        if (teacher) await client.query("delete from staff where id = $1", [teacher]);
+        await client.query("delete from auth.users where id = any($1::uuid[])", [[teacherUid, parentUid]]);
+      }
+    });
+
     it("nobody writes the notices but through their functions, and anon runs none of them", async () => {
       await inTx(async (as) => {
         const today = await todayIs();
