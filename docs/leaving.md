@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 9dc62db
+verified: 2026-11-30 at ca4fd70
 ---
 # When someone leaves the school
 
@@ -327,7 +327,7 @@ whose access has closed.
 | document_shares | user_id | staff | closes | A document shared with her: from the day after her last day she can no longer open it, as she reads nothing of the school. The row stays. | `document_access()` |
 | document_shares | shared_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_signatures | user_id | account | kept | The certificate of a signature she gave, write-once. |  |
-| document_signers | user_id | account | open | A signing waiting for her signature gets stuck: she can no longer sign, and nobody is told. | L7, #1107 |
+| document_signers | user_id | account | moves | A place she still has to sign is signed, from the day after her last day, by her post's next holder: the Class teacher then of the child's Section when she was its Class teacher (for a principal, only when the place is the Class teacher's), else the principal when she was the principal, else the admin. The row stays hers, so a last day moved later gives it back; the signature records who signed, and the issuer can read whom the place passed to (`signings_passed_for_me()`). | `signing_place_holder()` |
 | document_signings | sent_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_signings | tapped_by | account | kept | A record of who did it, kept with their name. |  |
 | document_signings | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -366,6 +366,10 @@ whose access has closed.
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| leaver_files | staff_id | staff | kept | The record of her working files: whom the admin chose and what passed to whom, kept for the admin and for her two read-only days (L10). | `documents_pass_on_leavers()` |
+| leaver_files | chosen_id | staff | kept | The colleague the admin chose to receive someone's files, who comes before the one who took her Class teacher post; if their own last day comes first, the files go to that Class teacher, else the admin. | `leaver_files_receiver()` |
+| leaver_files | chosen_by | account | kept | A record of who did it. |  |
+| leaver_files | passed_to | account | kept | Who received her files, kept as a record; the files themselves are theirs now. |  |
 | lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3), until each of her lessons still to come has a substitute for its day (`confirm_cover()`, L6b). | L6b, #1106 |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
@@ -388,7 +392,7 @@ whose access has closed.
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, L14 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | open | Her notices still collecting answers have no owner: only the sender can remind or withdraw. | L7, #1109 |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read, from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
 | notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open. | L7, L14 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
@@ -494,7 +498,7 @@ whose access has closed.
 | verification_tasks | student_id | child | kept | A doubt about his record stays with the office, as his record stays. |  |
 | verification_tasks | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | verification_tasks | resolved_by | staff | kept | A record of who did it, kept with their name. |  |
-| workspace_documents | owner_id | staff | open | Her working documents stay in her Workspace: Rahat can hand them over, but no screen offers it. | L7, #1108 |
+| workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, on Rahat's clock, to the colleague the admin chose, else the colleague who took her Class teacher post with Apply, else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver. Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
 | workspace_documents | locked_by | staff | stops | Her edit lock runs out by itself. |  |
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
