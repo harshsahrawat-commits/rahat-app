@@ -6534,6 +6534,125 @@ export type Database = {
           },
         ]
       }
+      notice_plan_changes: {
+        Row: {
+          applied_at: string
+          applied_by: string
+          assignment_ids: string[]
+          changed_at: string
+          ended: Json
+          from_on: string
+          id: string
+          kind: string
+          last_change: string
+          leaver_id: string
+          lesson_id: string | null
+          made_lessons: string[]
+          post_id: string | null
+          school_id: string
+          section_id: string | null
+          staff_id: string
+          teaching_group_id: string | null
+          to_period_id: string | null
+          to_weekday: number | null
+          whole_lessons: string[]
+        }
+        Insert: {
+          applied_at?: string
+          applied_by: string
+          assignment_ids?: string[]
+          changed_at?: string
+          ended?: Json
+          from_on: string
+          id?: string
+          kind: string
+          last_change?: string
+          leaver_id: string
+          lesson_id?: string | null
+          made_lessons?: string[]
+          post_id?: string | null
+          school_id: string
+          section_id?: string | null
+          staff_id: string
+          teaching_group_id?: string | null
+          to_period_id?: string | null
+          to_weekday?: number | null
+          whole_lessons?: string[]
+        }
+        Update: {
+          applied_at?: string
+          applied_by?: string
+          assignment_ids?: string[]
+          changed_at?: string
+          ended?: Json
+          from_on?: string
+          id?: string
+          kind?: string
+          last_change?: string
+          leaver_id?: string
+          lesson_id?: string | null
+          made_lessons?: string[]
+          post_id?: string | null
+          school_id?: string
+          section_id?: string | null
+          staff_id?: string
+          teaching_group_id?: string | null
+          to_period_id?: string | null
+          to_weekday?: number | null
+          whole_lessons?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_plan_changes_applied_by_school_id_fkey"
+            columns: ["applied_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_leaver_id_school_id_fkey"
+            columns: ["leaver_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_lesson_id_school_id_fkey"
+            columns: ["lesson_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_teaching_group_id_school_id_fkey"
+            columns: ["teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notice_recipients: {
         Row: {
           done_at: string | null
@@ -11609,6 +11728,10 @@ export type Database = {
       // Called only inside the absence and cover functions (no grant to anyone).
       apply_long_leave_plan: {
         Args: { p_absence: string; p_class_teachers: Json; p_groups: Json }
+        Returns: number
+      }
+      apply_notice_plan: {
+        Args: { p_class_teachers: Json; p_groups: Json; p_staff: string }
         Returns: number
       }
       arranges_for_staff: {
