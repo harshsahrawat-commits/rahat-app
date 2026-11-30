@@ -897,7 +897,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
     allPages((a, b) =>
       supabase
         .from("substitutions")
-        .select("id, lesson_id, on_date, kind, staff_id, confirmed_at, confirmed_by, cancelled_at, cancelled_by, cancelled_why")
+        .select("id, lesson_id, on_date, kind, staff_id, confirmed_at, confirmed_by, cancelled_at, cancelled_by, cancelled_why, absence_id")
         .eq("school_id", schoolId)
         .gte("on_date", today)
         .lte("on_date", addDays(today, COVER_AHEAD))
@@ -999,6 +999,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
         teacher: nameOf.get(l.staff_id) ?? "",
         taught: taught(c.on_date, l),
         dayClosed: dayClosed(c.on_date, l),
+        teacherLeft: c.absence_id === null,
       },
     ];
   });

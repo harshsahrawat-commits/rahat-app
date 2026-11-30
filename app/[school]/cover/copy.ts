@@ -359,7 +359,8 @@ export function coverCopy(t: Terms) {
       },
       /** The Section's Class teacher. */
       inClass: (name: string, period: string, section: string, when: string) => `${name} takes ${period} in ${section} ${when}`,
-      inClassDetail: (lesson: string, teacher: string, times: string) => `${lesson} · ${teacher} is away · ${times}`,
+      /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
+      inClassDetail: (lesson: string, teacher: string, times: string, left: boolean) => `${lesson} · ${teacher} ${left ? "has left the school" : "is away"} · ${times}`,
       openClass: "Open Your Class",
     },
     /**
@@ -374,8 +375,9 @@ export function coverCopy(t: Terms) {
       callOffDetail: (sections: string) => `The calendar now closes that day for ${sections}. The substitution stands until you call it off.`,
       putBack: (who: string, period: string, lesson: string, when: string) => `Put ${who}'s substitution for ${period}, ${lesson} back ${when}?`,
       /** A lesson of one Section names it; one drawn from several is open again once any of them is, so names none. */
-      putBackDetail: (sections: string | null, teacher: string) =>
-        sections === null ? `That day is a school day again, and ${teacher} is still away.` : `That day is a school day again for ${sections}, and ${teacher} is still away.`,
+      /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
+      putBackDetail: (sections: string | null, teacher: string, left: boolean) =>
+        `That day is a school day again${sections === null ? "" : ` for ${sections}`}, and ${teacher} ${left ? "has left the school" : "is still away"}.`,
       /** When the lesson's group draws from no Section a name can be given to. */
       theClass: `this ${t.Class}`,
       action: { call_off: "Call off", put_back: "Put back" } satisfies Record<"call_off" | "put_back", string>,

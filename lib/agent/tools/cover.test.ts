@@ -448,6 +448,21 @@ describe("arrange_cover", () => {
     expect(p.left).toEqual(["Period 3, English, 5-A, Ms Rao's: Rahat suggested Imran Khan, whom you chose for Hindi, 3-A, 3-B. Choose someone on the Substitution page, or name them to Rahat."]);
   });
 
+  it("leaves Mrs Gupta's lessons, whose last day has passed, to the Substitution page: it proposes only for those away, and naming her finds nobody away", async () => {
+    const gupta = sid(8);
+    const leaver: AbsentTeacher = {
+      staffId: gupta,
+      leftOn: "2026-11-16",
+      absences: [],
+      rows: [row({ lessonId: lid(8), periodId: pid(4), groupId: "eng-3a", suggestion: { staffId: VERMA, kind: "substitute", reason: { knows: "section", sectionId: "sec-3a" } }, choices: [choice(VERMA, "Sunita Verma", { kind: "substitute" })] })],
+    };
+    const page = { ...PAGE, teachers: [...TEACHERS, leaver], names: { ...PAGE.names, [gupta]: "Mrs Gupta" } };
+    const out = await arrange(withPage(page), {});
+    const p = out.card?.proposal as { covers: { lessonId: string }[] };
+    expect(p.covers.map((c) => c.lessonId)).not.toContain(lid(8));
+    expect((await arrange(withPage(page), { teacher: "Gupta" })).output).toMatchObject({ notProposed: expect.stringContaining('Nobody called "Gupta" is away') });
+  });
+
   it("replaces a cover by a colleague who has left, saying so, and dates a card by the first of its periods to end, for a later day too", async () => {
     const gone = sid(9);
     const left = [awayAll(SHARMA, [{ ...TEACHERS[0]!.rows[0]!, cover: { id: "c9", lessonId: lid(1), kind: "supervision", staffId: gone }, coverLeft: gone }])];

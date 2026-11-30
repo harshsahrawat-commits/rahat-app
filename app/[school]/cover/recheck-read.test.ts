@@ -124,6 +124,8 @@ describe("readRecheckCards", () => {
       period: "Period 4",
       lesson: expect.stringContaining("Maths"),
       sections: [expect.any(String)],
+      // An absence stands behind it: Mr Mehta is away, not gone (L6b).
+      teacherLeft: false,
     });
     // Raised at 00:30 in India on the 23rd, after midnight UTC's 22nd.
     expect(shown[1]).toMatchObject({ step: "put_back", raisedOn: TODAY, substitute: "Mr Das" });
