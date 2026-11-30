@@ -1638,7 +1638,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:195",
+     "at": "app/[school]/waiting.ts:199",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -11237,13 +11237,13 @@
      "label": "Record leaving (then 'Record it')",
      "does": "For whoever admits children, while the child is admitted: ends the child's place in their Section (marked withdrawn) and their admission on the last day given, with the reason, and records it in the ledger; nothing is deleted and the family still sees the child. The page then shows when and why the child left",
      "calls": "app/actions/leaving.recordLeaving",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:80"
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:98"
     },
     {
      "label": "Make the transfer certificate (in 'Leaving the school')",
      "does": "For the office and whoever may issue for the child, once the child has left: makes a new document in the person's own Workspace from the school certificate chosen, filled in from the child's record as the person may see it, and opens it. Its Issue panel starts with 'It needs signatures' ticked and the Class teacher, the person who prepared it ('Checked by') and the principal as signers",
      "calls": "app/actions/documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:99"
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:117"
     },
     {
      "label": "Entered in error… (then 'Take the admission back', in 'Admitted by mistake?')",
@@ -11269,7 +11269,7 @@
      "label": "← Students",
      "to": "/[school]/students",
      "when": null,
-     "at": "app/[school]/students/[studentId]/page.tsx:329"
+     "at": "app/[school]/students/[studentId]/page.tsx:343"
     },
     {
      "label": "Take the admission back",
@@ -11406,7 +11406,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:166",
+     "at": "app/[school]/students/[studentId]/page.tsx:167",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -11420,7 +11420,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:179",
+     "at": "app/[school]/students/[studentId]/page.tsx:180",
      "text": "if (!student) notFound();"
     },
     {
@@ -11434,7 +11434,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:165",
+     "at": "app/[school]/students/[studentId]/page.tsx:166",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -17095,7 +17095,7 @@
      "label": "(page opens)",
      "does": "Loads the child's details, then the attendance for the newest school year, the results, the remarks and the documents, each on its own",
      "calls": "app/api/parent/children/[studentId], app/api/parent/children/[studentId]/attendance, app/api/parent/children/[studentId]/results, app/api/parent/children/[studentId]/remarks and app/api/parent/children/[studentId]/documents",
-     "at": "app/parent/ChildDashboard.tsx:69"
+     "at": "app/parent/ChildDashboard.tsx:72"
     },
     {
      "label": "(page opens, the lists)",
@@ -17161,7 +17161,7 @@
      "label": "Go to your children",
      "does": "Goes back to the parent home",
      "calls": null,
-     "at": "app/parent/ChildDashboard.tsx:98"
+     "at": "app/parent/ChildDashboard.tsx:101"
     },
     {
      "label": "Sign out (side menu)",
@@ -17193,7 +17193,7 @@
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
-     "at": "app/parent/ChildDashboard.tsx:94"
+     "at": "app/parent/ChildDashboard.tsx:97"
     },
     {
      "label": "Ask Ritu Sharma / Ask the office",
