@@ -10,7 +10,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, cover's three, late work's step and the notice period's three", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step and the notice period's three", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -33,7 +33,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to cover suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",

@@ -188,9 +188,10 @@ declare
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_note text := nullif(btrim(p_note), '');
   v_staff record;
+  v_left date;
   v_id uuid;
 begin
-  select st.id, st.joined_on, st.left_on into v_staff
+  select st.id, st.joined_on into v_staff
   from public.staff st
   where st.id = public.my_staff_id(p_school) and st.school_id = p_school;
   if not found then
@@ -216,18 +217,19 @@ begin
     raise exception 'a note is at most 500 characters'
       using errcode = 'check_violation', hint = 'leaving_notice_note';
   end if;
-  if v_staff.left_on is not null then
-    raise exception 'their last day is already saved; the admin changes it'
-      using errcode = 'check_violation', hint = 'leaving_notice_day_saved';
-  end if;
 
   -- Two presses at once wait for each other; a second press that waited
-  -- finds the first one's row.
-  perform 1 from public.staff st where st.id = v_staff.id for no key update;
+  -- finds the first one's row. The admin's Save of a last day waits too, so
+  -- a day saved first is read here, and a notice given first is settled by it.
+  select st.left_on into v_left from public.staff st where st.id = v_staff.id for no key update;
   select n.id into v_id from public.staff_leaving_notices n
   where n.school_id = p_school and n.request_key = p_key and n.staff_id = v_staff.id;
   if found then
     return v_id;
+  end if;
+  if v_left is not null then
+    raise exception 'their last day is already saved; the admin changes it'
+      using errcode = 'check_violation', hint = 'leaving_notice_day_saved';
   end if;
   if exists (
     select 1 from public.staff_leaving_notices n
@@ -262,9 +264,12 @@ as $$
 declare
   v_n record;
 begin
+  -- The lock waits for the admin's Save of a last day if one is under way,
+  -- so a notice it settled is seen as settled.
   select n.id, n.school_id, n.staff_id, n.taken_back_at, n.settled_at into v_n
   from public.staff_leaving_notices n
-  where n.id = p_notice and n.staff_id = public.my_staff_id(n.school_id);
+  where n.id = p_notice and n.staff_id = public.my_staff_id(n.school_id)
+  for update;
   if not found then
     raise exception 'only the person who gave a notice takes it back'
       using errcode = 'insufficient_privilege', hint = 'leaving_notice_not_yours';
@@ -498,6 +503,16 @@ begin
   if found then
     return v_id;
   end if;
+  -- The office's Record leaving waits for this, and this for it: a leaving
+  -- recorded first is seen here, and a notice told first is settled by it.
+  perform 1 from public.student_admissions a
+  where a.student_id = p_student and a.school_id = p_school
+    and a.entered_in_error_at is null and a.left_on is null and a.admitted_on <= p_last_day
+  for no key update;
+  if not found then
+    raise exception 'a last day from today on, for a child admitted at the school'
+      using errcode = 'check_violation', hint = 'child_leaving_day';
+  end if;
   if exists (
     select 1 from public.child_leaving_notices n
     where n.student_id = p_student and n.taken_back_at is null and n.settled_at is null
@@ -543,6 +558,10 @@ begin
     raise exception 'only the child''s parents take back their notice'
       using errcode = 'insufficient_privilege', hint = 'child_leaving_not_yours';
   end if;
+  -- The lock waits for the office's Record leaving if one is under way, so a
+  -- notice it settled is seen as settled.
+  select n.id, n.school_id, n.student_id, n.taken_back_at, n.settled_at into v_n
+  from public.child_leaving_notices n where n.id = p_notice for update;
   if v_n.taken_back_at is not null then
     return;
   end if;
@@ -590,6 +609,9 @@ comment on function public.parent_child_leaving_notices(uuid) is
 
 -- The office's Record leaving settles the child's open notice: the day the
 -- family named, or another the office recorded. Whoever recorded it is kept.
+-- An admission entered in error is not a leaving, though it too sets
+-- left_on (enter_admission_in_error(), 20261120200000): the notice stays
+-- open, for the child's admission once it is entered again.
 create or replace function public.child_leaving_notice_settles() returns trigger
 language plpgsql
 security definer
@@ -618,5 +640,5 @@ revoke execute on function public.child_leaving_notice_settles() from public, an
 create trigger child_leaving_notice_settles
   after update of left_on on public.student_admissions
   for each row
-  when (new.left_on is not null and old.left_on is null)
+  when (new.left_on is not null and old.left_on is null and new.entered_in_error_at is null)
   execute function public.child_leaving_notice_settles();

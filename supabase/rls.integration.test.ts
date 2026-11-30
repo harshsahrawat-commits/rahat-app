@@ -33795,6 +33795,30 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("an admission entered in error is not Aarav leaving: his family's notice stays open, and nothing says the office recorded it", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        // A child admitted to 3-B today, with his mother signed in.
+        await as(null);
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        await as(OFF);
+        await client.query("select public.admit_student($1, $2, $3::date)", [child, s.lvl3, today]);
+        await client.query("select public.place_student($1, $2, $3::date)", [child, s.secPriB, today]);
+        await as(null);
+        const mother = await secondParent(child);
+        await as(mother.uid);
+        const id = await tell(child, addDays(today, 35));
+        // The office finds the admission was a mistake (#575, 20261120200000).
+        await as(OFF);
+        await client.query("select enter_admission_in_error($1, null)", [child]);
+        await as(null);
+        expect(await childNotice(id)).toEqual({ taken_back_by: null, settled_last_day: null, settled_by: null });
+        expect(await ledger("child_leaving_notice", id)).toEqual([{ action: "child_leaving_notice.told", actor_id: null }]);
+        await as(mother.uid);
+        expect((await ours(child)).map((n) => n.open)).toEqual([true]);
+      });
+    });
+
     it("only the child's own confirmed parents tell the school, with a reason, a day from today on and a second press the same", async () => {
       await inTx(async (as) => {
         const today = await todayIs();

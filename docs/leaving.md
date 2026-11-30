@@ -109,13 +109,19 @@ migration `20261130120000_notice_period.sql`:
   `take_back_child_leaving()`, until the office records the leaving. The
   office's Record leaving (`withdraw_student()`) settles it, with the day it
   recorded and who recorded it (`child_leaving_notice_settles()`, a trigger on
-  `student_admissions`). Whoever records a child leaving (`pupils.admit`: the
+  `student_admissions`). An admission ended as entered in error
+  (`enter_admission_in_error()`) is not a leaving, so it leaves the notice
+  open, for his admission once it is entered again. Whoever records a child
+  leaving (`pupils.admit`: the
   office, and the admin), the admin and the principal read every family's
   notice (`schools_i_read_leaving_children()`); his parents read their own
   through `parent_child_leaving_notices()`.
 
 Every giving, taking back and settling is in the events ledger, and nothing
-is deleted. The screens come next in the plan: "Give notice" on My details,
+is deleted. Each function takes the lock the Save or Record leaving it meets
+also takes, so whichever comes first is seen by the other: a notice given or
+told first is settled by the Save or Record leaving that follows, and one
+that comes after them is refused or taken back with its own words. The screens come next in the plan: "Give notice" on My details,
 "Tell the school Aarav is leaving" on his page, the admin's Confirm, the
 office's Record leaving filled in from the family's notice, and the words for
 a last day that comes with less notice than the school asks for.
