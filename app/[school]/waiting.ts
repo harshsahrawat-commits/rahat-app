@@ -146,8 +146,8 @@ import { staffMeetingSlots } from "./meeting-slots";
 import { staffLateWork, staffRequestNews } from "./requests-reads";
 import { withLateWork } from "@/lib/requests/late";
 import { slotItem } from "@/lib/my-calendar/soon";
-import { readCoverNeeds } from "./cover/read";
-import { coverWaitingItems } from "./cover/waiting-item";
+import { readCoverNeeds, readLeftNeeds } from "./cover/read";
+import { coverWaitingItems, leftWaitingItems } from "./cover/waiting-item";
 import { readRecheckCards } from "./cover/recheck-read";
 import { recheckWaitingItems } from "./cover/recheck-items";
 import { readDatedRecheckCards, readKeptAmong } from "./recheck-reads";
@@ -301,15 +301,17 @@ async function skillsToAnswer(actor: StaffActor, slug: string): Promise<WaitingI
 }
 
 /**
- * The days with periods in the person's Sections still needing cover; none for
- * anyone who arranges no cover. The admin is asked like anyone, as the side
- * menu and the Cover page ask: one who holds the Arrangement in-charge is told.
+ * The days with periods in the person's Sections still needing cover, and
+ * each teacher who leaves whose lessons there nobody has taken over (#1106);
+ * none for anyone who arranges no cover. The admin is asked like anyone, as
+ * the side menu and the Cover page ask: one who holds the Arrangement
+ * in-charge is told.
  */
 async function coverItems(actor: StaffActor, slug: string, today: string, calendars: readonly DatedCalendar[]): Promise<WaitingItem[]> {
-  const needs = await readCoverNeeds(actor, today, calendars);
-  if (needs.length === 0) return [];
+  const [needs, left] = await Promise.all([readCoverNeeds(actor, today, calendars), readLeftNeeds(actor, today, calendars)]);
+  if (needs.length === 0 && left.length === 0) return [];
   const { terms } = await schoolWords(actor.schoolId);
-  return coverWaitingItems(slug, needs, today, terms);
+  return [...coverWaitingItems(slug, needs, today, terms), ...leftWaitingItems(slug, left, today, terms)];
 }
 
 /**

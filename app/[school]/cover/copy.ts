@@ -274,6 +274,34 @@ export function coverCopy(t: Terms) {
       takenBack: "Taken back.",
       covered: "A substitution is arranged, so ask whoever arranged it to undo it.",
     },
+    /**
+     * A teacher whose last day has passed, whose lessons nobody has taken
+     * over (#1106): on the Substitution page and in "Waiting for you". A
+     * substitute is confirmed only for a teacher who is away
+     * (confirm_cover()), so the way out is the admin's timetable.
+     */
+    left: {
+      heading: "Lessons of teachers who have left",
+      hint: "A substitution here is only for a teacher who is away. Until the admin gives each of these lessons to another teacher in School set-up › Timetable, find someone to take the class.",
+      /** Her last day has passed (today is after it); otherwise the page is looking ahead. */
+      lastDay: (day: string, passed: boolean) =>
+        passed ? `Their last day was ${day}. Nobody teaches these lessons now.` : `Their last day is ${day}. Nobody teaches these lessons after it.`,
+      /**
+       * A change in the timetable starts the day it is made
+       * (app/actions/setup-lessons.ts), so giving a lesson away before her
+       * last day would take it off her early.
+       */
+      notYet: (dayAfter: string) => `A change in the timetable starts the day it is made, so the admin gives them away on ${dayAfter}.`,
+      tableLabel: (name: string) => `${name}'s lessons with no teacher`,
+      teacher: "Teacher",
+      nobody: "Nobody",
+      what: (name: string, when: string) => `${name}'s lessons have no teacher ${when}`,
+      detail: (lastDay: string, dayAfter: string, passed: boolean) =>
+        passed
+          ? `Their last day was ${lastDay}. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.`
+          : `Their last day is ${lastDay}. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on ${dayAfter}.`,
+      action: "See the lessons",
+    },
     arrange: "Arrange substitutions for absent teachers",
     waiting: {
       what: (n: number, when: string) => (n === 1 ? `1 period needs a substitute ${when}` : `${n} periods need a substitute ${when}`),
