@@ -10,6 +10,7 @@ const reading = (o: Partial<CircularReading> = {}): CircularReading => ({
   stages: [],
   everyClass: false,
   aboutAssessment: false,
+  readAt: "2026-11-20T00:10:00Z",
   ...o,
 });
 const circular = (id: string, o: Partial<BoardCircular> = {}): BoardCircular => ({
@@ -43,8 +44,31 @@ describe("the board's circulars as the person's items", () => {
         href: "/dev-school/circulars#circular-a",
         action: CIRCULAR_COPY.done,
         clears: true,
+        alsoOpens: CIRCULAR_COPY.open,
       },
     ]);
+  });
+
+  it("lets the person open the circular from its Waiting for you card as well as mark it Done", () => {
+    const { waiting } = circularItems("dev-school", [circular("a", { reading: reading({ action: "by_date", actBy: "2026-11-30" }) })], TODAY);
+    expect(waiting[0]).toMatchObject({ href: "/dev-school/circulars#circular-a", clears: true, alsoOpens: "Read it" });
+  });
+
+  it("dates a circular from the day it could first be shown, so one Rahat read late is still New", () => {
+    // Found on 26 November, read on 27 November; the principal visited on the 26th and saw nothing.
+    const late = circular("late", { foundAt: "2026-11-26T00:10:00Z", reading: reading({ readAt: "2026-11-27T00:40:00Z" }) });
+    // Found on 25 November, never read: shown from the 27th, by its title.
+    const unread = circular("unread", { foundAt: "2026-11-25T00:10:00Z", reading: null });
+    // No copy: shown at once.
+    const noCopy = circular("nocopy", { foundAt: "2026-11-26T00:10:00Z", reading: null, hasCopy: false });
+    const { information } = circularItems("dev-school", [late, unread, noCopy], TODAY);
+    expect(Object.fromEntries(information.map((i) => [i.key, i.arrivedAt]))).toEqual({
+      "circular:late": "2026-11-27T00:40:00Z",
+      "circular:unread": "2026-11-27T00:00:00+05:30",
+      "circular:nocopy": "2026-11-26T00:10:00Z",
+    });
+    const due = circular("due", { foundAt: "2026-11-26T00:10:00Z", reading: reading({ action: "by_date", actBy: "2026-12-05", readAt: "2026-11-27T00:40:00Z" }) });
+    expect(circularItems("dev-school", [due], TODAY).waiting[0]).toMatchObject({ arrivedOn: "2026-11-27" });
   });
 
   it("puts the rest, and one whose day has passed, under For your information for 30 days", () => {

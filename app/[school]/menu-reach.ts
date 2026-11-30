@@ -16,6 +16,7 @@
 
 import type { QuickLinkReach } from "@/lib/habits/quick-links";
 import { isAdminRole } from "@/lib/roles";
+import { isCbse } from "@/lib/attendance-rules/setup";
 import type { createClient } from "@/lib/supabase/server";
 import { seesClasses as classesFor } from "./classes/read";
 import { arrangesCoverAt } from "./cover/read";
@@ -37,7 +38,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging, boards] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, teaching, paying, arranging, boards, school] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -80,6 +81,9 @@ export async function readMenuReach(
     // CBSE school: the database's own answer, boards_i_follow(), which the
     // circulars' read rule keeps (docs/board-circulars.md).
     supabase.rpc("boards_i_follow"),
+    // ...and only when this school's own board is CBSE: boards_i_follow()
+    // answers for all the person's schools, and the tick is on by kind in each.
+    supabase.from("schools").select("board").eq("id", schoolId).maybeSingle(),
   ]);
   const held: readonly string[] | null = codes ?? (read && !read.error ? (read.data ?? []) : null);
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
@@ -93,7 +97,8 @@ export async function readMenuReach(
   const usesMarks = keepsMarks || (seesResults && !seesClasses);
   const writesRemarks = Boolean(held?.includes("remarks.write")) && (isClassTeacher || (!teaching.error && (teaching.data ?? []).length > 0));
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
-  // boards_i_follow() answers for all the person's schools, so this school's own tick is asked too.
-  const followsBoard = Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0;
+  // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
+  const followsBoard =
+    Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
   return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, writesRemarks, writesNotices, looksAfterSalaries, arrangesCover: arranging, followsBoard };
 }

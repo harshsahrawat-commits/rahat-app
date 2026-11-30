@@ -17,6 +17,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { readData } from "@/lib/supabase/read-guard";
+import { isCbse } from "@/lib/attendance-rules/setup";
 import type { Action, Stage } from "./judgments";
 
 export type CircularReading = {
@@ -28,6 +29,8 @@ export type CircularReading = {
   stages: Stage[];
   everyClass: boolean;
   aboutAssessment: boolean;
+  /** When it was read: the circular is first shown then. */
+  readAt: string;
 };
 
 export type BoardCircular = {
@@ -64,8 +67,8 @@ export async function readBoardCirculars(
   if (since) q = q.gte("found_at", since);
   const rows = readData(await q) ?? [];
   return rows.map((r) => {
-    // Write-once: a circular is read once; were there ever two, the first stands.
-    const reading = [...(r.board_circular_readings ?? [])].sort((a, b) => a.read_at.localeCompare(b.read_at))[0];
+    // Write-once rows: a correction is a new reading, and the newest is the one shown.
+    const reading = [...(r.board_circular_readings ?? [])].sort((a, b) => b.read_at.localeCompare(a.read_at))[0];
     return {
       id: r.id,
       board: r.board as "cbse",
@@ -81,10 +84,27 @@ export async function readBoardCirculars(
             stages: reading.stages as Stage[],
             everyClass: reading.every_class,
             aboutAssessment: reading.about_assessment,
+            readAt: reading.read_at,
           }
         : null,
     };
   });
+}
+
+/**
+ * The person's circulars at one school: none unless that school's own board
+ * is CBSE. boards_i_follow() answers for all the person's schools, so someone
+ * on the staff of a CBSE school and an ICSE one would otherwise see CBSE's
+ * circulars at the ICSE school too.
+ */
+export async function readSchoolBoardCirculars(
+  supabase: SupabaseClient<Database>,
+  schoolId: string,
+  options: { since?: string | null; limit?: number } = {},
+): Promise<BoardCircular[]> {
+  const school = readData(await supabase.from("schools").select("board").eq("id", schoolId).maybeSingle());
+  if (!isCbse(school?.board)) return [];
+  return readBoardCirculars(supabase, options);
 }
 
 /** The watcher's last check of the board's page, for "Rahat couldn't check CBSE today"; null before the first. */

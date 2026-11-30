@@ -358,68 +358,74 @@
      "label": "Take attendance (the card's button, on the home page and School set-up's overview)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "On the home page, someone with a register, admissions work or a set-up gap waiting; on School set-up's overview, the admin with a set-up gap",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each item leads where its work is done: a register, the new applications, the questions from parents, a Class's claims to check, or the set-up area that closes a gap"
+    },
+    {
+     "label": "Read it (beside Done, on a board circular's card on the home page)",
+     "to": "/[school]/circulars",
+     "when": "A CBSE circular to act on by a day still to come, for whoever receives the board's circulars at a CBSE school",
+     "at": "components/app/WaitingCard.tsx:99"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Every page of the staff side, someone with a register, admissions work or a set-up gap waiting",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done: a register, the new applications, the questions from parents, a Class's claims to check, or the set-up area that closes a gap"
     },
     {
      "label": "[a promise] (a row in the bell's panel)",
      "to": "/[school]/memory",
      "when": "Every page of the staff side, someone with a promise of their own in the bell (on the home page, 'Done' takes the card's button's place)",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their promises (?kind=promises), at Your notes"
     },
     {
      "label": "Review (a card From Rahat, on the home page)",
      "to": "/[school]/chats",
      "when": "On the home page, a change Rahat proposed in a chat that still waits for Approve",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "every card still waiting is drawn above a new chat, to Approve, Edit or Decline there"
     },
     {
      "label": "[a card From Rahat] (a row in the bell's panel)",
      "to": "/[school]/chats",
      "when": "Every page of the staff side, a change Rahat proposed in a chat that still waits for Approve",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "every card still waiting is drawn above a new chat"
     },
     {
      "label": "[a reminder] (a row in the bell's panel)",
      "to": "/[school]/chats",
      "when": "Every page of the staff side, someone with a reminder of their own whose time has come (on the home page, 'In an hour' and 'Done' take the card's button's place)",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their reminders (?view=reminders), with when each goes off next and Stop"
     },
     {
      "label": "[an item] (a row in the bell's panel, on the parent side)",
      "to": "/parent/children/[studentId]",
      "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'I know' takes the card's button's place)",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read the notice (the card's button, on a parent's pages)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent sent a notice that needs the family (Urgent, or Needs you), until a parent presses Done or I know on it",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[a notice] (a row in the bell's panel, on the parent side)",
      "to": "/parent/notices/[noticeId]",
      "when": "Every page of the parent side, a parent sent a notice that needs the family",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "[a signing] (a row in the bell's panel)",
      "to": "/[school]/signing/[signingId]",
      "when": "Every page of the staff side, a document whose turn to sign is the person's, or one they sent that waits for their tap",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     }
    ]
   },
@@ -1068,7 +1074,13 @@
      "label": "A card's button in Waiting for you (Take attendance, Open applications, Answer questions, Check claims)",
      "does": "Opens where that work is done: the register for that class, the new applications, the questions from parents, or that Class's claims to check",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
+    },
+    {
+     "label": "Read it (beside Done, on a board circular's card in Waiting for you)",
+     "does": "Opens the circular on the Board circulars page",
+     "calls": null,
+     "at": "components/app/WaitingCard.tsx:99"
     },
     {
      "label": "Open the record (an item in For your information)",
@@ -1170,13 +1182,13 @@
      "label": "Arrange substitutions (a card in Waiting for you)",
      "does": "For whoever arranges substitutions: '2 periods need a substitute today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Substitution page on that day",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "See the lessons (a card in Waiting for you)",
      "does": "For whoever arranges substitutions, one card for each teacher whose lessons in their Sections will have no teacher in the next 14 days because her last day passes (#1106): 'Mrs Gupta's lessons have no teacher from Friday 1 January' ('today' once it has passed), 'Their last day is Thursday 31 December. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on Friday 1 January.' (once it has passed, 'Their last day was Thursday 31 December. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.'), due on the first such day, until the admin gives each lesson away; opens the Substitution page on that day",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
@@ -1194,10 +1206,16 @@
      "label": "See it on your calendar / Take attendance (a substitution in Waiting for you)",
      "does": "For whoever takes a period today as a substitute: 'Substitution: Period 2, English, 3-A', 'Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma' (or 'Supervision for …'), due today and in the bell until the period ends; opens My calendar on the day, or the register, 'Take attendance', for the earliest substitution in a Section whose register the substitution opens to them",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     }
    ],
    "leadsTo": [
+    {
+     "label": "Read it (beside Done, on a board circular's card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "A CBSE circular to act on by a day still to come, for whoever receives the board's circulars at a CBSE school",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
     {
      "label": "Change the date (the button of that card, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
@@ -1256,129 +1274,129 @@
      "label": "Take attendance (a card in Waiting for you)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Someone who takes attendance and is Class teacher of a Section whose register is not yet complete today",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Side menu, from the bell, someone who takes attendance with a register waiting",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "Open applications (a card in Waiting for you)",
      "to": "/[school]/admissions",
      "when": "Whoever holds 'admit children', with applications not yet looked at",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "the list filtered to New (?status=submitted)"
     },
     {
      "label": "Answer questions (a card in Waiting for you)",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "Whoever holds 'admit children', with parents' questions to answer",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its work is done"
     },
     {
      "label": "Check claims (a card in Waiting for you)",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Whoever holds 'admit children', with an entry Class's claims to check before its next list",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "that session's Class, filtered to To check"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions",
      "when": "Side menu, from the bell, whoever holds 'admit children' with new applications",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "Side menu, from the bell, whoever holds 'admit children' with questions due within two days",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Side menu, from the bell, whoever holds 'admit children' with claims due within two days",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "The admin, with no session running or the next one not set up",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "The admin, with a subject nobody teaches, or a subject teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Staff (a card in Waiting for you)",
      "to": "/[school]/admin/staff",
      "when": "The admin, with a Section that has no Class teacher, or a Class teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/staff",
      "when": "Side menu, from the bell, the admin with a Class teacher gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/session",
      "when": "Side menu, from the bell, the admin with a session gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/teaching",
      "when": "Side menu, from the bell, the admin with a teaching gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "Read the notice (a card in Waiting for you)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice sent to the person that needs them, until they press Done or 'I know'",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Open and issue / Open (a card in Waiting for you)",
      "to": "/[school]/workspace/[documentId]",
      "when": "A document sent to be issued that the person may issue (Open and issue, with Issue already open), or one the person sent that was sent back to them (Open)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[a document sent to be issued] (a row in the bell's panel)",
      "to": "/[school]/workspace/[documentId]",
      "when": "Side menu, from the bell, a document sent to be issued that the person may issue, or one they sent that was sent back",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Side menu, from the bell, a notice that needs the person and has reached its start-by day",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "[a promise] (a row in the bell's panel)",
      "to": "/[school]/memory",
      "when": "Side menu, from the bell, someone with a promise of their own due within two school days, or overdue",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their promises (?kind=promises), at Your notes"
     },
     {
@@ -1495,7 +1513,7 @@
      "label": "Open and sign / Open and complete (a card in Waiting for you)",
      "to": "/[school]/signing/[signingId]",
      "when": "A document sent for signing whose turn is the person's (Open and sign), or, for its sender, one everyone has signed that waits for their tap (Open and complete)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
@@ -1507,13 +1525,13 @@
      "label": "Arrange substitutions (a card in Waiting for you)",
      "to": "/[school]/cover",
      "when": "A period in the person's Sections still needs a substitute",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Decide (a card in Waiting for you, and in the bell)",
      "to": "/[school]/leave",
      "when": "An application waits for the person's decision: someone whose leave they approve today applied",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "See the payslip (a paid month in For your information)",
@@ -3267,6 +3285,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and School set-up's overview shows set-up gaps",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "Change the date (the button of that card, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "The admin who keeps the marks of such a test",
@@ -3376,42 +3400,42 @@
      "label": "Open Session and terms (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "No session running, or the next one not set up",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "A subject nobody teaches, or a subject teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Staff (a card in Waiting for you)",
      "to": "/[school]/admin/staff",
      "when": "A Section with no Class teacher, or a Class teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/staff",
      "when": "Side menu, from the bell, a Class teacher gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/session",
      "when": "Side menu, from the bell, a session gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/teaching",
      "when": "Side menu, from the bell, a teaching gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
@@ -16780,6 +16804,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "automatic redirect",
      "to": "/parent/guide",
      "when": "right after the parent says yes to the last child waiting, when the school has written its guide or the child's Class has a book list (once: the yes is given once per child)",
@@ -16819,20 +16849,20 @@
      "label": "Read the notice (a card in Waiting for you)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[a notice] (a row in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice that needs the family",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -17147,6 +17177,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
@@ -17186,20 +17222,20 @@
      "label": "Read the notice (a card in Waiting for you)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[a notice] (a row in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice that needs the family",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -19413,6 +19449,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "My calendar / School calendar (the tabs)",
      "to": "/[school]/calendar",
      "when": "Always",
@@ -19498,13 +19540,13 @@
      "label": "[an item's button] (a card in Waiting for you)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Not drawn on this page: the file holds the button style the cards' Done buttons share",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Side menu, from the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
@@ -20457,6 +20499,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "My calendar / School calendar (the tabs)",
      "to": "/parent/calendar",
      "when": "Always",
@@ -20487,13 +20535,13 @@
      "label": "[an item's button] (a card in Waiting for you)",
      "to": "/parent/notices/[noticeId]",
      "when": "Not drawn on this page: the file holds the button style the cards share",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Not drawn on this page: the file holds the button style the cards share",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "automatic redirect",

@@ -155,16 +155,20 @@ from that report before the switch is turned on.
 
 For whoever receives them (`circulars.receive`, at a CBSE school), read once a request in
 `app/[school]/circulars-read.ts` through `readBoardCirculars()` (`lib/board-circulars/read.ts`),
-the newest first, a year of them; row-level security decides whose they are.
+the newest first, a year of them; row-level security decides whose they are, and since
+`boards_i_follow()` answers for all the person's schools, a school whose own board is not CBSE
+shows none, in its lists and its menu alike. A circular shows its newest reading.
 
 - **Waiting for you**: a circular that asks the school to act by a day still to come, due on
   that day, "CBSE: " and its first line, then its second line, its Classes and, for one about
-  assessment, "This may change your report card layout." Its one button, **Done**, clears it for
-  that person alone (`cleared_items`): the vice principal's Done is not the principal's.
+  assessment, "This may change your report card layout." **Read it** opens the circular on the
+  page, and **Done** clears it for that person alone (`cleared_items`): the vice principal's Done
+  is not the principal's.
 - **For your information**: every other circular, and one whose day has passed, for 30 days from
   the day Rahat kept it. A circular still being read (it has Rahat's copy, no reading, and was kept
   within the reader's two days) waits for its lines, so it arrives once; one Rahat could not read,
-  or has no copy of, arrives by its title.
+  or has no copy of, arrives by its title. It counts as New from when it first appears: its
+  reading's time, the day after the reading days for one never read, its finding for one with no copy.
 - **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
   standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
   date, its Classes, the two lines, and **Open the circular**, which shows Rahat's own copy

@@ -80,6 +80,17 @@ export function couldntCheckToday(last: { checkedAt: string; failed: boolean } |
   return Boolean(last?.failed) && todayInIndia(new Date(last!.checkedAt)) === today;
 }
 
+/**
+ * When the circular first reached the person's lists, for the New tag: when
+ * it was read; for one Rahat could not read, the day after its reading days;
+ * for one with no copy, when it was found.
+ */
+function firstShownAt(c: BoardCircular): string {
+  if (c.reading) return c.reading.readAt;
+  if (!c.hasCopy) return c.foundAt;
+  return `${addDays(todayInIndia(new Date(c.foundAt)), READ_DAYS)}T00:00:00+05:30`;
+}
+
 /** Where the circular is read on the page. */
 export function circularHref(slug: string, id: string): string {
   return `/${slug}/circulars#circular-${id}`;
@@ -93,6 +104,7 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
   for (const c of circulars) {
     if (stillReading(c, today)) continue;
     const keptOn = todayInIndia(new Date(c.foundAt));
+    const shownAt = firstShownAt(c);
     const { what, detail } = lines(c);
     const r = c.reading;
     if (r && r.action === "by_date" && r.actBy && r.actBy >= today) {
@@ -101,15 +113,16 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
         what,
         detail,
         dueOn: r.actBy,
-        arrivedOn: keptOn,
+        arrivedOn: todayInIndia(new Date(shownAt)),
         arrived: null,
         urgent: false,
         href: circularHref(slug, c.id),
         action: CIRCULAR_COPY.done,
         clears: true,
+        alsoOpens: CIRCULAR_COPY.open,
       });
     } else if (keptOn >= from) {
-      information.push({ key: `circular:${c.id}`, what, detail, arrivedAt: c.foundAt, href: circularHref(slug, c.id), action: CIRCULAR_COPY.open });
+      information.push({ key: `circular:${c.id}`, what, detail, arrivedAt: shownAt, href: circularHref(slug, c.id), action: CIRCULAR_COPY.open });
     }
   }
   return { waiting, information };

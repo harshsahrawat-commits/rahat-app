@@ -38,6 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { FIELD_LIMITS } from "../lib/text-input";
+import { isCbse } from "../lib/attendance-rules/setup";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -33330,6 +33331,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await board("CBSEX")).toBeNull();
       expect(await board("State Board")).toBeNull();
       expect(await board(null)).toBeNull();
+      // The Board circulars page and the items ask isCbse(); it must agree with the database.
+      for (const words of ["CBSE", "cbse, New Delhi", "Central Board of Secondary Education", "ICSE", "CBSEX", "State Board", null]) {
+        expect(isCbse(words), String(words)).toBe((await board(words)) === "cbse");
+      }
     });
 
     it("only whoever receives circulars in a school whose board is CBSE reads them, its readings and the checks", async () => {

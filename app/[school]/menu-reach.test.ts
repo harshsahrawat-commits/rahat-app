@@ -15,6 +15,16 @@ const read = (responses: Record<string, unknown>, who: { role: string; codes?: r
   };
 };
 
+describe("Board circulars in the menu", () => {
+  it("gives Board circulars only at a CBSE school, though the person follows CBSE through another school of theirs", async () => {
+    const follows = { data: ["cbse"], error: null };
+    const here = read({ "rpc.notice_audiences": NONE, "rpc.boards_i_follow": follows, "schools.select": { data: { board: "CBSE" }, error: null } }, { role: "principal", codes: ["circulars.receive"] });
+    expect(await here.reach).toMatchObject({ followsBoard: true });
+    const icse = read({ "rpc.notice_audiences": NONE, "rpc.boards_i_follow": follows, "schools.select": { data: { board: "ICSE" }, error: null } }, { role: "principal", codes: ["circulars.receive"] });
+    expect(await icse.reach).toMatchObject({ followsBoard: false });
+  });
+});
+
 describe("the side menu's places", () => {
   it("gives a Class teacher who keeps marks and writes remarks those places, with the codes they already hold", async () => {
     const { db, reach } = read(
