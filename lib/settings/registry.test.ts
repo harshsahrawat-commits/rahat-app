@@ -10,7 +10,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, cover's three and late work's step", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, cover's three, late work's step and the notice period's three", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -22,6 +22,9 @@ describe("the settings registry", () => {
       "cover_principal",
       "cover_order",
       "late_work_step_days",
+      "staff_notice_days",
+      "family_notice_days",
+      "leaver_access_days",
     ]);
   });
 
@@ -30,7 +33,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to cover suggested twice a day at most, never the principal, those who know the class first, and to late work moving up a step each school day", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to cover suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families and two days for a leaver", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -42,6 +45,9 @@ describe("the settings registry", () => {
       coverPrincipal: "never",
       coverOrder: "knows_the_class",
       lateWorkStepDays: 1,
+      staffNoticeDays: 30,
+      familyNoticeDays: 30,
+      leaverAccessDays: 2,
     });
   });
 });
@@ -134,6 +140,22 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     expect(parseSettingInput("late_work_step_days", "two")).toEqual({ ok: false, reason: "not_a_whole_number" });
   });
 
+  it("accepts the notice period only as whole days: up to 180 for staff, up to 60 for families and up to 14 for a leaver", () => {
+    for (const [key, top] of [
+      ["staff_notice_days", 180],
+      ["family_notice_days", 60],
+      ["leaver_access_days", 14],
+    ] as const) {
+      for (const v of [0, 2, top]) expect(isValidSettingValue(key, v), `${key} ${v}`).toBe(true);
+      for (const v of [-1, top + 1, 1.5, "30", null]) expect(isValidSettingValue(key, v), `${key} ${String(v)}`).toBe(false);
+      expect(parseSettingInput(key, " 0 ")).toEqual({ ok: true, value: 0 });
+      // An empty box is Rahat's own number of days again.
+      expect(parseSettingInput(key, "")).toEqual({ ok: true, value: null });
+      expect(parseSettingInput(key, String(top + 1))).toEqual({ ok: false, reason: "out_of_range" });
+      expect(parseSettingInput(key, "a month")).toEqual({ ok: false, reason: "not_a_whole_number" });
+    }
+  });
+
   it("refuses a setting it does not know", () => {
     expect(isValidSettingValue("colour", "red")).toBe(false);
   });
@@ -157,6 +179,9 @@ describe("settingsFromRows", () => {
         { key: "cover_principal", value: "last" },
         { key: "cover_order", value: "fewest_covers" },
         { key: "late_work_step_days", value: 2 },
+        { key: "staff_notice_days", value: 90 },
+        { key: "family_notice_days", value: 60 },
+        { key: "leaver_access_days", value: 0 },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -169,6 +194,9 @@ describe("settingsFromRows", () => {
       coverPrincipal: "last",
       coverOrder: "fewest_covers",
       lateWorkStepDays: 2,
+      staffNoticeDays: 90,
+      familyNoticeDays: 60,
+      leaverAccessDays: 0,
     });
   });
 

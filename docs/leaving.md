@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 6f17305
+verified: 2026-11-30 at 1133d6a
 ---
 # When someone leaves the school
 
@@ -74,6 +74,52 @@ hand in `SEVERAL_BY_HAND` in `lib/leaving/schema-people.ts` when it is built,
 and then needs its row like any other. A person named only inside text or
 JSON (a notice's audience) is not found by the check.
 
+## The notice period
+
+People leaving a school almost always tell it weeks ahead, so the telling
+lives in Rahat (the plan's Part 1, built in L5). The database half is
+migration `20261130120000_notice_period.sql`:
+
+- **Three settings for each school** in `school_settings`, mirrored in
+  `lib/settings/registry.ts`: `staff_notice_days`, how many days' notice a
+  member of staff gives (0 to 180, 30 when unset); `family_notice_days`, how
+  many a family gives (0 to 60, 30 when unset, since the office records a
+  leaving at most 60 days ahead); and `leaver_access_days`, how many days
+  after their last day a member of staff still signs in to their own things
+  (0 to 14, 2 when unset; it does something from L10, and School set-up shows
+  it then). None of them refuses a last day: a last day with less notice than
+  the school asks for is still saved, and the screens say so (the owner's
+  question 4).
+- **Mrs Gupta's notice** (`staff_leaving_notices`). She gives notice of a
+  last day from today on, never before she joined, with a few words if she
+  likes, through `give_leaving_notice()`; one open notice at a time, and none
+  once her last day is saved. However far ahead the day, it is kept: a notice
+  is never turned away. She alone takes it back, through
+  `take_back_leaving_notice()`, until the admin saves her last day. The
+  admin confirms it with the Save of that last day on her page that the admin
+  already has: any last day saved for her settles her open notice, the day she
+  named or another, and keeps who saved it (`staff_leaving_notice_settles()`,
+  a trigger on `staff`). She reads her own notices; the admin and the
+  principal read everyone's.
+- **Aarav's family's notice** (`child_leaving_notices`). Either of his
+  confirmed parents tells the school his last day, the reason (as Record
+  leaving needs one) and, if they like, the new school, while he is admitted,
+  through `tell_school_child_leaving()`; one open notice for him at a time,
+  however far ahead the day. Either parent takes it back, through
+  `take_back_child_leaving()`, until the office records the leaving. The
+  office's Record leaving (`withdraw_student()`) settles it, with the day it
+  recorded and who recorded it (`child_leaving_notice_settles()`, a trigger on
+  `student_admissions`). Whoever records a child leaving (`pupils.admit`: the
+  office, and the admin), the admin and the principal read every family's
+  notice (`schools_i_read_leaving_children()`); his parents read their own
+  through `parent_child_leaving_notices()`.
+
+Every giving, taking back and settling is in the events ledger, and nothing
+is deleted. The screens come next in the plan: "Give notice" on My details,
+"Tell the school Aarav is leaving" on his page, the admin's Confirm, the
+office's Record leaving filled in from the family's notice, and the words for
+a last day that comes with less notice than the school asks for.
+
 ## Emails that carry files
 
 Two parts of leaving reach someone who cannot open Rahat: the school
@@ -144,6 +190,10 @@ whose access has closed.
 | case_readings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| child_leaving_notices | student_id | child | kept | His family's notice that he is leaving is kept, with the day they named and the day the office recorded. | `child_leaving_notice_settles()` |
+| child_leaving_notices | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| child_leaving_notices | taken_back_by_guardian_id | family | kept | A record of who did it. |  |
+| child_leaving_notices | settled_by_staff_id | staff | kept | A record of who did it. |  |
 | class_book_lists | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
 | cleared_items | user_id | account | kept | What she cleared from her own lists; never changed, read only by her. |  |
 | consents | student_id | child | kept | His family's consents are kept, never deleted. |  |
@@ -296,6 +346,8 @@ whose access has closed.
 | staff_leaves | decided_by | staff | kept | A record of who did it, kept with their name. |  |
 | staff_leaves | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | staff_leaving_ends | staff_id | staff | kept | What her last day ended, so moving the day later or clearing it gives it back. | `staff_left_back()` |
+| staff_leaving_notices | staff_id | staff | kept | Her notice is kept, with the day she named and the last day the admin saved. | `staff_leaving_notice_settles()` |
+| staff_leaving_notices | settled_by_staff_id | staff | kept | A record of who did it. |  |
 | student_admissions | student_id | child | ends | His admission ends on his last day, with the reason. | `withdraw_student()` |
 | student_admissions | entered_in_error_by | staff | kept | A record of who did it, kept with their name. |  |
 | student_claims | student_id | child | kept | Where each fact about him came from; kept. |  |
