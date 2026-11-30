@@ -74,6 +74,7 @@ import {
 } from "@/lib/notices/compose";
 import { levelFromSender } from "@/lib/notices/level";
 import { NOTICE_ASK_KEY, NOTICE_ASK_WORDS, noticeAskHref, packNoticeAsk } from "@/lib/requests/notice-ask";
+import { dueClosedNote, type ClosedDay } from "@/lib/notices/due-closed";
 import { dayWithWeekday } from "@/lib/school/dates";
 import type { Terms } from "@/lib/terms";
 import { PrimaryButton, SecondaryButton } from "../../admin/ui/buttons";
@@ -121,6 +122,9 @@ export default function NoticeForm({
   forms = [],
   templates = [],
   voiceOn = false,
+  closed = [],
+  closedUntil = "",
+  classOfSection = {},
 }: {
   school: string;
   schoolId: string;
@@ -136,6 +140,12 @@ export default function NoticeForm({
   templates?: AttachableTemplate[];
   /** The server can hear (Sarvam's key is set): "Speak" above the notice's words (voice V5). */
   voiceOn?: boolean;
+  /** The days the school, or a Class, is closed from today on, for the line under a deadline that falls on one (#985). */
+  closed?: readonly ClosedDay[];
+  /** The last day `closed` was read for. */
+  closedUntil?: string;
+  /** Each Section's Class, so a notice to one Section asks its own Class's calendar. */
+  classOfSection?: Readonly<Record<string, string>>;
 }) {
   const copy = noticesCopy(terms);
   const [pending, startTransition] = useTransition();
@@ -297,6 +307,10 @@ export default function NoticeForm({
   }
 
   const level = levelFromSender({ senderUrgent: urgent, dueOn: dueOn || null, asksReply: false });
+  // The Classes the notice reaches, as the re-check of a sent notice reads them: chosen Classes, or the Section's Class;
+  // anything else (the whole school, staff, a group, a child) asks the school's own calendar.
+  const reachedClasses = audience === "classes" ? chosen : audience === "section" && classOfSection[chosen[0] ?? ""] ? [classOfSection[chosen[0]!]!] : null;
+  const closedNote = dueClosedNote(dueOn, closed, reachedClasses, closedUntil, copy.form.dueClosed);
   const errorFor = (f: SendNoticeField) => (field === f ? error : null);
   // A refusal is said beside its field when the field is on the page, and
   // under the buttons otherwise (the whole school has no "which" to mark).
@@ -469,6 +483,10 @@ export default function NoticeForm({
               />
             ) : null}
           </div>
+          {/* Always on the page, so a screen reader announces the words when they appear. */}
+          <p role="status" className={closedNote ? "max-w-[44rem] text-[15px] leading-[1.5] text-muted" : "sr-only"}>
+            {closedNote}
+          </p>
           <label className="flex max-w-[44rem] cursor-pointer items-start gap-3">
             <input
               type="checkbox"
