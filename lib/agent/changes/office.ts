@@ -248,6 +248,9 @@ export const ACCEPT_WORDS = {
     "Undo, for 30 minutes afterwards, takes the admission back as entered in error. The family's email will already have gone and can't be called back.",
   undone:
     "Undone. The admission was taken back as entered in error, and the application is back where it stood. The family's email can't be called back, so please tell the family yourself.",
+  // The same two sentences for a family that chose no email for a sign-in: no email went, so none is spoken of (#907).
+  undoNoEmail: "Undo, for 30 minutes afterwards, takes the admission back as entered in error, and Rahat emails the Section's Class teacher a short correction.",
+  undoNotPlacedNoEmail: "Undo, for 30 minutes afterwards, takes the admission back as entered in error.",
   corrected: {
     sent: "The Class teacher was emailed a short correction.",
     no_class_teacher: "The Section has no Class teacher, so nobody was emailed a correction.",
@@ -272,7 +275,13 @@ export const acceptChange: ChangeSpec<Acceptance> = {
           : `${a.signIn.name} gets a Rahat sign-in for ${a.signIn.email}, with a welcome email at once`
         : "The family chose no email for a sign-in: give one later on the child's record",
       ...(section ? [`${section.label}'s Class teacher is told of the new child.`] : []),
-      section ? ACCEPT_WORDS.undo : ACCEPT_WORDS.undoNotPlaced,
+      section
+        ? a.signIn
+          ? ACCEPT_WORDS.undo
+          : ACCEPT_WORDS.undoNoEmail
+        : a.signIn
+          ? ACCEPT_WORDS.undoNotPlaced
+          : ACCEPT_WORDS.undoNotPlacedNoEmail,
     ];
   },
   undone: ACCEPT_WORDS.undone,

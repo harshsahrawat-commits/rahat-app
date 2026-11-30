@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { classesBackPath } from "@/lib/school/child-back";
 import { notFound } from "next/navigation";
 import { receivedAt } from "@/lib/admissions/applications";
 import { arrivalFrom } from "@/lib/admissions/parent-sign-in-arrival";
@@ -150,7 +151,7 @@ export default async function StudentRecordPage({
   searchParams,
 }: {
   params: Promise<{ school: string; studentId: string }>;
-  searchParams: Promise<{ signIn?: string | string[]; teacher?: string | string[]; corrected?: string | string[]; asOf?: string | string[] }>;
+  searchParams: Promise<{ from?: string | string[]; signIn?: string | string[]; teacher?: string | string[]; corrected?: string | string[]; asOf?: string | string[] }>;
 }) {
   const { school, studentId } = await params;
   const query = await searchParams;
@@ -259,9 +260,29 @@ export default async function StudentRecordPage({
   const mayRecordLeaving = canChange && leaving?.admitted === true && !student.archived_at;
   // An admission entered in error (#575) is not a child who left: the record
   // says so in its own words, and no transfer certificate is made for it.
+  const backPath = classesBackPath(school, query.from);
   const takenBack = entry.error;
   // "Admitted by mistake?" for whoever admits children, while the admission is fresh enough to take back.
   const mayTakeBack = canChange && !student.archived_at && entry.open !== null && stillFresh(entry.open, today);
+  // A child admitted from a coming day has no Section today, but the take-back still writes to the Class teacher of the
+  // Section they are to join, so the line before the tap names that Section (#907).
+  const comingPlace =
+    mayTakeBack && !section
+      ? readData(
+          await supabase
+            .from("enrollments")
+            .select("sections(name, class_levels(name, short_name))")
+            .eq("school_id", schoolId)
+            .eq("student_id", studentId)
+            .gt("valid_from", today)
+            .order("valid_from", { ascending: true })
+            .limit(1)
+            .maybeSingle(),
+        )
+      : null;
+  const comingSection = comingPlace?.sections?.class_levels
+    ? sectionLabel({ name: comingPlace.sections.class_levels.name, shortName: comingPlace.sections.class_levels.short_name }, comingPlace.sections.name)
+    : null;
   const mayMakeTc = Boolean(leaving?.leftOn) && !takenBack && (canChange || issued.mayIssue);
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
@@ -306,11 +327,12 @@ export default async function StudentRecordPage({
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
       <ScrollToHash />
       <div>
+        {/* Opened from a Section's pages in Classes: back to that page, named by the Section (#540). */}
         <Link
-          href={`/${school}/students`}
+          href={backPath ?? `/${school}/students`}
           className="text-muted text-[15px] hover:text-text underline underline-offset-4 decoration-muted/40"
         >
-          ← Students
+          {backPath ? `← ${section ?? "Classes"}` : "← Students"}
         </Link>
 
         <div className="mt-4 flex items-center gap-3 flex-wrap">
@@ -476,7 +498,7 @@ export default async function StudentRecordPage({
           />
         ) : null}
 
-        {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section} /> : null}
+        {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}
 
         {sees.details || isAdmin || issued.documents.length > 0 || issued.signed.length > 0 || issued.family.length > 0 ? (
           <ChildDocuments

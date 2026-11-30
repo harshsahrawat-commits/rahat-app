@@ -4,7 +4,9 @@
  * lessons that day are taught to a Section the person arranges for, each of
  * those lessons with its cover or Rahat's suggestion, and whom else the
  * person may choose. The same reading counts the periods still needing
- * cover for "Waiting for you" (needingCover).
+ * cover for "Waiting for you" (needingCover). Beside them, the lessons of a
+ * teacher whose last day has passed that nobody has taken over (leftOnDay(),
+ * #1106).
  *
  * The database holds the rules that may never be broken and checks them
  * again when a cover is confirmed (confirm_cover()); this only reads the day
@@ -30,7 +32,14 @@ export type DayLesson = {
   validTo: string | null;
 };
 
-export type DayGroup = { id: string; subjectId: string; sectionIds: readonly string[]; closedOn: string | null };
+export type DayGroup = {
+  id: string;
+  subjectId: string;
+  sectionIds: readonly string[];
+  closedOn: string | null;
+  /** The group's kind ("whole_section", an option or a split), where the reader knows it. */
+  kind?: string;
+};
 
 export type DayAbsence = {
   id: string;
@@ -366,6 +375,95 @@ export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
     teacher.absences.push(a);
   }
   return [...byTeacher.values(), ...others.values()];
+}
+
+/** One lesson of a teacher whose last day has passed, on the day, in a Section the person arranges for. */
+export type LeftRow = {
+  lessonId: string;
+  periodId: string;
+  groupId: string;
+  roomId: string | null;
+  /** nobody: nobody teaches it; over: its period has ended today. */
+  status: "nobody" | "over";
+};
+
+/** A teacher whose last day has passed, with her lessons on the day that nobody has taken over (#1106). */
+export type LeftTeacher = { staffId: string; leftOn: string; rows: LeftRow[] };
+
+/**
+ * The safety net for a teacher who leaves (#1106): her lessons on a day after
+ * her last day that are still hers in the timetable, in the person's
+ * Sections, so they never go untaught unnoticed. A lesson the admin gave to
+ * someone else has ended and is another teacher's lesson now, so it is not
+ * here. Nothing here can be covered: the database saves a substitute only for
+ * a teacher who is away (confirm_cover(), cover_teacher_present), so a lesson
+ * an absence of hers still takes her out of stays on her card among those
+ * away (buildCoverDay()) and is not listed twice. Whoever left first comes
+ * first, each lesson in the order the day runs.
+ */
+export function leftOnDay(input: Pick<CoverDayInput, "day" | "now" | "periods" | "lessons" | "groups" | "absences" | "staff" | "mySections" | "closedSections">): LeftTeacher[] {
+  const { day, now, periods, absences, mySections } = input;
+  const left = new Map(input.staff.flatMap((s) => (s.leftOn !== null && s.leftOn < day ? [[s.id, s.leftOn] as const] : [])));
+  if (left.size === 0) return [];
+  const groups = new Map(input.groups.map((g) => [g.id, g] as const));
+  const period = new Map(periods.map((p) => [p.id, p] as const));
+  const theirs = lessonsOn(day, input.lessons, groups, input.closedSections)
+    .filter((l) => {
+      const p = period.get(l.periodId);
+      return (
+        p !== undefined &&
+        left.has(l.staffId) &&
+        (groups.get(l.groupId)?.sectionIds ?? []).some((s) => mySections.has(s)) &&
+        absenceIn(absences, l.staffId, day, p) === null
+      );
+    })
+    .sort((a, b) => period.get(a.periodId)!.startsAt.localeCompare(period.get(b.periodId)!.startsAt) || a.id.localeCompare(b.id));
+  const byTeacher = new Map<string, LeftTeacher>();
+  for (const l of theirs) {
+    const teacher = byTeacher.get(l.staffId) ?? { staffId: l.staffId, leftOn: left.get(l.staffId)!, rows: [] };
+    byTeacher.set(l.staffId, teacher);
+    const over = now !== null && period.get(l.periodId)!.endsAt <= now;
+    teacher.rows.push({ lessonId: l.id, periodId: l.periodId, groupId: l.groupId, roomId: l.roomId, status: over ? "over" : "nobody" });
+  }
+  return [...byTeacher.values()].sort((a, b) => a.leftOn.localeCompare(b.leftOn) || a.staffId.localeCompare(b.staffId));
+}
+
+/** A teacher the person may mark away, with her last day at the school, if one is set. */
+export type MarkableTeacher = { id: string; name: string; leftOn: string | null };
+
+/**
+ * Whom the person may mark away on the Substitution page, by name: the
+ * teachers in their Sections (`here`), never the admin or themselves, and no
+ * one whose last day has passed by today. The form narrows the list to the day
+ * its absence starts (offeredFrom()) and stops its last day at hers
+ * (lastDayTo()).
+ */
+export function markableOn(staff: readonly DayStaff[], here: ReadonlySet<string>, self: string | null, today: string): MarkableTeacher[] {
+  return staff
+    .filter((s) => here.has(s.id) && !s.isAdmin && s.id !== self && (s.leftOn === null || s.leftOn >= today))
+    .map((s) => ({ id: s.id, name: s.name, leftOn: s.leftOn }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+/**
+ * The teachers "Mark a teacher absent" offers for an absence starting on
+ * `from`: report_absence() refuses an absence that runs past a last day
+ * (absence_after_leaving), so a teacher whose last day is before `from` is
+ * not offered. Offering her led only to that refusal (#1121).
+ */
+export function offeredFrom<T extends { leftOn?: string | null }>(teachers: readonly T[], from: string): T[] {
+  return teachers.filter((t) => t.leftOn == null || t.leftOn >= from);
+}
+
+/**
+ * The last day a form lets an absence or a leave reach: the person's last day
+ * at the school, or `latest` (the form's own limit), whichever is sooner.
+ * report_absence() and apply_leave() refuse a day past a last day
+ * (absence_after_leaving, leave_after_leaving), so the absence form, her own
+ * "I can't come today" and the Leave page's form stop there (#1121, #1124).
+ */
+export function lastDayTo(leftOn: string | null, latest: string): string {
+  return leftOn !== null && leftOn < latest ? leftOn : latest;
 }
 
 /** How many of the day's periods still need cover, and whose they are. */

@@ -101,7 +101,7 @@ export default function Bell({
     ) : school && "datedRecheck" in item && item.datedRecheck ? (
       <DatedRecheckButtons school={school} card={item.datedRecheck} what={item.what} href={item.href} look="quiet" />
     ) : school ? (
-      <ClearButton school={school} itemKey={item.key} what={item.what} />
+      <ClearButton school={school} itemKey={item.key} what={item.what} label={"clears" in item && item.clears ? item.action : undefined} />
     ) : null;
 
   const count = list ? bellCount(list.items, list.today) : 0;

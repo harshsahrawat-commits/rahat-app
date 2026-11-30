@@ -1,0 +1,266 @@
+/**
+ * The reader of a board circular (docs/board-circulars.md, "The reader"; the
+ * plan the owner agreed on 31 October 2026): for each circular the watcher
+ * kept (./watch.ts), one bounded Claude call reads Rahat's copy of the PDF and
+ * writes the two plain lines, an account of it for the judgments, and the
+ * sentence that gives its last date, word for word; JEV then answers the
+ * typed questions about that account (./judgments.ts), and code reads the
+ * date from the quote (./dates.ts) and decides. The reading is one row of
+ * board_circular_readings.
+ *
+ * On Rahat's clock, as service_role, a few circulars a run, the oldest first,
+ * only those kept in the last READ_DAYS days that have no reading yet, only
+ * in the READ_HOURS hours from the watcher's own hour, and only while there
+ * is time. A circular with no copy (a link that is not a PDF) is shown
+ * by its title alone and never read. Without ANTHROPIC_API_KEY nothing is
+ * read; without TypeSafe's key the judgments fall back to what code can tell.
+ *
+ * Nothing here throws: a failed reading is logged and tried on the next run.
+ * The days and hours bound the tries, at most READ_DAYS times READ_HOURS, so
+ * one circular a model cannot read never costs every hour for a month; it is
+ * then shown by its title alone.
+ */
+
+import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Json } from "@/lib/supabase/database.types";
+import { CIRCULAR_EFFORT, DEFAULT_MODEL } from "@/lib/ai-models";
+import type { Asker } from "@/lib/jev/system-one";
+import { addDays, todayInIndia } from "@/lib/attendance/register";
+import { actByFrom, datesIn } from "./dates";
+import { decide, decideWithoutJudge, QUESTIONS, type Judged } from "./judgments";
+import { BOARD_BUCKET, CHECK_FROM_HOUR, hourInIndia } from "./watch";
+
+type Db = SupabaseClient<Database>;
+
+/** The most circulars read in one run of the clock. */
+export const READS_A_RUN = 5;
+
+const SYSTEM_PROMPT = `You read a circular from India's Central Board of Secondary Education (CBSE) for the principal of a CBSE-affiliated school, who has two seconds to see whether it matters to her school.
+
+Write in plain English, even when the circular is in Hindi or in both languages. Say only what the circular says; never add advice, opinion or anything it does not state.
+
+- lines: exactly two short sentences, each under 25 words. The first says what the circular is about. The second says what it asks of schools and by when, with the date written out, or, when it asks nothing of schools, "For information: schools need do nothing." An invitation, an offer or a voluntary programme that schools may take up or leave asks nothing of schools; so does a report of something that has happened.
+- account: a faithful plain account of the circular in at most 150 words: who it is for, which Classes, students or staff it concerns, what schools must do, any dates, and whether it is about examinations, marks or report cards.
+- last_date_quote: the circular's own sentence or phrase, copied word for word, that holds the last date by which schools must do something, with that date written in it (for example "from 09.11.2026 to 19.12.2026", not "by the last date of the examinations"). When the date is in a table, copy the table's row. Null when the circular gives no such date. Never a date you worked out.`;
+
+const ReadingSchema = z.object({
+  lines: z.array(z.string()).describe("Exactly two short plain sentences."),
+  account: z.string().describe("A faithful plain account, at most 150 words."),
+  last_date_quote: z.string().nullable().describe("The circular's own words giving the last date for schools, or null."),
+});
+
+export type Lines = {
+  summary: string;
+  account: string;
+  lastDateQuote: string | null;
+  /** The tokens the reading took, for the cost the by-hand check reports. */
+  usage?: { inputTokens: number; outputTokens: number };
+};
+
+/** The two lines as one summary: trimmed, the first two kept, within the table's 600 characters. */
+export function summaryOf(lines: readonly string[]): string | null {
+  const kept = lines.map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l !== "").slice(0, 2);
+  if (kept.length === 0) return null;
+  return kept.join("\n").slice(0, 600).trim();
+}
+
+/** The longest one reading may take, and the shortest worth starting. */
+export const READ_TIMEOUT_MS = 60_000;
+export const SHORTEST_READ_MS = 20_000;
+/** JEV's worst after a reading: 15 seconds, one retry after a short pause. */
+export const JUDGE_WORST_MS = 35_000;
+/** Room after the judgment to save the row. */
+const SAVE_MS = 5_000;
+
+/**
+ * Claude reads one circular's PDF, within `timeoutMs` and with no retry, so a
+ * reading never outlasts the clock's run. Null when it could not; the reason is logged.
+ */
+export async function readCircularPdf(
+  pdf: Uint8Array,
+  circular: { title: string; publishedOn: string | null },
+  timeoutMs: number = READ_TIMEOUT_MS,
+): Promise<Lines | null> {
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  try {
+    const client = new Anthropic({ timeout: timeoutMs, maxRetries: 0 });
+    const response = await client.messages.parse({
+      model: DEFAULT_MODEL,
+      // Two lines, an account and a quote, with room for the thinking before them.
+      max_tokens: 4000,
+      system: SYSTEM_PROMPT,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "document", source: { type: "base64", media_type: "application/pdf", data: Buffer.from(pdf).toString("base64") } },
+            { type: "text", text: `CBSE's list gives it as: "${circular.title}"${circular.publishedOn ? `, dated ${circular.publishedOn}` : ""}.\n\nRead the circular above.` },
+          ],
+        },
+      ],
+      output_config: { effort: CIRCULAR_EFFORT, format: zodOutputFormat(ReadingSchema) },
+    });
+    if (response.stop_reason === "refusal" || !response.parsed_output) return null;
+    const out = response.parsed_output;
+    const summary = summaryOf(out.lines);
+    if (!summary) return null;
+    const quote = out.last_date_quote?.trim() || null;
+    return {
+      summary,
+      account: out.account.trim().slice(0, 2000),
+      lastDateQuote: quote,
+      usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
+    };
+  } catch (e) {
+    console.error("[board-circulars] reading failed:", e instanceof Anthropic.APIError || e instanceof AnthropicError ? e.message : "unknown error");
+    return null;
+  }
+}
+
+/** The judgments about Claude's account of the circular, JEV's when there is a judge. */
+export async function judgeCircular(
+  asker: Asker | null,
+  circular: { title: string; publishedOn: string | null },
+  lines: Lines,
+): Promise<Judged> {
+  const quoted = actByFrom(lines.lastDateQuote, circular.publishedOn);
+  const judged = await judgeOrNot(asker, circular, lines, quoted);
+  // The reader's own "For information" is the decision: a judge is not asked
+  // to overrule the line the principal reads. The Classes stay the judge's.
+  if (saysForInformation(lines.summary)) return { ...judged, action: "info", actBy: null };
+  return judged;
+}
+
+/** The second of the two lines, or null when there is one. */
+export function secondLine(summary: string): string | null {
+  return summary.split("\n")[1]?.trim() || null;
+}
+
+/**
+ * Whether the second line is the prompt's own words for a circular that asks
+ * nothing of schools. Only those words count: "For information and necessary
+ * action: ... by 21.10.2026" asks something, and keeps its deadline.
+ */
+export function saysForInformation(summary: string): boolean {
+  return /^for information:\s*schools need do nothing\b/i.test(secondLine(summary) ?? "");
+}
+
+/**
+ * The day to act by that the second line names, only when it names one date
+ * or one span ("from 09.11.2026 to 19.12.2026", its last day). Two dates that
+ * are not one span ("by 21 October 2026 for the examinations from 15 February
+ * 2027") give none, since the later may be no deadline.
+ */
+export function secondLineActBy(line: string | null, publishedOn: string | null): string | null {
+  if (!line) return null;
+  const count = new Set(datesIn(line)).size;
+  if (count === 1) return actByFrom(line, publishedOn);
+  if (count === 2 && /\bfrom\b.*\b(to|till|until)\b/i.test(line)) return actByFrom(line, publishedOn);
+  return null;
+}
+
+async function judgeOrNot(
+  asker: Asker | null,
+  circular: { title: string; publishedOn: string | null },
+  lines: Lines,
+  actBy: string | null,
+): Promise<Judged> {
+  if (!asker) return decideWithoutJudge(actBy);
+  const state = { circular: { title: circular.title, dated: circular.publishedOn, account: lines.account } };
+  try {
+    // With a judge that reads it as asking by a date, a quote that holds no
+    // date gives way to the date the second line names: both are the
+    // circular's words read in code, never a date worked out. Without a judge
+    // only the quote counts, since a second line's dates may be no deadline.
+    return decide(await asker.ask(state, QUESTIONS), actBy ?? secondLineActBy(secondLine(lines.summary), circular.publishedOn));
+  } catch (e) {
+    console.error("[board-circulars] judging failed:", e instanceof Error ? e.message : "unknown error");
+    return decideWithoutJudge(actBy);
+  }
+}
+
+export type ReaderDeps = {
+  read: typeof readCircularPdf;
+  asker: Asker | null;
+  now: () => Date;
+  /** Start no reading at or after this time (ms since 1970). */
+  stopBy: number;
+  /** Every reading, its judgment and its row done by this time: the end of the clock's run, less a margin. */
+  endBy: number;
+};
+
+export type ReaderClock = { read: number; failed: number; waiting: number };
+
+/** A circular is read in the days after it was kept, these many, counting that day. */
+export const READ_DAYS = 2;
+/** The hours of the morning the reader runs, from the watcher's hour. */
+export const READ_HOURS = 4;
+
+export async function runReaderClock(db: Db, deps: ReaderDeps): Promise<ReaderClock> {
+  const out = { read: 0, failed: 0, waiting: 0 };
+  if (!process.env.ANTHROPIC_API_KEY && deps.read === readCircularPdf) return out;
+  const hour = hourInIndia(deps.now());
+  if (hour < CHECK_FROM_HOUR || hour >= CHECK_FROM_HOUR + READ_HOURS) return out;
+  const since = `${addDays(todayInIndia(deps.now()), -(READ_DAYS - 1))}T00:00:00+05:30`;
+  const kept = await db
+    .from("board_circulars")
+    .select("id, title, published_on, file_path, board_circular_readings(id)")
+    .not("file_path", "is", null)
+    .gte("found_at", since)
+    .order("found_at", { ascending: true })
+    .limit(50);
+  if (kept.error) {
+    console.error("[clock] reading CBSE's kept circulars failed:", kept.error.code, kept.error.message);
+    return { ...out, failed: 1 };
+  }
+  const unread = (kept.data ?? []).filter((c) => (c.board_circular_readings ?? []).length === 0);
+  for (const c of unread) {
+    // What a reading may take: what is left of the run once the judgment and
+    // the save are allowed for. Too little, and it waits for the next hour.
+    const room = Math.min(READ_TIMEOUT_MS, deps.endBy - Date.now() - JUDGE_WORST_MS - SAVE_MS);
+    if (out.read + out.failed >= READS_A_RUN || Date.now() >= deps.stopBy || room < SHORTEST_READ_MS) {
+      out.waiting += 1;
+      continue;
+    }
+    const file = await db.storage.from(BOARD_BUCKET).download(c.file_path!);
+    if (file.error || !file.data) {
+      console.error("[clock] opening a CBSE circular's copy failed:", file.error?.message ?? "no data");
+      out.failed += 1;
+      continue;
+    }
+    const circular = { title: c.title, publishedOn: c.published_on };
+    const lines = await deps.read(new Uint8Array(await file.data.arrayBuffer()), circular, room);
+    if (!lines) {
+      out.failed += 1;
+      continue;
+    }
+    const judged = await judgeCircular(deps.asker, circular, lines);
+    const saved = await db.from("board_circular_readings").insert({
+      circular_id: c.id,
+      summary: lines.summary,
+      action: judged.action,
+      act_by: judged.actBy,
+      stages: judged.stages,
+      every_class: judged.everyClass,
+      about_assessment: judged.aboutAssessment,
+      model: DEFAULT_MODEL,
+      judgments: { ...judged.answers, last_date_quote: lines.lastDateQuote } as Json,
+    });
+    if (saved.error) {
+      console.error("[clock] keeping a CBSE circular's reading failed:", saved.error.code, saved.error.message);
+      out.failed += 1;
+      continue;
+    }
+    out.read += 1;
+  }
+  return out;
+}
+
+/** One word for the clock's run: failed when every reading tried failed. */
+export function readerOutcome(r: ReaderClock): "ok" | "partial" | "failed" {
+  if (r.failed === 0) return "ok";
+  return r.read === 0 ? "failed" : "partial";
+}

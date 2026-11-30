@@ -48,7 +48,10 @@ function monthShown(m: string | string[] | undefined, today: string): { month: s
   return { month: asked !== null && asked <= lastMonth ? asked : thisMonth, thisMonth, lastMonth };
 }
 
-export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ school: string }>; searchParams: Search }): Promise<Metadata> {
+  // The tab names the page only for who may open it, as the page itself decides (#880).
+  const actor = await staffForPage((await params).school);
+  if (!actor || !(await isThePrincipal(actor))) return { title: "Page not found — Rahat" };
   const { month } = monthShown((await searchParams).m, todayInIndia());
   return { title: `${words.title(monthWords(month))} — Rahat` };
 }

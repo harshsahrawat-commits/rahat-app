@@ -1664,6 +1664,120 @@ export type Database = {
           },
         ]
       }
+      case_applications: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          case_id: string
+          counted: Json | null
+          id: string
+          plan_id: string
+          put_back_at: string | null
+          put_back_by: string | null
+          school_id: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          case_id: string
+          counted?: Json | null
+          id?: string
+          plan_id: string
+          put_back_at?: string | null
+          put_back_by?: string | null
+          school_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          case_id?: string
+          counted?: Json | null
+          id?: string
+          plan_id?: string
+          put_back_at?: string | null
+          put_back_by?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_applications_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "case_applications_plan_id_case_id_fkey"
+            columns: ["plan_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_plans"
+            referencedColumns: ["id", "case_id"]
+          },
+        ]
+      }
+      case_applied_changes: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          after: Json | null
+          application_id: string
+          before: Json | null
+          case_id: string
+          id: string
+          position: number
+          put_back: string | null
+          row_key: NonNullable<Json>
+          school_id: string
+          summary: string
+          table_name: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          after?: Json | null
+          application_id: string
+          before?: Json | null
+          case_id: string
+          id?: string
+          position: number
+          put_back?: string | null
+          row_key: NonNullable<Json>
+          school_id: string
+          summary: string
+          table_name: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          after?: Json | null
+          application_id?: string
+          before?: Json | null
+          case_id?: string
+          id?: string
+          position?: number
+          put_back?: string | null
+          row_key?: NonNullable<Json>
+          school_id?: string
+          summary?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_applied_changes_application_id_case_id_fkey"
+            columns: ["application_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_applications"
+            referencedColumns: ["id", "case_id"]
+          },
+          {
+            foreignKeyName: "case_applied_changes_case_id_school_id_fkey"
+            columns: ["case_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_cases"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       case_contradiction_findings: {
         Row: {
           case_id: string
@@ -8794,6 +8908,53 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "rooms_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_rulebook: {
+        Row: {
+          added_at: string
+          applied_words: string
+          changed_at: string | null
+          changed_by: string | null
+          id: string
+          place: string
+          removed_at: string | null
+          removed_by: string | null
+          school_id: string
+          words: string
+        }
+        Insert: {
+          added_at?: string
+          applied_words: string
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          place: string
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id: string
+          words: string
+        }
+        Update: {
+          added_at?: string
+          applied_words?: string
+          changed_at?: string | null
+          changed_by?: string | null
+          id?: string
+          place?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          school_id?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_rulebook_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"

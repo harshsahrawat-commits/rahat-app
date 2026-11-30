@@ -14,7 +14,7 @@
  * leave.
  *
  * Leave is applied for beforehand (the owner, 20 November 2026), so her own
- * form opens on tomorrow. Today is an emergency (docs/leave.md, "Same-day
+ * form opens on tomorrow, or on her last day when that is today (#1124). Today is an emergency (docs/leave.md, "Same-day
  * emergency leave"): chosen here, the form asks a reason from three and a
  * line of her words instead of a kind of leave, and sends it as "I can't come
  * today" does (reportMyAbsence(), report_absence()), so she is away at once
@@ -27,8 +27,8 @@ import { useEffect, useRef, useState } from "react";
 import { reportMyAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
 import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
-import { applyWindow } from "@/lib/leave/view";
-import { addDays } from "@/lib/calendar/days";
+import { emergencyCanRunLonger, leaveFormDays } from "@/lib/leave/form-days";
+import { offeredFrom } from "@/lib/timetable/cover-day";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { PrimaryButton } from "../admin/ui/buttons";
@@ -46,14 +46,16 @@ type Props = {
   types: readonly LeaveTypeChoice[];
   /** Unique on the page, for the fields' ids. */
   id: string;
-} & ({ mode: "self" } | { mode: "record"; people: readonly LeavePerson[] });
+} & (
+  | {
+      mode: "self";
+      /** Her own last day at the school, if one is set: her leave runs to it and no further (apply_leave(), leave_after_leaving; #1124). */
+      leftOn: string | null;
+    }
+  | { mode: "record"; people: readonly LeavePerson[] }
+);
 
 type Length = "whole" | "first" | "second";
-
-/** The longest leave: a year (apply_leave(), staff_leaves_dates_check). */
-const LONGEST = 365;
-/** An absence lasts 31 days at most (report_absence(), absence_when). */
-const LONGEST_ABSENCE = 30;
 
 /** The words of an emergency, the home page's own. */
 const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
@@ -70,8 +72,12 @@ export default function ApplyForm(props: Props) {
   }, [props.drawnAt]);
   const a = LEAVE_COPY.apply;
   const recording = props.mode === "record";
-  const window = applyWindow(today, recording);
-  const opensOn = recording ? props.today : addDays(props.today, 1);
+  /** Her own last day, if one is set: her leave runs to it and no further (#1124). */
+  const ownLastDay = props.mode === "self" ? props.leftOn : null;
+  // The days the form lets her choose (lib/leave/form-days.ts, which the database suite also checks). On her last
+  // day her own form opens on that day, the only one still hers.
+  const days = leaveFormDays(today, recording, ownLastDay);
+  const opensOn = leaveFormDays(props.today, recording, ownLastDay).opensOn;
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
   const [from, setFrom] = useState(opensOn);
@@ -86,7 +92,9 @@ export default function ApplyForm(props: Props) {
   const oneDay = from === to;
   /** Her own leave from today: an emergency, sent as an absence. */
   const emergency = !recording && from === today;
-  const longest = emergency ? LONGEST_ABSENCE : LONGEST;
+  /** Whose leave it is, and that person's last day: the leave may run to it and no further (#1124). */
+  const lastDayOf = (who: string) => (props.mode === "record" ? (props.people.find((p) => p.id === who)?.leftOn ?? null) : props.leftOn);
+  const lastTo = (day: string, who: string) => leaveFormDays(today, recording, lastDayOf(who)).toMax(day);
 
   function sendEmergency() {
     if (!reason) return action.setError(EMERGENCY.pickReason);
@@ -175,9 +183,18 @@ export default function ApplyForm(props: Props) {
       }}
     >
       {props.mode === "record" ? (
-        <SelectField id={`${id}-person`} label={LEAVE_COPY.record.person} value={person} onChange={(e) => changed(setPerson)(e.target.value)}>
+        <SelectField
+          id={`${id}-person`}
+          label={LEAVE_COPY.record.person}
+          value={person}
+          onChange={(e) => {
+            const v = e.target.value;
+            changed(setPerson)(v);
+            if (v && from && to > lastTo(from, v)) setTo(lastTo(from, v));
+          }}
+        >
           <option value="">{LEAVE_COPY.record.choosePerson}</option>
-          {props.people.map((p) => (
+          {offeredFrom(props.people, from || days.fromMin).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
@@ -202,14 +219,16 @@ export default function ApplyForm(props: Props) {
           type="date"
           label={a.from}
           value={from}
-          min={window.from}
-          max={window.to}
+          min={days.fromMin}
+          max={days.fromMax}
           width={WIDTH.date}
           onChange={(e) => {
             const v = e.target.value;
             changed(setFrom)(v);
-            const most = !recording && v === today ? LONGEST_ABSENCE : LONGEST;
-            if (v && (to < v || to > addDays(v, most))) setTo(v);
+            // Someone whose last day is before the new first day is no longer offered.
+            const still = props.mode !== "record" || !v || offeredFrom(props.people.filter((p) => p.id === person), v).length > 0;
+            if (!still) setPerson("");
+            if (v && (to < v || to > lastTo(v, still ? person : ""))) setTo(v);
           }}
           required
         />
@@ -219,8 +238,8 @@ export default function ApplyForm(props: Props) {
           label={a.to}
           after={a.toHint}
           value={to}
-          min={from || window.from}
-          max={addDays(from || today, longest)}
+          min={from || days.fromMin}
+          max={lastTo(from || today, person)}
           width={WIDTH.date}
           onChange={(e) => changed(setTo)(e.target.value)}
           required
@@ -232,6 +251,8 @@ export default function ApplyForm(props: Props) {
           <p className="text-[15px] leading-[1.55] text-text">{a.today}</p>
           <p className="text-[15px] leading-[1.55] text-muted">
             {a.todayWhole} {a.todayLongest}
+            {/* Only when there are days after the 31 for her to apply for: never on or near her last day (#1128). */}
+            {emergencyCanRunLonger(today, ownLastDay) ? ` ${a.todayRest}` : null}
           </p>
           <SelectField id={`${id}-reason`} label={EMERGENCY.reason} value={reason} onChange={(e) => changed(setReason)(e.target.value)} required>
             <option value="">{EMERGENCY.chooseReason}</option>

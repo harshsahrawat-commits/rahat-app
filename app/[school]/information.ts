@@ -66,8 +66,11 @@
  * ./classes/shortage-news.ts; docs/attendance-rules.md), and, for a notice's
  * sender, Rahat's note that the calendar now closes its deadline, tagged
  * "From Rahat" (lib/recheck/dated-items.ts, read in ./recheck-reads.ts;
- * docs/recheck.md, "Everything else dated"). Remarks add theirs in a later
- * pull request. The items the person cleared are left out.
+ * docs/recheck.md, "Everything else dated"). And, for whoever receives the
+ * board's circulars, each CBSE circular that asks nothing by a date, or whose
+ * date has passed (lib/board-circulars/items.ts, read in ./circulars-read.ts;
+ * docs/board-circulars.md). Remarks add theirs in a later pull request.
+ * The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
  * silently came back empty would tell a teacher nothing is new.
@@ -116,6 +119,8 @@ import { shortageInfoItems } from "@/lib/attendance-rules/shortage";
 import { readShortageNews } from "./classes/shortage-news";
 import { noticeNoteItem, reachNoteItem } from "@/lib/recheck/dated-items";
 import { readNoticeNotes, readReachNotes } from "./recheck-reads";
+import { circularItems } from "@/lib/board-circulars/items";
+import { staffBoardCircularsForLists } from "./circulars-read";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -135,7 +140,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed] = await Promise.all([
+  const [visit, children, coming, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -168,6 +173,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     // The Board rules of this school year, for the admin and the principal of the whole school; shortageInfoItems keeps the 30 days.
     readShortageNews(actor),
     readNoticeNotes(actor, today, new Date()),
+    // A failed read leaves the circulars out, and Waiting for you says so, so the page still opens (#1133).
+    staffBoardCircularsForLists(slug),
   ]);
   const newSince = readData(visit) ?? null;
   // A teaching group closed under a meeting the person organises (C4): only their own meetings' groups are read.
@@ -210,6 +217,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
     // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.
     ...groupsClosed.filter((n) => Date.parse(n.arrivedAt) >= Date.parse(since)).map((n) => reachNoteItem(slug, n, today)),
+    ...circularItems(slug, circulars.circulars, today).information,
   ];
 
   // What the person cleared, among these items only: cleared_items keeps
