@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at a7c0067
+verified: 2026-11-30 at 22b4a1e
 ---
 # When someone leaves the school
 
@@ -183,7 +183,7 @@ JSON (a notice's audience) is not found by the check.
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
-| lessons | staff_id | staff | open | Her timetable lessons stay hers after her last day and go untaught, and nobody is told. | L3, L6, #1106 |
+| lessons | staff_id | staff | open | Her timetable lessons stay hers after her last day and go untaught. The Substitution page lists them under "Lessons of teachers who have left", and the Waiting list tells whoever arranges substitution, until the admin gives each lesson to another teacher in the timetable (L3). Handing them over day by day comes with L6. | L6, #1106 |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
@@ -309,7 +309,7 @@ JSON (a notice's audience) is not found by the check.
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
-The open rows today, by the step that settles them: the lessons (L3 and L6,
+The open rows today, by the step that settles them: the lessons (L6,
 #1106); signatures, notices and working files to the post's next holder (L7,
 #1107, #1108, #1109); what a family keeps and loses (L10, #453); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).
