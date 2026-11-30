@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-30 at 3a86903
+verified: 2026-11-30 at 6a5f212
 ---
 # The timetable and cover
 
@@ -316,7 +316,10 @@ back to her, `docs/leave.md`, "The plan for a long leave"), and since migration
 `20261201120000` `notice_plan`, when Apply on the plan for a leaver's notice
 period, or her last day moved after it, gave the class's lesson that day to
 another teacher, or moved a colleague's own lesson to another period for an
-approved swap, `docs/leaving.md`). One live cover per lesson and
+approved swap, and since migration `20261201130000` also when a leaver's last
+day moved later or was cleared, or the admin gave her lesson to another
+teacher or ended it, for a substitute still to come with no absence behind it,
+`docs/leaving.md`). One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
@@ -325,7 +328,9 @@ this row.
   lesson, a date, a kind and a person; all are saved or none. For each, the
   person confirming arranges cover for that lesson's Section, the date is today
   up to 14 days ahead and the lesson falls on it and has not ended, its teacher
-  is away then, and whoever covers is on the staff, not the admin, has not
+  is away then or has left the school by then (a leaver's lesson nobody has
+  taken over: the substitution has no absence behind it, migration
+  20261201130000), and whoever covers is on the staff, not the admin, has not
   left, is not away and is free: no lesson of their own in that period that
   day and no other cover then. Reading the absence waits for an "I'm back"
   pressed at the same moment, and reading the lesson waits for an admin
@@ -448,8 +453,9 @@ inside each save, so the screens only propose.
   that day in the person's Sections that are still hers in the timetable,
   "Their last day was Monday 30 November. Nobody teaches these lessons now.",
   each lesson with "Nobody", or "Over" once its period has ended today. It
-  only shows them: `confirm_cover()` saves a substitute only for a teacher who
-  is away, and `report_absence()` refuses an absence after a last day, so the
+  only shows them: `confirm_cover()` accepts a substitute for a teacher who
+  has left by that day (migration 20261201130000), but the page does not offer
+  one yet, and `report_absence()` refuses an absence after a last day, so the
   page says the admin gives each lesson to another teacher here in School
   set-up › Timetable (on the Section's week, Edit), and that until then someone
   has to take each class. On a day ahead whose teacher's last day has not

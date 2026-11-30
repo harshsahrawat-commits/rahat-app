@@ -10911,7 +10911,7 @@ export type Database = {
       }
       substitutions: {
         Row: {
-          absence_id: string
+          absence_id: string | null
           cancelled_at: string | null
           cancelled_by: string | null
           cancelled_why: string | null
@@ -10925,7 +10925,7 @@ export type Database = {
           staff_id: string
         }
         Insert: {
-          absence_id: string
+          absence_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           cancelled_why?: string | null
@@ -10939,7 +10939,7 @@ export type Database = {
           staff_id: string
         }
         Update: {
-          absence_id?: string
+          absence_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           cancelled_why?: string | null

@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-11-30 at 8c197ae
+verified: 2026-11-30 at 6a5f212
 ---
 # When someone leaves the school
 
@@ -176,7 +176,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 |---|---|---|---|
 | L1 | The agreed leaving design and its checks, written into `docs/` as this plan (deleted when the last pull request here merges) | no | Parallel |
 | L2 | The registry of every link a person can have, and the check that fails when a new table names a person without saying what happens on a last day (Part 2) | no | Parallel |
-| L3 | Safety net: from the day after a teacher's last day, each of her lessons nobody has taken over shows on the Substitution page as needing a teacher (#1106). A warning only: the database saves a substitute only for a teacher who is absent (`confirm_cover()`, `cover_teacher_present`; `substitutions.absence_id` is not null), so the fix it points to is the admin giving the lesson to another teacher in the timetable. Day-by-day substitutes for a leaver's lessons join L6 (coordinator, 29 Nov 22:19Z) | no | Parallel; Mac browser check |
+| L3 | Safety net: from the day after a teacher's last day, each of her lessons nobody has taken over shows on the Substitution page as needing a teacher (#1106). A warning only: until L6b's database change (20261201130000) the database saved a substitute only for a teacher who is absent (`confirm_cover()`, `cover_teacher_present`; `substitutions.absence_id` was not null), so the fix it points to is the admin giving the lesson to another teacher in the timetable. Day-by-day substitutes for a leaver's lessons join L6 (coordinator, 29 Nov 22:19Z) | no | Parallel; Mac browser check |
 | L4 | Rahat's emails can carry attached files (for L9 and L13). Built: `attachments` on `sendEmail()` and `sendTrackedEmail()`, `lib/email/resend.ts`; described in `docs/leaving.md` | no | Parallel |
 
 **The database lane, one at a time**
