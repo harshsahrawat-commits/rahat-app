@@ -18,6 +18,9 @@
  *     choices, and how many hours a teacher's typed answer may be given again
  *     to the other parents of that Section or subject, where an empty box
  *     goes back to Rahat's 36.
+ *   - The notice period (docs/leaving-plan.md, Part 1): how many days'
+ *     notice a member of staff and a family give, where an empty box goes
+ *     back to Rahat's 30.
  *
  * Keyboard and screen readers (see ui/buttons.tsx): a busy form ignores
  * presses instead of disabling its controls, so the focus stays where it was.
@@ -31,6 +34,7 @@ import {
   removePassMark,
   saveClassWord,
   saveLateWorkStepDays,
+  saveNoticePeriod,
   saveParentsMayMessage,
   savePassMark,
   saveSchoolDetails,
@@ -112,6 +116,7 @@ export default function SettingsManager({
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
+      <NoticePeriodCard school={school} staff={settings.staffNoticeDays} family={settings.familyNoticeDays} copy={copy} />
     </div>
   );
 }
@@ -749,6 +754,105 @@ function LateWorkCard({ school, days, copy }: { school: string; days: number; co
         <p className={`mt-4 ${NOTE}`}>{words.note}</p>
 
         <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={fieldError ? null : action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ─── the notice period ───────────────────────────────────────────────────────
+
+function NoticePeriodCard({ school, staff, family, copy }: { school: string; staff: number; family: number; copy: SettingsCopy }) {
+  // Each box shows the school's own number; Rahat's 30 shows as an empty box with the hint.
+  const own = (n: number, rahat: number) => (n === rahat ? "" : String(n));
+  const [staffValue, setStaffValue] = useState(own(staff, DEFAULT_SETTINGS.staffNoticeDays));
+  const [familyValue, setFamilyValue] = useState(own(family, DEFAULT_SETTINGS.familyNoticeDays));
+  const [shown, setShown] = useState({ staff, family });
+  const [fieldError, setFieldError] = useState<"staff" | "family" | null>(null);
+  const staffRef = useRef<HTMLInputElement>(null);
+  const familyRef = useRef<HTMLInputElement>(null);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.noticePeriod;
+
+  function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    setFieldError(null);
+    // The same checks the action makes, only to know what the save will show.
+    const s = parseSettingInput("staff_notice_days", staffValue);
+    const f = parseSettingInput("family_notice_days", familyValue);
+    action.run(
+      async () => {
+        const result = await saveNoticePeriod(school, { staff: staffValue, family: familyValue });
+        if (!result.ok && (result.field === "staff" || result.field === "family")) {
+          const at = result.field;
+          setFieldError(at);
+          setTimeout(() => (at === "staff" ? staffRef : familyRef).current?.focus(), 0);
+        }
+        return result;
+      },
+      {
+        doneMessage: COMMON.saved,
+        onDone: () => {
+          if (!s.ok || !f.ok) return;
+          const nextStaff = s.value === null ? DEFAULT_SETTINGS.staffNoticeDays : (s.value as number);
+          const nextFamily = f.value === null ? DEFAULT_SETTINGS.familyNoticeDays : (f.value as number);
+          setShown({ staff: nextStaff, family: nextFamily });
+          setStaffValue(s.value === null ? "" : String(s.value));
+          setFamilyValue(f.value === null ? "" : String(f.value));
+        },
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <p className="mt-2 text-[15px] font-medium text-text">{words.current(shown.staff, shown.family)}</p>
+      <form noValidate onSubmit={save} className="mt-4 flex flex-1 flex-col gap-4">
+        <TextField
+          ref={staffRef}
+          id="staff-notice-days"
+          label={words.staffLabel}
+          hint={words.staffHint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={staffValue}
+          onChange={(e) => setStaffValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError === "staff" ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+        <TextField
+          ref={familyRef}
+          id="family-notice-days"
+          label={words.familyLabel}
+          hint={words.familyHint}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={familyValue}
+          onChange={(e) => setFamilyValue(e.target.value)}
+          readOnly={action.pending}
+          error={fieldError === "family" ? action.error : null}
+          suffix={words.suffix}
+          width={WIDTH.number}
+        />
+
+        <p className={NOTE}>{words.note}</p>
+
+        <div className="mt-auto pt-2">
           <PrimaryButton type="submit" busy={action.pending}>
             {action.pending ? COMMON.saving : COMMON.save}
           </PrimaryButton>
