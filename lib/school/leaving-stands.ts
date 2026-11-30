@@ -22,10 +22,31 @@ export type StandItem =
   | { kind: "request"; title: string; takers: readonly string[] }
   | { kind: "handling"; title: string; dept: string }
   | { kind: "job"; title: string; dept: string; takers: readonly string[] }
-  | { kind: "head"; dept: string; takers: readonly string[] };
+  | { kind: "head"; dept: string; takers: readonly string[] }
+  /** A class she teaches: handed over with Apply (to `handedTo`, from `from`), or not, when it needs a substitute arranged by `takers`. */
+  | { kind: "lesson"; lesson: string; handedTo: string | null; from: string | null; takers: readonly string[] }
+  | { kind: "classTeacher"; section: string; takers: readonly string[] }
+  | { kind: "signature"; title: string; takers: readonly string[] }
+  /** A notice of hers still collecting answers after the day; `takers` hold it besides the admin. */
+  | { kind: "notice"; title: string; due: string; takers: readonly string[] }
+  /** Her working files, counted, with whom they pass to. */
+  | { kind: "files"; count: number; takers: readonly string[] };
 
-/** The order the list shows them in: what is dated first, then what is open, then what they hold. */
-export const STAND_ORDER: readonly StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head"];
+/** The order the list shows them in: what is dated first, then what is open, then what they hold, then what passes on. */
+export const STAND_ORDER: readonly StandItem["kind"][] = [
+  "substitution",
+  "meeting",
+  "leave",
+  "request",
+  "handling",
+  "lesson",
+  "classTeacher",
+  "job",
+  "head",
+  "signature",
+  "notice",
+  "files",
+];
 
 const NUMBER = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
@@ -97,6 +118,91 @@ export function standLine(item: StandItem): { what: string; then: string } {
             ? `${andNames(item.takers)} ${item.takers.length === 1 ? "heads" : "head"} it after them.`
             : `${item.dept} has no head after their last day: name one on the Departments page.`,
       };
+    case "lesson":
+      if (item.handedTo) {
+        return {
+          what: `${item.lesson}, which they teach`,
+          then: item.from ? `Handed over: ${item.handedTo} teaches it from ${dayOfWeek(item.from)}.` : `Handed over: ${item.handedTo} teaches it after them.`,
+        };
+      }
+      return {
+        what: `${item.lesson}, which they teach, not handed over`,
+        then:
+          item.takers.length > 0
+            ? `After their last day it needs a substitute each time it runs: ${andNames(item.takers)} ${item.takers.length === 1 ? "arranges" : "arrange"} them. To give it to a colleague instead, use the plan for their notice period.`
+            : "After their last day it needs a substitute each time it runs, and nobody is set to arrange one for that class: give someone Arrangement in-charge, or hand it over with the plan for their notice period.",
+      };
+    case "classTeacher":
+      return {
+        what: `Class teacher of ${item.section}`,
+        then:
+          item.takers.length > 0
+            ? `${andNames(item.takers)} ${item.takers.length === 1 ? "is" : "are"} ${item.section}'s Class teacher after them.`
+            : `${item.section} has no Class teacher after their last day: choose one, or hand it over with the plan for their notice period.`,
+      };
+    case "signature":
+      return {
+        what: `“${item.title}”, waiting for their signature`,
+        then:
+          item.takers.length > 0
+            ? `${andNames(item.takers)} ${item.takers.length === 1 ? "signs" : "sign"} it in their place after their last day, and whoever sent it is told.`
+            : "Nobody could sign it in their place after their last day: the school has no admin to take it.",
+      };
+    case "notice":
+      return {
+        what: `“${item.title}”, a notice of theirs still collecting answers until ${day(item.due)}`,
+        then:
+          item.takers.length > 0
+            ? `After their last day ${andNames(item.takers)} and the admin can remind about it or withdraw it.`
+            : "After their last day the admin can remind about it or withdraw it.",
+      };
+    case "files":
+      return {
+        what: item.count === 1 ? "One working file in their Workspace" : `${item.count} working files in their Workspace`,
+        then:
+          item.takers.length > 0
+            ? `${item.count === 1 ? "It passes" : "They pass"} to ${andNames(item.takers)} the day after their last day. Their diary and their chats with Rahat never pass.`
+            : `Nobody is there to receive ${item.count === 1 ? "it" : "them"}: the school has no admin.`,
+      };
+  }
+}
+
+/** One thing that already depends on a child after the day being typed, with names already read. */
+export type ChildStandItem =
+  | { kind: "group"; group: string }
+  | { kind: "test"; title: string; group: string; on: string | null }
+  | { kind: "notice"; title: string; due: string }
+  | { kind: "signing"; title: string }
+  | { kind: "meeting"; title: string; next: string }
+  | { kind: "request"; title: string };
+
+/** The order the child's list shows them in: what refuses the save first, then what ends, then what goes on. */
+export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "notice", "signing", "meeting", "request"];
+
+/** "Three things depend on Aarav after Monday, 30 November 2026". */
+export function childStandsHeading(first: string, lastDay: string, count: number): string {
+  const n = count <= 10 ? NUMBER[count] : String(count);
+  return `${n} ${count === 1 ? "thing depends" : "things depend"} on ${first} after ${dayOfWeek(lastDay)}`;
+}
+
+/** One line of the child's list: what it is, and what happens to it after his last day. */
+export function childStandLine(item: ChildStandItem): { what: string; then: string } {
+  switch (item.kind) {
+    case "test":
+      return {
+        what: item.on ? `${item.title} in ${item.group}, held ${dayOfWeek(item.on)}, has a mark for them` : `${item.title} in ${item.group}, not yet dated, has a mark for them`,
+        then: "Rahat refuses this last day while the mark stands: choose a later day, or ask the teacher about the mark.",
+      };
+    case "group":
+      return { what: item.group, then: "Their place in it ends on their last day." };
+    case "notice":
+      return { what: `“${item.title}”, a notice waiting for their family until ${day(item.due)}`, then: "It stays open, and the sender still sees it as not done." };
+    case "signing":
+      return { what: `“${item.title}”, being signed`, then: "The signing carries on after their last day." };
+    case "meeting":
+      return { what: `${item.title}, next on ${dayOfWeek(item.next)}, invites them by name`, then: "Their family stays invited." };
+    case "request":
+      return { what: `“${item.title}”, an open request`, then: "It stays open after their last day." };
   }
 }
 
@@ -132,3 +238,32 @@ export function cameBackWords(items: readonly BackItem[]): string | null {
   if (changed.length > 0) out.push(`Left as it was changed after their last day: ${andNames(changed.map((i) => i.label))}.`);
   return out.length > 0 ? out.join(" ") : null;
 }
+
+/** The words of the list before Save (L7b) and of the admin's choice of who receives a leaver's files. */
+export const LEAVING_LIST_WORDS = {
+  /** "If Monday, 30 November 2026 is their last day, three things stand on them". */
+  staffHeading: (lastDay: string, count: number) =>
+    count === 0
+      ? `If ${dayOfWeek(lastDay)} is their last day, nothing stands on them after it.`
+      : `If ${dayOfWeek(lastDay)} is their last day, ${count <= 10 ? NUMBER[count].toLowerCase() : String(count)} ${count === 1 ? "thing stands" : "things stand"} on them after it:`,
+  childHeading: (first: string, lastDay: string, count: number) =>
+    count === 0
+      ? `If ${dayOfWeek(lastDay)} is ${first}'s last day, nothing depends on them after it.`
+      : `If ${dayOfWeek(lastDay)} is ${first}'s last day, ${count <= 10 ? NUMBER[count].toLowerCase() : String(count)} ${count === 1 ? "thing depends" : "things depend"} on them after it:`,
+  beforeSave: "Nothing has moved yet. This is what saving would leave, and where each goes.",
+  reading: "Reading what stands after that day…",
+  tryAgain: "Rahat couldn't read the list just now. Try again in a moment.",
+  signIn: "Your sign-in has ended. Sign in again, then try once more.",
+  notAllowed: "Only whoever admits children (the office) sees what depends on a child before recording their leaving.",
+  notAdmin: "Only the school's admin chooses who receives a person's working files.",
+  receiverNotColleague: "Working files pass to a colleague with no last day, who is not the admin.",
+  filesPassed: "Their working files have passed already.",
+  filesHeading: "Who receives their working files",
+  filesIntro:
+    "The day after their last day, their working files pass to the colleague who takes their Class teacher post, else to the colleague chosen here, else to the admin. Their diary and their chats with Rahat never pass.",
+  filesLabel: "Colleague who receives them",
+  filesNobody: "Nobody chosen (the admin)",
+  filesSave: "Save",
+  filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the admin, unless someone takes their Class teacher post."),
+  filesPassedTo: (name: string, on: string) => `Their working files passed to ${name} on ${day(on)}.`,
+} as const;

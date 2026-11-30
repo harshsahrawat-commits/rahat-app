@@ -1,16 +1,19 @@
 /**
  * The reads behind a member of staff's last day on their page (docs/recheck.md,
  * "A person's last day"; #921): what still stands on them after it, by
- * the database's own rules (staff_leaving_stands(), migration
- * 20261123120000, the admin's alone), with the names the words need; and
+ * the database's own rules (staff_leaving_stands(), migrations
+ * 20261123120000 and 20261201150000, the admin's alone), for the saved day
+ * or, before Save, the day being typed (L7b), with the names the words need; and
  * what a save that moved the day later or cleared it gave back
  * (staff_leaving_ends, which the admin reads). The words are
  * lib/school/leaving-stands.ts. A failed read throws, as every page read
  * does.
  */
 
+import { dayInIndia } from "@/lib/attendance-rules/section";
 import type { BackItem, StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
+import { sectionLabel } from "@/lib/school/labels";
 import { readData } from "@/lib/supabase/read-guard";
 import { readGroupLabels } from "../../../cover/read";
 import { readStaffWork } from "../work-read";
@@ -33,21 +36,45 @@ async function departmentNames(supabase: ServerSupabase, schoolId: string, ids: 
   return new Map(rows.map((r) => [r.id, r.built_in_key === "office" ? "the office" : r.name] as const));
 }
 
-/** What stands on a person after their last day, in words-ready items; none when they have no last day. */
-export async function readLeavingStands(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<StandItem[]> {
-  const rows = readData(await supabase.rpc("staff_leaving_stands", { p_school: schoolId, p_staff: staffId })) ?? [];
+/** Section names ("3-A") by id. */
+async function sectionNames(supabase: ServerSupabase, schoolId: string, ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const [sections, classes] = await Promise.all([
+    readData(await supabase.from("sections").select("id, name, class_level_id").eq("school_id", schoolId).in("id", [...ids])) ?? [],
+    readData(await supabase.from("class_levels").select("id, name, short_name").eq("school_id", schoolId)) ?? [],
+  ]);
+  const klass = new Map(classes.map((c) => [c.id, c] as const));
+  return new Map(
+    sections.map((x) => {
+      const k = klass.get(x.class_level_id);
+      return [x.id, k ? sectionLabel({ name: k.name, shortName: k.short_name }, x.name) : (x.name ?? "a Section")] as const;
+    }),
+  );
+}
+
+/**
+ * What stands on a person after a last day, in words-ready items: the day
+ * being typed when one is given (before Save), else the saved one; none when
+ * there is neither.
+ */
+export async function readLeavingStands(supabase: ServerSupabase, schoolId: string, staffId: string, day: string | null = null): Promise<StandItem[]> {
+  const rows = readData(await supabase.rpc("staff_leaving_stands", { p_school: schoolId, p_staff: staffId, p_day: day })) ?? [];
   if (rows.length === 0) return [];
   const people = [...new Set(rows.flatMap((r) => [...r.takers, ...(r.person_id ? [r.person_id] : [])]))];
   const groupIds = [...new Set(rows.flatMap((r) => (r.group_id ? [r.group_id] : [])))];
   const periodIds = [...new Set(rows.flatMap((r) => (r.period_id ? [r.period_id] : [])))];
   const deptIds = [...new Set(rows.flatMap((r) => (r.dept_id ? [r.dept_id] : [])))];
-  const [names, depts, groups, periods] = await Promise.all([
+  const sectionIds = [...new Set(rows.flatMap((r) => (r.item === "class_teacher" ? [r.ref] : [])))];
+  const [names, depts, groups, periods, sections] = await Promise.all([
     namesOf(supabase, schoolId, people),
     departmentNames(supabase, schoolId, deptIds),
     groupIds.length > 0 ? readGroupLabels(supabase, schoolId, groupIds) : null,
     periodIds.length > 0 ? (readData(await supabase.from("timetable_periods").select("id, name").eq("school_id", schoolId).in("id", periodIds)) ?? []) : [],
+    sectionNames(supabase, schoolId, sectionIds),
   ]);
   const periodName = new Map(periods.map((p) => [p.id, p.name] as const));
+  // Her working files come one row each; the list counts them on one line.
+  const files = rows.filter((r) => r.item === "files");
   const who = (ids: readonly string[]) => ids.map((id) => names.get(id) ?? SOMEONE);
   const dept = (id: string | null) => (id ? (depts.get(id) ?? "a department") : "a department");
   const items: StandItem[] = [];
@@ -79,8 +106,27 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
       case "head":
         items.push({ kind: "head", dept: dept(r.dept_id), takers: who(r.takers) });
         break;
+      case "lesson":
+        items.push({
+          kind: "lesson",
+          lesson: (r.group_id && groups?.labels.get(r.group_id)) || "a class",
+          handedTo: r.person_id ? (names.get(r.person_id) ?? SOMEONE) : null,
+          from: r.person_id ? r.on_day : null,
+          takers: who(r.takers),
+        });
+        break;
+      case "class_teacher":
+        items.push({ kind: "classTeacher", section: sections.get(r.ref) ?? "a Section", takers: who(r.takers) });
+        break;
+      case "signature":
+        items.push({ kind: "signature", title: r.title ?? "A document", takers: who(r.takers) });
+        break;
+      case "notice":
+        if (r.on_day) items.push({ kind: "notice", title: r.title ?? "A notice", due: r.on_day, takers: who(r.takers) });
+        break;
     }
   }
+  if (files.length > 0) items.push({ kind: "files", count: files.length, takers: who(files[0].takers) });
   return items;
 }
 
@@ -132,4 +178,31 @@ export async function readGivenBack(
     const label = r.kind === "teaching" ? teaching.get(r.row_id) : duties.get(r.row_id);
     return [{ label: label ?? (r.kind === "teaching" ? "a class they teach" : "a responsibility"), change, headStaysEnded: false }];
   });
+}
+
+/** The admin's choice of who receives a leaver's working files (leaver_files, L7a), and the colleagues on offer. */
+export type FilesReceiverView = {
+  chosenId: string | null;
+  /** Set once the files have passed: to whom, and when. */
+  passed: { name: string; on: string } | null;
+  /** Current colleagues with a sign-in and no last day, not the admin: those choose_files_receiver() accepts. */
+  colleagues: { id: string; name: string }[];
+};
+
+export async function readFilesReceiver(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<FilesReceiverView> {
+  const [rows, staff] = await Promise.all([
+    readData(await supabase.from("leaver_files").select("chosen_id, passed_to, passed_at").eq("school_id", schoolId).eq("staff_id", staffId)) ?? [],
+    readData(await supabase.from("staff").select("id, full_name, email, user_id, role, left_on").eq("school_id", schoolId)) ?? [],
+  ]);
+  const row = rows[0] ?? null;
+  const nameOf = (r: { full_name: string | null; email: string | null }) => r.full_name?.trim() || r.email || SOMEONE;
+  const receiver = row?.passed_to ? staff.find((x) => x.user_id === row.passed_to) : undefined;
+  return {
+    chosenId: row?.chosen_id ?? null,
+    passed: row?.passed_at ? { name: receiver ? nameOf(receiver) : SOMEONE, on: dayInIndia(row.passed_at) } : null,
+    colleagues: staff
+      .filter((x) => x.id !== staffId && x.user_id !== null && x.left_on === null && x.role !== "admin")
+      .map((x) => ({ id: x.id, name: nameOf(x) }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  };
 }

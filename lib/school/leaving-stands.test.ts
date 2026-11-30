@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { STAND_ORDER, andNames, cameBackWords, standLine, standsHeading, type BackItem, type StandItem } from "./leaving-stands";
+import {
+  CHILD_STAND_ORDER,
+  LEAVING_LIST_WORDS,
+  STAND_ORDER,
+  andNames,
+  cameBackWords,
+  childStandLine,
+  standLine,
+  standsHeading,
+  type BackItem,
+  type ChildStandItem,
+  type StandItem,
+} from "./leaving-stands";
 
 describe("what stands on a person after their last day (#921)", () => {
   it("joins names as a sentence says them", () => {
@@ -16,7 +28,7 @@ describe("what stands on a person after their last day (#921)", () => {
   });
 
   it("orders every kind of item, each once", () => {
-    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head"];
+    const kinds: StandItem["kind"][] = ["substitution", "meeting", "leave", "request", "handling", "job", "head", "lesson", "classTeacher", "signature", "notice", "files"];
     expect([...STAND_ORDER].sort()).toEqual([...kinds].sort());
   });
 
@@ -105,3 +117,62 @@ describe("what a last day moved later or cleared gave back (#921)", () => {
     );
   });
 });
+
+describe("the list before Save (L7b)", () => {
+  it("heads the list with the day being typed, and says when nothing stands", () => {
+    expect(LEAVING_LIST_WORDS.staffHeading("2026-12-31", 3)).toBe("If Thursday, 31 December 2026 is their last day, three things stand on them after it:");
+    expect(LEAVING_LIST_WORDS.staffHeading("2026-12-31", 0)).toBe("If Thursday, 31 December 2026 is their last day, nothing stands on them after it.");
+    expect(LEAVING_LIST_WORDS.childHeading("Aarav", "2026-12-31", 1)).toBe("If Thursday, 31 December 2026 is Aarav's last day, one thing depends on them after it:");
+  });
+
+  it("says Mr Rao signs Aarav's TC in Mrs Sharma's place and whoever sent it is told", () => {
+    expect(standLine({ kind: "signature", title: "Transfer certificate", takers: ["Arjun Rao"] })).toEqual({
+      what: "“Transfer certificate”, waiting for their signature",
+      then: "Arjun Rao signs it in their place after their last day, and whoever sent it is told.",
+    });
+  });
+
+  it("says Mr Rao and the admin can remind about her notice to 3-A or withdraw it", () => {
+    expect(standLine({ kind: "notice", title: "Trip money", due: "2027-01-04", takers: ["Arjun Rao"] })).toEqual({
+      what: "“Trip money”, a notice of theirs still collecting answers until 4 January 2027",
+      then: "After their last day Arjun Rao and the admin can remind about it or withdraw it.",
+    });
+    expect(standLine({ kind: "notice", title: "Trip money", due: "2027-01-04", takers: [] }).then).toBe("After their last day the admin can remind about it or withdraw it.");
+  });
+
+  it("says her working files pass to Mr Rao, and that her diary and chats never pass", () => {
+    const line = standLine({ kind: "files", count: 3, takers: ["Arjun Rao"] });
+    expect(line.what).toBe("3 working files in their Workspace");
+    expect(line.then).toBe("They pass to Arjun Rao the day after their last day. Their diary and their chats with Rahat never pass.");
+  });
+
+  it("says who is 3-A's Class teacher after her, or that the admin must choose one", () => {
+    expect(standLine({ kind: "classTeacher", section: "3-A", takers: ["Arjun Rao"] }).then).toBe("Arjun Rao is 3-A's Class teacher after them.");
+    expect(standLine({ kind: "classTeacher", section: "3-A", takers: [] }).then).toContain("3-A has no Class teacher after their last day");
+  });
+
+  it("says a class handed over goes to its colleague, and one not handed over needs a substitute each time", () => {
+    expect(standLine({ kind: "lesson", lesson: "English, 3-A", handedTo: "Arjun Rao", from: "2027-01-01", takers: [] }).then).toBe(
+      "Handed over: Arjun Rao teaches it from Friday, 1 January 2027.",
+    );
+    const open = standLine({ kind: "lesson", lesson: "English, 3-A", handedTo: null, from: null, takers: ["Meena Iyer"] });
+    expect(open.what).toBe("English, 3-A, which they teach, not handed over");
+    expect(open.then).toContain("it needs a substitute each time it runs: Meena Iyer arranges them");
+  });
+
+  it("orders every kind of the child's list, each once, the test that refuses the save first", () => {
+    const kinds: ChildStandItem["kind"][] = ["group", "test", "notice", "signing", "meeting", "request"];
+    expect([...CHILD_STAND_ORDER].sort()).toEqual([...kinds].sort());
+    expect(CHILD_STAND_ORDER[0]).toBe("test");
+  });
+
+  it("says a test after Aarav's last day with his mark refuses the day, and his club ends", () => {
+    expect(childStandLine({ kind: "test", title: "Chess quiz", group: "Chess club", on: "2027-01-02" })).toEqual({
+      what: "Chess quiz in Chess club, held Saturday, 2 January 2027, has a mark for them",
+      then: "Rahat refuses this last day while the mark stands: choose a later day, or ask the teacher about the mark.",
+    });
+    expect(childStandLine({ kind: "group", group: "Chess club" }).then).toBe("Their place in it ends on their last day.");
+    expect(childStandLine({ kind: "signing", title: "Transfer certificate" }).then).toBe("The signing carries on after their last day.");
+  });
+});
+
