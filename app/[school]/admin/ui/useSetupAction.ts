@@ -15,6 +15,9 @@ import { useState, useTransition } from "react";
 import type { SetupResult } from "@/lib/school/setup-result";
 import { useRedrawNudge } from "./useRedrawNudge";
 
+/** When a save's request never came back (a dropped connection, a long reading out of time): it may or may not have been kept, so the admin looks before trying again. */
+export const NO_ANSWER = "Rahat didn't answer. Reload the page to see whether that was kept, then try again.";
+
 export function useSetupAction() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +39,15 @@ export function useSetupAction() {
     startTransition(async () => {
       setError(null);
       setDone(null);
-      const result = await action();
+      let result: R;
+      try {
+        result = await action();
+      } catch {
+        // The request itself failed: said beside the button, never as the app's error page (#1016).
+        setAnswered(true);
+        setError(NO_ANSWER);
+        return;
+      }
       setAnswered(true);
       if (!result.ok) {
         setError(result.error);
