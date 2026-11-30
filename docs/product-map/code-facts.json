@@ -46963,17 +46963,17 @@
     },
     {
      "action": "cover.cancelCover",
-     "at": "app/[school]/cover/CoverDay.tsx:26",
+     "at": "app/[school]/cover/CoverDay.tsx:32",
      "from": "screen"
     },
     {
      "action": "cover.confirmCovers",
-     "at": "app/[school]/cover/CoverDay.tsx:26",
+     "at": "app/[school]/cover/CoverDay.tsx:32",
      "from": "screen"
     },
     {
      "action": "cover.withdrawAbsence",
-     "at": "app/[school]/cover/CoverDay.tsx:26",
+     "at": "app/[school]/cover/CoverDay.tsx:32",
      "from": "screen"
     },
     {

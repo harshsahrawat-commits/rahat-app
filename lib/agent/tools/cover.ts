@@ -381,7 +381,8 @@ export function coverTools(ctx: StaffToolContext, reads: CoverToolReads = REAL_C
       const periodOf = new Map(page.periods.map((p) => [p.id, p] as const));
       const name = (id: string) => page.names[id] || "A former member of staff";
 
-      let away = page.teachers;
+      // Those away only: a leaver's lessons (leftOn) are arranged on the Substitution page (L6b).
+      let away = page.teachers.filter((t) => !t.leftOn);
       if (teacher !== null) {
         const found = personNamed(
           away.map((t) => ({ id: t.staffId, name: name(t.staffId) })),

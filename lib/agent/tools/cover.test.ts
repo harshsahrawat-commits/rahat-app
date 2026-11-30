@@ -371,7 +371,6 @@ const PAGE: CoverPage = {
   session: { id: "session", name: "2026-27" },
   periods: PERIODS,
   teachers: TEACHERS,
-  left: [],
   names: { [SHARMA]: "Mrs Sharma", [RAO]: "Ms Rao", [TARUN]: "Tarun Mehta", [KHAN]: "Imran Khan", [VERMA]: "Sunita Verma", [PRINCIPAL]: "Asha Nair" },
   labels: { sections: { "sec-3a": "3-A" }, lessons: { "eng-3a": "English, 3-A", "maths-3a": "Mathematics, 3-A", "hin-3": "Hindi, 3-A, 3-B", "eng-5a": "English, 5-A" }, subjects: { "eng-3a": "English", "hin-3": "Hindi", "eng-5a": "English" }, rooms: {} },
   markable: [],

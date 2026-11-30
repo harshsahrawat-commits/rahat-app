@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-30 at 6a5f212
+verified: 2026-11-30 at 9dc62db
 ---
 # The timetable and cover
 
@@ -448,24 +448,34 @@ inside each save, so the screens only propose.
   (#856): "Substitution called off." and "Mrs Sharma is marked back." show under the
   day's heading, since their row or card goes, and each new action clears
   what an earlier one said (`app/[school]/cover/voice.tsx`).
-  `app/[school]/cover/CoverDay.tsx`. Below them, "Lessons of teachers who
-  have left" (#1106): for each teacher whose last day has passed, the lessons
+  `app/[school]/cover/CoverDay.tsx`. Below them, in the same form, "Lessons of teachers who
+  have left" (#1106; L6b of `docs/leaving-plan.md`): for each teacher whose last day has passed, the lessons
   that day in the person's Sections that are still hers in the timetable,
   "Their last day was Monday 30 November. Nobody teaches these lessons now.",
-  each lesson with "Nobody", or "Over" once its period has ended today. It
-  only shows them: `confirm_cover()` accepts a substitute for a teacher who
-  has left by that day (migration 20261201130000), but the page does not offer
-  one yet, and `report_absence()` refuses an absence after a last day, so the
-  page says the admin gives each lesson to another teacher here in School
-  set-up › Timetable (on the Section's week, Edit), and that until then someone
-  has to take each class. On a day ahead whose teacher's last day has not
+  each lesson with Rahat's suggestion and whom else the person may choose, as
+  for a teacher who is away, or "Over" once its period has ended today. One
+  Confirm saves them with the rest: `confirm_cover()` (migration
+  `20261201130000`) accepts a lesson whose teacher has left the school by that
+  day, with no absence behind it (`substitutions.absence_id` is empty), and
+  makes every other check it makes for an absence. If her last day is then
+  moved later or cleared, the substitutes for periods still to come on the days
+  she teaches again are called off (`notice_plan`); one already taught stays
+  on record and counts, and so does a substitute arranged for an absence of hers. When the admin ends her lesson in the timetable, or
+  gives it to another teacher, its substitutes for the days it no longer
+  covers are called off as the change is saved (`notice_plan`), instead of
+  the change being refused. Rahat suggests for those away first and for her
+  lessons only from whoever is still free after them, and a lesson of hers
+  with a substitute for its day no longer counts for her card in Waiting for
+  you (`leftOnDay()`). The page still says the admin gives each lesson
+  to another teacher in School set-up › Timetable (on the Section's week,
+  Edit). On a day ahead whose teacher's last day has not
   passed yet, it reads "Their last day is …" and says the admin gives the
   lessons away the day after it, since a change in the timetable starts the
   day it is made and would take them off her early. A lesson the admin gave to another teacher has ended
   and is that teacher's lesson from then, so it leaves the list; a lesson an
   absence of hers still takes her out of stays on her card among those away.
-  Day-by-day substitutes for a leaver's lessons come with the leaving plan's
-  handover (L6). `app/[school]/cover/LeftLessons.tsx`. Reached from "Substitution" in the side menu,
+  The Rahat bar's "Arrange substitutions" still covers only those away.
+  Reached from "Substitution" in the side menu,
   after Workspace, for whoever arranges cover at the school
   (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
   `20261116213000` keeps it out of habits' suggested Quick links), from

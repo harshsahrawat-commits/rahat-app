@@ -277,12 +277,12 @@ export function coverCopy(t: Terms) {
     /**
      * A teacher whose last day has passed, whose lessons nobody has taken
      * over (#1106): on the Substitution page and in "Waiting for you". A
-     * substitute is confirmed only for a teacher who is away
-     * (confirm_cover()), so the way out is the admin's timetable.
+     * substitute can be confirmed for each day (confirm_cover(), L6b) until
+     * the admin gives the lessons to another teacher in the timetable.
      */
     left: {
       heading: "Lessons of teachers who have left",
-      hint: "A substitution here is only for a teacher who is away. Until the admin gives each of these lessons to another teacher in School set-up › Timetable, find someone to take the class.",
+      hint: "Until the admin gives each of these lessons to another teacher in School set-up › Timetable, choose a substitute for the day. Confirm saves them with the rest.",
       /** Her last day has passed (today is after it); otherwise the page is looking ahead. */
       lastDay: (day: string, passed: boolean) =>
         passed ? `Their last day was ${day}. Nobody teaches these lessons now.` : `Their last day is ${day}. Nobody teaches these lessons after it.`,
