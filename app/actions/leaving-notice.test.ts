@@ -132,6 +132,8 @@ describe("check 1, and the admin confirms it: Confirm saves the last day of Mrs 
     expect(read).toContainEqual(expect.objectContaining({ method: "is", args: ["taken_back_at", null] }));
     expect(read).toContainEqual(expect.objectContaining({ method: "is", args: ["settled_at", null] }));
     expect(read).toContainEqual(expect.objectContaining({ method: "eq", args: ["staff_id", GUPTA] }));
+    expect(read).toContainEqual(expect.objectContaining({ method: "eq", args: ["id", NOTICE] }));
+    expect(read).toContainEqual(expect.objectContaining({ method: "eq", args: ["school_id", SCHOOL] }));
   });
 
   it("saves nothing once Mrs Gupta has taken the notice back, and says the page was out of date", async () => {
