@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 8c197ae
+verified: 2026-11-30 at 9dc62db
 ---
 # When someone leaves the school
 
@@ -366,7 +366,7 @@ whose access has closed.
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
-| lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3); a day-by-day substitute for it comes with L6b. | L6b, #1106 |
+| lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3), until each of her lessons still to come has a substitute for its day (`confirm_cover()`, L6b). | L6b, #1106 |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |

@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-30 at 6a5f212
+verified: 2026-11-30 at 9dc62db
 ---
 
 # The re-check
@@ -28,6 +28,10 @@ a card is offered back:
 > **From Rahat** Put Ms Rao's substitution for Period 4, Maths, 4-A back on Friday 27 November?
 > That day is a school day again for 4-A, and Mr Mehta is still away.
 > [Leave it off] [Put back]
+
+For a substitute standing in for a teacher who has left the school by that
+day (L6b, no absence behind it), the second line ends "and Mrs Gupta has
+left the school." instead (`putBackDetail()` in `app/[school]/cover/copy.ts`).
 
 That card was the first case, built in the first of the layer's five pull
 requests, C1 to C5. C2 added the same card for a meeting or class, a test and

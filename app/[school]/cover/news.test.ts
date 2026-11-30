@@ -32,6 +32,7 @@ function row(over: Partial<CoverNewsRow> = {}): CoverNewsRow {
     teacher: "Mrs Sharma",
     taught: true,
     dayClosed: false,
+    teacherLeft: false,
     ...over,
   };
 }
@@ -157,6 +158,13 @@ describe("the Class teacher", () => {
       }),
     ]);
     expect(news([{ ...maths, cancelledAt: "2026-11-17T02:30:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" }], { me: "sharma", classSections: new Set(["3a"]) }).information).toEqual([]);
+  });
+
+  it("is told Mr Iyer has left the school, not that he is away, when the substitute takes a lesson of his after his last day", () => {
+    const maths = row({ teacherId: "iyer", teacher: "Mr Iyer", lesson: "Maths, 3-A", teacherLeft: true });
+    expect(news([maths], { me: "sharma", classSections: new Set(["3a"]) }).information).toEqual([
+      expect.objectContaining({ key: "cover-class:c1", detail: "Maths, 3-A · Mr Iyer has left the school · 8:40 am to 9:20 am, in Room 12" }),
+    ]);
   });
 
   it("tells nobody else, and tells a Class teacher who covers it or whose lesson it is only once", () => {

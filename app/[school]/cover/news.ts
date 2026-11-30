@@ -51,7 +51,7 @@ export type CoverNewsRow = {
   cancelledAt: string | null;
   cancelledBy: string | null;
   cancelledWhy: CalledOffWhy | null;
-  /** The lesson's own teacher, who is away. */
+  /** The lesson's own teacher, who is away, or has left the school by that day (teacherLeft). */
   teacherId: string;
   period: string;
   /** "HH:MM". */
@@ -78,6 +78,12 @@ export type CoverNewsRow = {
    * timetable change ended still tells why.
    */
   dayClosed: boolean;
+  /**
+   * Whether the cover stands in for a teacher who has left the school by that
+   * day rather than one who is away: it has no absence behind it
+   * (substitutions.absence_id is empty, confirm_cover(), L6b).
+   */
+  teacherLeft: boolean;
 };
 
 export type CoverNewsFacts = {
@@ -154,7 +160,7 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
       information.push({
         key: `cover-class:${r.id}`,
         what: w.inClass(r.substitute, r.period, mine.label, when),
-        detail: w.inClassDetail(r.lesson, r.teacher, times(r)),
+        detail: w.inClassDetail(r.lesson, r.teacher, times(r), r.teacherLeft),
         arrivedAt: r.confirmedAt,
         href: `/${slug}/your-class?section=${mine.id}`,
         action: w.openClass,

@@ -14,6 +14,7 @@ const CARD: RecheckCardView = {
   period: "Period 4",
   lesson: "Maths, 4-A",
   sections: ["4-A"],
+  teacherLeft: false,
 };
 
 describe("the cards Rahat raised, in Waiting for you", () => {
@@ -44,5 +45,12 @@ describe("the cards Rahat raised, in Waiting for you", () => {
     // A lesson drawn from several Sections is open again once any of them is, so the line names none of them.
     const [joint] = recheckWaitingItems("sunrise", [{ ...CARD, step: "put_back", onDate: TODAY, sections: ["4-A", "5-A"] }], TODAY, DEFAULT_TERMS);
     expect(joint.detail).toBe("That day is a school day again, and Mr Mehta is still away.");
+  });
+
+  it("says Mr Mehta has left the school, not that he is still away, when it offers back a substitute for a lesson of his after his last day", () => {
+    const [item] = recheckWaitingItems("sunrise", [{ ...CARD, step: "put_back", onDate: TODAY, teacherLeft: true }], TODAY, DEFAULT_TERMS);
+    expect(item!.detail).toBe("That day is a school day again for 4-A, and Mr Mehta has left the school.");
+    const [joint] = recheckWaitingItems("sunrise", [{ ...CARD, step: "put_back", onDate: TODAY, sections: ["4-A", "5-A"], teacherLeft: true }], TODAY, DEFAULT_TERMS);
+    expect(joint!.detail).toBe("That day is a school day again, and Mr Mehta has left the school.");
   });
 });

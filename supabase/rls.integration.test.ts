@@ -36,7 +36,7 @@ import {
   isValidSettingValue,
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
-import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
+import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
@@ -35305,6 +35305,53 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update staff set left_on = null where id = $1", [w.gup]);
           await as(null);
           expect((await live(w.g3b)).map((r) => r.cancelled_why)).toEqual(["notice_plan", "notice_plan"]);
+        });
+      });
+
+      it("the Substitution page offers a substitute for her lesson on exactly the days the database lets one be confirmed: her last day before, on, or after that Monday, or none", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const l = one(
+            await client.query<{ period_id: string; weekday: number; group_id: string; subject_id: string; valid_from: string; starts_at: string; ends_at: string; sections: string[] }>(
+              `select l.period_id, l.weekday, l.teaching_group_id as group_id, g.subject_id, l.valid_from::text, tp.starts_at::text, tp.ends_at::text,
+                      array(select section_id::text from teaching_group_sections where teaching_group_id = g.id order by 1) as sections
+                 from lessons l join teaching_groups g on g.id = l.teaching_group_id join timetable_periods tp on tp.id = l.period_id
+                where l.id = $1`,
+              [w.g3b],
+            ),
+          );
+          const offered = (leftOn: string | null) =>
+            buildCoverDay(
+              {
+                day: w.monday,
+                now: null,
+                periods: [{ id: l.period_id, name: "Period", startsAt: l.starts_at.slice(0, 5), endsAt: l.ends_at.slice(0, 5) }],
+                lessons: [{ id: w.g3b, periodId: l.period_id, weekday: l.weekday, groupId: l.group_id, staffId: w.gup, roomId: null, validFrom: l.valid_from, validTo: null }],
+                groups: [{ id: l.group_id, subjectId: l.subject_id, sectionIds: l.sections, closedOn: null }],
+                absences: [],
+                covers: [],
+                coversThisMonth: new Map(),
+                staff: [
+                  { id: w.gup, name: "Mrs Gupta", isAdmin: false, isPrincipal: false, leftOn },
+                  { id: w.leaving, name: "Colleague", isAdmin: false, isPrincipal: false, leftOn: null },
+                ],
+                mySections: new Set(l.sections),
+                closedSections: new Set(),
+                rules: { maxADay: 2, principal: "never", order: "knows_the_class" },
+              },
+              { leavers: true },
+            ).some((t) => t.leftOn !== undefined && t.rows.some((r) => r.lessonId === w.g3b));
+          for (const leftOn of [addDays(w.monday, -1), w.monday, addDays(w.monday, 1), null]) {
+            await client.query("update staff set left_on = $2::date where id = $1", [w.gup, leftOn]);
+            await client.query("savepoint compare");
+            await as(P1);
+            const accepted = (await confirmHint(w, w.monday, w.leaving)) === "no error";
+            await client.query("rollback to savepoint compare");
+            expect([leftOn, offered(leftOn)]).toEqual([leftOn, accepted]);
+          }
+          // The first is the only one either lets through.
+          expect(offered(addDays(w.monday, -1))).toBe(true);
         });
       });
 

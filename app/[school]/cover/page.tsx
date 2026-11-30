@@ -7,7 +7,8 @@
  * today by default): who is away, their lessons there, Rahat's suggestion for
  * each, and Confirm. "Mark a teacher absent" sits above, for when a teacher
  * tells the person instead of Rahat. Below, the lessons of any teacher whose
- * last day has passed that nobody has taken over (./LeftLessons.tsx, #1106).
+ * last day has passed that nobody has taken over, each with a substitute to
+ * choose for the day (./CoverDay.tsx; L6b, #1106).
  *
  * Reached from "Cover" in the side menu (app/[school]/menu-reach.ts), from
  * "Arrange cover" in "Waiting for you" and from the link under it on the home
@@ -26,7 +27,6 @@ import { schoolWords } from "../admin/school-words";
 import { schoolCalendars } from "../calendar-reads";
 import AbsenceForm from "./AbsenceForm";
 import CoverDay from "./CoverDay";
-import LeftLessons from "./LeftLessons";
 import { coverCopy, dayNamed, dayShort } from "./copy";
 import { COVER_AHEAD, readCoverPage, type CoverDayPill } from "./read";
 import { CoverVoice, VoiceLine } from "./voice";
@@ -118,22 +118,25 @@ export default async function CoverPage({ params, searchParams }: { params: Prom
           <VoiceLine className="mt-3" />
           {page.periods.length === 0 ? (
             <p className="mt-3 text-[18px] text-text">{copy.noPeriods}</p>
-          ) : page.teachers.length === 0 ? (
-            <p className="mt-3 text-[18px] text-text">{copy.nobody(dayNamed(day))}</p>
           ) : (
-            <CoverDay
-              slug={school}
-              terms={terms}
-              day={day}
-              today={today}
-              periods={page.periods}
-              teachers={page.teachers}
-              names={page.names}
-              labels={page.labels}
-              mayEndLeaveOf={page.mayEndLeaveOf}
-            />
+            <>
+              {/* Nobody away still shows when only a leaver's lessons need someone (L6b). */}
+              {page.teachers.every((t) => t.leftOn) ? <p className="mt-3 text-[18px] text-text">{copy.nobody(dayNamed(day))}</p> : null}
+              {page.teachers.length > 0 ? (
+                <CoverDay
+                  slug={school}
+                  terms={terms}
+                  day={day}
+                  today={today}
+                  periods={page.periods}
+                  teachers={page.teachers}
+                  names={page.names}
+                  labels={page.labels}
+                  mayEndLeaveOf={page.mayEndLeaveOf}
+                />
+              ) : null}
+            </>
           )}
-          {page.periods.length > 0 && page.left.length > 0 ? <LeftLessons left={page.left} today={today} periods={page.periods} names={page.names} labels={page.labels} copy={copy} /> : null}
         </CoverVoice>
       )}
     </div>

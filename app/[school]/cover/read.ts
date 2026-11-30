@@ -35,7 +35,6 @@ import {
   type DayLesson,
   type DayPeriod,
   type DayStaff,
-  type LeftTeacher,
 } from "@/lib/timetable/cover-day";
 import type { CoverRules } from "@/lib/timetable/suggest";
 import { teachingSlots, type TeachingSlot } from "@/lib/timetable/my-lessons";
@@ -408,9 +407,11 @@ export type CoverPage =
       days: CoverDayPill[];
       session: { id: string; name: string };
       periods: DayPeriod[];
+      /**
+       * Those away, then the teachers whose last day has passed with their
+       * lessons that day nobody has taken over (leftOn set; L6b, #1106).
+       */
       teachers: AbsentTeacher[];
-      /** Teachers whose last day has passed, with their lessons that day that nobody has taken over (leftOnDay(), #1106). */
-      left: LeftTeacher[];
       /** Every member of staff's name, past staff included. */
       names: Record<string, string>;
       labels: CoverLabels;
@@ -517,8 +518,7 @@ export async function readCoverPage(
     mySections: mine,
     closedSections,
     rules: rulesOf(settings),
-  });
-  const left = leftOnDay({ day, now, periods: data.periods, lessons: data.lessons, groups: data.groups, absences: dayAbsences, staff, mySections: mine, closedSections });
+  }, { leavers: true });
   const markable = markableOn(staff, here, actor.staffId, today);
   return {
     kind: "day",
@@ -528,7 +528,6 @@ export async function readCoverPage(
     session: { id: session.id, name: session.name },
     periods: data.periods,
     teachers,
-    left,
     names: Object.fromEntries(staff.map((s) => [s.id, s.name])),
     labels: data.labels,
     markable,
@@ -598,8 +597,8 @@ export type LeftNeed = { staffId: string; name: string; leftOn: string; from: st
 /**
  * For "Waiting for you": each teacher whose last day has passed, or passes
  * within the next 14 days, and who still has a lesson after it in the
- * person's Sections that nobody has taken over (leftOnDay()), with the first
- * day such a lesson is still to come. Until someone leaves, one read of the
+ * person's Sections that nobody has taken over and that has no substitute
+ * for its day (leftOnDay()), with the first day such a lesson is still to come. Until someone leaves, one read of the
  * staff with a last day answers: nothing. Only then does it ask whom the
  * person arranges for, and whether a lesson of one of them in the sessions
  * of those days still runs from today. A lesson of an earlier session, which
@@ -631,7 +630,11 @@ export async function readLeftNeeds(actor: StaffActor, today: string, calendars:
   );
   if (running.every((r) => r.length === 0)) return [];
 
-  const [absences, staff] = await Promise.all([readAbsences(supabase, schoolId, today, last, { takenBack: true }), readStaff(supabase, schoolId, today)]);
+  const [absences, staff, covers] = await Promise.all([
+    readAbsences(supabase, schoolId, today, last, { takenBack: true }),
+    readStaff(supabase, schoolId, today),
+    readCovers(supabase, schoolId, today, last),
+  ]);
   const names = new Map(staff.map((s) => [s.id, s.name] as const));
   // Each session is read once, however many of its days are looked at.
   const read = new Map<string, Promise<SessionData>>();
@@ -649,6 +652,8 @@ export async function readLeftNeeds(actor: StaffActor, today: string, calendars:
       lessons: data.lessons,
       groups: data.groups,
       absences: absences.filter((a) => a.startsOn <= day && day <= a.endsOn),
+      // A lesson with a substitute confirmed for the day is seen to.
+      covers: covers.filter((c) => c.onDate === day),
       staff,
       mySections: mine,
       closedSections: closedSectionsOn(calendars, day, data.classOf),
@@ -892,7 +897,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
     allPages((a, b) =>
       supabase
         .from("substitutions")
-        .select("id, lesson_id, on_date, kind, staff_id, confirmed_at, confirmed_by, cancelled_at, cancelled_by, cancelled_why")
+        .select("id, lesson_id, on_date, kind, staff_id, confirmed_at, confirmed_by, cancelled_at, cancelled_by, cancelled_why, absence_id")
         .eq("school_id", schoolId)
         .gte("on_date", today)
         .lte("on_date", addDays(today, COVER_AHEAD))
@@ -994,6 +999,7 @@ export async function readCoverNews(actor: StaffActor, today: string, calendars:
         teacher: nameOf.get(l.staff_id) ?? "",
         taught: taught(c.on_date, l),
         dayClosed: dayClosed(c.on_date, l),
+        teacherLeft: c.absence_id === null,
       },
     ];
   });

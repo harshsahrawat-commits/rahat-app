@@ -4,9 +4,10 @@
  * lessons that day are taught to a Section the person arranges for, each of
  * those lessons with its cover or Rahat's suggestion, and whom else the
  * person may choose. The same reading counts the periods still needing
- * cover for "Waiting for you" (needingCover). Beside them, the lessons of a
- * teacher whose last day has passed that nobody has taken over (leftOnDay(),
- * #1106).
+ * cover for "Waiting for you" (needingCover). With `leavers`, it also reads
+ * the lessons of a teacher whose last day has passed that nobody has taken
+ * over, each offered a substitute (L6b); leftOnDay() reads those apart for
+ * "Waiting for you" (#1106).
  *
  * The database holds the rules that may never be broken and checks them
  * again when a cover is confirmed (confirm_cover()); this only reads the day
@@ -99,6 +100,13 @@ export type CoverRow = {
 
 export type AbsentTeacher = {
   staffId: string;
+  /**
+   * Set for a teacher whose last day has passed (L6b, #1106): the rows are
+   * her lessons that day nobody has taken over, which need a substitute
+   * until the admin gives them to another teacher in the timetable. A
+   * substitute for one has no absence behind it (confirm_cover()).
+   */
+  leftOn?: string;
   /** Their absences that day, the earliest reported first (usually one). */
   absences: DayAbsence[];
   /** Their lessons that day in the person's Sections; none for someone with no such lesson that day. */
@@ -299,7 +307,7 @@ function candidatesOn(input: CoverDayInput, scheduled: readonly DayLesson[], tau
  * that day who teaches in those Sections in the week, with no rows, so a
  * teacher just marked absent on a day she has no lesson there is still seen.
  */
-export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
+export function buildCoverDay(input: CoverDayInput, options: { leavers?: boolean } = {}): AbsentTeacher[] {
   const { day, now, periods, absences, covers, staff, mySections, rules } = input;
   const groups = new Map(input.groups.map((g) => [g.id, g] as const));
   const period = new Map(periods.map((p) => [p.id, p] as const));
@@ -309,17 +317,21 @@ export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
   const coverOf = new Map(covers.map((c) => [c.lessonId, c] as const));
   const candidates = candidatesOn(input, scheduled, new Set(taught.map((l) => l.id)), groups);
 
-  type Draft = { lesson: DayLesson; absence: DayAbsence; status: CoverRow["status"]; cover: DayCover | null; coverLeft: string | null };
+  // A lesson of a teacher whose last day has passed and no absence takes out is hers in the timetable still: with
+  // `leavers`, it needs a substitute too (leftOnDay() finds the same lessons for "Waiting for you").
+  type Draft = { lesson: DayLesson; absence: DayAbsence | null; leftOn: string | null; status: CoverRow["status"]; cover: DayCover | null; coverLeft: string | null };
   const drafts: Draft[] = [];
   for (const lesson of taught) {
     const absence = absenceIn(absences, lesson.staffId, day, period.get(lesson.periodId)!);
-    if (!absence) continue;
+    const herLastDay = leftOn.get(lesson.staffId) ?? null;
+    const gone = !absence && options.leavers === true && herLastDay !== null && herLastDay < day ? herLastDay : null;
+    if (!absence && !gone) continue;
     if (!(groups.get(lesson.groupId)?.sectionIds ?? []).some((s) => mySections.has(s))) continue;
     const cover = coverOf.get(lesson.id) ?? null;
     const left = cover ? (leftOn.get(cover.staffId) ?? null) : null;
     const coverLeft = cover && left !== null && left < day ? cover.staffId : null;
     const over = now !== null && period.get(lesson.periodId)!.endsAt <= now;
-    drafts.push({ lesson, absence, cover, coverLeft, status: over ? "over" : cover && !coverLeft ? "covered" : "needs" });
+    drafts.push({ lesson, absence, leftOn: gone, cover, coverLeft, status: over ? "over" : cover && !coverLeft ? "covered" : "needs" });
   }
 
   const needOf = (d: Draft): CoverNeed => {
@@ -333,19 +345,35 @@ export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
       subjectId: g?.subjectId ?? "",
     };
   };
-  const suggestions = suggestCovers(drafts.filter((d) => d.status === "needs").map(needOf), candidates, rules);
+  // Those away first: a leaver's lesson is suggested for only after them, from whoever is still free within the rules,
+  // so her lessons never take a colleague the Rahat bar would put forward for someone away.
+  const first = suggestCovers(drafts.filter((d) => d.status === "needs" && d.absence).map(needOf), candidates, rules);
+  const periodOfLesson = new Map(drafts.map((d) => [d.lesson.id, d.lesson.periodId] as const));
+  const given = [...first].flatMap(([lessonId, g]) => (g ? [{ staffId: g.staffId, periodId: periodOfLesson.get(lessonId)! }] : []));
+  const afterFirst = candidates.map((c) => {
+    const mine = given.filter((g) => g.staffId === c.staffId).map((g) => g.periodId);
+    return mine.length === 0
+      ? c
+      : { ...c, busy: new Set([...c.busy, ...mine]), coversThisMonth: c.coversThisMonth + mine.length, coversThatDay: c.coversThatDay + mine.length };
+  });
+  const second = suggestCovers(drafts.filter((d) => d.status === "needs" && !d.absence).map(needOf), afterFirst, rules);
+  const suggestions = new Map([...first, ...second]);
 
   const byTeacher = new Map<string, AbsentTeacher>();
+  // Those away first, by when each was reported; then those who have left, whoever left first first.
   const order = [...drafts].sort(
     (a, b) =>
-      a.absence.createdAt.localeCompare(b.absence.createdAt) ||
+      Number(a.absence === null) - Number(b.absence === null) ||
+      (a.absence?.createdAt ?? a.leftOn ?? "").localeCompare(b.absence?.createdAt ?? b.leftOn ?? "") ||
       period.get(a.lesson.periodId)!.startsAt.localeCompare(period.get(b.lesson.periodId)!.startsAt) ||
       a.lesson.id.localeCompare(b.lesson.id),
   );
+  const leavers = new Map<string, AbsentTeacher>();
   for (const d of order) {
-    const teacher = byTeacher.get(d.lesson.staffId) ?? { staffId: d.lesson.staffId, absences: [], rows: [] };
-    byTeacher.set(d.lesson.staffId, teacher);
-    if (!teacher.absences.some((a) => a.id === d.absence.id)) teacher.absences.push(d.absence);
+    const into = d.absence ? byTeacher : leavers;
+    const teacher = into.get(d.lesson.staffId) ?? { staffId: d.lesson.staffId, absences: [], rows: [], ...(d.leftOn ? { leftOn: d.leftOn } : {}) };
+    into.set(d.lesson.staffId, teacher);
+    if (d.absence && !teacher.absences.some((a) => a.id === d.absence!.id)) teacher.absences.push(d.absence);
     teacher.rows.push({
       lessonId: d.lesson.id,
       periodId: d.lesson.periodId,
@@ -374,7 +402,7 @@ export function buildCoverDay(input: CoverDayInput): AbsentTeacher[] {
     others.set(a.staffId, teacher);
     teacher.absences.push(a);
   }
-  return [...byTeacher.values(), ...others.values()];
+  return [...byTeacher.values(), ...others.values(), ...leavers.values()];
 }
 
 /** One lesson of a teacher whose last day has passed, on the day, in a Section the person arranges for. */
@@ -395,16 +423,24 @@ export type LeftTeacher = { staffId: string; leftOn: string; rows: LeftRow[] };
  * her last day that are still hers in the timetable, in the person's
  * Sections, so they never go untaught unnoticed. A lesson the admin gave to
  * someone else has ended and is another teacher's lesson now, so it is not
- * here. Nothing here can be covered: the database saves a substitute only for
- * a teacher who is away (confirm_cover(), cover_teacher_present), so a lesson
- * an absence of hers still takes her out of stays on her card among those
- * away (buildCoverDay()) and is not listed twice. Whoever left first comes
- * first, each lesson in the order the day runs.
+ * here. "Waiting for you" lists these (readLeftNeeds()); the Substitution
+ * page offers a substitute for each through buildCoverDay() with `leavers`
+ * (L6b). A lesson an absence of hers still takes her out of stays on her card
+ * among those away and is not listed twice, and one with a substitute
+ * confirmed for the day (`covers`, that day's) is seen to and left out.
+ * Whoever left first comes first,
+ * each lesson in the order the day runs.
  */
-export function leftOnDay(input: Pick<CoverDayInput, "day" | "now" | "periods" | "lessons" | "groups" | "absences" | "staff" | "mySections" | "closedSections">): LeftTeacher[] {
+export function leftOnDay(
+  input: Pick<CoverDayInput, "day" | "now" | "periods" | "lessons" | "groups" | "absences" | "covers" | "staff" | "mySections" | "closedSections">,
+): LeftTeacher[] {
   const { day, now, periods, absences, mySections } = input;
   const left = new Map(input.staff.flatMap((s) => (s.leftOn !== null && s.leftOn < day ? [[s.id, s.leftOn] as const] : [])));
   if (left.size === 0) return [];
+  // A lesson with a substitute confirmed for the day is seen to (L6b), unless
+  // that substitute has left by then herself: buildCoverDay() shows it as
+  // needing someone (coverLeft), so Waiting for you keeps asking too.
+  const covered = new Set(input.covers.filter((c) => !left.has(c.staffId)).map((c) => c.lessonId));
   const groups = new Map(input.groups.map((g) => [g.id, g] as const));
   const period = new Map(periods.map((p) => [p.id, p] as const));
   const theirs = lessonsOn(day, input.lessons, groups, input.closedSections)
@@ -413,6 +449,7 @@ export function leftOnDay(input: Pick<CoverDayInput, "day" | "now" | "periods" |
       return (
         p !== undefined &&
         left.has(l.staffId) &&
+        !covered.has(l.id) &&
         (groups.get(l.groupId)?.sectionIds ?? []).some((s) => mySections.has(s)) &&
         absenceIn(absences, l.staffId, day, p) === null
       );
@@ -468,6 +505,7 @@ export function lastDayTo(leftOn: string | null, latest: string): string {
 
 /** How many of the day's periods still need cover, and whose they are. */
 export function needingCover(day: AbsentTeacher[]): { periods: number; teacherIds: string[] } {
-  const teachers = day.filter((t) => t.rows.some((r) => r.status === "needs"));
+  // A leaver's lessons are listed apart in "Waiting for you" (readLeftNeeds()).
+  const teachers = day.filter((t) => !t.leftOn && t.rows.some((r) => r.status === "needs"));
   return { periods: teachers.reduce((n, t) => n + t.rows.filter((r) => r.status === "needs").length, 0), teacherIds: teachers.map((t) => t.staffId) };
 }

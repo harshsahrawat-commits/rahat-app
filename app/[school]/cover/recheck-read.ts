@@ -129,6 +129,7 @@ export async function readRecheckCards(actor: Pick<StaffActor, "supabase" | "sch
         period: p.name,
         lesson: labels.get(l.teaching_group_id) ?? "",
         sections: (groups.get(l.teaching_group_id)?.sectionIds ?? []).map((id) => sectionNames.get(id) ?? "").filter((n) => n !== "").sort((a, b) => a.localeCompare(b, "en", { numeric: true })),
+        teacherLeft: s.absence_id === null,
       },
     ];
   });
