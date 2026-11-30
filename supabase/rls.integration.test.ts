@@ -33850,7 +33850,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("a notice that comes in while the admin is saving the last day, or while the office is recording the leaving, waits for it and is never left open", async () => {
+    it("a notice given, told or taken back while the admin is saving the last day, or while the office is recording the leaving, waits for it and is never left open", async () => {
       // Committed for real, on two connections, then removed: the owner
       // connection's transaction (inTx) cannot show one call waiting for
       // another. A teacher and a child of their own, so nobody else's last day
@@ -33881,21 +33881,28 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       let teacher = "";
       let child = "";
       let guardian = "";
+      const children: string[] = [];
       try {
         const today = await todayIs();
         await addStaff(teacherUid, S1, "teacher", `notice-race-${tag}`);
         teacher = await staffOf(teacherUid);
         await addParentUser(parentUid, `notice-race-parent-${tag}`);
         guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Sunita Mehta', $2) returning id", [S1, parentUid]);
-        child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
-        await client.query(
-          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
-           values ($1, $2, $3, 'mother', now(), $4)`,
-          [S1, child, guardian, parentUid],
-        );
-        await signIn(client, OFF);
-        await client.query("select public.admit_student($1, $2, $3::date)", [child, s.lvl3, today]);
-        await client.query("commit");
+        /** A child of hers admitted today, committed. */
+        const admitted = async (name: string) => {
+          const id = await insId("insert into students (school_id, full_name) values ($1, $2) returning id", [S1, name]);
+          children.push(id);
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+             values ($1, $2, $3, 'mother', now(), $4)`,
+            [S1, id, guardian, parentUid],
+          );
+          await signIn(client, OFF);
+          await client.query("select public.admit_student($1, $2, $3::date)", [id, s.lvl3, today]);
+          await client.query("commit");
+          return id;
+        };
+        child = await admitted("Aarav Mehta");
 
         // The admin's Save of her last day is under way when she gives notice: she waits, then is told it is saved.
         await other.query("begin");
@@ -33917,6 +33924,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await saved.result;
         expect(await staffNotice(id)).toMatchObject({ taken_back: false, settled_last_day: addDays(today, 35) });
 
+        // Her notice is in, and the admin's Save is under way when she takes it back: she waits, then is told it is saved.
+        await client.query("update staff set left_on = null where id = $1", [teacher]);
+        await signIn(client, teacherUid);
+        const again = one(await client.query<{ id: string }>(GIVE, [S1, addDays(today, 30), null, randomUUID()])).id;
+        await client.query("commit");
+        await other.query("begin");
+        await other.query("update staff set left_on = $2::date where id = $1", [teacher, addDays(today, 36)]);
+        await signIn(client, teacherUid);
+        const back = await started(hintOf(client.query(BACK, [again])));
+        expect(back.waiting).toBe(true);
+        await other.query("commit");
+        expect(await back.result).toBe("leaving_notice_settled");
+        await client.query("rollback");
+        expect(await staffNotice(again)).toMatchObject({ taken_back: false, settled_last_day: addDays(today, 36) });
+
         // The office's Record leaving is under way when his mother tells the school: she waits, then is told he has left.
         await other.query("begin");
         await other.query("select withdraw_student($1, $2::date, 'Moving to Pune')", [child, addDays(today, 40)]);
@@ -33927,6 +33949,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await told.result).toBe("child_leaving_day");
         await client.query("rollback");
         expect((await client.query("select id from child_leaving_notices where student_id = $1", [child])).rows).toEqual([]);
+
+        // Her daughter's notice is in, and the office's Record leaving is under way when she takes it back: she waits, then is told it is recorded.
+        const diya = await admitted("Diya Mehta");
+        await signIn(client, parentUid);
+        const toldId = one(await client.query<{ id: string }>(TELL, tellArgs(diya, addDays(today, 30), {}))).id;
+        await client.query("commit");
+        await other.query("begin");
+        await other.query("select withdraw_student($1, $2::date, 'Moving to Pune')", [diya, addDays(today, 41)]);
+        await signIn(client, parentUid);
+        const untold = await started(hintOf(client.query(UNTELL, [toldId])));
+        expect(untold.waiting).toBe(true);
+        await other.query("commit");
+        expect(await untold.result).toBe("child_leaving_settled");
+        await client.query("rollback");
+        expect(await childNotice(toldId)).toMatchObject({ taken_back_by: null, settled_last_day: addDays(today, 41) });
       } finally {
         await client.query("rollback").catch(() => undefined);
         await other.query("rollback").catch(() => undefined);
@@ -33934,12 +33971,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("reset role");
         // Everything the case wrote is removed, the ledger's rows past its guard, so the next test starts clean.
         if (teacher) await client.query("delete from staff_leaving_notices where staff_id = $1", [teacher]);
-        if (child) {
-          await client.query("delete from child_leaving_notices where student_id = $1", [child]);
-          await client.query("delete from student_guardians where student_id = $1", [child]);
-          await client.query("delete from enrollments where student_id = $1", [child]);
-          await client.query("delete from student_admissions where student_id = $1", [child]);
-          await client.query("delete from students where id = $1", [child]);
+        for (const id of children) {
+          await client.query("delete from child_leaving_notices where student_id = $1", [id]);
+          await client.query("delete from student_guardians where student_id = $1", [id]);
+          await client.query("delete from enrollments where student_id = $1", [id]);
+          await client.query("delete from student_admissions where student_id = $1", [id]);
+          await client.query("delete from students where id = $1", [id]);
         }
         if (guardian) await client.query("delete from guardians where id = $1", [guardian]);
         await client.query("begin");
