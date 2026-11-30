@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LEAVE_COPY } from "./copy";
 
 // The Leave page, "Waiting for you", the bell and "For your information" show
 // the person's OWN leave and the leave of the people whose leave they approve
@@ -155,5 +156,16 @@ describe("Her own absence and leave stop at her last day (#1124)", () => {
     expect(screens["Apply and Record"]).toMatch(/leaveFormDays\(today, recording, lastDayOf\(who\)\)\.toMax\(day\)/);
     expect(screens["Apply and Record"]).toMatch(/max=\{days\.fromMax\}/);
     expect(screens["Apply and Record"]).toMatch(/max=\{lastTo\(from \|\| today, person\)\}/);
+  });
+});
+
+describe("On her last day, Apply for leave does not tell her to apply for the rest from tomorrow (#1128)", () => {
+  it("the emergency keeps \"An emergency that starts today lasts at most 31 days.\" and adds \"For longer, apply for the rest from tomorrow.\" only when her days go on past the 31", () => {
+    const form = screens["Apply and Record"];
+    expect(LEAVE_COPY.apply.todayLongest).toBe("An emergency that starts today lasts at most 31 days.");
+    expect(LEAVE_COPY.apply.todayRest).toBe("For longer, apply for the rest from tomorrow.");
+    expect(form).toMatch(/\{a\.todayWhole\} \{a\.todayLongest\}/);
+    expect(form).toMatch(/\{emergencyCanRunLonger\(today, ownLastDay\) \? ` \$\{a\.todayRest\}` : null\}/);
+    expect(form.match(/a\.todayRest/g)?.length).toBe(1);
   });
 });
