@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave and its one paid-or-unpaid decision, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan())
 kind: living
-verified: 2026-11-30 at 3bbb23e
+verified: 2026-11-30 at 6f17305
 ---
 # Staff leave
 
@@ -606,7 +606,9 @@ pinning it by hand is still allowed):
   own key, so pressing twice saves one leave. Today chosen as the first day
   is an emergency: the form asks the reason and their words instead of a
   kind, whole days only (at most 31), and sends it as "I can't come today"
-  does. Today is worked out again at the press, so a page left open
+  does. It adds "For longer, apply for the rest from tomorrow" only when
+  their own last day, if one is set, comes after those 31 days
+  (`emergencyCanRunLonger()` in `lib/leave/form-days.ts`; #1128). Today is worked out again at the press, so a page left open
   overnight is not wrong (#909), by the server's clock from the moment the
   page was drawn, so a device set to the wrong date cannot move it either
   (`todayByServerClock()` in `lib/attendance/register.ts`; #919). A page
