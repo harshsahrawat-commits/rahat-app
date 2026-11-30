@@ -90,7 +90,7 @@ JSON (a notice's audience) is not found by the check.
 | assessment_releases | by_staff | staff | kept | A record of who did it, kept with their name. |  |
 | assessments | published_by | staff | kept | A record of who did it, kept with their name. |  |
 | assessments | shared_by | staff | kept | A record of who did it, kept with their name. |  |
-| attendance | student_id | child | kept | His attendance register marks are kept; registers after his last day do not list him. | `withdraw_student()` |
+| attendance | student_id | child | kept | His attendance register marks are kept; attendance registers after his last day do not list him. | `withdraw_student()` |
 | attendance | marked_by | staff | kept | A record of who did it, kept with their name. |  |
 | attendance_rules | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | attendance_rules | removed_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -188,7 +188,7 @@ JSON (a notice's audience) is not found by the check.
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
-| meeting_invites | targets | several | open | A meeting that invites Aarav or Mrs Sharma by name keeps inviting them: a staff group drops her after her last day, but an invitation to one child or one colleague does not (`audience_children()`, `audience_staff()`). The list before Save shows each one still to come. | L7 |
+| meeting_invites | targets | several | open | A meeting that invites Aarav by name keeps inviting his family after his last day (`audience_children()` drops only an archived child). An invitation to Mrs Sharma by name stops reaching her after her last day, as a staff group does (`meeting_reaches_staff()`). The list before Save shows each one of his still to come. | L7 |
 | meetings | organiser_staff_id | staff | stops | A meeting or class she organises is not held after her last day; her page tells the admin. | `staff_leaving_stands()` |
 | note_tellings | student_id | child | kept | Who was told about a note on his record, kept. |  |
 | note_tellings | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
