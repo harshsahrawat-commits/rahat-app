@@ -151,7 +151,38 @@ all thirty for real through Firecrawl with the three keys (Anthropic, TypeSafe, 
 report.md with every line, quote, JEV answer and miss, and the cost. The 0.7 and 0.5 lines are set
 from that report before the switch is turned on.
 
+## Where they reach the principal
+
+For whoever receives them (`circulars.receive`, at a CBSE school), read once a request in
+`app/[school]/circulars-read.ts` through `readBoardCirculars()` (`lib/board-circulars/read.ts`),
+the newest first, a year of them; row-level security decides whose they are, and since
+`boards_i_follow()` answers for all the person's schools, a school whose own board is not CBSE
+shows none, in its lists and its menu alike. A circular shows its newest reading.
+
+- **Waiting for you**: a circular that asks the school to act by a day still to come, due on
+  that day, "CBSE: " and its first line, then its second line, its Classes and, for one about
+  assessment, "This may change your report card layout." **Read it** opens the circular on the
+  page, and **Done** clears it for that person alone (`cleared_items`): the vice principal's Done
+  is not the principal's.
+- **For your information**: every other circular, and one whose day has passed, for 30 days from
+  the day Rahat kept it. A circular still being read (it has Rahat's copy, no reading, and was kept
+  within the reader's two days) waits for its lines, so it arrives once; one Rahat could not read,
+  or has no copy of, arrives by its title. It counts as New from when it first appears: its
+  first reading's time (a correction does not make it New again), the day after the reading days for one never read, its finding for one with no copy.
+- **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
+  standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
+  date, its Classes, the two lines, and **Open the circular**, which shows Rahat's own copy
+  (`/api/circulars/<id>/pdf`: the row is read through the person's own client, then the file is
+  fetched from the private bucket with the secret key). A search finds every word in the titles
+  and the lines (`?q=`). When the watcher's check failed today, the page says "Rahat couldn't check CBSE's site
+  today" above the list (the newest row of `board_checks`), so an empty morning is never read as
+  a quiet one. It has no row in the side menu yet: a row would need the nightly summary's
+  list of menu places (`habits_suggest_links()`) changed by a migration. It can be pinned as a
+  Quick link, and the principal's home page is to link to it.
+
+The items are made in `lib/board-circulars/items.ts` (pure).
+
 ## Still to build
 
-The items in For your information and Waiting for you, and the Board circulars page, come in the
-next pull requests of this flow; this document grows with each.
+A walkthrough on the local stack with a circular of the bank, and turning the switch on once the
+bank's paid check has been judged.

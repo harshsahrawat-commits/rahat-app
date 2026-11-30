@@ -128,6 +128,7 @@ const SHORT = {
   "/[school]/pay": "My pay",
   "/[school]/pay/[month]": "A month's payslip",
   "/[school]/salaries": "Salaries",
+  "/[school]/circulars": "Board circulars",
   "/[school]/salaries/[month]": "A month's salaries",
   "/[school]/salaries/[month]/[staffId]": "A person's month for Accounts",
   "/[school]/chats": "Your chats",

@@ -361,6 +361,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                         <RecheckButtons school={school} card={item.recheck.card} step={item.recheck.step} what={item.what} />
                       ) : item.datedRecheck ? (
                         <DatedRecheckButtons school={school} card={item.datedRecheck} what={item.what} href={item.href} />
+                      ) : item.clears ? (
+                        <ClearButton school={school} itemKey={item.key} what={item.what} label={item.action} />
                       ) : undefined
                     }
                   />

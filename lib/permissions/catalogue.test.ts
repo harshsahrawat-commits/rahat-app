@@ -162,7 +162,6 @@ describe("the permission catalogue", () => {
       "pupils.place",
       "documents.capture",
       "tasks.review",
-      "circulars.receive",
       "fees.manage",
       "transport.manage",
       "library.manage",
