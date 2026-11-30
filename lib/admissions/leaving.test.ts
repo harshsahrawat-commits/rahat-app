@@ -34,6 +34,12 @@ describe("the last day and the reason", () => {
     expect(cleanLeavingReason("x".repeat(LEAVING_REASON_MAX + 1))).toBeNull();
   });
 
+  it("counts a reason in Hindi with an emoji as the database counts it, so the family's reason Aarav's mother sent is one Record leaving keeps", () => {
+    // 100 times "न😀" is 200 characters to char_length, 300 to JavaScript's length.
+    expect(cleanLeavingReason("न😀".repeat(100))).toBe("न😀".repeat(100));
+    expect(cleanLeavingReason("न😀".repeat(101))).toBeNull();
+  });
+
   it("asks for a real day, no more than two months ahead, and a reason", () => {
     expect(leavingProblem({ lastDay: "2026-11-14", reason: "Family moving to Pune" }, TODAY)).toBeNull();
     // A day already past is fine: the office often records it afterwards.

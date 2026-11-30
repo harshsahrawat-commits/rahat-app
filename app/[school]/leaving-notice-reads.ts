@@ -90,13 +90,22 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
     ) ?? [];
   if (rows.length === 0) return [];
   const ids = [...new Set(rows.map((r) => r.student_id))];
-  // Only a child still admitted can have the leaving recorded. An admission
-  // ended as entered in error sets left_on but leaves the family's notice open
-  // (enter_admission_in_error(); the trigger in migration 20261130120000), and
-  // the office could do nothing with it, so it brings no item.
+  // Only a child still admitted can have the leaving recorded: an admission
+  // with no last day that was not entered in error, as
+  // tell_school_child_leaving() decides (migration 20261130120000; the
+  // tenant-isolation case "an admission entered in error is not Aarav
+  // leaving" compares the two). An admission ended as entered in error leaves
+  // the family's notice open, and the office could do nothing with it, so it
+  // brings no item.
   const admitted =
     readData(
-      await reader.supabase.from("student_admissions").select("student_id").eq("school_id", reader.schoolId).in("student_id", ids).is("left_on", null),
+      await reader.supabase
+        .from("student_admissions")
+        .select("student_id")
+        .eq("school_id", reader.schoolId)
+        .in("student_id", ids)
+        .is("left_on", null)
+        .is("entered_in_error_at", null),
     ) ?? [];
   const open = new Set(admitted.map((a) => a.student_id));
   const live = rows.filter((r) => open.has(r.student_id));
@@ -107,10 +116,12 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
         .from("students")
         .select("id, full_name")
         .eq("school_id", reader.schoolId)
+        .is("archived_at", null)
         .in("id", [...new Set(live.map((r) => r.student_id))]),
     ) ?? [];
   const names = new Map(children.map((c) => [c.id, c.full_name] as const));
-  return live.map((r) => ({
+  // An archived child is not on the roll either (tell_school_child_leaving() reads archived_at too).
+  return live.filter((r) => names.has(r.student_id)).map((r) => ({
     id: r.id,
     studentId: r.student_id,
     childName: names.get(r.student_id) ?? "",

@@ -7,8 +7,9 @@
  * office can record the leaving from, and the office's item in "Waiting for
  * you".
  *
- * The office records a leaving at most 60 days ahead (withdraw_student();
- * LEAVING_DAYS_AHEAD), but a family's notice is never turned away (the
+ * The office records a leaving at most 60 days ahead (Record leaving's own
+ * rule, LEAVING_DAYS_AHEAD in leavingProblem; withdraw_student() sets no limit
+ * ahead), but a family's notice is never turned away (the
  * plan's reading 4): a notice for a day further off is kept, and the
  * office's item arrives once the day is within 60 days.
  *
@@ -110,7 +111,8 @@ export function checkFamilyTelling(
 /**
  * The first day the office can record the leaving: the day the family told
  * the school, or 60 days before the last day when that is later, since
- * withdraw_student() records at most 60 days ahead.
+ * Record leaving takes a day at most 60 days ahead (leavingProblem,
+ * LEAVING_DAYS_AHEAD; withdraw_student() sets no limit ahead).
  */
 export function recordLeavingFrom({ toldOn, lastDay }: { toldOn: string; lastDay: string }): string {
   const earliest = addDays(lastDay, -LEAVING_DAYS_AHEAD);

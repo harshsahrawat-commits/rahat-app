@@ -34022,14 +34022,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const mother = await secondParent(child);
         await as(mother.uid);
         const id = await tell(child, addDays(today, 35));
-        // The office finds the admission was a mistake (#575, 20261120200000).
         await as(OFF);
+        expect((await client.query("select 1 from student_admissions where student_id = $1 and left_on is null and entered_in_error_at is null", [child])).rows).toHaveLength(1);
+        // The office finds the admission was a mistake (#575, 20261120200000).
         await client.query("select enter_admission_in_error($1, null)", [child]);
         await as(null);
         expect(await childNotice(id)).toEqual({ taken_back_by: null, settled_last_day: null, settled_by: null });
         expect(await ledger("child_leaving_notice", id)).toEqual([{ action: "child_leaving_notice.told", actor_id: null }]);
         await as(mother.uid);
         expect((await ours(child)).map((n) => n.open)).toEqual([true]);
+        // The office's Waiting for you keeps a family notice only while the child is admitted
+        // (readOpenFamilyNotices: an admission with no last day, not entered in error, of a child not archived).
+        // It agrees with the database: tell_school_child_leaving() no longer takes a notice for him either.
+        // (Before the mistake was found, both said he was on the roll: his mother's notice was taken above.)
+        const officeSeesAdmitted = async () => {
+          await as(OFF);
+          const { rows } = await client.query(
+            `select a.student_id from student_admissions a join students s on s.id = a.student_id
+              where a.school_id = $1 and a.student_id = $2 and a.left_on is null and a.entered_in_error_at is null and s.archived_at is null`,
+            [S1, child],
+          );
+          return rows.length > 0;
+        };
+        expect(await officeSeesAdmitted()).toBe(false);
+        await as(mother.uid);
+        expect(await keptByDatabase(TELL, [S1, child, addDays(today, 40), "Moving", null, randomUUID()])).toBe(false);
       });
     });
 

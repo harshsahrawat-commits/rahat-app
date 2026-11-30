@@ -495,7 +495,7 @@ export function fetchChildLeaves(studentId: string): Promise<Loaded<{ today: str
 }
 
 /** The answer to a telling the endpoint refused: its words, and the field they are about when there is one. */
-export type LeaveTold = { ok: true; id: string } | { ok: false; error: string; field: string | null };
+export type LeaveTold = { ok: true; id: string } | { ok: false; error: string; field: string | null; stale?: true };
 
 /**
  * A parent tells the school their child will be away: the days, the reason
@@ -521,7 +521,12 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
     const response = await fetch(address, { ...post(body), cache: "no-store", credentials: "same-origin" });
     const answer = (await response.json()) as Envelope;
     if (answer?.ok === true) return { ok: true, id: String(answer.id ?? "") };
-    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+    return {
+      ok: false,
+      error: typeof answer?.error === "string" ? answer.error : UNREACHABLE,
+      field: typeof answer?.field === "string" ? answer.field : null,
+      ...(answer?.stale === true ? { stale: true } : {}),
+    };
   } catch (e) {
     console.error(`[parent] ${what} failed:`, e);
     return { ok: false, error: UNREACHABLE, field: null };

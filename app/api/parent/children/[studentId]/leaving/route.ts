@@ -118,10 +118,11 @@ export async function POST(req: Request, { params }: Params) {
         return json({ ok: false, error: words.reason, field: "reason" }, 409);
       case "child_leaving_new_school":
         return json({ ok: false, error: words.newSchool, field: "newSchool" }, 409);
+      // The other parent told the school, or the office recorded the leaving, since the page opened: stale tells the page to read the section again.
       case "child_leaving_open":
-        return json({ ok: false, error: words.open(first), field: null }, 409);
+        return json({ ok: false, error: words.open(first), field: null, stale: true }, 409);
       case "child_leaving_settled":
-        return json({ ok: false, error: words.settled(first), field: null }, 409);
+        return json({ ok: false, error: words.settled(first), field: null, stale: true }, 409);
     }
     return failed(session.user.id, error, "tell");
   }

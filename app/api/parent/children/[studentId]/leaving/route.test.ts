@@ -128,7 +128,8 @@ describe("telling the school a child is leaving", () => {
     signedIn({ "rpc.tell_school_child_leaving": { data: null, error: { code: "23514", hint: "child_leaving_open" } } });
     const open = await POST(post(telling), at());
     expect(open.status).toBe(409);
-    expect(await open.json()).toEqual({ ok: false, error: w.open("Aarav"), field: null });
+    // The other parent told the school first: the page reads the section again to show that notice.
+    expect(await open.json()).toEqual({ ok: false, error: w.open("Aarav"), field: null, stale: true });
     signedIn({ "rpc.tell_school_child_leaving": { data: null, error: { code: "42501", hint: "child_leaving_not_yours" } } });
     expect((await POST(post(telling), at())).status).toBe(404);
   });

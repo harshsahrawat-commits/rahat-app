@@ -158,6 +158,11 @@ function TellForm({ studentId, first, today, onChanged }: { studentId: string; f
       return;
     }
     setError({ text: done.error, field: done.field });
+    // The other parent told the school first, or the office recorded it: show that notice in place of the form.
+    if (done.stale) {
+      key.current = null;
+      onChanged();
+    }
   }
 
   const at = (field: string) => (error?.field === field ? error.text : null);
