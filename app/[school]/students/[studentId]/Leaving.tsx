@@ -14,6 +14,12 @@
  * Issue panel then starts with the transfer certificate's three signers
  * (lib/admissions/leaving.ts, transferCertificateSigners).
  *
+ * When the family has told the school the child is leaving ("Tell the school
+ * Aarav is leaving", docs/leaving-plan.md, Part 1), the part says so, and
+ * Record leaving is filled in from it: the last day once it is within the 60
+ * days the office can record ahead, and the family's reason. A last day told
+ * with less notice than the school asks for says so; it is never refused.
+ *
  * The page leaves the part out when there is nothing here for the person.
  */
 
@@ -30,6 +36,11 @@ import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { TextButton } from "../../admin/ui/buttons";
 import { SelectField, TextField, WIDTH } from "../../admin/ui/fields";
 import { LEAVING_COPY as w } from "./copy";
+import { FAMILY_NOTICE_WORDS, recordLeavingPrefill } from "@/lib/leaving/family-notice";
+import { noticeShortWords } from "@/lib/leaving/notice";
+
+/** The family's open notice, as the page read it. */
+export type FamilyTold = { lastDay: string; reason: string; newSchool: string | null; toldByName: string; toldOn: string };
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
 const ALERT = "rounded-md bg-error px-4 py-3 text-[15px] text-on-error";
@@ -42,6 +53,8 @@ export default function Leaving({
   mayRecord,
   tc,
   today,
+  told = null,
+  noticeDays = 0,
 }: {
   school: string;
   studentId: string;
@@ -54,10 +67,16 @@ export default function Leaving({
   tc: { formats: SchoolFormat[]; terms: CardTermChoice[]; firstTerm: string | null } | null;
   /** Today in India, as the page worked it out on the server, so "leaves" or "left" never depends on the viewer's clock. */
   today: string;
+  /** The family's open notice that the child is leaving, read only for whoever records it. */
+  told?: FamilyTold | null;
+  /** The school's notice period for families, in days. */
+  noticeDays?: number;
 }) {
+  const prefill = told ? recordLeavingPrefill(told, today) : null;
   const [asking, setAsking] = useState(false);
-  const [lastDay, setLastDay] = useState(today);
-  const [reason, setReason] = useState("");
+  // A family's day too far ahead to record yet leaves the box empty, never today: one press must not record the wrong day.
+  const [lastDay, setLastDay] = useState(prefill ? (prefill.lastDay ?? "") : today);
+  const [reason, setReason] = useState(prefill?.reason ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [news, setNews] = useState<string | null>(null);
@@ -120,6 +139,7 @@ export default function Leaving({
       ) : mayRecord ? (
         <>
           <p className="mt-2 max-w-[70ch] text-[15px] leading-[1.55] text-muted">{w.intro(first)}</p>
+          {told ? <FamilyToldLines told={told} noticeDays={noticeDays} from={prefill?.from ?? null} /> : null}
           {asking ? (
             <form noValidate onSubmit={(e) => void record(e)} className="mt-4 flex max-w-[44rem] flex-col gap-4 rounded-md border border-edge bg-bg p-4">
               <TextField
@@ -236,5 +256,20 @@ export default function Leaving({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** What the family told the school, above Record leaving. */
+function FamilyToldLines({ told, noticeDays, from }: { told: FamilyTold; noticeDays: number; from: string | null }) {
+  const o = FAMILY_NOTICE_WORDS.office;
+  const short = noticeShortWords({ lastDay: told.lastDay, from: told.toldOn, noticeDays });
+  return (
+    <div className="mt-3 flex max-w-[60rem] flex-col gap-1 rounded-md border border-edge bg-bg p-4 text-[15px] leading-[1.5]">
+      <p className="text-[16px] font-medium text-text">{o.told(told.toldByName, dayInWords(told.toldOn) ?? told.toldOn, dayWithWeekday(told.lastDay) ?? told.lastDay)}</p>
+      {short ? <p className="text-text">{short}.</p> : null}
+      <p className="text-muted">{o.reason(told.reason)}</p>
+      {told.newSchool ? <p className="text-muted">{o.newSchool(told.newSchool)}</p> : null}
+      {from ? <p className="text-text">{o.fromLater(dayWithWeekday(from) ?? from)}</p> : null}
+    </div>
   );
 }

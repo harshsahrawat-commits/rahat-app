@@ -86,7 +86,10 @@
  *   - for the admin, each member of staff's notice of leaving waiting to be
  *     confirmed, until the admin saves a last day for them or they take it
  *     back (lib/leaving/notice.ts, read in ./leaving-notice-reads.ts;
- *     docs/leaving-plan.md, Part 1).
+ *     docs/leaving-plan.md, Part 1); and, for whoever records a child
+ *     leaving by their own place (the office), each family's notice that a
+ *     child is leaving, from the day it can be recorded until it is
+ *     (lib/leaving/family-notice.ts).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
@@ -171,7 +174,8 @@ import { readMyClassSections } from "./your-class/read";
 import { circularItems, circularsUnreadItem } from "@/lib/board-circulars/items";
 import { staffBoardCircularsForLists } from "./circulars-read";
 import { noticeWaitingItem } from "@/lib/leaving/notice";
-import { readOpenStaffNotices } from "./leaving-notice-reads";
+import { familyNoticeItem } from "@/lib/leaving/family-notice";
+import { readOpenFamilyNotices, readOpenStaffNotices } from "./leaving-notice-reads";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -227,7 +231,11 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     attendanceRuleWarnings(actor, slug, today, calendars),
     staffLateWork(slug),
     circularsToActOn(actor, slug, today),
-    isAdminRole(actor.role) ? readOpenStaffNotices(actor).then((open) => open.map((n) => noticeWaitingItem(slug, n))) : [],
+    Promise.all([
+      isAdminRole(actor.role) ? readOpenStaffNotices(actor).then((open) => open.map((n) => noticeWaitingItem(slug, n))) : [],
+      // By the person's own codes, as the admissions work is: the admin may record a leaving too but is not asked to (#1025).
+      own.then((codes) => (can({ codes }, "pupils.admit") ? readOpenFamilyNotices(actor) : [])).then((open) => open.flatMap((n) => familyNoticeItem(slug, n, today) ?? [])),
+    ]).then((lists) => lists.flat()),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);

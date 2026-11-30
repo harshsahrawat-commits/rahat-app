@@ -38,6 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { checkFamilyTelling } from "../lib/leaving/family-notice";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
@@ -34064,6 +34065,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const screen = checkStaffNotice(c, today);
           const sent = screen.ok ? [S1, screen.lastDay, screen.note, randomUUID()] : [S1, c.lastDay, c.note, randomUUID()];
           expect(await keptByDatabase(GIVE, sent), `${c.lastDay} ${c.note?.length}`).toBe(screen.ok);
+        }
+      });
+    });
+
+    it("the parents' screen's check on telling the school keeps and refuses what tell_school_child_leaving keeps and refuses", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        // A reason in Devanagari with an emoji counts one character each, as char_length counts them.
+        const familyCases: { lastDay: string; reason: string; newSchool: string }[] = [
+          { lastDay: addDays(today, 35), reason: "  We are moving   to Pune ", newSchool: "" },
+          { lastDay: addDays(today, 400), reason: "Abroad", newSchool: "  Kendriya Vidyalaya,  Pune " },
+          { lastDay: addDays(today, -1), reason: "Moving", newSchool: "" },
+          { lastDay: addDays(today, 30), reason: "   ", newSchool: "" },
+          { lastDay: addDays(today, 30), reason: long(200), newSchool: long(200) },
+          { lastDay: addDays(today, 30), reason: long(201), newSchool: "" },
+          { lastDay: addDays(today, 30), reason: "Moving", newSchool: long(201) },
+          { lastDay: addDays(today, 30), reason: long(100, "न😀"), newSchool: "" },
+          { lastDay: addDays(today, 30), reason: long(101, "न😀"), newSchool: "" },
+        ];
+        await as(GPAR);
+        for (const c of familyCases) {
+          const screen = checkFamilyTelling(c, today);
+          const sent = screen.ok
+            ? [S1, s.stuPriA, screen.telling.lastDay, screen.telling.reason, screen.telling.newSchool, randomUUID()]
+            : [S1, s.stuPriA, c.lastDay, c.reason, c.newSchool || null, randomUUID()];
+          expect(await keptByDatabase(TELL, sent), `${c.lastDay} ${c.reason.length} ${c.newSchool.length}`).toBe(screen.ok);
         }
       });
     });

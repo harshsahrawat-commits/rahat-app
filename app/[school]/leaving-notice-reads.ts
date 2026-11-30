@@ -1,15 +1,17 @@
 /**
- * The reads of staff notices of leaving that the admin's and the principal's
- * lists share (docs/leaving-plan.md, Part 1): the open notices waiting for
- * the admin to confirm, and the notices the admin's Save settled lately,
- * which the principal is told about. The admin and the principal read every
- * notice of the school (staff_leaving_notices_read, migration
- * 20261130120000); anyone else reads only their own, so the callers ask only
- * for those two.
+ * The reads of notices of leaving for the lists (docs/leaving-plan.md, Part
+ * 1): the staff notices waiting for the admin to confirm, the ones the
+ * admin's Save settled lately, which the principal is told about, and the
+ * families' notices waiting for the office to record. The admin and the
+ * principal read every staff notice of the school, and whoever records a
+ * child leaving reads every family's (migration 20261130120000); the callers
+ * ask only for those people. A family's notice is listed only while the child
+ * is admitted.
  *
  * Server-only. A failed read throws (readData).
  */
 
+import type { OpenFamilyNotice } from "@/lib/leaving/family-notice";
 import type { OpenStaffNotice, SettledStaffNotice } from "@/lib/leaving/notice";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -67,5 +69,55 @@ export async function readSettledStaffNotices(reader: Reader, since: string): Pr
     givenAt: r.given_at,
     settledAt: r.settled_at,
     settledLastDay: r.settled_last_day,
+  }));
+}
+
+/**
+ * Every family's open notice that their child is leaving, the soonest last
+ * day first, with the child's name, for whoever records a child leaving
+ * (child_leaving_notices_staff_read; the office's item, lib/leaving/family-notice.ts).
+ */
+export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyNotice[]> {
+  const rows =
+    readData(
+      await reader.supabase
+        .from("child_leaving_notices")
+        .select("id, student_id, last_day, reason, new_school, told_by_name, told_at")
+        .eq("school_id", reader.schoolId)
+        .is("taken_back_at", null)
+        .is("settled_at", null)
+        .order("last_day", { ascending: true }),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const ids = [...new Set(rows.map((r) => r.student_id))];
+  // Only a child still admitted can have the leaving recorded. An admission
+  // ended as entered in error sets left_on but leaves the family's notice open
+  // (enter_admission_in_error(); the trigger in migration 20261130120000), and
+  // the office could do nothing with it, so it brings no item.
+  const admitted =
+    readData(
+      await reader.supabase.from("student_admissions").select("student_id").eq("school_id", reader.schoolId).in("student_id", ids).is("left_on", null),
+    ) ?? [];
+  const open = new Set(admitted.map((a) => a.student_id));
+  const live = rows.filter((r) => open.has(r.student_id));
+  if (live.length === 0) return [];
+  const children =
+    readData(
+      await reader.supabase
+        .from("students")
+        .select("id, full_name")
+        .eq("school_id", reader.schoolId)
+        .in("id", [...new Set(live.map((r) => r.student_id))]),
+    ) ?? [];
+  const names = new Map(children.map((c) => [c.id, c.full_name] as const));
+  return live.map((r) => ({
+    id: r.id,
+    studentId: r.student_id,
+    childName: names.get(r.student_id) ?? "",
+    lastDay: r.last_day,
+    reason: r.reason,
+    newSchool: r.new_school,
+    toldByName: r.told_by_name,
+    toldAt: r.told_at,
   }));
 }

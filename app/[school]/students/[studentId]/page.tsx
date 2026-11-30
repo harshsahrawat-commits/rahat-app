@@ -37,6 +37,7 @@ import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
+import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import EnteredInError from "./EnteredInError";
 import ChildLeaves from "./ChildLeaves";
@@ -258,6 +259,19 @@ export default async function StudentRecordPage({
   // admitted; once left, the transfer certificate for the office and for
   // whoever may issue for the child, from the school's certificates.
   const mayRecordLeaving = canChange && leaving?.admitted === true && !student.archived_at;
+  // The family's open notice that the child is leaving, which fills in Record leaving (docs/leaving-plan.md, Part 1).
+  const familyNotice = mayRecordLeaving
+    ? readData(
+        await supabase
+          .from("child_leaving_notices")
+          .select("last_day, reason, new_school, told_by_name, told_at")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .is("taken_back_at", null)
+          .is("settled_at", null)
+          .maybeSingle(),
+      )
+    : null;
   // An admission entered in error (#575) is not a child who left: the record
   // says so in its own words, and no transfer certificate is made for it.
   const backPath = classesBackPath(school, query.from);
@@ -493,6 +507,18 @@ export default async function StudentRecordPage({
             first={first}
             leaving={leaving}
             mayRecord={mayRecordLeaving}
+            told={
+              familyNotice
+                ? {
+                    lastDay: familyNotice.last_day,
+                    reason: familyNotice.reason,
+                    newSchool: familyNotice.new_school,
+                    toldByName: familyNotice.told_by_name,
+                    toldOn: istDayOf(familyNotice.told_at),
+                  }
+                : null
+            }
+            noticeDays={settings.familyNoticeDays}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
           />
