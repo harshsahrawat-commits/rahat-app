@@ -33,4 +33,13 @@ describe("a signing waiting for the person", () => {
       action: "Open and complete",
     });
   });
+
+  it("tells the issuer when a signer's last day has passed and her post's next holder signs in her place", () => {
+    expect(signingItem("dev-school", { ...base, role: "Class teacher", waitingFor: "passed" })).toMatchObject({
+      key: "signing:s1:passed",
+      what: "A signer has left: Transfer certificate, Aarav Kumar",
+      detail: "Whoever holds their post now signs as Class teacher, or the admin",
+      action: "Open the signing",
+    });
+  });
 });

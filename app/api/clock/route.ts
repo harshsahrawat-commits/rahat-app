@@ -5,6 +5,7 @@ import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
+import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
 import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
 import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
@@ -76,6 +77,8 @@ export async function POST(request: Request) {
   // Requests' upkeep and counters: the database's work too, and quick.
   const requests = await runRequestsClock(db);
   const recheck = await runRecheckClock(db);
+  // A leaver's working files, the day after her last day: one quick call.
+  const leavers = await runLeaversClock(db);
   // CBSE's page, once a day from early morning in India; a few downloads at
   // most, started only before the run's moment to stop. Off until switched on
   // (boardCircularsEnabled), when it reports itself skipped.
@@ -103,6 +106,7 @@ export async function POST(request: Request) {
     rahatOutcome(rahat),
     requestsOutcome(requests),
     recheckOutcome(recheck),
+    leaversOutcome(leavers),
     // The circulars' parts count only when they ran: skipped (switched off,
     // outside the morning, or already done today) or with nothing to read,
     // they would turn a run whose every other part failed into a "partial".
@@ -113,14 +117,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, board, boardReading } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, board, boardReading } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, board, boardReading }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, board, boardReading }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

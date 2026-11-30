@@ -71,7 +71,7 @@ export type OneNotice = SentNotice & {
   leadDays: number | null;
   urgent: boolean;
   senderName: string;
-  /** The signed-in person sent it, or their staff record did: they may withdraw it. */
+  /** The signed-in person sent it, or their staff record did, or they hold it for a sender who has left (L7a): they may remind and withdraw. */
   mine: boolean;
   /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
   targets: string[];
@@ -114,6 +114,8 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
           .limit(1),
       ) ?? [])[0]
     : undefined;
+  const sent = n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId);
+  const held = !sent && (readData(await actor.supabase.rpc("notice_held_by_me", { p_notice: id })) ?? false);
   const audience = n.audience as NoticeAudience;
   const one = (v: string | null) => (v ? [v] : []);
   const targets =
@@ -147,8 +149,9 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     done,
     toParents: reachesParents(audience),
     senderName: n.sender_name,
-    // By their account, or by their staff record for a notice loaded from the school's history (#443).
-    mine: n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId),
+    // By their account, or by their staff record for a notice loaded from the school's history (#443);
+    // or, once its sender's last day has passed, held by her post's next holder or the admin (L7a).
+    mine: sent || held,
     targets,
     asksReply: n.asks_reply,
     replies: replied ? 1 : 0,

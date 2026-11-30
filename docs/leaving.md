@@ -504,6 +504,5 @@ whose access has closed.
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
 The open rows today, by the step that settles them: the lessons (L6b,
-#1106); signatures, notices and working files to the post's next holder (L7,
-#1107, #1108, #1109); what a family keeps and loses (L10, #453); and the rest,
+#1106); what a family keeps and loses (L10, #453); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).

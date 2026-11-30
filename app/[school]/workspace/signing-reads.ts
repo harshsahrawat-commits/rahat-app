@@ -26,7 +26,7 @@ export const signingsWaitingForMe = cache(async (slug: string): Promise<SigningT
   return rows.map((r) => ({
     signingId: r.signing_id,
     title: r.title,
-    waitingFor: r.waiting_for === "complete" ? "complete" : "sign",
+    waitingFor: r.waiting_for === "complete" ? "complete" : r.waiting_for === "passed" ? "passed" : "sign",
     role: r.role_label,
     sentByName: r.sent_by_name || SOMEONE,
     sentAt: r.sent_at,
