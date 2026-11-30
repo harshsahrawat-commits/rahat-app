@@ -27,7 +27,7 @@ import { useEffect, useRef, useState } from "react";
 import { reportMyAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
 import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
-import { leaveFormDays } from "@/lib/leave/form-days";
+import { emergencyCanRunLonger, leaveFormDays } from "@/lib/leave/form-days";
 import { offeredFrom } from "@/lib/timetable/cover-day";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
@@ -251,6 +251,8 @@ export default function ApplyForm(props: Props) {
           <p className="text-[15px] leading-[1.55] text-text">{a.today}</p>
           <p className="text-[15px] leading-[1.55] text-muted">
             {a.todayWhole} {a.todayLongest}
+            {/* Only when there are days after the 31 for her to apply for: never on or near her last day (#1128). */}
+            {emergencyCanRunLonger(today, ownLastDay) ? ` ${a.todayRest}` : null}
           </p>
           <SelectField id={`${id}-reason`} label={EMERGENCY.reason} value={reason} onChange={(e) => changed(setReason)(e.target.value)} required>
             <option value="">{EMERGENCY.chooseReason}</option>

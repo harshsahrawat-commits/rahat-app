@@ -57,6 +57,13 @@ export const CIRCULAR_COPY = {
   done: "Done",
   /** The item's link. */
   open: "Read it",
+  /** Waiting for you, and the Board circulars page, when the circulars could not be read (#1133). */
+  couldntRead: {
+    what: "Couldn't read the CBSE circulars just now",
+    detail: "The rest of Waiting for you is up to date. Reload the page to try again.",
+    action: "Open Board circulars",
+    page: "Couldn't read the circulars just now. Reload the page to try again.",
+  },
 } as const;
 
 /** Whether Rahat is still reading the circular: it has a copy, no reading, and is within its days of tries. */
@@ -85,7 +92,7 @@ export function couldntCheckToday(last: { checkedAt: string; failed: boolean } |
  * it was first read (a correction does not make it New again); for one Rahat could not read, the day after its reading days;
  * for one with no copy, when it was found.
  */
-function firstShownAt(c: BoardCircular): string {
+export function firstShownAt(c: BoardCircular): string {
   if (c.reading) return c.firstReadAt ?? c.reading.readAt;
   if (!c.hasCopy) return c.foundAt;
   return `${addDays(todayInIndia(new Date(c.foundAt)), READ_DAYS)}T00:00:00+05:30`;
@@ -126,4 +133,18 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
     }
   }
   return { waiting, information };
+}
+
+/**
+ * "Waiting for you"'s line when the person's circulars could not be read, so
+ * a circular still to act on is never silently missing (#1133). It shows
+ * wherever the list is drawn (the home page and School set-up),
+ * and arrives once a day. It is Urgent, so it rings the bell: a circular due
+ * tomorrow cannot hide behind "All clear" (the bell's rule: never "nothing
+ * today" when it could not read; the coordinator's call of 30 November 2026,
+ * which the owner may change).
+ */
+export function circularsUnreadItem(slug: string, today: string): WaitingItem {
+  const w = CIRCULAR_COPY.couldntRead;
+  return { key: `circulars-unread:${today}`, what: w.what, detail: w.detail, dueOn: null, arrivedOn: today, arrived: null, urgent: true, href: `/${slug}/circulars`, action: w.action };
 }

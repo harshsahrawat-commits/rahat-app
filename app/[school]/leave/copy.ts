@@ -49,7 +49,9 @@ export const LEAVE_COPY = {
      */
     today: "Today is an emergency: you're away at once and whoever arranges substitutions for your classes sees it now. It comes off the kinds of leave your school takes sick days from, while one of them has a day left, and is leave without pay after that; whoever approves your leave, if anyone does, reads your reason and decides once whether the paid days stay paid.",
     todayWhole: "Whole days only. If you teach, I can't come today on your home page also takes some periods of today.",
-    todayLongest: "An emergency that starts today lasts at most 31 days. For longer, apply for the rest from tomorrow.",
+    todayLongest: "An emergency that starts today lasts at most 31 days.",
+    /** Shown only when her days at the school go on past those 31 (#1128). */
+    todayRest: "For longer, apply for the rest from tomorrow.",
     todaySubmit: "Send",
     todayPending: "Sending…",
   },

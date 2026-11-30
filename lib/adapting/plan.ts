@@ -34,8 +34,9 @@ export type PlanPerson = GroupMember & { name: string };
 /** A source of the case, for who said it: the person, or null for a document or the owner's own observation. */
 export type PlanSource = { id: string; personId: string | null };
 
-/** The owner's answer on a gap (section 6). */
-export type OwnerAnswer = "build_for_every_school" | "not_planned";
+/** The owner's answers on a gap (section 6): a module for this school, a part of Rahat for every school, or not planned. */
+export const OWNER_ANSWERS = ["build_for_this_school", "build_for_every_school", "not_planned"] as const;
+export type OwnerAnswer = (typeof OWNER_ANSWERS)[number];
 
 /** One finding the case holds, with its current sentence; struck findings are left out by the caller. */
 export type PlanFinding = {
@@ -332,6 +333,7 @@ export function makePlan(input: PlanInput): PlanCheck {
 }
 
 export const ANSWER_WORDS: Record<OwnerAnswer, string> = {
+  build_for_this_school: "Rahat is building this for your school.",
   build_for_every_school: "Rahat is building this for every school.",
   not_planned: "This is not planned.",
 };

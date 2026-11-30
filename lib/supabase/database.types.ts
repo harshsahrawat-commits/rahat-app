@@ -7287,6 +7287,27 @@ export type Database = {
           },
         ]
       }
+      rahat_modules: {
+        Row: {
+          added_at: string
+          key: string
+          name: string
+          what_it_does: string
+        }
+        Insert: {
+          added_at?: string
+          key: string
+          name: string
+          what_it_does: string
+        }
+        Update: {
+          added_at?: string
+          key?: string
+          name?: string
+          what_it_does?: string
+        }
+        Relationships: []
+      }
       rahat_promise_reads: {
         Row: {
           decided_at: string | null
@@ -8940,6 +8961,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "rooms_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_modules: {
+        Row: {
+          id: string
+          module_key: string
+          school_id: string
+          switched_off_at: string | null
+          switched_off_by: string | null
+          switched_on_at: string
+          switched_on_by: string | null
+        }
+        Insert: {
+          id?: string
+          module_key: string
+          school_id: string
+          switched_off_at?: string | null
+          switched_off_by?: string | null
+          switched_on_at?: string
+          switched_on_by?: string | null
+        }
+        Update: {
+          id?: string
+          module_key?: string
+          school_id?: string
+          switched_off_at?: string | null
+          switched_off_by?: string | null
+          switched_on_at?: string
+          switched_on_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_modules_module_key_fkey"
+            columns: ["module_key"]
+            isOneToOne: false
+            referencedRelation: "rahat_modules"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "school_modules_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"

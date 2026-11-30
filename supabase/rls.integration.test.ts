@@ -32371,6 +32371,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await sort("kind = 'rumour'"))?.constraint).toBe("case_findings_kind_check");
         expect(await sort("outcome = 'fits', place = 'cover.max_periods', same_as = null")).toBeNull();
         expect(await attempt("update case_findings set outcome = 'gap', gap_why = 'Attendance every period.', owner_answer = 'not_planned', same_as = $2 where id = $1", [c.fNote, c.fHandbook])).toBeNull();
+        // The owner may also answer that Rahat builds it as a module for this school (A16).
+        expect(await attempt("update case_findings set owner_answer = 'build_for_this_school' where id = $1", [c.fNote])).toBeNull();
+        expect(await attempt("update case_findings set owner_answer = 'not_planned' where id = $1", [c.fNote])).toBeNull();
 
         // A contradiction is chosen with its day, or not at all.
         expect((await attempt("update case_contradictions set chosen_at = now() where id = $1", [c.contradiction]))?.constraint).toBe(
@@ -33315,6 +33318,93 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await line(school, "procedure", "Assembly is at 7:45.");
           await client.query("delete from schools where id = $1", [school]);
           expect(one(await client.query<{ n: number }>("select count(*)::int as n from school_rulebook where school_id = $1", [school])).n).toBe(0);
+        });
+      });
+
+      it("modules: the library names no school, a school's staff read its own switches, and only Rahat's applying switches one", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into rahat_modules (key, name, what_it_does) values ('period_attendance', 'Attendance every period', 'Each teacher takes the attendance register in every period, not only the first.')");
+          await client.query("insert into rahat_modules (key, name, what_it_does) values ('bus_tracking', 'Bus tracking', 'Parents see where the school bus is.')");
+          const on = async (school: string, key: string) =>
+            await insId("insert into school_modules (school_id, module_key, switched_on_by) values ($1, $2, null) returning id", [school, key]);
+          const ours = await on(S1, "period_attendance");
+          const theirs = await on(S2, "bus_tracking");
+          await client.query("analyze school_modules");
+          const seen = async () => (await client.query<{ id: string }>("select id from school_modules order by switched_on_at, id")).rows.map((r) => r.id);
+          const library = async () => (await client.query<{ key: string }>("select key from rahat_modules order by key")).rows.map((r) => r.key);
+
+          // Every member of staff reads the school's own switches, and only those.
+          for (const uid of [ADM, P1, TPRI, TSEC, OFF, CNS]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([ours]);
+            expect(await library(), uid).toEqual(["bus_tracking", "period_attendance"]);
+          }
+          await as(P2);
+          expect(await seen()).toEqual([theirs]);
+          // A parent and the Rahat team read no school's switches; the library is anyone's to read.
+          await as(null);
+          await makeTeam();
+          for (const uid of [PAR, GPAR, GPAR2, TEAM]) {
+            await as(uid);
+            expect(await seen(), uid).toEqual([]);
+            expect(await library(), uid).toEqual(["bus_tracking", "period_attendance"]);
+          }
+          await client.query("reset role");
+          await client.query("set local role anon");
+          expect((await attempt("select * from school_modules"))?.code).toBe("42501");
+          expect((await attempt("select * from rahat_modules"))?.code).toBe("42501");
+          await as(null);
+          await asRahat(async () => {
+            expect((await attempt("select * from school_modules"))?.code).toBe("42501");
+            expect((await attempt("select * from rahat_modules"))?.code).toBe("42501");
+          });
+
+          // Nobody signed in, the admin and the Rahat team included, adds a module, switches one or deletes one.
+          for (const uid of [ADM, P1, TEAM]) {
+            await as(uid);
+            expect((await attempt("insert into rahat_modules (key, name, what_it_does) values ('mine', 'Mine', 'Mine.')"))?.code, uid).toBe("42501");
+            expect((await attempt("insert into school_modules (school_id, module_key) values ($1, 'bus_tracking')", [S1]))?.code, uid).toBe("42501");
+            expect((await attempt("update school_modules set switched_off_at = now() where id = $1", [ours]))?.code, uid).toBe("42501");
+            expect((await attempt("delete from school_modules where id = $1", [ours]))?.code, uid).toBe("42501");
+            expect((await attempt("update rahat_modules set name = 'x' where key = 'bus_tracking'"))?.code, uid).toBe("42501");
+          }
+          await as(null);
+
+          // One open switch for a school and a module; a module not in the library is refused.
+          expect((await attempt("insert into school_modules (school_id, module_key) values ($1, 'period_attendance')", [S1]))?.code).toBe("23505");
+          expect((await attempt("insert into school_modules (school_id, module_key) values ($1, 'teleport')", [S1]))?.code).toBe("23503");
+          expect((await attempt("insert into rahat_modules (key, name, what_it_does) values ('Bad Key', 'x', 'x')"))?.constraint).toBe("rahat_modules_key_check");
+          // Born switched on.
+          expect(await hintFrom("insert into school_modules (school_id, module_key, switched_off_at) values ($1, 'bus_tracking', now())", [S1])).toBe("school_module_fixed");
+          // Switched off once, then never changed, and never reopened: switching back on is a new row.
+          for (const set of ["module_key = 'bus_tracking'", "switched_on_at = now() - interval '1 day'", "school_id = '" + S2 + "'"]) {
+            expect(await hintFrom(`update school_modules set ${set} where id = $1`, [ours]), set).toBe("school_module_fixed");
+          }
+          expect((await attempt("update school_modules set switched_off_by = $2 where id = $1", [ours, ADM]))?.constraint).toBe("school_modules_off_check");
+          await client.query("update school_modules set switched_off_at = now() where id = $1", [ours]);
+          expect(await hintFrom("update school_modules set switched_off_at = null where id = $1", [ours])).toBe("school_module_fixed");
+          expect(await hintFrom("update school_modules set switched_off_at = now() + interval '1 day' where id = $1", [ours])).toBe("school_module_fixed");
+          const again = await on(S1, "period_attendance");
+          expect(again).not.toBe(ours);
+          // Deleting the account that switched a module on or off empties the stamp and keeps the row.
+          const gone = randomUUID();
+          await client.query("insert into auth.users (id, email) values ($1, 'switcher@example.test')", [gone]);
+          const stamped = await insId("insert into school_modules (school_id, module_key, switched_on_by) values ($1, 'bus_tracking', $2) returning id", [S1, gone]);
+          await client.query("update school_modules set switched_off_at = now(), switched_off_by = $2 where id = $1", [stamped, gone]);
+          await client.query("delete from auth.users where id = $1", [gone]);
+          expect(one(await client.query("select switched_on_by, switched_off_by, switched_off_at is not null as off from school_modules where id = $1", [stamped]))).toEqual({
+            switched_on_by: null, switched_off_by: null, off: true,
+          });
+          // But a stamp is never put on afterwards, or changed to someone else.
+          expect(await hintFrom("update school_modules set switched_on_by = $2 where id = $1", [stamped, ADM])).toBe("school_module_fixed");
+          expect(await hintFrom("update school_modules set switched_off_by = $2 where id = $1", [stamped, ADM])).toBe("school_module_fixed");
+          // A module still in a school's history stays in the library.
+          expect((await attempt("delete from rahat_modules where key = 'period_attendance'"))?.code).toBe("23503");
+          // A school that goes takes its switches with it.
+          const school = await insId("insert into schools (name, slug) values ('Gone Tomorrow', 'gone-tomorrow') returning id", []);
+          await on(school, "bus_tracking");
+          await client.query("delete from schools where id = $1", [school]);
+          expect(one(await client.query<{ n: number }>("select count(*)::int as n from school_modules where school_id = $1", [school])).n).toBe(0);
         });
       });
 
