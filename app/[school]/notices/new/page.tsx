@@ -75,11 +75,22 @@ export default async function WriteNoticePage({
       return null;
     }),
   ]);
-  // The days the whole school is closed, from today to a year ahead, so the deadline field can name one (#985).
+  // A Section's Class, for a notice to one Section; and the Classes the audiences offer, so each can be asked the calendar.
+  const sectionIds = kinds.filter((k) => k.audience === "section").flatMap((k) => k.options.map((o) => o.id));
+  const sectionRows = sectionIds.length === 0 ? [] : (readData(await actor.supabase.from("sections").select("id, class_level_id").eq("school_id", actor.schoolId).in("id", sectionIds)) ?? []);
+  const classOfSection: Record<string, string> = Object.fromEntries(sectionRows.map((r) => [r.id, r.class_level_id]));
+  const classLevelIds = [...new Set([...kinds.filter((k) => k.audience === "classes").flatMap((k) => k.options.map((o) => o.id)), ...Object.values(classOfSection)])];
+  // The days from today to a year ahead on which the school, or one of those Classes, is closed, so the deadline field can name one (#985).
+  const closedUntil = addDays(today, 400);
   const closed: ClosedDay[] = [];
-  for (let d = today; calendars && d <= addDays(today, 400); d = addDays(d, 1)) {
+  for (let d = today; calendars && d <= closedUntil; d = addDays(d, 1)) {
     const why = closedWhy(schoolDayIn(calendars, d, null));
-    if (why) closed.push({ day: d, why });
+    const classes: Record<string, string> = {};
+    for (const id of classLevelIds) {
+      const w = closedWhy(schoolDayIn(calendars, d, id));
+      if (w) classes[id] = w;
+    }
+    if (why || Object.keys(classes).length > 0) closed.push({ day: d, why: why ?? null, classes });
   }
 
   return (
@@ -104,6 +115,8 @@ export default async function WriteNoticePage({
         templates={templates}
         voiceOn={speechIsOn()}
         closed={closed}
+        closedUntil={closedUntil}
+        classOfSection={classOfSection}
       />
     </section>
   );

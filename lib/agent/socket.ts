@@ -360,7 +360,9 @@ export async function* ask(input: AskInput, deps: SocketDeps): AsyncGenerator<So
   const byRahat = Boolean(input.scheduled || input.ahead);
   // A reply to Rahat's own question ("Which Section is the notice for?" "8-B") is an answer, never a move to a page,
   // though a bare Section label is also the words of that Section's page (#827).
-  const answering = history.at(-1)?.author === "rahat" && history.at(-1)!.body.trimEnd().endsWith("?");
+  // Rahat's question may be followed by a line of help ("... for? You teach 8-A and 8-B."), so any "?" in its last paragraph counts.
+  const lastRahat = history.at(-1)?.author === "rahat" ? history.at(-1)!.body.trimEnd() : "";
+  const answering = lastRahat.split(/\n\s*\n/).at(-1)!.includes("?");
   if ((router ? kind === "go" : true) && !named && !byRahat && !answering && deps.pages) {
     const page = await deps.pages(words).catch(() => null);
     if (page) {

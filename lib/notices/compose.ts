@@ -294,9 +294,9 @@ export function noticesCopy(terms: Terms) {
       optional: "Optional",
       dueLabel: "Deadline",
       dueHint: "If they need to do something by a day.",
-      /** Under the deadline when the whole school is closed that day (#985); the teacher may keep it. */
+      /** Under the deadline when everyone the notice reaches is closed that day (#985); the teacher may keep it. */
       dueClosed: (day: string, why: string, next: string | null) =>
-        `School is closed on ${day} (${why}), so families can't act on that day.${next ? ` The next open day is ${next}.` : ""} You can still keep this date.`,
+        `School is closed on ${day} (${why}).${next ? ` The next open day is ${next}.` : ""} You can still keep this date.`,
       leadLabel: "About how many days does this take?",
       leadHint: "Their bell shows it this many days before the deadline. Leave it empty for something quick.",
       leadUnit: "days",
