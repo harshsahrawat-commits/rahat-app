@@ -25132,7 +25132,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const report = async (staff: string, from: string, to: string, periods: string[] | null = null, reason: string | null = "unwell") =>
       one(await client.query<{ id: string }>(REPORT, [S1, staff, from, to, periods, reason, randomUUID()])).id;
 
-    it("her own leave and her own absence may run to her last day and not past it, and her forms let her choose exactly those days (#1124)", async () => {
+    it("her own leave, her own absence and leave recorded for her may run to her last day and not past it, and the forms let her choose exactly those days (#1124)", async () => {
       await inTx(async (as) => {
         const p = await people();
         const today = await todayIs();
@@ -25149,6 +25149,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const applyForLeave = leaveFormDays(today, false, leftOn);
         const cantComeAsLeave = absenceFormDays(today, leftOn, true);
         const cantComeAsAbsence = absenceFormDays(today, leftOn, false);
+        // Record leave for someone, by the Leave approver: she is offered only when the first day is not after her
+        // last day, and the leave stops there (offeredFrom(), leaveFormDays()).
+        await wholeSchoolApprover();
+        const recordLeave = leaveFormDays(today, true, leftOn);
+        const offered = (from: string) => offeredFrom([{ id: p.tpri, leftOn }], from).length === 1;
+        await as(HM);
+        for (const [from, to] of [[d, after], [after, after]] as const) {
+          expect(await applyHint(p.tpri, p.casual, from, to), `recorded ${from} to ${to}`).toBe("leave_after_leaving");
+          expect(offered(from) && fits(recordLeave, from, to), `Record leave ${from} to ${to}`).toBe(false);
+        }
+        await client.query("savepoint recorded_last_day");
+        expect(await applyHint(p.tpri, p.casual, d, d), `recorded ${d}`).toBe("no error");
+        await client.query("rollback to savepoint recorded_last_day");
+        expect(offered(d) && fits(recordLeave, d, d)).toBe(true);
+        await as(null);
         await as(TPRI);
         // The refusals first: a saved leave or absence would make a later one overlap.
         for (const [from, to] of [[d, after], [after, after]] as const) {
