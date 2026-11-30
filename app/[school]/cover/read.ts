@@ -21,6 +21,7 @@ import { clockInIndia, momentInIndia, shortTime } from "@/lib/timetable/times";
 import {
   buildCoverDay,
   closedSectionsOn,
+  leftOnDay,
   lessonsOn,
   needingCover,
   listedFor,
@@ -32,6 +33,7 @@ import {
   type DayLesson,
   type DayPeriod,
   type DayStaff,
+  type LeftTeacher,
 } from "@/lib/timetable/cover-day";
 import type { CoverRules } from "@/lib/timetable/suggest";
 import { teachingSlots, type TeachingSlot } from "@/lib/timetable/my-lessons";
@@ -357,7 +359,7 @@ export async function readSession(supabase: Supabase, schoolId: string, session:
       lessons[g.id] = named.length > 0 ? `${what}, ${named.join(", ")}` : what;
       subjects[g.id] = subject;
     }
-    return { id: g.id, subjectId: g.subject_id, sectionIds, closedOn: g.closed_on };
+    return { id: g.id, subjectId: g.subject_id, sectionIds, closedOn: g.closed_on, kind: g.kind };
   });
   return {
     session,
@@ -405,6 +407,8 @@ export type CoverPage =
       session: { id: string; name: string };
       periods: DayPeriod[];
       teachers: AbsentTeacher[];
+      /** Teachers whose last day has passed, with their lessons that day that nobody has taken over (leftOnDay(), #1106). */
+      left: LeftTeacher[];
       /** Every member of staff's name, past staff included. */
       names: Record<string, string>;
       labels: CoverLabels;
@@ -493,20 +497,24 @@ export async function readCoverPage(
   const here = teachersHere(data, mine, reach);
   const todays = !current ? null : current.id === session.id ? data : await readSession(supabase, schoolId, current, today, false);
   const coversThisMonth = coversByStaff(monthCovers);
+  const now = day === today ? clockInIndia() : null;
+  const dayAbsences = absences.filter((a) => a.startsOn <= day && day <= a.endsOn);
+  const closedSections = closedSectionsOn(calendars, day, data.classOf);
   const teachers = buildCoverDay({
     day,
-    now: day === today ? clockInIndia() : null,
+    now,
     periods: data.periods,
     lessons: data.lessons,
     groups: data.groups,
-    absences: absences.filter((a) => a.startsOn <= day && day <= a.endsOn),
+    absences: dayAbsences,
     covers,
     coversThisMonth,
     staff,
     mySections: mine,
-    closedSections: closedSectionsOn(calendars, day, data.classOf),
+    closedSections,
     rules: rulesOf(settings),
   });
+  const left = leftOnDay({ day, now, periods: data.periods, lessons: data.lessons, groups: data.groups, absences: dayAbsences, staff, mySections: mine, closedSections });
   const markable = staff
     .filter((s) => here.has(s.id) && !s.isAdmin && s.id !== actor.staffId && (s.leftOn === null || s.leftOn >= today))
     .map((s) => ({ id: s.id, name: s.name }))
@@ -519,6 +527,7 @@ export async function readCoverPage(
     session: { id: session.id, name: session.name },
     periods: data.periods,
     teachers,
+    left,
     names: Object.fromEntries(staff.map((s) => [s.id, s.name])),
     labels: data.labels,
     markable,
@@ -580,6 +589,76 @@ export async function readCoverNeeds(actor: StaffActor, today: string, calendars
     if (need.periods > 0) out.push({ day, periods: need.periods, names: need.teacherIds.map((id) => names.get(id) ?? "") });
   }
   return out;
+}
+
+/** A teacher whose lessons in the person's Sections have no teacher on some day from today to 14 days on, and the first such day (#1106). */
+export type LeftNeed = { staffId: string; name: string; leftOn: string; from: string };
+
+/**
+ * For "Waiting for you": each teacher whose last day has passed, or passes
+ * within the next 14 days, and who still has a lesson after it in the
+ * person's Sections that nobody has taken over (leftOnDay()), with the first
+ * day such a lesson is still to come. Until someone leaves, one read of the
+ * staff with a last day answers: nothing. Only then does it ask whom the
+ * person arranges for, and whether a lesson of one of them in the sessions
+ * of those days still runs from today. A lesson of an earlier session, which
+ * may carry no last day of its own, is not asked.
+ */
+export async function readLeftNeeds(actor: StaffActor, today: string, calendars: readonly DatedCalendar[]): Promise<LeftNeed[]> {
+  const { supabase, schoolId } = actor;
+  const last = addDays(today, COVER_AHEAD);
+  const leavers = await allPages((a, b) => supabase.from("staff").select("id").eq("school_id", schoolId).lt("left_on", last).order("id").range(a, b));
+  if (leavers.length === 0) return [];
+  const mine = await sectionsIArrange(supabase, schoolId);
+  if (mine.size === 0) return [];
+  const sessions = await sessionsBetween(supabase, schoolId, today, last);
+  if (sessions.length === 0) return [];
+  const running = await Promise.all(
+    inPieces(leavers.map((s) => s.id)).map(
+      async (ids) =>
+        readData(
+          await supabase
+            .from("lessons")
+            .select("id")
+            .eq("school_id", schoolId)
+            .in("session_id", sessions.map((s) => s.id))
+            .in("staff_id", ids)
+            .or(`valid_to.is.null,valid_to.gte.${today}`)
+            .limit(1),
+        ) ?? [],
+    ),
+  );
+  if (running.every((r) => r.length === 0)) return [];
+
+  const [absences, staff] = await Promise.all([readAbsences(supabase, schoolId, today, last, { takenBack: true }), readStaff(supabase, schoolId, today)]);
+  const names = new Map(staff.map((s) => [s.id, s.name] as const));
+  // Each session is read once, however many of its days are looked at.
+  const read = new Map<string, Promise<SessionData>>();
+  const found = new Map<string, LeftNeed>();
+  for (let i = 0; i <= COVER_AHEAD; i++) {
+    const day = addDays(today, i);
+    const session = sessionFor(sessions, day);
+    if (!session) continue;
+    if (!read.has(session.id)) read.set(session.id, readSession(supabase, schoolId, session, today, false));
+    const data = await read.get(session.id)!;
+    const left = leftOnDay({
+      day,
+      now: day === today ? clockInIndia() : null,
+      periods: data.periods,
+      lessons: data.lessons,
+      groups: data.groups,
+      absences: absences.filter((a) => a.startsOn <= day && day <= a.endsOn),
+      staff,
+      mySections: mine,
+      closedSections: closedSectionsOn(calendars, day, data.classOf),
+    });
+    for (const t of left) {
+      // A period already over today is past helping; the first lesson still to come counts.
+      if (found.has(t.staffId) || !t.rows.some((r) => r.status === "nobody")) continue;
+      found.set(t.staffId, { staffId: t.staffId, name: names.get(t.staffId) ?? "", leftOn: t.leftOn, from: day });
+    }
+  }
+  return [...found.values()];
 }
 
 /** What a teacher's own "I can't come today" needs: their absences still to come, today's bell times, and what they teach in the days ahead. */

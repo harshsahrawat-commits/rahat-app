@@ -21,7 +21,7 @@ import WelcomeGuideManager, { type GuideClass, type GuideList } from "./WelcomeG
 export async function generateMetadata({ params }: { params: Promise<{ school: string }> }): Promise<Metadata> {
   const { school } = await params;
   return {
-    title: (await isAdminOf(school)) ? ADMIN_COPY.titles.forArea(welcomeGuideCopy(DEFAULT_TERMS).title) : undefined,
+    title: (await isAdminOf(school)) ? ADMIN_COPY.titles.forArea(welcomeGuideCopy(DEFAULT_TERMS).title) : ADMIN_COPY.titles.refused,
   };
 }
 

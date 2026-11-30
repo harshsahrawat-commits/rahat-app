@@ -875,6 +875,35 @@ failed with why. With no receiving domain set nothing is written or sent.
 The owner's name in the email is Harsh. Nothing is sent at a fixed hour:
 the team presses Send.
 
+**As built (A10, reading replies).** `POST /api/mail/received`
+(`app/api/mail/received/route.ts`, `lib/adapting/reply-mail.ts`) takes
+Resend's `email.received` webhook. It checks the Svix signature with
+RESEND_WEBHOOK_SECRET (within five minutes), finds the email of questions by
+the token in the reply address, and keeps the received email once by
+Resend's id. Only a reply from the address that email went to is matched;
+anything else is kept apart with no words. A matched reply's words are
+fetched from Resend's API, read (`readReply`, N10) and saved into the case
+with its stop, and its attachments (ten at most, of the kinds a case takes,
+up to 25 MB each, checked by their bytes) are copied at once into the case's
+own folder under file ids made from Resend's ids, so a second delivery adds
+nothing. A failure Resend may get past is answered 500 and tried again.
+Two differences from the plan's words. The second check on which email a
+reply answers is the address it came from, which must be the address that
+email went to, in place of the email's threading headers: a reply from any
+other address (a colleague, a forward, the same person's second account) is
+kept apart, and the team sees only who wrote and the subject. And a reply
+from an unknown address is not answered, because an automatic answer to an
+unknown sender can start a loop with another automatic answer.
+
+**What the owner sets up for it**, once: in Resend, receiving turned on for
+a subdomain kept for replies (for example `reply.userahat.com`), with the MX
+record Resend shows added at the domain's DNS; a webhook on that account
+for `email.received` pointing at `https://app.userahat.com/api/mail/received`;
+and two settings on Vercel's Production environment, RESEND_WEBHOOK_SECRET
+(the webhook's signing secret) and RAHAT_REPLY_DOMAIN (the subdomain).
+RESEND_API_KEY is already set. Until all three are there, Send sends
+nothing and the webhook answers 503.
+
 ### 5.5 The plan for the school's heads, and applying it
 
 At the start of week two the case's findings become **one plan**, written as a
@@ -1253,7 +1282,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A7 | Built (section 5.7, "As built"). The onboarding's namespace in Supermemory: the copy brought up to date before each night, the search in the nightly run, and the rebuild from the case's rows (memory's re-index command already leaves this namespace alone, N4) | No |
 | A8 | The rehearsal: capability 6 run on NextGen's source collection, whose documents and transcripts contradict each other on purpose and whose right answers are known ([the generation contract](nextgen-generation-contract.md)), scored; the models of section 7 settled with the owner on its results | No |
 | A9 | Built in two parts (section 5.4, "As built"): the record of emails, their questions and the replies; then approving and sending. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
-| A10 | Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
+| A10 | Built (section 5.4, "As built"). Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system as the team's action), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists. Still to come in part 2: the readings through the loader's import code, the procedures as school skills, and the settings a line names in words. Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
