@@ -1121,11 +1121,16 @@ the loader's connection that refuses any database not on this machine.
   `docs/product-map/screens.json`), stamped with who checked and when. The
   plan waits while a gap is unchecked, and while one is marked as already
   done, which is sorted again as a finding that fits; the owner's answer is
-  offered only after the check, and refused before it. A gap Rahat already
-  does is sorted again on the spot as a finding that fits, at the place in
-  Rahat the team chooses. A finding is never added checked, and one sorted
-  again, reworded or whose need is reworded loses its check; a check taken
-  back leaves no stamp. The looking itself is done by Claude Code for the
+  offered only after the check, and refused before it, and it goes with the
+  check whenever the check is taken back, changes its mark or is emptied. A
+  gap Rahat already does is sorted again on the spot as a finding that fits,
+  at the place in Rahat the team chooses, and keeps the check, so the case
+  still shows what was found, by whom and when; no other finding that fits
+  carries one. A finding is never added checked, and one sorted again,
+  reworded or whose need is reworded loses its check; a check taken back
+  leaves no stamp. Rahat has no modules yet, so "Rahat already does this"
+  offers only a place in Rahat; a module as the answer comes with the first
+  module. The looking itself is done by Claude Code for the
   Rahat team; the plan page records it.
 
 ### 5.6 Rahat as a colleague

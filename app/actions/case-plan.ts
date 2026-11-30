@@ -44,7 +44,6 @@ import {
   FINANCE_MAX,
   gapsView,
   isPlanPlace,
-  LIBRARY_FOUND_CHARS,
   PLAN_COPY,
   planBody,
   planNow,
@@ -55,6 +54,7 @@ import {
 import { caseAdd, caseChange, caseRows } from "@/lib/adapting/case-db";
 import { isCaseId } from "@/lib/adapting/case-entry";
 import { caseMemberOfCase, failed, refreshCase, refuse, type CaseMember, type CaseRefusal } from "@/lib/adapting/case-member";
+import { libraryFoundFits } from "@/lib/adapting/library-found";
 import { LIBRARY_MARKS, OWNER_ANSWERS } from "@/lib/adapting/plan";
 import { todayInIndia } from "@/lib/attendance/register";
 import type { Json, Tables } from "@/lib/supabase/database.types";
@@ -283,7 +283,7 @@ export async function markCaseGapLibrary(
   const place = mark === "built" ? (isPlanPlace(input.place) ? input.place : null) : undefined;
   if (place === null) return refuse(r.place, "place");
   const found = mark === null ? null : typeof input.found === "string" ? input.found.trim() : "";
-  if (found !== null && (found.length === 0 || found.length > LIBRARY_FOUND_CHARS)) return refuse(r.found, "found");
+  if (found !== null && !libraryFoundFits(found)) return refuse(r.found, "found");
   const m = await caseMemberOfCase(slug);
   if (!m.ok) return m;
   const read = await readCase(m);
@@ -295,7 +295,15 @@ export async function markCaseGapLibrary(
   const gap = gapsView(read.c).find((g) => g.id === id);
   if (!gap) return refuse(r.notGap);
   if (place !== undefined) {
-    const sorted = await caseChange(m.supabase, "case_findings", m.caseId, id, { outcome: "fits", place, gap_why: null, owner_answer: null });
+    // The finding that fits keeps the check, so the case still shows what was found, by whom and when.
+    const sorted = await caseChange(m.supabase, "case_findings", m.caseId, id, {
+      outcome: "fits",
+      place,
+      gap_why: null,
+      owner_answer: null,
+      library_mark: "built",
+      library_found: found,
+    });
     if (sorted.error) return failed("sorting a gap Rahat already does as one that fits", sorted.error);
     if (sorted.data === null) return refuse(r.gone);
     refresh(m);

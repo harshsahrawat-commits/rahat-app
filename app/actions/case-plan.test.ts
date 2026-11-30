@@ -270,12 +270,34 @@ describe("the owner's answers the plan waits on", () => {
     expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "maybe", found: "x" })).toEqual({ ok: false, error: r.gone });
     setup(rows);
     expect(await markCaseGapLibrary("sunrise", { findingId: id(32), mark: "new", found: "x" })).toEqual({ ok: false, error: r.notGap });
-    // Rahat already does it: sorted again as a finding that fits, at the place the team chose.
-    const built = setup(rows);
-    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "built", found: "Substitution does this.", place: "teaching" })).toEqual({ ok: true, value: undefined });
-    expect(sent(built, "case_change", "case_findings")[0]).toMatchObject({ p_change: { outcome: "fits", place: "teaching", gap_why: null, owner_answer: null } });
     setup(rows);
     expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "built", found: "x", place: "nowhere" })).toEqual({ ok: false, error: r.place, field: "place" });
+  });
+
+  it("a gap Rahat already does is sorted again as a finding that fits, at the place the team chose, and keeps what the team found", async () => {
+    const built = setup({ case_findings: [finding(30, { outcome: "gap", library_mark: null, library_found: null })] });
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "built", found: "  Substitution already keeps who takes each period.  ", place: "teaching" })).toEqual({ ok: true, value: undefined });
+    expect(sent(built, "case_change", "case_findings")).toHaveLength(1);
+    expect(sent(built, "case_change", "case_findings")[0]).toMatchObject({
+      p_id: id(30),
+      p_change: {
+        outcome: "fits",
+        place: "teaching",
+        gap_why: null,
+        owner_answer: null,
+        library_mark: "built",
+        library_found: "Substitution already keeps who takes each period.",
+      },
+    });
+  });
+
+  it("counts what the team found as the database does, by character: 2,000 emoji are kept and 2,001 are refused", async () => {
+    const rows = { case_findings: [finding(30, { outcome: "gap", library_mark: null, library_found: null })] };
+    const kept = setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "new", found: "\u{1F68C}".repeat(2000) })).toEqual({ ok: true, value: undefined });
+    expect(sent(kept, "case_change", "case_findings")).toHaveLength(1);
+    setup(rows);
+    expect(await markCaseGapLibrary("sunrise", { findingId: id(30), mark: "new", found: "\u{1F68C}".repeat(2001) })).toEqual({ ok: false, error: r.found, field: "found" });
   });
 
   it("asks the owner's answer only once the team's check says Rahat does not already do it", async () => {

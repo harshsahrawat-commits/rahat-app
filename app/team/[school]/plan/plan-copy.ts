@@ -73,7 +73,7 @@ export const PLAN_COPY = {
     change: "Change the answer",
   },
   library: {
-    lead: "Before your answer, check what Rahat already has: the code, the code graph, the shared memory and the product map. A module another school has switched on counts.",
+    lead: "Before your answer, check what Rahat already has: the code, the code graph, the shared memory and the product map. Rahat has no modules yet; once it has, one another school has switched on will count too.",
     found: "What you found, or where you looked",
     foundHint: "In plain words, for whoever reads the case next.",
     built: "Rahat already does this",
@@ -129,5 +129,4 @@ export const FINANCE_CHARS = 200;
 export const ACCESS_MAX = 60;
 export const ACCESS_CHARS = 400;
 export const GO_AHEAD_FROM_CHARS = 300;
-/** The longest note of what the check of Rahat found, as the database keeps it. */
-export const LIBRARY_FOUND_CHARS = 2000;
+export { LIBRARY_FOUND_CHARS } from "@/lib/adapting/library-found";
