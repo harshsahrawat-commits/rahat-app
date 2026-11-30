@@ -15,6 +15,10 @@ import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readData } from "@/lib/supabase/read-guard";
 import { MARKER_COOKIE } from "@/lib/supabase/session-cookies";
+import { istDayOf } from "@/lib/admissions/status-view";
+import { todayInIndia } from "@/lib/attendance/register";
+import { schoolWords } from "../admin/school-words";
+import GiveNotice from "./GiveNotice";
 import SignaturePhoto from "./SignaturePhoto";
 
 // "My details" for a member of staff (#225), from the menu under their name:
@@ -25,7 +29,9 @@ import SignaturePhoto from "./SignaturePhoto";
 // switch is offered only on a device where they ticked "Remember this device";
 // and "Your signature", the photo of their handwritten signature Rahat places
 // on a document they sign in Rahat (the signing tail's S2); and "Your pay",
-// the way to My pay, their own salary a month at a time (docs/pay.md).
+// the way to My pay, their own salary a month at a time (docs/pay.md); and
+// "Leaving the school", where they give notice of their last day
+// (./GiveNotice.tsx; docs/leaving-plan.md, Part 1).
 // The [school] layout above has already turned away anyone not of the school.
 export const metadata: Metadata = { title: `${COPY.title} — Rahat` };
 
@@ -36,12 +42,23 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
   const {
     data: { user },
   } = await actor.supabase.auth.getUser();
-  const [meRead, away, photoRead] = await Promise.all([
-    actor.supabase.from("staff").select("full_name, phone").eq("id", actor.staffId).maybeSingle(),
+  const [meRead, away, photoRead, noticeRead, { settings }] = await Promise.all([
+    actor.supabase.from("staff").select("full_name, phone, joined_on, left_on").eq("id", actor.staffId).maybeSingle(),
     readAwaySwitch(actor.supabase, actor.schoolId),
     actor.supabase.rpc("my_signature_image", { p_school_id: actor.schoolId }),
+    // Their open notice, if any: at most one (staff_leaving_notices_one_open).
+    actor.supabase
+      .from("staff_leaving_notices")
+      .select("id, last_day, note, given_at")
+      .eq("school_id", actor.schoolId)
+      .eq("staff_id", actor.staffId)
+      .is("taken_back_at", null)
+      .is("settled_at", null)
+      .maybeSingle(),
+    schoolWords(actor.schoolId),
   ]);
   const me = readData(meRead);
+  const open = readData(noticeRead);
   const photoUrl = await signaturePhotoUrl(readData(photoRead)?.[0]?.storage_path ?? null);
   const marker = (await cookies()).get(MARKER_COOKIE)?.value;
   const now = new Date();
@@ -106,6 +123,14 @@ export default async function MyDetailsPage({ params }: { params: Promise<{ scho
           </Link>
         </p>
       </section>
+      <GiveNotice
+        school={school}
+        today={todayInIndia(now)}
+        noticeDays={settings.staffNoticeDays}
+        joinedOn={me?.joined_on ?? null}
+        leftOn={me?.left_on ?? null}
+        notice={open ? { id: open.id, lastDay: open.last_day, note: open.note, givenOn: istDayOf(open.given_at) } : null}
+      />
     </div>
   );
 }

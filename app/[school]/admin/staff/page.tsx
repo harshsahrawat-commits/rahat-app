@@ -20,7 +20,7 @@ import ClassTeachersManager, { type ResponsibilityView } from "./ClassTeachersMa
 import { staffCopy } from "./copy";
 import DesignationsManager, { type DesignationView } from "./DesignationsManager";
 import KindsManager, { type KindView } from "./KindsManager";
-import { readAllStaff, readResponsibilities, readResponsibilityKinds } from "./read";
+import { readAllStaff, readOpenNotices, readResponsibilities, readResponsibilityKinds } from "./read";
 import AddPersonForm from "./AddPersonForm";
 import type { DutyOption, TitleOption } from "./options";
 import ResponsibilitiesManager from "./ResponsibilitiesManager";
@@ -78,14 +78,14 @@ export default async function StaffPage({
   const { school } = await params;
   const { session: asked } = await searchParams;
   const found = await requireAdminSchool(school);
-  const { terms } = await schoolWords(found.id);
+  const { terms, settings } = await schoolWords(found.id);
   const copy = staffCopy(terms);
   const supabase = await createClient();
 
   // Plain queries, no embeds: staff points at staff_kinds and
   // staff_designations by (id, school_id) pairs, and the page joins the three
   // lists itself, which also gives the holder counts in one pass.
-  const [staffRows, kindsRes, designationsRes, sessions, responsibilities, responsibilityKinds, subjectsRes, classesRes, recentIds] =
+  const [staffRows, kindsRes, designationsRes, sessions, responsibilities, responsibilityKinds, subjectsRes, classesRes, recentIds, notices] =
     await Promise.all([
       readAllStaff(supabase, found.id),
       supabase
@@ -109,6 +109,7 @@ export default async function StaffPage({
         .order("sort_order")
         .order("name"),
       readRecent(supabase, found.id, "staff", { screens: [STAFF_PAGE_SCREEN] }),
+      readOpenNotices(supabase, found.id),
     ]);
   const kindRows = (readData(kindsRes) ?? []).sort((a, b) => {
     const ra = kindRank(a.built_in_key);
@@ -184,6 +185,8 @@ export default async function StaffPage({
     joinedOn: s.joined_on,
     leftOn: s.left_on,
     does: doesLine(work.get(s.id), doesWords),
+    notice: notices.get(s.id) ?? null,
+    noName: !s.full_name?.trim(),
   }));
   // Someone no longer on the staff list drops out of Recent here.
   const recent = inRecentOrder(recentIds, new Map(staff.map((p) => [p.id, p] as const)));
@@ -250,7 +253,14 @@ export default async function StaffPage({
       ) : null}
 
       <div className="mt-14 @min-[46rem]:grid @min-[46rem]:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] @min-[46rem]:gap-12 @min-[64rem]:gap-16">
-        <StaffManager school={found.slug} terms={terms} staff={staff} kinds={kinds} designations={designations} />
+        <StaffManager
+          school={found.slug}
+          terms={terms}
+          staff={staff}
+          kinds={kinds}
+          designations={designations}
+          noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
+        />
         <div className="mt-12 flex min-w-0 flex-col gap-12 @min-[46rem]:mt-0">
           <KindsManager school={found.slug} terms={terms} kinds={kinds} />
           <DesignationsManager school={found.slug} terms={terms} designations={designations} />

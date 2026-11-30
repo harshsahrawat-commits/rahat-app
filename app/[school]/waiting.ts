@@ -83,6 +83,10 @@
  *     asks the school to act by a day still to come, due on that day, until
  *     the person marks it Done (lib/board-circulars/items.ts, read in
  *     ./circulars-read.ts; docs/board-circulars.md).
+ *   - for the admin, each member of staff's notice of leaving waiting to be
+ *     confirmed, until the admin saves a last day for them or they take it
+ *     back (lib/leaving/notice.ts, read in ./leaving-notice-reads.ts;
+ *     docs/leaving-plan.md, Part 1).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
@@ -166,6 +170,8 @@ import { readSectionRules } from "./your-class/attendance-rules-read";
 import { readMyClassSections } from "./your-class/read";
 import { circularItems, circularsUnreadItem } from "@/lib/board-circulars/items";
 import { staffBoardCircularsForLists } from "./circulars-read";
+import { noticeWaitingItem } from "@/lib/leaving/notice";
+import { readOpenStaffNotices } from "./leaving-notice-reads";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -183,7 +189,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
   const own = ownCodes(actor);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late, circulars] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late, circulars, leavingNotices] = await Promise.all([
     // Both by the person's own codes: the admin may take any register and admit children but is not asked to (#1025, #1051).
     own.then((codes) => (takesAttendance({ codes }) ? registerItems(actor, slug, today, calendars) : [])),
     own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
@@ -221,6 +227,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     attendanceRuleWarnings(actor, slug, today, calendars),
     staffLateWork(slug),
     circularsToActOn(actor, slug, today),
+    isAdminRole(actor.role) ? readOpenStaffNotices(actor).then((open) => open.map((n) => noticeWaitingItem(slug, n))) : [],
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -242,7 +249,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const lateWork = withLateWork(slug, late ?? [], prepared.conversations);
   const fromConversations = [...lateWork.conversations, ...lateWork.items];
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings, ...circulars],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings, ...circulars, ...leavingNotices],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };

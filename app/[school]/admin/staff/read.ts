@@ -5,6 +5,7 @@
 
 import type { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-guard";
+import { istDayOf } from "@/lib/admissions/status-view";
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -153,4 +154,25 @@ function scopeOf(code: string, meta: unknown): ResponsibilityKindRow["scope"] {
   if (code === "class_teacher") return "section";
   const scope = metaText(meta, "scope");
   return scope === "section" || scope === "classes" || scope === "subject" ? scope : "none";
+}
+
+/**
+ * The open notices of leaving (docs/leaving-plan.md, Part 1), by the person
+ * they are from: at most one each (staff_leaving_notices_one_open). Given a
+ * member of staff, only theirs. The admin reads every notice of the school.
+ */
+export async function readOpenNotices(
+  supabase: ServerSupabase,
+  schoolId: string,
+  staffId?: string,
+): Promise<Map<string, { id: string; lastDay: string; note: string | null; givenOn: string }>> {
+  let query = supabase
+    .from("staff_leaving_notices")
+    .select("id, staff_id, last_day, note, given_at")
+    .eq("school_id", schoolId)
+    .is("taken_back_at", null)
+    .is("settled_at", null);
+  if (staffId) query = query.eq("staff_id", staffId);
+  const rows = readData(await query) ?? [];
+  return new Map(rows.map((r) => [r.staff_id, { id: r.id, lastDay: r.last_day, note: r.note, givenOn: istDayOf(r.given_at) }] as const));
 }

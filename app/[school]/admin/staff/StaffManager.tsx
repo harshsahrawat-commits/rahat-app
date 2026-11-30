@@ -27,6 +27,8 @@ import {
 } from "@/app/actions/setup-staff";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
+import { NOTICE_WORDS, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
+import { confirmLeavingNotice } from "@/app/actions/leaving-notice";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -48,7 +50,20 @@ export type StaffView = {
   leftOn: string | null;
   /** What they do today, in one line: "Teaches Mathematics to 4-A · Class teacher of 4-A". */
   does: string | null;
+  /** Their open notice of leaving, waiting for the admin to confirm it (docs/leaving-plan.md, Part 1). */
+  notice?: StaffNoticeView | null;
+  /** No name is saved for them, so `name` is their email: Confirm opens the edit form rather than save the email as their name. */
+  noName?: boolean;
 };
+
+/** A member of staff's open notice, as their row shows it. */
+export type StaffNoticeView = { id: string; lastDay: string; note: string | null; givenOn: string };
+
+/**
+ * The school's notice period for staff and today in India, for the words
+ * beside a last day that comes with less notice (lib/leaving/notice.ts).
+ */
+export type NoticeRule = { days: number; today: string };
 
 /** A kind as the add and edit forms offer it. */
 export type KindOption = {
@@ -106,9 +121,11 @@ export default function StaffManager({
   staff,
   kinds,
   designations,
+  noticeRule,
 }: {
   school: string;
   terms: Terms;
+  noticeRule: NoticeRule;
   /** Everyone on the staff, by name. */
   staff: StaffView[];
   /** Every kind, defaults first. */
@@ -146,6 +163,7 @@ export default function StaffManager({
                 copy={copy}
                 kinds={kinds}
                 designations={designations}
+                noticeRule={noticeRule}
                 onLeft={left}
                 onSaid={setAnnounce}
               />
@@ -168,12 +186,14 @@ export function StaffRow({
   onLeft,
   onSaid,
   linked = true,
+  noticeRule,
 }: {
   school: string;
   person: StaffView;
   copy: StaffCopy;
   kinds: KindOption[];
   designations: DesignationOption[];
+  noticeRule: NoticeRule;
   /** In the list the name opens the person's page; on that page it does not. */
   linked?: boolean;
   /** The person has left the list: say so and move the focus. */
@@ -189,6 +209,9 @@ export function StaffRow({
   const [signOutKey, setSignOutKey] = useState(0);
   const remove = useSetupAction();
   const signOut = useSetupAction();
+  const confirm = useSetupAction();
+  // The day Confirm fills into the edit form, for someone with no name saved.
+  const [confirmDay, setConfirmDay] = useState<string | null>(null);
 
   useEffect(() => {
     if (!editing && returnFocus) {
@@ -209,6 +232,7 @@ export function StaffRow({
 
   function closeEdit() {
     setEditing(false);
+    setConfirmDay(null);
     setReturnFocus(true);
   }
 
@@ -242,6 +266,41 @@ export function StaffRow({
         </p>
       ) : null}
 
+      {person.notice && !person.leftOn && !editing ? (
+        <NoticeBanner
+          person={person}
+          notice={person.notice}
+          noticeRule={noticeRule}
+          pending={confirm.pending}
+          error={confirm.error}
+          onConfirm={() => {
+            // With no name or no kind saved, the edit form opens with the day filled in, so the admin sees the box to fill before saving.
+            if (person.noName || !person.kindId) {
+              setConfirmDay(person.notice!.lastDay);
+              setEditing(true);
+              return;
+            }
+            confirm.run(
+              () =>
+                // Confirming is the admin's own Save of the last day, read again from the notice as it stands now: the database settles the notice with it.
+                confirmLeavingNotice(school, person.id, person.notice!.id, {
+                  name: person.name,
+                  kindId: person.kindId ?? "",
+                  designationId: person.designationId,
+                  joinedOn: person.joinedOn,
+                }),
+              {
+                onDone: (result) => {
+                  const day = ("lastDay" in result && result.lastDay) || person.notice!.lastDay;
+                  const saved = NOTICE_WORDS.confirmedSaved(person.name, dayWithWeekday(day) ?? day);
+                  onSaid(result.backWords ? `${saved} ${result.backWords}` : saved);
+                },
+              },
+            );
+          }}
+        />
+      ) : null}
+
       {editing ? (
         <div className="mt-3">
           <h4 className="sr-only">{copy.list.editHeading(person.name)}</h4>
@@ -251,6 +310,8 @@ export function StaffRow({
             copy={copy}
             kinds={kinds}
             designations={designations}
+            noticeRule={noticeRule}
+            leftOnToSave={confirmDay}
             onDone={(saved, back) => {
               closeEdit();
               // What a later or cleared last day gave back, said with the save (#921).
@@ -318,6 +379,8 @@ function StaffEditForm({
   copy,
   kinds,
   designations,
+  noticeRule,
+  leftOnToSave = null,
   onDone,
   onCancel,
 }: {
@@ -326,6 +389,9 @@ function StaffEditForm({
   copy: StaffCopy;
   kinds: KindOption[];
   designations: DesignationOption[];
+  noticeRule: NoticeRule;
+  /** A last day to start from in place of the saved one: their notice's, from Confirm. */
+  leftOnToSave?: string | null;
   onDone: (savedName: string, backWords: string | null) => void;
   onCancel: () => void;
 }) {
@@ -333,7 +399,7 @@ function StaffEditForm({
   const [kindId, setKindId] = useState(person.kindId ?? "");
   const [designationId, setDesignationId] = useState(person.designationId ?? "");
   const [joinedOn, setJoinedOn] = useState(person.joinedOn ?? "");
-  const [leftOn, setLeftOn] = useState(person.leftOn ?? "");
+  const [leftOn, setLeftOn] = useState(leftOnToSave ?? person.leftOn ?? "");
   const [field, setField] = useState<StaffField | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const kindRef = useRef<HTMLSelectElement>(null);
@@ -386,6 +452,9 @@ function StaffEditForm({
   }
 
   const errorFor = (at: StaffField) => (field === at ? action.error : null);
+  // A last day typed now, counted from the notice they gave or, with none, from today (check 8, Mr Khan):
+  // said beside the day, never a refusal (the owner's question 4).
+  const short = typedDayShortWords({ typed: leftOn, saved: person.leftOn, givenOn: person.notice?.givenOn ?? null, today: noticeRule.today, days: noticeRule.days });
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
@@ -469,11 +538,16 @@ function StaffEditForm({
           readOnly={action.pending}
           error={errorFor("leftOn")}
           after={
-            leavingEnds(person.leftOn, leftOn || null)
-              ? `${dayWithWeekday(leftOn) ?? leftOn}. ${copy.fields.leftEnds}`
-              : leavingGivesBack(person.leftOn, leftOn || null)
-                ? `${dayWithWeekday(leftOn) ?? copy.fields.noLastDay}. ${copy.fields.leftBack}`
-                : dayWithWeekday(leftOn)
+            [
+              leavingEnds(person.leftOn, leftOn || null)
+                ? `${dayWithWeekday(leftOn) ?? leftOn}. ${copy.fields.leftEnds}`
+                : leavingGivesBack(person.leftOn, leftOn || null)
+                  ? `${dayWithWeekday(leftOn) ?? copy.fields.noLastDay}. ${copy.fields.leftBack}`
+                  : dayWithWeekday(leftOn),
+              short ? `${short}.` : null,
+            ]
+              .filter(Boolean)
+              .join(" ") || null
           }
           width={WIDTH.date}
           frameClassName="w-full sm:w-auto"
@@ -489,5 +563,47 @@ function StaffEditForm({
       </div>
       <FormMessage error={field ? null : action.error} />
     </form>
+  );
+}
+
+// ─── a notice waiting for the admin ──────────────────────────────────────────
+
+/**
+ * A member of staff's open notice on their row (docs/leaving-plan.md, Part
+ * 1): the day they named, their note, and "Confirm", which saves that day as
+ * their last day through the same Save as the edit form. To save another
+ * day, the admin presses Edit; any last day saved settles the notice.
+ */
+function NoticeBanner({
+  person,
+  notice,
+  noticeRule,
+  pending,
+  error,
+  onConfirm,
+}: {
+  person: StaffView;
+  notice: StaffNoticeView;
+  noticeRule: NoticeRule;
+  pending: boolean;
+  error: string | null;
+  onConfirm: () => void;
+}) {
+  const short = noticeShortWords({ lastDay: notice.lastDay, from: notice.givenOn, noticeDays: noticeRule.days });
+  return (
+    <div className="mt-3 flex max-w-[60rem] flex-col gap-2 rounded-md border border-edge bg-bg p-4">
+      <p className="text-[16px] font-medium leading-[1.5] text-text">
+        {NOTICE_WORDS.banner(person.name, dayWithWeekday(notice.lastDay) ?? notice.lastDay, dayInWords(notice.givenOn) ?? notice.givenOn)}
+      </p>
+      {short ? <p className="text-[15px] leading-[1.5] text-text">{short}.</p> : null}
+      {notice.note ? <p className="text-[15px] leading-[1.5] text-muted">{NOTICE_WORDS.theirNote(notice.note)}</p> : null}
+      <p className="text-[15px] leading-[1.5] text-muted">{NOTICE_WORDS.confirmHint}</p>
+      <div>
+        <PrimaryButton type="button" busy={pending} onClick={onConfirm}>
+          {pending ? NOTICE_WORDS.confirming : NOTICE_WORDS.confirm}
+        </PrimaryButton>
+      </div>
+      <FormMessage error={error} />
+    </div>
   );
 }

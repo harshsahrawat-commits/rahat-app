@@ -38,6 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { checkStaffNotice } from "../lib/leaving/notice";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -34028,6 +34029,42 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await ledger("child_leaving_notice", id)).toEqual([{ action: "child_leaving_notice.told", actor_id: null }]);
         await as(mother.uid);
         expect((await ours(child)).map((n) => n.open)).toEqual([true]);
+      });
+    });
+
+    // Each try is undone, so one notice never stands in the way of the next.
+    const keptByDatabase = async (sql: string, params: unknown[]) => {
+      await client.query("savepoint notice_try");
+      try {
+        await client.query(sql, params);
+        return true;
+      } catch {
+        return false;
+      } finally {
+        await client.query("rollback to savepoint notice_try");
+      }
+    };
+    const long = (n: number, unit = "a") => unit.repeat(n);
+
+    it("the screen's check on a member of staff's notice keeps and refuses what give_leaving_notice keeps and refuses", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        // A Devanagari note and an emoji count one character each, as char_length counts them.
+        const staffCases: { lastDay: string; note: string | null }[] = [
+          { lastDay: today, note: null },
+          { lastDay: addDays(today, 400), note: "  Moving   to Jaipur. " },
+          { lastDay: addDays(today, -1), note: null },
+          { lastDay: addDays(today, 30), note: long(500) },
+          { lastDay: addDays(today, 30), note: long(501) },
+          { lastDay: addDays(today, 30), note: long(250, "न😀") },
+          { lastDay: addDays(today, 30), note: long(251, "न😀") },
+        ];
+        await as(TPRI);
+        for (const c of staffCases) {
+          const screen = checkStaffNotice(c, today);
+          const sent = screen.ok ? [S1, screen.lastDay, screen.note, randomUUID()] : [S1, c.lastDay, c.note, randomUUID()];
+          expect(await keptByDatabase(GIVE, sent), `${c.lastDay} ${c.note?.length}`).toBe(screen.ok);
+        }
       });
     });
 
