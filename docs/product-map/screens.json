@@ -2501,7 +2501,7 @@
      "label": "Search",
      "does": "Shows only the circulars whose title or lines hold every word typed (?q=)",
      "calls": null,
-     "at": "app/[school]/circulars/page.tsx:66"
+     "at": "app/[school]/circulars/page.tsx:67"
     }
    ],
    "leadsTo": [
@@ -2509,13 +2509,13 @@
      "label": "Show every circular",
      "to": "/[school]/circulars",
      "when": "while a search is shown",
-     "at": "app/[school]/circulars/page.tsx:86"
+     "at": "app/[school]/circulars/page.tsx:87"
     },
     {
      "label": "Open the circular",
      "to": null,
      "when": "On each circular Rahat keeps a copy of; opens in a new tab",
-     "at": "app/[school]/circulars/page.tsx:141",
+     "at": "app/[school]/circulars/page.tsx:146",
      "toNote": "Rahat's own copy of the PDF, through /api/circulars/<id>/pdf, which reads the circular as the person before fetching the file"
     }
    ],

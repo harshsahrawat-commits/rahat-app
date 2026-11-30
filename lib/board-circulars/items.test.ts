@@ -126,12 +126,15 @@ describe("the page's search", () => {
 });
 
 describe("when the CBSE circulars can't be read (#1133)", () => {
-  it("says so in For your information, opening the Board circulars page, so a failed read is never an empty list", () => {
-    expect(circularsUnreadItem("dev-school", new Date("2026-11-30T03:00:00Z"))).toEqual({
+  it("says so in Waiting for you once a day, opening the Board circulars page, without ringing the bell", () => {
+    expect(circularsUnreadItem("dev-school", "2026-11-30")).toEqual({
       key: "circulars-unread:2026-11-30",
       what: "Couldn't read the CBSE circulars just now",
-      detail: "Everything else on this page is up to date. Reload the page to try again.",
-      arrivedAt: "2026-11-30T03:00:00.000Z",
+      detail: "The rest of Waiting for you is up to date. Reload the page to try again.",
+      dueOn: null,
+      arrivedOn: "2026-11-30",
+      arrived: null,
+      urgent: false,
       href: "/dev-school/circulars",
       action: "Open Board circulars",
     });

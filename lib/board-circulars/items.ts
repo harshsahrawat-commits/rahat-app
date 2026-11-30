@@ -57,11 +57,12 @@ export const CIRCULAR_COPY = {
   done: "Done",
   /** The item's link. */
   open: "Read it",
-  /** For your information, when the circulars could not be read (#1133). */
+  /** Waiting for you, and the Board circulars page, when the circulars could not be read (#1133). */
   couldntRead: {
     what: "Couldn't read the CBSE circulars just now",
-    detail: "Everything else on this page is up to date. Reload the page to try again.",
+    detail: "The rest of Waiting for you is up to date. Reload the page to try again.",
     action: "Open Board circulars",
+    page: "Couldn't read the circulars just now. Reload the page to try again.",
   },
 } as const;
 
@@ -135,11 +136,12 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
 }
 
 /**
- * "For your information"'s line when the person's circulars could not be
- * read, so a failed read is never shown as no circulars (#1133); one a day,
- * so clearing it clears that day's alone.
+ * "Waiting for you"'s line when the person's circulars could not be read, so
+ * a circular still to act on is never silently missing (#1133). It shows
+ * wherever the list is drawn (the home page, School set-up, My calendar),
+ * arrives once a day, and is Rahat's own, so it does not ring the bell.
  */
-export function circularsUnreadItem(slug: string, now: Date): InfoItem {
+export function circularsUnreadItem(slug: string, today: string): WaitingItem {
   const w = CIRCULAR_COPY.couldntRead;
-  return { key: `circulars-unread:${todayInIndia(now)}`, what: w.what, detail: w.detail, arrivedAt: now.toISOString(), href: `/${slug}/circulars`, action: w.action };
+  return { key: `circulars-unread:${today}`, what: w.what, detail: w.detail, dueOn: null, arrivedOn: today, arrived: null, urgent: false, href: `/${slug}/circulars`, action: w.action };
 }

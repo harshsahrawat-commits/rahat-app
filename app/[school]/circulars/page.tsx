@@ -7,7 +7,7 @@ import { circularMatches, readLastBoardCheck, type BoardCircular } from "@/lib/b
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
-import { RECEIVE_CODE, staffBoardCirculars } from "../circulars-read";
+import { RECEIVE_CODE, staffBoardCircularsForLists } from "../circulars-read";
 
 export const metadata = { title: "Board circulars — Rahat" };
 
@@ -43,12 +43,13 @@ export default async function BoardCircularsPage({
   const today = todayInIndia();
   const [row, circulars, lastCheck] = await Promise.all([
     actor.supabase.from("schools").select("board").eq("id", actor.schoolId).maybeSingle().then(readData),
-    staffBoardCirculars(school),
+    // A failed read says so on the page in place of the list (#1133), never as no circulars.
+    staffBoardCircularsForLists(school),
     readLastBoardCheck(actor.supabase),
   ]);
   const cbse = isCbse(row?.board);
   const q = (Array.isArray(asked.q) ? asked.q[0] : asked.q)?.trim().slice(0, 100) ?? "";
-  const shown = q ? circulars.filter((c) => circularMatches(c, q)) : circulars;
+  const shown = q ? circulars.circulars.filter((c) => circularMatches(c, q)) : circulars.circulars;
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -89,7 +90,11 @@ export default async function BoardCircularsPage({
             ) : null}
           </form>
 
-          {shown.length === 0 ? (
+          {circulars.failed ? (
+            <p role="status" className="mt-8 text-error text-[18px] leading-[1.55]">
+              {words.couldntRead.page}
+            </p>
+          ) : shown.length === 0 ? (
             <p className="mt-8 text-text text-[18px] leading-[1.55]">{q ? words.noneFound(q) : words.none}</p>
           ) : (
             <ul className="mt-8 divide-y divide-border rounded-md border border-border bg-surface">

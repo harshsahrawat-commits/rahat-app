@@ -27,10 +27,10 @@ export const staffBoardCirculars = cache(async (slug: string): Promise<BoardCirc
 
 /**
  * The circulars for the home page's lists ("Waiting for you", "For your
- * information"): a failed read leaves them out and says it failed, so the
- * rest of the home page still opens and "For your information" says the
- * circulars couldn't be read (#1133). The Board circulars page and the
- * principal's tile read staffBoardCirculars() and say a failure their own way.
+ * information") and the Board circulars page: a failed read leaves them out
+ * and says it failed, so the page still opens and says the circulars couldn't
+ * be read (#1133). The principal's tile reads staffBoardCirculars() and says
+ * a failure its own way.
  */
 export const staffBoardCircularsForLists = cache(async (slug: string): Promise<{ circulars: BoardCircular[]; failed: boolean }> => {
   try {
