@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceFormDays, leaveFormDays } from "./form-days";
+import { absenceFormDays, emergencyCanRunLonger, leaveFormDays } from "./form-days";
 
 // The days the staff forms let a person choose (#1124). Monday 30 November
 // 2026. Mrs Gupta is serving her notice and her last day is Wednesday
@@ -51,5 +51,23 @@ describe("Her own absence and leave stop at her last day", () => {
     const mark = absenceFormDays(MON, WED, false);
     expect(mark.toMax("2026-12-01")).toBe(WED);
     expect(absenceFormDays(MON, null, false).toMax("2026-12-01")).toBe("2026-12-31");
+  });
+});
+
+describe("On her last day, Apply for leave does not tell her to apply for the rest from tomorrow (#1128)", () => {
+  it("on Wednesday 2 December, her last day, Mrs Gupta's emergency cannot run longer, so the form leaves out \"For longer, apply for the rest from tomorrow\"", () => {
+    expect(emergencyCanRunLonger(WED, WED)).toBe(false);
+  });
+
+  it("on Monday 30 November, with her last day on Wednesday 2 December, her emergency stops at her last day, so the line is left out too", () => {
+    expect(emergencyCanRunLonger(MON, WED)).toBe(false);
+    // Her last day exactly 31 days on, on Wednesday 30 December: the 31 days and her last day end together.
+    expect(emergencyCanRunLonger(MON, "2026-12-30")).toBe(false);
+  });
+
+  it("Mr Verma, with no last day, and Mrs Rao, whose last day is Friday 15 January, are still told they can apply for the rest from tomorrow", () => {
+    expect(emergencyCanRunLonger(MON, null)).toBe(true);
+    expect(emergencyCanRunLonger(MON, "2027-01-15")).toBe(true);
+    expect(emergencyCanRunLonger(MON, "2026-12-31")).toBe(true);
   });
 });
