@@ -85,7 +85,7 @@ export function couldntCheckToday(last: { checkedAt: string; failed: boolean } |
  * it was first read (a correction does not make it New again); for one Rahat could not read, the day after its reading days;
  * for one with no copy, when it was found.
  */
-function firstShownAt(c: BoardCircular): string {
+export function firstShownAt(c: BoardCircular): string {
   if (c.reading) return c.firstReadAt ?? c.reading.readAt;
   if (!c.hasCopy) return c.foundAt;
   return `${addDays(todayInIndia(new Date(c.foundAt)), READ_DAYS)}T00:00:00+05:30`;

@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-11-30 at c48943d
+verified: 2026-11-30 at d7ab5a2
 ---
 # The board's circulars
 
@@ -178,9 +178,26 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   today" above the list (the newest row of `board_checks`), so an empty morning is never read as
   a quiet one. It has no row in the side menu yet: a row would need the nightly summary's
   list of menu places (`habits_suggest_links()`) changed by a migration. It can be pinned as a
-  Quick link, and the principal's home page is to link to it.
+  Quick link, and the principal's tile opens it.
 
 The items are made in `lib/board-circulars/items.ts` (pure).
+
+## The principal's tile
+
+Under "Your school at a glance" on the principal's home page, "CBSE circulars", in the owner's
+example of 27 November 2026 ("2 new circulars this week, 1 needs action by 15 December"): the
+circulars new in the last seven days, today included, large ("new circulars this week"), counted
+from when each first appears as New above and leaving out one still being read; under it, how
+many still ask the school to act, taken from the person's "Waiting for you" after their Done, so
+the two always agree ("1 needs action by 15 Dec 2026", "2 need action, the first by 10 Dec 2026",
+or "Nothing to act on"); "Rahat couldn't check CBSE's site today" when this morning's check
+failed; the "From Rahat" tag with one line on why ("Rahat reads CBSE's site each morning and says
+which circulars ask your school to act."); and **See every circular**, the way to the page.
+
+Only the principal as the database knows them (`schools_i_principal()`), holding the tick, at a
+school whose own board is CBSE, has the tile; the vice principal and the admin have the
+circulars in their lists and on the page. A failed read says so on the tile, never a number.
+Words in `lib/board-circulars/tile.ts` (pure), the read in `app/[school]/circulars-tile-read.ts`.
 
 ## Still to build
 
