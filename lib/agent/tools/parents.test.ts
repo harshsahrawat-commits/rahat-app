@@ -316,6 +316,16 @@ describe("child_leave", () => {
     ...over,
   });
 
+  it("lists an older leave still waiting for its reason beside the newest twenty (#972)", async () => {
+    const newest = Array.from({ length: 20 }, (_, i) => told({ id: `n${i}`, startsOn: "2026-11-20", endsOn: "2026-11-20" }));
+    const waiting = told({ id: "old", startsOn: "2026-09-01", endsOn: "2026-09-01", reason: null, note: null });
+    const finished = told({ id: "old2", startsOn: "2026-08-01", endsOn: "2026-08-01" });
+    const out = await run(tool("child_leave", reads({ leaves: vi.fn(async () => [...newest, finished, waiting]) })), { child: null });
+    const shown = (out.output as { leaves: { away: string; waitingFor?: string }[] }).leaves;
+    expect(shown).toHaveLength(21);
+    expect(shown.at(-1)).toMatchObject({ away: "1 September", waitingFor: expect.stringContaining("waiting for the reason") });
+  });
+
   it("reads the leaves the school holds, as the child's page lists them, with a button to Leave there", async () => {
     const leaves = vi.fn(async () => [
       told(),

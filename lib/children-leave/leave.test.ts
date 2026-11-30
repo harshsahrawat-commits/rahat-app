@@ -155,6 +155,13 @@ describe("a reason given later", () => {
     expect(leaveLines(given, "school").detail.at(-1)).toBe("Reason given later by Ritu Sharma");
     expect(reasonGivenBy({ reasonGivenSource: "family", reasonGivenByName: null }, "school")).toBe("the family");
   });
+
+  it("says 'you' on the staff side when the reader gave the reason or took the leave back (#965)", () => {
+    const l = leave({ reason: "unwell", reasonGivenAt: "2026-11-19T15:00:00Z", reasonGivenSource: "school", reasonGivenByName: "Ritu Sharma", withdrawnAt: "2026-11-19T16:00:00Z", takenBackSource: "school", takenBackByName: "Ritu Sharma" });
+    expect(leaveLines({ ...l, reasonGivenByMe: true, takenBackByMe: true }, "school").detail.slice(2)).toEqual(["Reason given later by you", "Taken back by you"]);
+    // Another person of the same name is still named.
+    expect(leaveLines({ ...l, reasonGivenByMe: false, takenBackByMe: false }, "school").detail.slice(2)).toEqual(["Reason given later by Ritu Sharma", "Taken back by Ritu Sharma"]);
+  });
 });
 
 describe("the database's refusals in words", () => {
