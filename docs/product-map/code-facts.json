@@ -11128,7 +11128,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/${area.slug}",
      "pattern": "/*/admin/*",
-     "at": "app/[school]/admin/page.tsx:310",
+     "at": "app/[school]/admin/page.tsx:313",
      "from": "screen",
      "targets": [
       "/[school]/admin/[area]",
@@ -11150,7 +11150,7 @@
     {
      "kind": "link",
      "computed": "item.href",
-     "at": "app/[school]/admin/page.tsx:287",
+     "at": "app/[school]/admin/page.tsx:288",
      "from": "screen"
     },
     {
@@ -11613,12 +11613,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/page.tsx:65",
+     "at": "app/[school]/admin/page.tsx:66",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/page.tsx:52",
+     "at": "app/[school]/admin/page.tsx:53",
      "from": "screen"
     },
     {
@@ -11874,6 +11874,11 @@
    ],
    "actions": [
     {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "screen"
+    },
+    {
      "action": "recheck-dated.answerDatedRecheck",
      "at": "components/app/DatedRecheckButtons.tsx:20",
      "from": "screen"
@@ -11897,11 +11902,6 @@
      "action": "recheck.answerRecheck",
      "at": "components/app/RecheckButtons.tsx:16",
      "from": "screen"
-    },
-    {
-     "action": "cleared-items.clearItem",
-     "at": "components/app/ClearButton.tsx:11",
-     "from": "layout"
     },
     {
      "action": "auth.signOut",

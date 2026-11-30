@@ -3308,93 +3308,93 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "The admin who keeps the marks of a test on a day the calendar closed after it was added",
-     "at": "app/[school]/admin/page.tsx:287",
+     "at": "app/[school]/admin/page.tsx:288",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/admin/page.tsx:287",
+     "at": "app/[school]/admin/page.tsx:288",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Departments (Step 6 card)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Who teaches what (Step 7 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Timetable (Step 8 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Leave (Step 9 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Attendance rules (Step 10 card)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Settings (Step 11 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Documents (Step 12 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Welcome guide (Step 13 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
@@ -3563,7 +3563,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:52",
+     "at": "app/[school]/admin/page.tsx:53",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
