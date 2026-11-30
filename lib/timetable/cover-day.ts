@@ -428,6 +428,38 @@ export function leftOnDay(input: Pick<CoverDayInput, "day" | "now" | "periods" |
   return [...byTeacher.values()].sort((a, b) => a.leftOn.localeCompare(b.leftOn) || a.staffId.localeCompare(b.staffId));
 }
 
+/** A teacher the person may mark away, with her last day at the school, if one is set. */
+export type MarkableTeacher = { id: string; name: string; leftOn: string | null };
+
+/**
+ * Whom the person may mark away on the Substitution page, by name: the
+ * teachers in their Sections (`here`), never the admin or themselves, and no
+ * one whose last day has passed by today. The form narrows the list to the day
+ * its absence starts (offeredFrom()) and stops its last day at hers
+ * (lastDayTo()).
+ */
+export function markableOn(staff: readonly DayStaff[], here: ReadonlySet<string>, self: string | null, today: string): MarkableTeacher[] {
+  return staff
+    .filter((s) => here.has(s.id) && !s.isAdmin && s.id !== self && (s.leftOn === null || s.leftOn >= today))
+    .map((s) => ({ id: s.id, name: s.name, leftOn: s.leftOn }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+/**
+ * The teachers "Mark a teacher absent" offers for an absence starting on
+ * `from`: report_absence() refuses an absence that runs past a last day
+ * (absence_after_leaving), so a teacher whose last day is before `from` is
+ * not offered. Offering her led only to that refusal (#1121).
+ */
+export function offeredFrom<T extends { leftOn: string | null }>(teachers: readonly T[], from: string): T[] {
+  return teachers.filter((t) => t.leftOn === null || t.leftOn >= from);
+}
+
+/** The last day the form lets an absence run to: the teacher's last day at the school, or `latest` (the form's own limit), whichever is sooner. */
+export function lastDayTo(leftOn: string | null, latest: string): string {
+  return leftOn !== null && leftOn < latest ? leftOn : latest;
+}
+
 /** How many of the day's periods still need cover, and whose they are. */
 export function needingCover(day: AbsentTeacher[]): { periods: number; teacherIds: string[] } {
   const teachers = day.filter((t) => t.rows.some((r) => r.status === "needs"));

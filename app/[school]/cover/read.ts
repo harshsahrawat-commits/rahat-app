@@ -22,6 +22,7 @@ import {
   buildCoverDay,
   closedSectionsOn,
   leftOnDay,
+  markableOn,
   lessonsOn,
   needingCover,
   listedFor,
@@ -29,6 +30,7 @@ import {
   type AbsentTeacher,
   type DayAbsence,
   type DayCover,
+  type MarkableTeacher,
   type DayGroup,
   type DayLesson,
   type DayPeriod,
@@ -414,10 +416,12 @@ export type CoverPage =
       labels: CoverLabels;
       /**
        * The teachers the person may mark absent: those who teach in their
-       * Sections, never themselves. Their own absence is "I can't come today",
+       * Sections, never themselves, and no one whose last day has passed,
+       * each with her last day so the form offers her only up to it
+       * (markableOn()). Their own absence is "I can't come today",
        * an emergency today and leave on a later day (docs/leave.md).
        */
-      markable: { id: string; name: string }[];
+      markable: MarkableTeacher[];
       /**
        * Of those away on leave, whose leave the person may end: their own, or
        * one they approve today. Only they may mark one back, which ends the
@@ -515,10 +519,7 @@ export async function readCoverPage(
     rules: rulesOf(settings),
   });
   const left = leftOnDay({ day, now, periods: data.periods, lessons: data.lessons, groups: data.groups, absences: dayAbsences, staff, mySections: mine, closedSections });
-  const markable = staff
-    .filter((s) => here.has(s.id) && !s.isAdmin && s.id !== actor.staffId && (s.leftOn === null || s.leftOn >= today))
-    .map((s) => ({ id: s.id, name: s.name }))
-    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+  const markable = markableOn(staff, here, actor.staffId, today);
   return {
     kind: "day",
     today,
