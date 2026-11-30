@@ -29,7 +29,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { CIRCULAR_EFFORT, DEFAULT_MODEL } from "@/lib/ai-models";
 import type { Asker } from "@/lib/jev/system-one";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
-import { actByFrom } from "./dates";
+import { actByFrom, datesIn } from "./dates";
 import { decide, decideWithoutJudge, QUESTIONS, type Judged } from "./judgments";
 import { BOARD_BUCKET, CHECK_FROM_HOUR, hourInIndia } from "./watch";
 
@@ -139,9 +139,27 @@ export function secondLine(summary: string): string | null {
   return summary.split("\n")[1]?.trim() || null;
 }
 
-/** Whether the second line says the circular asks nothing of schools. */
+/**
+ * Whether the second line is the prompt's own words for a circular that asks
+ * nothing of schools. Only those words count: "For information and necessary
+ * action: ... by 21.10.2026" asks something, and keeps its deadline.
+ */
 export function saysForInformation(summary: string): boolean {
-  return /^for information\b/i.test(secondLine(summary) ?? "");
+  return /^for information:\s*schools need do nothing\b/i.test(secondLine(summary) ?? "");
+}
+
+/**
+ * The day to act by that the second line names, only when it names one date
+ * or one span ("from 09.11.2026 to 19.12.2026", its last day). Two dates that
+ * are not one span ("by 21 October 2026 for the examinations from 15 February
+ * 2027") give none, since the later may be no deadline.
+ */
+export function secondLineActBy(line: string | null, publishedOn: string | null): string | null {
+  if (!line) return null;
+  const count = new Set(datesIn(line)).size;
+  if (count === 1) return actByFrom(line, publishedOn);
+  if (count === 2 && /\bfrom\b.*\b(to|till|until)\b/i.test(line)) return actByFrom(line, publishedOn);
+  return null;
 }
 
 async function judgeOrNot(
@@ -157,7 +175,7 @@ async function judgeOrNot(
     // date gives way to the date the second line names: both are the
     // circular's words read in code, never a date worked out. Without a judge
     // only the quote counts, since a second line's dates may be no deadline.
-    return decide(await asker.ask(state, QUESTIONS), actBy ?? actByFrom(secondLine(lines.summary), circular.publishedOn));
+    return decide(await asker.ask(state, QUESTIONS), actBy ?? secondLineActBy(secondLine(lines.summary), circular.publishedOn));
   } catch (e) {
     console.error("[board-circulars] judging failed:", e instanceof Error ? e.message : "unknown error");
     return decideWithoutJudge(actBy);
