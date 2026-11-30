@@ -271,6 +271,16 @@ describe("the plan for the notice period: Mrs Gupta's classes after her last day
     expect(plan.nextClassTeacher).toEqual([{ sectionId: sectionId("6-B"), label: "6-B", standIn: { staffId: "das", name: "Mr Das", periodsAWeek: 1 } }]);
   });
 
+  it("does not count 7-A as hers when she was named its Class teacher from Monday 1 February, after her last day, so Apply is not refused", () => {
+    // Saving her last day cut that post down to 1 February alone (20261123120000_last_day_gives_back.sql): it still ends after her last day.
+    const classTeachers = postsFor([post("gupta", "7-A", "2027-02-01", "2027-02-01")]);
+    expect(classTeachers).toEqual([
+      { staffId: "gupta", sectionId: sectionId("6-B") },
+      { staffId: "verma", sectionId: sectionId("8-A") },
+    ]);
+    expect(noticePlan(timetable({ classTeachers }), RULES).nextClassTeacher.map((c) => c.label)).toEqual(["6-B"]);
+  });
+
   it("does not plan again 6-B's Class teacher post once Apply has handed it over", () => {
     expect(postsFor([], new Set([sectionId("6-B")]))).toEqual([{ staffId: "verma", sectionId: sectionId("8-A") }]);
   });
