@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-29 at 1b0e6e2
+verified: 2026-11-30 at f25c62f
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -970,6 +970,15 @@ version is a row of `case_plans`.
   version, checks it and records the go-ahead on it, so the version applied
   says which account to follow. Either can be taken back while the plan is
   not applied; the check cannot be taken back while the go-ahead stands.
+- **The PDF the school keeps** (28 November 2026). Once the owner has
+  checked a version, the page offers it as a PDF
+  (`/api/team/plans/<version>/pdf`, `lib/adapting/plan-print.ts`): the same
+  parts in the same words as the page, on A4, for him to send to the
+  principal and the school's other decision makers, who give their go-ahead
+  on it (the owner, 28 November 2026). Only a version he checked prints, so
+  the school reads what he read; it carries no name of who said what, is
+  printed afresh each time and kept nowhere, and opens for the Rahat team
+  only.
 - **Not yet here:** sorting a finding by hand (the nightly run sorts them; an
   unsorted one keeps the plan from the heads), and applying the plan (A12).
 
