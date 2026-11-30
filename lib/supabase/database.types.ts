@@ -2845,6 +2845,96 @@ export type Database = {
           },
         ]
       }
+      child_leaving_notices: {
+        Row: {
+          id: string
+          last_day: string
+          new_school: string | null
+          reason: string
+          request_key: string
+          school_id: string
+          settled_at: string | null
+          settled_by_staff_id: string | null
+          settled_last_day: string | null
+          student_id: string
+          taken_back_at: string | null
+          taken_back_by_guardian_id: string | null
+          told_at: string
+          told_by_guardian_id: string | null
+          told_by_name: string
+        }
+        Insert: {
+          id?: string
+          last_day: string
+          new_school?: string | null
+          reason: string
+          request_key: string
+          school_id: string
+          settled_at?: string | null
+          settled_by_staff_id?: string | null
+          settled_last_day?: string | null
+          student_id: string
+          taken_back_at?: string | null
+          taken_back_by_guardian_id?: string | null
+          told_at?: string
+          told_by_guardian_id?: string | null
+          told_by_name: string
+        }
+        Update: {
+          id?: string
+          last_day?: string
+          new_school?: string | null
+          reason?: string
+          request_key?: string
+          school_id?: string
+          settled_at?: string | null
+          settled_by_staff_id?: string | null
+          settled_last_day?: string | null
+          student_id?: string
+          taken_back_at?: string | null
+          taken_back_by_guardian_id?: string | null
+          told_at?: string
+          told_by_guardian_id?: string | null
+          told_by_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "child_leaving_notices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "child_leaving_notices_settled_by_staff_id_school_id_fkey"
+            columns: ["settled_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "child_leaving_notices_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "child_leaving_notices_taken_back_by_guardian_id_school_id_fkey"
+            columns: ["taken_back_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "child_leaving_notices_told_by_guardian_id_school_id_fkey"
+            columns: ["told_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       class_book_lists: {
         Row: {
           class_level_id: string
@@ -10035,6 +10125,70 @@ export type Database = {
           },
         ]
       }
+      staff_leaving_notices: {
+        Row: {
+          given_at: string
+          id: string
+          last_day: string
+          note: string | null
+          request_key: string
+          school_id: string
+          settled_at: string | null
+          settled_by_staff_id: string | null
+          settled_last_day: string | null
+          staff_id: string
+          taken_back_at: string | null
+        }
+        Insert: {
+          given_at?: string
+          id?: string
+          last_day: string
+          note?: string | null
+          request_key: string
+          school_id: string
+          settled_at?: string | null
+          settled_by_staff_id?: string | null
+          settled_last_day?: string | null
+          staff_id: string
+          taken_back_at?: string | null
+        }
+        Update: {
+          given_at?: string
+          id?: string
+          last_day?: string
+          note?: string | null
+          request_key?: string
+          school_id?: string
+          settled_at?: string | null
+          settled_by_staff_id?: string | null
+          settled_last_day?: string | null
+          staff_id?: string
+          taken_back_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_leaving_notices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_leaving_notices_settled_by_staff_id_school_id_fkey"
+            columns: ["settled_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "staff_leaving_notices_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_admissions: {
         Row: {
           admitted_on: string
@@ -11593,6 +11747,13 @@ export type Database = {
           relation: string | null
         }[]
       }
+      child_leaving_teller: {
+        Args: { p_student: string; s: string }
+        Returns: {
+          guardian_id: string
+          name: string
+        }[]
+      }
       // Kept by hand, for the same reason: a part the caller is not shown, or
       // one never recorded, is empty.
       child_record: {
@@ -12004,6 +12165,11 @@ export type Database = {
       give_child_leave_reason: {
         Args: { p_leave: string; p_note?: string | null; p_reason: string }
         Returns: undefined
+      }
+      // Kept by hand: the note is optional.
+      give_leaving_notice: {
+        Args: { p_key: string; p_last_day: string; p_note: string | null; p_school: string }
+        Returns: string
       }
       give_notice_file: {
         Args: { p_file: string; p_notice: string; p_student: string }
@@ -12759,6 +12925,23 @@ export type Database = {
           withdrawn_at: string | null
         }[]
       }
+      // Kept by hand: the new school is optional, and an open notice has not
+      // been settled or taken back; Postgres records no nullability for a
+      // RETURNS TABLE column.
+      parent_child_leaving_notices: {
+        Args: { stu: string }
+        Returns: {
+          id: string
+          last_day: string
+          new_school: string | null
+          reason: string
+          settled_at: string | null
+          settled_last_day: string | null
+          taken_back_at: string | null
+          told_at: string
+          told_by_name: string
+        }[]
+      }
       // Kept by hand: a test can have no part of assessment and no date, and
       // an absent child has no mark; Postgres records no nullability for a
       // RETURNS TABLE column.
@@ -13448,6 +13631,7 @@ export type Database = {
         Returns: { body: Json; document_id: string; title: string }[]
       }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
+      schools_i_read_leaving_children: { Args: Record<PropertyKey, never>; Returns: string[] }
       section_children_on_leave: {
         Args: { p_day: string; p_section: string }
         Returns: { student_id: string }[]
@@ -13864,7 +14048,9 @@ export type Database = {
       sync_section_teaching: { Args: { p_section: string }; Returns: undefined }
       sync_student_subjects: { Args: { p_session: string; p_student: string }; Returns: undefined }
       take_back_attendance_mark: { Args: { p_mark: string }; Returns: Json }
+      take_back_child_leaving: { Args: { p_notice: string }; Returns: undefined }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
+      take_back_leaving_notice: { Args: { p_notice: string }; Returns: undefined }
       tap_to_complete: {
         Args: { p_signing: string }
         Returns: undefined
@@ -13913,6 +14099,18 @@ export type Database = {
           telling_id: string
           telling_state: string
         }[]
+      }
+      // Kept by hand: the new school is optional.
+      tell_school_child_leaving: {
+        Args: {
+          p_key: string
+          p_last_day: string
+          p_new_school: string | null
+          p_reason: string
+          p_school: string
+          p_student: string
+        }
+        Returns: string
       }
       telling_should_not_have_gone: {
         Args: { p_telling: string }

@@ -62,6 +62,9 @@ export const SETTING_KEYS = [
   "cover_principal",
   "cover_order",
   "late_work_step_days",
+  "staff_notice_days",
+  "family_notice_days",
+  "leaver_access_days",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -90,6 +93,18 @@ export type CoverOrder = (typeof COVER_ORDER)[number];
 /** How many school days late work waits at each step before it moves up the line (the owner, 27 November 2026). */
 export const LATE_WORK_STEP_DAYS_RANGE = { min: 1, max: 5 } as const;
 
+/**
+ * The notice period (docs/leaving-plan.md, Part 1; the owner, 29 November
+ * 2026): how many days' notice a member of staff gives, and how many a
+ * family gives. A family's is at most 60 days, as far ahead as the office can
+ * record a leaving (LEAVING_DAYS_AHEAD, lib/admissions/leaving.ts). Neither
+ * refuses a last day: the screens say when one comes with less notice.
+ */
+export const STAFF_NOTICE_DAYS_RANGE = { min: 0, max: 180 } as const;
+export const FAMILY_NOTICE_DAYS_RANGE = { min: 0, max: 60 } as const;
+/** How many days after their last day a member of staff still signs in to their own things (the plan's Part 9, from L10). */
+export const LEAVER_ACCESS_DAYS_RANGE = { min: 0, max: 14 } as const;
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -110,6 +125,12 @@ export type SchoolSettings = {
   coverOrder: CoverOrder;
   /** How many school days late work waits at each step before it moves up the line. */
   lateWorkStepDays: number;
+  /** How many days' notice a member of staff gives. */
+  staffNoticeDays: number;
+  /** How many days' notice a family gives. */
+  familyNoticeDays: number;
+  /** How many days after their last day a member of staff still signs in to their own things. */
+  leaverAccessDays: number;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -123,6 +144,9 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   coverPrincipal: "never",
   coverOrder: "knows_the_class",
   lateWorkStepDays: 1,
+  staffNoticeDays: 30,
+  familyNoticeDays: 30,
+  leaverAccessDays: 2,
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -160,6 +184,19 @@ function isLateWorkStepDays(value: unknown): value is number {
     value <= LATE_WORK_STEP_DAYS_RANGE.max
   );
 }
+
+function isWholeIn(range: { min: number; max: number }, value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= range.min && value <= range.max;
+}
+
+/** The whole-number settings of the notice period, each with its range. */
+const NOTICE_RANGES = {
+  staff_notice_days: STAFF_NOTICE_DAYS_RANGE,
+  family_notice_days: FAMILY_NOTICE_DAYS_RANGE,
+  leaver_access_days: LEAVER_ACCESS_DAYS_RANGE,
+} as const;
+type NoticeKey = keyof typeof NOTICE_RANGES;
+const isNoticeKey = (key: string): key is NoticeKey => Object.hasOwn(NOTICE_RANGES, key);
 
 function isQuietHours(value: unknown): value is QuietHours {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
@@ -201,6 +238,10 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (COVER_ORDER as readonly unknown[]).includes(value);
     case "late_work_step_days":
       return isLateWorkStepDays(value);
+    case "staff_notice_days":
+    case "family_notice_days":
+    case "leaver_access_days":
+      return isWholeIn(NOTICE_RANGES[key], value);
     default:
       return false;
   }
@@ -228,6 +269,9 @@ export function settingsFromRows(
     else if (key === "cover_principal") out.coverPrincipal = value as CoverPrincipal;
     else if (key === "cover_order") out.coverOrder = value as CoverOrder;
     else if (key === "late_work_step_days") out.lateWorkStepDays = value as number;
+    else if (key === "staff_notice_days") out.staffNoticeDays = value as number;
+    else if (key === "family_notice_days") out.familyNoticeDays = value as number;
+    else if (key === "leaver_access_days") out.leaverAccessDays = value as number;
   }
   return out;
 }
@@ -256,6 +300,14 @@ export function parseSettingInput(key: SettingKey, raw: string): SettingInput {
     if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
     const n = Number(text);
     if (!isLateWorkStepDays(n)) return { ok: false, reason: "out_of_range" };
+    return { ok: true, value: n };
+  }
+  if (isNoticeKey(key)) {
+    // An empty box is Rahat's default (30, 30 or 2 days): the row is removed.
+    if (text === "") return { ok: true, value: null };
+    if (!/^\d+$/.test(text)) return { ok: false, reason: "not_a_whole_number" };
+    const n = Number(text);
+    if (!isWholeIn(NOTICE_RANGES[key], n)) return { ok: false, reason: "out_of_range" };
     return { ok: true, value: n };
   }
   if (key === "cover_max_a_day") {

@@ -62,6 +62,9 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   cover_principal: "whether the principal is suggested as a substitute: never, or only when nobody else is free",
   cover_order: "whom Rahat suggests first as a substitute: whoever already teaches the class, or whoever has taken fewest",
   late_work_step_days: "how many school days late work waits with one person before it moves up to the one above them, then the principal",
+  staff_notice_days: "how many days' notice a member of staff gives before their last day",
+  family_notice_days: "how many days' notice a family gives before their child's last day, at most 60",
+  leaver_access_days: "how many days after their last day a member of staff still signs in to their own payslips, files and messages",
 };
 
 /**
