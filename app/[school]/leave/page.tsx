@@ -153,7 +153,7 @@ export default async function LeavePage({ params }: { params: Promise<{ school: 
                     {LEAVE_COPY.apply.heading}
                   </h2>
                   <p className={`mt-2 text-[15px] leading-[1.55] text-muted ${PROSE}`}>{LEAVE_COPY.apply.hint}</p>
-                  <ApplyForm id="apply" mode="self" slug={school} today={today} drawnAt={drawnAt} types={page.types} />
+                  <ApplyForm id="apply" mode="self" slug={school} today={today} drawnAt={drawnAt} types={page.types} leftOn={page.myLeftOn} />
                 </section>
               ) : null}
               <section aria-labelledby="mine-heading">

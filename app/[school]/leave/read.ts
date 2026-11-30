@@ -71,6 +71,8 @@ export type LeavePageData = {
   emergencies: EmergencyToDecide[];
   toEnd: LeaveToEnd[];
   people: LeavePerson[];
+  /** The person's own last day at the school, if one is set: her form lets no leave run past it (#1124). */
+  myLeftOn: string | null;
 };
 
 type LeaveRow = {
@@ -475,7 +477,7 @@ async function saidBackToday(
 export async function readLeavePage(actor: StaffActor, today: string): Promise<LeavePageData> {
   const { supabase, schoolId, staffId } = actor;
   const takesLeave = !isAdminRole(actor.role);
-  const [types, balancesRes, mineRes, everyone] = await Promise.all([
+  const [types, balancesRes, mineRes, everyone, me] = await Promise.all([
     schoolTypes(supabase, schoolId),
     takesLeave ? supabase.rpc("leave_balances", { p_school: schoolId, p_staff: staffId, p_day: today }) : null,
     takesLeave
@@ -489,6 +491,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
           .limit(200)
       : null,
     readPeopleIApprove(supabase, schoolId, today, { withLeavers: true }),
+    supabase.from("staff").select("left_on").eq("id", staffId).eq("school_id", schoolId).maybeSingle(),
   ]);
   // Former colleagues only for their emergencies still to decide; everything else is of the staff still here.
   const people = stillHere(everyone, today);
@@ -517,6 +520,7 @@ export async function readLeavePage(actor: StaffActor, today: string): Promise<L
     emergencies: await readEmergenciesToDecide(actor, today, everyone),
     toEnd: await readLeaveToEnd(actor, today, people),
     people,
+    myLeftOn: readData(me)?.left_on ?? null,
   };
 }
 
