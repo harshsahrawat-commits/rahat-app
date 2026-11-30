@@ -44655,7 +44655,7 @@
      "kind": "link",
      "written": "/${slug}/leave",
      "pattern": "/*/leave",
-     "at": "app/[school]/cover/AbsenceForm.tsx:269",
+     "at": "app/[school]/cover/AbsenceForm.tsx:285",
      "from": "screen",
      "targets": [
       "/[school]/leave"
@@ -57894,7 +57894,7 @@
      "kind": "link",
      "written": "/${slug}/leave",
      "pattern": "/*/leave",
-     "at": "app/[school]/cover/AbsenceForm.tsx:269",
+     "at": "app/[school]/cover/AbsenceForm.tsx:285",
      "from": "screen",
      "targets": [
       "/[school]/leave"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, leftOnDay, lessonsOn, listedFor, needingCover, taughtIn, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
+import { absenceIn, awayOn, buildCoverDay, isIsoDay, isoWeekday, leftOnDay, lessonsOn, listedFor, lastDayTo, markableOn, needingCover, offeredFrom, taughtIn, type CoverDayInput, type DayAbsence, type DayGroup, type DayLesson } from "./cover-day";
 
 // One day of cover as the Cover page reads it (docs/timetable.md, "The Cover
 // page"). Tuesday 17 November 2026: Mrs Sharma (3-A's English) is away.
@@ -347,5 +347,32 @@ describe("leftOnDay", () => {
     const lessons = [...gupta().lessons, onFriday("k1", "khan", "hin6b", "p3")];
     expect(leftOnDay(gupta({ staff, lessons })).map((t) => t.staffId)).toEqual(["khan", "gupta"]);
     expect(needingCover(buildCoverDay(gupta({ staff, lessons })))).toEqual({ periods: 0, teacherIds: [] });
+  });
+});
+
+describe("markableOn, offeredFrom and lastDayTo", () => {
+  const TODAY = "2026-11-30"; // Monday
+  const person = (id: string, name: string, leftOn: string | null = null, isAdmin = false) => ({ id, name, isAdmin, isPrincipal: false, leftOn });
+  const staff = [person("gupta", "Mrs Gupta", "2026-12-02"), person("verma", "Mr Verma"), person("iyer", "Mrs Iyer"), person("anita", "Anita Admin", null, true)];
+  const here = new Set(["gupta", "verma", "iyer", "anita"]);
+  const names = (list: readonly { name: string }[]) => list.map((t) => t.name);
+
+  it("on the Substitution page for Thursday 3 December, Mark a teacher absent no longer offers Mrs Gupta, whose last day is Wednesday 2 December; on the page for 2 December it does (#1121)", () => {
+    const list = markableOn(staff, here, "verma", TODAY);
+    expect(names(offeredFrom(list, "2026-12-03"))).toEqual(["Mrs Iyer"]);
+    expect(names(offeredFrom(list, "2026-12-02"))).toEqual(["Mrs Gupta", "Mrs Iyer"]);
+  });
+
+  it("moving the form's first day back to Tuesday 1 December offers her again, and her absence can run to Wednesday 2 December at most", () => {
+    const list = markableOn(staff, here, "verma", TODAY);
+    expect(names(offeredFrom(list, "2026-12-01"))).toEqual(["Mrs Gupta", "Mrs Iyer"]);
+    expect(lastDayTo("2026-12-02", "2026-12-31")).toBe("2026-12-02");
+    expect(lastDayTo(null, "2026-12-31")).toBe("2026-12-31");
+    expect(lastDayTo("2027-03-31", "2026-12-31")).toBe("2026-12-31");
+  });
+
+  it("never offers the admin, the person themselves, a teacher not teaching in their Sections, or one whose last day passed before today", () => {
+    const withKhan = [...staff, person("khan", "Mr Khan", "2026-11-28")];
+    expect(markableOn(withKhan, new Set(["gupta", "verma", "anita", "khan"]), "verma", TODAY)).toEqual([{ id: "gupta", name: "Mrs Gupta", leftOn: "2026-12-02" }]);
   });
 });
