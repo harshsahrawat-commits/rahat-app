@@ -4,7 +4,7 @@ import { FEEDBACK_MAX, FEEDBACK_WORDS } from "./words";
 
 /**
  * What a screen checks before sending feedback, and the database's refusals
- * in words (send_feedback(), migration 20261130090000; the database's own
+ * in words (send_feedback(), migration 20261130190000; the database's own
  * checks are proven in the RLS suite).
  */
 

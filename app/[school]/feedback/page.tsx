@@ -15,7 +15,7 @@ import StaffFeedback from "./StaffFeedback";
 // sent, newest first.
 //
 // Only the person's own, read through their own session: the table's one rule
-// lets its writer alone read a row (migration 20261130090000), and the Rahat
+// lets its writer alone read a row (migration 20261130190000), and the Rahat
 // team reads a school's through team_feedback(). Nobody at the school, the
 // admin and the principal included, reads what anyone sent. The [school]
 // layout above has already turned away anyone not of the school.

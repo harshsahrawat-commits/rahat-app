@@ -5,7 +5,7 @@
  * (docs/adapting-plan.md, section 5.8, pull request F1; the owner, 28
  * November 2026). Who is asking is re-read from their sign-in
  * (staffForAction, which calls getUser), and the row is written through
- * their own session by send_feedback() (migration 20261130090000), which
+ * their own session by send_feedback() (migration 20261130190000), which
  * checks again that they are on the school's staff today. Only the Rahat
  * team and the person read it back: nothing goes to the school.
  *

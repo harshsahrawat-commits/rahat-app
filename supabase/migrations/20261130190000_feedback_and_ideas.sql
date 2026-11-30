@@ -30,7 +30,7 @@
 -- SAFE FOR THE DEPLOYED APP. Everything here is new except §4, which only
 -- adds a page to a list; the app on production calls nothing new until the
 -- code that comes with this migration is deployed. Its reverse is
--- supabase/reverse/20261130090000_feedback_and_ideas.sql.
+-- supabase/reverse/20261130190000_feedback_and_ideas.sql.
 
 -- §1 ─────────────────────────────────────────────────────────────────────────
 

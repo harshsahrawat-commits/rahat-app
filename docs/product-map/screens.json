@@ -1889,7 +1889,7 @@
     }
    ],
    "differences": "Each person sees only what they sent (the owner's answer 3a, 28 November 2026): no shared board, no votes.",
-   "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261130090000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. The fortnightly review (F2) and hearing back (F3) come later (docs/adapting-plan.md, section 5.8)."
+   "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261130190000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. The fortnightly review (F2) and hearing back (F3) come later (docs/adapting-plan.md, section 5.8)."
   },
   {
    "route": "/[school]/cover",
@@ -15521,7 +15521,7 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page asks is_rahat_team() again; the list comes from team_feedback() (migration 20261130090000), which refuses anyone not on the team before it reads anything. The fortnightly review across schools (F2) comes later (docs/adapting-plan.md, section 5.8). Not indexed by search engines."
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page asks is_rahat_team() again; the list comes from team_feedback() (migration 20261130190000), which refuses anyone not on the team before it reads anything. The fortnightly review across schools (F2) comes later (docs/adapting-plan.md, section 5.8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",
@@ -17944,7 +17944,7 @@
     }
    ],
    "differences": "A parent sends and reads back only their own, at each school where they have a confirmed child; never anyone else's (the owner's answer 3a, 28 November 2026).",
-   "asBuilt": "Everything comes from GET /api/parent/feedback, which reads feedback_to_rahat for the signed-in parent; a Send goes through POST /api/parent/feedback to send_feedback() (migration 20261130090000), which takes it only from a parent who has said yes to a child at that school who is still there."
+   "asBuilt": "Everything comes from GET /api/parent/feedback, which reads feedback_to_rahat for the signed-in parent; a Send goes through POST /api/parent/feedback to send_feedback() (migration 20261130190000), which takes it only from a parent who has said yes to a child at that school who is still there."
   },
   {
    "route": "/parent/notices/[noticeId]",

@@ -1250,7 +1250,7 @@ The build, in order:
 | Later | Feedback by email to Rahat's address, once reading replies (A10) is live, and "I have an idea" from the Rahat bar | No |
 
 **As built (F1, 28 November 2026).** Migration
-`20261130090000_feedback_and_ideas.sql` adds `feedback_to_rahat`, one row per
+`20261130190000_feedback_and_ideas.sql` adds `feedback_to_rahat`, one row per
 piece, written only by `send_feedback()` and never changed or deleted. Its
 writer reads their own rows; nobody holds insert, update or delete on it.
 Removing a sender from the school is never blocked by what they sent: the
@@ -1265,7 +1265,7 @@ feedback, newest first, with who sent it (their name, and their kind of
 account or "Parent"), and refuses anyone else. The migration also adds
 `/feedback` to the side menu's places in `habits_suggest_links()`, so Rahat
 never suggests it as a Quick link. Its reverse is
-`supabase/reverse/20261130090000_feedback_and_ideas.sql`.
+`supabase/reverse/20261130190000_feedback_and_ideas.sql`.
 
 The screens: the staff page `app/[school]/feedback/` (sent through
 `app/actions/feedback.ts`), the parent page `app/parent/(family)/feedback/`

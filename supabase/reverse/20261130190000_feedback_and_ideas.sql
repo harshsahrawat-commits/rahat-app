@@ -1,4 +1,4 @@
--- Reverse of migration 20261130090000_feedback_and_ideas.sql: takes away
+-- Reverse of migration 20261130190000_feedback_and_ideas.sql: takes away
 -- feedback and ideas (feedback_to_rahat, send_feedback() and team_feedback())
 -- and puts back habits_suggest_links() as
 -- 20261117090000_leave_in_the_menu.sql made it, which may suggest the
