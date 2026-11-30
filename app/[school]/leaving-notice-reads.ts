@@ -1,15 +1,17 @@
 /**
- * The reads of staff notices of leaving that the admin's and the principal's
- * lists share (docs/leaving-plan.md, Part 1): the open notices waiting for
- * the admin to confirm, and the notices the admin's Save settled lately,
- * which the principal is told about. The admin and the principal read every
- * notice of the school (staff_leaving_notices_read, migration
- * 20261130120000); anyone else reads only their own, so the callers ask only
- * for those two.
+ * The reads of notices of leaving for the lists (docs/leaving-plan.md, Part
+ * 1): the staff notices waiting for the admin to confirm, the ones the
+ * admin's Save settled lately, which the principal is told about, and the
+ * families' notices waiting for the office to record. The admin and the
+ * principal read every staff notice of the school, and whoever records a
+ * child leaving reads every family's (migration 20261130120000); the callers
+ * ask only for those people. A family's notice is listed only while the child
+ * is admitted.
  *
  * Server-only. A failed read throws (readData).
  */
 
+import { onTheRollFor, type OpenFamilyNotice, type RollAdmission } from "@/lib/leaving/family-notice";
 import type { OpenStaffNotice, SettledStaffNotice } from "@/lib/leaving/notice";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -67,5 +69,57 @@ export async function readSettledStaffNotices(reader: Reader, since: string): Pr
     givenAt: r.given_at,
     settledAt: r.settled_at,
     settledLastDay: r.settled_last_day,
+  }));
+}
+
+/**
+ * Every family's open notice that their child is leaving, the soonest last
+ * day first, with the child's name, for whoever records a child leaving
+ * (child_leaving_notices_staff_read; the office's item, lib/leaving/family-notice.ts).
+ */
+export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyNotice[]> {
+  const rows =
+    readData(
+      await reader.supabase
+        .from("child_leaving_notices")
+        .select("id, student_id, last_day, reason, new_school, told_by_name, told_at")
+        .eq("school_id", reader.schoolId)
+        .is("taken_back_at", null)
+        .is("settled_at", null)
+        .order("last_day", { ascending: true }),
+    ) ?? [];
+  if (rows.length === 0) return [];
+  const ids = [...new Set(rows.map((r) => r.student_id))];
+  // Only a child still on the roll on the notice's last day can have the
+  // leaving recorded (onTheRollFor, the rule tell_school_child_leaving()
+  // applies). An admission ended as entered in error leaves the family's
+  // notice open, and the office could do nothing with it, so it brings no
+  // item. The rows are read whole, so the rule is decided in one place.
+  const [admissions, children] = await Promise.all([
+    reader.supabase.from("student_admissions").select("student_id, left_on, entered_in_error_at, admitted_on").eq("school_id", reader.schoolId).in("student_id", ids),
+    reader.supabase.from("students").select("id, full_name, archived_at").eq("school_id", reader.schoolId).in("id", ids),
+  ]);
+  const roll: RollAdmission[] = (readData(admissions) ?? []).map((a) => ({
+    studentId: a.student_id,
+    leftOn: a.left_on,
+    enteredInErrorAt: a.entered_in_error_at,
+    admittedOn: a.admitted_on,
+  }));
+  const kids = new Map((readData(children) ?? []).map((c) => [c.id, c] as const));
+  const live = rows.filter((r) => {
+    const kid = kids.get(r.student_id);
+    return onTheRollFor(roll, kid ? { id: kid.id, archivedAt: kid.archived_at } : undefined, r.last_day);
+  });
+  if (live.length === 0) return [];
+  const names = new Map([...kids.values()].map((c) => [c.id, c.full_name] as const));
+  return live.map((r) => ({
+    id: r.id,
+    studentId: r.student_id,
+    childName: names.get(r.student_id) ?? "",
+    lastDay: r.last_day,
+    reason: r.reason,
+    newSchool: r.new_school,
+    toldByName: r.told_by_name,
+    toldAt: r.told_at,
   }));
 }

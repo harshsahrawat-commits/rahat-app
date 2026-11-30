@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 3a86903
+verified: 2026-11-30 at b1ed14a
 ---
 # When someone leaves the school
 
@@ -124,7 +124,7 @@ told first is settled by the Save or Record leaving that follows, and one
 that comes after them is refused or taken back with its own words.
 
 The screens (L5's second pull request; the words and sums in
-`lib/leaving/notice.ts`):
+`lib/leaving/notice.ts` and `lib/leaving/family-notice.ts`):
 
 - **Mrs Gupta, on My details**, has "Leaving the school": "Give notice" with
   her last day and a note for the admin (`app/[school]/me/GiveNotice.tsx`,
@@ -145,13 +145,27 @@ The screens (L5's second pull request; the words and sums in
   the admin's banner and on the edit form (counted from the notice, or from
   today when there is none, as for Mr Khan), and is still saved. The edit
   form says nothing when it moves a last day already saved, or for a day
-  already past, which catches the records up.
+  already past, which catches the records up. The office sees the same words
+  for a family's notice short of `family_notice_days`.
+- **Aarav's parents**, on his page, have "Leaving the school": "Tell the
+  school Aarav is leaving" with his last day, the reason and the new school
+  if they know it (`app/parent/LeavingSection.tsx`,
+  `/api/parent/children/[studentId]/leaving`), then the notice and "Take
+  back" until the office records the leaving. Parents cannot read the
+  school's settings, so their page names no number of days.
+- **The office** (whoever records a child leaving by their own place, not the
+  admin, as for admissions: #1025) has an item in Waiting for you for each
+  family's open notice, from the day it can be recorded: the day it was told,
+  or 60 days before the last day when that is later, since Record leaving
+  takes a day at most 60 days ahead (`LEAVING_DAYS_AHEAD`, an application
+  rule; `withdraw_student()` sets no limit ahead). On Aarav's page the notice
+  shows above Record leaving, which is filled in with his last day, once it
+  can be recorded, and the family's reason. A notice for a child with no open
+  admission (one ended as entered in error leaves the notice open) brings no
+  item, since there is nothing to record.
 - **School set-up, Settings** has "Notice period", the two boxes for staff
   and families; an empty box is Rahat's 30 days. `leaver_access_days` gets
   its box with L10, when it starts to do something.
-
-The family's screens ("Tell the school Aarav is leaving" on his page, and the
-office's Record leaving filled in from it) follow in the next pull request.
 
 ## The plan for the notice period
 

@@ -167,7 +167,7 @@ export function settingsCopy(t: Terms) {
       /** Beside each box; hidden from screen readers, as the hint says it. */
       suffix: "days",
       note:
-        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it.",
+        "How far ahead the school asks to be told that someone is leaving. A member of staff gives notice from My details, and the admin confirms it; a family tells the school on their child's page, and the office records it. A last day that comes with less notice is never refused: Rahat says it is less than the school's notice and still saves it.",
       errors: {
         notWholeNumber: "Write the days as a whole number, such as 30.",
         staffOutOfRange: "A member of staff's notice must be from 0 to 180 days.",
