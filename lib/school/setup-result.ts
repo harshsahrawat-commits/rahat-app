@@ -26,6 +26,8 @@ export type SetupField =
   | "codes"
   // Class teachers, responsibilities and teaching groups (step 4b)
   | "staff"
+  // The notice period's family box (docs/leaving-plan.md, Part 1)
+  | "family"
   | "responsibility"
   | "section"
   | "sections"

@@ -11,7 +11,8 @@ import { isAdminOf, requireAdminSchool } from "../../guard";
 import { schoolWords } from "../../school-words";
 import { readSessions } from "../../structure-reads";
 import { staffCopy } from "../copy";
-import { readResponsibilityKinds } from "../read";
+import { readOpenNotices, readResponsibilityKinds } from "../read";
+import { todayInIndia } from "@/lib/attendance/register";
 import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
@@ -46,7 +47,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const found = await requireAdminSchool(school);
   // A mistyped address is "not found", not a failed read.
   if (!isUuid(staffId)) notFound();
-  const { terms } = await schoolWords(found.id);
+  const { terms, settings } = await schoolWords(found.id);
   const copy = staffCopy(terms);
   const supabase = await createClient();
 
@@ -79,11 +80,12 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const titles = readData(titlesRes) ?? [];
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
-  const [roles, work, stands] = await Promise.all([
+  const [roles, work, stands, notices] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
     // What stands on them after their last day, once one is saved (C3).
     person.left_on ? readLeavingStands(supabase, found.id, staffId) : [],
+    readOpenNotices(supabase, found.id, staffId),
   ]);
   const mine = work.get(staffId) ?? { teaching: [], duties: [] };
 
@@ -111,6 +113,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     joinedOn: person.joined_on,
     leftOn: person.left_on,
     does: doesLine(mine, { teaches: copy.person.summaryTeaches, classTeacherOf: copy.add.classTeacherOf }),
+    notice: notices.get(staffId) ?? null,
+    noName: !person.full_name?.trim(),
   };
 
   // Abilities in words: what, given or taken away, where.
@@ -160,6 +164,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         school={found.slug}
         terms={terms}
         person={view}
+        noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
         kinds={kindOptions}
         designations={designationOptions}
         kindKey={kind?.built_in_key ?? null}

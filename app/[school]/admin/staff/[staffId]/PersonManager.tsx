@@ -35,7 +35,7 @@ import { useSetupAction } from "../../ui/useSetupAction";
 import type { DutyOption } from "../options";
 import { staffCopy, type StaffCopy } from "../copy";
 import type { RolesContext } from "../roles-read";
-import { StaffRow, type DesignationOption, type KindOption, type StaffView } from "../StaffManager";
+import { StaffRow, type DesignationOption, type KindOption, type NoticeRule, type StaffView } from "../StaffManager";
 import type { DutyItem, TeachingItem } from "../work-read";
 import LeavingStands from "./LeavingStands";
 
@@ -52,6 +52,7 @@ export default function PersonManager({
   school,
   terms,
   person,
+  noticeRule,
   kinds,
   designations,
   kindKey,
@@ -67,6 +68,8 @@ export default function PersonManager({
   school: string;
   terms: Terms;
   person: StaffView;
+  /** The school's notice period for staff, and today, for the short-notice words. */
+  noticeRule: NoticeRule;
   kinds: KindOption[];
   designations: DesignationOption[];
   /** The built-in key of the person's kind ("teacher"), or null for a school's own kind. */
@@ -97,6 +100,7 @@ export default function PersonManager({
           copy={copy}
           kinds={kinds}
           designations={designations}
+          noticeRule={noticeRule}
           linked={false}
           onLeft={() => router.push(`/${school}/admin/staff`)}
           onSaid={setAnnounce}
