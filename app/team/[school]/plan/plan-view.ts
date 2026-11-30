@@ -270,6 +270,11 @@ export type VersionView = {
   goAheadHeld: string | null;
 };
 
+/** Where a checked version is downloaded as the PDF the school reads (app/api/team/plans/[planId]/pdf). */
+export function planPdfHref(caseId: string, planId: string): string {
+  return `/api/team/plans/${planId}/pdf?case=${caseId}`;
+}
+
 /** The versions, newest first, with what the owner may do to each. Only the newest takes a check or a go-ahead. */
 export function versionsView(rows: readonly PlanRow[]): VersionView[] {
   const sorted = [...rows].sort((a, b) => b.version_no - a.version_no);
