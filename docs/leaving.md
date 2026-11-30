@@ -1,0 +1,315 @@
+---
+purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
+read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
+kind: living
+verified: 2026-11-30 at 22b4a1e
+---
+# When someone leaves the school
+
+Mrs Sharma, a teacher, resigns; Aarav, a child, moves to another city. Each
+is woven into the school's work: Mrs Sharma teaches lessons, signs
+certificates and has messages waiting for her; Aarav sits in groups, on
+notice lists and in his mother's open messages. When either leaves, nothing
+that depended on them should be left hanging, and nobody should have to
+remember every place by hand.
+
+This document describes what Rahat does about that today. What is still to
+build, with the owner's decisions of 29 November 2026 and the eleven checks the
+work must pass, is in [the leaving plan](leaving-plan.md); each pull request
+of that plan updates this document as it lands.
+
+## The registry and its check
+
+Before a change to the code, Graphify shows everything the change touches.
+The registry does the same for a person: every column of every table that
+names a member of staff, a child, a family or a sign-in has one row in the
+table below, saying what happens to it on that person's last day. The rows
+speak of Mrs Sharma and Aarav, as the plan does.
+
+What a row's "On a last day" means:
+
+- **kept**: a record of what happened, kept with the person's name. Nothing
+  is deleted, and nothing needs doing. Most rows are these, above all the
+  stamps of who did something (`created_by`, `decided_by`).
+- **ends**: a link with dates ends on the last day.
+- **moves**: it goes to whoever comes next, by a rule already built.
+- **stops**: what it would do after the last day does not happen.
+- **erased**: it is removed some days after the last day.
+- **closes**: the person's own way in closes the day after the last day; the
+  row stays.
+- **open**: not settled yet. "Where" names the step of the leaving plan, or
+  the issue, that settles it.
+
+"Who" is the person the column names: `staff`, `child`, `family`, `account`
+(a sign-in, which can be a member of staff or a parent), `several` (an id
+whose row says what kind of record it is, such as an event about Aarav or
+about Mrs Sharma) or `team` (a Rahat team account, which can never be a
+school's staff or family). A sign-in's row may name whoever holds it
+(`staff`, `family` or `team`); any other row says what the schema says.
+"Where" names the function or migration that does it, when there is one.
+
+**The check** (check 9 of the plan) is `lib/leaving/every-link.test.ts`, which
+`npm test` runs. `lib/leaving/schema-people.ts` reads `supabase/migrations` as
+text, in order, into the tables that are live today, and finds each column
+that names a person: one a foreign key points at the id of `public.staff`,
+`public.students`, `public.guardians` or `auth.users`, or, with no key, a
+uuid whose name says who (`approved_by`, `teacher_id`), or a uuid whose row
+says what kind of record it is (`entity_id` beside `entity_type`,
+`subject_id` beside `subject_kind`). The test fails while any such column
+has no row here, so a new table for fees, transport or a module in the
+shared library cannot merge until it says what happens when someone leaves.
+It also fails on a row for a table or column that no longer exists or names
+nobody, on a Who the schema contradicts, on a rule that is not one of the
+seven, and on an open row that does not say what settles it. A second test
+checks that the reader saw every column `lib/supabase/database.types.ts`
+knows, so a column added in a way the reader cannot follow (inside a `do`
+block) shows up once the types are regenerated. A pull request that settles
+an open row changes the row in the same pull request.
+
+A table that points only at another table's row is not a link of its own:
+a department member's job follows the department member, a chat's messages
+follow the chat. An id of several kinds whose name does not show it (a
+meeting invitation's `targets`, an imported record's `rahat_id`) is named by
+hand in `SEVERAL_BY_HAND` in `lib/leaving/schema-people.ts` when it is built,
+and then needs its row like any other. A person named only inside text or
+JSON (a notice's audience) is not found by the check.
+
+## Every link a person can have
+
+| Table | Column | Who | On a last day | What happens | Where |
+| --- | --- | --- | --- | --- | --- |
+| admission_age_rules | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| admission_application_claims | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| admission_application_claims | original_seen_by | staff | kept | Who saw the original paper, kept with their name. |  |
+| admission_application_people | guardian_id | family | kept | The family on an admission form, kept as the form was sent. |  |
+| admission_application_steps | by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| admission_applications | student_id | child | kept | The child an application became, kept with the application. |  |
+| admission_class_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| admission_questions | answered_by | staff | kept | A record of who did it, kept with their name. |  |
+| admission_session_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| assessment_releases | by_staff | staff | kept | A record of who did it, kept with their name. |  |
+| assessments | published_by | staff | kept | A record of who did it, kept with their name. |  |
+| assessments | shared_by | staff | kept | A record of who did it, kept with their name. |  |
+| attendance | student_id | child | kept | His attendance register marks are kept; attendance registers after his last day do not list him. | `withdraw_student()` |
+| attendance | marked_by | staff | kept | A record of who did it, kept with their name. |  |
+| attendance_rules | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| attendance_rules | removed_by | staff | kept | A record of who did it, kept with their name. |  |
+| attendance_warnings | student_id | child | kept | Warnings sent about him are kept. |  |
+| attendance_warnings | sent_by_user_id | account | kept | A record of who did it, kept with their name. |  |
+| attendance_warnings | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| calendar_announcements | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| calendar_days | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| calendar_days | removed_by | staff | kept | A record of who did it, kept with their name. |  |
+| calendar_files | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
+| calendar_weeks | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| calendar_weeks | removed_by | staff | kept | A record of who did it, kept with their name. |  |
+| case_applications | put_back_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_applications | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_applied_changes | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_contradictions | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_emails | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_files | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_findings | corrected_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_findings | struck_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_findings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_nights | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_people | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_people | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_plans | checked_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_plans | go_ahead_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_plans | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_proposals | checked_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_proposals | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_proposals | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_questions | approved_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_questions | withdrawn_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_questions | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_readings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_sources | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_sources | removed_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| class_book_lists | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
+| cleared_items | user_id | account | kept | What she cleared from her own lists; never changed, read only by her. |  |
+| consents | student_id | child | kept | His family's consents are kept, never deleted. |  |
+| consents | captured_by | staff | kept | A record of who did it, kept with their name. |  |
+| department_members | staff_id | staff | ends | Her places in departments, their jobs and headship end on her last day; a last day that would leave a switched-on department empty is refused. | `staff_left_ends_departments()` |
+| document_comments | author_id | account | kept | A record of who did it, kept with their name. |  |
+| document_comments | resolved_by | account | kept | A record of who did it, kept with their name. |  |
+| document_issue_requests | student_id | child | kept | A document about him sent to be issued stays open until it is issued, sent back or taken back. |  |
+| document_issue_requests | sent_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_issue_requests | closed_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_layouts | made_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_layouts | activated_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_links | entity_id | several | kept | A document's link to the record it is evidence for, Aarav's among them; kept with the document. |  |
+| document_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_shares | user_id | staff | closes | A document shared with her: from the day after her last day she can no longer open it, as she reads nothing of the school. The row stays. | `document_access()` |
+| document_shares | shared_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_signatures | user_id | account | kept | The certificate of a signature she gave, write-once. |  |
+| document_signers | user_id | account | open | A signing waiting for her signature gets stuck: she can no longer sign, and nobody is told. | L7, #1107 |
+| document_signings | sent_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_signings | tapped_by | account | kept | A record of who did it, kept with their name. |  |
+| document_signings | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
+| document_versions | saved_by | account | kept | A record of who did it, kept with their name. |  |
+| documents | uploaded_by | staff | kept | A record of who did it, kept with their name. |  |
+| enrollments | student_id | child | ends | His place in his Section ends on his last day, with the reason. | `withdraw_student()` |
+| entry_draw_results | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_draws | scheduled_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_lists | built_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_lists | published_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_offer_ends | ended_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_schemes | published_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_schemes | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
+| events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
+| events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
+| files | uploaded_by | account | kept | A record of who did it, kept with their name. |  |
+| guardians | verified_by | staff | kept | A record of who did it, kept with their name. |  |
+| guardians | user_id | family | open | A family's sign-in stays open with no end, so a family that has left still uses Rahat; the plan gives it 90 days. | L10, #453 |
+| habit_arrangement | user_id | staff | kept | Her arrangement history; read only by her while she is current staff, so nobody reads it after her last day. |  |
+| habit_summaries | user_id | staff | kept | Her nightly habit summaries; read only by her while she is current staff. |  |
+| habit_visits | user_id | staff | kept | The screens she opened, deleted after 90 days as everyone's are; read only by her while she is current staff. |  |
+| habit_visits | subject_id | several | kept | A child's or a colleague's page someone opened, deleted after 90 days as every visit is. |  |
+| identity_claims | student_id | child | kept | Where each fact about him came from; kept, never rewritten. |  |
+| identity_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
+| import_records | rahat_id | several | kept | Which Rahat record an imported child or member of staff became; kept, so a second import does not add them again. |  |
+| issue_requests | sent_by | staff | kept | A record of who did it, kept with their name. |  |
+| issue_requests | closed_by | staff | kept | A record of who did it, kept with their name. |  |
+| issued_documents | issued_by | staff | kept | A record of who did it, kept with their name. |  |
+| issued_documents | student_id | child | kept | Certificates and report cards issued for him are write-once and kept; his family downloads them from his page. |  |
+| leave_emergencies | staff_id | staff | kept | Her emergency leave reports are kept. |  |
+| leave_emergencies | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_plan_changes | leave_staff_id | staff | kept | What a long leave's plan handed over for her, kept as applied. |  |
+| leave_plan_changes | staff_id | staff | kept | What a colleague's long-leave plan gave her, kept as applied; the teaching it gave her ends with the rest on her last day. | `staff_left_ends_assignments()` |
+| leave_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
+| leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
+| leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| lessons | staff_id | staff | open | Her timetable lessons stay hers after her last day and go untaught. The Substitution page lists them under "Lessons of teachers who have left", and the Waiting list tells whoever arranges substitution, until the admin gives each lesson to another teacher in the timetable (L3). Handing them over day by day comes with L6. | L6, #1106 |
+| marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
+| meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
+| meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
+| meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
+| meeting_invites | targets | several | open | A meeting that invites Aarav by name keeps inviting his family after his last day (`audience_children()` drops only an archived child). An invitation to Mrs Sharma by name stops reaching her after her last day, as a staff group does (`meeting_reaches_staff()`). The list before Save shows each one of his still to come. | L7 |
+| meetings | organiser_staff_id | staff | stops | A meeting or class she organises is not held after her last day; her page tells the admin. | `staff_leaving_stands()` |
+| note_tellings | student_id | child | kept | Who was told about a note on his record, kept. |  |
+| note_tellings | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
+| note_tellings | sent_by | account | kept | A record of who did it, kept with their name. |  |
+| note_tellings | wrong_by | account | kept | A record of who did it, kept with their name. |  |
+| notice_copies | staff_id | staff | open | Her copy of a notice's template is in her Workspace, which nobody can hand over yet. | L7, #1108 |
+| notice_files | student_id | child | kept | A file his family gave in answer to a notice, kept on his record. |  |
+| notice_files | staff_id | staff | kept | A file she gave in answer to a notice, kept as the sender's reply. |  |
+| notice_files | given_by | account | kept | A record of who did it, kept with their name. |  |
+| notice_recipients | student_id | child | open | A notice still waiting for his family's reply stays open, and the sender's count shows them as not done. | L7, L14 |
+| notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, L14 |
+| notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
+| notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
+| notices | sender_staff_id | staff | open | Her notices still collecting answers have no owner: only the sender can remind or withdraw. | L7, #1109 |
+| notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
+| notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open. | L7, L14 |
+| onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
+| payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. | `docs/pay.md` |
+| person_state | user_id | account | kept | When she was last seen in Rahat at the school. |  |
+| personal_memory | owner_user_id | account | open | A member of staff's diary is erased seven days after her last day; a family's diary is never erased. | L10, #453 |
+| personal_memory | student_id | child | kept | A note about him in someone's diary stays theirs. |  |
+| personal_memory | staff_id | staff | kept | A note about her in a colleague's diary stays the colleague's. |  |
+| rahat_away_switches | user_id | staff | stops | Nothing runs for her after her last day: her scheduled tasks stop. | `rahat_records_upkeep()` |
+| rahat_cards | user_id | account | open | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's go on as before. | L10 |
+| rahat_chats | user_id | account | open | A member of staff's chats are erased seven days after her last day; a family's go on as before. | L10 |
+| rahat_promise_reads | owner_user_id | staff | kept | Which of her notes Rahat read a promise from; no words. |  |
+| rahat_remembered_sign_ins | user_id | account | kept | Devices she asked Rahat to remember; nothing runs for her after her last day. |  |
+| rahat_reminders | user_id | staff | kept | Her reminders show only to her, so they stop showing; they are not erased. |  |
+| rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves. | L7, L14 |
+| rahat_runs | user_id | account | kept | Numbers only (model, tokens, cost), kept when the chat goes. |  |
+| rahat_scheduled_tasks | user_id | account | open | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's keep running. | L10 |
+| rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. |  |
+| rahat_skill_versions | written_by | account | kept | A record of who did it, kept with their name. |  |
+| rahat_skills | owner_user_id | account | open | A member of staff's own skills are erased seven days after her last day; a family's go on as before. School skills stay the school's. | L10 |
+| rahat_skills | proposed_by | staff | kept | A school skill she proposed stays the school's. |  |
+| rahat_skills | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| rahat_team_members | user_id | team | kept | A Rahat team account, never a school's staff or family. |  |
+| recheck_cards | answered_by | staff | kept | A record of who did it, kept with their name. |  |
+| record_notes | student_id | child | kept | Notes on his record are kept. |  |
+| record_notes | writer_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| record_notes | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
+| remarks | student_id | child | kept | Remarks about him are kept; permanent once shared. |  |
+| remarks | writer_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| remarks | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
+| remarks | shared_by | staff | kept | A record of who did it, kept with their name. |  |
+| report_card_entries | student_id | child | kept | His report cards' entries are kept. |  |
+| report_card_entries | written_by | staff | kept | A record of who did it, kept with their name. |  |
+| report_card_releases | released_by | staff | kept | A record of who did it, kept with their name. |  |
+| report_card_requests | student_id | child | kept | His report card on its way to the principal stays waiting until it is issued or sent back. |  |
+| report_card_requests | sent_by | staff | kept | A record of who did it, kept with their name. |  |
+| report_card_requests | replied_by | staff | kept | A record of who did it, kept with their name. |  |
+| request_escalations | staff_id | staff | kept | Each time late work reached her, kept; late work never climbs to someone who has left. | `late_work_above()` |
+| request_messages | author_user_id | account | kept | A record of who did it, kept with their name. |  |
+| request_messages | author_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| request_recipients | staff_id | staff | moves | A request to her moves to the new Class teacher or teacher, or else to the office, and the asker is told. | `requests_upkeep()` |
+| request_recipients | student_id | child | open | A request to his family stays open after he leaves. | L7, L10 |
+| request_recipients | claimed_by | staff | moves | A department's request she took is waiting for everyone in the department again. | `requests_upkeep()` |
+| request_recipients | accepted_by | account | kept | A record of who did it, kept with their name. |  |
+| request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | L7, L14 |
+| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody. | L7, L14 |
+| requests | asker_student_id | child | open | A message from his family stays open after he leaves. | L7, L10 |
+| requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
+| requests | about_student_id | child | open | A request about him stays open after he leaves. | L7, L14 |
+| requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
+| responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| school_rulebook | changed_by | staff | kept | The admin's correction of a line: a record of who did it, kept with their name. |  |
+| school_rulebook | removed_by | staff | kept | The admin's taking a line out: a record of who did it, kept with their name. |  |
+| school_settings | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| school_welcome_guides | updated_by | staff | kept | A record of who did it, kept with their name. |  |
+| signature_images | user_id | account | kept | Her signature's photo, never changed or deleted; it stays on what she signed. |  |
+| signed_copies | student_id | child | kept | Signed copies about him are kept. |  |
+| signing_codes | user_id | account | kept | A signing code lasts ten minutes; nobody can choose her as a signer after her last day. | `signing_staff_today()` |
+| speech_uses | user_id | account | kept | Numbers only (seconds and cost). |  |
+| staff | user_id | staff | closes | From the day after her last day she reads nothing of the school and sees only a page saying her time there has ended. | migration `20261026120000` |
+| staff_abilities | staff_id | staff | kept | Abilities the admin gave her stay with their dates; they open nothing, since she reads nothing of the school after her last day. |  |
+| staff_abilities | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_absences | staff_id | staff | kept | Her absences are kept. |  |
+| staff_absences | reported_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_absences | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_absences | shortened_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_kind_proposals | proposed_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_kind_proposals | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_kinds | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_kinds | approved_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_leaves | staff_id | staff | kept | Her leave is kept. Leave waiting for her decision goes to whoever approves it after her. | `leave_approvers()` |
+| staff_leaves | applied_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_leaves | decided_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_leaves | ended_by | staff | kept | A record of who did it, kept with their name. |  |
+| staff_leaving_ends | staff_id | staff | kept | What her last day ended, so moving the day later or clearing it gives it back. | `staff_left_back()` |
+| student_admissions | student_id | child | ends | His admission ends on his last day, with the reason. | `withdraw_student()` |
+| student_admissions | entered_in_error_by | staff | kept | A record of who did it, kept with their name. |  |
+| student_claims | student_id | child | kept | Where each fact about him came from; kept. |  |
+| student_claims | verified_by | staff | kept | A record of who did it, kept with their name. |  |
+| student_claims | verified_by_guardian | family | kept | A record of who did it, kept with their name. |  |
+| student_guardians | student_id | child | open | His family's link to him stays confirmed with no end, so the family keeps his pages for good. | L10, #453 |
+| student_guardians | guardian_id | family | open | The family's link to the child stays confirmed with no end; a family with another child at the school keeps everything for that child. | L10, #453 |
+| student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
+| student_guardians | denied_by | account | kept | A record of who did it, kept with their name. |  |
+| student_health | student_id | child | kept | His health notes are kept. |  |
+| student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | L7, L14 |
+| student_leaves | told_by_user_id | account | kept | A record of who did it, kept with their name. |  |
+| student_leaves | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
+| student_leaves | told_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| student_leaves | taken_back_by_user_id | account | kept | A record of who did it, kept with their name. |  |
+| student_leaves | reason_given_by_user_id | account | kept | A record of who did it, kept with their name. |  |
+| students | verified_by | staff | kept | A record of who did it, kept with their name. |  |
+| subject_enrollments | student_id | child | ends | Groups he was ticked into and his whole-Section subject groups end on his last day. | `left_child_leaves_groups()` |
+| substitutions | staff_id | staff | stops | A substitution she was to take after her last day needs a substitute again; her page names who arranges one. | `staff_leaving_stands()` |
+| substitutions | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
+| substitutions | cancelled_by | staff | kept | A record of who did it, kept with their name. |  |
+| teaching_assignments | staff_id | staff | ends | Her teaching of each subject and Section ends on her last day; Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| verification_tasks | student_id | child | kept | A doubt about his record stays with the office, as his record stays. |  |
+| verification_tasks | created_by | staff | kept | A record of who did it, kept with their name. |  |
+| verification_tasks | resolved_by | staff | kept | A record of who did it, kept with their name. |  |
+| workspace_documents | owner_id | staff | open | Her working documents stay in her Workspace: Rahat can hand them over, but no screen offers it. | L7, #1108 |
+| workspace_documents | locked_by | staff | stops | Her edit lock runs out by itself. |  |
+| workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
+| workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
+
+The open rows today, by the step that settles them: the lessons (L6,
+#1106); signatures, notices and working files to the post's next holder (L7,
+#1107, #1108, #1109); what a family keeps and loses (L10, #453); and the rest,
+listed before a last day is saved (L7) and caught by the day-after card (L14).

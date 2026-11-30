@@ -51,7 +51,8 @@ const BUDGET = Number(process.env.CIRCULARS_BUDGET || "3");
 // TypeSafe's published price for Jev 1.14: US$0.042 per million input tokens; output is free.
 const JEV_DOLLARS_PER_INPUT_TOKEN = 0.042 / 1_000_000;
 /** The most one reading is allowed to cost before it is sent: a long circular, and the whole max_tokens. */
-const WORST_READING_USD = (60_000 * MODEL_PRICES[DEFAULT_MODEL]!.in + 4_000 * MODEL_PRICES[DEFAULT_MODEL]!.out) / 1_000_000;
+// 29 November 2026: a 16.6 MB PDF took 87,417 input tokens.
+const WORST_READING_USD = (120_000 * MODEL_PRICES[DEFAULT_MODEL]!.in + 4_000 * MODEL_PRICES[DEFAULT_MODEL]!.out) / 1_000_000;
 
 type Row = {
   n: number;

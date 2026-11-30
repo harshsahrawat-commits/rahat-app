@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-29 at cfb0865
+verified: 2026-11-30 at 636bb38
 ---
 # The timetable and cover
 
@@ -409,8 +409,13 @@ inside each save, so the screens only propose.
   many teachers in the person's Sections are away on each; `?on=` chooses the
   day. "Mark a teacher absent" is the same form with a Teacher choice (those
   who teach in the person's Sections, never the person themselves, whose own
-  absence is "I can't come today"), and for today an optional "What they
-  said", for whoever approves their leave. Then a card for each teacher away that
+  absence is "I can't come today", and no one whose last day has passed),
+  and for today an optional "What they
+  said", for whoever approves their leave. `report_absence()` refuses an
+  absence that runs past a last day, so the form offers a teacher only when
+  its first day is not after hers, and its last day stops at hers
+  (`markableOn()`, `offeredFrom()`, `lastDayTo()` in `lib/timetable/cover-day.ts`;
+  #1121). Then a card for each teacher away that
   day with a lesson in the person's Sections, in the order the absences were
   reported, then anyone else away who teaches there, with no rows: their
   absences ("Today, Period 2 and Period 3", the reason, "Said so on Rahat",
