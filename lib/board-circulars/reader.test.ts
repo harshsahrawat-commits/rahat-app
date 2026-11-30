@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Asker, AskResult } from "@/lib/jev/system-one";
-import { judgeCircular, JUDGE_WORST_MS, READ_TIMEOUT_MS, READS_A_RUN, runReaderClock, SHORTEST_READ_MS, summaryOf, type Lines } from "./reader";
+import { judgeCircular, JUDGE_WORST_MS, READ_TIMEOUT_MS, READS_A_RUN, runReaderClock, saysForInformation, secondLineActBy, SHORTEST_READ_MS, summaryOf, type Lines } from "./reader";
 import { STAGES } from "./judgments";
 
 type Row = Record<string, unknown>;
@@ -163,5 +163,47 @@ describe("the reading's parts", () => {
     const c = { title: "t", publishedOn: "2026-11-20" };
     expect(await judgeCircular(failing, c, LINES)).toMatchObject({ action: "by_date", actBy: "2026-11-30", stages: [] });
     expect(await judgeCircular(null, c, { ...LINES, lastDateQuote: null })).toMatchObject({ action: "info", actBy: null });
+  });
+
+  it("takes the reader's own For information over the judge, and keeps the judge's Classes", async () => {
+    const c = { title: "t", publishedOn: "2026-11-20" };
+    const info = { ...LINES, summary: "A press release on a webinar.\nFor information: schools need do nothing." };
+    expect(await judgeCircular(asker({ asks: 0.9, action: "no_date", secondary: 0.9 }), c, info)).toMatchObject({
+      action: "info",
+      actBy: null,
+      stages: ["secondary"],
+    });
+  });
+
+  it("reads the date from the second line when the quote holds none, only when the judge reads a date", async () => {
+    const c = { title: "t", publishedOn: "2026-11-01" };
+    const lines = {
+      ...LINES,
+      summary: "Practicals for winter-bound schools.\nSchools must hold them from 9 November 2026 to 19 December 2026 and upload marks by then.",
+      lastDateQuote: "The uploading of marks shall be completed by last date of practical examinations.",
+    };
+    expect(await judgeCircular(asker({ asks: 0.99, action: "by_date" }), c, lines)).toMatchObject({ action: "by_date", actBy: "2026-12-19" });
+    expect(await judgeCircular(asker({ asks: 0.99, action: "no_date" }), c, lines)).toMatchObject({ action: "no_date", actBy: null });
+    // Without a judge only the quote counts.
+    expect(await judgeCircular(null, c, lines)).toMatchObject({ action: "info", actBy: null });
+  });
+
+  it("keeps the deadline of a circular whose second line says For information and necessary action", async () => {
+    const c = { title: "t", publishedOn: "2026-10-01" };
+    const lines = { ...LINES, summary: "Registration for the board examinations.\nFor information and necessary action: schools must register students by 21.10.2026.", lastDateQuote: "register the students by 21.10.2026" };
+    expect(saysForInformation(lines.summary)).toBe(false);
+    expect(await judgeCircular(asker({ asks: 0.99, action: "by_date" }), c, lines)).toMatchObject({ action: "by_date", actBy: "2026-10-21" });
+  });
+
+  it("takes no date from a second line that names two dates that are not one span", async () => {
+    const c = { title: "t", publishedOn: "2026-10-01" };
+    const lines = {
+      ...LINES,
+      summary: "Lists of candidates.\nSchools must send the lists by 21 October 2026 for the examinations from 15 February 2027.",
+      lastDateQuote: "by the last date",
+    };
+    expect(await judgeCircular(asker({ asks: 0.99, action: "by_date" }), c, lines)).toMatchObject({ action: "no_date", actBy: null });
+    expect(secondLineActBy("Schools must hold them from 09.11.2026 to 19.12.2026.", "2026-11-01")).toBe("2026-12-19");
+    expect(secondLineActBy("Schools must apply by 30 November 2026.", "2026-11-01")).toBe("2026-11-30");
   });
 });
