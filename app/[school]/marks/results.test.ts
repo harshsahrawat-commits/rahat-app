@@ -125,6 +125,32 @@ describe("a Section's results", () => {
     expect(Math.max(...lists.map((c) => (c.args[1] as string[]).length))).toBeLessThanOrEqual(IDS_PER_READ);
   });
 
+  it("lists a child placed twice in the Section today once, with the newer place's roll number (#1076)", async () => {
+    const { actor } = actorWith({
+      "sections.select": { data: { id: "sec4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } } },
+      "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }] },
+      "enrollments.select": {
+        data: [
+          { student_id: "c1", roll_no: "7", valid_from: "2026-04-01", students: { full_name: "Aarav" } },
+          { student_id: "c2", roll_no: "2", valid_from: "2026-04-01", students: { full_name: "Diya" } },
+          { student_id: "c1", roll_no: "1", valid_from: "2026-11-28", students: { full_name: "Aarav" } },
+        ],
+      },
+      "assessments.select": { data: [{ ...test(1), teaching_group_id: "g1" }] },
+      "marks.select": (chain) => ({ data: page([{ assessment_id: "t1", student_id: "c1", status: "submitted", obtained_marks: 20 }], chain) }),
+      "teaching_groups.select": { data: [{ id: "g1", subject_id: "sub1" }] },
+      "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
+      "rpc.test_average": { data: [{ class_average: 20 }] },
+    });
+
+    const results = await readSectionResults(actor, "sec4a", { averages: false });
+
+    expect(results?.children).toEqual([
+      { studentId: "c1", name: "Aarav", rollNo: "1" },
+      { studentId: "c2", name: "Diya", rollNo: "2" },
+    ]);
+  });
+
   it("gives each test its term and its subject, and skips the class averages when asked to", async () => {
     const { actor, supabase } = actorWith({
       "sections.select": { data: { id: "sec4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } } },
