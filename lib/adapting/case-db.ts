@@ -35,9 +35,11 @@ export type CaseReadTable =
   | "case_question_findings"
   | "case_plans"
   | "case_emails"
-  | "case_email_questions";
-/** Every case table takes a new row; adding to onboarding_cases opens a case. */
-export type CaseAddTable = CaseReadTable | "onboarding_cases";
+  | "case_email_questions"
+  | "case_applications"
+  | "case_applied_changes";
+/** Every case table but the record of applying a plan takes a new row; adding to onboarding_cases opens a case. */
+export type CaseAddTable = Exclude<CaseReadTable, "case_applications" | "case_applied_changes"> | "onboarding_cases";
 /** The tables whose rows take a change. A case, a file, a reading and a link never change. */
 export type CaseChangeTable =
   | "case_people"
