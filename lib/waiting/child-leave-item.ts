@@ -73,10 +73,11 @@ export function childLeaveItems(
   since: string,
   /**
    * Today, and the children marked absent today in a register the person
-   * takes, each with that Section; none when not read. A register she may
+   * takes, each with that Section and the time of the mark (start of today
+   * when the mark has no time, as Rahat's own marks have none); none when not read. A register she may
    * not open is left out by the reader, so the button never leads to a refusal.
    */
-  register: { today: string; absent: ReadonlyMap<string, string> } | null = null,
+  register: { today: string; absent: ReadonlyMap<string, string>; markedAt?: ReadonlyMap<string, string | null> } | null = null,
 ): InfoItem[] {
   return leaves.flatMap((l): InfoItem[] => {
     const child = firstNameOf(l.childName) || "a child";
@@ -98,7 +99,7 @@ export function childLeaveItems(
         // As it was told: a reason that came later has an item of its own.
         detail: l.toldByMe ? N.markedAbsent(child) : withWords(l.reason === null || l.reasonGivenAt !== null ? N.reasonFollows : REASON_WORDS[l.reason], l.note),
         // The mark waits for her today, so the item is today's news whenever the leave was told (#972).
-        arrivedAt: absentIn ? laterOf(l.toldAt, `${register!.today}T00:00:00+05:30`) : l.toldAt,
+        arrivedAt: absentIn ? laterOf(l.toldAt, register!.markedAt?.get(l.studentId) ?? `${register!.today}T00:00:00+05:30`) : l.toldAt,
       });
     }
     if (l.reason !== null && after(l.reasonGivenAt, since) && !l.reasonGivenByMe) {

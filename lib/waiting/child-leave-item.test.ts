@@ -123,6 +123,12 @@ describe("the Class teacher's news of a child's leave", () => {
     // Told later today, after she last looked: it is new to her, not earlier than her visit.
     const later = childLeaveItems("sunrise", [leave({ toldAt: "2026-11-20T05:30:00Z" })], "2026-11-20T04:30:00Z", { today, absent })[0]!;
     expect(later.arrivedAt).toBe("2026-11-20T05:30:00Z");
+    // Marked by hand at 9:00 after she looked at 7:30: it is new from the mark, not from midnight, and a mark with no time falls back to the start of today.
+    const markedAt = new Map<string, string | null>([["c1", "2026-11-20T03:30:00Z"]]);
+    const marked = childLeaveItems("sunrise", [leave({ toldAt: "2026-11-01T06:00:00Z" })], "2026-10-01T00:00:00Z", { today, absent, markedAt })[0]!;
+    expect(marked.arrivedAt).toBe("2026-11-20T03:30:00Z");
+    const unmarked = childLeaveItems("sunrise", [leave({ toldAt: "2026-11-01T06:00:00Z" })], "2026-10-01T00:00:00Z", { today, absent, markedAt: new Map([["c1", null]]) })[0]!;
+    expect(Date.parse(unmarked.arrivedAt)).toBe(Date.parse("2026-11-20T00:00:00+05:30"));
     // Not marked absent, a day before the leave, or a leave taken back: the item opens the leave as before.
     const plain = { href: "/sunrise/students/c1#leave", action: "See the leave" };
     expect(childLeaveItems("sunrise", [leave()], SINCE, { today, absent: new Map() })[0]).toMatchObject({ ...plain, key: "child-leave:l1:told" });
