@@ -6,7 +6,7 @@
  * version of the plan from the case, the owner's check before the heads see
  * it (decision 4), the heads' go-ahead as the owner records it, and the two
  * answers the plan waits on from him: whether Rahat is building each thing
- * it does not do yet for every school, and which account the heads chose
+ * it does not do yet for this school, for every school or not at all, and which account the heads chose
  * where the school said two things.
  *
  * MADE BY PLAIN CODE, ON THE SERVER. A version is made here from the case as
