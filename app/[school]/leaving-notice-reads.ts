@@ -11,7 +11,7 @@
  * Server-only. A failed read throws (readData).
  */
 
-import type { OpenFamilyNotice } from "@/lib/leaving/family-notice";
+import { onTheRollFor, type OpenFamilyNotice, type RollAdmission } from "@/lib/leaving/family-notice";
 import type { OpenStaffNotice, SettledStaffNotice } from "@/lib/leaving/notice";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -90,38 +90,29 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
     ) ?? [];
   if (rows.length === 0) return [];
   const ids = [...new Set(rows.map((r) => r.student_id))];
-  // Only a child still admitted can have the leaving recorded: an admission
-  // with no last day that was not entered in error, as
-  // tell_school_child_leaving() decides (migration 20261130120000; the
-  // tenant-isolation case "an admission entered in error is not Aarav
-  // leaving" compares the two). An admission ended as entered in error leaves
-  // the family's notice open, and the office could do nothing with it, so it
-  // brings no item.
-  const admitted =
-    readData(
-      await reader.supabase
-        .from("student_admissions")
-        .select("student_id")
-        .eq("school_id", reader.schoolId)
-        .in("student_id", ids)
-        .is("left_on", null)
-        .is("entered_in_error_at", null),
-    ) ?? [];
-  const open = new Set(admitted.map((a) => a.student_id));
-  const live = rows.filter((r) => open.has(r.student_id));
+  // Only a child still on the roll on the notice's last day can have the
+  // leaving recorded (onTheRollFor, the rule tell_school_child_leaving()
+  // applies). An admission ended as entered in error leaves the family's
+  // notice open, and the office could do nothing with it, so it brings no
+  // item. The rows are read whole, so the rule is decided in one place.
+  const [admissions, children] = await Promise.all([
+    reader.supabase.from("student_admissions").select("student_id, left_on, entered_in_error_at, admitted_on").eq("school_id", reader.schoolId).in("student_id", ids),
+    reader.supabase.from("students").select("id, full_name, archived_at").eq("school_id", reader.schoolId).in("id", ids),
+  ]);
+  const roll: RollAdmission[] = (readData(admissions) ?? []).map((a) => ({
+    studentId: a.student_id,
+    leftOn: a.left_on,
+    enteredInErrorAt: a.entered_in_error_at,
+    admittedOn: a.admitted_on,
+  }));
+  const kids = new Map((readData(children) ?? []).map((c) => [c.id, c] as const));
+  const live = rows.filter((r) => {
+    const kid = kids.get(r.student_id);
+    return onTheRollFor(roll, kid ? { id: kid.id, archivedAt: kid.archived_at } : undefined, r.last_day);
+  });
   if (live.length === 0) return [];
-  const children =
-    readData(
-      await reader.supabase
-        .from("students")
-        .select("id, full_name")
-        .eq("school_id", reader.schoolId)
-        .is("archived_at", null)
-        .in("id", [...new Set(live.map((r) => r.student_id))]),
-    ) ?? [];
-  const names = new Map(children.map((c) => [c.id, c.full_name] as const));
-  // An archived child is not on the roll either (tell_school_child_leaving() reads archived_at too).
-  return live.filter((r) => names.has(r.student_id)).map((r) => ({
+  const names = new Map([...kids.values()].map((c) => [c.id, c.full_name] as const));
+  return live.map((r) => ({
     id: r.id,
     studentId: r.student_id,
     childName: names.get(r.student_id) ?? "",

@@ -133,6 +133,28 @@ export function recordLeavingPrefill(
 }
 
 /** A family's open notice, as the office reads it. */
+/** One of a child's admissions, as the office reads it. */
+export type RollAdmission = { studentId: string; leftOn: string | null; enteredInErrorAt: string | null; admittedOn: string };
+
+/**
+ * Whether a family's notice for this last day can still be recorded: the
+ * child is not archived, and has an admission with no last day saved, not
+ * entered in error, that began on or before the day. This is the rule
+ * tell_school_child_leaving() and withdraw_student()'s lock apply (migration
+ * 20261130120000); the tenant-isolation case "the office's list keeps a
+ * family's notice exactly while tell_school_child_leaving would take one for
+ * that day" compares the two. A child the office cannot read is not on the
+ * roll.
+ */
+export function onTheRollFor(
+  admissions: readonly RollAdmission[],
+  child: { id: string; archivedAt: string | null } | undefined,
+  lastDay: string,
+): boolean {
+  if (!child || child.archivedAt !== null) return false;
+  return admissions.some((a) => a.studentId === child.id && a.leftOn === null && a.enteredInErrorAt === null && a.admittedOn <= lastDay);
+}
+
 export type OpenFamilyNotice = {
   id: string;
   studentId: string;

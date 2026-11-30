@@ -17,18 +17,25 @@ const notice = (id: string, studentId: string) => ({
 });
 
 describe("the office's list of families' notices", () => {
+  const adm = (student_id: string, o: Partial<{ left_on: string | null; entered_in_error_at: string | null; admitted_on: string }> = {}) => ({
+    student_id,
+    left_on: null,
+    entered_in_error_at: null,
+    admitted_on: "2026-06-01",
+    ...o,
+  });
+
   it("Aarav, still admitted, is listed; Meera, whose admission was entered in error, is not", async () => {
     const supabase = createMockSupabase({
       user: { id: "office-1" },
       responses: {
         "child_leaving_notices.select": { data: [notice("n1", "aarav"), notice("n2", "meera")], error: null },
-        "student_admissions.select": { data: [{ student_id: "aarav" }], error: null },
-        "students.select": { data: [{ id: "aarav", full_name: "Aarav Mehta" }], error: null },
+        "student_admissions.select": { data: [adm("aarav"), adm("meera", { left_on: "2026-11-10", entered_in_error_at: "2026-11-10T05:00:00Z" })], error: null },
+        "students.select": { data: [{ id: "aarav", full_name: "Aarav Mehta", archived_at: null }, { id: "meera", full_name: "Meera Rao", archived_at: null }], error: null },
       },
     });
     const list = await readOpenFamilyNotices({ supabase: supabase as never, schoolId: "s1" });
     expect(list.map((n) => n.childName)).toEqual(["Aarav Mehta"]);
-    expect(supabase.callsFor("student_admissions")).toContainEqual(expect.objectContaining({ method: "is", args: ["left_on", null] }));
   });
 
   it("when no child with a notice is still admitted, the list is empty", async () => {
@@ -37,6 +44,7 @@ describe("the office's list of families' notices", () => {
       responses: {
         "child_leaving_notices.select": { data: [notice("n2", "meera")], error: null },
         "student_admissions.select": { data: [], error: null },
+        "students.select": { data: [{ id: "meera", full_name: "Meera Rao", archived_at: null }], error: null },
       },
     });
     expect(await readOpenFamilyNotices({ supabase: supabase as never, schoolId: "s1" })).toEqual([]);

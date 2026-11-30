@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/lib/calendar/days";
 import { leavingProblem } from "@/lib/admissions/leaving";
-import { checkFamilyTelling, FAMILY_NOTICE_WORDS, familyNoticeItem, recordLeavingFrom, recordLeavingPrefill } from "./family-notice";
+import { checkFamilyTelling, FAMILY_NOTICE_WORDS, familyNoticeItem, recordLeavingFrom, recordLeavingPrefill, onTheRollFor } from "./family-notice";
 
 const aarav = {
   id: "n1",
@@ -103,5 +103,36 @@ describe("the day the office's item arrives agrees with what Record leaving acce
       expect(leavingProblem({ lastDay, reason: "Moving." }, from), `${lastDay} on ${from}`).toBeNull();
       if (from > toldOn) expect(leavingProblem({ lastDay, reason: "Moving." }, addDays(from, -1)), `${lastDay} the day before ${from}`).toBe("ahead");
     }
+  });
+});
+
+describe("whether a family's notice can still be recorded: the child is on the roll on the last day, as tell_school_child_leaving() decides", () => {
+  const aarav = { id: "aarav", archivedAt: null };
+  const open = { studentId: "aarav", leftOn: null, enteredInErrorAt: null, admittedOn: "2026-06-01" };
+
+  it("Aarav, admitted on 1 June with no last day saved, is on the roll for a last day of 15 December", () => {
+    expect(onTheRollFor([open], aarav, "2026-12-15")).toBe(true);
+  });
+
+  it("an admission entered in error does not count", () => {
+    expect(onTheRollFor([{ ...open, leftOn: "2026-11-10", enteredInErrorAt: "2026-11-10T05:00:00Z" }], aarav, "2026-12-15")).toBe(false);
+  });
+
+  it("an admission with a last day saved does not count", () => {
+    expect(onTheRollFor([{ ...open, leftOn: "2026-12-15" }], aarav, "2026-12-15")).toBe(false);
+  });
+
+  it("admitted again from Tuesday 5 January, Aarav is not on the roll for a last day of 15 December", () => {
+    expect(onTheRollFor([{ ...open, admittedOn: "2027-01-05" }], aarav, "2026-12-15")).toBe(false);
+    expect(onTheRollFor([{ ...open, admittedOn: "2026-12-15" }], aarav, "2026-12-15")).toBe(true);
+  });
+
+  it("an archived child, or one the office cannot read, is not on the roll", () => {
+    expect(onTheRollFor([open], { id: "aarav", archivedAt: "2026-11-01T00:00:00Z" }, "2026-12-15")).toBe(false);
+    expect(onTheRollFor([open], undefined, "2026-12-15")).toBe(false);
+  });
+
+  it("another child's admission does not count", () => {
+    expect(onTheRollFor([{ ...open, studentId: "meera" }], aarav, "2026-12-15")).toBe(false);
   });
 });
