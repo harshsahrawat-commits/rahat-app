@@ -14,7 +14,7 @@
  * leave.
  *
  * Leave is applied for beforehand (the owner, 20 November 2026), so her own
- * form opens on tomorrow. Today is an emergency (docs/leave.md, "Same-day
+ * form opens on tomorrow, or on her last day when that is today (#1124). Today is an emergency (docs/leave.md, "Same-day
  * emergency leave"): chosen here, the form asks a reason from three and a
  * line of her words instead of a kind of leave, and sends it as "I can't come
  * today" does (reportMyAbsence(), report_absence()), so she is away at once
@@ -27,9 +27,8 @@ import { useEffect, useRef, useState } from "react";
 import { reportMyAbsence } from "@/app/actions/cover";
 import { applyLeave } from "@/app/actions/leave";
 import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
-import { applyWindow } from "@/lib/leave/view";
-import { addDays } from "@/lib/calendar/days";
-import { lastDayTo, offeredFrom } from "@/lib/timetable/cover-day";
+import { leaveFormDays } from "@/lib/leave/form-days";
+import { offeredFrom } from "@/lib/timetable/cover-day";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { PrimaryButton } from "../admin/ui/buttons";
@@ -58,11 +57,6 @@ type Props = {
 
 type Length = "whole" | "first" | "second";
 
-/** The longest leave: a year (apply_leave(), staff_leaves_dates_check). */
-const LONGEST = 365;
-/** An absence lasts 31 days at most (report_absence(), absence_when). */
-const LONGEST_ABSENCE = 30;
-
 /** The words of an emergency, the home page's own. */
 const EMERGENCY = coverCopy(DEFAULT_TERMS).cantCome.emergency;
 
@@ -78,8 +72,12 @@ export default function ApplyForm(props: Props) {
   }, [props.drawnAt]);
   const a = LEAVE_COPY.apply;
   const recording = props.mode === "record";
-  const window = applyWindow(today, recording);
-  const opensOn = recording ? props.today : addDays(props.today, 1);
+  /** Her own last day, if one is set: her leave runs to it and no further (#1124). */
+  const ownLastDay = props.mode === "self" ? props.leftOn : null;
+  // The days the form lets her choose (lib/leave/form-days.ts, which the database suite also checks). On her last
+  // day her own form opens on that day, the only one still hers.
+  const days = leaveFormDays(today, recording, ownLastDay);
+  const opensOn = leaveFormDays(props.today, recording, ownLastDay).opensOn;
   const [person, setPerson] = useState("");
   const [type, setType] = useState("");
   const [from, setFrom] = useState(opensOn);
@@ -96,7 +94,7 @@ export default function ApplyForm(props: Props) {
   const emergency = !recording && from === today;
   /** Whose leave it is, and that person's last day: the leave may run to it and no further (#1124). */
   const lastDayOf = (who: string) => (props.mode === "record" ? (props.people.find((p) => p.id === who)?.leftOn ?? null) : props.leftOn);
-  const lastTo = (day: string, who: string) => lastDayTo(lastDayOf(who), addDays(day, !recording && day === today ? LONGEST_ABSENCE : LONGEST));
+  const lastTo = (day: string, who: string) => leaveFormDays(today, recording, lastDayOf(who)).toMax(day);
 
   function sendEmergency() {
     if (!reason) return action.setError(EMERGENCY.pickReason);
@@ -196,7 +194,7 @@ export default function ApplyForm(props: Props) {
           }}
         >
           <option value="">{LEAVE_COPY.record.choosePerson}</option>
-          {offeredFrom(props.people, from || window.from).map((p) => (
+          {offeredFrom(props.people, from || days.fromMin).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
@@ -221,8 +219,8 @@ export default function ApplyForm(props: Props) {
           type="date"
           label={a.from}
           value={from}
-          min={window.from}
-          max={props.mode === "self" ? lastDayTo(props.leftOn, window.to) : window.to}
+          min={days.fromMin}
+          max={days.fromMax}
           width={WIDTH.date}
           onChange={(e) => {
             const v = e.target.value;
@@ -240,7 +238,7 @@ export default function ApplyForm(props: Props) {
           label={a.to}
           after={a.toHint}
           value={to}
-          min={from || window.from}
+          min={from || days.fromMin}
           max={lastTo(from || today, person)}
           width={WIDTH.date}
           onChange={(e) => changed(setTo)(e.target.value)}

@@ -37,7 +37,7 @@ import {
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
-import { applyWindow } from "../lib/leave/view";
+import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { FIELD_LIMITS } from "../lib/text-input";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -25139,24 +25139,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const d = await openDay(3);
         const after = addDays(d, 1);
         await client.query("update staff set left_on = $2::date where id = $1", [p.tpri, d]);
-        // The forms' side reads her last day from her own row, as readMyAbsences() and readLeavePage() do.
+        // The forms' side reads her last day from her own row, as readMyAbsences() and readLeavePage() do, and asks
+        // lib/leave/form-days.ts, which the forms themselves call, which days they let her choose.
         const leftOn = one(await client.query<{ l: string | null }>("select left_on::text as l from staff where id = $1", [p.tpri])).l;
-        // The Leave page: from the window's first day, a year at most. "I can't come today": within 14 days, 31 days at most.
-        const leaveFits = (from: string, to: string) => from <= lastDayTo(leftOn, applyWindow(today, false).to) && to <= lastDayTo(leftOn, addDays(from, 365));
-        const absenceFits = (from: string, to: string) => from <= lastDayTo(leftOn, addDays(today, 14)) && to <= lastDayTo(leftOn, addDays(from, 30));
+        const fits = (days: FormDays, from: string, to: string) => from >= days.fromMin && from <= days.fromMax && to >= from && to <= days.toMax(from);
+        // The Leave page's Apply for leave, and "I can't come today" at a school that keeps leave: a day ahead is leave
+        // (apply_leave()). At a school that keeps none, "I can't come today" sends a day ahead as an absence
+        // (report_absence()).
+        const applyForLeave = leaveFormDays(today, false, leftOn);
+        const cantComeAsLeave = absenceFormDays(today, leftOn, true);
+        const cantComeAsAbsence = absenceFormDays(today, leftOn, false);
         await as(TPRI);
         // The refusals first: a saved leave or absence would make a later one overlap.
         for (const [from, to] of [[d, after], [after, after]] as const) {
           expect(await applyHint(p.tpri, p.casual, from, to), `leave ${from} to ${to}`).toBe("leave_after_leaving");
-          expect(leaveFits(from, to), `leave ${from} to ${to}`).toBe(false);
+          expect(fits(applyForLeave, from, to), `Apply for leave ${from} to ${to}`).toBe(false);
+          expect(fits(cantComeAsLeave, from, to), `I can't come today, as leave, ${from} to ${to}`).toBe(false);
           expect(await hintFrom(REPORT, [S1, p.tpri, from, to, null, "training", randomUUID()]), `absence ${from} to ${to}`).toBe("absence_after_leaving");
-          expect(absenceFits(from, to), `absence ${from} to ${to}`).toBe(false);
+          expect(fits(cantComeAsAbsence, from, to), `I can't come today, as an absence, ${from} to ${to}`).toBe(false);
         }
+        // Her last day itself is taken, as an absence (put back, so the leave does not overlap it) and as leave.
+        await client.query("savepoint last_day_absence");
+        expect(await hintFrom(REPORT, [S1, p.tpri, d, d, null, "training", randomUUID()]), `absence ${d}`).toBe("no error");
+        await client.query("rollback to savepoint last_day_absence");
+        expect(fits(cantComeAsAbsence, d, d)).toBe(true);
         expect(await applyHint(p.tpri, p.casual, d, d), `leave ${d}`).toBe("no error");
-        expect(leaveFits(d, d)).toBe(true);
-        const before = addDays(d, -1);
-        expect(await hintFrom(REPORT, [S1, p.tpri, before, before, null, "training", randomUUID()]), `absence ${before}`).toBe("no error");
-        expect(absenceFits(before, before)).toBe(true);
+        expect(fits(applyForLeave, d, d)).toBe(true);
+        expect(fits(cantComeAsLeave, d, d)).toBe(true);
+        // So the latest first day each form offers is her last day: the database took it and refused the day after.
+        expect([applyForLeave.fromMax, cantComeAsLeave.fromMax, cantComeAsAbsence.fromMax]).toEqual([d, d, d]);
       });
     });
 

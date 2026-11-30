@@ -383,20 +383,7 @@ describe("Mark a teacher absent offers a teacher only up to her last day", () =>
   });
 });
 
-describe("Her own absence and leave stop at her last day", () => {
-  it("on Monday 30 November, Mrs Gupta, whose last day is Wednesday 2 December, can start her own absence or leave by 2 December and run it to 2 December at most (#1124)", () => {
-    // "I can't come today": a first day within the 14 days ahead, an absence of 31 days at most.
-    expect(lastDayTo("2026-12-02", "2026-12-14")).toBe("2026-12-02");
-    expect(lastDayTo("2026-12-02", "2026-12-30")).toBe("2026-12-02");
-    // The Leave page: leave from tomorrow, a year at most.
-    expect(lastDayTo("2026-12-02", "2027-12-01")).toBe("2026-12-02");
-  });
-
-  it("Mr Verma, with no last day set, keeps the forms' own limits", () => {
-    expect(lastDayTo(null, "2026-12-14")).toBe("2026-12-14");
-    expect(lastDayTo(null, "2027-12-01")).toBe("2027-12-01");
-  });
-
+describe("Record leave for someone offers only people still at school on the first day", () => {
   it("Record leave for someone offers a person read without a last day, and leaves out one whose last day is before the first day", () => {
     const people = [{ id: "verma", name: "Mr Verma" }, { id: "gupta", name: "Mrs Gupta", leftOn: "2026-12-02" }];
     expect(offeredFrom(people, "2026-12-03").map((p) => p.name)).toEqual(["Mr Verma"]);
