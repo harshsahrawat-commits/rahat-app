@@ -352,23 +352,42 @@ export function sameNoticeItems(a: NoticeItems, b: NoticeItems): boolean {
   return key(a) === key(b);
 }
 
+/** A Class teacher post as the database keeps it (responsibility_assignments, code class_teacher). */
+export type ClassTeacherPost = { staffId: string; sectionId: string; validFrom: string; validTo: string | null };
+
 /**
  * The Class teacher posts the plan is made from. Hers are those she holds on
  * her last day, the posts apply_notice_plan() hands on, less any already
- * handed over and any whose Section already has someone else from the
- * handover day (the admin named the next Class teacher in School set-up, so
- * Apply would be refused). Everyone else's are those they hold from the
- * handover day, when the next Class teacher would begin: a colleague whose
- * own post ends with her last day is free to take hers.
+ * handed over and any whose Section someone else holds on or after the
+ * handover day: the admin has named the next Class teacher in School set-up,
+ * perhaps from a later day, and Apply's post with no end would run into it
+ * (class_teacher_taken). Everyone else's are every post not ended by the
+ * handover day, whatever day it begins, so a colleague who becomes Class
+ * teacher elsewhere later is not proposed for a second Section, and one
+ * whose post ends with her last day is free to take hers.
  */
 export function classTeachersForPlan(
   staffId: string,
-  onLastDay: readonly { staffId: string; sectionId: string }[],
-  onHandoverDay: readonly { staffId: string; sectionId: string }[],
+  leftOn: string,
+  handoverOn: string,
+  posts: readonly ClassTeacherPost[],
   handed: ReadonlySet<string>,
 ): { staffId: string; sectionId: string }[] {
-  const others = onHandoverDay.filter((c) => c.staffId !== staffId);
+  const others = posts.filter((c) => c.staffId !== staffId && (c.validTo === null || c.validTo >= handoverOn));
   const takenThen = new Set(others.map((c) => c.sectionId));
-  const hers = onLastDay.filter((c) => c.staffId === staffId && !handed.has(c.sectionId) && !takenThen.has(c.sectionId));
-  return [...hers, ...others];
+  const hers = posts.filter(
+    (c) =>
+      c.staffId === staffId &&
+      c.validFrom <= leftOn &&
+      (c.validTo === null || c.validTo >= leftOn) &&
+      !handed.has(c.sectionId) &&
+      !takenThen.has(c.sectionId),
+  );
+  const pair = (c: ClassTeacherPost) => ({ staffId: c.staffId, sectionId: c.sectionId });
+  return [...new Map([...hers, ...others].map((c) => [`${c.staffId}:${c.sectionId}`, pair(c)] as const)).values()];
+}
+
+/** The lessons the plan is made from: everyone's, less hers of a class Apply has handed over already. */
+export function lessonsLeftToPlan<L extends { staffId: string; groupId: string }>(lessons: readonly L[], staffId: string, handedGroups: ReadonlySet<string>): L[] {
+  return lessons.filter((l) => !(l.staffId === staffId && handedGroups.has(l.groupId)));
 }

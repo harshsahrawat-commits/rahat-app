@@ -41,7 +41,7 @@ import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
-import { handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
+import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../lib/leaving/notice-plan";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
@@ -35037,54 +35037,121 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    /**
+     * The plan as the admin's page makes it (notice-plan-read.ts), from the database as it stands: the lessons,
+     * the groups, the staff, and every Class teacher post not ended before her last day.
+     */
+    const planFromDb = async (w: Week) => {
+      const rows = (
+        await client.query<{ id: string; period_id: string; weekday: number; teaching_group_id: string; staff_id: string; room_id: string | null; valid_from: string; valid_to: string | null }>(
+          "select id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from::text, valid_to::text from lessons where session_id = $1",
+          [s.sess1],
+        )
+      ).rows;
+      const groups = (
+        await client.query<{ id: string; subject_id: string; sections: string[]; closed_on: string | null }>(
+          `select g.id, g.subject_id, array_agg(gs.section_id) as sections, g.closed_on::text from teaching_groups g
+             join teaching_group_sections gs on gs.teaching_group_id = g.id where g.session_id = $1 group by g.id`,
+          [s.sess1],
+        )
+      ).rows;
+      const staff = (
+        await client.query<{ id: string; full_name: string; role: string; left_on: string | null }>("select id, full_name, role, left_on::text from staff where school_id = $1", [S1])
+      ).rows;
+      const ctPosts = (
+        await client.query<{ staff_id: string; section_id: string; valid_from: string; valid_to: string | null }>(
+          `select staff_id, section_id, valid_from::text, valid_to::text from responsibility_assignments
+            where school_id = $1 and code = 'class_teacher' and section_id is not null and (valid_to is null or valid_to >= $2::date)`,
+          [S1, w.L],
+        )
+      ).rows;
+      return noticePlan(
+        {
+          staffId: w.gup,
+          handoverOn: w.H,
+          sessionEndsOn: "2027-03-31",
+          periods: [w.p1, w.p2, w.p3],
+          lessons: rows.map((r) => ({ id: r.id, periodId: r.period_id, weekday: r.weekday, groupId: r.teaching_group_id, staffId: r.staff_id, roomId: r.room_id, validFrom: r.valid_from, validTo: r.valid_to })),
+          groups: groups.map((g) => ({ id: g.id, subjectId: g.subject_id, sectionIds: g.sections, closedOn: g.closed_on })),
+          groupLabels: { [s.grpPriA]: "English, 3-A", [s.grpPriB]: "English, 3-B", [s.grpSec]: "English, 7-A" },
+          sectionLabels: { [s.secPriA]: "3-A", [s.secPriB]: "3-B", [s.secSec]: "7-A" },
+          subjectNames: {},
+          staff: staff.map((p) => ({ id: p.id, name: p.full_name, isAdmin: p.role === "admin", isPrincipal: p.role === "principal", leftOn: p.left_on })),
+          classTeachers: classTeachersForPlan(
+            w.gup,
+            w.L,
+            w.H,
+            ctPosts.map((c) => ({ staffId: c.staff_id, sectionId: c.section_id, validFrom: c.valid_from, validTo: c.valid_to })),
+            new Set(),
+          ),
+          coversThisMonth: new Map(),
+        },
+        { maxADay: 2, principal: "never", order: "knows_the_class" },
+      );
+    };
+
     it("the plan Rahat proposes is one the database applies: the screen's free periods and swap agree with the timetable's own checks", async () => {
       await inTx(async (as) => {
         const w = await week(as);
-        // The timetable as the admin's page reads it.
-        const rows = (
-          await client.query<{ id: string; period_id: string; weekday: number; teaching_group_id: string; staff_id: string; room_id: string | null; valid_from: string; valid_to: string | null }>(
-            "select id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from::text, valid_to::text from lessons where session_id = $1",
-            [s.sess1],
-          )
-        ).rows;
-        const groups = (
-          await client.query<{ id: string; subject_id: string; sections: string[]; closed_on: string | null }>(
-            `select g.id, g.subject_id, array_agg(gs.section_id) as sections, g.closed_on::text from teaching_groups g
-               join teaching_group_sections gs on gs.teaching_group_id = g.id where g.session_id = $1 group by g.id`,
-            [s.sess1],
-          )
-        ).rows;
-        const staff = (
-          await client.query<{ id: string; full_name: string; role: string; left_on: string | null }>("select id, full_name, role, left_on::text from staff where school_id = $1", [S1])
-        ).rows;
-        const plan = noticePlan(
-          {
-            staffId: w.gup,
-            handoverOn: w.H,
-            sessionEndsOn: "2027-03-31",
-            periods: [w.p1, w.p2, w.p3],
-            lessons: rows.map((r) => ({ id: r.id, periodId: r.period_id, weekday: r.weekday, groupId: r.teaching_group_id, staffId: r.staff_id, roomId: r.room_id, validFrom: r.valid_from, validTo: r.valid_to })),
-            groups: groups.map((g) => ({ id: g.id, subjectId: g.subject_id, sectionIds: g.sections, closedOn: g.closed_on })),
-            groupLabels: { [s.grpPriA]: "English, 3-A", [s.grpPriB]: "English, 3-B", [s.grpSec]: "English, 7-A" },
-            sectionLabels: { [s.secPriA]: "3-A", [s.secPriB]: "3-B", [s.secSec]: "7-A" },
-            subjectNames: {},
-            staff: staff.map((p) => ({ id: p.id, name: p.full_name, isAdmin: p.role === "admin", isPrincipal: p.role === "principal", leftOn: p.left_on })),
-            classTeachers: [{ staffId: w.gup, sectionId: s.secPriB }],
-            coversThisMonth: new Map(),
-          },
-          { maxADay: 2, principal: "never", order: "knows_the_class" },
-        );
+        const plan = await planFromDb(w);
         // What Apply sends once the admin approves the swap (app/actions/notice-plan.ts).
-        const take = noticeItems(plan, new Set([s.grpPriB])).groups;
-        expect(take).toEqual([
+        const items = noticeItems(plan, new Set([s.grpPriB]));
+        expect(items.groups).toEqual([
           { group: s.grpPriA, staff: w.ver, moves: [] },
           { group: s.grpPriB, staff: w.ver, moves: [{ lesson: w.v7a, weekday: 1, period: w.p3 }] },
         ]);
         await as(ADM);
-        expect(await apply(w.gup, take)).toBe(2);
+        expect(await apply(w.gup, items.groups, items.posts)).toBe(2 + items.posts.length);
         // The day the screen says the handover begins is the day the database records.
         await as(null);
         expect([...new Set((await changes()).map((c) => c.from_on))]).toEqual([handoverDay(w.L, w.today)]);
+      });
+    });
+
+    // Mr Das teaches 3-B English in Period 3 on Mondays and is Class teacher of no Section, so the plan proposes him
+    // as 3-B's next Class teacher, unless the admin has already named someone for 3-B from a later day.
+    const DAS = "00000000-9696-9696-9696-000000000004";
+    const withDas = async (w: Week) => {
+      await addStaff(DAS, S1, "teacher", "das");
+      const das = await staffOf(DAS);
+      await client.query("insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')", [S1, das, s.grpPriB]);
+      await client.query(
+        `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+         values ($1, $2, $3, 1, $4, $5, '2026-04-01')`,
+        [S1, s.sess1, w.p3, s.grpPriB, das],
+      );
+      return das;
+    };
+
+    it("the next Class teacher the plan proposes for 3-B is one the database accepts when the admin presses Apply", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const das = await withDas(w);
+        const items = noticeItems(await planFromDb(w), new Set());
+        expect(items.posts).toEqual([{ section: s.secPriB, staff: das }]);
+        await as(ADM);
+        expect(await apply(w.gup, items.groups, items.posts)).toBe(items.groups.length + 1);
+        await as(null);
+        expect((await posts()).map((p) => [p.staff_id, p.valid_from, p.valid_to])).toEqual([
+          [w.gup, "2026-04-01", w.L],
+          [das, w.H, null],
+        ]);
+      });
+    });
+
+    it("when the admin has named Mr Verma 3-B's Class teacher from two weeks after her last day, the plan proposes nobody for 3-B and Apply still hands her classes over", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await withDas(w);
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date)",
+          [S1, w.ver, s.secPriB, addDays(w.H, 14)],
+        );
+        const items = noticeItems(await planFromDb(w), new Set());
+        expect(items.posts).toEqual([]);
+        expect(items.groups.length).toBeGreaterThan(0);
+        await as(ADM);
+        expect(await apply(w.gup, items.groups, items.posts)).toBe(items.groups.length);
       });
     });
 

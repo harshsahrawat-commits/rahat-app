@@ -180,8 +180,9 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   substitution order, at most its "substitutions a day" of extra periods on
   any one day, never the principal unless the school allows it. A period a
   colleague is already booked as a substitute in, on any day from the
-  handover on, is not free, as the timetable's guard counts it, unless it
-  is a substitution for one of her own lessons, which Apply calls off. A colleague
+  handover on, is not free, as the timetable's guard counts it (one for
+  her own lessons too: Apply calls it off only after moving a swap's
+  lessons). A colleague
   with a last day of their own, or who joins after the handover day, takes
   nothing. Where nobody is free, Rahat
   looks for a swap: a colleague who teaches the subject and whose clash is
@@ -192,9 +193,9 @@ from the day after it (the plan's Part 3, built in L6; the admin's screen,
   principal only when nobody else's swap fits, then the fewest moves, then
   the school's substitution order. Each Section she is Class teacher of on
   her last day gets a proposed next Class teacher, by the long-leave plan's
-  stand-in rule, judged by the posts colleagues hold from the handover day;
-  a Section the admin has already given a Class teacher from that day is
-  left out (`classTeachersForPlan()`). What is left becomes a new teacher's job, in words the admin can
+  stand-in rule, judged by every post colleagues hold from the handover day
+  on, whatever day it begins; a Section the admin has already given a Class
+  teacher from that day or a later one is left out (`classTeachersForPlan()`). What is left becomes a new teacher's job, in words the admin can
   copy (`hireWords()`), and each colleague's week is shown as it is now,
   with the plan and with the swaps.
 - **The read** (`app/[school]/admin/staff/[staffId]/notice-plan-read.ts`)

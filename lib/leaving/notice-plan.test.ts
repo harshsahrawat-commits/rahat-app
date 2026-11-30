@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DayGroup, DayLesson } from "@/lib/timetable/cover-day";
-import { classTeachersForPlan, handoverDay, hireWords, noticeItems, noticePlan, sameNoticeItems, whatIsLeft, type NoticeTimetable } from "./notice-plan";
+import { classTeachersForPlan, handoverDay, lessonsLeftToPlan, hireWords, noticeItems, noticePlan, sameNoticeItems, whatIsLeft, type NoticeTimetable } from "./notice-plan";
 
 // Mrs Gupta gives notice on Monday 2 November for a last day of Thursday
 // 31 December, so her classes are handed over from Friday 1 January 2027
@@ -240,33 +240,47 @@ describe("the plan for the notice period: Mrs Gupta's classes after her last day
     expect(noticePlan(t, { ...RULES, order: "fewest_covers" }).groups.find((g) => g.groupId === hindi("6-C"))!.swap?.staffId).toBe("verma");
   });
 
+  // Class teacher posts as the database keeps them: hers of 6-B until her last day, Mr Verma's of 8-A.
+  const post = (staffId: string, section: string, validFrom: string, validTo: string | null = null) => ({ staffId, sectionId: sectionId(section), validFrom, validTo });
+  const POSTS = [post("gupta", "6-B", "2026-04-01", "2026-12-31"), post("verma", "8-A", "2026-04-01")];
+  const postsFor = (more: ReturnType<typeof post>[], handed: ReadonlySet<string> = new Set()) =>
+    classTeachersForPlan("gupta", "2026-12-31", "2027-01-01", [...POSTS, ...more], handed);
+
   it("does not propose a next Class teacher for 6-B when the admin has already named one from the day after her last day", () => {
-    const onLastDay = [
-      { staffId: "gupta", sectionId: sectionId("6-B") },
+    const classTeachers = postsFor([post("das", "6-B", "2027-01-01")]);
+    expect(classTeachers).toEqual([
       { staffId: "verma", sectionId: sectionId("8-A") },
-    ];
-    const onHandoverDay = [
       { staffId: "das", sectionId: sectionId("6-B") },
-      { staffId: "verma", sectionId: sectionId("8-A") },
-    ];
-    expect(classTeachersForPlan("gupta", onLastDay, onHandoverDay, new Set())).toEqual([
-      { staffId: "das", sectionId: sectionId("6-B") },
-      { staffId: "verma", sectionId: sectionId("8-A") },
     ]);
-    const plan = noticePlan(timetable({ classTeachers: classTeachersForPlan("gupta", onLastDay, onHandoverDay, new Set()) }), RULES);
-    expect(plan.nextClassTeacher).toEqual([]);
+    expect(noticePlan(timetable({ classTeachers }), RULES).nextClassTeacher).toEqual([]);
+  });
+
+  it("does not propose a next Class teacher for 6-B when the admin has named Mr Das from Friday 15 January, so Apply is not refused", () => {
+    const classTeachers = postsFor([post("das", "6-B", "2027-01-15")]);
+    expect(noticePlan(timetable({ classTeachers }), RULES).nextClassTeacher).toEqual([]);
+  });
+
+  it("does not propose Mr Das for 6-B when he becomes 9-A's Class teacher from Sunday 10 January", () => {
+    const plan = noticePlan(timetable({ classTeachers: postsFor([post("das", "9-A", "2027-01-10")]) }), RULES);
+    expect(plan.nextClassTeacher).toEqual([{ sectionId: sectionId("6-B"), label: "6-B", standIn: null }]);
   });
 
   it("judges who is free to become 6-B's Class teacher by the posts from the day after her last day, not on it", () => {
     // Mr Das is 9-A's Class teacher until her last day only, so from the handover day he holds no post.
-    const onLastDay = [
-      { staffId: "gupta", sectionId: sectionId("6-B") },
-      { staffId: "das", sectionId: sectionId("9-A") },
-    ];
-    const plan = noticePlan(timetable({ classTeachers: classTeachersForPlan("gupta", onLastDay, [], new Set()) }), RULES);
+    const plan = noticePlan(timetable({ classTeachers: postsFor([post("das", "9-A", "2026-04-01", "2026-12-31")]) }), RULES);
     expect(plan.nextClassTeacher).toEqual([{ sectionId: sectionId("6-B"), label: "6-B", standIn: { staffId: "das", name: "Mr Das", periodsAWeek: 1 } }]);
-    // A post Apply has handed over already is not planned again.
-    expect(classTeachersForPlan("gupta", onLastDay, [], new Set([sectionId("6-B")]))).toEqual([]);
+  });
+
+  it("does not plan again 6-B's Class teacher post once Apply has handed it over", () => {
+    expect(postsFor([], new Set([sectionId("6-B")]))).toEqual([{ staffId: "verma", sectionId: sectionId("8-A") }]);
+  });
+
+  it("does not plan again a class of hers once Apply has handed it over, while her other classes are still planned", () => {
+    const lessons = lessonsLeftToPlan(LESSONS, "gupta", new Set([hindi("6-A")]));
+    expect(lessons.some((l) => l.groupId === hindi("6-A"))).toBe(false);
+    expect(lessons.filter((l) => l.groupId === hindi("6-B")).length).toBe(6);
+    const plan = noticePlan(timetable({ lessons }), RULES);
+    expect(plan.groups.map((g) => g.groupId)).toEqual([hindi("6-B"), hindi("6-C"), hindi("7-A"), hindi("7-B")]);
   });
 
   it("hands over from the day after her last day, or from tomorrow once her last day has passed", () => {
@@ -312,5 +326,11 @@ describe("what Apply hands over for Mrs Gupta's classes", () => {
     expect(sameNoticeItems(seen, { ...seen, groups: seen.groups.map((g, i) => (i === 0 ? { ...g, staff: "someone-else" } : g)) })).toBe(false);
     expect(sameNoticeItems(seen, { ...seen, groups: seen.groups.map((g) => ({ ...g, moves: [] })) })).toBe(false);
     expect(sameNoticeItems(seen, noticeItems(plan, new Set()))).toBe(false);
+  });
+
+  it("the admin's Apply is refused when the plan's Class teacher for 6-B is someone other than the one shown", () => {
+    const seen = { groups: [], posts: [{ section: sectionId("6-B"), staff: "das" }] };
+    expect(sameNoticeItems(seen, { groups: [], posts: [{ section: sectionId("6-B"), staff: "das" }] })).toBe(true);
+    expect(sameNoticeItems(seen, { groups: [], posts: [{ section: sectionId("6-B"), staff: "verma" }] })).toBe(false);
   });
 });
