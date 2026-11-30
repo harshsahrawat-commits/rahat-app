@@ -26,10 +26,12 @@ import NotReceived from "./NotReceived";
 // found. The [school] layout above has already turned away anyone not of the
 // school.
 
-export async function generateMetadata({ params }: { params: Promise<{ month: string }> }): Promise<Metadata> {
-  const { month } = await params;
+export async function generateMetadata({ params }: { params: Promise<{ school: string; month: string }> }): Promise<Metadata> {
+  const { school, month } = await params;
   const first = monthFromSlug(month);
-  return { title: `${first ? words.payslipTitle(monthWords(first)) : words.title} — Rahat` };
+  // The tab names the page only for staff of this school, as the page itself decides (#880).
+  if (!first || !(await staffForPage(school))) return { title: "Page not found — Rahat" };
+  return { title: `${words.payslipTitle(monthWords(first))} — Rahat` };
 }
 
 export default async function PayslipPage({ params }: { params: Promise<{ school: string; month: string }> }) {

@@ -2127,20 +2127,20 @@
      "label": "← Back to your home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/cover/month/page.tsx:76"
+     "at": "app/[school]/cover/month/page.tsx:79"
     },
     {
      "label": "← October 2026 (Other months)",
      "to": "/[school]/cover/month",
      "when": null,
-     "at": "app/[school]/cover/month/page.tsx:84",
+     "at": "app/[school]/cover/month/page.tsx:87",
      "toNote": "the month before (?m=2026-10)"
     },
     {
      "label": "December 2026 → (Other months)",
      "to": "/[school]/cover/month",
      "when": "while substitution can already be arranged for a day of the month after",
-     "at": "app/[school]/cover/month/page.tsx:88",
+     "at": "app/[school]/cover/month/page.tsx:91",
      "toNote": "the month after (?m=2026-12)"
     }
    ],
@@ -2160,7 +2160,7 @@
      ],
      "result": "opens",
      "note": "The principal as the database counts them (schools_i_principal(): the Principal kind, not an in-charge of only some Classes), asked before anything is read, as the Salaries tile asks it.",
-     "at": "app/[school]/cover/month/page.tsx:62",
+     "at": "app/[school]/cover/month/page.tsx:65",
      "text": "if (!principal) notFound();"
     },
     {
@@ -2173,7 +2173,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the admin and whoever arranges substitutions included: 'This page doesn't exist.' beside the side menu, so nobody else learns it is there. A principal's account the database does not count as the principal (an in-charge of only some Classes) finds the same.",
-     "at": "app/[school]/cover/month/page.tsx:62",
+     "at": "app/[school]/cover/month/page.tsx:65",
      "text": "if (!principal) notFound();"
     },
     {
@@ -2334,7 +2334,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own payslip for a month that has a record; any other month, or an address that is not a month, is not found. Only their own: the page asks for the person's own staff row, even for whoever looks after salaries.",
-     "at": "app/[school]/pay/[month]/page.tsx:39",
+     "at": "app/[school]/pay/[month]/page.tsx:41",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -2541,7 +2541,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/page.tsx:39",
+     "at": "app/[school]/salaries/[month]/page.tsx:41",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -2554,7 +2554,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/page.tsx:40",
+     "at": "app/[school]/salaries/[month]/page.tsx:42",
      "text": "if (!actor) notFound();"
     },
     {
@@ -2563,7 +2563,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
-     "at": "app/[school]/salaries/[month]/page.tsx:38",
+     "at": "app/[school]/salaries/[month]/page.tsx:40",
      "text": "if (!first || first > monthOf(today)) notFound();"
     },
     {
@@ -13835,7 +13835,7 @@
    "purpose": "One group's tests, for a teacher who keeps its marks or the school's admin (#1051), and 'Add a test'.",
    "shows": [
     "'← Results, 4-A' when they came from a Section's results, and always for the admin, who keeps the group without teaching it (the group's first Section's when none is named; #1051), or else '← Marks' when the person keeps more than one group by teaching; then the group as the heading, 'Mathematics, 8-B'",
-    "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
+    "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Every child has a mark: ready to publish', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
     "'Add a test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the other groups of the same subject and Class the person keeps ('Each class gets its own copy, published and shared on its own.'), and 'Add the test'",
     "Refusals beside the field: 'Give the test a name.', 'Write what the test is out of, as a number above 0.', 'The test has to be held inside the class's session.', 'Marks can't be due before the test is held.' and the like",
     "The side menu, with 'Marks' as the current place (none for the admin, whose menu has no Marks)"

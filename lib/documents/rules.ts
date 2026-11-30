@@ -10,6 +10,8 @@
  * so a screen can say what is wrong before anything is sent.
  */
 
+import { dropControlCharacters } from "@/lib/school/validate";
+
 export const WORKSPACE_BUCKET = "workspace-files";
 
 /** The largest upload: 25 MB, as the bucket and files.size_bytes hold it. */
@@ -97,7 +99,7 @@ export const BODY_MAX_BYTES = 2_097_152;
 
 /** The words of a title or name with the spaces at the ends taken off, or null when empty or too long. */
 export function cleanText(raw: unknown, max: number): string | null {
-  const value = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim() : "";
+  const value = typeof raw === "string" ? dropControlCharacters(raw).replace(/\s+/g, " ").trim() : "";
   if (value === "" || value.length > max) return null;
   return value;
 }

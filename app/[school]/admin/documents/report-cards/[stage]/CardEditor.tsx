@@ -456,7 +456,7 @@ export default function CardEditor({
           ) : (
             <AskFirst
               opener={words.activate}
-              question={words.activateAsk}
+              question={hasActive ? `${words.activateAsk} ${words.activateKept}` : words.activateAsk}
               yes={words.activateYes}
               pendingLabel={words.activating}
               pending={action.pending}

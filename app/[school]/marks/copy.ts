@@ -11,7 +11,7 @@
  */
 
 import { formatDate } from "@/lib/dates";
-import type { SheetCounts } from "@/lib/marks/sheet";
+import { readyToPublish, type SheetCounts } from "@/lib/marks/sheet";
 
 export const MARKS_COPY = {
   title: "Marks",
@@ -35,7 +35,12 @@ export const MARKS_COPY = {
   },
 
   state: {
-    working: (c: SheetCounts) => (c.total === 0 ? "No children yet" : `Marks being entered: ${c.total - c.missing} of ${c.total}`),
+    working: (c: SheetCounts) =>
+      c.total === 0
+        ? "No children yet"
+        : readyToPublish(c)
+          ? "Every child has a mark: ready to publish"
+          : `Marks being entered: ${c.total - c.missing} of ${c.total}`,
     published: "Published",
     shared: "Shared with parents",
   },

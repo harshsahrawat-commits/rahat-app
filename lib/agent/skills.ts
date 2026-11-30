@@ -17,6 +17,8 @@
  * nothing that runs only on the server (./skills-read.ts reads the rows).
  */
 
+import { dropControlCharacters } from "@/lib/school/validate";
+
 /** The longest name, as `rahat_skills_name_check` allows. */
 export const SKILL_NAME_MAX = 80;
 /** A skill's steps at most: short enough to read on a card and follow in one question. */
@@ -111,7 +113,7 @@ export function numberedSteps(steps: string): string[] {
 
 /** A name in single spaces, as kept. */
 export function skillName(name: string): string {
-  return name.replace(/\s+/g, " ").trim();
+  return dropControlCharacters(name).replace(/\s+/g, " ").trim();
 }
 
 /** Words without case, accents' spacing or punctuation, for matching a name in a question. */
