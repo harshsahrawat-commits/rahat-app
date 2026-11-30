@@ -338,6 +338,9 @@ export function coverCopy(t: Terms) {
         // Her leave ends early (cancelled, or back sooner), so the class a colleague held for it is hers again (migration
         // 20261122010000). Not by name either: the lesson's teacher is her by now, or still the colleague until the day before.
         plan_ended: () => "Its own teacher teaches it again: their leave ends earlier than planned.",
+        // Apply on the plan for a leaver's notice period, or her last day moved after it, gave the lesson that day to
+        // another teacher, or moved a colleague's own lesson for a swap (migration 20261201120000). Not "on leave": she has left.
+        notice_plan: () => "The timetable changed for that day, so this substitution is no longer needed.",
       },
       /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
       offReopened: "It was called off when the school closed that day. That day is a school day again.",
