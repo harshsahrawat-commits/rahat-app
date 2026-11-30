@@ -1,9 +1,12 @@
 // The product's one email sender (resend.ts), with fetch spied on: Resend
 // when its key is set; with no key, nothing, unless the local stack's
-// Mailpit is named, and then only at a loopback address.
+// Mailpit is named, and then only at a loopback address. An email can carry
+// files (L4 of docs/leaving-plan.md), for the school transfer package sent to
+// a new school and the payslip that reaches a leaver after their access has
+// closed (checks 6 and 8).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendEmail } from "./resend";
+import { sendEmail, sendTrackedEmail, type EmailAttachment } from "./resend";
 
 const MAIL = { to: "ritu@dev-school.test", subject: "Your code to sign GVPS/TC/2026-27/0004", text: "123456" };
 
@@ -67,5 +70,73 @@ describe("sending an email", () => {
     vi.stubEnv("LOCAL_MAILPIT_URL", "http://localhost:54324");
     fetchSpy.mockResolvedValueOnce(new Response("no", { status: 400 }));
     expect(await sendEmail(MAIL)).toEqual({ ok: false, skipped: false, error: "mailpit_400" });
+  });
+});
+
+// A real PDF's first bytes, so the test sends what a payslip would start with.
+const PAYSLIP: EmailAttachment = {
+  filename: "Payslip November 2026.pdf",
+  content: new TextEncoder().encode("%PDF-1.7\nMr Khan, November 2026"),
+  contentType: "application/pdf",
+};
+const base64 = (a: EmailAttachment) => Buffer.from(a.content).toString("base64");
+
+describe("an email with files attached", () => {
+  it("the email part of check 8: Mr Khan's November payslip reaches him by email, with the payslip attached", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    const mail = { to: "khan@dev-school.test", subject: "Your payslip for November 2026", text: "Your payslip is attached.", attachments: [PAYSLIP] };
+    expect(await sendEmail(mail)).toEqual({ ok: true });
+    const body = JSON.parse(String((fetchSpy.mock.calls[0]! as [string, RequestInit])[1].body));
+    expect(body.attachments).toEqual([
+      { filename: "Payslip November 2026.pdf", content: base64(PAYSLIP), content_type: "application/pdf" },
+    ]);
+    expect(Buffer.from(body.attachments[0].content, "base64").toString()).toBe("%PDF-1.7\nMr Khan, November 2026");
+  });
+
+  it("the email part of check 6: every document of Aarav's transfer package goes to the new school in one email, each as its own file", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify({ id: "em_1" }), { status: 200 }));
+    const tc = { ...PAYSLIP, filename: "Transfer certificate GVPS-TC-2026-27-0004.pdf" };
+    const card = { ...PAYSLIP, filename: "Report card Term 1.pdf" };
+    const sent = await sendTrackedEmail({ to: "admissions@new-school.test", subject: "Aarav's school transfer package", text: "Attached.", replyTo: "office@dev-school.test", attachments: [tc, card] });
+    expect(sent).toEqual({ ok: true, id: "em_1" });
+    const body = JSON.parse(String((fetchSpy.mock.calls[0]! as [string, RequestInit])[1].body));
+    expect(body.attachments.map((a: { filename: string }) => a.filename)).toEqual([tc.filename, card.filename]);
+  });
+
+  it("on a test computer, the email with its files reaches the test mailbox (Mailpit)", async () => {
+    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("LOCAL_MAILPIT_URL", "http://127.0.0.1:54324");
+    expect(await sendEmail({ ...MAIL, attachments: [PAYSLIP] })).toEqual({ ok: true });
+    const body = JSON.parse(String((fetchSpy.mock.calls[0]! as [string, RequestInit])[1].body));
+    expect(body.Attachments).toEqual([{ Filename: "Payslip November 2026.pdf", Content: base64(PAYSLIP), ContentType: "application/pdf" }]);
+  });
+
+  it("sends an email with no files exactly as before", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    expect(await sendEmail({ ...MAIL, attachments: [] })).toEqual({ ok: true });
+    expect(JSON.parse(String((fetchSpy.mock.calls[0]! as [string, RequestInit])[1].body))).not.toHaveProperty("attachments");
+  });
+
+  it("sends nothing when a file is empty, has no proper name, or does not say what kind of file it is", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    for (const bad of [
+      { ...PAYSLIP, filename: "  " },
+      { ...PAYSLIP, filename: "../payslip.pdf" },
+      { ...PAYSLIP, filename: "payslip.pdf\r\nBcc: someone@else.test" },
+      { ...PAYSLIP, content: new Uint8Array() },
+      { ...PAYSLIP, contentType: "pdf" },
+      { ...PAYSLIP, contentType: "application/pdf\r\nX-Other: 1" },
+    ]) {
+      expect(await sendEmail({ ...MAIL, attachments: [bad] })).toEqual({ ok: false, skipped: false, error: "attachment_invalid" });
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the files together are too large for one email", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    const big = { ...PAYSLIP, content: new Uint8Array(15_100_000) };
+    expect(await sendEmail({ ...MAIL, attachments: [big, big] })).toEqual({ ok: false, skipped: false, error: "attachments_too_large" });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
