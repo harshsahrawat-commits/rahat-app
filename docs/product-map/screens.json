@@ -1415,7 +1415,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:748"
+     "at": "app/[school]/page.tsx:749"
     },
     {
      "label": "Open the register",
@@ -1427,13 +1427,13 @@
      "label": "Open Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:518"
+     "at": "app/[school]/page.tsx:519"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:530"
+     "at": "app/[school]/page.tsx:531"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1506,7 +1506,7 @@
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:541",
+     "at": "app/[school]/page.tsx:542",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1561,19 +1561,19 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The principal, as the database counts them, once a Section's register is late",
-     "at": "app/[school]/page.tsx:681"
+     "at": "app/[school]/page.tsx:682"
     },
     {
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:716"
+     "at": "app/[school]/page.tsx:717"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:649"
+     "at": "app/[school]/page.tsx:650"
     }
    ],
    "access": [

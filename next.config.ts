@@ -63,6 +63,7 @@ const nextConfig: NextConfig = {
     "/api/documents/\\[documentId\\]/download": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/\\[school\\]/workspace/\\[documentId\\]": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
     "/api/pay/\\[payslipId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
+    "/api/team/plans/\\[planId\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./fonts/documents/**"],
   },
   // Addresses people type out of habit. There is one sign-in page, /sign-in,
   // and these forward to it (the address bar changes) rather than answering as

@@ -435,6 +435,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                       periods={myAbsences.periods}
                       lessonsByDay={myAbsences.lessonsByDay}
                       leaveTypes={myAbsences.leaveTypes}
+                      leftOn={myAbsences.leftOn}
                     />
                   </div>
                 </details>

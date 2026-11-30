@@ -451,11 +451,17 @@ export function markableOn(staff: readonly DayStaff[], here: ReadonlySet<string>
  * (absence_after_leaving), so a teacher whose last day is before `from` is
  * not offered. Offering her led only to that refusal (#1121).
  */
-export function offeredFrom<T extends { leftOn: string | null }>(teachers: readonly T[], from: string): T[] {
-  return teachers.filter((t) => t.leftOn === null || t.leftOn >= from);
+export function offeredFrom<T extends { leftOn?: string | null }>(teachers: readonly T[], from: string): T[] {
+  return teachers.filter((t) => t.leftOn == null || t.leftOn >= from);
 }
 
-/** The last day the form lets an absence run to: the teacher's last day at the school, or `latest` (the form's own limit), whichever is sooner. */
+/**
+ * The last day a form lets an absence or a leave reach: the person's last day
+ * at the school, or `latest` (the form's own limit), whichever is sooner.
+ * report_absence() and apply_leave() refuse a day past a last day
+ * (absence_after_leaving, leave_after_leaving), so the absence form, her own
+ * "I can't come today" and the Leave page's form stop there (#1121, #1124).
+ */
 export function lastDayTo(leftOn: string | null, latest: string): string {
   return leftOn !== null && leftOn < latest ? leftOn : latest;
 }
