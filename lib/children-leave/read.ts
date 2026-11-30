@@ -52,23 +52,26 @@ export async function readMayRecordLeave(db: ServerSupabase, at: { schoolId: str
   return { data: data === true, error: null };
 }
 
+/** The Section whose register marks a child absent, and when it was marked (none for a mark Rahat wrote itself). */
+export type AbsentMark = { sectionId: string; markedAt: string | null };
+
 /**
  * Which of these children the register has marked absent on the day, each
  * with the Section whose register holds the mark, as the person may read it.
  * Asked only for children on leave that day, so a telling that came after
  * the register can offer "Change today's mark to Approved leave".
  */
-export async function readAbsentOn(db: ServerSupabase, at: { schoolId: string; day: string; studentIds: readonly string[] }): Promise<Read<Map<string, string>>> {
+export async function readAbsentOn(db: ServerSupabase, at: { schoolId: string; day: string; studentIds: readonly string[] }): Promise<Read<Map<string, AbsentMark>>> {
   if (at.studentIds.length === 0) return { data: new Map(), error: null };
   const { data, error } = await db
     .from("attendance")
-    .select("student_id, section_id")
+    .select("student_id, section_id, marked_at")
     .eq("school_id", at.schoolId)
     .eq("day", at.day)
     .eq("status", "absent")
     .in("student_id", [...at.studentIds]);
   if (error) return { data: null, error };
-  return { data: new Map((data ?? []).map((r) => [r.student_id, r.section_id] as const)), error: null };
+  return { data: new Map((data ?? []).map((r) => [r.student_id, { sectionId: r.section_id, markedAt: r.marked_at }] as const)), error: null };
 }
 
 /** A leave of a child in the person's own class, with the child's name. */

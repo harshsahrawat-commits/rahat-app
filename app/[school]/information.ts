@@ -111,7 +111,7 @@ import { readPublishedForMyClass } from "./marks/waiting-reads";
 import { readAskedReplies, staffNotices } from "./notices/received";
 import { myIssueRequests } from "./workspace/request-reads";
 import { staffCoverNews } from "./cover/news-reads";
-import { readAbsentOn, readMyClassLeaves, readMyTestsChildrenOnLeave } from "@/lib/children-leave/read";
+import { type AbsentMark, readAbsentOn, readMyClassLeaves, readMyTestsChildrenOnLeave } from "@/lib/children-leave/read";
 import { awayOn } from "@/lib/children-leave/leave";
 import { childLeaveItems } from "@/lib/waiting/child-leave-item";
 import { testLeaveItems } from "@/lib/waiting/test-leave-item";
@@ -181,11 +181,13 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const groupsClosed = await readReachNotes(actor, meetings, today);
   // The children of her class on leave today whom the register has marked absent: their telling offers the change.
   const awayToday = (classLeaves ?? []).filter((l) => awayOn(l, today)).map((l) => l.studentId);
-  const absentRead = readData(await readAbsentOn(supabase, { schoolId, day: today, studentIds: awayToday })) ?? new Map<string, string>();
+  const absentRead = readData(await readAbsentOn(supabase, { schoolId, day: today, studentIds: awayToday })) ?? new Map<string, AbsentMark>();
   // Only in a register she takes: the register opens for nobody else, and the item's button must lead to the press.
   const takes = new Map<string, boolean>();
-  for (const sectionId of new Set(absentRead.values())) takes.set(sectionId, (await codesForSection(actor, sectionId)).includes("attendance.mark"));
-  const absentToday = new Map([...absentRead].filter(([, sectionId]) => takes.get(sectionId)));
+  for (const sectionId of new Set([...absentRead.values()].map((m) => m.sectionId))) takes.set(sectionId, (await codesForSection(actor, sectionId)).includes("attendance.mark"));
+  const takenAbsent = [...absentRead].filter(([, mark]) => takes.get(mark.sectionId));
+  const absentToday = new Map(takenAbsent.map(([studentId, mark]) => [studentId, mark.sectionId] as const));
+  const markedAtToday = new Map(takenAbsent.map(([studentId, mark]) => [studentId, mark.markedAt] as const));
   const items = [
     ...children.map((c) => newChildItem(slug, c)),
     ...comingChildItems(slug, coming, today),
@@ -210,7 +212,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...approverLeaveNews(slug, leave.theirs, since),
     ...planNews(slug, handedOver, actor.staffId, since),
     ...shortenedNews(slug, shortened, leave.theirs),
-    ...childLeaveItems(slug, classLeaves ?? [], since, { today, absent: absentToday }),
+    ...childLeaveItems(slug, classLeaves ?? [], since, { today, absent: absentToday, markedAt: markedAtToday }),
     ...testLeaveItems(slug, testLeaves ?? []),
     ...shortageInfoItems(slug, shortage, today),
     // A note stays 30 days from the closure, as every item does, while the deadline is still to come.

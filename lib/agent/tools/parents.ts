@@ -486,7 +486,7 @@ export function parentTools(
     name: "child_leave",
     does: "read",
     description:
-      'The leave the school holds for one of the parent\'s children, as the child\'s page lists it under Leave: each time the family told the school that the child will be away, ahead of the day or on the day itself (or the school recorded it for a parent who phoned), the newest first, with the days, the reason (or "Reason not given yet" for a leave told on its first day whose reason is still to come), the family\'s own words, who told the school and when, and whether it is coming up, on now, over or taken back. Read it for "Did the school get my note about Aarav?" or "Does the school know Aarav is away on Friday?". Nobody approves a child\'s leave: once it is listed here, the school has it. Telling the school of a leave, giving a reason later and taking one back are the parent\'s own presses on the child\'s page. A reason sent after the child was marked absent is a message to the Class teacher instead: family_messages reads those.',
+      'The leave the school holds for one of the parent\'s children, as the child\'s page lists it under Leave: each time the family told the school that the child will be away, ahead of the day or on the day itself (or the school recorded it for a parent who phoned), the newest first, with the days, the reason (or "Reason not given yet" for a leave told on its first day whose reason is still to come), the family\'s own words, who told the school and when, and whether it is coming up, on now, over or taken back (the newest are listed first; a leave still waiting for its reason is listed even when older). Read it for "Did the school get my note about Aarav?" or "Does the school know Aarav is away on Friday?". Nobody approves a child\'s leave: once it is listed here, the school has it. Telling the school of a leave, giving a reason later and taking one back are the parent\'s own presses on the child\'s page. A reason sent after the child was marked absent is a message to the Class teacher instead: family_messages reads those.',
     input: z.object({ child: CHILD }),
     async run(input) {
       const found = await child(input.child);
@@ -501,11 +501,14 @@ export function parentTools(
         };
       }
       const W = CHILD_LEAVE_WORDS;
+      // The newest, and beside them every leave still waiting for its reason, so an older one is never left out of the reminder (#972).
+      const newest = leaves.slice(0, LEAVES_SHOWN);
+      const shownLeaves = [...newest, ...leaves.slice(LEAVES_SHOWN).filter((l) => waitsForReason(l))];
       return {
         output: {
           child: c.name,
           today: dayInWords(ctx.today),
-          leaves: leaves.slice(0, LEAVES_SHOWN).map((l) => ({
+          leaves: shownLeaves.map((l) => ({
             away: leaveDays(l.startsOn, l.endsOn),
             standing: W.standing[leaveStanding(l, ctx.today)],
             reason: reasonWords(l.reason),
@@ -518,7 +521,7 @@ export function parentTools(
             ...(l.withdrawnAt ? { takenBackBy: takenBackBy(l, "family"), takenBackOn: momentDay(l.withdrawnAt) } : {}),
             ...(l.endsOnWas && l.shortenedAt ? { backSooner: `First told to ${dayInWords(l.endsOnWas)}; ${takenBackBy(l, "family")} said on ${momentDay(l.shortenedAt)} that ${firstName(c.name)} is back` } : {}),
           })),
-          ...(leaves.length > LEAVES_SHOWN ? { note: `Only the newest ${LEAVES_SHOWN} are listed.` } : {}),
+          ...(leaves.length > shownLeaves.length ? { note: `Only the newest ${LEAVES_SHOWN} and those still waiting for their reason are listed.` } : {}),
           onTheirPage: ON_PAGE.leave(c.name),
         },
         line: `${c.name}: ${leaves.length} ${leaves.length === 1 ? "leave" : "leaves"} told`,
