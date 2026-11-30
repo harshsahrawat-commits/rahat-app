@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 3a86903
+verified: 2026-11-30 at b1ed14a
 ---
 # When someone leaves the school
 
@@ -167,6 +167,39 @@ The screens (L5's second pull request; the words and sums in
   and families; an empty box is Rahat's 30 days. `leaver_access_days` gets
   its box with L10, when it starts to do something.
 
+## The plan for the notice period
+
+Once Mrs Gupta's last day is saved, the admin hands her classes over from the
+day after it (the plan's Part 3, built in L6). This part is the database's;
+the plan Rahat proposes and the admin's Apply come in the next pull request,
+and the admin's screen, "After Mrs Gupta leaves", is L12.
+
+- **`apply_notice_plan()`** (migration `20261201120000_notice_plan_apply.sql`,
+  the admin's alone) hands over, all or nothing, each class to a colleague
+  and each Class teacher post to its next holder, with every check the
+  timetable's guards make, and takes the lock the Save of her last day takes.
+  From the day after her last day (or the colleague's joining day, if later):
+  an approved swap's lessons move to their new periods; her lessons of each
+  class become the colleague's (a lesson of hers that only begins later is
+  given whole), and the colleague's teaching assignment covers them;
+  substitutions already arranged for those lessons from then are called off;
+  the colleague's Class teacher post begins.
+- **A moved last day moves the handover** (check 10). Each change is a row of
+  `notice_plan_changes`, which the admin, she and the colleague read. Moving
+  her last day later or sooner moves every handover that has not begun to
+  the day after the new last day; clearing it gives back everything that has
+  not begun, and a handover that has begun stays. The last day is always
+  saved. Each row moves on its own: one the timetable cannot follow (a clash
+  on the new days), or one whose lessons or post the admin changed in the
+  timetable after Apply, is left as it is and marked kept. So is one whose
+  new day would pass the set end of a lesson or teaching assignment it
+  handed over, because that part could not be made again if the day came
+  back. A lesson of hers that a moved day split, and that a sooner day
+  reaches back before, goes back to the colleague whole. The two triggers
+  that do this, `staff_left_a_notice_plan_waits` and
+  `staff_left_notice_plan_comes_sooner`, are named so they run on either side
+  of `staff_left_back` and `staff_left_ends_assignments`.
+
 ## Emails that carry files
 
 Two parts of leaving reach someone who cannot open Rahat: the school
@@ -298,7 +331,7 @@ whose access has closed.
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
-| lessons | staff_id | staff | open | Her timetable lessons stay hers after her last day and go untaught. The Substitution page lists them under "Lessons of teachers who have left", and the Waiting list tells whoever arranges substitution, until the admin gives each lesson to another teacher in the timetable (L3). Handing them over day by day comes with L6. | L6, #1106 |
+| lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3); a day-by-day substitute for it comes with L6b. | L6b, #1106 |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
@@ -313,6 +346,9 @@ whose access has closed.
 | notice_files | student_id | child | kept | A file his family gave in answer to a notice, kept on his record. |  |
 | notice_files | staff_id | staff | kept | A file she gave in answer to a notice, kept as the sender's reply. |  |
 | notice_files | given_by | account | kept | A record of who did it, kept with their name. |  |
+| notice_plan_changes | leaver_id | staff | kept | What the plan for her notice period handed over from the day after her last day, kept as applied; a moved last day moves it, a cleared one gives back what has not begun. | `notice_plan_follows_last_day()` |
+| notice_plan_changes | staff_id | staff | kept | What a leaving colleague's plan gave her, kept as applied; the teaching and post it gave her end with the rest on her own last day. | `staff_left_ends_assignments()` |
+| notice_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | student_id | child | open | A notice still waiting for his family's reply stays open, and the sender's count shows them as not done. | L7, L14 |
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, L14 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
@@ -428,7 +464,7 @@ whose access has closed.
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
-The open rows today, by the step that settles them: the lessons (L6,
+The open rows today, by the step that settles them: the lessons (L6b,
 #1106); signatures, notices and working files to the post's next holder (L7,
 #1107, #1108, #1109); what a family keeps and loses (L10, #453); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).

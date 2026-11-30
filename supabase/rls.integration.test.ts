@@ -34365,6 +34365,749 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("the plan for the notice period (20261201120000)", () => {
+    // Mrs Gupta's last day is L, 31 days ahead (in the plan's words Thursday 31 December); her classes are handed
+    // over from H, the day after (Friday 1 January). She teaches English to 3-A in Period 1 (in Room 14) and to 3-B in
+    // Period 2, each Monday, and is Class teacher of 3-B. Mr Verma teaches 7-A in Period 2 on Mondays: free for 3-A,
+    // and free for 3-B only if his 7-A lesson moves to Period 3, the swap the admin may approve.
+    const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+    const GUP = "00000000-9696-9696-9696-000000000001";
+    const VER = "00000000-9696-9696-9696-000000000002";
+    const LEAVING = "00000000-9696-9696-9696-000000000003"; // a colleague with a last day of their own
+    const staffOf = (uid: string) => insId("select id from staff where user_id = $1 and school_id = $2", [uid, S1]);
+    type Week = {
+      today: string;
+      L: string;
+      H: string;
+      gup: string;
+      ver: string;
+      leaving: string;
+      p1: string;
+      p2: string;
+      p3: string;
+      room: string;
+      g3a: string; // her 3-A lesson
+      g3b: string; // her 3-B lesson
+      v7a: string; // his 7-A lesson
+      ct: string; // her Class teacher post of 3-B
+    };
+
+    /** Inside inTx, on the owner connection: the people and week above, her last day saved. Ends signed out. */
+    async function week(as: (uid: string | null) => Promise<void>): Promise<Week> {
+      await as(null);
+      await addStaff(GUP, S1, "teacher", "gupta");
+      await addStaff(VER, S1, "teacher", "verma");
+      await addStaff(LEAVING, S1, "teacher", "leaving");
+      const [gup, ver, leaving] = await Promise.all([GUP, VER, LEAVING].map(staffOf));
+      const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+      const L = addDays(today, 31);
+      await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [s.secPriB]);
+      const ct = await insId(
+        `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+         values ($1, $2, 'class_teacher', $3, '2026-04-01') returning id`,
+        [S1, gup, s.secPriB],
+      );
+      for (const [staff, group] of [[gup, s.grpPriA], [gup, s.grpPriB], [ver, s.grpSec]] as const) {
+        await client.query(
+          "insert into teaching_assignments (school_id, staff_id, teaching_group_id, valid_from) values ($1, $2, $3, '2026-04-01')",
+          [S1, staff, group],
+        );
+      }
+      const period = (name: string, from: string, to: string) =>
+        insId("insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, $4, $5) returning id", [
+          S1,
+          s.sess1,
+          name,
+          from,
+          to,
+        ]);
+      const p1 = await period("Period 1", "08:00", "08:40");
+      const p2 = await period("Period 2", "08:40", "09:20");
+      const p3 = await period("Period 3", "09:20", "10:00");
+      const room = await insId("insert into rooms (school_id, name) values ($1, 'Room 14') returning id", [S1]);
+      const lesson = (staff: string, group: string, p: string, roomId: string | null = null) =>
+        insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, $6, '2026-04-01') returning id`,
+          [S1, s.sess1, p, group, staff, roomId],
+        );
+      const g3a = await lesson(gup, s.grpPriA, p1, room);
+      const g3b = await lesson(gup, s.grpPriB, p2);
+      const v7a = await lesson(ver, s.grpSec, p2);
+      await client.query("update staff set left_on = $2::date where id = $1", [gup, L]);
+      return { today, L, H: addDays(L, 1), gup, ver, leaving, p1, p2, p3, room, g3a, g3b, v7a, ct };
+    }
+
+    const APPLY = "select apply_notice_plan($1, $2::jsonb, $3::jsonb) as n";
+    const apply = async (staff: string, groups: unknown[], posts: unknown[] = []) =>
+      one(await client.query<{ n: number }>(APPLY, [staff, JSON.stringify(groups), JSON.stringify(posts)])).n;
+    const applyHint = (staff: string, groups: unknown, posts: unknown = []) => hintFrom(APPLY, [staff, JSON.stringify(groups), JSON.stringify(posts)]);
+    const allOf = (w: Week) => [
+      { group: s.grpPriA, staff: w.ver },
+      { group: s.grpPriB, staff: w.ver, moves: [{ lesson: w.v7a, weekday: 1, period: w.p3 }] },
+    ];
+    type L = { staff: string; group: string; period: string; room: string | null; from: string; to: string | null };
+    /** Every lesson of the week, by teacher, class and first day, on the owner connection. */
+    const lessons = async (w: Week): Promise<L[]> =>
+      (
+        await client.query<{ staff_id: string; teaching_group_id: string; period_id: string; room_id: string | null; valid_from: string; valid_to: string | null }>(
+          `select staff_id, teaching_group_id, period_id, room_id, valid_from::text, valid_to::text from lessons
+            where staff_id = any($1::uuid[]) order by teaching_group_id, valid_from, period_id`,
+          [[w.gup, w.ver]],
+        )
+      ).rows.map((r) => ({ staff: r.staff_id, group: r.teaching_group_id, period: r.period_id, room: r.room_id, from: r.valid_from, to: r.valid_to }));
+    const posts = async () =>
+      (
+        await client.query<{ staff_id: string; valid_from: string; valid_to: string | null }>(
+          "select staff_id, valid_from::text, valid_to::text from responsibility_assignments where section_id = $1 and code = 'class_teacher' order by valid_from",
+          [s.secPriB],
+        )
+      ).rows;
+    const teaching = async (w: Week) =>
+      (
+        await client.query<{ staff_id: string; teaching_group_id: string; valid_from: string; valid_to: string | null }>(
+          `select staff_id, teaching_group_id, valid_from::text, valid_to::text from teaching_assignments
+            where staff_id = any($1::uuid[]) and teaching_group_id = any($2::uuid[]) order by teaching_group_id, staff_id, valid_from`,
+          [[w.gup, w.ver], [s.grpPriA, s.grpPriB]],
+        )
+      ).rows;
+    /** Her lessons that run on a day, by class. */
+    const hersOn = async (w: Week, day: string) =>
+      (
+        await client.query<{ teaching_group_id: string }>(
+          `select teaching_group_id from lessons where staff_id = $1 and valid_from <= $2::date and (valid_to is null or valid_to >= $2::date)
+            order by teaching_group_id`,
+          [w.gup, day],
+        )
+      ).rows.map((r) => r.teaching_group_id);
+    const changes = async () =>
+      (await client.query<{ kind: string; from_on: string; last_change: string }>("select kind, from_on::text, last_change from notice_plan_changes order by kind")).rows;
+
+    it("From Friday 1 January 2027, Mrs Gupta teaches none of her lessons: each was handed over by the plan the admin applied, or shows on the Substitution page as needing a substitute", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        // 3-A: hers up to her last day, Mr Verma's from the day after, in the same period and room.
+        expect((await lessons(w)).filter((l) => l.group === s.grpPriA)).toEqual([
+          { staff: w.gup, group: s.grpPriA, period: w.p1, room: w.room, from: "2026-04-01", to: w.L },
+          { staff: w.ver, group: s.grpPriA, period: w.p1, room: w.room, from: w.H, to: null },
+        ]);
+        // On the day after her last day, the one lesson still hers is 3-B, which nobody has taken over: it is the
+        // lesson of a teacher who has left, which the Substitution page shows as needing a substitute (L3).
+        expect(await hersOn(w, w.L)).toEqual([s.grpPriA, s.grpPriB].sort());
+        expect(await hersOn(w, w.H)).toEqual([s.grpPriB]);
+        // Mr Verma reaches 3-A's children as its teacher from that day.
+        expect((await teaching(w)).filter((t) => t.staff_id === w.ver)).toEqual([{ staff_id: w.ver, teaching_group_id: s.grpPriA, valid_from: w.H, valid_to: null }]);
+      });
+    });
+
+    it("No lesson of theirs moves unless the admin approves that swap", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        // Without the swap, Mr Verma is busy with 7-A in 3-B's period: refused, and his 7-A lesson stays where it is.
+        expect(await applyHint(w.gup, [{ group: s.grpPriB, staff: w.ver }])).toBe("lesson_teacher_busy");
+        await as(null);
+        expect((await lessons(w)).filter((l) => l.group === s.grpSec)).toEqual([
+          { staff: w.ver, group: s.grpSec, period: w.p2, room: null, from: "2026-04-01", to: null },
+        ]);
+        // With the swap the admin approved, only that lesson moves, and only from the day after her last day.
+        await as(ADM);
+        expect(await apply(w.gup, [allOf(w)[1]])).toBe(1);
+        await as(null);
+        expect((await lessons(w)).filter((l) => l.group === s.grpSec)).toEqual([
+          { staff: w.ver, group: s.grpSec, period: w.p2, room: null, from: "2026-04-01", to: w.L },
+          { staff: w.ver, group: s.grpSec, period: w.p3, room: null, from: w.H, to: null },
+        ]);
+        expect((await lessons(w)).filter((l) => l.group === s.grpPriB).map((l) => [l.staff, l.period, l.from, l.to])).toEqual([
+          [w.gup, w.p2, "2026-04-01", w.L],
+          [w.ver, w.p2, w.H, null],
+        ]);
+        // A swap moves only the colleague's own lessons, at most two: another teacher's lesson, still running, is refused.
+        const others = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 3, $4, $5, '2026-04-01') returning id`,
+          [S1, s.sess1, w.p1, s.grpSec, w.leaving],
+        );
+        await as(ADM);
+        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver, moves: [{ lesson: others, weekday: 1, period: w.p3 }] }])).toBe("notice_plan_move_not_theirs");
+        const three = [1, 2, 3].map(() => ({ lesson: w.v7a, weekday: 2, period: w.p1 }));
+        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver, moves: three }])).toBe("notice_plan_items");
+      });
+    });
+
+    it("Moving Mrs Gupta's last day to Sunday 31 January 2027 gives January back to her: the handovers start on Monday 1 February instead", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, allOf(w), [{ section: s.secPriB, staff: w.ver }])).toBe(3);
+        const later = addDays(w.L, 31);
+        const handover = addDays(later, 1);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, later]);
+        await as(null);
+        // Her lessons run to the new last day; Mr Verma's, and his moved 7-A lesson, begin the day after it.
+        expect(await lessons(w)).toEqual(
+          [
+            { staff: w.gup, group: s.grpPriA, period: w.p1, room: w.room, from: "2026-04-01", to: later },
+            { staff: w.ver, group: s.grpPriA, period: w.p1, room: w.room, from: handover, to: null },
+            { staff: w.gup, group: s.grpPriB, period: w.p2, room: null, from: "2026-04-01", to: later },
+            { staff: w.ver, group: s.grpPriB, period: w.p2, room: null, from: handover, to: null },
+            { staff: w.ver, group: s.grpSec, period: w.p2, room: null, from: "2026-04-01", to: later },
+            { staff: w.ver, group: s.grpSec, period: w.p3, room: null, from: handover, to: null },
+          ].sort((a, b) => a.group.localeCompare(b.group) || a.from.localeCompare(b.from) || a.period.localeCompare(b.period)),
+        );
+        // Her Class teacher post and her teaching come back to the new last day; Mr Verma's begin the day after.
+        expect(await posts()).toEqual([
+          { staff_id: w.gup, valid_from: "2026-04-01", valid_to: later },
+          { staff_id: w.ver, valid_from: handover, valid_to: null },
+        ]);
+        expect(await teaching(w)).toEqual(
+          [
+            { staff_id: w.gup, teaching_group_id: s.grpPriA, valid_from: "2026-04-01", valid_to: later },
+            { staff_id: w.ver, teaching_group_id: s.grpPriA, valid_from: handover, valid_to: null },
+            { staff_id: w.gup, teaching_group_id: s.grpPriB, valid_from: "2026-04-01", valid_to: later },
+            { staff_id: w.ver, teaching_group_id: s.grpPriB, valid_from: handover, valid_to: null },
+          ].sort((a, b) => a.teaching_group_id.localeCompare(b.teaching_group_id) || a.staff_id.localeCompare(b.staff_id)),
+        );
+        expect(await changes()).toEqual([
+          { kind: "class_teacher", from_on: handover, last_change: "moved" },
+          { kind: "group", from_on: handover, last_change: "moved" },
+          { kind: "group", from_on: handover, last_change: "moved" },
+          { kind: "move", from_on: handover, last_change: "moved" },
+        ]);
+      });
+    });
+
+    it("a last day brought sooner brings the handover sooner, and clearing it gives back everything not begun", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        await apply(w.gup, allOf(w), [{ section: s.secPriB, staff: w.ver }]);
+        const sooner = addDays(w.L, -10);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, sooner]);
+        await as(null);
+        const theDayAfter = addDays(sooner, 1);
+        expect((await lessons(w)).map((l) => [l.staff, l.group, l.period, l.to ?? l.from])).toEqual(
+          expect.arrayContaining([
+            [w.gup, s.grpPriA, w.p1, sooner],
+            [w.ver, s.grpPriA, w.p1, theDayAfter],
+            [w.ver, s.grpSec, w.p2, sooner],
+            [w.ver, s.grpSec, w.p3, theDayAfter],
+          ]),
+        );
+        expect(await posts()).toEqual([
+          { staff_id: w.gup, valid_from: "2026-04-01", valid_to: sooner },
+          { staff_id: w.ver, valid_from: theDayAfter, valid_to: null },
+        ]);
+
+        // Cleared: she stays, and the week is as it was before Apply.
+        await as(ADM);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        await as(null);
+        expect(await lessons(w)).toEqual(
+          [
+            { staff: w.gup, group: s.grpPriA, period: w.p1, room: w.room, from: "2026-04-01", to: null },
+            { staff: w.gup, group: s.grpPriB, period: w.p2, room: null, from: "2026-04-01", to: null },
+            { staff: w.ver, group: s.grpSec, period: w.p2, room: null, from: "2026-04-01", to: null },
+          ].sort((a, b) => a.group.localeCompare(b.group)),
+        );
+        expect(await posts()).toEqual([{ staff_id: w.gup, valid_from: "2026-04-01", valid_to: null }]);
+        expect((await teaching(w)).filter((t) => t.staff_id === w.ver)).toEqual([]);
+        expect((await changes()).map((c) => c.last_change)).toEqual(["given_back", "given_back", "given_back", "given_back"]);
+        // Given back, a class can be handed over again.
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+      });
+    });
+
+    it("a last day brought sooner that the timetable cannot follow is still saved, and the handover stays as applied", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }]);
+        await as(null);
+        // Mr Verma has 3-B in Period 1 for the next three weeks, so he cannot take 3-A sooner.
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+           values ($1, $2, $3, 1, $4, $5, $6::date + 1, $6::date + 21)`,
+          [S1, s.sess1, w.p1, s.grpPriB, w.ver, w.today],
+        );
+        await as(ADM);
+        const sooner = addDays(w.today, 10);
+        expect(await hintFrom("update staff set left_on = $2::date where id = $1", [w.gup, sooner])).toBe("no error");
+        await as(null);
+        expect(one(await client.query<{ d: string }>("select left_on::text as d from staff where id = $1", [w.gup])).d).toBe(sooner);
+        expect((await lessons(w)).filter((l) => l.group === s.grpPriA).map((l) => [l.staff, l.from, l.to])).toEqual([
+          [w.gup, "2026-04-01", w.L],
+          [w.ver, w.H, null],
+        ]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "kept" }]);
+      });
+    });
+
+    it("a lesson of hers that only begins after the handover day goes back to her when her last day is cleared", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        // A Tuesday 3-A lesson of hers, timetabled before her last day was saved, that begins three days after the handover day.
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        const later = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 2, $4, $5, $6::date) returning id`,
+          [S1, s.sess1, w.p1, s.grpPriA, w.gup, addDays(w.H, 3)],
+        );
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        expect(one(await client.query<{ staff_id: string }>("select staff_id from lessons where id = $1", [later])).staff_id).toBe(w.ver);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        expect(one(await client.query<{ staff_id: string }>("select staff_id from lessons where id = $1", [later])).staff_id).toBe(w.gup);
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "given_back" }]);
+      });
+    });
+
+    it("a lesson of hers that only begins after the handover day stays hers until a later last day, and is the colleague's from the day after it", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const starts = addDays(w.H, 3);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 2, $4, $5, $6::date)`,
+          [S1, s.sess1, w.p1, s.grpPriA, w.gup, starts],
+        );
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        const lastDay = addDays(w.L, 10);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, lastDay]);
+        await as(null);
+        const tuesday = (
+          await client.query<{ staff_id: string; valid_from: string; valid_to: string | null }>(
+            "select staff_id, valid_from::text, valid_to::text from lessons where teaching_group_id = $1 and weekday = 2 order by valid_from",
+            [s.grpPriA],
+          )
+        ).rows;
+        expect(tuesday).toEqual([
+          { staff_id: w.gup, valid_from: starts, valid_to: lastDay },
+          { staff_id: w.ver, valid_from: addDays(lastDay, 1), valid_to: null },
+        ]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: addDays(lastDay, 1), last_change: "moved" }]);
+      });
+    });
+
+    it("a last day moved later by mistake and then back gives Mr Verma her Tuesday 3-A lesson whole again, from its first day", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const starts = addDays(w.H, 3);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 2, $4, $5, $6::date)`,
+          [S1, s.sess1, w.p1, s.grpPriA, w.gup, starts],
+        );
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, 10)]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(null);
+        const tuesday = (
+          await client.query<{ staff_id: string; valid_from: string; valid_to: string | null }>(
+            "select staff_id, valid_from::text, valid_to::text from lessons where teaching_group_id = $1 and weekday = 2 order by valid_from",
+            [s.grpPriA],
+          )
+        ).rows;
+        expect(tuesday).toEqual([{ staff_id: w.ver, valid_from: starts, valid_to: null }]);
+        expect(await hersOn(w, w.H)).toEqual([s.grpPriB]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "moved" }]);
+      });
+    });
+
+    it("a last day moved past the end of a lesson handed over keeps the handover as applied, so moving the day back loses nothing", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        // Her 3-A lesson ends 20 days after the handover day (a new term timetable begins then).
+        const ends = addDays(w.H, 20);
+        await client.query("update lessons set valid_to = $2::date where id = $1", [w.g3a, ends]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        const before = await lessons(w);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, 40)]);
+        expect(await lessons(w)).toEqual(before);
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "kept" }]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        expect(await lessons(w)).toEqual(before);
+        expect(before.filter((l) => l.group === s.grpPriA && l.staff === w.ver)).toEqual([
+          { staff: w.ver, group: s.grpPriA, period: w.p1, room: w.room, from: w.H, to: ends },
+        ]);
+      });
+    });
+
+    /** A Monday on or after a day, as text. */
+    const mondayFrom = async (day: string) =>
+      one(await client.query<{ d: string }>("select ($1::date + ((8 - extract(isodow from $1::date)::int) % 7))::text as d", [day])).d;
+    /** On the owner connection: Mrs Gupta away on a day, and Mrs Khan (the leaving colleague) substituting her lesson. */
+    const substituteFor = async (w: Week, lesson: string, day: string) => {
+      const away = await insId(
+        `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+         values ($1, $2, $3::date, $3::date, 'in_charge', $4, gen_random_uuid()) returning id`,
+        [S1, w.gup, day, w.leaving],
+      );
+      return insId(
+        `insert into substitutions (school_id, lesson_id, on_date, absence_id, kind, staff_id, confirmed_by)
+         values ($1, $2, $3::date, $4, 'substitute', $5, $5) returning id`,
+        [S1, lesson, day, away, w.leaving],
+      );
+    };
+    const calledOff = async (id: string) =>
+      one(await client.query<{ why: string | null }>("select cancelled_why as why from substitutions where id = $1", [id])).why;
+
+    it("Apply calls off a substitution arranged for Mrs Gupta's lesson after her last day, saying the class has a new teacher, not that its teacher is on leave", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        const sub = await substituteFor(w, w.g3a, await mondayFrom(w.H));
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        expect(await calledOff(sub)).toBe("notice_plan");
+      });
+    });
+
+    it("a last day brought sooner calls off a substitution arranged for her lesson after the new last day, saying the class has a new teacher", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        const sooner = addDays(w.L, -10);
+        const sub = await substituteFor(w, w.g3a, await mondayFrom(addDays(sooner, 1)));
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, sooner]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: addDays(sooner, 1), last_change: "moved" }]);
+        expect(await calledOff(sub)).toBe("notice_plan");
+      });
+    });
+
+    it("a colleague who joins after her last day takes the class and the Class teacher post from their first day", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const NEW = "00000000-9696-9696-9696-000000000004";
+        await addStaff(NEW, S1, "teacher", "newhindi");
+        const newcomer = await staffOf(NEW);
+        const first = addDays(w.H, 5);
+        await client.query("update staff set joined_on = $2::date where id = $1", [newcomer, first]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: newcomer }], [{ section: s.secPriB, staff: newcomer }])).toBe(2);
+        await as(null);
+        const theirs = (
+          await client.query<{ valid_from: string }>("select valid_from::text from lessons where staff_id = $1", [newcomer])
+        ).rows.map((r) => r.valid_from);
+        expect(theirs).toEqual([first]);
+        expect((await posts()).filter((p) => p.staff_id === newcomer)).toEqual([{ staff_id: newcomer, valid_from: first, valid_to: null }]);
+      });
+    });
+
+    it("once her last day has passed, Apply hands her class over from tomorrow", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const past = addDays(w.today, -3);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, past]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        const tomorrow = addDays(w.today, 1);
+        expect((await lessons(w)).filter((l) => l.group === s.grpPriA).map((l) => [l.staff, l.from, l.to])).toEqual([
+          [w.gup, "2026-04-01", w.today],
+          [w.ver, tomorrow, null],
+        ]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: tomorrow, last_change: "applied" }]);
+      });
+    });
+
+    it("a moved last day leaves alone a lesson handed over whole that the admin gave someone else after Apply, and says it was kept", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        const starts = addDays(w.H, 3);
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        const tuesday = await insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 2, $4, $5, $6::date) returning id`,
+          [S1, s.sess1, w.p1, s.grpPriA, w.gup, starts],
+        );
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.L]);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        // The admin gives that Tuesday lesson to Mrs Khan in the timetable.
+        await client.query("update lessons set staff_id = $2 where id = $1", [tuesday, w.leaving]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, 10)]);
+        expect(one(await client.query<{ staff_id: string; valid_from: string }>("select staff_id, valid_from::text from lessons where id = $1", [tuesday]))).toEqual({
+          staff_id: w.leaving,
+          valid_from: starts,
+        });
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "kept" }]);
+      });
+    });
+
+    it("a moved last day leaves alone a teaching assignment the admin changed after Apply, and says it was kept", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe(1);
+        await as(null);
+        // The admin lets Mr Verma start 3-A five days before her last day, to sit in on her lessons.
+        const early = addDays(w.L, -5);
+        await client.query("update teaching_assignments set valid_from = $3::date where staff_id = $1 and teaching_group_id = $2", [w.ver, s.grpPriA, early]);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, 10)]);
+        expect((await teaching(w)).filter((t) => t.staff_id === w.ver)).toEqual([
+          { staff_id: w.ver, teaching_group_id: s.grpPriA, valid_from: early, valid_to: null },
+        ]);
+        expect(await changes()).toEqual([{ kind: "group", from_on: w.H, last_change: "kept" }]);
+      });
+    });
+
+    it("a last day brought sooner moves Mr Verma's swapped 7-A lesson first, so he is free for 3-B sooner, whichever was applied first", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, allOf(w))).toBe(2);
+        await as(null);
+        // The swap was recorded last, so only the swap-first rule puts it ahead of the classes.
+        await client.query("update notice_plan_changes set applied_at = applied_at + interval '1 second' where kind = 'move'");
+        const sooner = addDays(w.L, -10);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.gup, sooner]);
+        expect((await changes()).map((c) => [c.kind, c.from_on, c.last_change])).toEqual([
+          ["group", addDays(sooner, 1), "moved"],
+          ["group", addDays(sooner, 1), "moved"],
+          ["move", addDays(sooner, 1), "moved"],
+        ]);
+      });
+    });
+
+    it("a two-lesson swap applies whichever order the admin's two moves come in, when one moves into the period the other leaves", async () => {
+      for (const order of ["first", "second"] as const) {
+        await inTx(async (as) => {
+          const w = await week(as);
+          const tue = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, 2, $4, $5, '2026-04-01') returning id`,
+            [S1, s.sess1, w.p3, s.grpSec, w.ver],
+          );
+          const a = { lesson: w.v7a, weekday: 2, period: w.p3 };
+          const b = { lesson: tue, weekday: 2, period: w.p1 };
+          await as(ADM);
+          expect(await apply(w.gup, [{ group: s.grpPriB, staff: w.ver, moves: order === "first" ? [a, b] : [b, a] }])).toBe(1);
+        });
+      }
+    });
+
+    it("two swaps for two different classes apply whichever class the admin lists first, when one moved lesson goes into the period the other leaves", async () => {
+      for (const order of ["3-A first", "3-B first"] as const) {
+        await inTx(async (as) => {
+          const w = await week(as);
+          const tue = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, 2, $4, $5, '2026-04-01') returning id`,
+            [S1, s.sess1, w.p3, s.grpSec, w.ver],
+          );
+          const forA = { group: s.grpPriA, staff: w.ver, moves: [{ lesson: tue, weekday: 2, period: w.p1 }] };
+          const forB = { group: s.grpPriB, staff: w.ver, moves: [{ lesson: w.v7a, weekday: 2, period: w.p3 }] };
+          await as(ADM);
+          expect(await apply(w.gup, order === "3-A first" ? [forA, forB] : [forB, forA])).toBe(2);
+        });
+      }
+    });
+
+    it("a moved last day moves both lessons of a two-lesson swap, whichever of the two was recorded first", async () => {
+      for (const shift of [10, -10]) {
+        for (const first of ["7-A lesson", "Tuesday lesson"] as const) {
+          await inTx(async (as) => {
+            const w = await week(as);
+            const tue = await insId(
+              `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+               values ($1, $2, $3, 2, $4, $5, '2026-04-01') returning id`,
+              [S1, s.sess1, w.p3, s.grpSec, w.ver],
+            );
+            const a = { lesson: w.v7a, weekday: 2, period: w.p3 };
+            const b = { lesson: tue, weekday: 2, period: w.p1 };
+            await as(ADM);
+            expect(await apply(w.gup, [{ group: s.grpPriB, staff: w.ver, moves: [a, b] }])).toBe(1);
+            await as(null);
+            // The other move is recorded a second later, so the order no longer depends on random ids.
+            await client.query("update notice_plan_changes set applied_at = applied_at + interval '1 second' where kind = 'move' and lesson_id <> $1", [
+              first === "7-A lesson" ? w.v7a : tue,
+            ]);
+            await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, shift)]);
+            const day = addDays(w.L, shift + 1);
+            expect((await changes()).map((c) => [c.kind, c.from_on, c.last_change])).toEqual([
+              ["group", day, "moved"],
+              ["move", day, "moved"],
+              ["move", day, "moved"],
+            ]);
+          });
+        }
+      }
+    });
+
+    it("clearing her last day leaves alone a Class teacher post the admin changed after Apply, and says it was kept", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [], [{ section: s.secPriB, staff: w.ver }])).toBe(1);
+        await as(null);
+        // The admin ends Mr Verma's post after five days and makes another colleague 3-B's Class teacher.
+        await client.query("update responsibility_assignments set valid_to = $2::date where section_id = $1 and code = 'class_teacher' and staff_id = $3", [
+          s.secPriB,
+          addDays(w.H, 4),
+          w.ver,
+        ]);
+        await client.query(
+          "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date)",
+          [S1, w.leaving, s.secPriB, addDays(w.H, 5)],
+        );
+        await client.query("update staff set left_on = null where id = $1", [w.gup]);
+        expect((await posts()).filter((p) => p.staff_id === w.ver)).toEqual([{ staff_id: w.ver, valid_from: w.H, valid_to: addDays(w.H, 4) }]);
+        expect(await changes()).toEqual([{ kind: "class_teacher", from_on: w.H, last_change: "kept" }]);
+      });
+    });
+
+    it("when one class cannot follow a sooner last day, only that class is kept and her Class teacher post still comes sooner", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await as(ADM);
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }], [{ section: s.secPriB, staff: w.ver }])).toBe(2);
+        await as(null);
+        // The class is tried first, so the refusal comes before the post moves.
+        await client.query("update notice_plan_changes set applied_at = applied_at + interval '1 second' where kind = 'class_teacher'");
+        // Mr Verma has 3-B in Period 1 for the next three weeks, so he cannot take 3-A sooner.
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from, valid_to)
+           values ($1, $2, $3, 1, $4, $5, $6::date + 1, $6::date + 21)`,
+          [S1, s.sess1, w.p1, s.grpPriB, w.ver, w.today],
+        );
+        const sooner = addDays(w.today, 10);
+        await as(ADM);
+        expect(await hintFrom("update staff set left_on = $2::date where id = $1", [w.gup, sooner])).toBe("no error");
+        await as(null);
+        expect(await changes()).toEqual([
+          { kind: "class_teacher", from_on: addDays(sooner, 1), last_change: "moved" },
+          { kind: "group", from_on: w.H, last_change: "kept" },
+        ]);
+      });
+    });
+
+    it("only the admin applies it, once for each class and post, to a colleague on the staff who is not leaving too; the admin, she and the colleague read it", async () => {
+      await inTx(async (as) => {
+        const w = await week(as);
+        await client.query("update staff set left_on = $2::date where id = $1", [w.leaving, addDays(w.L, 60)]);
+        for (const uid of [P1, GUP, VER, TPRI]) {
+          await as(uid);
+          expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver }]), uid).toBe("notice_plan_not_admin");
+        }
+        await as(ADM);
+        expect(await applyHint(w.ver, [{ group: s.grpSec, staff: w.gup }])).toBe("notice_plan_no_last_day");
+        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.leaving }])).toBe("notice_plan_colleague_leaving");
+        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.gup }])).toBe("notice_plan_colleague");
+        expect(await applyHint(w.gup, [{ group: s.grpSec, staff: w.ver }])).toBe("notice_plan_not_hers");
+        expect(await applyHint(w.gup, [], [{ section: s.secPriA, staff: w.ver }])).toBe("notice_plan_not_hers");
+        expect(await applyHint(w.gup, [])).toBe("notice_plan_items");
+        expect(await apply(w.gup, [{ group: s.grpPriA, staff: w.ver }], [{ section: s.secPriB, staff: w.ver }])).toBe(2);
+        expect(await applyHint(w.gup, [{ group: s.grpPriA, staff: w.ver }])).toBe("notice_plan_applied_already");
+        expect(await applyHint(w.gup, [], [{ section: s.secPriB, staff: w.ver }])).toBe("notice_plan_applied_already");
+
+        const seen = async () => (await client.query("select id from notice_plan_changes")).rowCount;
+        for (const uid of [ADM, GUP, VER]) {
+          await as(uid);
+          expect(await seen(), uid).toBe(2);
+        }
+        for (const uid of [P1, TPRI, OFF, LEAVING, P2, GPAR]) {
+          await as(uid);
+          expect(await seen(), uid).toBe(0);
+        }
+        await as(ADM);
+        expect((await attempt("insert into notice_plan_changes (school_id, leaver_id, kind, section_id, staff_id, from_on, applied_by) values ($1, $2, 'class_teacher', $3, $2, current_date, $2)", [S1, w.gup, s.secPriB]))?.code).toBe("42501");
+        expect((await attempt("delete from notice_plan_changes"))?.code).toBe("42501");
+      });
+    });
+
+    it("Apply while the admin is saving her last day waits for the Save, and hands over from the day after the day saved", async () => {
+      // Committed for real, on two connections, then removed: inTx cannot show one call waiting for another.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const tag = randomUUID().slice(0, 8);
+      const herUid = randomUUID();
+      const hisUid = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      const made: { her?: string; him?: string; period?: string } = {};
+      try {
+        const today = one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d;
+        await addStaff(herUid, S1, "teacher", `np-race-her-${tag}`);
+        await addStaff(hisUid, S1, "teacher", `np-race-him-${tag}`);
+        made.her = await staffOf(herUid);
+        made.him = await staffOf(hisUid);
+        made.period = await insId(
+          "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, $3, '15:00', '15:40') returning id",
+          [S1, s.sess1, `Race ${tag}`],
+        );
+        await client.query(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 6, $4, $5, '2026-04-01')`,
+          [S1, s.sess1, made.period, s.grpPriA, made.her],
+        );
+        await client.query("update staff set left_on = $2::date where id = $1", [made.her, addDays(today, 30)]);
+
+        await other.query("begin");
+        await other.query("update staff set left_on = $2::date where id = $1", [made.her, addDays(today, 40)]);
+        await client.query("begin");
+        await client.query("set local role authenticated");
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: ADM, role: "authenticated" })]);
+        let done = false;
+        const call = client.query(APPLY, [made.her, JSON.stringify([{ group: s.grpPriA, staff: made.him }]), "[]"]).then((r) => {
+          done = true;
+          return r;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(done).toBe(false);
+        await other.query("commit");
+        await call;
+        await client.query("commit");
+        expect(
+          (await client.query("select staff_id, valid_from::text from lessons where period_id = $1 order by valid_from", [made.period])).rows,
+        ).toEqual([
+          { staff_id: made.her, valid_from: "2026-04-01" },
+          { staff_id: made.him, valid_from: addDays(today, 41) },
+        ]);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await client.query("reset role");
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        if (made.her) {
+          await client.query("delete from notice_plan_changes where leaver_id = $1", [made.her]);
+          await client.query("delete from teaching_assignments where staff_id = any($1::uuid[])", [[made.her, made.him]]);
+          await client.query("delete from staff_leaving_ends where staff_id = $1", [made.her]);
+          await client.query("delete from staff_leaving_notices where staff_id = $1", [made.her]);
+        }
+        if (made.period) {
+          await client.query("delete from lessons where period_id = $1", [made.period]);
+          await client.query("delete from timetable_periods where id = $1", [made.period]);
+        }
+        await client.query("delete from events where id > $1", [lastEvent]);
+        await client.query("delete from staff where user_id = any($1::uuid[])", [[herUid, hisUid]]);
+        await client.query("delete from auth.users where id = any($1::uuid[])", [[herUid, hisUid]]);
+        await client.query("commit");
+        await other.end();
+      }
+    });
+  });
+
   describe("function privileges — nothing full-power is open to everyone", () => {
     const OPEN_TO_EVERYONE = `
       select p.oid::regprocedure::text as fn, p.prosecdef as full_power
