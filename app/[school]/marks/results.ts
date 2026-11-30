@@ -22,6 +22,7 @@
 import { compareRoll, todayInIndia } from "@/lib/attendance/register";
 import { markValue, type MarkValue } from "@/lib/marks/sheet";
 import { sectionLabel } from "@/lib/school/labels";
+import { onePlacePerChild } from "@/lib/school/one-place";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -144,14 +145,15 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
     supabase.from("teaching_group_sections").select("teaching_group_id").eq("school_id", schoolId).eq("section_id", sectionId),
     supabase
       .from("enrollments")
-      .select("student_id, roll_no, students(full_name)")
+      .select("student_id, roll_no, valid_from, valid_to, students(full_name)")
       .eq("school_id", schoolId)
       .eq("section_id", sectionId)
       .lte("valid_from", today)
       .or(`valid_to.is.null,valid_to.gte.${today}`),
   ]);
   const groupIds = [...new Set((readData(linksRes) ?? []).map((l) => l.teaching_group_id))];
-  const children: ResultChild[] = (readData(placesRes) ?? [])
+  // One entry per child, the newer place's roll number (#1076).
+  const children: ResultChild[] = onePlacePerChild(readData(placesRes) ?? [])
     .map((p) => ({ studentId: p.student_id, name: p.students?.full_name ?? "", rollNo: p.roll_no }))
     .sort(compareRoll);
 

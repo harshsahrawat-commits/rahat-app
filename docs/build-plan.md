@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-11-29 at f1791f2
+verified: 2026-11-30 at 3b82318
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -181,6 +181,18 @@ was decided and where it sits in the order.
 | 16 | Capability 6: Rahat adapts and molds itself to your school | Straight after the groundwork and before the next type of user. Week one is questions and answers, by email from Rahat and in person by the owner, to people chosen after his meeting at the school; at the start of week two the school's heads see one final plan, which the owner checks first for the first five schools, and Rahat is customised only after their go-ahead. No approvals asked of the school along the way, no parents in onboarding, no WhatsApp, and the heads never see what an individual member of staff said. Customising changes only the school's set-up, its written procedures and its rulebook; what Rahat cannot do yet goes to the owner, and a yes is built into the one product, as a module switched on for one school or as a feature for every school. Seventeen pull requests, about eight database changes ([the capability 6 plan](adapting-plan.md)). It changes three earlier decisions, listed in that plan's section 3 | `adapting-plan.md`, `school-onboarding-plan.md`, `rahat-product-architecture.md`, `agents-memory-learning-proactive-plan.md` |
 | 17 | The memory page and the videos | Memory's page per person (section 4.3, capability 1) is built before the videos. The videos are one short launch video across every user and the capabilities, "the problem and the hook", then a stream of short ones, two to three minutes each, seven to ten a month, by user, department or capability. Rahat need not be perfect at launch; it improves with the first five schools | This file |
 | 18 | Two issues placed | #575, "Entered in error" for an admission, is done now: one small migration in one or two pull requests, in the database queue beside the flows finishing. #310, staff reading a parent's link to a child that the parent has denied ("this is not my child"), is pulled forward to the first database turn of the groundwork, ahead of departments' own, because departments widen who reads what and must stand on a rule that is already right. The issue's own open question comes first: the admin and the office see denied links today, and the office's "This isn't my child" item reads them, so that read must stay | This file |
+
+### 3.2 Decisions agreed on 29 November 2026
+
+The owner planned what happens when someone leaves the school and answered
+every question in the project chat on 29 November 2026. The design, the
+answers in the owner's words, the pull requests and the checks they must pass are
+in [the leaving plan](leaving-plan.md); this table says what was decided and
+where it sits in the order.
+
+| # | Decision | The owner's answer | Plan files changed |
+| --- | --- | --- | --- |
+| 19 | When someone leaves the school | Before a last day is saved, Rahat shows everything that stands on the person and where each piece goes, the way Graphify shows what a change to the code touches; every kind of link a person can have is listed once, and a new table that names a person cannot merge without saying what happens on a last day. Each school sets how many days' notice its staff and its families give; a shorter notice warns and is never refused. During the notice period Rahat helps the school adapt: share the leaver's teaching among colleagues, with one- or two-lesson swaps the admin approves, or hire. A family that leaves keeps the child's pages and documents for 90 days and gets a school transfer package (the signed transfer certificate, every report card, this session's progress, a cover page with the APAAR ID and PEN), which the office can email to the new school. A member of staff keeps two days of their own things after the last day, and whoever takes over any part of their work gets Rahat's handover package for it. Sixteen pull requests, eight of them database changes, built beside step 9 | `leaving-plan.md` |
 
 ## 4. Everything to build
 
@@ -699,6 +711,9 @@ proposal on); `agents-memory-learning-proactive-plan.md` (Rahat writing first
 to school staff during onboarding; parents and children still never);
 `school-architecture.md` (the year-end promotion screen and teaching-group
 pages); `communication.md` (PTM slots off its list of flows to come).
+
+**29 November 2026, when someone leaves the school** (section 3.2): this
+file's section 3.2; a new plan, `leaving-plan.md`.
 
 ## 10. Sources
 

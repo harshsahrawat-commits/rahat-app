@@ -27,6 +27,7 @@
  */
 
 import { compareRoll } from "@/lib/attendance/register";
+import { onePlacePerChild } from "@/lib/school/one-place";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { readIssuerSections, readStandingCards } from "./issuer-cards";
@@ -47,7 +48,7 @@ export async function readCardsToPrint(
     db.from("session_terms").select("id, name").eq("school_id", schoolId).eq("id", termId).maybeSingle(),
     db
       .from("enrollments")
-      .select("student_id, roll_no, students(full_name)")
+      .select("student_id, roll_no, valid_from, valid_to, students(full_name)")
       .eq("school_id", schoolId)
       .eq("section_id", sectionId)
       .lte("valid_from", today)
@@ -58,9 +59,7 @@ export async function readCardsToPrint(
   if (!section || !term) return null;
   const title = `Report cards for ${section.label}, ${term.name}`;
 
-  const seen = new Set<string>();
-  const placed = (readData(placedRead) ?? [])
-    .filter((p) => (seen.has(p.student_id) ? false : (seen.add(p.student_id), true)))
+  const placed = onePlacePerChild(readData(placedRead) ?? [])
     .map((p) => ({ studentId: p.student_id, rollNo: p.roll_no, name: (p.students as { full_name: string } | null)?.full_name ?? "" }))
     .sort(compareRoll);
   const standing = await readStandingCards(

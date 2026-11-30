@@ -43,6 +43,7 @@ import { firstSeenAt, todayByServerClock } from "@/lib/attendance/register";
 import { addDays } from "@/lib/calendar/days";
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
+import { lastDayTo, offeredFrom, type MarkableTeacher } from "@/lib/timetable/cover-day";
 import { clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage, SelectField, TextAreaField, TextField, WIDTH } from "../admin/ui/fields";
@@ -76,8 +77,8 @@ type Props = {
     }
   | {
       mode: "mark";
-      /** The teachers whose cover the person arranges. */
-      teachers: readonly { id: string; name: string }[];
+      /** The teachers whose cover the person arranges, each with her last day if one is set. */
+      teachers: readonly MarkableTeacher[];
     }
 );
 
@@ -129,6 +130,9 @@ export default function AbsenceForm(props: Props) {
   /** A colleague marked absent today: what they said may go to whoever approves their leave. */
   const theirWords = props.mode === "mark" && from === today && reason !== "training" && reason !== "school_duty";
   const longest = (day: string) => (leaveFrom(day) ? LONGEST_LEAVE : LONGEST);
+  /** The colleague chosen, and her last day: the absence may run to it and no further (#1121). */
+  const leftOn = (staffId: string) => (props.mode === "mark" ? (props.teachers.find((t) => t.id === staffId)?.leftOn ?? null) : null);
+  const lastTo = (day: string, staffId: string) => lastDayTo(leftOn(staffId), addDays(day, longest(day)));
   const oneDay = from === to;
   const some = !asLeave && oneDay && length === "some";
 
@@ -222,9 +226,18 @@ export default function AbsenceForm(props: Props) {
       }}
     >
       {props.mode === "mark" ? (
-        <SelectField id={`${id}-teacher`} label={copy.mark.teacher} value={teacher} onChange={(e) => changed(setTeacher)(e.target.value)}>
+        <SelectField
+          id={`${id}-teacher`}
+          label={copy.mark.teacher}
+          value={teacher}
+          onChange={(e) => {
+            const v = e.target.value;
+            changed(setTeacher)(v);
+            if (v && from && to > lastTo(from, v)) setTo(lastTo(from, v));
+          }}
+        >
           <option value="">{copy.mark.chooseTeacher}</option>
-          {props.teachers.map((t) => (
+          {offeredFrom(props.teachers, from || today).map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
@@ -244,7 +257,10 @@ export default function AbsenceForm(props: Props) {
           onChange={(e) => {
             const v = e.target.value;
             changed(setFrom)(v);
-            if (v && (to < v || to > addDays(v, longest(v)))) setTo(v);
+            // A colleague whose last day is before the new first day is no longer offered.
+            const still = props.mode !== "mark" || !v || offeredFrom(props.teachers.filter((t) => t.id === teacher), v).length > 0;
+            if (!still) setTeacher("");
+            if (v && (to < v || to > lastTo(v, still ? teacher : ""))) setTo(v);
           }}
           required
         />
@@ -255,7 +271,7 @@ export default function AbsenceForm(props: Props) {
           after={f.toHint}
           value={to}
           min={from || today}
-          max={addDays(from || today, longest(from || today))}
+          max={lastTo(from || today, teacher)}
           width={WIDTH.date}
           onChange={(e) => changed(setTo)(e.target.value)}
           required

@@ -36,6 +36,7 @@ import {
   isValidSettingValue,
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
+import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { FIELD_LIMITS } from "../lib/text-input";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -23747,6 +23748,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         for (const uid of [OFF, SUB, P2, GPAR]) {
           await as(uid);
           expect(await ids("staff_absences"), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("a teacher whose last day is the day of an absence may be marked away that day and not past it, and Mark a teacher absent offers her and lets the absence run on exactly those days (#1121)", async () => {
+      await inTx(async (as) => {
+        const wk = await week();
+        const plus = async (n: number) => one(await client.query<{ d: string }>("select ($1::date + $2::int)::text as d", [wk.d, n])).d;
+        const [dayAfter, today] = [await plus(1), one(await client.query<{ d: string }>(`select ${TODAY}::text as d`)).d];
+        await client.query("update staff set left_on = $2 where id = $1", [wk.t3, wk.d]);
+        // The screen's side reads her as readStaff() does: her row, with its last day.
+        const row = one(await client.query<{ id: string; full_name: string; left_on: string | null }>("select id, full_name, left_on::text from staff where id = $1", [wk.t3]));
+        const list = markableOn([{ id: row.id, name: row.full_name, isAdmin: false, isPrincipal: false, leftOn: row.left_on }], new Set([wk.t3]), wk.arr, today);
+        const screenAllows = (from: string, to: string) => offeredFrom(list, from).length === 1 && to <= lastDayTo(row.left_on, addDays(from, 30));
+        // The in-charge of Class III arranges T3, who teaches 3-B. The refusals first: a saved absence would make a later one overlap.
+        await as(ARR);
+        for (const [from, to, answer] of [[wk.d, dayAfter, "absence_after_leaving"], [dayAfter, dayAfter, "absence_after_leaving"], [wk.d, wk.d, "no error"]] as const) {
+          expect(await reportHint(wk.t3, from, to, null, null), `${from} to ${to}`).toBe(answer);
+          expect(screenAllows(from, to), `${from} to ${to}`).toBe(answer === "no error");
+          // A one-day absence: the form offers her for that day exactly when Rahat would save it.
+          if (from === to) expect(offeredFrom(list, from).length === 1, `offered on ${from}`).toBe(answer === "no error");
         }
       });
     });

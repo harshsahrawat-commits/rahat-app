@@ -21,6 +21,7 @@ import { schoolDayIn } from "@/lib/calendar/days";
 import { forChildren } from "@/lib/documents/section-cards";
 import { roleSatisfies } from "@/lib/roles";
 import { sectionLabel } from "@/lib/school/labels";
+import { onePlacePerChild } from "@/lib/school/one-place";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { schoolCalendars } from "../calendar-reads";
@@ -222,7 +223,7 @@ export async function readSectionView(actor: StaffActor, sectionId: string, toda
   const [placesRead, marksRead, teachersRead, calendars] = await Promise.all([
     db
       .from("enrollments")
-      .select("student_id, roll_no, students(full_name)")
+      .select("student_id, roll_no, valid_from, valid_to, students(full_name)")
       .eq("school_id", schoolId)
       .eq("section_id", sectionId)
       .lte("valid_from", today)
@@ -247,9 +248,7 @@ export async function readSectionView(actor: StaffActor, sectionId: string, toda
 
   const marks = readData(marksRead) ?? [];
   const statusOf = new Map(marks.map((m) => [m.student_id, m.status] as const));
-  const seen = new Set<string>();
-  const children = (readData(placesRead) ?? [])
-    .filter((p) => (seen.has(p.student_id) ? false : (seen.add(p.student_id), true)))
+  const children = onePlacePerChild(readData(placesRead) ?? [])
     .map((p) => {
       const status = statusOf.get(p.student_id);
       return {
