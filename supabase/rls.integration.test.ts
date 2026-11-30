@@ -39,6 +39,7 @@ import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { FIELD_LIMITS } from "../lib/text-input";
+import { isCbse } from "../lib/attendance-rules/setup";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -33475,6 +33476,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(await board("CBSEX")).toBeNull();
       expect(await board("State Board")).toBeNull();
       expect(await board(null)).toBeNull();
+      // The Board circulars page and the items ask isCbse(); it must agree with the database.
+      for (const words of ["CBSE", "cbse, New Delhi", "Central Board of Secondary Education", "ICSE", "CBSEX", "State Board", null]) {
+        expect(isCbse(words), String(words)).toBe((await board(words)) === "cbse");
+      }
     });
 
     it("only whoever receives circulars in a school whose board is CBSE reads them, its readings and the checks", async () => {
@@ -33603,7 +33608,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       expect(
         one(await client.query("select public, file_size_limit::int as file_size_limit, allowed_mime_types from storage.buckets where id = 'board-circulars'")),
       ).toEqual({ public: false, file_size_limit: 20971520, allowed_mime_types: ["application/pdf"] });
-      const policies = (await client.query("select policyname from pg_policies where schemaname = 'storage' and qual like '%board-circulars%'")).rows;
+      const policies = (await client.query("select policyname from pg_policies where schemaname = 'storage' and (qual like '%board-circulars%' or with_check like '%board-circulars%')")).rows;
       expect(policies).toEqual([]);
       for (const table of ["board_circulars", "board_circular_readings", "board_checks"]) {
         expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);

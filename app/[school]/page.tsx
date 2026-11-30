@@ -33,7 +33,7 @@
  *     sent to School set-up instead (#404);
  *   - for the principal, "Your school at a glance" above the rest: the
  *     whole school as tiles, never a crowded page (the owner's product rule).
- *     Today five tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     Today up to seven tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
@@ -43,7 +43,9 @@
  *     (lib/school/departments-tile.ts; docs/departments.md), and "Attendance
  *     rules", "4 below, 9 close to the line", opening the list Class by
  *     Class (./classes/attendance-rules-read.ts; docs/attendance-rules.md),
- *     which the admin has too.
+ *     which the admin has too, and at a CBSE school "CBSE circulars", the
+ *     new ones this week and how many ask the school to act and by when,
+ *     opening the Board circulars page (lib/board-circulars/tile.ts).
  * When Rahat changed something for the person today or yesterday, at a
  * card they approved, one line under the greeting says how many ("Rahat did
  * 2 things for you") and opens "What Rahat did for you" on Your chats (docs/rahat-bar.md,
@@ -116,6 +118,8 @@ import { readRulesTile } from "./classes/attendance-rules-read";
 import { rulesTileWords, SCHOOL_RULE_WORDS, type RulesTile } from "@/lib/attendance-rules/school";
 import { departmentsTileWords, readDepartmentsTile, type DepartmentsTile } from "@/lib/school/departments-tile";
 import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
+import { readCircularsTile } from "./circulars-tile-read";
+import { CIRCULARS_TILE_WORDS, circularsTileWords, type CircularsTile } from "@/lib/board-circulars/tile";
 
 type ClassNames = { name: string; short_name: string } | null;
 
@@ -151,7 +155,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -212,6 +216,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // The principal's "Attendance today": children present across the school, and the
     // registers whose time has passed (lib/attendance/school-today.ts); null for everyone else.
     readAttendanceTodayTile(actor, today, new Date(drawnAt), () => schoolCalendars(schoolId)),
+    // The principal's "CBSE circulars" at a CBSE school: new this week and what asks the school
+    // to act (lib/board-circulars/tile.ts); null for everyone else.
+    readCircularsTile(actor, school, today),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -316,7 +323,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {attendanceTile || payTile || coversTile || leave.tile || departmentsTile || rulesTile ? (
+      {attendanceTile || payTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
@@ -329,6 +336,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {leave.tile ? <LeaveTileCard tile={leave.tile} /> : null}
             {departmentsTile ? <DepartmentsTileCard tile={departmentsTile} now={drawnAt} /> : null}
             {rulesTile ? <RulesTileCard tile={rulesTile} school={school} /> : null}
+            {circularsTile ? <CircularsTileCard tile={circularsTile} school={school} /> : null}
           </ul>
         </section>
       ) : null}
@@ -361,6 +369,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
                         <RecheckButtons school={school} card={item.recheck.card} step={item.recheck.step} what={item.what} />
                       ) : item.datedRecheck ? (
                         <DatedRecheckButtons school={school} card={item.datedRecheck} what={item.what} href={item.href} />
+                      ) : item.clears ? (
+                        <ClearButton school={school} itemKey={item.key} what={item.what} label={item.action} />
                       ) : undefined
                     }
                   />
@@ -690,6 +700,46 @@ function AttendanceTodayTileCard({ tile, school, links }: { tile: AttendanceToda
         </ul>
       ) : null}
       {t.more ? <p className="text-[15px] leading-[1.5] text-muted">{t.more}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * The principal's "CBSE circulars" tile: the new circulars this week large,
+ * how many still ask the school to act and by when, a line when this
+ * morning's check of CBSE's site failed, and the way to the Board circulars
+ * page, which the side menu does not list. Tagged "From Rahat", since the
+ * readings are Rahat's. A failed read says so in place of a number.
+ */
+function CircularsTileCard({ tile, school }: { tile: CircularsTile; school: string }) {
+  const t = circularsTileWords(tile);
+  return (
+    <li className="flex flex-col rounded-md border border-border bg-surface px-5 py-4">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-[15px] font-medium text-muted">{t.label}</span>
+        {t.fromRahat ? (
+          <span className="inline-flex items-center rounded-[6px] border border-border px-2 text-[13px] font-medium leading-[1.5] text-muted">{t.fromRahat}</span>
+        ) : null}
+      </p>
+      {t.count ? <p className="mt-1 font-heading text-[32px] font-semibold leading-[1.15] text-text tabular-nums">{t.count}</p> : null}
+      <p className={t.failed ? "mt-1 text-[15px] leading-[1.5] text-error" : t.count ? "text-[18px] leading-[1.4] text-text" : "mt-1 text-[18px] leading-[1.4] text-text"}>
+        {t.line}
+      </p>
+      {t.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.detail}</p> : null}
+      {t.note ? (
+        <p role="status" className="mt-1 text-[15px] leading-[1.5] text-primary-hover">
+          {t.note}
+        </p>
+      ) : null}
+      {t.why ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{t.why}</p> : null}
+      {t.failed ? null : (
+        <a
+          href={`/${school}/circulars`}
+          className="mt-2 inline-flex min-h-[44px] items-center self-start text-[15px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+        >
+          {CIRCULARS_TILE_WORDS.see}
+        </a>
+      )}
     </li>
   );
 }

@@ -131,6 +131,7 @@ describe("reachesScreen", () => {
     writesNotices: false,
     looksAfterSalaries: false,
     arrangesCover: false,
+    followsBoard: false,
   };
   it("keeps a Section's results for the principal and the admin, whose menu has no Marks, through Classes", () => {
     expect(reachesScreen("/marks/sections/[sectionId]", { ...nobody, seesClasses: true })).toBe(true);

@@ -78,7 +78,11 @@
  *     attendance rule's line or below it whose family has not been warned
  *     at that band, opening the letter Rahat drafted, until the warning is
  *     kept or the child is no longer close (lib/attendance-rules/staff.ts,
- *     read in ./your-class/attendance-rules-read.ts; docs/attendance-rules.md).
+ *     read in ./your-class/attendance-rules-read.ts; docs/attendance-rules.md);
+ *   - for whoever receives the board's circulars, each CBSE circular that
+ *     asks the school to act by a day still to come, due on that day, until
+ *     the person marks it Done (lib/board-circulars/items.ts, read in
+ *     ./circulars-read.ts; docs/board-circulars.md).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
@@ -160,6 +164,8 @@ import { leaveWaitingItems } from "./leave/waiting-item";
 import { attendanceRuleItems } from "@/lib/attendance-rules/staff";
 import { readSectionRules } from "./your-class/attendance-rules-read";
 import { readMyClassSections } from "./your-class/read";
+import { circularItems, circularsUnreadItem } from "@/lib/board-circulars/items";
+import { staffBoardCircularsForLists } from "./circulars-read";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -177,7 +183,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const today = todayInIndia();
   const calendars = await schoolCalendars(actor.schoolId);
   const own = ownCodes(actor);
-  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late] = await Promise.all([
+  const [registers, admissions, setup, skills, notices, tests, promises, toIssue, mine, cardsWaiting, cardsBack, rahatCards, reminders, meetings, conversations, guesses, signings, cover, covering, leave, rechecks, datedRechecks, ruleWarnings, late, circulars] = await Promise.all([
     // Both by the person's own codes: the admin may take any register and admit children but is not asked to (#1025, #1051).
     own.then((codes) => (takesAttendance({ codes }) ? registerItems(actor, slug, today, calendars) : [])),
     own.then((codes) => (can({ codes }, "pupils.admit") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),
@@ -214,6 +220,7 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
     datedRecheckItems(actor, slug, today, calendars),
     attendanceRuleWarnings(actor, slug, today, calendars),
     staffLateWork(slug),
+    circularsToActOn(actor, slug, today),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);
   const marks = tests.flatMap((t) => enterMarksItem(slug, t, today, marksCalendar(calendars, t.classLevelIds)) ?? []);
@@ -235,11 +242,38 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
   const lateWork = withLateWork(slug, late ?? [], prepared.conversations);
   const fromConversations = [...lateWork.conversations, ...lateWork.items];
   const items = inSchoolDays(
-    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings],
+    [...registers, ...answers.items, ...setup, ...skills, ...fromNotices, ...marks, ...promises, ...requests, ...fromRahat, ...due, ...meetingsToday, ...fromConversations, ...cover, ...(covering?.waiting ?? []), ...leave, ...rechecks, ...datedRechecks, ...ruleWarnings, ...circulars],
     calendars,
   );
   return { today, ...inHabitOrder(items, today, slug, guesses) };
 });
+
+/**
+ * The board's circulars that ask the school to act by a day still to come
+ * (lib/board-circulars/items.ts; docs/board-circulars.md), less those the
+ * person marked Done: each person's own rows of cleared_items. A failed read
+ * of the circulars leaves them out with one line that says so in their place,
+ * so the page still opens and nothing due goes missing in silence (#1133).
+ */
+export async function circularsToActOn(actor: StaffActor, slug: string, today: string): Promise<WaitingItem[]> {
+  const read = await staffBoardCircularsForLists(slug);
+  if (read.failed) return [circularsUnreadItem(slug, today)];
+  const items = circularItems(slug, read.circulars, today).waiting;
+  if (items.length === 0) return [];
+  const done = new Set<string>();
+  for (let i = 0; i < items.length; i += 50) {
+    const rows =
+      readData(
+        await actor.supabase
+          .from("cleared_items")
+          .select("item_key")
+          .eq("school_id", actor.schoolId)
+          .in("item_key", items.slice(i, i + 50).map((x) => x.key)),
+      ) ?? [];
+    for (const r of rows) done.add(r.item_key);
+  }
+  return items.filter((x) => !done.has(x.key));
+}
 
 /**
  * For a Class teacher, each child of their Sections close to an attendance

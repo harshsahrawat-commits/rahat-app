@@ -66,3 +66,13 @@ export function leaveFormDays(today: string, recording: boolean, leftOn: string 
     toMax: (from) => lastDayTo(leftOn, addDays(from, !recording && from === today ? LONGEST_ABSENCE : LONGEST_LEAVE)),
   };
 }
+
+/**
+ * Whether her own emergency from today can be followed by leave for the rest:
+ * the form tells her "For longer, apply for the rest from tomorrow" only when
+ * the 31 days end before her last day, or she has none. On her last day, or
+ * when it comes within the 31 days, the emergency already reaches it (#1128).
+ */
+export function emergencyCanRunLonger(today: string, leftOn: string | null): boolean {
+  return leftOn === null || leftOn > addDays(today, LONGEST_ABSENCE);
+}

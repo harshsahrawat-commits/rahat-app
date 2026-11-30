@@ -358,68 +358,74 @@
      "label": "Take attendance (the card's button, on the home page and School set-up's overview)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "On the home page, someone with a register, admissions work or a set-up gap waiting; on School set-up's overview, the admin with a set-up gap",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each item leads where its work is done: a register, the new applications, the questions from parents, a Class's claims to check, or the set-up area that closes a gap"
+    },
+    {
+     "label": "Read it (beside Done, on a board circular's card on the home page)",
+     "to": "/[school]/circulars",
+     "when": "A CBSE circular to act on by a day still to come, for whoever receives the board's circulars at a CBSE school",
+     "at": "components/app/WaitingCard.tsx:99"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Every page of the staff side, someone with a register, admissions work or a set-up gap waiting",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done: a register, the new applications, the questions from parents, a Class's claims to check, or the set-up area that closes a gap"
     },
     {
      "label": "[a promise] (a row in the bell's panel)",
      "to": "/[school]/memory",
      "when": "Every page of the staff side, someone with a promise of their own in the bell (on the home page, 'Done' takes the card's button's place)",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their promises (?kind=promises), at Your notes"
     },
     {
      "label": "Review (a card From Rahat, on the home page)",
      "to": "/[school]/chats",
      "when": "On the home page, a change Rahat proposed in a chat that still waits for Approve",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "every card still waiting is drawn above a new chat, to Approve, Edit or Decline there"
     },
     {
      "label": "[a card From Rahat] (a row in the bell's panel)",
      "to": "/[school]/chats",
      "when": "Every page of the staff side, a change Rahat proposed in a chat that still waits for Approve",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "every card still waiting is drawn above a new chat"
     },
     {
      "label": "[a reminder] (a row in the bell's panel)",
      "to": "/[school]/chats",
      "when": "Every page of the staff side, someone with a reminder of their own whose time has come (on the home page, 'In an hour' and 'Done' take the card's button's place)",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their reminders (?view=reminders), with when each goes off next and Stop"
     },
     {
      "label": "[an item] (a row in the bell's panel, on the parent side)",
      "to": "/parent/children/[studentId]",
      "when": "Every page of the parent side, a parent whose child was marked absent today (on the page, 'I know' takes the card's button's place)",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "Read the notice (the card's button, on a parent's pages)",
      "to": "/parent/notices/[noticeId]",
      "when": "A parent sent a notice that needs the family (Urgent, or Needs you), until a parent presses Done or I know on it",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[a notice] (a row in the bell's panel, on the parent side)",
      "to": "/parent/notices/[noticeId]",
      "when": "Every page of the parent side, a parent sent a notice that needs the family",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "[a signing] (a row in the bell's panel)",
      "to": "/[school]/signing/[signingId]",
      "when": "Every page of the staff side, a document whose turn to sign is the person's, or one they sent that waits for their tap",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     }
    ]
   },
@@ -1045,6 +1051,7 @@
     "Then 'On leave today': how many members of staff are on approved leave today large ('3'), 'members of staff', and under it '1 of them for half a day' and '2 more in the next 7 days' when there are; with nobody away, 'Nobody is on leave today.' and, when some are coming, '2 in the next 7 days'; a read that failed, 'Couldn't read who is on leave. Try again in a moment.' in red. Numbers only, never the kind of leave",
     "Then 'Departments': how many messages are open in all the departments large ('5 open'), 'messages to the school's departments', and one line for each switched-on department in the school's order, such as 'Office: 3 open, the oldest for 2 days', 'Finance: 1 open, since today' or 'Library: nothing open'; with nothing open, 'Nothing is open in any department.'; a read that failed, 'Couldn't count the departments' work. Reload the page to try again.' in red. Numbers only, never a name or a word of a message",
     "Then 'Attendance rules', for the principal and for the admin too (the admin sees 'Your school at a glance' with this tile alone): how many children are below a Class's attendance line large ('4 below'), 'close to the line' with how many ('9 close to the line', 'None close to the line'), and one line for each Class with either, such as 'Class 10: 3 below, 5 close'; each child counted once, at the worst of their Class's rules. Nobody below: no number, '1 close to the line'; nobody below or close, 'No child is below the line or close to it so far.' ('Too few days are marked to say yet.' early in the year, 'No child is counted under them yet.' with nobody placed); a read that failed, 'Couldn't count the children under the attendance rules. Reload the page to try again.' in red. With 'See the list'. No tile while no Class has a rule this school year",
+    "Then, at a CBSE school, 'CBSE circulars' for the principal who receives the board's circulars, tagged 'From Rahat': the circulars new in the last seven days large ('2'), 'new circulars this week' (or 'No new circulars this week'), how many still ask the school to act after the person's Done, those with no last date included ('1 needs action by 15 Dec 2026', '2 need action, the first by 10 Dec 2026', '1 needs action, no last date given', or 'Nothing to act on'), 'Rahat couldn't check CBSE's site today.' when this morning's check failed, 'Rahat reads CBSE's site each morning and says which circulars ask your school to act.', and 'See every circular'. A read that failed: 'Couldn't read the CBSE circulars. Reload the page to try again.'",
     "'Waiting for you', for everyone: one card per piece of work that needs the person, Urgent first, then Due soon, then the rest, each by its date. Today it holds six kinds of work. Today's register of each Section the person is Class teacher of, for someone who takes attendance: 'Your class: 8-B', 'Today's attendance: not taken yet' or 'Today's attendance: 12 of 35 marked', a wine clock with 'Due today', and a 'Take attendance' button. A register leaves the list once every child placed in the Section that day is marked, and there is none on a day the school is closed for the Section's Class by its calendar (a holiday or break, a Saturday off, a Sunday; only Sundays while the session has no calendar), on a day outside the Section's session, or for a Section with no children placed. And the admissions work, for whoever holds 'admit children': 'New applications', '4 waiting for a first look', 'The oldest came in 5 days ago' (or 'Applied yesterday' for one), with 'Open applications', for applications from the QR form not yet looked at, entry-level ones left out; 'Questions from parents', '3 questions to answer, asked after the first list', due on the last day of the window they were asked in, with 'Answer questions'; and 'Checking claims: Nursery', '20 claims to check before the first list', due on the day of the next list that Class has to put up, with 'Check claims', one card per entry Class. And for the admin, the gaps in the school's set-up that will cause trouble (a safeguard, the owner, 29 October 2026): 'No current session' (Urgent, 'Sections, registers and teaching hang on it.', in the school's word for Sections) or 'The current session has ended' (Urgent, '2025-26 ended on 31 Mar 2026. Make the next one current.'), each with 'Open Session and terms', and nothing else until a session is running; 'The next session isn't set up', '2026-27 ends on 31 Mar 2027', due that day and counted in the bell from 30 days before, with 'Open Session and terms'; '3 Sections have no Class teacher' with '6-A, 7-C and 8-B. Nobody is reminded to take their register.' (or '8-B has no Class teacher', 'Nobody is reminded to take its register.'), due today; 'Nobody teaches Mathematics in 6-A', or '4 subjects have nobody teaching them' naming them, for subjects taught to a whole Section, due today; and one card for each teacher whose last day comes with nobody holding it the day after: 'Mrs Kapoor is Class teacher of 8-B until 31 Oct 2026' or 'Mr Rao teaches Mathematics in 6-A until 20 Nov 2026', 'Nobody takes over the day after.', due that last day; the Class teacher cards with 'Open Staff' (its Class teachers), the subject cards with 'Open Who teaches what'. A teacher holds a Section or a subject through their last day, the earlier of its end date and their own last day at the school. With nothing waiting it shows a muted tick and 'All clear' (a screen reader hears 'Nothing is waiting for you today.') A meeting or class today, the person's own or one that invites them, until it ends, unless they said they can't come: its name, 'Today, 4 pm to 5 pm' (', in Room 12'), 'Due today' and 'See it on your calendar'. An urgent item would carry a small deep-red dot and 'Urgent'; one not yet due its date in grey",
     "The fourth kind, in 'Waiting for you' and the bell: each notice sent to the person that needs them (Urgent, or 'Needs them'), with its title, 'From Ritu Sharma, to All staff' (and 'About 6 days of work' when the sender said), the deadline in wine as it nears or 'Sent today' without one, and 'Read the notice'. It stays until they press Done or 'I know' on the notice's page. An urgent one is pinned on top with its red dot; one with days of work enters the bell that many days before its deadline, one without them two days before, and an undated one from the day it was sent. A withdrawn notice leaves the list",
     "Documents sent to be issued (the documents' core, pull request 10, part b), in 'Waiting for you' and the bell for whoever may issue them (the principal, or anyone given 'Prepare and issue report cards and certificates', for the child or the school, and the school's admin): 'Issue: Bonafide certificate, Aarav Test', 'Sent by Priya Sharma · “For the bank by Friday”', 'Sent 2 days ago', with 'Open and issue', which opens the document with Issue already open; it leaves once issued, sent back or taken back. Its sender gets 'Sent back: Bonafide certificate, Aarav Test' with 'Anita Rao: “Add the date of birth”' and 'Open', until they send it again, delete it, or 30 days pass; and once it is issued, in 'For your information', 'Issued: Bonafide certificate, Aarav Test', 'As NGPS/CT/2026-27/0001, by Anita Rao', with 'Open the document', for 30 days or until cleared",
@@ -1068,7 +1075,13 @@
      "label": "A card's button in Waiting for you (Take attendance, Open applications, Answer questions, Check claims)",
      "does": "Opens where that work is done: the register for that class, the new applications, the questions from parents, or that Class's claims to check",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
+    },
+    {
+     "label": "Read it (beside Done, on a board circular's card in Waiting for you)",
+     "does": "Opens the circular on the Board circulars page",
+     "calls": null,
+     "at": "components/app/WaitingCard.tsx:99"
     },
     {
      "label": "Open the record (an item in For your information)",
@@ -1104,7 +1117,7 @@
      "label": "Take attendance for another class",
      "does": "Opens and closes the hint, the class dropdown and its button, on the page itself",
      "calls": null,
-     "at": "app/[school]/page.tsx:348"
+     "at": "app/[school]/page.tsx:356"
     },
     {
      "label": "Class (Choose a class)",
@@ -1170,13 +1183,13 @@
      "label": "Arrange substitutions (a card in Waiting for you)",
      "does": "For whoever arranges substitutions: '2 periods need a substitute today', 'Mrs Sharma is away.', due that day, until every period is covered or over; opens the Substitution page on that day",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "See the lessons (a card in Waiting for you)",
      "does": "For whoever arranges substitutions, one card for each teacher whose lessons in their Sections will have no teacher in the next 14 days because her last day passes (#1106): 'Mrs Gupta's lessons have no teacher from Friday 1 January' ('today' once it has passed), 'Their last day is Thursday 31 December. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on Friday 1 January.' (once it has passed, 'Their last day was Thursday 31 December. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.'), due on the first such day, until the admin gives each lesson away; opens the Substitution page on that day",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
@@ -1194,10 +1207,16 @@
      "label": "See it on your calendar / Take attendance (a substitution in Waiting for you)",
      "does": "For whoever takes a period today as a substitute: 'Substitution: Period 2, English, 3-A', 'Today, 8:40 am to 9:20 am, in Room 12 · Substitute for Mrs Sharma' (or 'Supervision for …'), due today and in the bell until the period ends; opens My calendar on the day, or the register, 'Take attendance', for the earliest substitution in a Section whose register the substitution opens to them",
      "calls": null,
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     }
    ],
    "leadsTo": [
+    {
+     "label": "Read it (beside Done, on a board circular's card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "A CBSE circular to act on by a day still to come, for whoever receives the board's circulars at a CBSE school",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
     {
      "label": "Change the date (the button of that card, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
@@ -1216,14 +1235,14 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, on the home page)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "On the home page, a teacher whose test falls on a day the calendar closed after it was added",
-     "at": "app/[school]/page.tsx:363",
+     "at": "app/[school]/page.tsx:371",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, on the home page)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/page.tsx:354",
+     "at": "app/[school]/page.tsx:362",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
@@ -1256,129 +1275,129 @@
      "label": "Take attendance (a card in Waiting for you)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Someone who takes attendance and is Class teacher of a Section whose register is not yet complete today",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "Side menu, from the bell, someone who takes attendance with a register waiting",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "Open applications (a card in Waiting for you)",
      "to": "/[school]/admissions",
      "when": "Whoever holds 'admit children', with applications not yet looked at",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "the list filtered to New (?status=submitted)"
     },
     {
      "label": "Answer questions (a card in Waiting for you)",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "Whoever holds 'admit children', with parents' questions to answer",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its work is done"
     },
     {
      "label": "Check claims (a card in Waiting for you)",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Whoever holds 'admit children', with an entry Class's claims to check before its next list",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "that session's Class, filtered to To check"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions",
      "when": "Side menu, from the bell, whoever holds 'admit children' with new applications",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions/entry-level/questions",
      "when": "Side menu, from the bell, whoever holds 'admit children' with questions due within two days",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admissions/entry-level/claims",
      "when": "Side menu, from the bell, whoever holds 'admit children' with claims due within two days",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "The admin, with no session running or the next one not set up",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "The admin, with a subject nobody teaches, or a subject teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Staff (a card in Waiting for you)",
      "to": "/[school]/admin/staff",
      "when": "The admin, with a Section that has no Class teacher, or a Class teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/staff",
      "when": "Side menu, from the bell, the admin with a Class teacher gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/session",
      "when": "Side menu, from the bell, the admin with a session gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/teaching",
      "when": "Side menu, from the bell, the admin with a teaching gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "Read the notice (a card in Waiting for you)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice sent to the person that needs them, until they press Done or 'I know'",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Open and issue / Open (a card in Waiting for you)",
      "to": "/[school]/workspace/[documentId]",
      "when": "A document sent to be issued that the person may issue (Open and issue, with Issue already open), or one the person sent that was sent back to them (Open)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[a document sent to be issued] (a row in the bell's panel)",
      "to": "/[school]/workspace/[documentId]",
      "when": "Side menu, from the bell, a document sent to be issued that the person may issue, or one they sent that was sent back",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Side menu, from the bell, a notice that needs the person and has reached its start-by day",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "[a promise] (a row in the bell's panel)",
      "to": "/[school]/memory",
      "when": "Side menu, from the bell, someone with a promise of their own due within two school days, or overdue",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "their promises (?kind=promises), at Your notes"
     },
     {
@@ -1397,7 +1416,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:747"
+     "at": "app/[school]/page.tsx:797"
     },
     {
      "label": "Open the register",
@@ -1409,13 +1428,13 @@
      "label": "Open Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:517"
+     "at": "app/[school]/page.tsx:527"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:529"
+     "at": "app/[school]/page.tsx:539"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1481,39 +1500,39 @@
      "label": "Rahat did N things for you (under the greeting)",
      "to": "/[school]/chats",
      "when": "Rahat changed something for the person today or yesterday, at a card they approved, and it was not undone",
-     "at": "app/[school]/page.tsx:310",
+     "at": "app/[school]/page.tsx:317",
      "toNote": "opens What Rahat did for you (?view=done)"
     },
     {
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:540",
+     "at": "app/[school]/page.tsx:550",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
      "label": "Open and sign / Open and complete (a card in Waiting for you)",
      "to": "/[school]/signing/[signingId]",
      "when": "A document sent for signing whose turn is the person's (Open and sign), or, for its sender, one everyone has signed that waits for their tap (Open and complete)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:405"
+     "at": "app/[school]/page.tsx:415"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
      "to": "/[school]/cover",
      "when": "A period in the person's Sections still needs a substitute",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "Decide (a card in Waiting for you, and in the bell)",
      "to": "/[school]/leave",
      "when": "An application waits for the person's decision: someone whose leave they approve today applied",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "See the payslip (a paid month in For your information)",
@@ -1543,19 +1562,25 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The principal, as the database counts them, once a Section's register is late",
-     "at": "app/[school]/page.tsx:680"
+     "at": "app/[school]/page.tsx:690"
     },
     {
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:715"
+     "at": "app/[school]/page.tsx:765"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:648"
+     "at": "app/[school]/page.tsx:658"
+    },
+    {
+     "label": "See every circular (the 'CBSE circulars' tile)",
+     "to": "/[school]/circulars",
+     "when": "The principal at a CBSE school, holding 'Receive the board's circulars'",
+     "at": "app/[school]/page.tsx:737"
     }
    ],
    "access": [
@@ -1592,7 +1617,7 @@
      ],
      "result": "opens",
      "note": "Opens with the attendance parts, for whoever takes attendance by their own place in the school (the Teacher kind's tick, or an ability from the admin, #64; not the admin, who may take any register but is not asked to, #1051): today's register of each of their own classes in 'Waiting for you', and 'Take attendance for another class'",
-     "at": "app/[school]/page.tsx:140",
+     "at": "app/[school]/page.tsx:144",
      "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
@@ -1604,7 +1629,7 @@
      ],
      "result": "opens",
      "note": "Opens without the attendance parts, and by default without the admissions work: 'Waiting for you' shows 'All clear', with no 'another class' link, unless the admin has given the person 'admit children'; the admin may take any register and admit children (#1025, #1051) but is not asked to. They see 'For your information' and 'Your responsibilities'. The principal (as the database counts them: the Principal kind, not an in-charge of only some Classes) also sees 'Your school at a glance' with 'Attendance today' (each late register a link to it when she takes registers, else its words alone), the salaries tile, 'Substitutions this month', 'On leave today', 'Departments' and 'Attendance rules'; the admin sees it with 'Attendance rules' alone, while a Class has a rule; nobody else does",
-     "at": "app/[school]/page.tsx:140",
+     "at": "app/[school]/page.tsx:144",
      "text": "const teacher = takesAttendance({ codes: await ownCodes(actor) }); // the admin may, but is not asked (#1051)"
     },
     {
@@ -1613,7 +1638,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:183",
+     "at": "app/[school]/waiting.ts:189",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -2460,6 +2485,96 @@
    "asBuilt": "Nothing is recorded on production yet, which holds no school. On the local stack the seed school's last three months show, and accounts@dev-school.test looks after salaries (supabase/seed.sql, block 10)."
   },
   {
+   "route": "/[school]/circulars",
+   "name": "Board circulars",
+   "area": "Staff",
+   "purpose": "Every CBSE circular Rahat kept in the last year, in two plain lines each, for whoever receives the board's circulars at a CBSE school: the principal, the vice principal and the admin by default (docs/board-circulars.md; the owner, 31 October 2026). Reached from the principal's 'CBSE circulars' tile on the home page and from a circular's item in Waiting for you or For your information; it has no side menu row yet, and can be pinned as a Quick link.",
+   "shows": [
+    "The heading 'Board circulars' and 'Every circular CBSE has sent since Rahat began watching, in two plain lines: what it is about, and what it asks of your school and by when.'; at a school whose board on Settings is not CBSE, 'Board circulars reach CBSE schools. Your school's board on Settings is not CBSE.' and nothing else",
+    "When the watcher's check of CBSE's page failed today, in red: 'Rahat couldn't check CBSE's site today, so a circular sent today may not be here yet. Rahat tries again tomorrow morning.'",
+    "'Search the circulars', a search box with 'Search', and 'Show every circular' while a search is shown; a search that finds nothing says 'No circular matches \"…\".'",
+    "Each circular, the newest first: its title, its standing ('Act by 30 Nov 2026', 'Asks schools to act; no last date given' or 'For information'), 'Source: CBSE', its date and its Classes ('Classes 9 to 12', 'Every Class'), the two plain lines, 'This may change your report card layout.' for one about assessment, and 'Open the circular'. One not read yet says 'Rahat is reading this one.', one Rahat could not read 'Rahat couldn't read this one. Open it to see what it says.', and one with no PDF 'CBSE gave no PDF for this one.'",
+    "With no circular yet: 'No circulars yet. Rahat checks CBSE's site every morning, and new ones appear here.'"
+   ],
+   "actions": [
+    {
+     "label": "Search",
+     "does": "Shows only the circulars whose title or lines hold every word typed (?q=)",
+     "calls": null,
+     "at": "app/[school]/circulars/page.tsx:68"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Show every circular",
+     "to": "/[school]/circulars",
+     "when": "while a search is shown",
+     "at": "app/[school]/circulars/page.tsx:88"
+    },
+    {
+     "label": "Open the circular",
+     "to": null,
+     "when": "On each circular Rahat keeps a copy of; opens in a new tab",
+     "at": "app/[school]/circulars/page.tsx:147",
+     "toNote": "Rahat's own copy of the PDF, through /api/circulars/<id>/pdf, which reads the circular as the person before fetching the file"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Whoever holds 'Receive the board's circulars' at this school: the Principal kind by default and the school's admin, as the admin (migration 20261128120000), or anyone the school gave the tick to. Row-level security shows the circulars only at a school whose board is CBSE (boards_i_follow()).",
+     "at": "app/[school]/circulars/page.tsx:41",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "not-found",
+     "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them the tick: 'This page doesn't exist.' beside the side menu.",
+     "at": "app/[school]/circulars/page.tsx:42",
+     "text": "if (!actor || !actor.codes.includes(RECEIVE_CODE)) notFound();"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Board circulars shows only the school of the address.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": null,
+   "asBuilt": "Nothing is kept on production yet: the watcher and reader run only once BOARD_CIRCULARS is on, after the bank's paid check. The seed school's board is not set, so on the local stack the page says the school is not CBSE until the admin types CBSE on Settings."
+  },
+  {
    "route": "/[school]/salaries/[month]",
    "name": "A month's salaries",
    "area": "Staff",
@@ -3177,6 +3292,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and School set-up's overview shows set-up gaps",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "Change the date (the button of that card, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "The admin who keeps the marks of such a test",
@@ -3194,134 +3315,134 @@
      "label": "Change the date (a card from Rahat for a test with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/marks/tests/[testId]",
      "when": "The admin who keeps the marks of a test on a day the calendar closed after it was added",
-     "at": "app/[school]/admin/page.tsx:287",
+     "at": "app/[school]/admin/page.tsx:288",
      "toNote": "the test's page, to choose its new date"
     },
     {
      "label": "Change the date (a card from Rahat for an exam week's Marks due by with no school day within a month to propose, at the top of School set-up)",
      "to": "/[school]/admin/calendar",
      "when": "The admin, when an exam week's Marks due by falls on a day the calendar closed after it was set and no school day comes close enough to propose",
-     "at": "app/[school]/admin/page.tsx:287",
+     "at": "app/[school]/admin/page.tsx:288",
      "toNote": "School set-up's calendar at the exam week's session, to choose another date"
     },
     {
      "label": "Session and terms (Step 1 card)",
      "to": "/[school]/admin/session",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Calendar (Step 2 card)",
      "to": "/[school]/admin/calendar",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Classes and Sections (Step 3 card)",
      "to": "/[school]/admin/classes",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Subjects (Step 4 card)",
      "to": "/[school]/admin/subjects",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Staff (Step 5 card)",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Departments (Step 6 card)",
      "to": "/[school]/admin/departments",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Who teaches what (Step 7 card)",
      "to": "/[school]/admin/teaching",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Timetable (Step 8 card)",
      "to": "/[school]/admin/timetable",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Leave (Step 9 card)",
      "to": "/[school]/admin/leave",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Attendance rules (Step 10 card)",
      "to": "/[school]/admin/attendance",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Settings (Step 11 card)",
      "to": "/[school]/admin/settings",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Documents (Step 12 card)",
      "to": "/[school]/admin/documents",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Welcome guide (Step 13 card)",
      "to": "/[school]/admin/guide",
      "when": null,
-     "at": "app/[school]/admin/page.tsx:310"
+     "at": "app/[school]/admin/page.tsx:313"
     },
     {
      "label": "Open Session and terms (a card in Waiting for you)",
      "to": "/[school]/admin/session",
      "when": "No session running, or the next one not set up",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Who teaches what (a card in Waiting for you)",
      "to": "/[school]/admin/teaching",
      "when": "A subject nobody teaches, or a subject teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "each card leads where its gap is closed"
     },
     {
      "label": "Open Staff (a card in Waiting for you)",
      "to": "/[school]/admin/staff",
      "when": "A Section with no Class teacher, or a Class teacher leaving with nobody after",
-     "at": "components/app/WaitingCard.tsx:98",
+     "at": "components/app/WaitingCard.tsx:111",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/staff",
      "when": "Side menu, from the bell, a Class teacher gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "its Class teachers (#class-teachers)"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/session",
      "when": "Side menu, from the bell, a session gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/admin/teaching",
      "when": "Side menu, from the bell, a teaching gap in the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its gap is closed"
     },
     {
@@ -3449,7 +3570,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check.",
-     "at": "app/[school]/admin/page.tsx:52",
+     "at": "app/[school]/admin/page.tsx:53",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -16690,6 +16811,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "automatic redirect",
      "to": "/parent/guide",
      "when": "right after the parent says yes to the last child waiting, when the school has written its guide or the child's Class has a book list (once: the yes is given once per child)",
@@ -16729,20 +16856,20 @@
      "label": "Read the notice (a card in Waiting for you)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[a notice] (a row in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice that needs the family",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -17057,6 +17184,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "Go to your children",
      "to": "/parent",
      "when": "this child's record can't be loaded",
@@ -17096,20 +17229,20 @@
      "label": "Read the notice (a card in Waiting for you)",
      "to": "/parent/notices/[noticeId]",
      "when": "a notice the school sent that needs the family (Urgent, or Needs you)",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/parent/children/[studentId]",
      "when": "Side menu, from the bell, a parent whose child was marked absent today",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "the child's page, at the register (#register)"
     },
     {
      "label": "[a notice] (a row in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Side menu, from the bell, a parent sent a notice that needs the family",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "See the register (an item in For your information)",
@@ -19323,6 +19456,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "My calendar / School calendar (the tabs)",
      "to": "/[school]/calendar",
      "when": "Always",
@@ -19408,13 +19547,13 @@
      "label": "[an item's button] (a card in Waiting for you)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Not drawn on this page: the file holds the button style the cards' Done buttons share",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/[school]/notices/[noticeId]",
      "when": "Side menu, from the bell",
-     "at": "components/app/WaitingCard.tsx:128",
+     "at": "components/app/WaitingCard.tsx:141",
      "toNote": "each item leads where its work is done"
     },
     {
@@ -20367,6 +20506,12 @@
    ],
    "leadsTo": [
     {
+     "label": "Read it (beside Done on a card in Waiting for you)",
+     "to": "/[school]/circulars",
+     "when": "Never here in practice: only a board circular's card carries it, and it is shown on the home page",
+     "at": "components/app/WaitingCard.tsx:99"
+    },
+    {
      "label": "My calendar / School calendar (the tabs)",
      "to": "/parent/calendar",
      "when": "Always",
@@ -20397,13 +20542,13 @@
      "label": "[an item's button] (a card in Waiting for you)",
      "to": "/parent/notices/[noticeId]",
      "when": "Not drawn on this page: the file holds the button style the cards share",
-     "at": "components/app/WaitingCard.tsx:98"
+     "at": "components/app/WaitingCard.tsx:111"
     },
     {
      "label": "[an item] (a row in the bell's panel)",
      "to": "/parent/notices/[noticeId]",
      "when": "Not drawn on this page: the file holds the button style the cards share",
-     "at": "components/app/WaitingCard.tsx:128"
+     "at": "components/app/WaitingCard.tsx:141"
     },
     {
      "label": "automatic redirect",

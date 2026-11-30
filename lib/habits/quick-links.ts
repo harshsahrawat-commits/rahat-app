@@ -183,6 +183,8 @@ export type QuickLinkReach = {
   looksAfterSalaries: boolean;
   /** Whoever arranges cover at this school (sections_i_arrange()): Cover, who is away and who covers (the owner's 3a, 15 November 2026). */
   arrangesCover: boolean;
+  /** Whoever receives the board's circulars at a CBSE school ("circulars.receive", boards_i_follow()): Board circulars (docs/board-circulars.md). */
+  followsBoard: boolean;
 };
 
 /** Which place a screen needs, or null for a screen every member of staff has. */
@@ -200,6 +202,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/notices")) return "writesNotices";
   if (under("/salaries")) return "looksAfterSalaries";
   if (under("/cover")) return "arrangesCover";
+  if (under("/circulars")) return "followsBoard";
   return null;
 }
 
@@ -246,6 +249,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/me/habits": "How Rahat arranges your screens",
   "/pay": "My pay",
   "/salaries": "Salaries",
+  "/circulars": "Board circulars",
   "/memory": "My memory",
   "/memory/skills": "Your skills",
   "/chats": "Your chats",
