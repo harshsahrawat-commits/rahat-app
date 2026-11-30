@@ -1638,7 +1638,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:189",
+     "at": "app/[school]/waiting.ts:195",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -2957,26 +2957,26 @@
      "label": "← Back to your home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/me/page.tsx:52"
+     "at": "app/[school]/me/page.tsx:69"
     },
     {
      "label": "See how Rahat arranges your screens",
      "to": "/[school]/me/habits",
      "when": null,
-     "at": "app/[school]/me/page.tsx:102"
+     "at": "app/[school]/me/page.tsx:119"
     },
     {
      "label": "Your scheduled tasks (under Let Rahat work while I'm gone)",
      "to": "/[school]/chats",
      "when": null,
-     "at": "app/[school]/me/page.tsx:87",
+     "at": "app/[school]/me/page.tsx:104",
      "toNote": "?view=scheduled"
     },
     {
      "label": "See my pay (under Your pay)",
      "to": "/[school]/pay",
      "when": null,
-     "at": "app/[school]/me/page.tsx:70"
+     "at": "app/[school]/me/page.tsx:87"
     }
    ],
    "access": [
@@ -3000,7 +3000,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own details.",
-     "at": "app/[school]/me/page.tsx:34",
+     "at": "app/[school]/me/page.tsx:40",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -5088,55 +5088,55 @@
      "label": "Board suggestion (CBSE, CISCE, State board, IB, Cambridge, NIOS)",
      "does": "Fills the Board box; not saved yet",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:231"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:236"
     },
     {
      "label": "Save (School details)",
      "does": "Saves the school's name, board and UDISE code",
      "calls": "app/actions/setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:165"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:170"
     },
     {
      "label": "Also rename … (tick box)",
      "does": "Chooses whether saving the new word also renames Classes named with the old word, such as Class IV to Grade IV",
      "calls": null,
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:358"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:363"
     },
     {
      "label": "Save (word for Class)",
      "does": "Saves the school's word for Class, and renames the Classes too when ticked",
      "calls": "app/actions/setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:310"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:315"
     },
     {
      "label": "Save (word for Section)",
      "does": "Saves the school's word for Section",
      "calls": "app/actions/setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:409"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:414"
     },
     {
      "label": "Save (Pass mark)",
      "does": "Saves the pass mark as a whole percentage from 1 to 100; an empty box removes it",
      "calls": "app/actions/setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:475"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:480"
     },
     {
      "label": "Remove the pass mark",
      "does": "Removes the pass mark (shown only when one is set)",
      "calls": "app/actions/setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:496"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:501"
     },
     {
      "label": "Save (Who parents can write to)",
      "does": "Saves whom parents may start a message to, which their New message's address book follows",
      "calls": "app/actions/setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:562"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:567"
     },
     {
      "label": "Save (Teachers' answers given again)",
      "does": "Saves how many hours a teacher's typed answer may be given again, 0 for never; an empty box goes back to Rahat's 36",
      "calls": "app/actions/setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:629"
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:634"
     }
    ],
    "leadsTo": [
@@ -6338,19 +6338,19 @@
      "label": "Edit, then Save",
      "does": "Changes a person's name, kind of account, post title, joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:363"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:413"
     },
     {
      "label": "Sign out of all their devices, then Sign out everywhere",
      "does": "After asking, ends every sign-in the person has; they need a new code to sign in again",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:277"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:325"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, signs the person out everywhere and removes them from the staff; refused for the last admin or while they teach a group or hold a responsibility",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:297"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:345"
     },
     {
      "label": "Suggest what they can do",
@@ -6472,7 +6472,7 @@
      "label": "A person's name (the staff list)",
      "to": "/[school]/admin/staff/[staffId]",
      "when": null,
-     "at": "app/[school]/admin/staff/StaffManager.tsx:219"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:237"
     },
     {
      "label": "Open <name>'s page (after adding a person)",
@@ -6484,13 +6484,13 @@
      "label": "Go to Session and terms",
      "to": "/[school]/admin/session",
      "when": "the school has no session",
-     "at": "app/[school]/admin/staff/page.tsx:269"
+     "at": "app/[school]/admin/staff/page.tsx:278"
     },
     {
      "label": "Go to Classes and Sections",
      "to": "/[school]/admin/classes",
      "when": "the shown session has no Sections",
-     "at": "app/[school]/admin/staff/page.tsx:298",
+     "at": "app/[school]/admin/staff/page.tsx:307",
      "toNote": "/[school]/admin/classes?session=<id>"
     },
     {
@@ -6953,61 +6953,61 @@
      "label": "Edit, then Save",
      "does": "Changes the person's name, kind of account, post title (this kind's or the school's own), joined and left dates",
      "calls": "app/actions/setup-staff.updateStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:363"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:413"
     },
     {
      "label": "Sign out of all their devices, then Sign out everywhere",
      "does": "Ends every sign-in the person has",
      "calls": "app/actions/setup-staff.signOutEverywhere",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:277"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:325"
     },
     {
      "label": "Remove, then Remove",
      "does": "After asking, removes the person from the school's staff and goes back to Staff",
      "calls": "app/actions/setup-staff.removeStaffMember",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:297"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:345"
     },
     {
      "label": "Add teaching",
      "does": "Gives the person the chosen Sections' group for the subject from the date, one by one, through the same action as Who teaches what; names any Section it could not",
      "calls": "app/actions/setup-teaching.assignTeacher",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:228"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:232"
     },
     {
      "label": "Ends on, then End it (teaching)",
      "does": "Ends the teaching on the chosen day; it moves under Earlier",
      "calls": "app/actions/setup-teaching.endAssignment",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:177"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:181"
     },
     {
      "label": "Make Class teacher of a Section, then Assign",
      "does": "Makes the person Class teacher of a Section that has none, from the date",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:348"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:352"
     },
     {
      "label": "Add a responsibility, then Assign",
      "does": "Gives the person a responsibility from the date, with its Classes or subject where it has them",
      "calls": "app/actions/setup-responsibilities.assignResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:348"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:352"
     },
     {
      "label": "Ends on, then End it (Class teacher and responsibilities)",
      "does": "Ends it on the chosen day; it moves under Earlier",
      "calls": "app/actions/setup-responsibilities.endResponsibility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:378"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:382"
     },
     {
      "label": "Record it (an ability)",
      "does": "Records an ability given or taken away, for the whole school, some Classes or one Section, from the date. It changes nothing a person can do until the access rule is rebuilt",
      "calls": "app/actions/setup-abilities.recordAbility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:628"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:632"
     },
     {
      "label": "Ends on, then End it (an ability)",
      "does": "Ends the ability on the chosen day",
      "calls": "app/actions/setup-abilities.endAbility",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:674"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:678"
     }
    ],
    "leadsTo": [
@@ -7015,19 +7015,19 @@
      "label": "← Staff",
      "to": "/[school]/admin/staff",
      "when": null,
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:148"
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:151"
     },
     {
      "label": "After Remove",
      "to": "/[school]/admin/staff",
      "when": "After removing the person",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:100"
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:104"
     },
     {
      "label": "The person's name",
      "to": "/[school]/admin/staff/[staffId]",
      "when": "Never here: the row shared with the Staff list makes the name a link only on the list; on this page it is plain text",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:219"
+     "at": "app/[school]/admin/staff/StaffManager.tsx:237"
     }
    ],
    "access": [
@@ -7046,7 +7046,7 @@
      ],
      "result": "opens",
      "note": "The school's admin passes the set-up area's check, when the person is on the school's staff.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:46",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:47",
      "text": "const found = await requireAdminSchool(school);"
     },
     {
@@ -7055,7 +7055,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a person's id at all: the set-up area's 'This page doesn't exist.' with the side menu and 'Back to School set-up'.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:48",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:49",
      "text": "if (!isUuid(staffId)) notFound();"
     },
     {
@@ -7064,7 +7064,7 @@
      ],
      "result": "not-found",
      "note": "Someone who is not on this school's staff: the same set-up not-found message.",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:77",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:78",
      "text": "if (!person) notFound();"
     },
     {
