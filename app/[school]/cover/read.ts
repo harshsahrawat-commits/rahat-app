@@ -357,7 +357,7 @@ export async function readSession(supabase: Supabase, schoolId: string, session:
       lessons[g.id] = named.length > 0 ? `${what}, ${named.join(", ")}` : what;
       subjects[g.id] = subject;
     }
-    return { id: g.id, subjectId: g.subject_id, sectionIds, closedOn: g.closed_on };
+    return { id: g.id, subjectId: g.subject_id, sectionIds, closedOn: g.closed_on, kind: g.kind };
   });
   return {
     session,

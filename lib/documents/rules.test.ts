@@ -68,6 +68,10 @@ describe("titles and names", () => {
   it("trim a title and refuse an empty or too long one", () => {
     expect(cleanText("  PTM   letter ", 200)).toBe("PTM letter");
     expect(cleanText("   ", 200)).toBeNull();
+    // An invisible zero character from pasted text is dropped, not sent on to fail in the database (#1013).
+    expect(cleanText("PTM\u0000 letter", 200)).toBe("PTM letter");
+    expect(cleanText("\u0000\u0000", 200)).toBeNull();
+    expect(cleanText("Half-yearly\u000cClass IV", 200)).toBe("Half-yearly Class IV");
     expect(cleanText("x".repeat(201), 200)).toBeNull();
     expect(cleanText(42, 200)).toBeNull();
   });

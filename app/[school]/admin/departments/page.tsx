@@ -23,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { school } = await params;
   return {
-    title: (await isAdminOf(school)) ? ADMIN_COPY.titles.forArea(departmentsCopy(DEFAULT_TERMS).title) : undefined,
+    title: (await isAdminOf(school)) ? ADMIN_COPY.titles.forArea(departmentsCopy(DEFAULT_TERMS).title) : ADMIN_COPY.titles.refused,
   };
 }
 
