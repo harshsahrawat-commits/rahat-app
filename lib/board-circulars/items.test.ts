@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { inBell } from "@/lib/waiting/items";
 import { circularItems, circularsUnreadItem, CIRCULAR_COPY, couldntCheckToday, stillReading } from "./items";
 import { circularMatches, type BoardCircular, type CircularReading } from "./read";
 
@@ -126,7 +127,9 @@ describe("the page's search", () => {
 });
 
 describe("when the CBSE circulars can't be read (#1133)", () => {
-  it("says so in Waiting for you once a day, opening the Board circulars page, without ringing the bell", () => {
+  // The coordinator's call of 30 November 2026, Harsh may change it: the line rings the bell as Urgent,
+  // so a circular due tomorrow can't hide behind "All clear" (the bell's rule: never "nothing today" when it couldn't read).
+  it("says so in Waiting for you once a day as Urgent, ringing the bell, opening the Board circulars page", () => {
     expect(circularsUnreadItem("dev-school", "2026-11-30")).toEqual({
       key: "circulars-unread:2026-11-30",
       what: "Couldn't read the CBSE circulars just now",
@@ -134,9 +137,10 @@ describe("when the CBSE circulars can't be read (#1133)", () => {
       dueOn: null,
       arrivedOn: "2026-11-30",
       arrived: null,
-      urgent: false,
+      urgent: true,
       href: "/dev-school/circulars",
       action: "Open Board circulars",
     });
+    expect(inBell(circularsUnreadItem("dev-school", "2026-11-30"), "2026-11-30")).toBe(true);
   });
 });

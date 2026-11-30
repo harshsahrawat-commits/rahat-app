@@ -2501,7 +2501,7 @@
      "label": "Search",
      "does": "Shows only the circulars whose title or lines hold every word typed (?q=)",
      "calls": null,
-     "at": "app/[school]/circulars/page.tsx:67"
+     "at": "app/[school]/circulars/page.tsx:68"
     }
    ],
    "leadsTo": [
@@ -2509,13 +2509,13 @@
      "label": "Show every circular",
      "to": "/[school]/circulars",
      "when": "while a search is shown",
-     "at": "app/[school]/circulars/page.tsx:87"
+     "at": "app/[school]/circulars/page.tsx:88"
     },
     {
      "label": "Open the circular",
      "to": null,
      "when": "On each circular Rahat keeps a copy of; opens in a new tab",
-     "at": "app/[school]/circulars/page.tsx:146",
+     "at": "app/[school]/circulars/page.tsx:147",
      "toNote": "Rahat's own copy of the PDF, through /api/circulars/<id>/pdf, which reads the circular as the person before fetching the file"
     }
    ],
@@ -2537,7 +2537,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Receive the board's circulars' at this school: the Principal kind by default and the school's admin, as the admin (migration 20261128120000), or anyone the school gave the tick to. Row-level security shows the circulars only at a school whose board is CBSE (boards_i_follow()).",
-     "at": "app/[school]/circulars/page.tsx:40",
+     "at": "app/[school]/circulars/page.tsx:41",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -2549,7 +2549,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them the tick: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/circulars/page.tsx:41",
+     "at": "app/[school]/circulars/page.tsx:42",
      "text": "if (!actor || !actor.codes.includes(RECEIVE_CODE)) notFound();"
     },
     {

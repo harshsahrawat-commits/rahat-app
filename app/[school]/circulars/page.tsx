@@ -23,7 +23,8 @@ const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-
  *
  * Row-level security answers which circulars (boards_i_follow()); someone
  * without the tick is turned away, as the menu never shows them the page. A
- * failed read throws to the "couldn't load" screen, never an empty list.
+ * failed read of the circulars says so in place of the list, never an empty
+ * list (#1133); any other failed read throws to the "couldn't load" screen.
  * When the watcher's check of CBSE's page failed today, a line says so
  * (board_checks), so an empty morning is never read as a quiet one.
  * Plain links, not Next.js's Link (#252).

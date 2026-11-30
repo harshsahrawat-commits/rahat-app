@@ -138,10 +138,13 @@ export function circularItems(slug: string, circulars: readonly BoardCircular[],
 /**
  * "Waiting for you"'s line when the person's circulars could not be read, so
  * a circular still to act on is never silently missing (#1133). It shows
- * wherever the list is drawn (the home page, School set-up, My calendar),
- * arrives once a day, and is Rahat's own, so it does not ring the bell.
+ * wherever the list is drawn (the home page and School set-up),
+ * and arrives once a day. It is Urgent, so it rings the bell: a circular due
+ * tomorrow cannot hide behind "All clear" (the bell's rule: never "nothing
+ * today" when it could not read; the coordinator's call of 30 November 2026,
+ * which the owner may change).
  */
 export function circularsUnreadItem(slug: string, today: string): WaitingItem {
   const w = CIRCULAR_COPY.couldntRead;
-  return { key: `circulars-unread:${today}`, what: w.what, detail: w.detail, dueOn: null, arrivedOn: today, arrived: null, urgent: false, href: `/${slug}/circulars`, action: w.action };
+  return { key: `circulars-unread:${today}`, what: w.what, detail: w.detail, dueOn: null, arrivedOn: today, arrived: null, urgent: true, href: `/${slug}/circulars`, action: w.action };
 }

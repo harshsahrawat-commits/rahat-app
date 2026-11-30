@@ -181,8 +181,9 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   Quick link, and the principal's tile opens it.
 
 When the circulars cannot be read, the two lists leave them out and "Waiting for you" says
-"Couldn't read the CBSE circulars just now" in their place (once a day, Rahat's own, so it does not
-ring the bell), wherever the list is drawn: the home page, School set-up and My calendar. The Board
+"Couldn't read the CBSE circulars just now" in their place, once a day and marked Urgent so it rings
+the bell (a circular due tomorrow can't hide behind "All clear"; the coordinator's call of 30
+November 2026, which the owner may change), wherever the list is drawn: the home page and School set-up. The Board
 circulars page says "Couldn't read the circulars just now" in place of its list. So the pages still
 open and a failed read is never shown as no circulars (`staffBoardCircularsForLists()` in
 `app/[school]/circulars-read.ts`; #1133).
