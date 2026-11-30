@@ -39,6 +39,7 @@ import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { FIELD_LIMITS } from "../lib/text-input";
+import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
@@ -32608,6 +32609,122 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(read.questions).toHaveLength(2);
             expect(read.contradictions).toEqual([{ about: "Whether the rota is followed.", finding_ids: [c.fHandbook, c.fNote].sort() }]);
           });
+        });
+      });
+
+      it("a gap carries the team's check of what Rahat already has, stamped, and loses it when sorted again (A17)", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          const marked = await change("case_findings", c.id, c.fNote, {
+            library_mark: "partly_built", library_found: "Substitution keeps who takes a period, but no rota of duties.",
+          });
+          expect(marked).toMatchObject({ library_mark: "partly_built", library_marked_by: TEAM });
+          expect(marked?.library_marked_at).not.toBeNull();
+          // The stamp is Rahat's: never written or emptied by hand.
+          expect(await hintFrom("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_marked_by: null })])).toBe("case_row_fixed");
+          expect(await hintFrom("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_marked_at: "2026-01-01T00:00:00Z" })])).toBe("case_row_fixed");
+          // A mark says what was found, and is only one of the three.
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_found: null })]))?.constraint).toBe("case_findings_library_check");
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_mark: "maybe" })]))?.constraint).toBe("case_findings_library_check");
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_found: "  padded " })]))?.constraint).toBe("case_findings_library_check");
+          // Only a gap is checked.
+          expect((await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fHandbook, JSON.stringify({ library_mark: "new", library_found: "Nothing." })]))?.constraint).toBe("case_findings_library_check");
+          // The owner's answer leaves the check as it is; rewording the need, or sorting it again, empties it.
+          const answered = await change("case_findings", c.id, c.fNote, { owner_answer: "build_for_this_school" });
+          expect(answered).toMatchObject({ library_mark: "partly_built", library_marked_by: TEAM });
+          const reworded = await change("case_findings", c.id, c.fNote, { gap_why: "A rota of lunch duties." });
+          expect(reworded).toMatchObject({ library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere in Rahat or the product map." });
+          const resorted = await change("case_findings", c.id, c.fNote, { outcome: "written_down", gap_why: null, owner_answer: null });
+          expect(resorted).toMatchObject({ outcome: "written_down", library_mark: null, library_marked_by: null });
+          // Correcting a gap's words empties its check; taking a check back takes its stamp too.
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "A rota of lunch duties." });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere." });
+          expect(await change("case_findings", c.id, c.fNote, { sentence: "Lunch duty goes by a rota." })).toMatchObject({ library_mark: null, library_marked_at: null, library_marked_by: null });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere." });
+          expect(await change("case_findings", c.id, c.fNote, { library_mark: null, library_found: null })).toMatchObject({
+            library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null,
+          });
+          // Never born checked.
+          const own = { case_id: c.id, school_id: S1 };
+          const born = await add("case_findings", { ...own, source_id: c.answer, kind: "practice", sentence: "Born checked?", words: "", outcome: "gap", gap_why: "x", library_mark: "new", library_found: "Nothing." });
+          expect(born).toMatchObject({ library_mark: null, library_found: null, library_marked_by: null });
+          // Nobody at the school reads or writes it.
+          await as(ADM);
+          expect((await attempt("select library_mark from case_findings"))?.code).toBe("42501");
+        });
+      });
+
+      it("a gap Rahat already does keeps the team's check when it is sorted as a finding that fits; no other finding that fits is checked (A17)", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          // What the plan page sends for "Rahat already does this": sorted as a finding that fits, with the check, in one change.
+          const fits = await change("case_findings", c.id, c.fNote, {
+            outcome: "fits", place: "teaching", gap_why: null, owner_answer: null,
+            library_mark: "built", library_found: "Substitution already keeps who takes each period.",
+          });
+          expect(fits).toMatchObject({
+            outcome: "fits", place: "teaching", library_mark: "built",
+            library_found: "Substitution already keeps who takes each period.", library_marked_by: TEAM,
+          });
+          expect(fits?.library_marked_at).not.toBeNull();
+          // Sorted again from there, it loses the check like any other.
+          expect(await change("case_findings", c.id, c.fNote, { outcome: "written_down", place: null })).toMatchObject({
+            library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null,
+          });
+          // Reworded in the same change that sorts it as fits, it keeps no check: the check was of the old words.
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere." });
+          expect(await change("case_findings", c.id, c.fNote, {
+            outcome: "fits", place: "teaching", gap_why: null, owner_answer: null, sentence: "Lunch duty goes by a rota.",
+            library_mark: "built", library_found: "Substitution already keeps who takes each period.",
+          })).toMatchObject({ outcome: "fits", library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null });
+          // A finding that fits and was never a gap the team checked carries no check.
+          await change("case_findings", c.id, c.fHandbook, { outcome: "fits", place: "teaching" });
+          for (const library_mark of ["built", "new"]) {
+            expect(await change("case_findings", c.id, c.fHandbook, { library_mark, library_found: "Found." }), library_mark).toMatchObject({
+              library_mark: null, library_found: null, library_marked_by: null,
+            });
+          }
+        });
+      });
+
+      it("the owner's answer on a gap goes with the check it answered: taken back, changed, or emptied when the need is reworded (A17)", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          const check = { library_mark: "partly_built", library_found: "Substitution keeps who takes a period, but no rota of duties." };
+          // A new note on the same check keeps the answer.
+          await change("case_findings", c.id, c.fNote, check);
+          await change("case_findings", c.id, c.fNote, { owner_answer: "not_planned" });
+          expect(await change("case_findings", c.id, c.fNote, { library_found: "No rota of duties anywhere; substitution keeps periods." })).toMatchObject({ owner_answer: "not_planned" });
+          // The check taken back.
+          expect(await change("case_findings", c.id, c.fNote, { library_mark: null, library_found: null })).toMatchObject({ library_mark: null, owner_answer: null });
+          // The check changed from part of this to nothing like it.
+          await change("case_findings", c.id, c.fNote, check);
+          await change("case_findings", c.id, c.fNote, { owner_answer: "not_planned" });
+          expect(await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "Nothing like a rota in Rahat." })).toMatchObject({ library_mark: "new", owner_answer: null });
+          // The need reworded empties the check, and the answer with it.
+          await change("case_findings", c.id, c.fNote, { owner_answer: "build_for_this_school" });
+          expect(await change("case_findings", c.id, c.fNote, { gap_why: "A rota of lunch duties." })).toMatchObject({ library_mark: null, owner_answer: null });
+        });
+      });
+
+      it("the plan page counts what the team found as the database does: trimmed, 1 to 2,000 characters, emoji counted as one (A17)", async () => {
+        await inTx(async (as) => {
+          const c = await fullCase(as);
+          await as(TEAM);
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          const notes = ["x", "a".repeat(2000), "a".repeat(2001), "\u{1F68C}".repeat(1200), "\u{1F68C}".repeat(2000), "\u{1F68C}".repeat(2001)];
+          for (const note of notes) {
+            const kept = (await attempt("select public.case_change('case_findings', $1, $2, $3)", [c.id, c.fNote, JSON.stringify({ library_mark: "new", library_found: note })])) === null;
+            expect(kept, `${[...note].length} characters`).toBe(libraryFoundFits(note));
+          }
         });
       });
 

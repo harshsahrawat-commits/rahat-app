@@ -35,6 +35,8 @@ const finding = (over: Partial<PlanFinding> & { id: string }): PlanFinding => ({
   place: null,
   gapWhy: null,
   ownerAnswer: null,
+  // A gap in these fixtures has had the team's check (A17) unless a test says otherwise.
+  libraryMark: over.outcome === "gap" ? "new" : null,
   sameAs: null,
   ...over,
 });
@@ -178,6 +180,26 @@ describe("making the plan", () => {
       finding({ id: "f-b", sourceId: "s-ct2", sentence: "Nobody fills the leave form.", sameAs: "f-a" }),
     ];
     expect(makePlan(input({ findings: loop })).plan.procedures).toEqual([{ text: "The leave form is not used.", whoSays: "Two Class teachers say" }]);
+  });
+
+  it("waits for the team's check of what Rahat already has on every gap, and leaves out one Rahat already does", () => {
+    const { ready, missing, plan } = makePlan(
+      input({
+        findings: [
+          ...FINDINGS,
+          finding({ id: "f-un", sentence: "Bus routes are planned on paper.", outcome: "gap", gapWhy: "bus routes", libraryMark: null, ownerAnswer: "not_planned" }),
+          finding({ id: "f-has", sentence: "Substitutions are written in a register.", outcome: "gap", gapWhy: "substitution", libraryMark: "built", ownerAnswer: "build_for_every_school" }),
+          finding({ id: "f-part", sentence: "Fees are taken by UPI.", outcome: "gap", gapWhy: "fees", libraryMark: "partly_built" }),
+        ],
+      }),
+    );
+    expect(ready).toBe(false);
+    expect(missing).toEqual([
+      'Check what Rahat already has before calling this something Rahat does not do: "Bus routes are planned on paper."',
+      'Rahat already does this, so sort it again as something that fits: "Substitutions are written in a register."',
+      'Your answer is needed on something Rahat does not do yet: "Fees are taken by UPI."',
+    ]);
+    expect(plan.notYet.map((l) => l.text)).toEqual(["Payslips are prepared outside Rahat in Tally."]);
   });
 
   it("is not ready while a finding is unsorted or has no place, a gap has no answer, or nobody is in Finance", () => {
