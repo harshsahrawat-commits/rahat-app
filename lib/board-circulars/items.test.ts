@@ -67,6 +67,11 @@ describe("the board's circulars as the person's items", () => {
       "circular:unread": "2026-11-27T00:00:00+05:30",
       "circular:nocopy": "2026-11-26T00:10:00Z",
     });
+    // A correction read on the 27th of a circular first read on the 21st is not New again.
+    const corrected = circular("corrected", { firstReadAt: "2026-11-21T00:40:00Z", reading: reading({ readAt: "2026-11-27T00:40:00Z" }) });
+    expect(circularItems("dev-school", [corrected], TODAY).information[0]).toMatchObject({ arrivedAt: "2026-11-21T00:40:00Z" });
+    const correctedDue = circular("cd", { firstReadAt: "2026-11-21T00:40:00Z", reading: reading({ action: "by_date", actBy: "2026-12-05", readAt: "2026-11-27T00:40:00Z" }) });
+    expect(circularItems("dev-school", [correctedDue], TODAY).waiting[0]).toMatchObject({ arrivedOn: "2026-11-21" });
     const due = circular("due", { foundAt: "2026-11-26T00:10:00Z", reading: reading({ action: "by_date", actBy: "2026-12-05", readAt: "2026-11-27T00:40:00Z" }) });
     expect(circularItems("dev-school", [due], TODAY).waiting[0]).toMatchObject({ arrivedOn: "2026-11-27" });
   });

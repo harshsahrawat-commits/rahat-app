@@ -45,6 +45,8 @@ export type BoardCircular = {
   hasCopy: boolean;
   /** Null until it is read, and for good when it could not be. */
   reading: CircularReading | null;
+  /** When it was first read, a correction aside: when it first reached the person's lists. */
+  firstReadAt?: string | null;
 };
 
 /** The most circulars any read returns: a school year of CBSE's is about a hundred and fifty. */
@@ -68,7 +70,8 @@ export async function readBoardCirculars(
   const rows = readData(await q) ?? [];
   return rows.map((r) => {
     // Write-once rows: a correction is a new reading, and the newest is the one shown.
-    const reading = [...(r.board_circular_readings ?? [])].sort((a, b) => b.read_at.localeCompare(a.read_at))[0];
+    const readings = [...(r.board_circular_readings ?? [])].sort((a, b) => b.read_at.localeCompare(a.read_at));
+    const reading = readings[0];
     return {
       id: r.id,
       board: r.board as "cbse",
@@ -76,6 +79,7 @@ export async function readBoardCirculars(
       publishedOn: r.published_on,
       foundAt: r.found_at,
       hasCopy: r.file_path !== null,
+      firstReadAt: readings[readings.length - 1]?.read_at ?? null,
       reading: reading
         ? {
             summary: reading.summary,

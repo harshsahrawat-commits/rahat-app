@@ -168,7 +168,7 @@ shows none, in its lists and its menu alike. A circular shows its newest reading
   the day Rahat kept it. A circular still being read (it has Rahat's copy, no reading, and was kept
   within the reader's two days) waits for its lines, so it arrives once; one Rahat could not read,
   or has no copy of, arrives by its title. It counts as New from when it first appears: its
-  reading's time, the day after the reading days for one never read, its finding for one with no copy.
+  first reading's time (a correction does not make it New again), the day after the reading days for one never read, its finding for one with no copy.
 - **The Board circulars page**, `/[school]/circulars`: every circular of the year with its
   standing (Act by a day, asks to act with no date, or For information), "Source: CBSE", its
   date, its Classes, the two lines, and **Open the circular**, which shows Rahat's own copy

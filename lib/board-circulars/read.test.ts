@@ -33,6 +33,8 @@ describe("the person's board circulars", () => {
     const db = createMockSupabase({ responses: { "board_circulars.select": { data: [ROW], error: null } } as never });
     const [c] = await readBoardCirculars(db as unknown as Db);
     expect(c!.reading).toMatchObject({ actBy: "2026-12-15", summary: "Board exam fees.\nPay by 15 December.", readAt: "2026-12-02T00:40:00Z" });
+    // ...while the first reading's time is kept, for when it first reached the person.
+    expect(c!.firstReadAt).toBe("2026-12-01T00:40:00Z");
   });
 
   it("gives no circulars at a school whose own board is not CBSE, though the person follows CBSE through another school", async () => {
