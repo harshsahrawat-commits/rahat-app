@@ -139,12 +139,27 @@ export function standingFindings(c: Pick<PlanCase, "people" | "sources" | "findi
   return c.findings.filter((f) => f.struck_at === null && sources.has(f.source_id));
 }
 
+/**
+ * The readings the plan takes in: each the team checked against the file, not
+ * set aside, of a source the case still stands by, that the page can put in a
+ * line for the heads; oldest first, as the case lists them. Applying the plan
+ * (lib/adapting/apply.ts) counts the school against exactly these; writing
+ * them through the loader's import code comes in a later step.
+ */
+export function readingsInPlan(c: Pick<PlanCase, "people" | "sources" | "proposals">): ProposalRead[] {
+  const people = new Set(c.people.filter((p) => p.removed_at === null).map((p) => p.id));
+  const kept = new Set(c.sources.filter((s) => s.removed_at === null && (s.person_id === null || people.has(s.person_id))).map((s) => s.id));
+  return c.proposals.filter(
+    (p) =>
+      p.checked_at !== null && p.removed_at === null && kept.has(p.source_id) && Object.hasOwn(PROPOSAL_PLACES, p.kind) && headsLine(p.kind, p.body) !== null,
+  );
+}
+
 /** What makePlan() is given, from the case's rows, the day and the owner's lines on Finance and on who can see what. */
 export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: readonly string[]; access: readonly string[] }): PlanInput {
   const chosen = c.people.filter((p) => p.removed_at === null);
   const people = new Set(chosen.map((p) => p.id));
   const sources = c.sources.filter((s) => s.removed_at === null && (s.person_id === null || people.has(s.person_id)));
-  const kept = new Set(sources.map((s) => s.id));
   const findings = standingFindings(c);
   const findingIds = new Set(findings.map((f) => f.id));
   return {
@@ -168,13 +183,7 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
       findingIds: c.links.filter((l) => l.contradiction_id === x.id && findingIds.has(l.finding_id)).map((l) => l.finding_id),
       chosenFindingId: x.chosen_finding_id,
     })),
-    // A reading goes in once the team checked it against the file, oldest first, under the place it fills.
-    fromDocuments: c.proposals
-      .filter((p) => p.checked_at !== null && p.removed_at === null && kept.has(p.source_id) && Object.hasOwn(PROPOSAL_PLACES, p.kind))
-      .flatMap((p) => {
-        const text = headsLine(p.kind, p.body);
-        return text === null ? [] : [{ place: PROPOSAL_PLACES[p.kind]!, text }];
-      }),
+    fromDocuments: readingsInPlan(c).map((p) => ({ place: PROPOSAL_PLACES[p.kind]!, text: headsLine(p.kind, p.body)! })),
     finance: lines.finance,
     access: lines.access,
   };

@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-11-29 at 94af30a
+verified: 2026-11-30 at c48943d
 ---
 # The board's circulars
 
@@ -122,13 +122,22 @@ copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while t
   a date from the quote (30.11.2026, 30/11/2026, 30th November 2026, November 30, 2026) and takes
   the last one, if it falls on or after the circular's own date and within a year of it. "Within
   15 days of this letter" gives no date: Rahat shows "act, no date given" rather than work one out.
+  When JEV reads the circular as asking by a date and the quote holds none, the date the second
+  line names is read the same way (the paid check of 29 November found quotes like "by the last
+  date of practical examinations"), but only when the line names one date or one span ("from
+  09.11.2026 to 19.12.2026"); two dates that are not one span give none. Without a judge only the
+  quote counts.
+- **The reader's own "For information" decides.** When the second line begins with the prompt's
+  own words, "For information: schools need do nothing", the circular is For your information whatever JEV answers, and JEV's Classes stay. The prompt
+  says that an invitation, an offer, a voluntary programme or a report asks nothing of schools.
 - **JEV judges the account** (`lib/board-circulars/judgments.ts`, the candidate the owner liked
   on 1 November 2026) in one request: a Noul "does it ask schools to do anything?" with a Choice
   of by a date / no date / information, read only above 0.7; one Noul per stage (Foundational,
   Preparatory, Middle, Secondary, Senior Secondary) and one for every Class; one for assessment
   and report cards. The code decides from the answers. Without TypeSafe's key, or when JEV fails,
-  only what code can tell is kept: a date the circular gives means "by a date", otherwise
-  information, with no Classes.
+  only what code can tell is kept: a date the quote gives means "by a date", otherwise
+  information, with no Classes; a second line of "For information: schools need do nothing"
+  still makes it information.
 - **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
   answer with the quote. A circular is tried on the day it was kept and the day after, in the
   morning's four hours, so a PDF the model cannot read costs at most eight tries and is then
