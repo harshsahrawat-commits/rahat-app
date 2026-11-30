@@ -171,6 +171,7 @@
     "20261130180000_case_gap_library_check.sql": "sha256:dec2dd9851e5008273c3ce7af510d49eb246cadb210ceb5b6cdcecb3c459b9a4",
     "20261201120000_notice_plan_apply.sql": "sha256:15f6dc11d996c2e4e37a61fd1b80609919003f15167dd039acb7312b6e12885c",
     "20261201130000_substitute_for_a_leaver.sql": "sha256:ffc7f69c9e6b3c677a9aa09fd287943a83024f756f87ec2871add486ca11487c",
-    "20261201140000_leavers_work_passes_on.sql": "sha256:0209db7c1dad03de0d8567c0f6b84a7dceb9a3d9a45367c8adee1e44d0b490a9"
+    "20261201140000_leavers_work_passes_on.sql": "sha256:0209db7c1dad03de0d8567c0f6b84a7dceb9a3d9a45367c8adee1e44d0b490a9",
+    "20261201150000_list_before_save.sql": "sha256:ec21a84a4026ec51fdee3b37042d198af04b7c95e84af876762c068f0974f207"
   }
 }
