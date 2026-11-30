@@ -315,7 +315,8 @@ teaches this class while its teacher is on leave", and since migration
 back to her, `docs/leave.md`, "The plan for a long leave"), and since migration
 `20261201120000` `notice_plan`, when Apply on the plan for a leaver's notice
 period, or her last day moved after it, gave the class's lesson that day to
-another teacher, `docs/leaving.md`). One live cover per lesson and
+another teacher, or moved a colleague's own lesson to another period for an
+approved swap, `docs/leaving.md`). One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.

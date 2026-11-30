@@ -205,6 +205,8 @@ declare
   v_period uuid;
   v_weekday integer;
   v_count integer := 0;
+  v_pass integer;
+  v_pending jsonb := '[]'::jsonb;
 begin
   -- The lock the admin's Save of her last day takes, so the two never cross.
   select st.id, st.school_id, st.left_on into v_her
@@ -233,6 +235,9 @@ begin
   -- Every check the guards make, as for any writer that asks for them.
   perform set_config('rahat.checked_writer', 'notice_plan', true);
 
+  -- Two passes: every lesson a swap moves leaves its period (pass 1) before
+  -- any moved lesson or class arrives (between passes, then pass 2).
+  for v_pass in 1..2 loop
   for v_item in select e from jsonb_array_elements(v_groups) as e loop
     if jsonb_typeof(v_item) <> 'object'
        or coalesce(v_item ->> 'group', '') !~ c_uuid or coalesce(v_item ->> 'staff', '') !~ c_uuid
@@ -264,7 +269,7 @@ begin
     v_from := greatest(v_her.left_on + 1, v_today + 1, coalesce(v_who.joined_on, v_her.left_on + 1));
 
     -- The swap the admin approved: each named lesson of the colleague's moves to its new period from then.
-    v_ended := '[]'::jsonb;
+    if v_pass = 1 then
     for v_move in select e from jsonb_array_elements(v_moves) as e loop
       if jsonb_typeof(v_move) <> 'object' or coalesce(v_move ->> 'lesson', '') !~ c_uuid
          or coalesce(v_move ->> 'period', '') !~ c_uuid or coalesce(v_move ->> 'weekday', '') !~ '^[1-6]$' then
@@ -299,21 +304,10 @@ begin
          set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'notice_plan'
        where s.lesson_id = v_l.id and s.school_id = v_her.school_id and s.cancelled_at is null and s.on_date >= v_from;
       update public.lessons set valid_to = v_from - 1 where id = v_l.id;
-      v_ended := coalesce(v_ended, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('l', to_jsonb(v_l), 'weekday', v_weekday, 'period', v_period));
+      v_pending := v_pending || jsonb_build_array(jsonb_build_object('l', to_jsonb(v_l), 'weekday', v_weekday, 'period', v_period, 'staff', v_staff, 'from', v_from));
     end loop;
-    -- Every lesson the swap moves has left its period before any arrives in its new one.
-    for v_move in select e from jsonb_array_elements(coalesce(v_ended, '[]'::jsonb)) as e loop
-      insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
-      values ((v_move->'l'->>'school_id')::uuid, (v_move->'l'->>'session_id')::uuid, (v_move->>'period')::uuid, (v_move->>'weekday')::smallint,
-              (v_move->'l'->>'teaching_group_id')::uuid, v_staff, (v_move->'l'->>'room_id')::uuid, v_from, (v_move->'l'->>'valid_to')::date)
-      returning id into v_new;
-      insert into public.notice_plan_changes
-        (school_id, leaver_id, kind, teaching_group_id, lesson_id, to_weekday, to_period_id, staff_id, from_on, ended, made_lessons, applied_by)
-      values
-        (v_her.school_id, v_her.id, 'move', (v_move->'l'->>'teaching_group_id')::uuid, (v_move->'l'->>'id')::uuid, (v_move->>'weekday')::smallint,
-         (v_move->>'period')::uuid, v_staff, v_from,
-         jsonb_build_array(jsonb_build_object('id', (v_move->'l'->>'id')::uuid, 'to_was', (v_move->'l'->>'valid_to')::date)), array[v_new], v_me);
-    end loop;
+    continue;
+    end if;
 
     -- Her lessons of the class, from then.
     v_ended := '[]'::jsonb;
@@ -378,6 +372,24 @@ begin
     values
       (v_her.school_id, v_her.id, 'group', v_group, v_staff, v_from, v_ended, v_made, v_whole, v_assign, v_me);
     v_count := v_count + 1;
+  end loop;
+  if v_pass = 1 then
+    -- Every lesson the swaps move has left its period: now each arrives in its new one.
+    for v_move in select e from jsonb_array_elements(v_pending) as e loop
+      v_staff := (v_move->>'staff')::uuid;
+      v_from := (v_move->>'from')::date;
+      insert into public.lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, room_id, valid_from, valid_to)
+      values ((v_move->'l'->>'school_id')::uuid, (v_move->'l'->>'session_id')::uuid, (v_move->>'period')::uuid, (v_move->>'weekday')::smallint,
+              (v_move->'l'->>'teaching_group_id')::uuid, v_staff, (v_move->'l'->>'room_id')::uuid, v_from, (v_move->'l'->>'valid_to')::date)
+      returning id into v_new;
+      insert into public.notice_plan_changes
+        (school_id, leaver_id, kind, teaching_group_id, lesson_id, to_weekday, to_period_id, staff_id, from_on, ended, made_lessons, applied_by)
+      values
+        (v_her.school_id, v_her.id, 'move', (v_move->'l'->>'teaching_group_id')::uuid, (v_move->'l'->>'id')::uuid, (v_move->>'weekday')::smallint,
+         (v_move->>'period')::uuid, v_staff, v_from,
+         jsonb_build_array(jsonb_build_object('id', (v_move->'l'->>'id')::uuid, 'to_was', (v_move->'l'->>'valid_to')::date)), array[v_new], v_me);
+    end loop;
+  end if;
   end loop;
 
   for v_item in select e from jsonb_array_elements(v_posts) as e loop
@@ -653,6 +665,7 @@ declare
   v_me uuid;
   v_c record;
   v_from date;
+  v_pass integer;
 begin
   if not exists (
     select 1 from public.notice_plan_changes c
@@ -664,6 +677,9 @@ begin
   -- Sooner: the swapped lessons first, so the colleague's own lesson has left
   -- the period before the class they take there begins sooner. Later or
   -- cleared: the classes first, the other way round.
+  -- Twice: a swap row refused because another swap row of the same plan had not
+  -- moved yet follows on the second pass.
+  for v_pass in 1..2 loop
   for v_c in
     select c.id, c.from_on, c.kind, st.joined_on
       from public.notice_plan_changes c
@@ -689,6 +705,7 @@ begin
     exception when check_violation or unique_violation or exclusion_violation or foreign_key_violation then
       update public.notice_plan_changes set last_change = 'kept', changed_at = now() where id = v_c.id;
     end;
+  end loop;
   end loop;
   return null;
 end;

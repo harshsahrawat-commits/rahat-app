@@ -34816,6 +34816,54 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       }
     });
 
+    it("two swaps for two different classes apply whichever class the admin lists first, when one moved lesson goes into the period the other leaves", async () => {
+      for (const order of ["3-A first", "3-B first"] as const) {
+        await inTx(async (as) => {
+          const w = await week(as);
+          const tue = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, 2, $4, $5, '2026-04-01') returning id`,
+            [S1, s.sess1, w.p3, s.grpSec, w.ver],
+          );
+          const forA = { group: s.grpPriA, staff: w.ver, moves: [{ lesson: tue, weekday: 2, period: w.p1 }] };
+          const forB = { group: s.grpPriB, staff: w.ver, moves: [{ lesson: w.v7a, weekday: 2, period: w.p3 }] };
+          await as(ADM);
+          expect(await apply(w.gup, order === "3-A first" ? [forA, forB] : [forB, forA])).toBe(2);
+        });
+      }
+    });
+
+    it("a moved last day moves both lessons of a two-lesson swap, whichever of the two was recorded first", async () => {
+      for (const shift of [10, -10]) {
+        for (const first of ["7-A lesson", "Tuesday lesson"] as const) {
+          await inTx(async (as) => {
+            const w = await week(as);
+            const tue = await insId(
+              `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+               values ($1, $2, $3, 2, $4, $5, '2026-04-01') returning id`,
+              [S1, s.sess1, w.p3, s.grpSec, w.ver],
+            );
+            const a = { lesson: w.v7a, weekday: 2, period: w.p3 };
+            const b = { lesson: tue, weekday: 2, period: w.p1 };
+            await as(ADM);
+            expect(await apply(w.gup, [{ group: s.grpPriB, staff: w.ver, moves: [a, b] }])).toBe(1);
+            await as(null);
+            // The other move is recorded a second later, so the order no longer depends on random ids.
+            await client.query("update notice_plan_changes set applied_at = applied_at + interval '1 second' where kind = 'move' and lesson_id <> $1", [
+              first === "7-A lesson" ? w.v7a : tue,
+            ]);
+            await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.L, shift)]);
+            const day = addDays(w.L, shift + 1);
+            expect((await changes()).map((c) => [c.kind, c.from_on, c.last_change])).toEqual([
+              ["group", day, "moved"],
+              ["move", day, "moved"],
+              ["move", day, "moved"],
+            ]);
+          });
+        }
+      }
+    });
+
     it("clearing her last day leaves alone a Class teacher post the admin changed after Apply, and says it was kept", async () => {
       await inTx(async (as) => {
         const w = await week(as);
