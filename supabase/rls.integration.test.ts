@@ -38,6 +38,8 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
+import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
+import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { checkStaffNotice } from "../lib/leaving/notice";
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
@@ -34046,6 +34048,68 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     };
     const long = (n: number, unit = "a") => unit.repeat(n);
 
+    it("the office's list keeps a family's notice exactly while tell_school_child_leaving would take one for that day", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        // Aarav, admitted to 3-B from ten days ahead, with his mother signed in; she has told nothing yet.
+        await as(null);
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        await as(OFF);
+        await client.query("select public.admit_student($1, $2, $3::date)", [child, s.lvl3, addDays(today, 10)]);
+        await as(null);
+        const mother = await secondParent(child);
+        // The office's own read of his admissions and his row, with the rule applied as readOpenFamilyNotices applies it.
+        const officeSays = async (lastDay: string) => {
+          await as(OFF);
+          const admissions = (
+            await client.query<{ student_id: string; left_on: string | null; entered_in_error_at: string | null; admitted_on: string }>(
+              "select student_id, left_on::text, entered_in_error_at::text, admitted_on::text from student_admissions where student_id = $1",
+              [child],
+            )
+          ).rows.map((a) => ({ studentId: a.student_id, leftOn: a.left_on, enteredInErrorAt: a.entered_in_error_at, admittedOn: a.admitted_on }));
+          const row = (await client.query<{ id: string; archived_at: string | null }>("select id, archived_at::text from students where id = $1", [child])).rows[0];
+          return onTheRollFor(admissions, row ? { id: row.id, archivedAt: row.archived_at } : undefined, lastDay);
+        };
+        const databaseSays = async (lastDay: string) => {
+          await as(mother.uid);
+          return keptByDatabase(TELL, [S1, child, lastDay, "Moving", null, randomUUID()]);
+        };
+        const agree = async (lastDay: string, expected: boolean, why: string) => {
+          expect(await officeSays(lastDay), `office: ${why}`).toBe(expected);
+          expect(await databaseSays(lastDay), `database: ${why}`).toBe(expected);
+        };
+        await agree(addDays(today, 5), false, "a last day before his admission begins");
+        await agree(addDays(today, 10), true, "a last day on the day his admission begins");
+        await agree(addDays(today, 40), true, "a last day after it");
+        // Archived, he is on the roll for neither; brought back, for both again.
+        await as(null);
+        await client.query("update students set archived_at = now() where id = $1", [child]);
+        await agree(addDays(today, 40), false, "an archived child");
+        await as(null);
+        await client.query("update students set archived_at = null where id = $1", [child]);
+        await agree(addDays(today, 40), true, "the child brought back");
+        // The admission was a mistake: neither takes his notice now.
+        await as(OFF);
+        await client.query("select enter_admission_in_error($1, null)", [child]);
+        await agree(addDays(today, 40), false, "an admission entered in error");
+      });
+    });
+
+    it("Record leaving keeps and refuses the family's reason as withdraw_student keeps and refuses it, counting a Hindi reason with an emoji by character", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        await as(null);
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        await as(OFF);
+        await client.query("select public.admit_student($1, $2, $3::date)", [child, s.lvl3, today]);
+        for (const reason of [long(100, "न😀"), long(101, "न😀"), long(200), long(201)]) {
+          const screen = cleanLeavingReason(reason);
+          const kept = await keptByDatabase("select withdraw_student($1, $2::date, $3)", [child, addDays(today, 20), screen ?? reason]);
+          expect(kept, `${[...reason].length} characters`).toBe(screen !== null);
+        }
+      });
+    });
+
     it("the screen's check on a member of staff's notice keeps and refuses what give_leaving_notice keeps and refuses", async () => {
       await inTx(async (as) => {
         const today = await todayIs();
@@ -34064,6 +34128,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const screen = checkStaffNotice(c, today);
           const sent = screen.ok ? [S1, screen.lastDay, screen.note, randomUUID()] : [S1, c.lastDay, c.note, randomUUID()];
           expect(await keptByDatabase(GIVE, sent), `${c.lastDay} ${c.note?.length}`).toBe(screen.ok);
+        }
+      });
+    });
+
+    it("the parents' screen's check on telling the school keeps and refuses what tell_school_child_leaving keeps and refuses", async () => {
+      await inTx(async (as) => {
+        const today = await todayIs();
+        // A reason in Devanagari with an emoji counts one character each, as char_length counts them.
+        const familyCases: { lastDay: string; reason: string; newSchool: string }[] = [
+          { lastDay: today, reason: "Moving", newSchool: "" },
+          { lastDay: addDays(today, 35), reason: "  We are moving   to Pune ", newSchool: "" },
+          { lastDay: addDays(today, 400), reason: "Abroad", newSchool: "  Kendriya Vidyalaya,  Pune " },
+          { lastDay: addDays(today, -1), reason: "Moving", newSchool: "" },
+          { lastDay: addDays(today, 30), reason: "   ", newSchool: "" },
+          { lastDay: addDays(today, 30), reason: long(200), newSchool: long(200) },
+          { lastDay: addDays(today, 30), reason: long(201), newSchool: "" },
+          { lastDay: addDays(today, 30), reason: "Moving", newSchool: long(201) },
+          { lastDay: addDays(today, 30), reason: long(100, "न😀"), newSchool: "" },
+          { lastDay: addDays(today, 30), reason: long(101, "न😀"), newSchool: "" },
+        ];
+        await as(GPAR);
+        for (const c of familyCases) {
+          const screen = checkFamilyTelling(c, today);
+          const sent = screen.ok
+            ? [S1, s.stuPriA, screen.telling.lastDay, screen.telling.reason, screen.telling.newSchool, randomUUID()]
+            : [S1, s.stuPriA, c.lastDay, c.reason, c.newSchool || null, randomUUID()];
+          expect(await keptByDatabase(TELL, sent), `${c.lastDay} ${c.reason.length} ${c.newSchool.length}`).toBe(screen.ok);
         }
       });
     });

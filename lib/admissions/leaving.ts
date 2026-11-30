@@ -40,7 +40,9 @@ export function cleanLeavingReason(reason: unknown): string | null {
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return tidy.length > 0 && tidy.length <= LEAVING_REASON_MAX ? tidy : null;
+  // Counted as withdraw_student()'s char_length counts: by character, so an emoji is one, not two.
+  const length = [...tidy].length;
+  return length > 0 && length <= LEAVING_REASON_MAX ? tidy : null;
 }
 
 /**

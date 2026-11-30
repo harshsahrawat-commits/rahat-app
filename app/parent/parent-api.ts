@@ -495,7 +495,7 @@ export function fetchChildLeaves(studentId: string): Promise<Loaded<{ today: str
 }
 
 /** The answer to a telling the endpoint refused: its words, and the field they are about when there is one. */
-export type LeaveTold = { ok: true; id: string } | { ok: false; error: string; field: string | null };
+export type LeaveTold = { ok: true; id: string } | { ok: false; error: string; field: string | null; stale?: true };
 
 /**
  * A parent tells the school their child will be away: the days, the reason
@@ -521,7 +521,12 @@ async function postLeave(address: string, body: unknown, what: string): Promise<
     const response = await fetch(address, { ...post(body), cache: "no-store", credentials: "same-origin" });
     const answer = (await response.json()) as Envelope;
     if (answer?.ok === true) return { ok: true, id: String(answer.id ?? "") };
-    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field: typeof answer?.field === "string" ? answer.field : null };
+    return {
+      ok: false,
+      error: typeof answer?.error === "string" ? answer.error : UNREACHABLE,
+      field: typeof answer?.field === "string" ? answer.field : null,
+      ...(answer?.stale === true ? { stale: true } : {}),
+    };
   } catch (e) {
     console.error(`[parent] ${what} failed:`, e);
     return { ok: false, error: UNREACHABLE, field: null };
@@ -535,6 +540,39 @@ export function takeBackChildLeave(studentId: string, leaveId: string, backOn: s
     () => null,
     post(backOn ? { backOn } : {}),
   );
+}
+
+// ── Leaving the school: the family's notice that the child is leaving (docs/leaving-plan.md, Part 1) ──
+
+/** A notice the family gave, as the school holds it. */
+export type FamilyLeavingNotice = {
+  id: string;
+  lastDay: string;
+  reason: string;
+  newSchool: string | null;
+  toldByName: string;
+  toldAt: string;
+  takenBackAt: string | null;
+  settledAt: string | null;
+  settledLastDay: string | null;
+};
+
+/** What the family told the school about the child leaving, newest first, with today in India. */
+export function fetchChildLeaving(studentId: string): Promise<Loaded<{ today: string; notices: FamilyLeavingNotice[] }>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/leaving`, (b) => ({
+    today: String(b.today ?? ""),
+    notices: Array.isArray(b.notices) ? (b.notices as FamilyLeavingNotice[]) : [],
+  }));
+}
+
+/** "Tell the school Aarav is leaving": a refusal names its field, as a leave's telling does. */
+export function tellSchoolLeaving(studentId: string, telling: { requestKey: string; lastDay: string; reason: string; newSchool: string }): Promise<LeaveTold> {
+  return postLeave(`/api/parent/children/${encodeURIComponent(studentId)}/leaving`, telling, "telling the school the child is leaving");
+}
+
+/** Takes the family's notice back, until the office records the leaving. */
+export function takeBackLeaving(studentId: string, noticeId: string): Promise<Loaded<null>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/leaving/${encodeURIComponent(noticeId)}/take-back`, () => null, post({}));
 }
 
 // ── My memory: the parent's own diary at each school (the memory plan, pull request 5) ──
