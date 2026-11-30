@@ -7,9 +7,14 @@
  * no tile at all. The vice principal and the admin receive the circulars in
  * their lists and on the Board circulars page, without the tile.
  *
- * The circulars and "Waiting for you" are the request's own cached reads
- * (./circulars-read.ts, ./waiting.ts), so the tile costs only the school's
- * board and the watcher's last check. A failed read is said on the tile,
+ * Whether the person receives the board's circulars today is the database's
+ * answer (boards_i_follow(), which also asks that their joining day has
+ * come); since it answers for all their schools, this school's own board and
+ * the tick are asked too, as the side menu asks them (./menu-reach.ts).
+ * The circulars, "Waiting for you" and "For your information" are the
+ * request's own cached reads (./circulars-read.ts, ./waiting.ts,
+ * ./information.ts), so the tile costs only those checks and the watcher's
+ * last check. A failed read is said on the tile,
  * never shown as a count, and the home page still opens.
  *
  * Server-only.
@@ -22,6 +27,7 @@ import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 import { RECEIVE_CODE, staffBoardCirculars } from "./circulars-read";
 import { isThePrincipal } from "./cover/month-read";
+import { staffInformation } from "./information";
 import { staffWaiting } from "./waiting";
 
 type Actor = Pick<StaffActor, "supabase" | "schoolId" | "role" | "codes">;
@@ -31,11 +37,14 @@ export async function readCircularsTile(actor: Actor, slug: string, today: strin
   if (actor.role !== "principal" || !actor.codes.includes(RECEIVE_CODE)) return null;
   try {
     if (!(await isThePrincipal(actor))) return null;
-    const school = readData(await actor.supabase.from("schools").select("board").eq("id", actor.schoolId).maybeSingle());
-    if (!isCbse(school?.board)) return null;
-    const [circulars, waiting, lastCheck] = await Promise.all([staffBoardCirculars(slug), staffWaiting(slug), readLastBoardCheck(actor.supabase)]);
-    if (!waiting) throw new Error("Waiting for you could not be read");
-    return circularsTile(circulars, waiting.items, today, lastCheck);
+    const [school, boards] = await Promise.all([
+      actor.supabase.from("schools").select("board").eq("id", actor.schoolId).maybeSingle().then(readData),
+      actor.supabase.rpc("boards_i_follow").then(readData),
+    ]);
+    if (!isCbse(school?.board) || (boards ?? []).length === 0) return null;
+    const [circulars, waiting, information, lastCheck] = await Promise.all([staffBoardCirculars(slug), staffWaiting(slug), staffInformation(slug), readLastBoardCheck(actor.supabase)]);
+    if (!waiting || !information) throw new Error("Waiting for you or For your information could not be read");
+    return circularsTile(circulars, waiting.items, information.items, today, lastCheck);
   } catch (error) {
     console.error("[circulars tile] couldn't read the board's circulars:", error);
     return { failed: true };

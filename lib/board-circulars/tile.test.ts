@@ -36,7 +36,7 @@ describe("the principal's CBSE circulars tile on the home page", () => {
       circular("exam", { reading: reading({ action: "by_date", actBy: "2026-12-15", readAt: "2026-11-29T00:40:00Z" }) }),
       circular("sports", { foundAt: "2026-11-26T00:10:00Z", reading: reading({ readAt: "2026-11-26T00:40:00Z" }) }),
     ];
-    const words = circularsTileWords(circularsTile(circulars, [other, toAct("exam", "2026-12-15")], TODAY, null));
+    const words = circularsTileWords(circularsTile(circulars, [other, toAct("exam", "2026-12-15")], [], TODAY, null));
     expect(words).toMatchObject({ label: "CBSE circulars", count: "2", line: "new circulars this week", detail: "1 needs action by 15 Dec 2026", failed: false });
   });
 
@@ -45,14 +45,14 @@ describe("the principal's CBSE circulars tile on the home page", () => {
       circular("old", { foundAt: "2026-11-20T00:10:00Z", reading: reading({ readAt: "2026-11-20T00:40:00Z" }) }),
       circular("fresh", { foundAt: "2026-11-24T00:10:00Z", reading: reading({ readAt: "2026-11-24T00:40:00Z" }) }),
     ];
-    const words = circularsTileWords(circularsTile(circulars, [], TODAY, null));
+    const words = circularsTileWords(circularsTile(circulars, [], [], TODAY, null));
     expect(words).toMatchObject({ count: "1", line: "new circular this week" });
   });
 
   it("no longer counts a circular as needing action once Mrs Mehta marks it Done in Waiting for you", () => {
     const circulars = [circular("exam", { reading: reading({ action: "by_date", actBy: "2026-12-15" }) })];
     // Done takes the item out of Waiting for you, so it is not among the items.
-    const words = circularsTileWords(circularsTile(circulars, [other], TODAY, null));
+    const words = circularsTileWords(circularsTile(circulars, [other], [], TODAY, null));
     expect(words.detail).toBe("Nothing to act on");
   });
 
@@ -61,35 +61,51 @@ describe("the principal's CBSE circulars tile on the home page", () => {
       circular("a", { reading: reading({ action: "by_date", actBy: "2026-12-15" }) }),
       circular("b", { reading: reading({ action: "by_date", actBy: "2026-12-10" }) }),
     ];
-    const words = circularsTileWords(circularsTile(circulars, [toAct("a", "2026-12-15"), toAct("b", "2026-12-10")], TODAY, null));
+    const words = circularsTileWords(circularsTile(circulars, [toAct("a", "2026-12-15"), toAct("b", "2026-12-10")], [], TODAY, null));
     expect(words.detail).toBe("2 need action, the first by 10 Dec 2026");
+  });
+
+  it("counts a circular that asks the school to act with no last date as 1 needs action, no last date given", () => {
+    const circulars = [circular("fit", { reading: reading({ action: "no_date" }) })];
+    const words = circularsTileWords(circularsTile(circulars, [], [{ key: "circular:fit" }], TODAY, null));
+    expect(words.detail).toBe("1 needs action, no last date given");
+  });
+
+  it("counts one to act on by 15 December and one with no last date as 2 need action, the first by 15 Dec 2026", () => {
+    const circulars = [
+      circular("exam", { reading: reading({ action: "by_date", actBy: "2026-12-15" }) }),
+      circular("fit", { reading: reading({ action: "no_date" }) }),
+      circular("info", { reading: reading({ action: "info" }) }),
+    ];
+    const words = circularsTileWords(circularsTile(circulars, [toAct("exam", "2026-12-15")], [{ key: "circular:fit" }, { key: "circular:info" }], TODAY, null));
+    expect(words.detail).toBe("2 need action, the first by 15 Dec 2026");
   });
 
   it("does not count a circular Rahat is still reading, so it arrives on the tile once with its lines", () => {
     const circulars = [circular("new", { foundAt: "2026-11-30T00:10:00Z", reading: null })];
-    const words = circularsTileWords(circularsTile(circulars, [], TODAY, null));
+    const words = circularsTileWords(circularsTile(circulars, [], [], TODAY, null));
     expect(words).toMatchObject({ count: null, line: "No new circulars this week" });
   });
 
   it("counts a circular CBSE gave no PDF for from the day Rahat found it", () => {
     const circulars = [circular("titled", { foundAt: "2026-11-27T00:10:00Z", hasCopy: false, reading: null })];
-    expect(circularsTileWords(circularsTile(circulars, [], TODAY, null)).count).toBe("1");
+    expect(circularsTileWords(circularsTile(circulars, [], [], TODAY, null)).count).toBe("1");
   });
 
   it("says No new circulars this week and Nothing to act on in a quiet week", () => {
-    const words = circularsTileWords(circularsTile([], [], TODAY, null));
+    const words = circularsTileWords(circularsTile([], [], [], TODAY, null));
     expect(words).toMatchObject({ count: null, line: "No new circulars this week", detail: "Nothing to act on", note: null, failed: false });
   });
 
   it("says Rahat couldn't check CBSE's site today when this morning's check failed, so a quiet tile is not read as a quiet week", () => {
-    const words = circularsTileWords(circularsTile([], [], TODAY, { checkedAt: "2026-11-30T00:10:00Z", failed: true }));
+    const words = circularsTileWords(circularsTile([], [], [], TODAY, { checkedAt: "2026-11-30T00:10:00Z", failed: true }));
     expect(words.note).toBe("Rahat couldn't check CBSE's site today.");
     // Yesterday's failed check says nothing today.
-    expect(circularsTileWords(circularsTile([], [], TODAY, { checkedAt: "2026-11-29T00:10:00Z", failed: true })).note).toBeNull();
+    expect(circularsTileWords(circularsTile([], [], [], TODAY, { checkedAt: "2026-11-29T00:10:00Z", failed: true })).note).toBeNull();
   });
 
   it("tags the tile as Rahat's own reading with a one-line reason", () => {
-    const words = circularsTileWords(circularsTile([], [], TODAY, null));
+    const words = circularsTileWords(circularsTile([], [], [], TODAY, null));
     expect(words.fromRahat).toBe("From Rahat");
     expect(words.why).toBe("Rahat reads CBSE's site each morning and says which circulars ask your school to act.");
   });

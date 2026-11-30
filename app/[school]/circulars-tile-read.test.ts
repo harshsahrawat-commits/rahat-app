@@ -9,9 +9,10 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * reads is the database's (boards_i_follow()), tested in the RLS suite.
  */
 
-const { mockCirculars, mockWaiting } = vi.hoisted(() => ({ mockCirculars: vi.fn(), mockWaiting: vi.fn() }));
+const { mockCirculars, mockWaiting, mockInformation } = vi.hoisted(() => ({ mockCirculars: vi.fn(), mockWaiting: vi.fn(), mockInformation: vi.fn() }));
 vi.mock("./circulars-read", () => ({ RECEIVE_CODE: "circulars.receive", staffBoardCirculars: mockCirculars }));
 vi.mock("./waiting", () => ({ staffWaiting: mockWaiting }));
+vi.mock("./information", () => ({ staffInformation: mockInformation }));
 
 import { readCircularsTile } from "./circulars-tile-read";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -25,6 +26,7 @@ function actor(role: string, codes: string[], responses: MockResponses = {}) {
 }
 const principalOf = (board: string) => ({
   "rpc.schools_i_principal": { data: [SCHOOL], error: null },
+  "rpc.boards_i_follow": { data: ["cbse"], error: null },
   "schools.select": { data: { board }, error: null },
   "board_checks.select": { data: [], error: null },
 });
@@ -33,11 +35,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockCirculars.mockResolvedValue([]);
   mockWaiting.mockResolvedValue({ today: TODAY, items: [], order: null });
+  mockInformation.mockResolvedValue({ items: [] });
 });
 
 describe("who has the CBSE circulars tile on the home page", () => {
   it("gives Mrs Mehta, the principal of a CBSE school who receives the circulars, the tile", async () => {
-    expect(await readCircularsTile(actor("principal", ["circulars.receive"], principalOf("CBSE")), "sunrise", TODAY)).toEqual({ newThisWeek: 0, actBy: [], couldntCheck: false });
+    expect(await readCircularsTile(actor("principal", ["circulars.receive"], principalOf("CBSE")), "sunrise", TODAY)).toEqual({ newThisWeek: 0, actBy: [], noDate: 0, couldntCheck: false });
   });
 
   it("gives no tile to the principal of a school whose board is not CBSE", async () => {
@@ -59,7 +62,12 @@ describe("who has the CBSE circulars tile on the home page", () => {
     expect(await readCircularsTile(actor("principal", ["circulars.receive"], responses), "sunrise", TODAY)).toBeNull();
   });
 
-  it("says the circulars couldn't be read when the read fails, and the home page still opens", async () => {
+  it("gives no tile to a principal whose first day at the school has not come, whom the database does not yet send the circulars", async () => {
+    const responses = { ...principalOf("CBSE"), "rpc.boards_i_follow": { data: [], error: null } };
+    expect(await readCircularsTile(actor("principal", ["circulars.receive"], responses), "sunrise", TODAY)).toBeNull();
+  });
+
+  it("says on the tile that the circulars couldn't be read when the read fails, never a number", async () => {
     mockCirculars.mockRejectedValue(new Error("board_circulars refused"));
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await readCircularsTile(actor("principal", ["circulars.receive"], principalOf("CBSE")), "sunrise", TODAY)).toEqual({ failed: true });

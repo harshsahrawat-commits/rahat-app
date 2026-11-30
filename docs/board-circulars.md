@@ -188,14 +188,15 @@ Under "Your school at a glance" on the principal's home page, "CBSE circulars", 
 example of 27 November 2026 ("2 new circulars this week, 1 needs action by 15 December"): the
 circulars new in the last seven days, today included, large ("new circulars this week"), counted
 from when each first appears as New above and leaving out one still being read; under it, how
-many still ask the school to act, taken from the person's "Waiting for you" after their Done, so
-the two always agree ("1 needs action by 15 Dec 2026", "2 need action, the first by 10 Dec 2026",
-or "Nothing to act on"); "Rahat couldn't check CBSE's site today" when this morning's check
+many still ask the school to act, taken from the person's "Waiting for you" after their Done and
+the circulars in their "For your information" that ask the school to act with no last date, so
+the tile and the lists always agree ("1 needs action by 15 Dec 2026", "2 need action, the first
+by 10 Dec 2026", "1 needs action, no last date given", or "Nothing to act on"); "Rahat couldn't check CBSE's site today" when this morning's check
 failed; the "From Rahat" tag with one line on why ("Rahat reads CBSE's site each morning and says
 which circulars ask your school to act."); and **See every circular**, the way to the page.
 
-Only the principal as the database knows them (`schools_i_principal()`), holding the tick, at a
-school whose own board is CBSE, has the tile; the vice principal and the admin have the
+Only the principal as the database knows them (`schools_i_principal()`), holding the tick, whom
+`boards_i_follow()` sends the circulars today, at a school whose own board is CBSE, has the tile; the vice principal and the admin have the
 circulars in their lists and on the page. A failed read says so on the tile, never a number.
 Words in `lib/board-circulars/tile.ts` (pure), the read in `app/[school]/circulars-tile-read.ts`.
 
