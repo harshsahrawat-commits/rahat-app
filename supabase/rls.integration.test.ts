@@ -35298,13 +35298,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           const after = await live(w.g3b);
           expect(after).toEqual([
-            { staff_id: w.leaving, on_date: w.monday, absence_id: null, cancelled_why: "teacher_stays" },
+            { staff_id: w.leaving, on_date: w.monday, absence_id: null, cancelled_why: "notice_plan" },
             { staff_id: w.leaving, on_date: next, absence_id: null, cancelled_why: null },
           ]);
           await as(ADM);
           await client.query("update staff set left_on = null where id = $1", [w.gup]);
           await as(null);
-          expect((await live(w.g3b)).map((r) => r.cancelled_why)).toEqual(["teacher_stays", "teacher_stays"]);
+          expect((await live(w.g3b)).map((r) => r.cancelled_why)).toEqual(["notice_plan", "notice_plan"]);
         });
       });
 
@@ -35326,7 +35326,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(null);
           expect((await live(w.g3b)).map((r) => [r.on_date, r.cancelled_why])).toEqual([
             [taught, null],
-            [w.monday, "teacher_stays"],
+            [w.monday, "notice_plan"],
           ]);
         });
       });
@@ -35344,7 +35344,130 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [w.g3b, w.leaving, w.monday],
           );
           await as(null);
-          expect(await live(w.g3b)).toEqual([{ staff_id: w.leaving, on_date: w.monday, absence_id: null, cancelled_why: "lesson_ended" }]);
+          expect(await live(w.g3b)).toEqual([{ staff_id: w.leaving, on_date: w.monday, absence_id: null, cancelled_why: "notice_plan" }]);
+        });
+      });
+
+      /** A lesson of hers for 3-B on Mondays in Period 3, from her last day: not begun, so the admin may change it in place. */
+      const notBegun = async (w: { gup: string; p3: string; monday: string }) =>
+        insId(
+          `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+           values ($1, $2, $3, 1, $4, $5, $6::date) returning id`,
+          [S1, s.sess1, w.p3, s.grpPriB, w.gup, addDays(w.monday, -1)],
+        );
+
+      it("the admin gives her 3-B lesson, not yet begun, to Mr Verma in place: saved, and its substitute for that Monday is called off", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const later = await notBegun(w);
+          await as(P1);
+          await client.query(CONFIRM_LEFT, [S1, JSON.stringify([{ lesson: later, on_date: w.monday, kind: "substitute", staff: w.leaving }])]);
+          await as(ADM);
+          await client.query("update lessons set staff_id = $2 where id = $1", [later, w.ver]);
+          await as(null);
+          expect((await live(later)).map((r) => r.cancelled_why)).toEqual(["notice_plan"]);
+        });
+      });
+
+      it("a substitution taught today in a leaver's lesson stays on record: ending that lesson yesterday is still refused, and the substitution is not called off", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          // A period that began at midnight, so today's substitution in it has been taught; her last day was the day before yesterday.
+          const early = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 0', '00:00', '00:01') returning id",
+            [S1, s.sess1],
+          );
+          await client.query("update staff set left_on = $2::date where id = $1", [w.gup, addDays(w.today, -2)]);
+          const today = await insId(
+            `insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from)
+             values ($1, $2, $3, extract(isodow from $4::date), $5, $6, '2026-04-01') returning id`,
+            [S1, s.sess1, early, w.today, s.grpPriB, w.gup],
+          );
+          await client.query(
+            "insert into substitutions (school_id, lesson_id, on_date, kind, staff_id, confirmed_by) values ($1, $2, $3::date, 'substitute', $4, $5)",
+            [S1, today, w.today, w.leaving, await staffOf(P1)],
+          );
+          await as(ADM);
+          expect(await hintFrom("update lessons set valid_to = $2::date where id = $1", [today, addDays(w.today, -1)])).toBe("lesson_has_cover");
+          await as(null);
+          expect((await live(today)).map((r) => r.cancelled_why)).toEqual([null]);
+        });
+      });
+
+      it("a holiday on that Monday asks whoever arranges 3-B about the leaver's substitute: Call off works, and taken back, the substitute is offered back and put back", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const settle = async () => {
+            await client.query("set constraints all immediate");
+            await client.query("set constraints all deferred");
+          };
+          await as(P1);
+          await confirm(w, [w.monday], w.leaving);
+          const [sub] = (await client.query<{ id: string }>("select id from substitutions where lesson_id = $1", [w.g3b])).rows.map((r) => r.id);
+          await as(ADM);
+          await client.query("select save_calendar_week($1, null, $2)", [s.sess1, "all"]);
+          await settle();
+          const rain = one(
+            await client.query<{ ids: string[] }>("select save_calendar_days($1, $2::jsonb, null) as ids", [
+              s.sess1,
+              JSON.stringify([{ kind: "closed", name: "Heavy rain", starts_on: w.monday, ends_on: w.monday, whole_school: true, class_level_ids: [], replaces: null }]),
+            ]),
+          ).ids[0];
+          await settle();
+          await as(null);
+          const card = one(await client.query<{ id: string; step: string }>("select id, step from recheck_cards where substitution_id = $1 and state = 'open'", [sub]));
+          expect(card.step).toBe("call_off");
+          await as(P1);
+          expect(await hintFrom("select answer_recheck($1, $2) as id", [card.id, "call_off"])).toBe("no error");
+          await as(null);
+          expect((await live(w.g3b)).map((r) => r.cancelled_why)).toEqual(["school_closed"]);
+          await as(ADM);
+          await client.query("select remove_calendar_day($1)", [rain]);
+          await settle();
+          await as(null);
+          const back = one(await client.query<{ id: string; step: string }>("select id, step from recheck_cards where substitution_id = $1 and state = 'open'", [sub]));
+          expect(back.step).toBe("put_back");
+          await as(P1);
+          expect(await hintFrom("select answer_recheck($1, $2) as id", [back.id, "put_back"])).toBe("no error");
+          await as(null);
+          // One transaction has one now(), so the two are compared in any order.
+          expect((await live(w.g3b)).map((r) => [r.absence_id, r.cancelled_why]).sort()).toEqual([
+            [null, "school_closed"],
+            [null, null],
+          ].sort());
+        });
+      });
+
+      it("a leaver's substitute called off for a holiday is not offered back once her last day has moved past that Monday", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const settle = async () => {
+            await client.query("set constraints all immediate");
+            await client.query("set constraints all deferred");
+          };
+          await as(P1);
+          await confirm(w, [w.monday], w.leaving);
+          const [sub] = (await client.query<{ id: string }>("select id from substitutions where lesson_id = $1", [w.g3b])).rows.map((r) => r.id);
+          await as(ADM);
+          await client.query("select save_calendar_week($1, null, $2)", [s.sess1, "all"]);
+          await settle();
+          const rain = one(
+            await client.query<{ ids: string[] }>("select save_calendar_days($1, $2::jsonb, null) as ids", [
+              s.sess1,
+              JSON.stringify([{ kind: "closed", name: "Heavy rain", starts_on: w.monday, ends_on: w.monday, whole_school: true, class_level_ids: [], replaces: null }]),
+            ]),
+          ).ids[0];
+          await settle();
+          await as(null);
+          const card = one(await client.query<{ id: string }>("select id from recheck_cards where substitution_id = $1 and state = 'open'", [sub]));
+          await as(P1);
+          await client.query("select answer_recheck($1, 'call_off')", [card.id]);
+          await as(ADM);
+          await client.query("update staff set left_on = $2::date where id = $1", [w.gup, w.monday]);
+          await client.query("select remove_calendar_day($1)", [rain]);
+          await settle();
+          await as(null);
+          expect((await client.query("select 1 from recheck_cards where substitution_id = $1 and step = 'put_back'", [sub])).rows).toEqual([]);
         });
       });
     });
