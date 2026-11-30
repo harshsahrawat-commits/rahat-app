@@ -206,6 +206,7 @@ whose access has closed.
 | case_emails | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_files | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_findings | corrected_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
+| case_findings | library_marked_by | team | kept | A Rahat team member who checked the library before a gap was called one, never a school's staff or family; kept with their name. |  |
 | case_findings | struck_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_findings | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | case_nights | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |

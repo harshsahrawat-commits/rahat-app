@@ -11,12 +11,12 @@
  */
 
 import { useState } from "react";
-import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, recordCasePlanGoAhead, type PlanField } from "@/app/actions/case-plan";
+import { answerCaseGap, checkCasePlan, chooseCaseAccount, makeCasePlan, markCaseGapLibrary, recordCasePlanGoAhead, type PlanField } from "@/app/actions/case-plan";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
-import { FormMessage, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
-import type { OwnerAnswer } from "@/lib/adapting/plan";
+import { FormMessage, SelectField, TextAreaField, TextField } from "@/app/[school]/admin/ui/fields";
+import type { LibraryMark, OwnerAnswer } from "@/lib/adapting/plan";
 import { useCaseAction } from "../useCaseAction";
-import { GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
+import { GO_AHEAD_FROM_CHARS, LIBRARY_FOUND_CHARS, PLAN_COPY } from "./plan-copy";
 import type { ChoiceView, GapView, VersionView } from "./plan-view";
 
 const w = PLAN_COPY;
@@ -124,16 +124,117 @@ export function VersionMarks({ slug, version }: { slug: string; version: Version
   );
 }
 
-/** The owner's answer on one thing Rahat does not do yet. */
-function GapAnswer({ slug, gap }: { slug: string; gap: GapView }) {
+/** The team's check of what Rahat already has, before the owner's answer on a gap (A17). */
+function LibraryCheck({ slug, gap, places }: { slug: string; gap: GapView; places: readonly Place[] }) {
+  const [changing, setChanging] = useState(false);
+  const [found, setFound] = useState(gap.library?.found ?? "");
+  const [builtOpen, setBuiltOpen] = useState(false);
+  const [place, setPlace] = useState("");
+  const { pending, at, rest, run } = useCaseAction<PlanField>();
+  const close = () => {
+    setChanging(false);
+    setBuiltOpen(false);
+  };
+  const mark = (k: LibraryMark | null) =>
+    run(() => markCaseGapLibrary(slug, { findingId: gap.id, mark: k, found, ...(k === "built" ? { place } : {}) }), { onDone: close });
+  if (gap.library && !changing) {
+    return (
+      <div className="mt-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-[15px] leading-[1.5] text-text">{w.library.marked[gap.library.mark]}</p>
+          <TextButton type="button" onClick={() => setChanging(true)}>
+            {w.library.change}
+          </TextButton>
+          <TextButton type="button" busy={pending} onClick={() => mark(null)}>
+            {w.library.takeBack}
+          </TextButton>
+        </div>
+        <p className="mt-1 whitespace-pre-line text-[15px] leading-[1.5] text-muted">{gap.library.found}</p>
+        {/* A refused or failed "Take the check back" says why here, as the form below does. */}
+        <FormMessage error={rest} />
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 grid gap-y-3">
+      <p className="text-[15px] leading-[1.5] text-muted">{w.library.lead}</p>
+      <TextAreaField
+        id={`library-${gap.id}`}
+        label={w.library.found}
+        hint={w.library.foundHint}
+        rows={3}
+        maxLength={LIBRARY_FOUND_CHARS}
+        value={found}
+        onChange={(e) => setFound(e.target.value)}
+        error={at("found")}
+        readOnly={pending}
+        width="w-full"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <SecondaryButton type="button" busy={pending} onClick={() => setBuiltOpen(true)}>
+          {w.library.built}
+        </SecondaryButton>
+        <SecondaryButton type="button" busy={pending} onClick={() => mark("partly_built")}>
+          {w.library.partlyBuilt}
+        </SecondaryButton>
+        <SecondaryButton type="button" busy={pending} onClick={() => mark("new")}>
+          {w.library.isNew}
+        </SecondaryButton>
+        {gap.library ? (
+          <TextButton type="button" onClick={close}>
+            {w.library.cancel}
+          </TextButton>
+        ) : null}
+      </div>
+      {builtOpen ? (
+        <div className="grid gap-y-3">
+          <SelectField
+            id={`library-place-${gap.id}`}
+            label={w.library.where}
+            hint={w.library.whereHint}
+            value={place}
+            onChange={(e) => setPlace(e.target.value)}
+            error={at("place")}
+            disabled={pending}
+            width="w-full"
+          >
+            <option value="">{w.library.choosePlace}</option>
+            {places.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </SelectField>
+          <div className="flex flex-wrap items-center gap-3">
+            <PrimaryButton type="button" busy={pending} onClick={() => mark("built")}>
+              {w.library.sortAgain}
+            </PrimaryButton>
+            <TextButton type="button" onClick={() => setBuiltOpen(false)}>
+              {w.library.cancel}
+            </TextButton>
+          </div>
+        </div>
+      ) : null}
+      <FormMessage error={rest} />
+    </div>
+  );
+}
+
+type Place = { key: string; label: string };
+
+/** The team's check, then the owner's answer, on one thing Rahat does not do yet. */
+function GapAnswer({ slug, gap, places }: { slug: string; gap: GapView; places: readonly Place[] }) {
   const [changing, setChanging] = useState(false);
   const { pending, any, run } = useCaseAction<PlanField>();
   const answer = (a: OwnerAnswer) => run(() => answerCaseGap(slug, { findingId: gap.id, answer: a }), { onDone: () => setChanging(false) });
+  // Answered only once the check says Rahat does not already do it.
+  const answerable = gap.library !== null && gap.library.mark !== "built";
   return (
     <li className="rounded-md border border-border p-4">
       <p className="text-[17px] leading-[1.5] text-text">{gap.sentence}</p>
       {gap.why ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{w.gaps.need(gap.why)}</p> : null}
-      {gap.answer && !changing ? (
+      <LibraryCheck slug={slug} gap={gap} places={places} />
+      {!answerable ? null : gap.answer && !changing ? (
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <p className="text-[15px] leading-[1.5] text-text">{w.gaps.answered[gap.answer]}</p>
           <TextButton type="button" onClick={() => setChanging(true)}>
@@ -158,12 +259,12 @@ function GapAnswer({ slug, gap }: { slug: string; gap: GapView }) {
   );
 }
 
-export function GapAnswers({ slug, gaps }: { slug: string; gaps: readonly GapView[] }) {
+export function GapAnswers({ slug, gaps, places }: { slug: string; gaps: readonly GapView[]; places: readonly Place[] }) {
   if (gaps.length === 0) return <p className="mt-3 text-[15px] leading-[1.5] text-muted">{w.gaps.none}</p>;
   return (
     <ul className="mt-4 space-y-3">
       {gaps.map((g) => (
-        <GapAnswer key={g.id} slug={slug} gap={g} />
+        <GapAnswer key={g.id} slug={slug} gap={g} places={places} />
       ))}
     </ul>
   );

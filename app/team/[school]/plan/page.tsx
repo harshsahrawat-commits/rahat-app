@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CASE_COPY, caseSchool } from "../case-view";
 import PlanDocument from "./PlanDocument";
 import { GapAnswers, HeadsChoices, MakePlan, VersionMarks } from "./PlanForms";
-import { choicesView, gapsView, PLAN_COPY, planBody, planNow, planPdfHref, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
+import { choicesView, gapsView, PLAN_COPY, placeChoices, planBody, planNow, planPdfHref, samePlan, versionsView, type PlanCase, type VersionView } from "./plan-view";
 
 /**
  * The week-two plan of a school's case file, for the Rahat team
@@ -190,7 +190,7 @@ export default async function PlanPage({ params }: { params: Promise<{ school: s
               {w.gaps.title}
             </h2>
             <p className={`${PROSE} mt-2 ${muted}`}>{w.gaps.lead}</p>
-            <GapAnswers slug={school.slug} gaps={gaps} />
+            <GapAnswers slug={school.slug} gaps={gaps} places={placeChoices()} />
           </section>
           <section aria-labelledby="plan-choices">
             <h2 id="plan-choices" className={h2}>

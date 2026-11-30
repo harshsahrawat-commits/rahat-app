@@ -20,6 +20,9 @@ const finding = (id: string, sourceId: string, sentence: string, over: Record<st
   place: null,
   gap_why: null,
   owner_answer: null,
+  // A gap in these fixtures has had the team's check (A17) unless a test says otherwise.
+  library_mark: over.outcome === "gap" ? "new" : null,
+  library_found: over.outcome === "gap" ? "Nothing like it in Rahat." : null,
   same_as: null,
   struck_at: null,
   ...over,

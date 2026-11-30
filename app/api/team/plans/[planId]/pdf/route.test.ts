@@ -25,7 +25,7 @@ const c: PlanCase = {
   people: [],
   sources: [{ id: id(20), person_id: null, removed_at: null }],
   findings: [
-    { id: id(30), source_id: id(20), sentence: "Payslips are checked by the principal.", outcome: "written_down", place: null, gap_why: null, owner_answer: null, same_as: null, struck_at: null },
+    { id: id(30), source_id: id(20), sentence: "Payslips are checked by the principal.", outcome: "written_down", place: null, gap_why: null, owner_answer: null, library_mark: null, library_found: null, same_as: null, struck_at: null },
   ],
   contradictions: [],
   links: [],

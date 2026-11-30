@@ -38,6 +38,14 @@ export type PlanSource = { id: string; personId: string | null };
 export const OWNER_ANSWERS = ["build_for_this_school", "build_for_every_school", "not_planned"] as const;
 export type OwnerAnswer = (typeof OWNER_ANSWERS)[number];
 
+/**
+ * What the Rahat team found Rahat already has, checked before a gap goes to
+ * the owner (A17): already built (so it is not a gap: sort it again as one
+ * that fits), partly built, or new.
+ */
+export const LIBRARY_MARKS = ["built", "partly_built", "new"] as const;
+export type LibraryMark = (typeof LIBRARY_MARKS)[number];
+
 /** One finding the case holds, with its current sentence; struck findings are left out by the caller. */
 export type PlanFinding = {
   id: string;
@@ -47,6 +55,8 @@ export type PlanFinding = {
   place: string | null;
   gapWhy: string | null;
   ownerAnswer: OwnerAnswer | null;
+  /** For a gap: the team's check of what Rahat already has, or null while unchecked. */
+  libraryMark: LibraryMark | null;
   sameAs: string | null;
 };
 
@@ -243,6 +253,16 @@ export function makePlan(input: PlanInput): PlanCheck {
   let unsorted = 0;
   let unplaced = 0;
   const unanswered: string[] = [];
+  const unchecked: string[] = [];
+  const alreadyBuilt: string[] = [];
+  // A gap waits for the team's check of what Rahat already has; one Rahat already does is no gap at all.
+  const gapWaits = (lead: PlanFinding): boolean => {
+    if (lead.libraryMark === null) unchecked.push(tidy(lead.sentence));
+    else if (lead.libraryMark === "built") alreadyBuilt.push(tidy(lead.sentence));
+    else if (lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
+    else return false;
+    return true;
+  };
   for (const root of groups.keys()) {
     const lead = findingById.get(root)!;
     // An account the heads may choose is held out of its part, but held to the same checks: they must not pick
@@ -251,7 +271,7 @@ export function makePlan(input: PlanInput): PlanCheck {
       if (!offered.has(root)) continue;
       if (lead.outcome === null) unsorted += 1;
       else if (lead.outcome === "fits" && !isPlace(lead.place)) unplaced += 1;
-      else if (lead.outcome === "gap" && lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
+      else if (lead.outcome === "gap") gapWaits(lead);
       continue;
     }
     if (lead.outcome === null) unsorted += 1;
@@ -265,7 +285,7 @@ export function makePlan(input: PlanInput): PlanCheck {
       procedures.push(lineOf(root));
       rule("procedure", lead.sentence);
     }
-    else if (lead.ownerAnswer === null) unanswered.push(tidy(lead.sentence));
+    else if (gapWaits(lead) || lead.ownerAnswer === null) continue;
     else {
       const why = lead.gapWhy === null ? null : tidy(lead.gapWhy) || null;
       notYet.push({ ...lineOf(root), why, answer: lead.ownerAnswer });
@@ -286,6 +306,8 @@ export function makePlan(input: PlanInput): PlanCheck {
   if (unknownPlaces > 0) {
     missing.push(unknownPlaces === 1 ? "One line from the documents has no place in Rahat." : `${unknownPlaces} lines from the documents have no place in Rahat.`);
   }
+  for (const s of unchecked) missing.push(`Check what Rahat already has before calling this something Rahat does not do: "${s}"`);
+  for (const s of alreadyBuilt) missing.push(`Rahat already does this, so sort it again as something that fits: "${s}"`);
   for (const s of unanswered) missing.push(`Your answer is needed on something Rahat does not do yet: "${s}"`);
   const finance = input.finance.map(tidy).filter((n) => n !== "");
   if (finance.length === 0) missing.push("Nobody in Finance who can sign in is named yet: ask who handles salaries and fees.");

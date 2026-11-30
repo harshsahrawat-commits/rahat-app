@@ -15,8 +15,8 @@
  * inside makePlan(), from the roles of the people chosen, never here.
  */
 
-import { groupLeads, makePlan, OWNER_ANSWERS, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
-import { OUTCOMES, type Outcome } from "@/lib/adapting/night";
+import { groupLeads, LIBRARY_MARKS, makePlan, OWNER_ANSWERS, type LibraryMark, type OwnerAnswer, type PlanCheck, type PlanInput, type WeekTwoPlan } from "@/lib/adapting/plan";
+import { OUTCOMES, PLACES, type Outcome } from "@/lib/adapting/night";
 import { todayInIndia } from "@/lib/attendance/register";
 import { keptProposal } from "@/lib/adapting/case-reading";
 import type { Proposal } from "@/lib/adapting/proposals";
@@ -24,7 +24,7 @@ import { SCHOOL_DOCUMENT_KIND_NAMES } from "@/lib/documents/school-documents";
 import type { ProposalRead } from "../reading-view";
 import { GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
 
-export { ACCESS_CHARS, ACCESS_MAX, FINANCE_CHARS, FINANCE_MAX, GO_AHEAD_FROM_CHARS, PLAN_COPY } from "./plan-copy";
+export { ACCESS_CHARS, ACCESS_MAX, FINANCE_CHARS, FINANCE_MAX, GO_AHEAD_FROM_CHARS, LIBRARY_FOUND_CHARS, PLAN_COPY } from "./plan-copy";
 
 /** Typed lines, one a line: trimmed, inner spaces made one, empty lines and repeats dropped; null when there are too many or one is too long. */
 export function cleanLines(value: unknown, max: number, chars: number): string[] | null {
@@ -58,6 +58,8 @@ type FindingRow = {
   place: string | null;
   gap_why: string | null;
   owner_answer: string | null;
+  library_mark: string | null;
+  library_found: string | null;
   same_as: string | null;
   struck_at: string | null;
 };
@@ -131,6 +133,15 @@ export function headsLine(kind: string, body: unknown): string | null {
 
 const isOutcome = (value: string | null): value is Outcome => value !== null && (OUTCOMES as readonly string[]).includes(value);
 const isAnswer = (value: string | null): value is OwnerAnswer => value !== null && (OWNER_ANSWERS as readonly string[]).includes(value);
+const isMark = (value: string | null): value is LibraryMark => value !== null && (LIBRARY_MARKS as readonly string[]).includes(value);
+
+/** Whether a value is one of Rahat's places, where a finding that fits belongs. */
+export const isPlanPlace = (value: unknown): value is string => typeof value === "string" && Object.hasOwn(PLACES, value);
+
+/** Rahat's places, each with its plain description, for sorting a gap Rahat already does as one that fits. */
+export function placeChoices(): { key: string; label: string }[] {
+  return Object.entries(PLACES).map(([key, label]) => ({ key, label: label.charAt(0).toUpperCase() + label.slice(1) }));
+}
 
 /** The findings the plan stands on: not struck, from a source kept and not from someone taken off the list. */
 export function standingFindings(c: Pick<PlanCase, "people" | "sources" | "findings">): FindingRow[] {
@@ -175,6 +186,7 @@ export function planInputFrom(c: PlanCase, madeOn: string, lines: { finance: rea
       place: f.place,
       gapWhy: f.gap_why,
       ownerAnswer: isAnswer(f.owner_answer) ? f.owner_answer : null,
+      libraryMark: isMark(f.library_mark) ? f.library_mark : null,
       sameAs: f.same_as !== null && findingIds.has(f.same_as) ? f.same_as : null,
     })),
     contradictions: c.contradictions.map((x) => ({
@@ -340,7 +352,14 @@ function choiceState(c: Pick<PlanCase, "people" | "sources" | "findings" | "cont
   return { findings, byId, lead, each, turnedDown };
 }
 
-export type GapView = { id: string; sentence: string; why: string | null; answer: OwnerAnswer | null };
+export type GapView = {
+  id: string;
+  sentence: string;
+  why: string | null;
+  answer: OwnerAnswer | null;
+  /** The team's check of what Rahat already has, with what it found; null while unchecked. */
+  library: { mark: LibraryMark; found: string } | null;
+};
 
 /**
  * The findings Rahat cannot do yet that speak for their group, for the
@@ -360,7 +379,13 @@ export function gapsView(c: Pick<PlanCase, "people" | "sources" | "findings" | "
   const leftOut = (id: string) => turnedDown.has(id) && !offered.has(id);
   const gaps = findings
     .filter((f) => f.outcome === "gap" && lead(f.id) === f.id && !leftOut(f.id))
-    .map((f) => ({ id: f.id, sentence: f.sentence, why: f.gap_why, answer: isAnswer(f.owner_answer) ? f.owner_answer : null }));
+    .map((f) => ({
+      id: f.id,
+      sentence: f.sentence,
+      why: f.gap_why,
+      answer: isAnswer(f.owner_answer) ? f.owner_answer : null,
+      library: isMark(f.library_mark) && f.library_found !== null ? { mark: f.library_mark, found: f.library_found } : null,
+    }));
   return [...gaps.filter((g) => g.answer === null), ...gaps.filter((g) => g.answer !== null)];
 }
 
