@@ -339,7 +339,7 @@ export const ANSWER_WORDS: Record<OwnerAnswer, string> = {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** "2026-11-24" as "24 November 2026"; anything else as it was given. */
-function dateWords(day: string): string {
+export function dateWords(day: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   const month = m ? MONTHS[Number(m[2]) - 1] : undefined;
   return m && month && Number(m[3]) >= 1 && Number(m[3]) <= 31 ? `${Number(m[3])} ${month} ${m[1]}` : day;
