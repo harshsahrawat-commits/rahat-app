@@ -1397,7 +1397,7 @@
      "label": "Read the notice (What's happening in school)",
      "to": "/[school]/notices/[noticeId]",
      "when": "A notice to the parents of the whole school in the last 30 days, unless the person sent it or hid the section",
-     "at": "app/[school]/page.tsx:703"
+     "at": "app/[school]/page.tsx:748"
     },
     {
      "label": "Open the register",
@@ -1409,13 +1409,13 @@
      "label": "Open Report cards (under Your responsibilities)",
      "to": "/[school]/report-cards",
      "when": "Someone given 'Issue report cards' who is neither the principal nor the admin, so has no Classes in their menu (#533)",
-     "at": "app/[school]/page.tsx:512"
+     "at": "app/[school]/page.tsx:518"
     },
     {
      "label": "School set-up (under Your responsibilities)",
      "to": "/[school]/admin/staff",
      "when": "The admin only (#404)",
-     "at": "app/[school]/page.tsx:524"
+     "at": "app/[school]/page.tsx:530"
     },
     {
      "label": "Rahat (wordmark)",
@@ -1488,7 +1488,7 @@
      "label": "Ask the admin",
      "to": "/[school]/messages/new",
      "when": "Everyone but the admin, under 'Your responsibilities'",
-     "at": "app/[school]/page.tsx:535",
+     "at": "app/[school]/page.tsx:541",
      "toNote": "/[school]/messages/new?setup=1"
     },
     {
@@ -1501,7 +1501,7 @@
      "label": "Arrange substitutions for absent teachers (under Waiting for you)",
      "to": "/[school]/cover",
      "when": "The person arranges substitutions for some Section",
-     "at": "app/[school]/page.tsx:401"
+     "at": "app/[school]/page.tsx:407"
     },
     {
      "label": "Arrange substitutions (a card in Waiting for you)",
@@ -1543,19 +1543,19 @@
      "label": "A late register, such as '8-B: not taken (due by 8:40 am)' (the 'Attendance today' tile)",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "The principal, as the database counts them, once a Section's register is late",
-     "at": "app/[school]/page.tsx:679"
+     "at": "app/[school]/page.tsx:681"
     },
     {
      "label": "See each teacher's substitutions (the 'Substitutions this month' tile)",
      "to": "/[school]/cover/month",
      "when": "The principal, as the database counts them",
-     "at": "app/[school]/page.tsx:671"
+     "at": "app/[school]/page.tsx:716"
     },
     {
      "label": "See the list (the 'Attendance rules' tile)",
      "to": "/[school]/classes/attendance-rules",
      "when": "The principal or the admin, while a Class has an attendance rule this school year",
-     "at": "app/[school]/page.tsx:643"
+     "at": "app/[school]/page.tsx:649"
     }
    ],
    "access": [
