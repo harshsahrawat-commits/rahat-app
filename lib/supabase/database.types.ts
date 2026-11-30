@@ -12166,6 +12166,7 @@ export type Database = {
         Args: { p_leave: string; p_note?: string | null; p_reason: string }
         Returns: undefined
       }
+      // Kept by hand: the note is optional.
       give_leaving_notice: {
         Args: { p_key: string; p_last_day: string; p_note: string | null; p_school: string }
         Returns: string
@@ -12924,6 +12925,9 @@ export type Database = {
           withdrawn_at: string | null
         }[]
       }
+      // Kept by hand: the new school is optional, and an open notice has not
+      // been settled or taken back; Postgres records no nullability for a
+      // RETURNS TABLE column.
       parent_child_leaving_notices: {
         Args: { stu: string }
         Returns: {
@@ -14096,6 +14100,7 @@ export type Database = {
           telling_state: string
         }[]
       }
+      // Kept by hand: the new school is optional.
       tell_school_child_leaving: {
         Args: {
           p_key: string
