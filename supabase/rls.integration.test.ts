@@ -32676,6 +32676,13 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await change("case_findings", c.id, c.fNote, { outcome: "written_down", place: null })).toMatchObject({
             library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null,
           });
+          // Reworded in the same change that sorts it as fits, it keeps no check: the check was of the old words.
+          await change("case_findings", c.id, c.fNote, { outcome: "gap", gap_why: "Rahat keeps no rota." });
+          await change("case_findings", c.id, c.fNote, { library_mark: "new", library_found: "No rota anywhere." });
+          expect(await change("case_findings", c.id, c.fNote, {
+            outcome: "fits", place: "teaching", gap_why: null, owner_answer: null, sentence: "Lunch duty goes by a rota.",
+            library_mark: "built", library_found: "Substitution already keeps who takes each period.",
+          })).toMatchObject({ outcome: "fits", library_mark: null, library_found: null, library_marked_at: null, library_marked_by: null });
           // A finding that fits and was never a gap the team checked carries no check.
           await change("case_findings", c.id, c.fHandbook, { outcome: "fits", place: "teaching" });
           for (const library_mark of ["built", "new"]) {

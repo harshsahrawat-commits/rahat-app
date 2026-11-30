@@ -150,6 +150,8 @@ function LibraryCheck({ slug, gap, places }: { slug: string; gap: GapView; place
           </TextButton>
         </div>
         <p className="mt-1 whitespace-pre-line text-[15px] leading-[1.5] text-muted">{gap.library.found}</p>
+        {/* A refused or failed "Take the check back" says why here, as the form below does. */}
+        <FormMessage error={rest} />
       </div>
     );
   }
