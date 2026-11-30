@@ -29,7 +29,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { CIRCULAR_EFFORT, DEFAULT_MODEL } from "@/lib/ai-models";
 import type { Asker } from "@/lib/jev/system-one";
 import { addDays, todayInIndia } from "@/lib/attendance/register";
-import { actByFrom } from "./dates";
+import { actByFrom, datesIn } from "./dates";
 import { decide, decideWithoutJudge, QUESTIONS, type Judged } from "./judgments";
 import { BOARD_BUCKET, CHECK_FROM_HOUR, hourInIndia } from "./watch";
 
@@ -42,9 +42,9 @@ const SYSTEM_PROMPT = `You read a circular from India's Central Board of Seconda
 
 Write in plain English, even when the circular is in Hindi or in both languages. Say only what the circular says; never add advice, opinion or anything it does not state.
 
-- lines: exactly two short sentences, each under 25 words. The first says what the circular is about. The second says what it asks of schools and by when, or, when it asks nothing of schools, "For information: schools need do nothing."
+- lines: exactly two short sentences, each under 25 words. The first says what the circular is about. The second says what it asks of schools and by when, with the date written out, or, when it asks nothing of schools, "For information: schools need do nothing." An invitation, an offer or a voluntary programme that schools may take up or leave asks nothing of schools; so does a report of something that has happened.
 - account: a faithful plain account of the circular in at most 150 words: who it is for, which Classes, students or staff it concerns, what schools must do, any dates, and whether it is about examinations, marks or report cards.
-- last_date_quote: the circular's own sentence or phrase, copied word for word, that gives the last date by which schools must do something. Null when it gives no such date. Never a date you worked out.`;
+- last_date_quote: the circular's own sentence or phrase, copied word for word, that holds the last date by which schools must do something, with that date written in it (for example "from 09.11.2026 to 19.12.2026", not "by the last date of the examinations"). When the date is in a table, copy the table's row. Null when the circular gives no such date. Never a date you worked out.`;
 
 const ReadingSchema = z.object({
   lines: z.array(z.string()).describe("Exactly two short plain sentences."),
@@ -126,11 +126,56 @@ export async function judgeCircular(
   circular: { title: string; publishedOn: string | null },
   lines: Lines,
 ): Promise<Judged> {
-  const actBy = actByFrom(lines.lastDateQuote, circular.publishedOn);
+  const quoted = actByFrom(lines.lastDateQuote, circular.publishedOn);
+  const judged = await judgeOrNot(asker, circular, lines, quoted);
+  // The reader's own "For information" is the decision: a judge is not asked
+  // to overrule the line the principal reads. The Classes stay the judge's.
+  if (saysForInformation(lines.summary)) return { ...judged, action: "info", actBy: null };
+  return judged;
+}
+
+/** The second of the two lines, or null when there is one. */
+export function secondLine(summary: string): string | null {
+  return summary.split("\n")[1]?.trim() || null;
+}
+
+/**
+ * Whether the second line is the prompt's own words for a circular that asks
+ * nothing of schools. Only those words count: "For information and necessary
+ * action: ... by 21.10.2026" asks something, and keeps its deadline.
+ */
+export function saysForInformation(summary: string): boolean {
+  return /^for information:\s*schools need do nothing\b/i.test(secondLine(summary) ?? "");
+}
+
+/**
+ * The day to act by that the second line names, only when it names one date
+ * or one span ("from 09.11.2026 to 19.12.2026", its last day). Two dates that
+ * are not one span ("by 21 October 2026 for the examinations from 15 February
+ * 2027") give none, since the later may be no deadline.
+ */
+export function secondLineActBy(line: string | null, publishedOn: string | null): string | null {
+  if (!line) return null;
+  const count = new Set(datesIn(line)).size;
+  if (count === 1) return actByFrom(line, publishedOn);
+  if (count === 2 && /\bfrom\b.*\b(to|till|until)\b/i.test(line)) return actByFrom(line, publishedOn);
+  return null;
+}
+
+async function judgeOrNot(
+  asker: Asker | null,
+  circular: { title: string; publishedOn: string | null },
+  lines: Lines,
+  actBy: string | null,
+): Promise<Judged> {
   if (!asker) return decideWithoutJudge(actBy);
   const state = { circular: { title: circular.title, dated: circular.publishedOn, account: lines.account } };
   try {
-    return decide(await asker.ask(state, QUESTIONS), actBy);
+    // With a judge that reads it as asking by a date, a quote that holds no
+    // date gives way to the date the second line names: both are the
+    // circular's words read in code, never a date worked out. Without a judge
+    // only the quote counts, since a second line's dates may be no deadline.
+    return decide(await asker.ask(state, QUESTIONS), actBy ?? secondLineActBy(secondLine(lines.summary), circular.publishedOn));
   } catch (e) {
     console.error("[board-circulars] judging failed:", e instanceof Error ? e.message : "unknown error");
     return decideWithoutJudge(actBy);
