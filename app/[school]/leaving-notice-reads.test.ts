@@ -38,6 +38,18 @@ describe("the office's list of families' notices", () => {
     expect(list.map((n) => n.childName)).toEqual(["Aarav Mehta"]);
   });
 
+  it("Kabir's notice for 15 December 2026 brings no item when his admission begins on 5 January 2027", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "office-1" },
+      responses: {
+        "child_leaving_notices.select": { data: [notice("n3", "kabir")], error: null },
+        "student_admissions.select": { data: [adm("kabir", { admitted_on: "2027-01-05" })], error: null },
+        "students.select": { data: [{ id: "kabir", full_name: "Kabir Singh", archived_at: null }], error: null },
+      },
+    });
+    expect(await readOpenFamilyNotices({ supabase: supabase as never, schoolId: "s1" })).toEqual([]);
+  });
+
   it("when no child with a notice is still admitted, the list is empty", async () => {
     const supabase = createMockSupabase({
       user: { id: "office-1" },
