@@ -200,6 +200,13 @@ describe("a lesson the school does not teach that day", () => {
     expect(news([{ ...ended, cancelledWhy: "cancelled" }])).toEqual({ waiting: [], information: [] });
   });
 
+  it("tells the substitute the timetable changed for that day when a leaving teacher's class is handed over, also when they pressed Apply", () => {
+    const handed = row({ onDate: "2026-11-19", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "rao", cancelledWhy: "notice_plan" });
+    expect(news([handed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-off:c1", "Your substitution for Period 2, English, 3-A on Thursday 19 November is called off", "The timetable changed for that day, so this substitution is no longer needed."],
+    ]);
+  });
+
   it("tells both when whoever arranges cover called it off because the calendar now closes the day (docs/recheck.md)", () => {
     const closed = row({ onDate: "2026-11-19", taught: false, dayClosed: true, cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "mehta", cancelledWhy: "school_closed" });
     expect(news([closed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([

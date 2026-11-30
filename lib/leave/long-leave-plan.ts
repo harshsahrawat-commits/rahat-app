@@ -124,12 +124,19 @@ const KNOWS_RANK: Record<Knows, number> = { subject_and_section: 3, subject: 2, 
 
 const byName = (a: { name: string; staffId: string }, b: { name: string; staffId: string }) => a.name.localeCompare(b.name, "en") || a.staffId.localeCompare(b.staffId);
 
-/** The plan for her teaching groups and her Sections, as the rules above make it. */
+/**
+ * The plan for her teaching groups and her Sections, as the rules above make
+ * it. `subjectOnly` keeps to colleagues who already teach the group's
+ * subject: a teacher who leaves the school hands her classes over for good
+ * (docs/leaving-plan.md, Part 3), so a colleague who knows only the Section
+ * is no answer there.
+ */
 export function planLongLeave(
   groups: readonly HerGroup[],
   sections: readonly HerSection[],
   colleagues: readonly PlanColleague[],
   rules: PlanRules,
+  options: { subjectOnly?: boolean } = {},
 ): LongLeavePlan {
   // What this plan has given each colleague so far: the periods of the week, and how many on each weekday.
   const given = new Map<string, Set<string>>();
@@ -149,7 +156,7 @@ export function planLongLeave(
   for (const g of order) {
     const pool = colleagues.flatMap((c) => {
       const k = knows(c, g);
-      return k && fits(c, g) ? [{ c, k }] : [];
+      return k && (!options.subjectOnly || k !== "section") && fits(c, g) ? [{ c, k }] : [];
     });
     const others = pool.filter((p) => !p.c.isPrincipal);
     const from = others.length > 0 ? others : rules.principal === "last" ? pool : [];

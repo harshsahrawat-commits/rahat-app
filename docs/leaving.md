@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at b1ed14a
+verified: 2026-11-30 at 8c197ae
 ---
 # When someone leaves the school
 
@@ -169,21 +169,55 @@ The screens (L5's second pull request; the words and sums in
 
 ## The plan for the notice period
 
-Once Mrs Gupta's last day is saved, the admin hands her classes over from the
-day after it (the plan's Part 3, built in L6). This part is the database's;
-the plan Rahat proposes and the admin's Apply come in the next pull request,
-and the admin's screen, "After Mrs Gupta leaves", is L12.
+Once Mrs Gupta's last day is saved, the admin sees how her classes carry on
+from the day after it (the plan's Part 3, built in L6; the admin's screen,
+"After Mrs Gupta leaves", is L12). Rahat proposes and the admin applies.
 
-- **`apply_notice_plan()`** (migration `20261201120000_notice_plan_apply.sql`,
-  the admin's alone) hands over, all or nothing, each class to a colleague
-  and each Class teacher post to its next holder, with every check the
-  timetable's guards make, and takes the lock the Save of her last day takes.
-  From the day after her last day (or the colleague's joining day, if later):
-  an approved swap's lessons move to their new periods; her lessons of each
+- **The plan** (`lib/leaving/notice-plan.ts`, pure). Each of her classes goes
+  to a colleague who already teaches its subject and is free in all its
+  periods, by the long-leave plan's rules with no end date
+  (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
+  substitution order, at most its "substitutions a day" of extra periods on
+  any one day, never the principal unless the school allows it. A period a
+  colleague is already booked as a substitute in, on any day from the
+  handover on, is not free, as the timetable's guard counts it (one for
+  her own lessons too: Apply calls it off only after moving a swap's
+  lessons). A colleague
+  with a last day of their own, or who joins after the handover day, takes
+  nothing. Where nobody is free, Rahat
+  looks for a swap: a colleague who teaches the subject and whose clash is
+  one or two of their own lessons, each of which can move to a period of the
+  week where the colleague, that lesson's Sections and its room are free
+  (the same day first); only a lesson that has begun by the handover day
+  moves, as Apply allows. Swaps follow the same order as the classes: the
+  principal only when nobody else's swap fits, then the fewest moves, then
+  the school's substitution order. Each Section she is Class teacher of on
+  her last day gets a proposed next Class teacher, by the long-leave plan's
+  stand-in rule, judged by every post colleagues hold from the handover day
+  on, whatever day it begins; a Section the admin has already given a Class
+  teacher from that day or a later one is left out (`classTeachersForPlan()`). What is left becomes a new teacher's job, in words the admin can
+  copy (`hireWords()`), and each colleague's week is shown as it is now,
+  with the plan and with the swaps.
+- **The read** (`app/[school]/admin/staff/[staffId]/notice-plan-read.ts`)
+  makes the plan from the timetable of the session the handover day falls
+  in: the day after her last day, never before tomorrow (`handoverDay()`,
+  the day Apply records). A class or post
+  Apply has handed over already is not planned again.
+- **Apply** (`app/actions/notice-plan.ts`, the admin's alone) makes the plan
+  again and hands over only what the admin saw: each class Rahat found a
+  colleague for, a swap's class only when the admin approved that swap
+  (`noticeItems()`), and each Class teacher post with a next holder. If the
+  plan changed since the page opened, nothing is applied. The database's
+  `apply_notice_plan()` (migration `20261201120000_notice_plan_apply.sql`)
+  checks everything again, all or nothing, with every check the timetable's
+  guards make, and takes the lock the Save of her last day takes. From the
+  day after her last day (or the colleague's joining day, if later): an
+  approved swap's lessons move to their new periods; her lessons of each
   class become the colleague's (a lesson of hers that only begins later is
-  given whole), and the colleague's teaching assignment covers them;
-  substitutions already arranged for those lessons from then are called off;
-  the colleague's Class teacher post begins.
+  given whole), and the colleague's teaching assignment
+  covers them; substitutions already arranged for those lessons from then
+  are called off; the colleague's Class teacher post begins. Her refusals
+  are worded in `lib/leaving/notice-plan-refusals.ts`.
 - **A moved last day moves the handover** (check 10). Each change is a row of
   `notice_plan_changes`, which the admin, she and the colleague read. Moving
   her last day later or sooner moves every handover that has not begun to
@@ -191,12 +225,13 @@ and the admin's screen, "After Mrs Gupta leaves", is L12.
   not begun, and a handover that has begun stays. The last day is always
   saved. Each row moves on its own: one the timetable cannot follow (a clash
   on the new days), or one whose lessons or post the admin changed in the
-  timetable after Apply, is left as it is and marked kept. So is one whose
-  new day would pass the set end of a lesson or teaching assignment it
-  handed over, because that part could not be made again if the day came
-  back. A lesson of hers that a moved day split, and that a sooner day
-  reaches back before, goes back to the colleague whole. The two triggers
-  that do this, `staff_left_a_notice_plan_waits` and
+  timetable after Apply, is left as it is and marked kept, and the admin
+  changes it in the timetable. So is one whose new day would pass the set
+  end of a lesson or teaching assignment it handed over, because that part
+  could not be made again if the day came back. A lesson of hers that a
+  moved day split, and that a sooner day reaches back before, goes back to
+  the colleague whole. The two triggers that do this,
+  `staff_left_a_notice_plan_waits` and
   `staff_left_notice_plan_comes_sooner`, are named so they run on either side
   of `staff_left_back` and `staff_left_ends_assignments`.
 
