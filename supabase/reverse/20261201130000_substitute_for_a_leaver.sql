@@ -195,6 +195,7 @@ comment on function public.confirm_cover(uuid, jsonb) is
   'Confirms covers in one call, all or nothing (decision 3a): [{lesson, on_date, kind, staff}]. The caller arranges each lesson''s Section; its teacher is away then; whoever covers is on the staff, present and free in that period. Returns each cover''s id, keeping one already confirmed for the same person and kind.';
 
 alter table public.substitutions alter column absence_id set not null;
+comment on column public.substitutions.absence_id is null;
 
 -- recheck_covers() and answer_recheck() as migration 20261121150000 made them.
 
