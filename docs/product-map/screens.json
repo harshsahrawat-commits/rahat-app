@@ -1173,6 +1173,12 @@
      "at": "components/app/WaitingCard.tsx:98"
     },
     {
+     "label": "See the lessons (a card in Waiting for you)",
+     "does": "For whoever arranges substitutions, one card for each teacher whose lessons in their Sections will have no teacher in the next 14 days because her last day passes (#1106): 'Mrs Gupta's lessons have no teacher from Friday 1 January' ('today' once it has passed), 'Their last day is Thursday 31 December. A change in School set-up › Timetable starts the day it is made, so the admin gives each lesson to another teacher there on Friday 1 January.' (once it has passed, 'Their last day was Thursday 31 December. Until the admin gives each lesson to another teacher in School set-up › Timetable, each class needs someone.'), due on the first such day, until the admin gives each lesson away; opens the Substitution page on that day",
+     "calls": null,
+     "at": "components/app/WaitingCard.tsx:98"
+    },
+    {
      "label": "Call off / Keep the substitution (a card from Rahat in Waiting for you, on the home page and in the bell's panel)",
      "does": "For whoever arranges a substitution on a day the calendar now closes for its lesson: 'From Rahat', 'Call off Ms Rao's substitution for Period 4, Maths, 4-A on Friday 27 November?', 'The calendar now closes that day for 4-A. The substitution stands until you call it off.' Call off calls the substitution off as 'The school is closed that day now.' and tells whoever was to substitute and the teacher who is away; Keep the substitution leaves it. Once the holiday is taken back, a substitution called off that way comes back as 'Put Ms Rao's substitution … back?' with Put back and Leave it off. Says why if it couldn't (docs/recheck.md)",
      "calls": "app/actions/recheck.answerRecheck",
@@ -1788,6 +1794,7 @@
     "In each card a table of their lessons there in the order the day runs: the period and its times, the lesson ('English, 3-A') and its room, and the substitution: 'Over' once the period has ended today; 'Mr Mehta, substitute' with 'Change' and 'Call off' once confirmed; otherwise a choice of everyone free then ('No one yet', a name, '(principal)', ', 2 substitutions that day'), and 'Substitute (teaches the lesson)' or 'Supervision (sits with the class)'",
     "Under a period that needs a substitute, Rahat's suggestion, tagged 'Rahat': 'Mr Mehta. Free in Period 1, and teaches 3-A.', '... and teaches English.', '... with the fewest substitutions this month (1).', or 'Nobody is free in Period 1 within the school's substitution rules. You may still choose someone.'; the choice opens on it",
     "'Mr Das has left the school, so this needs a substitute again.' when whoever was to cover it has left",
+    "Below those away, 'Lessons of teachers who have left' with 'A substitution here is only for a teacher who is away. Until the admin gives each of these lessons to another teacher in School set-up › Timetable, find someone to take the class.', then a card for each teacher whose last day has passed and who still has lessons that day in the person's Sections that nobody has taken over (#1106): the name, 'Their last day was Monday 30 November. Nobody teaches these lessons now.' (on a day ahead before it has passed, 'Their last day is Monday 30 November. Nobody teaches these lessons after it.' and 'A change in the timetable starts the day it is made, so the admin gives them away on Tuesday 1 December.'), and a table of those lessons in the order the day runs, each with 'Nobody', or 'Over' once its period has ended today. Nothing there can be chosen or confirmed",
     "A teacher away with no lesson there that day: 'No lessons in your Classes that day.'",
     "'Confirm 2 substitutions' with 'Rahat checks again as you confirm that everyone is free then and not away.', and '2 substitutions confirmed.' after; a person chosen twice in one period ('Mr Mehta is chosen twice in Period 1. Choose someone else for one of them.'), or a period that ended while the page was open ('A period you chose is already over. Reload the page to see the periods that still need a substitute.'), is named before anything is sent",
     "With nobody away: 'Nobody is away on Tuesday 17 November in the Classes you arrange substitutions for.'; with no session that day, 'No session covers this day, so it has no timetable.'; with no bell times, 'This session has no bell times yet, so there are no periods to arrange.'",
@@ -1830,7 +1837,7 @@
      "label": "Today, Tomorrow, Thu 19 … (the strip of days)",
      "to": "/[school]/cover",
      "when": null,
-     "at": "app/[school]/cover/page.tsx:53"
+     "at": "app/[school]/cover/page.tsx:55"
     },
     {
      "label": "See your days left on the Leave page",
@@ -1859,7 +1866,7 @@
      ],
      "result": "opens",
      "note": "Whoever arranges substitutions sees the day for their Sections: an Arrangement in-charge for the Classes it names (the whole school when it names none), and the principal for every Class nobody holds it for (sections_i_arrange(), migration 20261115060000). Anyone else sees 'Substitutions are arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:82",
+     "at": "app/[school]/cover/page.tsx:84",
      "text": "const page = await readCoverPage(actor, day, today, calendars);"
     },
     {
@@ -1868,7 +1875,7 @@
      ],
      "result": "opens",
      "note": "The admin arranges no substitution, so sees 'Substitutions are arranged by others here'.",
-     "at": "app/[school]/cover/page.tsx:84",
+     "at": "app/[school]/cover/page.tsx:86",
      "text": "if (page.kind === \"not_yours\") {"
     },
     {
@@ -2127,20 +2134,20 @@
      "label": "← Back to your home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/cover/month/page.tsx:76"
+     "at": "app/[school]/cover/month/page.tsx:79"
     },
     {
      "label": "← October 2026 (Other months)",
      "to": "/[school]/cover/month",
      "when": null,
-     "at": "app/[school]/cover/month/page.tsx:84",
+     "at": "app/[school]/cover/month/page.tsx:87",
      "toNote": "the month before (?m=2026-10)"
     },
     {
      "label": "December 2026 → (Other months)",
      "to": "/[school]/cover/month",
      "when": "while substitution can already be arranged for a day of the month after",
-     "at": "app/[school]/cover/month/page.tsx:88",
+     "at": "app/[school]/cover/month/page.tsx:91",
      "toNote": "the month after (?m=2026-12)"
     }
    ],
@@ -2160,7 +2167,7 @@
      ],
      "result": "opens",
      "note": "The principal as the database counts them (schools_i_principal(): the Principal kind, not an in-charge of only some Classes), asked before anything is read, as the Salaries tile asks it.",
-     "at": "app/[school]/cover/month/page.tsx:62",
+     "at": "app/[school]/cover/month/page.tsx:65",
      "text": "if (!principal) notFound();"
     },
     {
@@ -2173,7 +2180,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the admin and whoever arranges substitutions included: 'This page doesn't exist.' beside the side menu, so nobody else learns it is there. A principal's account the database does not count as the principal (an in-charge of only some Classes) finds the same.",
-     "at": "app/[school]/cover/month/page.tsx:62",
+     "at": "app/[school]/cover/month/page.tsx:65",
      "text": "if (!principal) notFound();"
     },
     {
@@ -2334,7 +2341,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff of the school opens their own payslip for a month that has a record; any other month, or an address that is not a month, is not found. Only their own: the page asks for the person's own staff row, even for whoever looks after salaries.",
-     "at": "app/[school]/pay/[month]/page.tsx:39",
+     "at": "app/[school]/pay/[month]/page.tsx:41",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -2541,7 +2548,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds 'Look after salaries' at this school today: the Accounts kind by default (migration 20261115220000), or anyone the school gave the tick to; and the school's admin, as the admin (#1051, migration 20261125010000). The page asks the database's own schools_i_pay() before it reads anything.",
-     "at": "app/[school]/salaries/[month]/page.tsx:39",
+     "at": "app/[school]/salaries/[month]/page.tsx:41",
      "text": "const actor = await salariesForPage(school);"
     },
     {
@@ -2554,7 +2561,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, the other kinds of staff included, unless the school gave them 'Look after salaries': 'This page doesn't exist.' beside the side menu, so nobody else learns it is there.",
-     "at": "app/[school]/salaries/[month]/page.tsx:40",
+     "at": "app/[school]/salaries/[month]/page.tsx:42",
      "text": "if (!actor) notFound();"
     },
     {
@@ -2563,7 +2570,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a month, or a month after this one: 'This page doesn't exist.', before anything is asked.",
-     "at": "app/[school]/salaries/[month]/page.tsx:38",
+     "at": "app/[school]/salaries/[month]/page.tsx:40",
      "text": "if (!first || first > monthOf(today)) notFound();"
     },
     {
@@ -13835,7 +13842,7 @@
    "purpose": "One group's tests, for a teacher who keeps its marks or the school's admin (#1051), and 'Add a test'.",
    "shows": [
     "'← Results, 4-A' when they came from a Section's results, and always for the admin, who keeps the group without teaching it (the group's first Section's when none is named; #1051), or else '← Marks' when the person keeps more than one group by teaching; then the group as the heading, 'Mathematics, 8-B'",
-    "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
+    "'Tests': a table with Test (its name opening it), Held on, Out of, Marks due by, and Where it stands ('Marks being entered: 12 of 35', 'Every child has a mark: ready to publish', 'Published', 'Shared with parents'), newest first. With none: 'No tests yet. Add the first one below.'",
     "'Add a test': Name ('As your school calls it: Unit Test 1, PT-1, Half-Yearly.'), Out of, Held on, Marks due by ('The date your principal gave. If none was given, the date set for the exam week the test is in; otherwise a week after the test, or the next school day if that is a holiday.', optional), Term (optional, 'No term'), Part of assessment (optional, the school's words), 'Also add it for' with the other groups of the same subject and Class the person keeps ('Each class gets its own copy, published and shared on its own.'), and 'Add the test'",
     "Refusals beside the field: 'Give the test a name.', 'Write what the test is out of, as a number above 0.', 'The test has to be held inside the class's session.', 'Marks can't be due before the test is held.' and the like",
     "The side menu, with 'Marks' as the current place (none for the admin, whose menu has no Marks)"

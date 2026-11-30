@@ -19,6 +19,17 @@ export function phoneSignInEnabled(env: Env = process.env): boolean {
   return env.PHONE_SIGN_IN?.trim().toLowerCase() === "on";
 }
 
+/**
+ * The board's circulars on Rahat's clock (docs/board-circulars.md): the daily
+ * read of CBSE's page and each new circular's two lines. OFF until the reader
+ * has been measured on the bank of past circulars and the owner has seen the
+ * report (the AI model rule: a model's use is tested before it is decided);
+ * then BOARD_CIRCULARS=on in the deployment's environment switches both on.
+ */
+export function boardCircularsEnabled(env: Env = process.env): boolean {
+  return env.BOARD_CIRCULARS?.trim().toLowerCase() === "on";
+}
+
 // Cloudflare's published test site key that always passes (Turnstile docs,
 // "Testing"). supabase/config.toml pairs it with the matching test secret.
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";

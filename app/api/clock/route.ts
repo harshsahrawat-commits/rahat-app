@@ -5,6 +5,11 @@ import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
+import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
+import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
+import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
+import { jevAsker } from "@/lib/jev/system-one";
+import { boardCircularsEnabled } from "@/lib/feature-flags";
 import { requestsOutcome, runRequestsClock } from "@/lib/requests/clock";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,7 +22,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * then Rahat's chats after 30 days and its cards after 7
  * (lib/agent/clock.ts), then requests' upkeep and counters
  * (lib/requests/clock.ts), then the cards raised when the calendar changed
- * under a cover (lib/recheck/clock.ts), each reported on its own.
+ * under a cover (lib/recheck/clock.ts), then, once a day, CBSE's new
+ * circulars (lib/board-circulars/watch.ts) and, in the morning's first
+ * hours, their two plain lines (lib/board-circulars/reader.ts), each
+ * reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
  *
@@ -68,6 +76,26 @@ export async function POST(request: Request) {
   // Requests' upkeep and counters: the database's work too, and quick.
   const requests = await runRequestsClock(db);
   const recheck = await runRecheckClock(db);
+  // CBSE's page, once a day from early morning in India; a few downloads at
+  // most, started only before the run's moment to stop. Off until switched on
+  // (boardCircularsEnabled), when it reports itself skipped.
+  const circularsOn = boardCircularsEnabled();
+  const board = circularsOn
+    ? await runBoardClock(db, { fetchPage: firecrawlPage(), fetchFile: firecrawlFile(), now: () => new Date(), stopBy: runStarted + STOP_STARTING_MS })
+    : { outcome: "skipped" as const, kept: 0, notFetched: 0 };
+  // Each new circular's two lines and judgments: a few Claude and JEV calls
+  // in the morning's first hours, started only before the moment to stop.
+  // JEV gets longer than a notice's five seconds: nobody waits on the clock.
+  const boardReading = circularsOn
+    ? await runReaderClock(db, {
+        read: readCircularPdf,
+        asker: jevAsker(process.env, fetch, undefined, 15_000),
+        now: () => new Date(),
+        stopBy: runStarted + STOP_STARTING_MS,
+        // Ten seconds before the function is stopped, to record the run.
+        endBy: runStarted + maxDuration * 1000 - 10_000,
+      })
+    : { read: 0, failed: 0, waiting: 0 };
   const outcome = runOutcome(
     memoryOutcome(memory),
     habitsOutcome(habits),
@@ -75,19 +103,24 @@ export async function POST(request: Request) {
     rahatOutcome(rahat),
     requestsOutcome(requests),
     recheckOutcome(recheck),
+    // The circulars' parts count only when they ran: skipped (switched off,
+    // outside the morning, or already done today) or with nothing to read,
+    // they would turn a run whose every other part failed into a "partial".
+    ...(board.outcome === "skipped" ? [] : [boardOutcome(board)]),
+    ...(boardReading.read + boardReading.failed === 0 ? [] : [readerOutcome(boardReading)]),
   );
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, board, boardReading } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, board, boardReading }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

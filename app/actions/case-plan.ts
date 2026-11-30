@@ -216,6 +216,8 @@ export async function recordCasePlanGoAhead(slug: string, input: { planId?: unkn
   if (!input.on) {
     if (row.go_ahead_at === null) return done;
     const taken = await caseChange(m.supabase, "case_plans", m.caseId, row.id, { go_ahead_at: null, go_ahead_from: null });
+    // The plan stands applied on this go-ahead (migration 20261128140000).
+    if (taken.error?.hint === "case_plan_applied") return refuse(r.applied);
     if (taken.error) return failed("taking back the go-ahead", taken.error);
     if (taken.data === null) return refuse(r.gone);
     refresh(m);

@@ -2,7 +2,7 @@
 purpose: How Rahat keeps a school's principal, vice principal and admin up to date with the board's circulars (CBSE), and where each part is kept
 read_when: Changing the board circulars, the tick "Receive the board's circulars", or anything that reads CBSE's page
 kind: living
-verified: 2026-11-28 at d5dd800
+verified: 2026-11-29 at 94af30a
 ---
 # The board's circulars
 
@@ -26,9 +26,10 @@ change your report card layout". A Board circulars page keeps them all.
 - **The tick "Receive the board's circulars"**, marked "Not in Rahat yet." on the Kinds screen until
   the circulars reach a screen, (`circulars.receive`, `lib/permissions/catalogue.ts`)
   is on for the Principal kind, which the principal, the vice principal and the in-charges sit on,
-  and the school's admin holds it by being the admin (`admin_holds()`). A school ticks it for any
-  other kind, or gives it to one person, on the Kinds and staff screens
-  ([staff kinds](staff-kinds.md)). Like salaries, it is given or taken for the whole school only.
+  and the school's admin holds it by being the admin (`admin_holds()`). Once the circulars reach a
+  screen, a school can tick it for any other kind on the Kinds screen, or give it to one person on
+  their page, which hides a tick marked not built until then ([staff kinds](staff-kinds.md)). Like
+  salaries, it is given or taken for the whole school only.
 - **Only a school whose board is CBSE.** `school_board()` reads the board the admin typed on
   Settings ("CBSE", "Central Board of Secondary Education", in any case), the same words
   `isCbse()` in `lib/attendance-rules/setup.ts` reads. Another board, or none, receives nothing.
@@ -58,8 +59,90 @@ admission documents bucket does ([operations](operations.md), "The board circula
 asks permission before linking to its site, so Rahat shows its own copy labelled "Source: CBSE",
 not a link.
 
+## The watcher
+
+`lib/board-circulars/watch.ts`, run by Rahat's clock (`app/api/clock/route.ts`) every hour, works
+once a day, from 5 in India's morning:
+
+- **One request for the page**, `https://www.cbse.gov.in/cbsenew/cbse.html`, **through
+  Firecrawl** (`lib/board-circulars/firecrawl.ts`, its v2 scrape API, fresh with `maxAge: 0`). CBSE
+  answers 403 to a request that names Rahat (checked on 29 November 2026), and Harsh chose Firecrawl
+  over passing Rahat off as a browser (29 November 2026). Firecrawl takes no `If-None-Match`, so the
+  page is read whole each day and the check keeps no ETag. No retries: a failed check, a refusal
+  by CBSE included (`metadata.statusCode`), waits for the next day.
+- **The list** is read by `parseLatest()` in `lib/board-circulars/cbse-page.ts`: the `<ul>` after
+  the heading "Latest @ CBSE", each live `<li>` (HTML comments are taken out of the whole page
+  first, so old markup in them cannot cut the list short), known by its first link, with its title
+  (no file size, at most 500 characters) and its dd/mm/yyyy date: the one outside the links, or else
+  the last in the first link, so a last date in the title is not taken for the day it was posted. The test holds real entries of the page as read on 28 November 2026. A page without the list
+  is a failed check, never a quiet day.
+- **Only entries dated in the last 30 days** are kept, at most 15 a day: older ones were news
+  before Rahat watched, and an undated one cannot be placed in time. Those past the 15 wait for the
+  next day like a copy not fetched (below).
+- **Each new PDF is downloaded once**, through Firecrawl unparsed (`parsers: []`, the file as
+  base64), refused when its first bytes are not a PDF or it passes 20 MB, stored at `cbse/<id>.pdf`, and its row written. A link that is not a PDF is kept with its
+  title and date only. A circular whose copy could not be fetched or stored is left for the next
+  day, and that day's check keeps no ETag, so the next request reads the whole page again. A
+  run of the clock with no time left records no check at all, so a later hour that day still checks.
+- **Each check is a row in `board_checks`**: changed (with how many were kept), unchanged, or
+  failed with a short plain reason, which becomes "Rahat couldn't check CBSE today". The clock's
+  own run records the counts too (`clock_runs.summary.board`).
+
+Fetching sits behind `fetchPage` and `fetchFile`, so a change of fetcher touches those two only.
+
+**What Firecrawl costs** (its billing docs, read on 29 November 2026): one credit for the page and
+one for each new PDF, also when CBSE answers with an error page. CBSE posts a few circulars a week,
+so about 2 credits a day and 40 to 80 a month, well inside the free plan's 1,000 a month; a paid plan
+starts at US$19 a month for 5,000. The key is `FIRECRAWL_API_KEY` (`.env.example`), set in Vercel
+for Production; without it each day's check is recorded as failed with "Rahat has no Firecrawl key."
+
+The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest, but
+removes files from the `documents` bucket only, so the copies in `board-circulars` stay behind
+with no row (#1110); the next day's check keeps the last 30 days' circulars again under new names.
+
+## The switch
+
+Both the watcher and the reader run only when `BOARD_CIRCULARS=on` (`lib/feature-flags.ts`,
+`.env.example`). It stays off on production until the bank's paid check below has been judged and
+the circulars reach a screen.
+
+## The reader
+
+`lib/board-circulars/reader.ts`, on the same clock, reads each circular the watcher kept with a
+copy, from 5 to 9 in India's morning, at most 5 a run, the oldest first, while the run has time:
+
+- **One bounded Claude call** (`DEFAULT_MODEL` at `CIRCULAR_EFFORT`, `lib/ai-models.ts`), with no
+  retry and at most a minute, less when the clock's run has less left once JEV's half-minute and the
+  save are allowed for; with under 20 seconds to give it, the circular waits for the next hour. It reads
+  Rahat's copy of the PDF and answers in a fixed shape: the **two plain lines** (what it is about;
+  what it asks of schools and by when, or "For information: schools need do nothing."), a short
+  **account** for the judgments, and **the sentence that gives its last date, copied word for
+  word**. A Hindi or bilingual circular is read into English.
+- **The date is never the model's.** `lib/board-circulars/dates.ts` reads CBSE's ways of writing
+  a date from the quote (30.11.2026, 30/11/2026, 30th November 2026, November 30, 2026) and takes
+  the last one, if it falls on or after the circular's own date and within a year of it. "Within
+  15 days of this letter" gives no date: Rahat shows "act, no date given" rather than work one out.
+- **JEV judges the account** (`lib/board-circulars/judgments.ts`, the candidate the owner liked
+  on 1 November 2026) in one request: a Noul "does it ask schools to do anything?" with a Choice
+  of by a date / no date / information, read only above 0.7; one Noul per stage (Foundational,
+  Preparatory, Middle, Secondary, Senior Secondary) and one for every Class; one for assessment
+  and report cards. The code decides from the answers. Without TypeSafe's key, or when JEV fails,
+  only what code can tell is kept: a date the circular gives means "by a date", otherwise
+  information, with no Classes.
+- **One row of `board_circular_readings`** keeps the lines, the decision, the model and every JEV
+  answer with the quote. A circular is tried on the day it was kept and the day after, in the
+  morning's four hours, so a PDF the model cannot read costs at most eight tries and is then
+  shown by its title alone.
+
+**The bank** (`lib/board-circulars/bank.ts`) holds thirty past circulars, 22 July to 17 November
+2026, marked on 28 November 2026 by a Claude reader from the PDFs (the owner may change any mark),
+with the close calls flagged. Its free test checks that the code reads every marked date from the
+circular's own words. `npm run circulars:read` (`reader.live.test.ts`, skipped by default) reads
+all thirty for real through Firecrawl with the three keys (Anthropic, TypeSafe, Firecrawl), and writes report.json and
+report.md with every line, quote, JEV answer and miss, and the cost. The 0.7 and 0.5 lines are set
+from that report before the switch is turned on.
+
 ## Still to build
 
-The watcher on Rahat's clock and the reader of each new circular, the items in For your
-information and Waiting for you, and the Board circulars page come in the next pull requests of
-this flow; this document grows with each.
+The items in For your information and Waiting for you, and the Board circulars page, come in the
+next pull requests of this flow; this document grows with each.

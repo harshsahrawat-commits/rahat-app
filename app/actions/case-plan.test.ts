@@ -219,6 +219,14 @@ describe("the heads' go-ahead", () => {
     expect(await recordCasePlanGoAhead("sunrise", { planId: id(61), on: false })).toEqual({ ok: true, value: undefined });
     expect(sent(s, "case_change", "case_plans")[0]!.p_change).toEqual({ go_ahead_at: null, go_ahead_from: null });
   });
+
+  it("keeps the go-ahead while the plan stands applied, and says to put it back first", async () => {
+    setup(
+      { case_plans: [version(1, { ...checked, go_ahead_at: "2026-11-27T07:00:00Z", go_ahead_from: "Mrs Kapoor" })] },
+      { "case_change:case_plans": { data: null, error: { message: "the go-ahead stays", code: "23514", hint: "case_plan_applied" } } },
+    );
+    expect(await recordCasePlanGoAhead("sunrise", { planId: id(61), on: false })).toEqual({ ok: false, error: r.applied });
+  });
 });
 
 describe("the owner's answers the plan waits on", () => {

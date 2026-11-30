@@ -41,7 +41,7 @@ export async function generateMetadata({
   return {
     title: (await isAdminOf(school))
       ? ADMIN_COPY.titles.forArea(subjectsCopy(DEFAULT_TERMS).title)
-      : undefined,
+      : ADMIN_COPY.titles.refused,
   };
 }
 

@@ -51,6 +51,17 @@ export const PLANNER_EFFORT = "medium";
 export const LIST_LAYOUT_EFFORT = "medium";
 
 /**
+ * Sent with DEFAULT_MODEL when Rahat reads a board circular for a school's
+ * principal (lib/board-circulars/reader.ts; the owner, 31 October 2026): a
+ * page or few of a CBSE circular into two plain lines, a short account and
+ * the sentence that gives its last date, copied. "low", as for the kinds'
+ * proposals: a short, well-defined reading, a few a week for every school at
+ * once. To be measured on the bank of past circulars (`npm run
+ * circulars:read`) before it is changed.
+ */
+export const CIRCULAR_EFFORT = "low";
+
+/**
  * The model that rebuilds a school's own report card as a layout ("Show Rahat
  * your card", lib/documents/example-reader.ts): Claude Opus 5.5, the owner's
  * pick (3 November 2026: "lets go with opus then") after Sonnet 5.5, Opus 5.5

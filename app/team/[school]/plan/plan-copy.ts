@@ -83,6 +83,7 @@ export const PLAN_COPY = {
     hasGoAhead: "The heads' go-ahead is already recorded on a version. Take it back there first.",
     openChoices: "The heads still have a choice to make in this version.",
     cannotRead: "Rahat can't read this version.",
+    applied: "This version stands applied to the school, so its go-ahead stays. Put the plan back first.",
   },
 } as const;
 
