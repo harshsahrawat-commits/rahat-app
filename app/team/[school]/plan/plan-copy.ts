@@ -59,12 +59,17 @@ export const PLAN_COPY = {
   },
   gaps: {
     title: "Your answer on what Rahat does not do yet",
-    lead: "The plan tells the heads, for each of these, whether Rahat is building it for every school or does not plan it.",
+    lead: "The plan tells the heads, for each of these, whether Rahat is building it for this school, building it for every school, or does not plan it. Built for this school, it is a part of Rahat switched on for them, ready for any later school that needs it.",
     none: "Nothing in the case needs this answer.",
     need: (why: string) => `Rahat would need: ${why}`,
+    buildHere: "Building it for this school",
     build: "Building it for every school",
     notPlanned: "Not planned",
-    answered: { build_for_every_school: "Your answer: Rahat is building this for every school.", not_planned: "Your answer: this is not planned." } as Record<OwnerAnswer, string>,
+    answered: {
+      build_for_this_school: "Your answer: Rahat is building this for this school.",
+      build_for_every_school: "Your answer: Rahat is building this for every school.",
+      not_planned: "Your answer: this is not planned.",
+    } as Record<OwnerAnswer, string>,
     change: "Change the answer",
   },
   choices: {

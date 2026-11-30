@@ -3,8 +3,9 @@
 //
 // Wipes the test-era data from one Supabase project (issue #8): every stored
 // file in the `documents` bucket (downloaded first), every row in every
-// `public` table except the global vocab, and every sign-in account. The
-// schema, the migration history, the bucket and its policies stay.
+// `public` table except the global vocab and the product's own tables (the
+// library of modules), and every sign-in account. The schema, the migration
+// history, the bucket and its policies stay.
 //
 //   npm run wipe:test-data -- --local --report
 //   npm run wipe:test-data -- --project-ref <ref> --report
@@ -29,6 +30,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   APPLY_FLAG,
   BUCKET,
+  PRODUCT_TABLES,
   WipeRefusal,
   buildTruncateStatement,
   checkConfirmation,
@@ -40,6 +42,7 @@ import {
   expectedConfirmation,
   parseArgs,
   verifyAfter,
+  wipedTables,
 } from "./wipe-school-data-lib.mjs";
 
 const USAGE = `Usage:
@@ -350,7 +353,7 @@ async function main() {
     if (!tableNames.includes("vocab")) {
       throw new WipeRefusal("public.vocab is missing, so the global vocab rows cannot be kept");
     }
-    const truncateSql = buildTruncateStatement(tableNames);
+    const truncateSql = buildTruncateStatement(wipedTables(tableNames));
     const keepDir = resolve(/** @type {string} */ (flags.keepBlobs));
     mkdirSync(keepDir, { recursive: true });
 
@@ -359,9 +362,10 @@ async function main() {
     console.log("2. In one transaction (lock_timeout 30s): keep the global vocab rows aside, then");
     console.log(`   ${truncateSql}`);
     console.log("   and put the global vocab rows back. Tables, in that order:");
-    for (const t of [...tableNames].sort()) console.log(`     public.${t}`);
+    for (const t of [...wipedTables(tableNames)].sort()) console.log(`     public.${t}`);
+    console.log(`   Left as they are, the product's own: ${PRODUCT_TABLES.map((t) => `public.${t}`).join(", ")}.`);
     console.log(`3. Delete ${before.authUsers} users through the Auth admin API.`);
-    console.log("4. Verify read-only: every table 0 rows except vocab, auth.users 0, bucket empty, migrations unchanged.");
+    console.log("4. Verify read-only: every table 0 rows except vocab and the product's own, auth.users 0, bucket empty, migrations unchanged.");
 
     const expected = expectedConfirmation(target);
     console.log(`\nType exactly  ${expected}  and press Enter to continue, anything else to stop.`);
@@ -393,7 +397,7 @@ async function main() {
       const kept = await db.query("select count(*)::int as n from wipe_vocab_global");
       line("global vocab rows set aside", kept.rows[0].n);
       await db.query(truncateSql);
-      line("truncated tables", tableNames.length);
+      line("truncated tables", wipedTables(tableNames).length);
       const restored = await db.query("insert into public.vocab select * from wipe_vocab_global");
       line("global vocab rows put back", restored.rowCount);
       await db.query("commit");

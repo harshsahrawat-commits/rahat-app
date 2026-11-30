@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-30 at f25c62f
+verified: 2026-11-30 at b5433d7
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -921,8 +921,8 @@ document the heads can read in ten minutes:
 - **Where the school said two things**, for the heads to choose.
 - **What Rahat does not do yet**, with the owner's answer on each: being
   built for this school, being built for every school, or not planned (the
-  founder, 28 November 2026, adding "for this school"; the plan screen offers
-  the first answer once A16 is built).
+  founder, 28 November 2026, adding "for this school"; the plan screen has
+  offered all three since A16).
 
 It never names who said what, and it never lets a role do the naming. A
 finding carries a role only when at least three of the chosen people hold
@@ -1094,6 +1094,21 @@ the loader's connection that refuses any database not on this machine.
     ([departments](departments.md)).
   - *Modules.* Only the Rahat team adds a module or switches one on or off for
     a school; the school's admin switches the ordinary settings.
+
+**As built (A16).**
+
+- **Modules for one school** (migration `20261128200000`): `rahat_modules`
+  is the library, one row a module, added only by the migration that builds
+  it and read by anyone signed in, since it names no school; it starts empty.
+  `school_modules` holds each school's switches with their history: a row is
+  born on, is switched off once and never reopened, so switching back on is a
+  new row; the school's staff read it, and only Rahat's own applying writes
+  it, with nobody signed in. The test-data wipe leaves the library as it is
+  (`PRODUCT_TABLES` in `scripts/wipe-school-data-lib.mjs`). A gap's owner's
+  answer may now be `build_for_this_school`: the plan screen offers
+  "Building it for this school", and the heads read "Rahat is building this
+  for your school." Nothing writes a switch yet, and School set-up does not
+  list a school's modules yet: both come with the first module.
 
 ### 5.6 Rahat as a colleague
 
@@ -1297,7 +1312,7 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
 | A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
-| A16 | Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
+| A16 | Built (section 5.5, "As built (A16)"). Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
 | A17 | Checking the library before a gap: each gap marked as already built, partly built or new after a look at the code, the code graph, the shared development memory and the product map, with what was found; the plan cannot be checked while a gap is unmarked | Change 8 |
 
 Seventeen pull requests and about eight database changes, counted from this table;

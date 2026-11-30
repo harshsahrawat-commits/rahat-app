@@ -17,7 +17,7 @@ import { choicesView, gapsView, PLAN_COPY, planBody, planNow, planPdfHref, sameP
  * heads and the lines that hold a chosen person's name, checks it (decision
  * 4), shows it to the heads and records their go-ahead. Beside it are the
  * two answers the plan waits on from him: whether Rahat is building each
- * thing it does not do yet for every school, and which account the heads
+ * thing it does not do yet for this school, for every school or not at all, and which account the heads
  * chose where the school said two things.
  *
  * FOR THE TEAM ONLY, as the case's own page: the check is repeated here

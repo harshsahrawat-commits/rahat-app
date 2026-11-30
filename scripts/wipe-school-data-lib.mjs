@@ -316,6 +316,24 @@ function quoteIdent(name) {
 }
 
 /**
+ * The tables that hold the product itself, not anything a school put there:
+ * the library of modules, which only a module's own migration fills
+ * (supabase/migrations/20261128200000_school_modules.sql). A wipe leaves them
+ * as they are, because no migration runs again to fill them. Nothing
+ * outside the wipe refers to a school from them, and a table that refers to
+ * them (school_modules) is still emptied.
+ */
+export const PRODUCT_TABLES = Object.freeze(["rahat_modules"]);
+
+/**
+ * The tables a wipe empties: every public table but the product's own.
+ * @param {string[]} tables  bare table names in schema public
+ */
+export function wipedTables(tables) {
+  return tables.filter((t) => !PRODUCT_TABLES.includes(t));
+}
+
+/**
  * One TRUNCATE over every table in `public`, named one by one. There is no
  * CASCADE on purpose: with every public table listed none is needed, and
  * without it Postgres refuses rather than silently reaching a table that is
@@ -401,7 +419,7 @@ export function verifyAfter(input) {
   /** @type {string[]} */
   const problems = [];
   for (const { table, rows } of input.tableCounts) {
-    if (table === "vocab") continue;
+    if (table === "vocab" || PRODUCT_TABLES.includes(table)) continue;
     if (rows !== 0) problems.push(`public.${table} still has ${rows} rows`);
   }
   if (input.vocabAfter.rows !== input.vocabBefore.rows) {
