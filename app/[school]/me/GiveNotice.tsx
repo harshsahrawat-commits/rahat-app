@@ -136,6 +136,8 @@ export default function GiveNotice({
                 min={earliest}
                 onChange={(e) => {
                   setLastDay(e.target.value);
+                  // A changed day or note is a new press: a key kept from before would bring back the old notice.
+                  key.current = null;
                   setError(null);
                 }}
                 after={[dayWithWeekday(lastDay), short].filter(Boolean).join(". ") || null}
@@ -151,6 +153,8 @@ export default function GiveNotice({
                 rows={3}
                 onChange={(e) => {
                   setNote(e.target.value);
+                  // A changed day or note is a new press: a key kept from before would bring back the old notice.
+                  key.current = null;
                   setError(null);
                 }}
                 readOnly={busy}

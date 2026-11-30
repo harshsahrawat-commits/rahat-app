@@ -44,3 +44,9 @@ export const GIVE_NOTICE_WORDS = {
     tryAgain: "Rahat couldn't save that. Try again.",
   },
 } as const;
+
+/** The admin's Confirm on a notice of leaving, when it cannot save. */
+export const CONFIRM_WORDS = {
+  gone: "This notice was taken back or has changed since the page opened. Reload the page to see it as it is now.",
+  notAdmin: "Only the admin confirms a notice.",
+} as const;

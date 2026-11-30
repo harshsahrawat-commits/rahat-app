@@ -55,6 +55,19 @@ export function noticeShortWords(input: { lastDay: string; from: string; noticeD
 }
 
 /**
+ * The short-notice words beside a last day the admin types on the staff form
+ * (check 8, Mr Khan), or null. Counted from the day the person gave notice or,
+ * with none, from today. Nothing is said when a last day was already saved
+ * (the admin is moving it, and the notice was weighed when it was first
+ * saved), nor for a day already past, which catches the records up rather
+ * than gives notice.
+ */
+export function typedDayShortWords(input: { typed: string; saved: string | null; givenOn: string | null; today: string; days: number }): string | null {
+  if (!input.typed || input.saved || input.typed < input.today) return null;
+  return noticeShortWords({ lastDay: input.typed, from: input.givenOn ?? input.today, noticeDays: input.days });
+}
+
+/**
  * A member of staff's notice, checked and tidied as give_leaving_notice()
  * keeps it, or the first thing wrong: a real day from today on, and a note of
  * at most 500 characters (counted as the database counts them). The day

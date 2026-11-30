@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { GIVE_NOTICE_WORDS } from "@/lib/leaving/notice-words";
+import { CONFIRM_WORDS, GIVE_NOTICE_WORDS } from "@/lib/leaving/notice-words";
 
 /**
  * "Give notice" and "Take back" on My details (docs/leaving-plan.md, Part 1),
@@ -11,26 +11,28 @@ import { GIVE_NOTICE_WORDS } from "@/lib/leaving/notice-words";
  * database's (migration 20261130120000, the tenant-isolation suite).
  */
 
-const { mockStaffForAction, mockRevalidatePath } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockUpdateStaffMember } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
+  mockUpdateStaffMember: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
+vi.mock("./setup-staff", () => ({ updateStaffMember: mockUpdateStaffMember }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/attendance/register", () => ({ todayInIndia: () => "2026-11-02" }));
 
-import { giveLeavingNotice, takeBackLeavingNotice } from "./leaving-notice";
+import { confirmLeavingNotice, giveLeavingNotice, takeBackLeavingNotice } from "./leaving-notice";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SCHOOL = id(1);
 const KEY = id(9);
 const w = GIVE_NOTICE_WORDS.errors;
 
-function setup(responses: MockResponses = {}) {
+function setup(responses: MockResponses = {}, role = "teacher") {
   const supabase = createMockSupabase({ user: { id: id(3) }, responses });
   mockStaffForAction.mockResolvedValue({
     ok: true,
-    actor: { supabase, schoolId: SCHOOL, slug: "greenfield", staffId: id(7), role: "teacher", fullName: "Mrs Gupta", codes: [] },
+    actor: { supabase, schoolId: SCHOOL, slug: "greenfield", staffId: id(7), role, fullName: "Mrs Gupta", codes: [] },
   });
   return supabase;
 }
@@ -113,5 +115,40 @@ describe("taking a notice back", () => {
     const db = setup();
     expect(await takeBackLeavingNotice("greenfield", "nope")).toEqual({ ok: false, error: w.tryAgain });
     expect(rpcs(db)).toEqual([]);
+  });
+});
+
+describe("check 1, and the admin confirms it: Confirm saves the last day of Mrs Gupta's notice as it stands now", () => {
+  const GUPTA = id(7);
+  const NOTICE = id(5);
+  const rest = { name: "Mrs Gupta", kindId: id(11), designationId: null, joinedOn: "2020-06-01" };
+
+  it("reads her open notice again and saves its last day, Thursday 31 December, through the admin's own Save", async () => {
+    const db = setup({ "staff_leaving_notices.select": { data: [{ id: NOTICE, last_day: "2026-12-31" }], error: null } }, "admin");
+    mockUpdateStaffMember.mockResolvedValue({ ok: true, id: GUPTA, backWords: null });
+    expect(await confirmLeavingNotice("greenfield", GUPTA, NOTICE, rest)).toEqual({ ok: true, id: GUPTA, backWords: null, lastDay: "2026-12-31" });
+    expect(mockUpdateStaffMember).toHaveBeenCalledWith("greenfield", GUPTA, { ...rest, leftOn: "2026-12-31" });
+    const read = db.callsFor("staff_leaving_notices");
+    expect(read).toContainEqual(expect.objectContaining({ method: "is", args: ["taken_back_at", null] }));
+    expect(read).toContainEqual(expect.objectContaining({ method: "is", args: ["settled_at", null] }));
+    expect(read).toContainEqual(expect.objectContaining({ method: "eq", args: ["staff_id", GUPTA] }));
+  });
+
+  it("saves nothing once Mrs Gupta has taken the notice back, and says the page was out of date", async () => {
+    setup({ "staff_leaving_notices.select": { data: [], error: null } }, "admin");
+    expect(await confirmLeavingNotice("greenfield", GUPTA, NOTICE, rest)).toEqual({ ok: false, error: CONFIRM_WORDS.gone });
+    expect(mockUpdateStaffMember).not.toHaveBeenCalled();
+  });
+
+  it("only the admin confirms a notice", async () => {
+    setup({ "staff_leaving_notices.select": { data: [{ id: NOTICE, last_day: "2026-12-31" }], error: null } }, "principal");
+    expect(await confirmLeavingNotice("greenfield", GUPTA, NOTICE, rest)).toEqual({ ok: false, error: CONFIRM_WORDS.notAdmin });
+    expect(mockUpdateStaffMember).not.toHaveBeenCalled();
+  });
+
+  it("a failed read saves nothing and asks to try again", async () => {
+    setup({ "staff_leaving_notices.select": { data: null, error: { code: "42501", message: "denied" } } }, "admin");
+    expect(await confirmLeavingNotice("greenfield", GUPTA, NOTICE, rest)).toEqual({ ok: false, error: w.tryAgain });
+    expect(mockUpdateStaffMember).not.toHaveBeenCalled();
   });
 });

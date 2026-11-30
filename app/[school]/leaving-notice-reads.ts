@@ -16,11 +16,13 @@ import { readData } from "@/lib/supabase/read-guard";
 
 type Reader = Pick<StaffActor, "supabase" | "schoolId">;
 
-/** The names of the people the notices are from, as the school knows them. */
-async function namesOf({ supabase, schoolId }: Reader, ids: readonly string[]): Promise<Map<string, string>> {
+type Person = { name: string; leftOn: string | null };
+
+/** The people the notices are from, as the school knows them: their names and the last day saved now. */
+async function peopleOf({ supabase, schoolId }: Reader, ids: readonly string[]): Promise<Map<string, Person>> {
   if (ids.length === 0) return new Map();
-  const rows = readData(await supabase.from("staff").select("id, full_name, email").eq("school_id", schoolId).in("id", [...new Set(ids)])) ?? [];
-  return new Map(rows.map((r) => [r.id, r.full_name ?? r.email ?? ""] as const));
+  const rows = readData(await supabase.from("staff").select("id, full_name, email, left_on").eq("school_id", schoolId).in("id", [...new Set(ids)])) ?? [];
+  return new Map(rows.map((r) => [r.id, { name: r.full_name ?? r.email ?? "", leftOn: r.left_on }] as const));
 }
 
 /** Every open notice of the school, the oldest first. */
@@ -35,11 +37,15 @@ export async function readOpenStaffNotices(reader: Reader): Promise<OpenStaffNot
         .is("settled_at", null)
         .order("given_at", { ascending: true }),
     ) ?? [];
-  const names = await namesOf(reader, rows.map((r) => r.staff_id));
-  return rows.map((r) => ({ id: r.id, staffId: r.staff_id, name: names.get(r.staff_id) ?? "", lastDay: r.last_day, note: r.note, givenAt: r.given_at }));
+  const people = await peopleOf(reader, rows.map((r) => r.staff_id));
+  return rows.map((r) => ({ id: r.id, staffId: r.staff_id, name: people.get(r.staff_id)?.name ?? "", lastDay: r.last_day, note: r.note, givenAt: r.given_at }));
 }
 
-/** The notices the admin's Save settled since `since` (an ISO time), the newest first. */
+/**
+ * The notices the admin's Save settled since `since` (an ISO time), the newest
+ * first. A notice whose last day the admin has since cleared or moved is left
+ * out, so the principal is never told of a day that no longer stands.
+ */
 export async function readSettledStaffNotices(reader: Reader, since: string): Promise<SettledStaffNotice[]> {
   const rows =
     readData(
@@ -51,11 +57,11 @@ export async function readSettledStaffNotices(reader: Reader, since: string): Pr
         .order("settled_at", { ascending: false }),
     ) ?? [];
   const settled = rows.filter((r): r is typeof r & { settled_at: string; settled_last_day: string } => r.settled_at !== null && r.settled_last_day !== null);
-  const names = await namesOf(reader, settled.map((r) => r.staff_id));
-  return settled.map((r) => ({
+  const people = await peopleOf(reader, settled.map((r) => r.staff_id));
+  return settled.filter((r) => people.get(r.staff_id)?.leftOn === r.settled_last_day).map((r) => ({
     id: r.id,
     staffId: r.staff_id,
-    name: names.get(r.staff_id) ?? "",
+    name: people.get(r.staff_id)?.name ?? "",
     lastDay: r.last_day,
     note: r.note,
     givenAt: r.given_at,

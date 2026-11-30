@@ -27,7 +27,8 @@ import {
 } from "@/app/actions/setup-staff";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { leavingEnds, leavingGivesBack } from "@/lib/school/still-running";
-import { NOTICE_WORDS, noticeShortWords } from "@/lib/leaving/notice";
+import { NOTICE_WORDS, noticeShortWords, typedDayShortWords } from "@/lib/leaving/notice";
+import { confirmLeavingNotice } from "@/app/actions/leaving-notice";
 import type { SetupField } from "@/lib/school/setup-result";
 import type { Terms } from "@/lib/terms";
 import { ADMIN_COPY } from "../copy";
@@ -56,7 +57,7 @@ export type StaffView = {
 };
 
 /** A member of staff's open notice, as their row shows it. */
-export type StaffNoticeView = { lastDay: string; note: string | null; givenOn: string };
+export type StaffNoticeView = { id: string; lastDay: string; note: string | null; givenOn: string };
 
 /**
  * The school's notice period for staff and today in India, for the words
@@ -273,25 +274,25 @@ export function StaffRow({
           pending={confirm.pending}
           error={confirm.error}
           onConfirm={() => {
-            // With no name saved, the edit form opens with the day filled in, so the admin sees the name box before saving.
-            if (person.noName) {
+            // With no name or no kind saved, the edit form opens with the day filled in, so the admin sees the box to fill before saving.
+            if (person.noName || !person.kindId) {
               setConfirmDay(person.notice!.lastDay);
               setEditing(true);
               return;
             }
             confirm.run(
               () =>
-                // Confirming is the admin's own Save of the last day: the database settles the notice with it.
-                updateStaffMember(school, person.id, {
+                // Confirming is the admin's own Save of the last day, read again from the notice as it stands now: the database settles the notice with it.
+                confirmLeavingNotice(school, person.id, person.notice!.id, {
                   name: person.name,
                   kindId: person.kindId ?? "",
                   designationId: person.designationId,
                   joinedOn: person.joinedOn,
-                  leftOn: person.notice!.lastDay,
                 }),
               {
                 onDone: (result) => {
-                  const saved = NOTICE_WORDS.confirmedSaved(person.name, dayWithWeekday(person.notice!.lastDay) ?? person.notice!.lastDay);
+                  const day = ("lastDay" in result && result.lastDay) || person.notice!.lastDay;
+                  const saved = NOTICE_WORDS.confirmedSaved(person.name, dayWithWeekday(day) ?? day);
                   onSaid(result.backWords ? `${saved} ${result.backWords}` : saved);
                 },
               },
@@ -453,10 +454,7 @@ function StaffEditForm({
   const errorFor = (at: StaffField) => (field === at ? action.error : null);
   // A last day typed now, counted from the notice they gave or, with none, from today (check 8, Mr Khan):
   // said beside the day, never a refusal (the owner's question 4).
-  const short =
-    leftOn && leftOn !== (person.leftOn ?? "")
-      ? noticeShortWords({ lastDay: leftOn, from: person.notice?.givenOn ?? noticeRule.today, noticeDays: noticeRule.days })
-      : null;
+  const short = typedDayShortWords({ typed: leftOn, saved: person.leftOn, givenOn: person.notice?.givenOn ?? null, today: noticeRule.today, days: noticeRule.days });
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">

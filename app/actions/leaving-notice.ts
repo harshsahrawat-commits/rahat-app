@@ -15,7 +15,9 @@
 import { revalidatePath } from "next/cache";
 import { todayInIndia } from "@/lib/attendance/register";
 import { checkStaffNotice } from "@/lib/leaving/notice";
-import { GIVE_NOTICE_WORDS } from "@/lib/leaving/notice-words";
+import { CONFIRM_WORDS, GIVE_NOTICE_WORDS } from "@/lib/leaving/notice-words";
+import { isAdminRole } from "@/lib/roles";
+import { updateStaffMember, type StaffEdit, type StaffEditResult } from "./setup-staff";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
 
@@ -75,4 +77,40 @@ export async function takeBackLeavingNotice(slug: string, noticeId: string): Pro
   if (error) return { ok: false, error: refusal(error, "take_back_leaving_notice") };
   revalidatePath(`/${slug}/me`);
   return { ok: true };
+}
+
+/**
+ * The admin's Confirm on a member of staff's open notice: the notice is read
+ * again, and its last day as it stands now is saved through the admin's own
+ * Save (updateStaffMember), which the database's trigger then settles it
+ * with. A notice taken back since the page opened, or given again with
+ * another day, saves nothing, so a page left open never saves a day the
+ * person withdrew.
+ */
+export async function confirmLeavingNotice(
+  slug: string,
+  staffId: string,
+  noticeId: string,
+  rest: Omit<StaffEdit, "leftOn">,
+): Promise<(StaffEditResult & { lastDay?: string }) | { ok: false; error: string }> {
+  if (!isUuid(staffId) || !isUuid(noticeId)) return { ok: false, error: CONFIRM_WORDS.gone };
+  const gate = await staffForAction(slug);
+  if (!gate.ok) return { ok: false, error: gateRefusal(gate.refusal) };
+  if (!isAdminRole(gate.actor.role)) return { ok: false, error: CONFIRM_WORDS.notAdmin };
+  const { data, error } = await gate.actor.supabase
+    .from("staff_leaving_notices")
+    .select("id, last_day")
+    .eq("id", noticeId.toLowerCase())
+    .eq("staff_id", staffId.toLowerCase())
+    .eq("school_id", gate.actor.schoolId)
+    .is("taken_back_at", null)
+    .is("settled_at", null);
+  if (error) {
+    console.error("[leaving-notice] confirm read failed:", error);
+    return { ok: false, error: words.tryAgain };
+  }
+  const notice = (data ?? [])[0];
+  if (!notice) return { ok: false, error: CONFIRM_WORDS.gone };
+  const saved = await updateStaffMember(slug, staffId, { ...rest, leftOn: notice.last_day });
+  return saved.ok ? { ...saved, lastDay: notice.last_day } : saved;
 }

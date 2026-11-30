@@ -165,14 +165,14 @@ export async function readOpenNotices(
   supabase: ServerSupabase,
   schoolId: string,
   staffId?: string,
-): Promise<Map<string, { lastDay: string; note: string | null; givenOn: string }>> {
+): Promise<Map<string, { id: string; lastDay: string; note: string | null; givenOn: string }>> {
   let query = supabase
     .from("staff_leaving_notices")
-    .select("staff_id, last_day, note, given_at")
+    .select("id, staff_id, last_day, note, given_at")
     .eq("school_id", schoolId)
     .is("taken_back_at", null)
     .is("settled_at", null);
   if (staffId) query = query.eq("staff_id", staffId);
   const rows = readData(await query) ?? [];
-  return new Map(rows.map((r) => [r.staff_id, { lastDay: r.last_day, note: r.note, givenOn: istDayOf(r.given_at) }] as const));
+  return new Map(rows.map((r) => [r.staff_id, { id: r.id, lastDay: r.last_day, note: r.note, givenOn: istDayOf(r.given_at) }] as const));
 }

@@ -13701,7 +13701,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:249",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -14207,6 +14207,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/actions/leaving-notice.ts:99",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
@@ -14473,6 +14478,11 @@
      "from": "screen"
     },
     {
+     "action": "leaving-notice.confirmLeavingNotice",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:31",
+     "from": "screen"
+    },
+    {
      "action": "setup-abilities.recordAbility",
      "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:20",
      "from": "screen"
@@ -14599,7 +14609,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:249",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:250",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -15102,6 +15112,11 @@
     },
     {
      "gate": "isAdminRole",
+     "at": "app/actions/leaving-notice.ts:99",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
      "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
@@ -15475,6 +15490,11 @@
     {
      "action": "setup-staff.updateStaffMember",
      "at": "app/[school]/admin/staff/StaffManager.tsx:23",
+     "from": "screen"
+    },
+    {
+     "action": "leaving-notice.confirmLeavingNotice",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:31",
      "from": "screen"
     },
     {
@@ -52805,6 +52825,11 @@
    ],
    "gates": [
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave/read.ts:479",
+     "from": "screen"
+    },
+    {
      "gate": "notFound",
      "at": "app/[school]/me/page.tsx:41",
      "from": "screen"
@@ -52812,6 +52837,16 @@
     {
      "gate": "staffForPage",
      "at": "app/[school]/me/page.tsx:40",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/actions/leaving-notice.ts:99",
+     "from": "screen"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
      "from": "screen"
     },
     {
@@ -52902,11 +52937,6 @@
     {
      "gate": "staffRoleIn",
      "at": "app/[school]/layout.tsx:169",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/leave/read.ts:479",
      "from": "layout"
     },
     {
@@ -53037,11 +53067,6 @@
     {
      "gate": "isAdminRole",
      "at": "lib/documents/issuer-cards.ts:42",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "lib/school/admin-action.ts:53",
      "from": "layout"
     }
    ],

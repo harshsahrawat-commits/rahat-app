@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 984507f
+verified: 2026-11-30 at 7ad30f8
 ---
 # When someone leaves the school
 
@@ -121,10 +121,37 @@ Every giving, taking back and settling is in the events ledger, and nothing
 is deleted. Each function takes the lock the Save or Record leaving it meets
 also takes, so whichever comes first is seen by the other: a notice given or
 told first is settled by the Save or Record leaving that follows, and one
-that comes after them is refused or taken back with its own words. The screens come next in the plan: "Give notice" on My details,
-"Tell the school Aarav is leaving" on his page, the admin's Confirm, the
-office's Record leaving filled in from the family's notice, and the words for
-a last day that comes with less notice than the school asks for.
+that comes after them is refused or taken back with its own words.
+
+The screens (L5's second pull request; the words and sums in
+`lib/leaving/notice.ts`):
+
+- **Mrs Gupta, on My details**, has "Leaving the school": "Give notice" with
+  her last day and a note for the admin (`app/[school]/me/GiveNotice.tsx`,
+  `app/actions/leaving-notice.ts`), then her notice and "Take back" until the
+  admin saves the day, and after that the day saved.
+- **The admin** has an item in Waiting for you for each open notice, opening
+  her page in School set-up, where her row carries the notice and "Confirm".
+  Confirm reads the notice again and saves its day as it stands now through
+  the same Save as Edit (`confirmLeavingNotice()`, then `updateStaffMember()`),
+  which settles the notice; a notice taken back since the page opened saves
+  nothing. To save another day the admin presses Edit. With no name or no
+  kind saved, Confirm opens the edit form with the day filled in.
+- **The principal** is told in For your information once the admin's Save
+  settles a notice, with the day saved (the plan's reading 2), for as long as
+  that day still stands as the person's last day.
+- **A last day with less notice** than the school's `staff_notice_days` says
+  "Less than the school's 30 days' notice" beside the day on My details, on
+  the admin's banner and on the edit form (counted from the notice, or from
+  today when there is none, as for Mr Khan), and is still saved. The edit
+  form says nothing when it moves a last day already saved, or for a day
+  already past, which catches the records up.
+- **School set-up, Settings** has "Notice period", the two boxes for staff
+  and families; an empty box is Rahat's 30 days. `leaver_access_days` gets
+  its box with L10, when it starts to do something.
+
+The family's screens ("Tell the school Aarav is leaving" on his page, and the
+office's Record leaving filled in from it) follow in the next pull request.
 
 ## Emails that carry files
 

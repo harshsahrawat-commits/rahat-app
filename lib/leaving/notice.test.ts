@@ -10,6 +10,7 @@ import {
   noticeShortWords,
   noticeWaitingItem,
   shortNotice,
+  typedDayShortWords,
 } from "./notice";
 
 describe("check 1: Greenfield School asks for 30 days' notice; Mrs Gupta gives notice on Monday 2 November for a last day of Thursday 31 December, and the admin confirms it", () => {
@@ -71,5 +72,29 @@ describe("how much notice is enough", () => {
 
   it("the admin's item without a note says when the notice was given", () => {
     expect(noticeWaitingItem("greenfield", { id: "n2", staffId: "s2", name: "Mr Khan", lastDay: "2026-11-16", note: null, givenAt: "2026-11-16T05:00:00Z" }).detail).toBe("Given on 16 November 2026");
+  });
+});
+
+describe("when the admin types a last day on the staff form", () => {
+  const rule = { today: "2026-12-20", days: 30 };
+
+  it("Mr Khan's last day typed the day he resigns, with no notice given, is less than the school's 30 days' notice", () => {
+    expect(typedDayShortWords({ typed: "2026-12-20", saved: null, givenOn: null, ...rule })).toBe("Less than the school's 30 days' notice");
+  });
+
+  it("a day typed for a notice given on Monday 2 November counts from that day", () => {
+    expect(typedDayShortWords({ typed: "2026-12-31", saved: null, givenOn: "2026-11-02", ...rule })).toBeNull();
+  });
+
+  it("moving Mrs Gupta's saved last day from 31 December to 5 January says nothing about notice: she gave it long ago", () => {
+    expect(typedDayShortWords({ typed: "2027-01-05", saved: "2026-12-31", givenOn: null, ...rule })).toBeNull();
+  });
+
+  it("a last day already past, typed to catch the records up, says nothing about notice", () => {
+    expect(typedDayShortWords({ typed: "2026-11-30", saved: null, givenOn: null, ...rule })).toBeNull();
+  });
+
+  it("an empty box says nothing", () => {
+    expect(typedDayShortWords({ typed: "", saved: null, givenOn: null, ...rule })).toBeNull();
   });
 });
