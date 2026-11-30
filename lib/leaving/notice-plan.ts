@@ -187,7 +187,7 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
   for (const g of open) {
     const her = herGroup.get(g.groupId)!;
     const herSlots = new Set(her.slots.map(slotKey));
-    const found: { swap: Swap; knows: number; load: number }[] = [];
+    const found: { swap: Swap; knows: number; load: number; principal: boolean }[] = [];
     for (const c of colleagues) {
       if (!c.subjects.has(her.subjectId)) continue;
       if (c.isPrincipal && rules.principal !== "last") continue;
@@ -213,11 +213,21 @@ export function noticePlan(t: NoticeTimetable, rules: PlanRules): NoticePlan {
       }
       if (moves.length !== clashes.length) continue;
       const sec = her.sectionIds.some((id) => c.sections.has(id)) ? 1 : 0;
-      found.push({ swap: { staffId: c.staffId, name: c.name, moves }, knows: sec, load: (given.get(c.staffId)?.size ?? 0) + c.coversThisMonth });
+      found.push({ swap: { staffId: c.staffId, name: c.name, moves }, knows: sec, load: (given.get(c.staffId)?.size ?? 0) + c.coversThisMonth, principal: c.isPrincipal });
     }
-    const best = found.sort(
-      (a, b) => a.swap.moves.length - b.swap.moves.length || b.knows - a.knows || a.load - b.load || a.swap.name.localeCompare(b.swap.name, "en") || a.swap.staffId.localeCompare(b.swap.staffId),
-    )[0];
+    // As the long-leave plan does: the principal only when no other colleague's swap fits, then the fewest moves,
+    // then the school's substitution order (who knows the class first, or the fewest given and covered first).
+    const others = found.filter((f) => !f.principal);
+    const best = (others.length > 0 ? others : found).sort((a, b) => {
+      const knowsMore = b.knows - a.knows;
+      const fewer = a.load - b.load;
+      return (
+        a.swap.moves.length - b.swap.moves.length ||
+        (rules.order === "knows_the_class" ? knowsMore || fewer : fewer || knowsMore) ||
+        a.swap.name.localeCompare(b.swap.name, "en") ||
+        a.swap.staffId.localeCompare(b.swap.staffId)
+      );
+    })[0];
     if (!best) continue;
     swaps.set(g.groupId, best.swap);
     // Planned as if approved, so two swaps never count on the same free period.
@@ -340,4 +350,25 @@ export function sameNoticeItems(a: NoticeItems, b: NoticeItems): boolean {
       .sort()
       .join("|");
   return key(a) === key(b);
+}
+
+/**
+ * The Class teacher posts the plan is made from. Hers are those she holds on
+ * her last day, the posts apply_notice_plan() hands on, less any already
+ * handed over and any whose Section already has someone else from the
+ * handover day (the admin named the next Class teacher in School set-up, so
+ * Apply would be refused). Everyone else's are those they hold from the
+ * handover day, when the next Class teacher would begin: a colleague whose
+ * own post ends with her last day is free to take hers.
+ */
+export function classTeachersForPlan(
+  staffId: string,
+  onLastDay: readonly { staffId: string; sectionId: string }[],
+  onHandoverDay: readonly { staffId: string; sectionId: string }[],
+  handed: ReadonlySet<string>,
+): { staffId: string; sectionId: string }[] {
+  const others = onHandoverDay.filter((c) => c.staffId !== staffId);
+  const takenThen = new Set(others.map((c) => c.sectionId));
+  const hers = onLastDay.filter((c) => c.staffId === staffId && !handed.has(c.sectionId) && !takenThen.has(c.sectionId));
+  return [...hers, ...others];
 }

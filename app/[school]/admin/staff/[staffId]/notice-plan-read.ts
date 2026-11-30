@@ -7,8 +7,9 @@
  * is read back here from notice_plan_changes (migration 20261201120000).
  *
  * The plan is made from the timetable of the session the handover day falls
- * in (or the first to begin after it): everyone's lessons then, the Class
- * teachers on her last day, the substitutions each colleague took this
+ * in (or the first to begin after it): everyone's lessons then, her Class
+ * teacher posts on her last day and everyone's from the handover day, the
+ * substitutions each colleague took this
  * month and the school's substitution rules. A class or post Apply has
  * handed over already is not planned again.
  *
@@ -18,7 +19,7 @@
  */
 
 import { addDays, type DatedCalendar } from "@/lib/calendar/days";
-import { handoverDay, noticePlan, type NoticePlan } from "@/lib/leaving/notice-plan";
+import { classTeachersForPlan, handoverDay, noticePlan, type NoticePlan } from "@/lib/leaving/notice-plan";
 import type { PlanRules } from "@/lib/leave/long-leave-plan";
 import { readSchoolSettings } from "@/lib/settings/read";
 import type { createClient } from "@/lib/supabase/server";
@@ -75,24 +76,28 @@ export async function readNoticePlan(
   if (!session) return { kind: "nothing" };
 
   const month = monthOf(today);
-  const [data, staff, joined, booked, classTeachers, monthCovers, settings, changes] = await Promise.all([
-    readSession(supabase, schoolId, session, from, true),
-    readStaff(supabase, schoolId, today),
-    allPages((a, b) => supabase.from("staff").select("id, joined_on").eq("school_id", schoolId).order("id").range(a, b)),
-    // Substitutions arranged from the handover day on: the timetable's guard counts their periods busy.
-    readBooked(supabase, schoolId, from),
-    // The Class teachers on her last day: the posts she held then are the ones the plan hands on.
+  const classTeachersOn = (day: string) =>
     allPages((a, b) =>
       supabase
         .from("responsibility_assignments")
         .select("staff_id, section_id")
         .eq("school_id", schoolId)
         .eq("code", "class_teacher")
-        .lte("valid_from", leftOn)
-        .or(`valid_to.is.null,valid_to.gte.${leftOn}`)
+        .lte("valid_from", day)
+        .or(`valid_to.is.null,valid_to.gte.${day}`)
         .order("id")
         .range(a, b),
-    ),
+    );
+  const [data, staff, joined, booked, onLastDay, onHandoverDay, monthCovers, settings, changes] = await Promise.all([
+    readSession(supabase, schoolId, session, from, true),
+    readStaff(supabase, schoolId, today),
+    allPages((a, b) => supabase.from("staff").select("id, joined_on").eq("school_id", schoolId).order("id").range(a, b)),
+    // Substitutions arranged from the handover day on: the timetable's guard counts their periods busy.
+    readBooked(supabase, schoolId, staffId, from),
+    // The Class teachers on her last day (the posts she held then are the ones the plan hands on)
+    // and from the handover day (who already holds a post when the next Class teacher would begin).
+    classTeachersOn(leftOn),
+    classTeachersOn(from),
     // "Fewest substitutions this month", counted as the Substitution page counts them (#868).
     readCountedCovers(supabase, schoolId, month.from, month.to, calendars),
     readSchoolSettings(supabase, schoolId),
@@ -113,6 +118,8 @@ export async function readNoticePlan(
   const handedGroups = new Set(handed.flatMap((c) => (c.kind === "group" && c.teaching_group_id ? [c.teaching_group_id] : [])));
   const handedPosts = new Set(handed.flatMap((c) => (c.kind === "class_teacher" && c.section_id ? [c.section_id] : [])));
 
+  const posts = (rows: readonly { staff_id: string; section_id: string | null }[]) =>
+    rows.flatMap((c) => (c.section_id ? [{ staffId: c.staff_id, sectionId: c.section_id }] : []));
   const joinedOn = new Map(joined.map((p) => [p.id, p.joined_on] as const));
 
   // Subject names by subject, from the groups' own words.
@@ -135,9 +142,7 @@ export async function readNoticePlan(
       subjectNames,
       staff: staff.map((p) => ({ ...p, joinedOn: joinedOn.get(p.id) ?? null })),
       booked,
-      classTeachers: classTeachers.flatMap((c) =>
-        c.section_id && !(c.staff_id === staffId && handedPosts.has(c.section_id)) ? [{ staffId: c.staff_id, sectionId: c.section_id }] : [],
-      ),
+      classTeachers: classTeachersForPlan(staffId, posts(onLastDay), posts(onHandoverDay), handedPosts),
       coversThisMonth: coversByStaff(monthCovers),
     },
     rules,
@@ -159,8 +164,13 @@ export async function readNoticePlan(
   return { kind: "plan", leftOn, session: { name: session.name, endsOn: session.endsOn }, plan, rules, handedOver };
 }
 
-/** Each substitution arranged from a day on, as the period of the week its substitute is booked in. */
-async function readBooked(supabase: ServerSupabase, schoolId: string, from: string): Promise<{ staffId: string; weekday: number; periodId: string }[]> {
+/**
+ * Each substitution arranged from a day on, as the period of the week its
+ * substitute is booked in. A substitution for one of her own lessons is left
+ * out: Apply calls it off when it hands that lesson's class over, so it does
+ * not keep its substitute busy.
+ */
+async function readBooked(supabase: ServerSupabase, schoolId: string, staffId: string, from: string): Promise<{ staffId: string; weekday: number; periodId: string }[]> {
   const covers = await allPages((a, b) =>
     supabase
       .from("substitutions")
@@ -175,11 +185,11 @@ async function readBooked(supabase: ServerSupabase, schoolId: string, from: stri
   const lessons = (
     await Promise.all(
       inPieces([...new Set(covers.map((c) => c.lesson_id))]).map((ids) =>
-        allPages((a, b) => supabase.from("lessons").select("id, period_id").eq("school_id", schoolId).in("id", ids).order("id").range(a, b)),
+        allPages((a, b) => supabase.from("lessons").select("id, period_id, staff_id").eq("school_id", schoolId).in("id", ids).order("id").range(a, b)),
       ),
     )
   ).flat();
-  const periodOf = new Map(lessons.map((l) => [l.id, l.period_id] as const));
+  const periodOf = new Map(lessons.flatMap((l) => (l.staff_id === staffId ? [] : [[l.id, l.period_id] as const])));
   return covers.flatMap((c) => {
     const periodId = periodOf.get(c.lesson_id);
     return periodId ? [{ staffId: c.staff_id, weekday: isoWeekday(c.on_date), periodId }] : [];
