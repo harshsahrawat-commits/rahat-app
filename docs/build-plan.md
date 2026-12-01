@@ -619,7 +619,7 @@ a time. A cook is a builder, a station is a lane, and the oven is the database.
 | The flows finishing in step 6 | The groundwork (step 7) |
 | Departments' records (D1) | Capability 6's case file (A1), which reads and proposes departments |
 | Capability 6's rehearsal on NextGen (A8) | Emailed questions to real people (A9) and a real school on the live system (A13) |
-| Capability 6, through applying a plan and the suggestions route (A1 to A12, A14 and A15) | The first type of user of step 9. A13, a real school on the live system, is built and rehearsed on a local database with the rest; its run on production waits for #135's checklist and the owner's go, and that wait does not hold up step 9 |
+| Capability 6, through applying a plan and Feedback and ideas (A1 to A12, F1 to F3 in place of A14, and A15) | The first type of user of step 9. A13, a real school on the live system, is built and rehearsed on a local database with the rest; its run on production waits for #135's checklist and the owner's go, and that wait does not hold up step 9 |
 
 **Side by side, one in each lane**
 

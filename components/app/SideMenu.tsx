@@ -35,6 +35,7 @@ import {
   Luggage,
   Mail,
   Megaphone,
+  MessageSquareHeart,
   MessageSquareText,
   MessagesSquare,
   NotebookPen,
@@ -216,6 +217,10 @@ export default function SideMenu({
           {/* Everyone's: their own salary, month by month, with each payslip; never anyone else's (docs/pay.md; the owner's 1b and 3a). */}
           <li>
             <MenuLink href={`/${school}/pay`} icon={Wallet} move="fill" label={MENU_COPY.myPay} current={place === "pay"} />
+          </li>
+          {/* Everyone's: what they tell the Rahat team, read by the Rahat team alone and never by anyone at the school (docs/adapting-plan.md, section 5.8; the owner, 28 November 2026). */}
+          <li>
+            <MenuLink href={`/${school}/feedback`} icon={MessageSquareHeart} move="beat" label={MENU_COPY.feedback} current={place === "feedback"} />
           </li>
           <li>
             <MenuLink href={`/${school}/me`} icon={CircleUserRound} move="grow" label={SIGN_OUT_COPY.myDetails} current={place === "me"} />

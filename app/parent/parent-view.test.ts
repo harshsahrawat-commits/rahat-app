@@ -301,6 +301,8 @@ describe("the side menu", () => {
     expect(parentPlace("/parent/me")).toEqual({ kind: "me" });
     expect(parentPlace("/parent/memory")).toEqual({ kind: "memory" });
     expect(parentPlace("/parent/chats")).toEqual({ kind: "chats" });
+    expect(parentPlace("/parent/feedback")).toEqual({ kind: "feedback" });
+    expect(parentPlace("/parent/feedback/")).toEqual({ kind: "feedback" });
   });
 
   it("raises Notices on the family's notices and on each notice's own page (#448)", () => {

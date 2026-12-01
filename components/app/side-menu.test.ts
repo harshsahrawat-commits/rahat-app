@@ -67,6 +67,7 @@ describe("which place the menu raises as the current page", () => {
     expect(currentPlace("/dev-school/chats", "dev-school")).toBe("chats");
     expect(currentPlace("/dev-school/pay", "dev-school")).toBe("pay");
     expect(currentPlace("/dev-school/pay/2026-10", "dev-school")).toBe("pay");
+    expect(currentPlace("/dev-school/feedback", "dev-school")).toBe("feedback");
     expect(currentPlace("/dev-school/salaries", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/salaries/2026-10/9f2a", "dev-school")).toBe("salaries");
     expect(currentPlace("/dev-school/cover", "dev-school")).toBe("cover");
@@ -201,6 +202,13 @@ describe("what the staff menu holds", () => {
     expect(menu.indexOf("/pay`")).toBeLessThan(menu.indexOf("/me`"));
   });
 
+  it("gives everyone Feedback and ideas at the foot, after My pay and before My details (docs/adapting-plan.md, section 5.8)", () => {
+    // Not behind a condition: the comment before it is stripped to {}.
+    expect(menu).toMatch(/<\/li>\s*\{\}\s*<li>\s*<MenuLink href=\{`\/\$\{school\}\/feedback`\}/);
+    expect(menu.indexOf("/feedback`")).toBeGreaterThan(menu.indexOf("/pay`"));
+    expect(menu.indexOf("/feedback`")).toBeLessThan(menu.indexOf("/me`"));
+  });
+
   it("gives the principal and the admin Classes, under Home, in the school's own word for its Classes", () => {
     expect(menu.indexOf("/classes`")).toBeGreaterThan(menu.indexOf("/your-class`"));
     expect(menu.indexOf("/classes`")).toBeLessThan(menu.indexOf("/students`"));
@@ -326,6 +334,12 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{CALENDAR_PATH\}/);
     expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{GUIDE_PATH\}/);
     expect(parentMenu).toMatch(/\{family\.staff \? \(\s*<li>\s*<MenuLink href="\/app"/);
+  });
+
+  it("offers Feedback and ideas once there is a child, after My memory and before My details (docs/adapting-plan.md, section 5.8)", () => {
+    expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{FEEDBACK_PATH\}/);
+    expect(parentMenu.indexOf("href={FEEDBACK_PATH}")).toBeGreaterThan(parentMenu.indexOf("href={MEMORY_PATH}"));
+    expect(parentMenu.indexOf("href={FEEDBACK_PATH}")).toBeLessThan(parentMenu.indexOf('href="/parent/me"'));
   });
 
   it("learns the family only from the parent endpoint, takes every read a page makes, and keeps what it shows when a read fails", () => {

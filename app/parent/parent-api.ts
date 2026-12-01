@@ -612,3 +612,18 @@ export function closeMemory(entryId: string, until: string | null): Promise<Load
 export function forgetMemory(entryId: string): Promise<Loaded<null>> {
   return request(`/api/parent/memory/${encodeURIComponent(entryId)}`, () => null, { method: "DELETE" });
 }
+
+// ── Feedback and ideas: what the parent sent the Rahat team at each school (docs/adapting-plan.md, section 5.8, F1) ──
+
+/** One piece the parent sent, as the endpoint answers it. */
+export type SentFeedbackRow = { id: string; words: string; sent_at: string };
+
+/** What the parent has sent the Rahat team about Rahat at one school, newest first. */
+export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[]>> {
+  return request(`/api/parent/feedback?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.sent) ? (b.sent as SentFeedbackRow[]) : []));
+}
+
+/** One piece of feedback or an idea. The key is the screen's own id for this Send, so a repeated Send writes one piece. */
+export function sendFeedback(piece: { schoolId: string; key: string; words: string }): Promise<Loaded<null>> {
+  return request("/api/parent/feedback", () => null, post(piece));
+}

@@ -37,6 +37,8 @@ export const MENU_COPY = {
   chats: "Your chats",
   /** The person's own pay, month by month, at the foot above My details (docs/pay.md; the owner's 1b). */
   myPay: "My pay",
+  /** What the person tells the Rahat team, at the foot above My details; read by the Rahat team alone (docs/adapting-plan.md, section 5.8; the owner, 28 November 2026). */
+  feedback: "Feedback and ideas",
   collapse: "Collapse menu",
   expand: "Expand menu",
 } as const;
@@ -84,6 +86,7 @@ export type MenuPlace =
   | "chats"
   | "memory"
   | "pay"
+  | "feedback"
   | "me";
 
 /**
@@ -115,6 +118,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("chats")) return "chats";
   if (under("memory")) return "memory";
   if (under("pay")) return "pay";
+  if (under("feedback")) return "feedback";
   if (under("me")) return "me";
   return null;
 }
@@ -152,7 +156,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * 2026; and Salaries' note slides out and My pay's wallet opens a little,
  * added with salaries on 16 November 2026; and Cover's person with a tick
  * steps up, added with cover the same day; and Leave's suitcase rolls on,
- * added with leave on 17 November 2026. Once,
+ * added with leave on 17 November 2026; and Feedback and ideas' bubble with
+ * a heart beats once, added with it on 28 November 2026. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */
@@ -177,6 +182,7 @@ export const ICON_MOVES = {
   fill: "motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-110 motion-safe:group-hover/row:rotate-6",
   step: "motion-safe:group-hover/row:translate-x-[2px] motion-safe:group-hover/row:-translate-y-[1px] motion-safe:group-hover/row:scale-105",
   roll: "motion-safe:group-hover/row:translate-x-[3px] motion-safe:group-hover/row:rotate-6",
+  beat: "motion-safe:group-hover/row:scale-115",
 } as const;
 
 export type IconMove = keyof typeof ICON_MOVES;
