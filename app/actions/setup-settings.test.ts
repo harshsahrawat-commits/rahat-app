@@ -510,6 +510,33 @@ describe("saveSchoolDetails", () => {
   });
 });
 
+describe("saveSchoolDetails and the affiliation number", () => {
+  const SAVED = { name: "NextGen School", board: "CBSE", udise_code: null, affiliation_no: null };
+
+  it("saves NextGen's affiliation number 2130456 and records it with what it was", async () => {
+    const supabase = setup({ "schools.select": { data: SAVED }, "schools.update": { data: [{ id: SCHOOL }] } });
+    expect(await saveSchoolDetails("sunrise", { name: "NextGen School", board: "CBSE", udise: "", affiliation: " 2130456 " })).toEqual({ ok: true, id: SCHOOL });
+    const chain = supabase.callsFor("schools");
+    expect(argsOf(chain.slice(chain.findIndex((c) => c.method === "update")), "update")).toEqual([
+      { name: "NextGen School", board: "CBSE", udise_code: null, affiliation_no: "2130456" },
+    ]);
+    expect(mockRecordEvent.mock.calls[0]![1]).toMatchObject({ payload: { affiliation_no: { from: null, to: "2130456" } } });
+  });
+
+  it("a change that sends no affiliation number, such as Rahat changing the board, leaves it as it is", async () => {
+    const supabase = setup({ "schools.select": { data: { ...SAVED, affiliation_no: "2130456" } }, "schools.update": { data: [{ id: SCHOOL }] } });
+    expect(await saveSchoolDetails("sunrise", { name: "NextGen School", board: "ICSE", udise: "" })).toEqual({ ok: true, id: SCHOOL });
+    const chain = supabase.callsFor("schools");
+    expect(argsOf(chain.slice(chain.findIndex((c) => c.method === "update")), "update")).toEqual([{ name: "NextGen School", board: "ICSE", udise_code: null }]);
+  });
+
+  it("refuses one longer than 40 letters before asking the database anything", async () => {
+    setup();
+    expect(await saveSchoolDetails("sunrise", { name: "NextGen School", board: "", udise: "", affiliation: "1".repeat(41) })).toMatchObject({ ok: false, field: "affiliation" });
+    expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+});
+
 describe("saveParentsMayMessage", () => {
   it("checks the choice before asking the database anything", async () => {
     setup();

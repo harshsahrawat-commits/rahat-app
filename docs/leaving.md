@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-01 at 46ff6b8
+verified: 2026-12-01 at eadb489
 ---
 # When someone leaves the school
 
@@ -245,7 +245,10 @@ Before the office records a child leaving, "Record leaving" lists what already d
 
 ## The school transfer package
 
-Built so far: the database underneath (L8a of [leaving-plan.md](leaving-plan.md), Part 7; migration `20261202120000`), and Rahat's clock with the office's side (L8b). The family's side and the affiliation number box come in L8c.
+Built: the database underneath (L8a of [leaving-plan.md](leaving-plan.md), Part 7; migration `20261202120000`), Rahat's clock with the office's side (L8b), and the family's side with the affiliation number box (L8c). Sending it to the new school comes in L9.
+
+- **For the family.** Above his documents on his page, "School transfer package" reads the same line and offers "Download the whole package": the browser fetches each ready document the family already sees in their list and joins them into one PDF, the cover page first, then the TC, a character certificate, his report cards and the progress record (`familyPackage()`, `app/parent/DocumentsSection.tsx`, read from `GET /api/parent/children/[studentId]/transfer-package`). These are exactly the documents the cover page lists (`transfer_cover_parts()`, compared on a real database in `supabase/rls.integration.test.ts`): an earlier copy stays in until its correction is shown to the family. The card shows even before any document reaches them, and a "Too many at once" from the download route is waited out (up to three tries) rather than failing the join. Each still downloads on its own below.
+- **The affiliation number.** The admin types it in Settings, "School details", beside the board and UDISE code (`checkSchoolDetails()`, `saveSchoolDetails()`); the cover page prints it. A change that sends none, such as Rahat changing the board, leaves it as it is.
 
 - **On the child's page.** For the office and the admin, once his last day is recorded, "School transfer package" reads "Aarav's school transfer package: 4 of 5 ready" and lists each part that applies with its number and date, or what it still waits on: the transfer certificate and character certificate from the school's formats, and the progress record and cover page "Rahat makes it on the evening of the last day" (`app/[school]/students/[studentId]/TransferPackage.tsx`, words in `lib/leaving/transfer-package.ts`). While the cover page is still to come, it says which of his APAAR ID and PEN the school has none of (`transfer_ids_missing()`), since the cover page prints a blank line for each. From the last day it offers "Marked in UDISE+" (`app/actions/transfer-package.ts`), and once marked says on which day.
 - **Waiting for you.** Whoever records a child leaving by their own place (the office) gets "Release Aarav Mehta in UDISE+", detailed 'Mark as "Left School with TC": TC NGPS/CT/2026-27/0004 of 14 December 2026', or that the TC is still needed, opening the package on his page (`udiseItem()`, read in `app/[school]/leaving-notice-reads.ts`).

@@ -504,13 +504,16 @@ function detailsRefusal(check: Extract<DetailsCheck, { ok: false }>): Refusal {
       return { ok: false, error: words.boardTooLong, field: "board" };
     case "udise":
       return { ok: false, error: words.notUdise, field: "udise" };
+    case "affiliation":
+      return { ok: false, error: words.affiliationTooLong, field: "affiliation" };
   }
 }
 
 /**
- * Saves the school's name, board and UDISE code as the admin. Only what
- * changed is recorded in the ledger, with what it was before; saving the
- * details unchanged writes nothing.
+ * Saves the school's name, board and UDISE code as the admin, and its
+ * affiliation number when the form sends one (left out, it stays as it is).
+ * Only what changed is recorded in the ledger, with what it was before;
+ * saving the details unchanged writes nothing.
  */
 export async function saveSchoolDetails(slug: string, input: DetailsInput): Promise<SetupResult> {
   const checked = checkSchoolDetails(input);
@@ -521,13 +524,18 @@ export async function saveSchoolDetails(slug: string, input: DetailsInput): Prom
 
   const current = await actor.supabase
     .from("schools")
-    .select("name, board, udise_code")
+    .select("name, board, udise_code, affiliation_no")
     .eq("id", actor.schoolId)
     .maybeSingle();
   const before = current.data;
   if (current.error || !before) return failed("school read", current.error ?? "no row");
 
-  const next = { name: checked.name, board: checked.board, udise_code: checked.udise };
+  const next: { name: string; board: string | null; udise_code: string | null; affiliation_no?: string | null } = {
+    name: checked.name,
+    board: checked.board,
+    udise_code: checked.udise,
+  };
+  if (checked.affiliation !== undefined) next.affiliation_no = checked.affiliation;
   const changes = Object.fromEntries(
     (Object.keys(next) as (keyof typeof next)[])
       .filter((key) => before[key] !== next[key])

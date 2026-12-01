@@ -1,18 +1,22 @@
 /**
  * The school's details in Settings: its name, its board and its UDISE code,
  * the three columns `schools` has held since June (migration
- * 20260627120001). The checks here are shared by the form and by
+ * 20260627120001), and the board's affiliation number (migration
+ * 20261202120000), which the cover page of a leaving child's school transfer
+ * package prints. The checks here are shared by the form and by
  * saveSchoolDetails (app/actions/setup-settings.ts). Pure, so details.test.ts
  * tests them directly.
  *
  * The board is the school's own words. Rahat offers a few one-tap
  * suggestions, and the school can always type something else: nothing
- * national is built in (docs/school-architecture.md, part 11), and nothing in
- * Rahat reads the board or the UDISE code yet. The name is what parents see
+ * national is built in (docs/school-architecture.md, part 11), and the cover
+ * page of a leaving child's transfer package prints the board, the UDISE
+ * code and the affiliation number. The name is what parents see
  * beside their child.
  *
- * The database does not check these columns, so these checks are the only
- * ones; the limits are generous.
+ * The database does not check the first three columns, so these checks are
+ * the only ones there; the limits are generous. The affiliation number's
+ * limit matches the database's own check.
  */
 
 import { cleanName } from "@/lib/school/validate";
@@ -24,11 +28,18 @@ export const BOARD_SUGGESTIONS = ["CBSE", "CISCE", "State board", "IB", "Cambrid
 /** A UDISE code as it is written in the government's records: 11 digits. */
 export const UDISE_DIGITS = 11;
 
-export type DetailsInput = { name: string; board: string; udise: string };
+/** The board's affiliation number, as the cover page of a leaving child's transfer package prints it (L8c): at most this long. */
+export const AFFILIATION_MAX = 40;
+
+/**
+ * What the form sends. `affiliation` is left out by callers that do not show
+ * it (Rahat's own changes to the name or board), and then stays as it is.
+ */
+export type DetailsInput = { name: string; board: string; udise: string; affiliation?: string };
 
 export type DetailsCheck =
-  | { ok: true; name: string; board: string | null; udise: string | null }
-  | { ok: false; field: "name" | "board" | "udise"; reason: "missing" | "too_long" | "not_udise" };
+  | { ok: true; name: string; board: string | null; udise: string | null; affiliation?: string | null }
+  | { ok: false; field: "name" | "board" | "udise" | "affiliation"; reason: "missing" | "too_long" | "not_udise" };
 
 /**
  * The details as they are stored: the name and board trimmed, with runs of
@@ -48,5 +59,10 @@ export function checkSchoolDetails(input: Partial<DetailsInput> | null | undefin
     return { ok: false, field: "udise", reason: "not_udise" };
   }
 
-  return { ok: true, name, board: board === "" ? null : board, udise: udise === "" ? null : udise };
+  const checked = { ok: true as const, name, board: board === "" ? null : board, udise: udise === "" ? null : udise };
+  if (input?.affiliation === undefined) return checked;
+  // The affiliation number is the board's own, such as "2130456" or "KA-123/2019": kept as typed, trimmed (schools_affiliation_no_check).
+  const affiliation = cleanName(input.affiliation);
+  if (affiliation.length > AFFILIATION_MAX) return { ok: false, field: "affiliation", reason: "too_long" };
+  return { ...checked, affiliation: affiliation === "" ? null : affiliation };
 }

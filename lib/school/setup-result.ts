@@ -16,6 +16,7 @@ export type SetupField =
   | "value"
   | "board"
   | "udise"
+  | "affiliation"
   // Staff (step 4a)
   | "email"
   | "kind"

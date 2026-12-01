@@ -58,7 +58,7 @@ import { PrimaryButton, SecondaryButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { choiceHeading, settingsCopy, type SettingsCopy } from "./copy";
-import { BOARD_SUGGESTIONS, checkSchoolDetails, type DetailsInput } from "./details";
+import { AFFILIATION_MAX, BOARD_SUGGESTIONS, checkSchoolDetails, type DetailsInput } from "./details";
 import { classRenames } from "./rename";
 
 const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
@@ -90,7 +90,7 @@ export default function SettingsManager({
   answersGivenAgain,
 }: {
   school: string;
-  /** The school's name, board and UDISE code as saved; "" for none. */
+  /** The school's name, board, UDISE code and affiliation number as saved; "" for none. */
   details: DetailsInput;
   settings: SchoolSettings;
   terms: Terms;
@@ -122,25 +122,30 @@ export default function SettingsManager({
 }
 
 // ─── the school's details ────────────────────────────────────────────────────
-// A whole row of the grid, with its three fields side by side on a wide
-// screen: the name is the only one Rahat uses today.
+// A whole row of the grid, with its fields side by side on a wide screen. The
+// board, UDISE code and affiliation number are printed on a leaving child's
+// transfer package cover page.
+
+type Field = "name" | "board" | "udise" | "affiliation";
 
 function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: DetailsInput; copy: SettingsCopy }) {
   const words = copy.details;
   const [name, setName] = useState(saved.name);
   const [board, setBoard] = useState(saved.board);
   const [udise, setUdise] = useState(saved.udise);
-  const [invalid, setInvalid] = useState<"name" | "board" | "udise" | null>(null);
+  const [affiliation, setAffiliation] = useState(saved.affiliation ?? "");
+  const [invalid, setInvalid] = useState<Field | null>(null);
   const refs = {
     name: useRef<HTMLInputElement>(null),
     board: useRef<HTMLInputElement>(null),
     udise: useRef<HTMLInputElement>(null),
+    affiliation: useRef<HTMLInputElement>(null),
   };
   const action = useSetupAction();
   const headingId = useId();
   const suggestionsId = useId();
 
-  function refuse(field: "name" | "board" | "udise", error: string) {
+  function refuse(field: Field, error: string) {
     setInvalid(field);
     action.setError(error);
     setTimeout(() => refs[field].current?.focus(), 0);
@@ -151,7 +156,7 @@ function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: Det
     if (action.pending) return;
     setInvalid(null);
     // The same check the action makes, so a mistake is shown at once, in place.
-    const checked = checkSchoolDetails({ name, board, udise });
+    const checked = checkSchoolDetails({ name, board, udise, affiliation });
     if (!checked.ok) {
       const errors = words.errors;
       const error =
@@ -161,14 +166,16 @@ function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: Det
             : errors.nameTooLong
           : checked.field === "board"
             ? errors.boardTooLong
-            : errors.notUdise;
+            : checked.field === "udise"
+              ? errors.notUdise
+              : errors.affiliationTooLong;
       refuse(checked.field, error);
       return;
     }
     action.run(
       async () => {
-        const result = await saveSchoolDetails(school, { name, board, udise });
-        if (!result.ok && (result.field === "name" || result.field === "board" || result.field === "udise")) {
+        const result = await saveSchoolDetails(school, { name, board, udise, affiliation });
+        if (!result.ok && (result.field === "name" || result.field === "board" || result.field === "udise" || result.field === "affiliation")) {
           refuse(result.field, result.error);
         }
         return result;
@@ -180,12 +187,13 @@ function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: Det
           setName(checked.name);
           setBoard(checked.board ?? "");
           setUdise(checked.udise ?? "");
+          setAffiliation(checked.affiliation ?? "");
         },
       },
     );
   }
 
-  const fieldError = (field: "name" | "board" | "udise") => (invalid === field ? action.error : null);
+  const fieldError = (field: Field) => (invalid === field ? action.error : null);
 
   return (
     <section aria-labelledby={headingId} className={`${CARD} md:col-span-2 2xl:col-span-3`}>
@@ -193,7 +201,7 @@ function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: Det
         {words.heading}
       </h2>
       <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
-        <div className="grid gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)]">
+        <div className="grid gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)_minmax(0,3fr)]">
           <TextField
             ref={refs.name}
             id="school-name"
@@ -257,6 +265,20 @@ function SchoolDetailsCard({ school, saved, copy }: { school: string; saved: Det
             readOnly={action.pending}
             error={fieldError("udise")}
             inputMode="numeric"
+            autoComplete="off"
+            width="w-full sm:max-w-[14rem]"
+          />
+          <TextField
+            ref={refs.affiliation}
+            id="school-affiliation"
+            label={words.affiliation}
+            optional={words.optional}
+            hint={words.affiliationHint}
+            value={affiliation}
+            maxLength={AFFILIATION_MAX}
+            onChange={(e) => setAffiliation(e.target.value)}
+            readOnly={action.pending}
+            error={fieldError("affiliation")}
             autoComplete="off"
             width="w-full sm:max-w-[14rem]"
           />

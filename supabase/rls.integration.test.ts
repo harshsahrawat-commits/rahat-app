@@ -37,7 +37,7 @@ import {
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
-import { transferClockState } from "../lib/leaving/transfer-package";
+import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24211,6 +24211,41 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect([family?.ready, family?.number]).toEqual([true, tc.number]);
           await as(OFF);
           expect((await pkg()).find((r) => r.part === "transfer_certificate")?.number).toBe(fix.number);
+        });
+      });
+
+      it("the family's one-file download holds exactly the documents his cover page lists: his TC while its correction is printed but hidden, then the correction once shown", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate", true);
+          await as(P1);
+          const fix = one(await client.query<{ id: string }>(
+            "select id from start_issue($1, 'certificate', 'Transfer certificate', $2, null, null, $3, $4)",
+            [S1, s.stuPriA, tc.id, sha(randomUUID())],
+          ));
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [fix.id, await serverFile("issued")]);
+          const compare = async () => {
+            await as(GPAR);
+            const rows = (await client.query<PackageRow>(
+              "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+              [S1, s.stuPriA],
+            )).rows;
+            const docs = (await client.query<{ id: string; kind: string; number: string; replaced_by: string | null }>(
+              "select id, kind, number, replaced_by from parent_child_documents($1)",
+              [s.stuPriA],
+            )).rows.map((d) => ({ id: d.id, kind: d.kind, number: d.number, replacedBy: d.replaced_by }));
+            const download = familyPackage("Aarav", rows, docs)?.ids ?? [];
+            await as(null);
+            const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
+            return [[...download].sort(), [...listed].sort()];
+          };
+          expect(await compare()).toEqual([[tc.id], [tc.id]]);
+          await as(null);
+          await client.query("update issued_documents set family_visible_from = now() where id = $1", [fix.id]);
+          expect(await compare()).toEqual([[fix.id], [fix.id]]);
         });
       });
 
