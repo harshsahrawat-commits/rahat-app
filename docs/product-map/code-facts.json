@@ -13701,7 +13701,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:250",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:251",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -13711,7 +13711,7 @@
      "kind": "push",
      "written": "/${school}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:105",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:110",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -13721,7 +13721,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:154",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:156",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -14463,6 +14463,11 @@
    ],
    "actions": [
     {
+     "action": "leaving-list.previewStaffLeaving",
+     "at": "app/[school]/admin/staff/LeavingPreview.tsx:13",
+     "from": "screen"
+    },
+    {
      "action": "setup-staff.removeStaffMember",
      "at": "app/[school]/admin/staff/StaffManager.tsx:23",
      "from": "screen"
@@ -14480,6 +14485,11 @@
     {
      "action": "leaving-notice.confirmLeavingNotice",
      "at": "app/[school]/admin/staff/StaffManager.tsx:31",
+     "from": "screen"
+    },
+    {
+     "action": "leaving-list.chooseFilesReceiver",
+     "at": "app/[school]/admin/staff/[staffId]/FilesReceiver.tsx:15",
      "from": "screen"
     },
     {
@@ -14609,7 +14619,7 @@
      "kind": "link",
      "written": "/${school}/admin/staff/${person.id}",
      "pattern": "/*/admin/staff/*",
-     "at": "app/[school]/admin/staff/StaffManager.tsx:250",
+     "at": "app/[school]/admin/staff/StaffManager.tsx:251",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/[staffId]"
@@ -15450,6 +15460,11 @@
     {
      "action": "setup-kinds.updateKind",
      "at": "app/[school]/admin/staff/KindsManager.tsx:32",
+     "from": "screen"
+    },
+    {
+     "action": "leaving-list.previewStaffLeaving",
+     "at": "app/[school]/admin/staff/LeavingPreview.tsx:13",
      "from": "screen"
     },
     {
@@ -71527,7 +71542,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:121",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:122",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -71943,6 +71958,11 @@
    ],
    "gates": [
     {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave/read.ts:479",
+     "from": "screen"
+    },
+    {
      "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:166",
      "from": "screen"
@@ -72060,11 +72080,6 @@
     {
      "gate": "staffRoleIn",
      "at": "app/[school]/layout.tsx:169",
-     "from": "layout"
-    },
-    {
-     "gate": "isAdminRole",
-     "at": "app/[school]/leave/read.ts:479",
      "from": "layout"
     },
     {
@@ -72217,6 +72232,11 @@
     {
      "action": "child-leave.takeBackChildLeave",
      "at": "app/[school]/students/[studentId]/ChildLeaves.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "leaving-list.previewChildLeaving",
+     "at": "app/[school]/students/[studentId]/ChildLeavingPreview.tsx:14",
      "from": "screen"
     },
     {

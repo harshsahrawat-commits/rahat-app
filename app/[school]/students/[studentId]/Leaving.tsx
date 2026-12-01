@@ -35,6 +35,7 @@ import { COULDNT_REACH, WORKSPACE_WORDS } from "@/lib/documents/words";
 import { dayInWords, dayWithWeekday } from "@/lib/school/dates";
 import { TextButton } from "../../admin/ui/buttons";
 import { SelectField, TextField, WIDTH } from "../../admin/ui/fields";
+import ChildLeavingPreview from "./ChildLeavingPreview";
 import { LEAVING_COPY as w } from "./copy";
 import { FAMILY_NOTICE_WORDS, recordLeavingPrefill } from "@/lib/leaving/family-notice";
 import { noticeShortWords } from "@/lib/leaving/notice";
@@ -156,6 +157,8 @@ export default function Leaving({
                 readOnly={busy}
                 width={WIDTH.date}
               />
+              {/* The list before Save: what already depends on the child after the typed day (L7b). */}
+              <ChildLeavingPreview school={school} studentId={studentId} first={first} day={lastDay} />
               <TextField
                 id="leaving-reason"
                 label={w.reason}

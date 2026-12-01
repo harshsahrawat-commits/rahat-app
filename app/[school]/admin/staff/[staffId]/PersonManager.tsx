@@ -37,6 +37,8 @@ import { staffCopy, type StaffCopy } from "../copy";
 import type { RolesContext } from "../roles-read";
 import { StaffRow, type DesignationOption, type KindOption, type NoticeRule, type StaffView } from "../StaffManager";
 import type { DutyItem, TeachingItem } from "../work-read";
+import FilesReceiver from "./FilesReceiver";
+import type { FilesReceiverView } from "./leaving-read";
 import LeavingStands from "./LeavingStands";
 
 export type AbilityView = { id: string; what: string; given: boolean; where: string; from: string; to: string | null };
@@ -64,6 +66,7 @@ export default function PersonManager({
   abilityChoices,
   abilitiesOpen,
   stands,
+  files,
 }: {
   school: string;
   terms: Terms;
@@ -83,6 +86,8 @@ export default function PersonManager({
   abilitiesOpen: boolean;
   /** What stands on them after their last day (C3); empty with no last day. */
   stands: StandItem[];
+  /** Who receives their working files (L7a); null with no last day or no sign-in. */
+  files: FilesReceiverView | null;
 }) {
   const copy = staffCopy(terms);
   const router = useRouter();
@@ -107,6 +112,7 @@ export default function PersonManager({
         />
       </section>
       {person.leftOn ? <LeavingStands name={person.name} leftOn={person.leftOn} items={stands} /> : null}
+      {person.leftOn && files ? <FilesReceiver school={school} staffId={person.id} view={files} /> : null}
 
       <div className="flex flex-col gap-10 @min-[44rem]:grid @min-[44rem]:grid-cols-2 @min-[44rem]:gap-x-16 @min-[44rem]:gap-y-10">
         <TeachingPart school={school} copy={copy} person={person} teaching={teaching} roles={roles} onSaid={setAnnounce} />
