@@ -266,8 +266,10 @@ describe("reading the model's answer", () => {
     const usage = { inputTokens: 12000, outputTokens: 3000 };
     expect(readReviewMessage(message("", "refusal"), REVIEW)).toEqual({ ok: false, reason: "refused", model: "claude-opus-5-5", usage });
     expect(readReviewMessage(message('{"groups": [', "max_tokens"), REVIEW)).toEqual({ ok: false, reason: "too_long", model: "claude-opus-5-5", usage });
-    expect(readReviewMessage(message("The canteen food is cold."), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
+    // A bad JSON answer's error quotes only its first characters, so the words start the answer.
+    expect(readReviewMessage(message("Canteen food is cold."), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
     expect(readReviewMessage(message('{"groups": "The canteen food is cold."}'), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("canteen");
+    // Read as the log would print them: an Error kept whole would show its message here.
+    expect(vi.mocked(console.error).mock.calls.flat().map(String).join(" ").toLowerCase()).not.toContain("canteen");
   });
 });
