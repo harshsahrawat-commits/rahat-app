@@ -24038,6 +24038,39 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with her last day typed five days ago, Apply gave her 3-A post to the office, but the admin made Mr Rao 3-A's Class teacher two days ago: the list names Mr Rao, not the office", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const off = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+             values ($1, $2, 'class_teacher', $3, '2026-04-01', ${TODAYD} - 5)`,
+            [S1, w.sharma, s.secPriA],
+          );
+          const post = await insId(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to)
+             values ($1, $2, 'class_teacher', $3, ${TODAYD} - 4, ${TODAYD} - 3) returning id`,
+            [S1, off, s.secPriA],
+          );
+          await client.query(
+            `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from)
+             values ($1, $2, 'class_teacher', $3, ${TODAYD} - 2)`,
+            [S1, w.rao, s.secPriA],
+          );
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, section_id, staff_id, from_on, post_id, applied_by)
+             values ($1, $2, 'class_teacher', $3, $4, ${TODAYD} - 4, $5, $6)`,
+            [S1, w.sharma, s.secPriA, off, post, adm],
+          );
+          const her = one(await client.query<{ d: string }>(`select (${TODAYD} - 5)::text as d`)).d;
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, her), "class_teacher").filter((r) => r.ref === s.secPriA).map((r) => r.takers)).toEqual([[w.rao]]);
+        });
+      });
+
       it("with her last day typed five days ago, Mr Rao, 3-A's Class teacher since yesterday, is named as taking her post (#1151)", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
@@ -32486,6 +32519,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The admin of one school reads nothing of another's.
         await as(ADM);
         expect((await attempt("select * from staff_leaving_stands($1, $2)", [S2, w.tpri]))?.code).toBe("42501");
+      });
+    });
+
+    it("Mrs Sharma is the school's only Leave approver and a colleague's casual leave waits on her: before Save, the list says the principal decides it after her", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const p1 = await staffOf(P1);
+        await as(TSEC);
+        await client.query(
+          "select apply_leave($1, $2, (select id from leave_types where school_id = $1 and built_in_key = 'casual'), $3::date, $3::date, null, null, gen_random_uuid())",
+          [S1, w.tsec, await day(20)],
+        );
+        await as(ADM);
+        const leave = (
+          await client.query<{ takers: string[] }>("select takers from staff_leaving_stands($1, $2, $3::date) where item = 'leave'", [S1, w.tpri, await day(3)])
+        ).rows;
+        expect(leave.map((r) => r.takers)).toEqual([[p1]]);
       });
     });
 

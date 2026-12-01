@@ -9,7 +9,9 @@
 -- decision is now found on the day after hers or today, whichever is later
 -- (v_after), as her classes and requests already are. A post Apply gave to a
 -- colleague is checked on the day it reaches them, moved with a typed day as
--- a class handed over is.
+-- a class handed over is, and only while they still hold it. A leave waiting
+-- on her goes, when she is its only Leave approver, to the principal, as
+-- after Save (leave_approvers_without()).
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The same function, signature and
 -- answers but for that case.
@@ -17,6 +19,49 @@
 -- REVERSE: supabase/reverse/20261201160000_list_before_save_posts.sql.
 
 set lock_timeout = '10s';
+
+-- Who decides a colleague's leave on a day, leaving out a leaver whose last
+-- day is only typed: leave_approvers() (20261117060000) with one person left
+-- out, so that when she is the only Leave approver the principal decides, as
+-- after Save. As cover_arrangers_on(school, section, day, leaver) does for
+-- substitutions.
+create or replace function public.leave_approvers_without(p_school uuid, p_staff uuid, p_day date, p_leaver uuid)
+returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  with held as (
+    select ra.staff_id, ra.class_level_ids
+    from public.responsibility_assignments ra
+    join public.staff st on st.id = ra.staff_id and st.school_id = ra.school_id
+    where ra.school_id = p_school and ra.code = 'leave_approver' and ra.staff_id <> p_staff
+      and ra.staff_id is distinct from p_leaver
+      and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+      and (st.left_on is null or st.left_on >= p_day)
+  ),
+  reach as (
+    select h.staff_id from held h
+    where h.class_level_ids is null
+       or exists (
+         select 1 from public.leave_staff_classes(p_school, p_staff, p_day) as c(lvl)
+         where c.lvl = any (h.class_level_ids)
+       )
+  )
+  select r.staff_id from reach r
+  union
+  select st.id from public.staff st
+  where not exists (select 1 from reach)
+    and st.school_id = p_school and st.role = 'principal' and st.id <> p_staff
+    and st.id is distinct from p_leaver
+    and (st.left_on is null or st.left_on >= p_day)
+    and not exists (
+      select 1 from public.responsibility_assignments ra
+      where ra.school_id = p_school and ra.staff_id = st.id and ra.code = 'in_charge'
+        and ra.class_level_ids is not null
+        and ra.valid_from <= p_day and (ra.valid_to is null or ra.valid_to >= p_day)
+    );
+$$;
+revoke execute on function public.leave_approvers_without(uuid, uuid, date, uuid) from public, anon, authenticated, service_role;
+comment on function public.leave_approvers_without(uuid, uuid, date, uuid) is
+  'Who decides staff member p_staff''s leave on p_day, as leave_approvers() finds them, with p_leaver left out (else the principal). For the admin''s list before Save (staff_leaving_stands()), where the leaver''s last day is only typed. Called only by that function.';
 
 create or replace function public.staff_leaving_stands(p_school uuid, p_staff uuid, p_day date)
 returns table (
@@ -84,8 +129,7 @@ begin
            l.staff_id, null::uuid, null::uuid, null::uuid,
            coalesce((
              select array_agg(a.who order by a.who)
-               from public.leave_approvers(p_school, l.staff_id, v_after) as a(who)
-              where a.who <> p_staff
+               from public.leave_approvers_without(p_school, l.staff_id, v_after, p_staff) as a(who)
            ), '{}'::uuid[])
       from public.staff_leaves l
      where l.school_id = p_school and l.state = 'applied' and l.staff_id <> p_staff
@@ -253,6 +297,12 @@ begin
                where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'class_teacher'
                  and c.section_id = ra.section_id and c.last_change <> 'given_back'
                  and (cs.left_on is null or cs.left_on >= greatest(hd.d, v_after))
+                 -- and still holds the post Apply gave them then: one the
+                 -- admin has since given to someone else is not named.
+                 and (c.post_id is null or exists (
+                   select 1 from public.responsibility_assignments pa
+                    where pa.id = c.post_id and pa.school_id = c.school_id and pa.staff_id = c.staff_id
+                      and (pa.valid_to is null or pa.valid_to >= greatest(hd.d, v_after))))
                order by c.applied_at desc, c.id limit 1),
              (select array[nx.staff_id] from public.responsibility_assignments nx
                 join public.staff st on st.id = nx.staff_id and st.school_id = nx.school_id

@@ -298,3 +298,5 @@ revoke execute on function public.staff_leaving_stands(uuid, uuid, date) from pu
 grant execute on function public.staff_leaving_stands(uuid, uuid, date) to authenticated;
 comment on function public.staff_leaving_stands(uuid, uuid, date) is
   'For the school''s admin: what stands on a member of staff after a last day, the day given (the one being typed, before Save) or else the saved one: substitutions, meetings they organise, leave waiting on them, requests to them or they are handling, department jobs and headships (C3), and their classes (handed over or not), Class teacher posts, signatures waiting on them, notices still collecting answers and working files (L7b), each with who takes it on.';
+
+drop function public.leave_approvers_without(uuid, uuid, date, uuid);
