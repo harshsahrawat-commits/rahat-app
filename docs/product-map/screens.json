@@ -15049,6 +15049,7 @@
     "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read the pieces (N)' with each piece's sender, school and day and 'Take it out of this group', and 'The team's answer' with 'Save the answer'",
     "A group the team chose to build: 'GitHub issue', 'Open a new issue on GitHub with this group filled in', 'The issue's address' with 'Keep the address'; a group no longer built that kept an address shows it with 'Clear it'",
     "'Pieces in no group': each with its sender and words and 'Place in a group' over the open groups, with 'Place it'; or 'Every piece this review read is in a group.'",
+    "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Place in a group' over every open group from any review with 'Place it', and 'Send it back to the next review'; once placed or sent back, the page says so",
     "With no such review: 'Rahat has no such review.'",
     "With no school on Rahat: 'No school is on Rahat yet.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Go to your Rahat home'; the tab says 'Page not found — Rahat'",
@@ -15089,7 +15090,13 @@
      "label": "Take it out of this group",
      "does": "Takes a piece out of its group, so the next review reads it again.",
      "calls": "app/actions/feedback-review.placeFeedbackPiece",
-     "at": "app/team/ReviewForms.tsx:178"
+     "at": "app/team/ReviewForms.tsx:182"
+    },
+    {
+     "label": "Send it back to the next review",
+     "does": "On a failed review's page, sends back the piece Rahat set aside, so the next review reads it again (the same call as taking a piece out of its group).",
+     "calls": "app/actions/feedback-review.placeFeedbackPiece",
+     "at": "app/team/ReviewForms.tsx:182"
     }
    ],
    "leadsTo": [

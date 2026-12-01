@@ -504,6 +504,8 @@ begin
     when v_review.state <> 'failed' then null
     when v_review.reason not in ('refused', 'too_long', 'not_saved') then 'all'
     when v_read > 1 then 'older_half'
+    -- Sent back first: a later review that groups the piece did not make it the team's placing.
+    when v_review.returned_at is not null then 'sent_back'
     when exists (select 1 from public.feedback_group_pieces gp where gp.piece_id = v_lone) then 'placed'
     when public.feedback_review_set_aside(v_review) is not null then 'set_aside'
     else 'sent_back'

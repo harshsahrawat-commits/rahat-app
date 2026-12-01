@@ -37769,17 +37769,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("the Rahat team sees a set-aside piece on its review's page, and places it in an open group or sends it back to the next review", async () => {
+    it("the Rahat team sees a set-aside piece on its review's page, and places it in an open group (never a closed one) or sends it back to the next review", async () => {
       await inTx(async (as) => {
         await makeTeam(as);
         await as(TPRI);
         const a = await send(S1, "staff", "Attendance every period.");
+        const bell = await send(S1, "staff", "A louder bell.");
         const odd = await send(S1, "staff", "Something the model will not answer.");
         await as(null);
         await backdate(15);
         await asServer(as);
-        const earlier = await keep(await daysAgo(20), [a]);
-        await save(earlier, { joined: [], groups: [group([a])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        const earlier = await keep(await daysAgo(20), [a, bell]);
+        await save(earlier, { joined: [], groups: [group([a]), group([bell], "A louder bell")], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        // The bell's group is answered "Not planned", so no piece may join it.
+        await as(null);
+        const closedGroup = one(
+          await client.query<{ id: string }>("update feedback_groups set answer = 'not_planned', answered_at = now() where review_id = $1 and title = 'A louder bell' returning id", [earlier]),
+        ).id;
+        await asServer(as);
         const failed = async (daysBack: number, pieces: string[], reason: string) => {
           const review = await keep(await daysAgo(daysBack), pieces);
           await client.query("update feedback_reviews set state = 'failed', reason = $2, ended_at = now() where id = $1", [review, reason]);
@@ -37791,6 +37798,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
         await as(TEAM);
         const page = async (review: string) => one(await client.query<{ r: Record<string, unknown> }>("select team_feedback_review($1) as r", [review])).r;
+        expect(await hintFrom("select team_feedback_place($1, $2)", [odd, closedGroup])).toBe("feedback_group_closed");
         expect(await page(halved)).toMatchObject({ state: "failed", next: "older_half", open_groups: [] });
         const setAside = await page(lone);
         expect(setAside).toMatchObject({ state: "failed", next: "set_aside" });
@@ -37810,6 +37818,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await page(lone)).toMatchObject({ next: "sent_back", open_groups: [] });
         await asServer(as);
         expect(((await fortnight())!.pieces as Array<{ id: string }>).map((p) => p.id)).toEqual([odd]);
+
+        // A later review that groups the sent-back piece leaves the failed page saying it was sent back, not placed by the team.
+        const later = await keep(await today(), [odd]);
+        await save(later, { joined: [], groups: [group([odd], "Something odd")], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        await as(TEAM);
+        expect(await page(lone)).toMatchObject({ next: "sent_back" });
       });
     });
 

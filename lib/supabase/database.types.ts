@@ -5178,6 +5178,7 @@ export type Database = {
           model: string | null
           output_tokens: number | null
           reason: string | null
+          returned_at: string | null
           review: Json
           review_on: string
           sends: number
@@ -5195,6 +5196,7 @@ export type Database = {
           model?: string | null
           output_tokens?: number | null
           reason?: string | null
+          returned_at?: string | null
           review: Json
           review_on: string
           sends?: number
@@ -5212,6 +5214,7 @@ export type Database = {
           model?: string | null
           output_tokens?: number | null
           reason?: string | null
+          returned_at?: string | null
           review?: Json
           review_on?: string
           sends?: number
@@ -12633,6 +12636,11 @@ export type Database = {
       }
       // Called only inside the review's functions (no grant to anyone).
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
+      // Called only inside the review's functions (no grant to anyone).
+      feedback_review_set_aside: {
+        Args: { p_review: Database["public"]["Tables"]["feedback_reviews"]["Row"] }
+        Returns: string
+      }
       // Called only inside the review's functions (no grant to anyone).
       feedback_sender: {
         Args: { p_piece: string }
