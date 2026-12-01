@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-01 at 1623ce1
+verified: 2026-12-01 at 8c67e89
 ---
 # When someone leaves the school
 
@@ -242,6 +242,16 @@ Once the day is saved, the person's page shows the same kinds for the saved day,
 Before the office records a child leaving, "Record leaving" lists what already depends on him after the typed day (`child_leaving_stands()`; `app/[school]/students/[studentId]/ChildLeavingPreview.tsx`): his groups, which end; a test after the day with a mark of his, which would refuse the save (first, as it is what to settle; named, with its day, only when the person may open the test, else by its group alone); notices waiting on his family, documents being signed for him, meetings that invite him by name and open requests about him or his family, which go on. Notices, signings and requests appear only when the person may already read them, and meetings only when the person organised them, so the list tells nobody more than Rahat already shows them. It moves nothing.
 
 `lib/leaving/list-before-save.ts` says, for each row of the registry below that is not simply kept, which line of either list shows it or why none does; its test fails when a row has neither.
+
+## The school transfer package
+
+Built so far: the database underneath (L8a of [leaving-plan.md](leaving-plan.md), Part 7; migration `20261202120000`). The screens and Rahat's clock come in L8b and L8c.
+
+- **When it starts.** From the moment Aarav's family gives notice, or the office records his leaving, `transfer_package(school, child)` lists his package. His last day is the one recorded on his newest admission while he holds no open one, else the one an open family notice names (`transfer_last_day()`). It is read by the admin, whoever records a child leaving (`pupils.admit`, the office by default) and his own family.
+- **The five parts.** One row each: the transfer certificate (a printed certificate whose title names it one, the same test as `looksLikeTransferCertificate()`, `transfer_is_tc_title()`, issued since his admission, so a TC from an earlier stay of a child admitted again does not count), his report cards (they apply only when he has any), the progress record, a character certificate (it applies when the school has an active certificate format named "character", or one has been issued for him since his admission) and the cover page. A part is ready when its issue is printed and not replaced by a printed correction; for his family, only once it has been shown to them, as in Documents (a report card before the parent-teacher meeting is not yet ready for them). "4 of 5 ready" counts the ready parts among those that apply.
+- **Rahat's own two documents.** The progress record (kind `progress_record`, numbered PR) and the cover page (kind `transfer_cover`, numbered TP) are issued by Rahat itself, with no person as issuer, once the office has recorded the leaving and the last day has come: from 6 PM India time on the day itself, so that day's attendance is in, and for up to 60 days after. Only `issued_documents` accepts the two kinds: `documents_kind_code()`, which layouts, issue requests and every staff path check, does not list them, so nobody makes one by hand. The clock lists what is due (`transfer_packages_due()`), numbers each (`transfer_issue_start()`), prints and files it as any issue (`record_server_file()`, `finish_issue()`) and shows it to the family at once (`transfer_issue_shown()`). A progress record is refused while a printed one, or one started in the last hour, stands for this leaving. The cover page lists the progress record, so it waits until that is printed (`transfer_cover_wanted()`); once printed, it is due again when a document it lists reaches the family after it (a TC signed the next day, a corrected report card), and the new cover replaces the old one as a correction does. The progress record prints `transfer_progress_data()`: this session up to the last day, his attendance counted by status and the marks of each test shared with his family. The cover page prints `transfer_cover_data()`: his name, date of birth, admission number, Class and Section, APAAR ID and PEN (from `identity_claims`), the school's board, affiliation number (`schools.affiliation_no`, new) and UDISE code, and, with their numbers, the package's documents his family has (`transfer_cover_parts()`: his TC and character certificate from this stay, his report cards and this leaving's progress record, each shown to the family). `transfer_ids_missing()` tells the office and the admin which of his APAAR ID and PEN the school has none of, since the cover page prints a blank line for each.
+- **UDISE+.** From his recorded last day, for up to 60 days, the office's reminder lists him with the number and date of his standing TC from this stay (`transfer_udise_waiting()`), until someone presses "Marked in UDISE+" (`mark_udise_released()`), kept once for his admission in `transfer_udise_releases`, with who and when. The admin and whoever records a child leaving read and mark it.
+- **Sent to the new school.** Each time the package is emailed (L9) is kept in `transfer_package_sends`: the address, the issued documents and who sent it, written only by Rahat's server through `record_transfer_package_send()`.
 
 ## Emails that carry files
 
@@ -503,6 +513,10 @@ whose access has closed.
 | substitutions | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | substitutions | cancelled_by | staff | kept | A record of who did it, kept with their name. |  |
 | teaching_assignments | staff_id | staff | ends | Her teaching of each subject and Section ends on her last day; Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
+| transfer_package_sends | student_id | child | kept | Each time his school transfer package went to the new school is kept: the address, the documents and when. | `record_transfer_package_send()` |
+| transfer_package_sends | sent_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
+| transfer_udise_releases | student_id | child | kept | That the office marked him "Left School with TC" in UDISE+ is kept, once for each admission. | `mark_udise_released()` |
+| transfer_udise_releases | marked_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
 | verification_tasks | student_id | child | kept | A doubt about his record stays with the office, as his record stays. |  |
 | verification_tasks | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | verification_tasks | resolved_by | staff | kept | A record of who did it, kept with their name. |  |

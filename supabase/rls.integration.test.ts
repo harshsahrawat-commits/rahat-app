@@ -7146,6 +7146,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // A leave the school was told of ahead of the day (20261122060000).
           "student_leaves",
           "subject_enrollments",
+          // A leaving child's package sent to the new school, and his release marked in UDISE+ (20261202120000).
+          "transfer_package_sends",
+          "transfer_udise_releases",
         ]);
         // A working document made for the child stays its author's, forgetting the child (20261103120000),
         // and so does a request to issue one (20261103140000), and a reminder about them (20261106210000).
@@ -23844,6 +23847,390 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update staff set left_on = null where id = $1", [w.sharma]);
           expect(await owner(w.doc)).toBe(OFF);
         });
+      });
+    });
+
+    describe("a leaving child's school transfer package (20261202120000)", () => {
+      const TODAYD = "(now() at time zone 'Asia/Kolkata')::date";
+      const PKG = "select part, applies, ready, number, last_day::text, recorded from transfer_package($1, $2)";
+      type Part = { part: string; applies: boolean; ready: boolean; number: string | null; last_day: string; recorded: boolean };
+      const pkg = async (student = s.stuPriA) => (await client.query<Part>(PKG, [S1, student])).rows;
+      /** Each part as [applies, ready]. */
+      const marks = (rows: Part[]) => Object.fromEntries(rows.map((r) => [r.part, [r.applies, r.ready]]));
+      const dayIs = async (n: number) => one(await client.query<{ d: string }>(`select (${TODAYD} + $1::integer)::text as d`, [n])).d;
+      /** Inside inTx: Aarav (stuPriA) leaves; the office records it, the day given. */
+      const recordLeaving = async (as: (uid: string | null) => Promise<void>, day: string) => {
+        await as(OFF);
+        await client.query("select withdraw_student($1, $2::date, 'Moving to Pune')", [s.stuPriA, day]);
+      };
+      /** As Rahat's server inside inTx: one of its two documents numbered, printed and shown. */
+      const rahatIssues = async (kind: string) => {
+        await asServer();
+        const r = one(await client.query<{ id: string; number: string }>("select id, number from transfer_issue_start($1, $2, $3, $4)", [S1, s.stuPriA, kind, sha(randomUUID())]));
+        await client.query("select finish_issue($1, $2)", [r.id, await serverFile("issued")]);
+        await client.query("select transfer_issue_shown($1)", [r.id]);
+        return r;
+      };
+      /** Signed in as the principal inside inTx: a certificate issued and printed for Aarav, and shown to his family when asked. */
+      const certificate = async (as: (uid: string | null) => Promise<void>, title: string, shown = false) => {
+        await as(P1);
+        const issue = await startIssue({ title });
+        await asServer();
+        await client.query("select finish_issue($1, $2)", [issue.id, await serverFile("issued")]);
+        if (shown) {
+          await as(P1);
+          await client.query("select release_issued_document($1)", [issue.id]);
+        }
+        return issue;
+      };
+      /** On the owner connection inside inTx: rewrites a frozen issue's dates, to stand for one made on another day. */
+      const backdate = async (id: string, set: string) => {
+        await client.query("reset role");
+        await client.query("set local session_replication_role = replica");
+        await client.query(`update issued_documents set ${set} where id = $1`, [id]);
+        await client.query("set local session_replication_role = origin");
+      };
+
+      it("Aarav's parents tell the school his last day: from then the office and his family see his package, with nothing ready yet, and no character certificate at a school with none (checks 6 and 3)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          const last = await dayIs(14);
+          await as(GPAR);
+          await client.query("select tell_school_child_leaving($1, $2, $3::date, 'Moving to Pune', null, gen_random_uuid())", [S1, s.stuPriA, last]);
+          for (const uid of [OFF, ADM, GPAR]) {
+            await as(uid);
+            const rows = await pkg();
+            expect(marks(rows), uid).toEqual({
+              transfer_certificate: [true, false],
+              report_cards: [false, false],
+              progress_record: [true, false],
+              character_certificate: [false, false],
+              cover_page: [true, false],
+            });
+            expect(rows.every((r) => r.last_day === last && !r.recorded), uid).toBe(true);
+          }
+        });
+      });
+
+      it("the signed transfer certificate and a character certificate count as ready, and the character certificate then applies (4 of 5)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate");
+          await certificate(as, "Character certificate");
+          await as(OFF);
+          const rows = await pkg();
+          expect(marks(rows)).toEqual({
+            transfer_certificate: [true, true],
+            report_cards: [false, false],
+            progress_record: [true, false],
+            character_certificate: [true, true],
+            cover_page: [true, false],
+          });
+          expect(rows.find((r) => r.part === "transfer_certificate")?.number).toBe(tc.number);
+          expect(rows.filter((r) => r.applies && r.ready)).toHaveLength(2);
+        });
+      });
+
+      it("after his recorded last day Rahat issues his progress record and cover page, numbered PR and TP; his family has both in Documents and the package counts them ready (check 6)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          await asServer();
+          const due = async () =>
+            (await client.query<{ student_id: string; kind: string }>("select student_id, kind from transfer_packages_due(500)")).rows
+              .filter((r) => r.student_id === s.stuPriA)
+              .map((r) => r.kind);
+          // The cover page lists the progress record, so it comes once that is printed.
+          expect(await due()).toEqual(["progress_record"]);
+          const progress = await rahatIssues("progress_record");
+          await asServer();
+          expect(await due()).toEqual(["transfer_cover"]);
+          const cover = await rahatIssues("transfer_cover");
+          expect(progress.number).toMatch(/^NGPS\/PR\//);
+          expect(cover.number).toMatch(/^NGPS\/TP\//);
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect(await hintFrom("select transfer_issue_start($1, $2, 'progress_record', $3)", [S1, s.stuPriA, sha("again")])).toBe("transfer_already");
+          await as(GPAR);
+          const docs = (await client.query<{ number: string }>("select number from parent_child_documents($1)", [s.stuPriA])).rows.map((r) => r.number);
+          expect(docs).toEqual(expect.arrayContaining([progress.number, cover.number]));
+          await as(OFF);
+          const m = marks(await pkg());
+          expect([m.progress_record, m.cover_page]).toEqual([[true, true], [true, true]]);
+        });
+      });
+
+      it("nobody on the staff makes a progress record or a cover page by hand: issuing one and saving a format for one are both refused", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          for (const kind of ["progress_record", "transfer_cover"]) {
+            await as(P1);
+            expect(await hintFrom(START, [S1, kind, "Progress record of Aarav", s.stuPriA, null, sha(randomUUID())]), kind).toBe("documents_kind");
+            await as(ADM);
+            expect(
+              await hintFrom("select save_layout_draft($1, $2, 'Ours', $3::jsonb, 'blank', null, '[]'::jsonb, null)", [S1, kind, JSON.stringify({ type: "layout", content: [] })]),
+              kind,
+            ).not.toBe("no error");
+          }
+          await as(null);
+          expect((await client.query("select 1 from issued_documents where student_id = $1 and kind in ('progress_record', 'transfer_cover')", [s.stuPriA])).rowCount).toBe(0);
+          expect((await client.query("select 1 from document_layouts where kind in ('progress_record', 'transfer_cover')")).rowCount).toBe(0);
+        });
+      });
+
+      it("his family counts his TC as ready only once it has been shown to them; the office counts it once printed", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate");
+          await as(OFF);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, true]);
+          await as(GPAR);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, false]);
+          await as(P1);
+          await client.query("select release_issued_document($1)", [tc.id]);
+          await as(GPAR);
+          const row = (await pkg()).find((r) => r.part === "transfer_certificate");
+          expect([row?.ready, row?.number]).toEqual([true, tc.number]);
+        });
+      });
+
+      it("his TC signed the day after his cover page was made brings a new cover page listing it, which replaces the first, and then nothing more is due", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          await rahatIssues("progress_record");
+          const first = await rahatIssues("transfer_cover");
+          // The first cover was made yesterday; the TC reaches his family today.
+          await backdate(first.id, "issued_at = issued_at - interval '1 day'");
+          const tc = await certificate(as, "Transfer certificate", true);
+          await asServer();
+          expect((await client.query<{ kind: string }>("select kind from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rows).toEqual([{ kind: "transfer_cover" }]);
+          const second = await rahatIssues("transfer_cover");
+          await client.query("reset role");
+          expect(one(await client.query<{ r: string }>("select replaces_id as r from issued_documents where id = $1", [second.id])).r).toBe(first.id);
+          await asServer();
+          const listed = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d.documents.map((x) => x.number);
+          expect(listed).toContain(tc.number);
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect(await hintFrom("select transfer_issue_start($1, $2, 'transfer_cover', $3)", [S1, s.stuPriA, sha("again")])).toBe("transfer_already");
+          await as(GPAR);
+          const docs = (await client.query<{ number: string; replaced_by: string | null }>("select number, replaced_by from parent_child_documents($1)", [s.stuPriA])).rows;
+          expect(docs.find((d) => d.number === first.number)?.replaced_by).toBe(second.number);
+        });
+      });
+
+      it("the cover page lists only what his family has been shown: a TC printed but not yet shown to them is left off", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          const tc = await certificate(as, "Transfer certificate");
+          const progress = await rahatIssues("progress_record");
+          await asServer();
+          const listed = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d.documents.map((x) => x.number);
+          expect(listed).toContain(progress.number);
+          expect(listed).not.toContain(tc.number);
+        });
+      });
+
+      it("a TC from an earlier stay at the school, before his present admission, does not count for this leaving or for UDISE+", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(0));
+          const tc = await certificate(as, "Transfer certificate");
+          await backdate(tc.id, `issued_on = (select admitted_on - 1 from student_admissions where student_id = '${s.stuPriA}' and entered_in_error_at is null order by admitted_on desc limit 1)`);
+          await as(OFF);
+          expect(marks(await pkg()).transfer_certificate).toEqual([true, false]);
+          const waiting = (await client.query<{ student_id: string; tc_number: string | null }>("select student_id, tc_number from transfer_udise_waiting($1)", [S1])).rows
+            .filter((r) => r.student_id === s.stuPriA);
+          expect(waiting.map((r) => r.tc_number)).toEqual([null]);
+        });
+      });
+
+      it("Rahat issues nothing before the last day has come, nor for a leaving only his family has told", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await as(GPAR);
+          // Today, the soonest his family can name: told, but not recorded by the office.
+          await client.query("select tell_school_child_leaving($1, $2, $3::date, 'Moving to Pune', null, gen_random_uuid())", [S1, s.stuPriA, await dayIs(0)]);
+          await asServer();
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect(await hintFrom("select transfer_issue_start($1, $2, 'progress_record', $3)", [S1, s.stuPriA, sha("x")])).toBe("transfer_not_due");
+          await client.query("reset role");
+          await recordLeaving(as, await dayIs(5));
+          await asServer();
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect(await hintFrom("select transfer_issue_start($1, $2, 'transfer_cover', $3)", [S1, s.stuPriA, sha("y")])).toBe("transfer_not_due");
+          expect(await hintFrom("select transfer_issue_start($1, $2, 'certificate', $3)", [S1, s.stuPriA, sha("z")])).toBe("documents_kind");
+        });
+      });
+
+      it("his progress record counts this session's attendance, and only the marks shared with his family", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          const last = await dayIs(-1);
+          const ses = one(await client.query<{ sec: string }>("select section_id as sec from enrollments where student_id = $1 and valid_to is null order by valid_from desc limit 1", [s.stuPriA])).sec;
+          // Counted beside what the shared test data already holds for him.
+          const before = Object.fromEntries(
+            (await client.query<{ status: string; n: number }>(
+              "select status, count(*)::int as n from attendance where student_id = $1 and session_id = $2 and day <= $3::date group by status",
+              [s.stuPriA, s.sess1, last],
+            )).rows.map((r) => [r.status, r.n]),
+          );
+          for (const [d, status] of [[-3, "present"], [-2, "absent"]] as const) {
+            await client.query(
+              `insert into attendance (school_id, session_id, section_id, student_id, day, status) values ($1, $2, $3, $4, ${TODAYD} + $5::integer, $6)`,
+              [S1, s.sess1, ses, s.stuPriA, d, status],
+            );
+          }
+          // Two published tests with his marks; only the first is shared with his family.
+          for (const [name, shared] of [["Unit test 1", true], ["Unit test 2", false]] as const) {
+            const test = await insId(
+              `insert into assessments (school_id, session_id, teaching_group_id, name, max_marks, conducted_on)
+               values ($1, $2, $3, $4, 20, ${TODAYD} - 5) returning id`,
+              [S1, s.sess1, s.grpPriA, name],
+            );
+            await client.query("insert into marks (school_id, assessment_id, student_id, obtained_marks) values ($1, $2, $3, 17)", [S1, test, s.stuPriA]);
+            await client.query(`update assessments set published_at = now(), shared_with_parents_at = ${shared ? "now()" : "null"} where id = $1`, [test]);
+          }
+          await recordLeaving(as, last);
+          await asServer();
+          const data = one(await client.query<{ d: { attendance: Record<string, number>; marks: { test: string; obtained: number }[]; last_day: string } }>(
+            "select transfer_progress_data($1, $2) as d",
+            [S1, s.stuPriA],
+          )).d;
+          expect(data.last_day).toBe(last);
+          expect(data.attendance).toEqual({ ...before, present: (before.present ?? 0) + 1, absent: (before.absent ?? 0) + 1 });
+          expect(data.marks.map((m) => [m.test, m.obtained])).toEqual([["Unit test 1", 17]]);
+        });
+      });
+
+      it("on Aarav's last day the office is reminded to release him in UDISE+ with his TC's number, marks it once, and a second press changes nothing; his teacher and his family cannot (check 6)", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await as(OFF);
+          expect(await hintFrom("select mark_udise_released($1, $2)", [S1, s.stuPriA])).toBe("transfer_not_recorded");
+          await recordLeaving(as, await dayIs(0));
+          const tc = await certificate(as, "Transfer certificate");
+          await as(OFF);
+          // On his last day the office is reminded, with the TC's number and date filled in (check 6).
+          const waiting = async () => (await client.query<{ student_id: string; tc_number: string | null; tc_issued_on: string | null }>(
+            "select student_id, tc_number, tc_issued_on::text from transfer_udise_waiting($1)", [S1],
+          )).rows.filter((r) => r.student_id === s.stuPriA);
+          expect((await waiting()).map((r) => r.tc_number)).toEqual([tc.number]);
+          const first = one(await client.query<{ id: string }>("select mark_udise_released($1, $2) as id", [S1, s.stuPriA])).id;
+          const again = one(await client.query<{ id: string }>("select mark_udise_released($1, $2) as id", [S1, s.stuPriA])).id;
+          expect(again).toBe(first);
+          expect((await client.query("select id from transfer_udise_releases where student_id = $1", [s.stuPriA])).rowCount).toBe(1);
+          expect(await waiting()).toEqual([]);
+          for (const uid of [TPRI, GPAR]) {
+            await as(uid);
+            expect(await hintFrom("select mark_udise_released($1, $2)", [S1, s.stuPriA]), uid).toBe("transfer_not_allowed");
+            expect(await hintFrom("select * from transfer_udise_waiting($1)", [S1]), uid).toBe("transfer_not_allowed");
+            expect((await client.query("select id from transfer_udise_releases")).rowCount, uid).toBe(0);
+          }
+        });
+      });
+
+      it("the office's package card learns Aarav has no PEN yet once his APAAR ID is kept, and only the office and the admin may ask", async () => {
+        await inTx(async (as) => {
+          const missing = async () => one(await client.query<{ m: string[] }>("select transfer_ids_missing($1, $2) as m", [S1, s.stuPriA])).m;
+          for (const uid of [OFF, ADM]) {
+            await as(uid);
+            expect(await missing(), uid).toEqual(["apaar", "pen"]);
+          }
+          await as(null);
+          await client.query("insert into identity_claims (school_id, student_id, claim_type, value) values ($1, $2, 'apaar', '123456789012')", [S1, s.stuPriA]);
+          await as(OFF);
+          expect(await missing()).toEqual(["pen"]);
+          for (const uid of [TPRI, GPAR, P2]) {
+            await as(uid);
+            expect(await hintFrom("select transfer_ids_missing($1, $2)", [S1, s.stuPriA]), uid).toBe("transfer_not_allowed");
+          }
+        });
+      });
+
+      it("only the office, the admin and his own family read his package; his teacher, another family and another school's principal cannot", async () => {
+        await inTx(async (as) => {
+          await recordLeaving(as, await dayIs(3));
+          for (const uid of [TPRI, PAR, P2]) {
+            await as(uid);
+            expect(await hintFrom("select * from transfer_package($1, $2)", [S1, s.stuPriA]), uid).toBe("transfer_not_allowed");
+          }
+          await as(P2);
+          expect(await hintFrom("select * from transfer_package($1, $2)", [S2, s.stuPriA])).toBe("transfer_not_allowed");
+        });
+      });
+
+      it("a package sent to the new school is recorded by Rahat's server alone, only with Aarav's printed documents; nobody writes either record directly", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          const off = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          await recordLeaving(as, await dayIs(-1));
+          const tc = await certificate(as, "Transfer certificate");
+          const SEND = "select record_transfer_package_send($1, $2, $3, $4::uuid[], $5) as id";
+          await as(OFF);
+          expect((await attempt(SEND, [S1, s.stuPriA, "office@newschool.test", [tc.id], off]))?.code).toBe("42501");
+          await asServer();
+          expect(await hintFrom(SEND, [S1, s.stuPriA, "office@newschool.test", [randomUUID()], off])).toBe("transfer_send_documents");
+          await client.query(SEND, [S1, s.stuPriA, "office@newschool.test", [tc.id], off]);
+          await as(OFF);
+          expect((await client.query("select to_email from transfer_package_sends")).rows).toEqual([{ to_email: "office@newschool.test" }]);
+          for (const uid of [OFF, ADM, GPAR]) {
+            await as(uid);
+            for (const table of ["transfer_package_sends", "transfer_udise_releases"]) {
+              expect((await attempt(`delete from ${table}`))?.code, `${uid} ${table}`).toBe("42501");
+              expect((await attempt(`update ${table} set school_id = school_id`))?.code, `${uid} ${table}`).toBe("42501");
+            }
+            expect((await attempt("insert into transfer_udise_releases (school_id, student_id, admission_id) select school_id, student_id, id from student_admissions limit 1"))?.code, uid).toBe("42501");
+          }
+          await as(GPAR);
+          expect((await client.query("select id from transfer_package_sends")).rowCount).toBe(0);
+          await as(TPRI);
+          expect((await client.query("select id from transfer_package_sends")).rowCount).toBe(0);
+        });
+      });
+
+      it("Rahat's own issuing, the clock's list and what it prints are for its server alone", async () => {
+        const can = async (role: string, fn: string) =>
+          one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+        for (const fn of [
+          "transfer_last_day(uuid,uuid)",
+          "transfer_packages_due(integer)",
+          "transfer_issue_start(uuid,uuid,text,text)",
+          "transfer_issue_shown(uuid)",
+          "transfer_progress_data(uuid,uuid)",
+          "transfer_cover_data(uuid,uuid)",
+          "record_transfer_package_send(uuid,uuid,text,uuid[],uuid)",
+        ]) {
+          expect(await can("service_role", fn), fn).toBe(true);
+          for (const role of ["authenticated", "anon"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+        }
+        // The clock reads the school's look to print: only those columns.
+        const col = async (table: string, column: string) =>
+          one(await client.query<{ ok: boolean }>("select has_column_privilege('service_role', $1, $2, 'select') as ok", [`public.${table}`, column])).ok;
+        for (const c of ["font", "number_prefix", "logo_file_id", "letterhead", "heading_colour"]) expect(await col("document_settings", c), c).toBe(true);
+        expect(await col("schools", "name")).toBe(true);
+        expect(await col("schools", "udise_code")).toBe(false);
+        for (const fn of ["transfer_cover_parts(uuid,uuid)", "transfer_cover_wanted(uuid,uuid)", "transfer_is_tc_title(text)"]) {
+          for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+        }
+        for (const fn of ["transfer_package(uuid,uuid)", "mark_udise_released(uuid,uuid)", "transfer_udise_waiting(uuid)"]) {
+          expect(await can("authenticated", fn), fn).toBe(true);
+          expect(await can("anon", fn), fn).toBe(false);
+        }
       });
     });
 
