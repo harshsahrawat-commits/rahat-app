@@ -3,19 +3,26 @@ import { PROSE } from "@/lib/page-frame";
 import { isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
+import { FeedbackReview, FeedbackReviews } from "./FeedbackReview";
+import { isReviewId } from "./review-view";
 import { TEAM_COPY, teamSchools } from "./team-view";
 
 /**
  * The Rahat team's home: every school on Rahat, and whether its onboarding
  * case file is open. A school's name leads to its case file
  * (app/team/[school]/page.tsx), where a case is opened and added to
- * (docs/adapting-plan.md, section 5.1).
+ * (docs/adapting-plan.md, section 5.1). Under the schools sits the list of
+ * fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one
+ * review in the schools' place (docs/adapting-plan.md, section 5.8, F2): an
+ * address of its own under /team would be taken for a school's.
  *
  * The check is repeated here because Next builds this page whether or not the
  * layout renders it; for anyone else team_schools() answers nothing anyway.
  */
-export default async function TeamHome() {
+export default async function TeamHome({ searchParams }: { searchParams: Promise<{ review?: string | string[] }> }) {
   if (!(await isRahatTeam())) return null;
+  const { review } = await searchParams;
+  if (isReviewId(review)) return <FeedbackReview id={review.toLowerCase()} />;
 
   const supabase = await createClient();
   const schools = teamSchools(readData(await supabase.rpc("team_schools")) ?? []);
@@ -58,6 +65,8 @@ export default async function TeamHome() {
           </tbody>
         </table>
       )}
+
+      <FeedbackReviews />
     </>
   );
 }

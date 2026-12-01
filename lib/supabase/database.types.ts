@@ -5048,6 +5048,181 @@ export type Database = {
           },
         ]
       }
+      feedback_group_pieces: {
+        Row: {
+          by_hand: boolean
+          group_id: string
+          piece_id: string
+          placed_at: string
+          placed_by: string | null
+          review_id: string | null
+        }
+        Insert: {
+          by_hand?: boolean
+          group_id: string
+          piece_id: string
+          placed_at?: string
+          placed_by?: string | null
+          review_id?: string | null
+        }
+        Update: {
+          by_hand?: boolean
+          group_id?: string
+          piece_id?: string
+          placed_at?: string
+          placed_by?: string | null
+          review_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_group_pieces_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_group_pieces_piece_id_fkey"
+            columns: ["piece_id"]
+            isOneToOne: true
+            referencedRelation: "feedback_to_rahat"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_group_pieces_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_groups: {
+        Row: {
+          answer: string | null
+          answer_school_id: string | null
+          answered_at: string | null
+          answered_by: string | null
+          ask: string
+          id: string
+          issue_url: string | null
+          look: string
+          made_at: string
+          need: string | null
+          place: string | null
+          review_id: string
+          title: string
+          unsure: string | null
+          why: string | null
+        }
+        Insert: {
+          answer?: string | null
+          answer_school_id?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          ask: string
+          id?: string
+          issue_url?: string | null
+          look: string
+          made_at?: string
+          need?: string | null
+          place?: string | null
+          review_id: string
+          title: string
+          unsure?: string | null
+          why?: string | null
+        }
+        Update: {
+          answer?: string | null
+          answer_school_id?: string | null
+          answered_at?: string | null
+          answered_by?: string | null
+          ask?: string
+          id?: string
+          issue_url?: string | null
+          look?: string
+          made_at?: string
+          need?: string | null
+          place?: string | null
+          review_id?: string
+          title?: string
+          unsure?: string | null
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_groups_answer_school_id_fkey"
+            columns: ["answer_school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_groups_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_reviews: {
+        Row: {
+          batch_id: string | null
+          batch_sent_at: string | null
+          brief: Json | null
+          dropped: Json | null
+          ended_at: string | null
+          id: string
+          input_tokens: number | null
+          model: string | null
+          output_tokens: number | null
+          reason: string | null
+          returned_at: string | null
+          review: Json
+          review_on: string
+          sends: number
+          started_at: string
+          state: string
+        }
+        Insert: {
+          batch_id?: string | null
+          batch_sent_at?: string | null
+          brief?: Json | null
+          dropped?: Json | null
+          ended_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          reason?: string | null
+          returned_at?: string | null
+          review: Json
+          review_on: string
+          sends?: number
+          started_at?: string
+          state?: string
+        }
+        Update: {
+          batch_id?: string | null
+          batch_sent_at?: string | null
+          brief?: Json | null
+          dropped?: Json | null
+          ended_at?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          reason?: string | null
+          returned_at?: string | null
+          review?: Json
+          review_on?: string
+          sends?: number
+          started_at?: string
+          state?: string
+        }
+        Relationships: []
+      }
       feedback_to_rahat: {
         Row: {
           guardian_id: string | null
@@ -12453,6 +12628,26 @@ export type Database = {
           withdrawn: boolean
         }[]
       }
+      // Kept by hand: null while no review is due or one is in flight.
+      feedback_review_fortnight: { Args: Record<PropertyKey, never>; Returns: Json }
+      feedback_review_save: {
+        Args: { p_input: number; p_model: string; p_output: number; p_review: string; p_thought: Json }
+        Returns: number
+      }
+      // Called only inside the review's functions (no grant to anyone).
+      feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
+      // Called only inside the review's functions (no grant to anyone).
+      feedback_review_set_aside: {
+        Args: { p_review: Database["public"]["Tables"]["feedback_reviews"]["Row"] }
+        Returns: string
+      }
+      // Called only inside the review's functions (no grant to anyone).
+      feedback_sender: {
+        Args: { p_piece: string }
+        Returns: { gone: boolean; name: string; role: string }[]
+      }
+      // Called only inside the review's functions (no grant to anyone).
+      feedback_team_only: { Args: Record<PropertyKey, never>; Returns: undefined }
       file_readable: { Args: { p_file: string }; Returns: boolean }
       files_receiver_choices: { Args: { p_school: string; p_staff: string }; Returns: string[] }
       // Rahat's server only (the service role).
@@ -14437,6 +14632,15 @@ export type Database = {
           writer_role: string
         }[]
       }
+      team_feedback_answer: {
+        Args: { p_answer: string | null; p_group: string; p_school: string | null }
+        Returns: undefined
+      }
+      team_feedback_issue: { Args: { p_group: string; p_url: string | null }; Returns: undefined }
+      team_feedback_place: { Args: { p_group: string | null; p_piece: string }; Returns: undefined }
+      // Kept by hand: null when there is no such review.
+      team_feedback_review: { Args: { p_review: string }; Returns: Json }
+      team_feedback_reviews: { Args: Record<PropertyKey, never>; Returns: Json }
       team_member_name: { Args: Record<PropertyKey, never>; Returns: string | null }
       // Kept by hand: case_id and case_opened_at are empty for a school with
       // no case file open. Answers the Rahat team only; nothing for anyone else.

@@ -1,6 +1,7 @@
 import { rahatOutcome, runRahatClock } from "@/lib/agent/clock";
 import { clockAnswer as answer, clockRefusal } from "@/lib/clock-bearer";
 import { documentsOutcome, runDocumentsClock } from "@/lib/documents/clock";
+import { feedbackOutcome, runFeedbackClock } from "@/lib/feedback/clock";
 import { habitsOutcome, runHabitsClock } from "@/lib/habits/clock";
 import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
@@ -28,7 +29,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * (lib/requests/clock.ts), then the cards raised when the calendar changed
  * under a cover (lib/recheck/clock.ts), then, once a day, CBSE's new
  * circulars (lib/board-circulars/watch.ts) and, in the morning's first
- * hours, their two plain lines (lib/board-circulars/reader.ts), each
+ * hours, their two plain lines (lib/board-circulars/reader.ts), then the
+ * fortnightly review of Feedback and ideas (lib/feedback/clock.ts), each
  * reported on its own.
  * Each run is one row in clock_runs, started before the work and finished
  * after it, so an admin can see that the clock is running.
@@ -110,6 +112,8 @@ export async function POST(request: Request) {
         endBy: runStarted + maxDuration * 1000 - 10_000,
       })
     : { read: 0, failed: 0, waiting: 0 };
+  // The fortnightly review of feedback: one quick call to Anthropic's batches at most, so last.
+  const feedback = await runFeedbackClock(db, { stopBy: runStarted + STOP_STARTING_MS });
   const outcome = runOutcome(
     memoryOutcome(memory),
     habitsOutcome(habits),
@@ -124,19 +128,23 @@ export async function POST(request: Request) {
     // they would turn a run whose every other part failed into a "partial".
     ...(board.outcome === "skipped" ? [] : [boardOutcome(board)]),
     ...(boardReading.read + boardReading.failed === 0 ? [] : [readerOutcome(boardReading)]),
+    // The review of feedback counts only in an hour it had work: most hours
+    // nothing is due or its batch is still running, and an idle "ok" would turn
+    // a run whose every other part failed into a "partial", as the circulars'.
+    ...(feedback.errors === 0 && (feedback.did === "nothing" || feedback.did === "skipped" || feedback.did === "running") ? [] : [feedbackOutcome(feedback)]),
   );
 
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

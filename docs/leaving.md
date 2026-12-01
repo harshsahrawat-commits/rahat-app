@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-01 at 46ff6b8
+verified: 2026-12-01 at eadb489
 ---
 # When someone leaves the school
 
@@ -366,6 +366,8 @@ whose access has closed.
 | entry_twins | confirmed_by | staff | kept | A record of who did it, kept with their name. |  |
 | events | actor_id | staff | kept | The ledger is append-only: every line keeps who acted. |  |
 | events | entity_id | several | kept | The ledger is append-only: a line about Aarav or Mrs Sharma keeps naming them. |  |
+| feedback_group_pieces | placed_by | account | kept | The Rahat team member who placed a piece of feedback in a group by hand, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
+| feedback_groups | answered_by | account | kept | The Rahat team member who answered a group in the fortnightly review, kept as a record; the Rahat team is not part of any school's staff, so a school's last day never reaches it. |  |
 | feedback_to_rahat | guardian_id | family | kept | A parent's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
 | feedback_to_rahat | staff_id | staff | kept | A member of staff's feedback stays with the Rahat team, which reads them as no longer at the school once they leave; it never goes to the school. |  |
 | feedback_to_rahat | written_by | account | kept | Who sent a piece of feedback, kept with it; they read back only their own. |  |

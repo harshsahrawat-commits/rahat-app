@@ -47,6 +47,9 @@ import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../l
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
+import { reviewView } from "../app/team/review-view";
+import { ANSWERS } from "../app/team/review-copy";
+import { forSaving } from "../lib/feedback/clock";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -37542,6 +37545,468 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
         expect(await can("service_role", fn), fn).toBe(false);
+      }
+    });
+  });
+
+  describe("the fortnightly review of feedback is the server's and the Rahat team's alone (20261202150000)", () => {
+    const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000f2"; // on the Rahat team
+    const SEND = "select send_feedback($1, $2, $3, $4) as id";
+    const send = async (school: string, side: string, words: string) =>
+      one(await client.query<{ id: string }>(SEND, [school, side, words, randomUUID()])).id;
+    const asServer = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query("set local role service_role");
+    };
+    const makeTeam = async (as: (uid: string | null) => Promise<void>) => {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'feedback-review-team@example.test')", [TEAM]);
+      await client.query("select add_rahat_team_member($1, 'Harsh')", [TEAM]);
+    };
+    const fortnight = async () => one(await client.query<{ f: Record<string, unknown> | null }>("select feedback_review_fortnight() as f")).f;
+    /** As the server: keeps a review of these pieces, as the clock does, and answers its id. */
+    const keep = async (reviewOn: string, pieces: string[]) =>
+      one(
+        await client.query<{ id: string }>(
+          "insert into feedback_reviews (review_on, review) values ($1, $2) returning id",
+          [reviewOn, JSON.stringify({ reviewOf: reviewOn, schools: [], pieces: pieces.map((id) => ({ id })), openGroups: [], modules: [] })],
+        ),
+      ).id;
+    const SAVE = "select feedback_review_save($1, $2, 'claude-opus-5-5', 900, 200) as kept";
+    const save = async (review: string, thought: unknown) => one(await client.query<{ kept: number }>(SAVE, [review, JSON.stringify(thought)])).kept;
+    const group = (pieceIds: string[], title = "Attendance in every period") => ({
+      title, ask: "Teachers want attendance in each lesson.", pieceIds, look: "new", place: null, need: "Attendance by period.", why: "", unsure: null,
+    });
+    const brief = { patterns: ["Attendance by period, at two schools."], urgent: [] };
+    const backdate = async (days: number) => {
+      await client.query("update feedback_to_rahat set sent_at = now() - make_interval(days => $1)", [days]);
+    };
+    const today = async () => one(await client.query<{ d: string }>("select to_char((now() at time zone 'Asia/Kolkata')::date, 'YYYY-MM-DD') as d")).d;
+    const daysAgo = async (n: number) =>
+      one(await client.query<{ d: string }>("select to_char((now() at time zone 'Asia/Kolkata')::date - $1::int, 'YYYY-MM-DD') as d", [n])).d;
+
+    it("nobody signed in reads or writes the review's tables, and Rahat's server writes only what moves a review along", async () => {
+      await inTx(async (as) => {
+        for (const table of ["feedback_reviews", "feedback_groups", "feedback_group_pieces"]) {
+          expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);
+        }
+        await makeTeam(as);
+        for (const uid of [TEAM, ADM, P1, TPRI, GPAR, P2]) {
+          await as(uid);
+          for (const sql of ["select 1 from feedback_reviews", "select 1 from feedback_groups", "select 1 from feedback_group_pieces"]) {
+            expect((await attempt(sql))?.code, `${uid} ${sql}`).toBe("42501");
+          }
+        }
+        await as(null);
+        await client.query("set local role anon");
+        expect((await attempt("select 1 from feedback_reviews"))?.code).toBe("42501");
+
+        await asServer(as);
+        const review = await keep(await today(), []);
+        expect((await attempt("select 1 from feedback_groups"))?.code).toBe("42501");
+        expect((await attempt("select 1 from feedback_group_pieces"))?.code).toBe("42501");
+        for (const sql of [
+          `update feedback_reviews set review = '{}' where id = '${review}'`,
+          `update feedback_reviews set brief = '{}' where id = '${review}'`,
+          `update feedback_reviews set review_on = review_on where id = '${review}'`,
+          `delete from feedback_reviews where id = '${review}'`,
+          `insert into feedback_groups (review_id, title, ask, look) values ('${review}', 'A', 'B', 'new')`,
+        ]) {
+          expect((await attempt(sql))?.code, sql).toBe("42501");
+        }
+        expect(await attempt(`update feedback_reviews set batch_id = 'msgbatch_1', batch_sent_at = now(), sends = 1 where id = '${review}'`)).toBeNull();
+        // Only feedback_review_save() marks a review saved: the server alone cannot give it a brief.
+        expect((await attempt(`update feedback_reviews set state = 'saved', ended_at = now() where id = '${review}'`))?.code).toBe("23514");
+        expect(await attempt(`update feedback_reviews set state = 'failed', reason = 'refused', ended_at = now() where id = '${review}'`)).toBeNull();
+      });
+    });
+
+    it("is due fourteen days after the oldest waiting piece, and reads every school's waiting pieces with who sent them and the library", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const teacher = await send(S1, "staff", "Attendance every period, please.");
+        await as(GPAR);
+        const parent = await send(S1, "parent", "I'd like to write to the sports teacher.");
+        await as(P2);
+        const other = await send(S2, "staff", "Attendance for each lesson.");
+        await as(null);
+        await client.query("insert into rahat_modules (key, name, what_it_does) values ('period_attendance', 'Attendance by period', 'Attendance taken in each lesson.')");
+
+        await asServer(as);
+        expect(await fortnight()).toBeNull();
+        await as(null);
+        await backdate(13);
+        await asServer(as);
+        expect(await fortnight()).toBeNull();
+        await as(null);
+        await backdate(15);
+        await asServer(as);
+        const f = (await fortnight())!;
+        expect(f.review_on).toBe(await today());
+        const pieces = f.pieces as Array<Record<string, unknown>>;
+        expect(pieces.map((p) => p.id).sort()).toEqual([teacher, parent, other].sort());
+        expect(pieces.find((p) => p.id === parent)).toMatchObject({ school_id: S1, side: "parent", role: "Parent", words: "I'd like to write to the sports teacher." });
+        expect(pieces.find((p) => p.id === teacher)).toMatchObject({ school_id: S1, side: "staff", writer_name: "tpri" });
+        expect((f.schools as Array<{ id: string; name: string }>).map((sc) => sc.id).sort()).toEqual([S1, S2].sort());
+        expect(f.open_groups).toEqual([]);
+        expect(f.modules).toEqual([{ key: "period_attendance", name: "Attendance by period", what: "Attendance taken in each lesson." }]);
+
+        // One review in flight at a time, and one a day.
+        const review = await keep(await today(), [teacher, parent, other]);
+        expect(await fortnight()).toBeNull();
+        expect((await attempt("insert into feedback_reviews (review_on, review) values ($1, '{}')", [await daysAgo(1)]))?.code).toBe("23505");
+        await client.query("update feedback_reviews set state = 'failed', reason = 'refused', ended_at = now() where id = $1", [review]);
+        expect(await fortnight()).toBeNull();
+        expect((await attempt("insert into feedback_reviews (review_on, review) values ($1, '{}')", [await today()]))?.code).toBe("23505");
+      });
+    });
+
+    it("saves a review in one go: each piece it read placed once, joins only to open groups, an empty group not kept", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const b = await send(S1, "staff", "Period attendance, please.");
+        const c = await send(S1, "staff", "Same as before: attendance by period.");
+        const d = await send(S1, "staff", "The canteen menu.");
+        await as(P2);
+        const notRead = await send(S2, "staff", "Not in this review.");
+
+        await asServer(as);
+        const first = await keep(await daysAgo(20), [a]);
+        expect(await save(first, { joined: [], groups: [group([a])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } })).toBe(1);
+        await as(null);
+        const open = one(await client.query<{ id: string }>("select id from feedback_groups where review_id = $1", [first])).id;
+        const closed = one(
+          await client.query<{ id: string }>(
+            "insert into feedback_groups (review_id, title, ask, look, answer, answered_at) values ($1, 'Canteen', 'The canteen.', 'about_school', 'about_school', now()) returning id",
+            [first],
+          ),
+        ).id;
+
+        await asServer(as);
+        const second = await keep(await daysAgo(5), [b, c, d]);
+        const kept = await save(second, {
+          joined: [{ groupId: open, pieceIds: [c] }, { groupId: closed, pieceIds: [d] }],
+          // b once only, a already placed by the first review, and a piece this review never read.
+          groups: [group([b, a, notRead], "Attendance by lesson"), group([a], "Again"), group([notRead], "Not read")],
+          brief,
+          dropped: { joined: 0, groups: 1, pieces: 2 },
+        });
+        expect(kept).toBe(1);
+        expect(one(await client.query("select state, reason, model, input_tokens, output_tokens, brief, dropped, ended_at is not null as ended from feedback_reviews where id = $1", [second]))).toEqual({
+          state: "saved", reason: null, model: "claude-opus-5-5", input_tokens: 900, output_tokens: 200, brief, dropped: { joined: 0, groups: 1, pieces: 2 }, ended: true,
+        });
+        expect(await hintFrom(SAVE, [second, "{}"])).toBe("feedback_review_ended");
+        expect(await hintFrom(SAVE, [randomUUID(), "{}"])).toBe("feedback_review_none");
+
+        await as(null);
+        const placed = (await client.query("select gp.piece_id, g.title, gp.review_id from feedback_group_pieces gp join feedback_groups g on g.id = gp.group_id order by g.title, gp.piece_id")).rows;
+        expect(placed).toEqual(
+          [
+            { piece_id: b, title: "Attendance by lesson", review_id: second },
+            { piece_id: a, title: "Attendance in every period", review_id: first },
+            { piece_id: c, title: "Attendance in every period", review_id: second },
+          ].sort((x, y) => (x.title === y.title ? (x.piece_id < y.piece_id ? -1 : 1) : x.title < y.title ? -1 : 1)),
+        );
+        // The canteen piece joined no closed group: it waits for the next review, with the piece this one never read.
+        expect((await client.query("select id from feedback_to_rahat f where not exists (select 1 from feedback_group_pieces gp where gp.piece_id = f.id) order by id")).rows.map((r) => r.id)).toEqual([d, notRead].sort());
+        expect((await client.query("select title from feedback_groups order by title")).rows.map((r) => r.title)).toEqual(["Attendance by lesson", "Attendance in every period", "Canteen"]);
+      });
+    });
+
+    it("after a saved review the next is due fourteen days after it began, and the waiting pieces include those it left", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const left = await send(S1, "staff", "Something nobody grouped.");
+        await asServer(as);
+        const review = await keep(await daysAgo(13), [a, left]);
+        await save(review, { joined: [], groups: [group([a])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        expect(await fortnight()).toBeNull();
+        await as(null);
+        await client.query("update feedback_reviews set review_on = review_on - 1 where id = $1", [review]);
+        await asServer(as);
+        const f = (await fortnight())!;
+        expect((f.pieces as Array<{ id: string }>).map((p) => p.id)).toEqual([left]);
+        expect((f.open_groups as Array<{ title: string }>).map((g) => g.title)).toEqual(["Attendance in every period"]);
+      });
+    });
+
+    it("after a review the model refused or cut short, the next reads the older half of what it read, and a piece that failed a review on its own is set aside", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        for (const words of ["One.", "Two.", "Three.", "Four."]) await send(S1, "staff", words);
+        await as(null);
+        await backdate(15);
+        await asServer(as);
+        const ids = async () => ((await fortnight())!.pieces as Array<{ id: string }>).map((p) => p.id);
+        const all = await ids();
+        expect(all).toHaveLength(4);
+        const failed = async (daysBack: number, pieces: string[], reason: string) => {
+          const review = await keep(await daysAgo(daysBack), pieces);
+          await client.query("update feedback_reviews set state = 'failed', reason = $2, ended_at = now() where id = $1", [review, reason]);
+          return review;
+        };
+        // A batch that could not be sent says nothing about the pieces: the next review reads them all.
+        await failed(4, all, "not_sent");
+        expect(await ids()).toEqual(all);
+        // Refused with all four: the next reads the older two.
+        await failed(3, all, "refused");
+        expect(await ids()).toEqual(all.slice(0, 2));
+        // Cut short with those two: the next reads the oldest one.
+        await failed(2, all.slice(0, 2), "too_long");
+        expect(await ids()).toEqual(all.slice(0, 1));
+        // Refused with that one alone: it is set aside, and the next reads the other three.
+        await failed(1, all.slice(0, 1), "refused");
+        expect(await ids()).toEqual(all.slice(1));
+        await as(null);
+        await client.query("delete from feedback_reviews");
+
+        // An answer the tables would not keep halves the next review the same way.
+        await asServer(as);
+        await failed(3, all, "not_saved");
+        expect(await ids()).toEqual(all.slice(0, 2));
+      });
+    });
+
+    it("the Rahat team sees a set-aside piece on its review's page, and places it in an open group (never a closed one) or sends it back to the next review", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const bell = await send(S1, "staff", "A louder bell.");
+        const odd = await send(S1, "staff", "Something the model will not answer.");
+        await as(null);
+        await backdate(15);
+        await asServer(as);
+        const earlier = await keep(await daysAgo(20), [a, bell]);
+        await save(earlier, { joined: [], groups: [group([a]), group([bell], "A louder bell")], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        // The bell's group is answered "Not planned", so no piece may join it.
+        await as(null);
+        const closedGroup = one(
+          await client.query<{ id: string }>("update feedback_groups set answer = 'not_planned', answered_at = now() where review_id = $1 and title = 'A louder bell' returning id", [earlier]),
+        ).id;
+        await asServer(as);
+        const failed = async (daysBack: number, pieces: string[], reason: string) => {
+          const review = await keep(await daysAgo(daysBack), pieces);
+          await client.query("update feedback_reviews set state = 'failed', reason = $2, ended_at = now() where id = $1", [review, reason]);
+          return review;
+        };
+        const halved = await failed(2, [odd, a], "refused");
+        const lone = await failed(1, [odd], "refused");
+        expect(await fortnight()).toBeNull();
+
+        await as(TEAM);
+        const page = async (review: string) => one(await client.query<{ r: Record<string, unknown> }>("select team_feedback_review($1) as r", [review])).r;
+        expect(await hintFrom("select team_feedback_place($1, $2)", [odd, closedGroup])).toBe("feedback_group_closed");
+        expect(await page(halved)).toMatchObject({ state: "failed", next: "older_half", open_groups: [] });
+        const setAside = await page(lone);
+        expect(setAside).toMatchObject({ state: "failed", next: "set_aside" });
+        expect((setAside.ungrouped as Array<{ id: string }>).map((p) => p.id)).toEqual([odd]);
+        const groupId = (setAside.open_groups as Array<{ id: string; title: string }>)[0]!.id;
+        expect(setAside.open_groups).toEqual([{ id: groupId, title: "Attendance in every period" }]);
+        // The page offers placing it in exactly the groups team_feedback_place() takes it into.
+        expect(reviewView(setAside)).toMatchObject({ setAside: true, placeGroups: [{ id: groupId, title: "Attendance in every period" }] });
+        expect(await page(earlier)).toMatchObject({ next: null, open_groups: [] });
+
+        // Placed in an open group: no longer waiting, and the page says so.
+        await client.query("select team_feedback_place($1, $2)", [odd, groupId]);
+        expect(await page(lone)).toMatchObject({ next: "placed", open_groups: [] });
+
+        // Taken out again, it goes back to the next review, as any piece taken out of a group does.
+        await client.query("select team_feedback_place($1, null)", [odd]);
+        expect(await page(lone)).toMatchObject({ next: "sent_back", open_groups: [] });
+        await asServer(as);
+        expect(((await fortnight())!.pieces as Array<{ id: string }>).map((p) => p.id)).toEqual([odd]);
+
+        // A later review that groups the sent-back piece leaves the failed page saying it was sent back, not placed by the team.
+        const later = await keep(await today(), [odd]);
+        await save(later, { joined: [], groups: [group([odd], "Something odd")], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        await as(TEAM);
+        expect(await page(lone)).toMatchObject({ next: "sent_back" });
+      });
+    });
+
+    it("the Rahat team reads a review, answers its groups, keeps an issue and places a piece by hand; anyone else is refused", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const b = await send(S1, "staff", "The bus is late.");
+        await as(GPAR);
+        const c = await send(S1, "parent", "Period attendance for my child.");
+        await asServer(as);
+        const review = await keep(await daysAgo(1), [a, b, c]);
+        await save(review, { joined: [], groups: [group([a, c])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+
+        await as(TEAM);
+        const list = one(await client.query<{ r: Array<Record<string, unknown>> }>("select team_feedback_reviews() as r")).r;
+        expect(list).toEqual([expect.objectContaining({ id: review, state: "saved", pieces: 3, groups: 1, unanswered: 1, input_tokens: 900 })]);
+        const read = one(await client.query<{ r: Record<string, unknown> }>("select team_feedback_review($1) as r", [review])).r;
+        expect(read).toMatchObject({ id: review, state: "saved", brief });
+        const groups = read.groups as Array<Record<string, unknown>>;
+        expect(groups).toHaveLength(1);
+        const g = groups[0]!;
+        expect(g).toMatchObject({ title: "Attendance in every period", look: "new", answer: null, issue_url: null });
+        expect((g.pieces as Array<Record<string, unknown>>).map((p) => [p.id, p.school_name, p.side, p.writer_role, p.review_id, p.by_hand])).toEqual(
+          expect.arrayContaining([
+            [a, "School One", "staff", expect.any(String), review, false],
+            [c, "School One", "parent", "Parent", review, false],
+          ]),
+        );
+        expect((read.ungrouped as Array<{ id: string; words: string }>).map((p) => [p.id, p.words])).toEqual([[b, "The bus is late."]]);
+        expect(one(await client.query<{ r: unknown }>("select team_feedback_review($1) as r", [randomUUID()])).r).toBeNull();
+
+        const ANSWER = "select team_feedback_answer($1, $2, $3)";
+        const ISSUE = "select team_feedback_issue($1, $2)";
+        const PLACE = "select team_feedback_place($1, $2)";
+        const groupId = g.id as string;
+        expect(await hintFrom(ANSWER, [groupId, "maybe", null])).toBe("feedback_answer");
+        expect(await hintFrom(ANSWER, [groupId, "build_for_this_school", null])).toBe("feedback_answer_school");
+        expect(await hintFrom(ANSWER, [groupId, "build_for_this_school", S2])).toBe("feedback_answer_school");
+        expect(await hintFrom(ANSWER, [groupId, "not_planned", S1])).toBe("feedback_answer_school");
+        expect(await hintFrom(ANSWER, [randomUUID(), "not_planned", null])).toBe("feedback_group_none");
+        expect(await hintFrom(ISSUE, [groupId, "https://github.com/a/b/issues/1"])).toBe("feedback_issue_not_build");
+        await client.query(ANSWER, [groupId, "build_for_this_school", S1]);
+        expect(await hintFrom(ISSUE, [groupId, "https://example.com/issues/1"])).toBe("feedback_issue_url");
+        await client.query(ISSUE, [groupId, " https://github.com/harshsahrawat-commits/rahat-app/issues/1101 "]);
+        const answered = (one(await client.query<{ r: { groups: Array<Record<string, unknown>> } }>("select team_feedback_review($1) as r", [review])).r.groups)[0]!;
+        expect(answered).toMatchObject({
+          answer: "build_for_this_school", answer_school_id: S1, answer_school_name: "School One", answered_by_name: "Harsh",
+          issue_url: "https://github.com/harshsahrawat-commits/rahat-app/issues/1101",
+        });
+
+        // A piece no group holds is placed by hand into a group still open, and can be taken out again.
+        await client.query(PLACE, [b, groupId]);
+        const byHand = (one(await client.query<{ r: { groups: Array<{ pieces: Array<Record<string, unknown>> }>; ungrouped: unknown[] } }>("select team_feedback_review($1) as r", [review])).r);
+        expect(byHand.ungrouped).toEqual([]);
+        expect(byHand.groups[0]!.pieces.find((p) => p.id === b)).toMatchObject({ by_hand: true, review_id: null });
+        await client.query(PLACE, [b, null]);
+        expect((one(await client.query<{ r: { ungrouped: Array<{ id: string }> } }>("select team_feedback_review($1) as r", [review])).r.ungrouped).map((p) => p.id)).toEqual([b]);
+        await client.query(ANSWER, [groupId, "not_planned", null]);
+        expect(await hintFrom(PLACE, [b, groupId])).toBe("feedback_group_closed");
+        expect(await hintFrom(PLACE, [randomUUID(), groupId])).toBe("feedback_piece_none");
+        await client.query(ANSWER, [groupId, null, null]);
+        expect((one(await client.query<{ r: { groups: Array<Record<string, unknown>> } }>("select team_feedback_review($1) as r", [review])).r.groups)[0]).toMatchObject({
+          answer: null, answer_school_id: null, answered_at: null, answered_by_name: null,
+        });
+
+        for (const uid of [ADM, P1, TPRI, GPAR, P2]) {
+          await as(uid);
+          for (const [sql, params] of [
+            ["select team_feedback_reviews()", []],
+            ["select team_feedback_review($1)", [review]],
+            [ANSWER, [groupId, "not_planned", null]],
+            [ISSUE, [groupId, null]],
+            [PLACE, [b, groupId]],
+          ] as const) {
+            const err = await attempt(sql, [...params]);
+            expect(err?.code, `${uid} ${sql}`).toBe("42501");
+            expect(err?.hint, `${uid} ${sql}`).toBe("feedback_team_only");
+          }
+        }
+      });
+    });
+
+    it("the review screen offers a group for placing, a new issue and a school exactly where the database takes them, for every answer", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const b = await send(S1, "staff", "Attendance in each lesson.");
+        await as(P2);
+        const c = await send(S2, "staff", "From the other school.");
+        await asServer(as);
+        const review = await keep(await daysAgo(1), [a, b, c]);
+        await save(review, { joined: [], groups: [group([a])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+
+        await as(TEAM);
+        const ANSWER = "select team_feedback_answer($1, $2, $3)";
+        const ISSUE = "select team_feedback_issue($1, $2)";
+        const PLACE = "select team_feedback_place($1, $2)";
+        const screen = async () =>
+          reviewView(one(await client.query<{ r: unknown }>("select team_feedback_review($1) as r", [review])).r)!.groups[0]!;
+        const groupId = (await screen()).id;
+        for (const answer of [null, ...ANSWERS]) {
+          await client.query(ANSWER, [groupId, answer, answer === "build_for_this_school" ? S1 : null]);
+          const view = await screen();
+          expect(view.answer, String(answer)).toBe(answer);
+
+          // "Place this piece" lists the group exactly when team_feedback_place() takes a piece into it.
+          const placed = await hintFrom(PLACE, [b, groupId]);
+          expect(placed === "no error", `place, ${answer}`).toBe(view.open);
+          if (placed === "no error") await client.query(PLACE, [b, null]);
+          else expect(placed).toBe("feedback_group_closed");
+
+          // The new-issue link is offered exactly when team_feedback_issue() keeps an issue for the group.
+          const issue = await hintFrom(ISSUE, [groupId, "https://github.com/harshsahrawat-commits/rahat-app/issues/1101"]);
+          expect(issue === "no error", `issue, ${answer}`).toBe(view.newIssue !== null);
+          if (issue === "no error") await client.query(ISSUE, [groupId, null]);
+          else expect(issue).toBe("feedback_issue_not_build");
+
+          // The schools "Build it for this school" offers are the ones team_feedback_answer() takes, and no other.
+          expect(view.schools.map((sc) => sc.id)).toEqual([S1]);
+          expect(await hintFrom(ANSWER, [groupId, "build_for_this_school", S2])).toBe("feedback_answer_school");
+        }
+        expect(await hintFrom(ANSWER, [groupId, "build_for_this_school", S1])).toBe("no error");
+      });
+    });
+
+    it("an answer with every text far past its limit is clipped by the clock to what the database keeps, and saved", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        await asServer(as);
+        const review = await keep(await daysAgo(1), [a]);
+        const long = (n: number) => `${"🙂 ".repeat(n)}word`;
+        const thought = {
+          joined: [],
+          groups: [
+            {
+              title: long(400), ask: long(3000), pieceIds: [a], look: "new" as const, place: long(400), need: long(3000), why: long(3000), unsure: long(4000),
+              counts: { pieces: 1, schools: 1, staff: 1, parents: 0, roles: ["Class teacher"] },
+            },
+          ],
+          ungrouped: [],
+          brief: { patterns: [long(800)], urgent: [long(800)] },
+          dropped: { joined: 0, groups: 0, pieces: 0 },
+        };
+        expect(await save(review, forSaving(thought))).toBe(1);
+        await as(null);
+        const kept = one(
+          await client.query<Record<string, number>>(
+            `select char_length(title) as title, char_length(ask) as ask, char_length(place) as place, char_length(need) as need,
+                    char_length(why) as why, char_length(unsure) as unsure
+               from feedback_groups where review_id = $1`,
+            [review],
+          ),
+        );
+        // Each is at its column's limit, give or take the space trimmed after the last emoji.
+        for (const [column, limit] of Object.entries({ title: 120, ask: 2000, place: 200, need: 2000, why: 2000, unsure: 3000 })) {
+          expect(kept[column], column).toBeGreaterThanOrEqual(limit - 1);
+          expect(kept[column], column).toBeLessThanOrEqual(limit);
+        }
+        const briefKept = one(await client.query<{ b: { patterns: string[]; urgent: string[] } }>("select brief as b from feedback_reviews where id = $1", [review])).b;
+        expect(Array.from(briefKept.patterns[0]!).length).toBeLessThanOrEqual(500);
+        expect(Array.from(briefKept.urgent[0]!).length).toBeGreaterThanOrEqual(499);
+      });
+    });
+
+    it("its functions are for Rahat's server or the Rahat team, and its helpers for nobody else", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      for (const fn of ["feedback_review_fortnight()", "feedback_review_save(uuid,jsonb,text,integer,integer)"]) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["team_feedback_reviews()", "team_feedback_review(uuid)", "team_feedback_answer(uuid,text,uuid)", "team_feedback_issue(uuid,text)", "team_feedback_place(uuid,uuid)"]) {
+        expect(await can("authenticated", fn), fn).toBe(true);
+        expect(await can("anon", fn), fn).toBe(false);
+        expect(await can("service_role", fn), fn).toBe(false);
+      }
+      for (const fn of ["feedback_sender(uuid)", "feedback_team_only()", "feedback_piece_view(uuid)"]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
     });
   });
