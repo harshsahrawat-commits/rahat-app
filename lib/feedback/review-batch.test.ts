@@ -61,8 +61,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe("sending the fortnight's review", () => {
-  it("sends every school's pieces as one request under its custom_id", async () => {
+describe("sending a fortnight's feedback to the model", () => {
+  it("every school's feedback goes in one batch at half the usual price, and the batch is never sent a second time by itself when its reply is lost", async () => {
     batches.create.mockResolvedValue({ id: "msgbatch_1", processing_status: "in_progress" });
     expect(await startReview("review-2026-12-12", REVIEW)).toEqual({ ok: true, batchId: "msgbatch_1" });
     const { requests } = batches.create.mock.calls[0]![0];
@@ -72,7 +72,7 @@ describe("sending the fortnight's review", () => {
     expect(clients.at(-1)).toEqual({ maxRetries: 0 });
   });
 
-  it("sends nothing without a key, under an id the API would refuse, with no pieces, or for a fortnight too long", async () => {
+  it("nothing is sent or paid for in a fortnight with no feedback, one too long to read, without a model key, or under a name the model's service would refuse", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "no_key" });
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
@@ -83,14 +83,14 @@ describe("sending the fortnight's review", () => {
     expect(batches.create).not.toHaveBeenCalled();
   });
 
-  it("never throws when the batch cannot be sent", async () => {
+  it("when the batch cannot be sent, the clock is told it failed instead of Rahat stopping with an error", async () => {
     batches.create.mockRejectedValue(new MockAPIError("overloaded"));
     expect(await startReview("review-1", REVIEW)).toEqual({ ok: false, reason: "failed" });
   });
 });
 
-describe("reading the review's batch", () => {
-  it("says a running batch is running, and asks it to stop once the clock has waited long enough", async () => {
+describe("reading the model's answer from the batch", () => {
+  it("a batch still being read is left running, and is asked to stop once the clock has waited long enough", async () => {
     batches.retrieve.mockResolvedValue({ processing_status: "in_progress" });
     expect(await collectReview("msgbatch_1", "review-1", REVIEW, false)).toEqual({ state: "running" });
     expect(batches.cancel).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe("reading the review's batch", () => {
     expect(batches.results).not.toHaveBeenCalled();
   });
 
-  it("reads the review from its own result once the batch has ended, past any other", async () => {
+  it("once the batch has ended, the review is read from its own answer, never another's", async () => {
     batches.retrieve.mockResolvedValue({ processing_status: "ended" });
     batches.results.mockReturnValue(
       lines({ custom_id: "review-0", result: { type: "errored", error: { type: "error", error: { type: "overloaded_error" } } } }, { custom_id: "review-1", result: { type: "succeeded", message: message() } }),
@@ -116,7 +116,7 @@ describe("reading the review's batch", () => {
     expect("read" in result && result.read.ok && result.read.thought.groups[0]!.pieceIds).toEqual(["f-1"]);
   });
 
-  it("names the review to be asked again when it errored, was canceled, expired or has no result", async () => {
+  it("a review that came back with an error, was stopped, ran out of time or has no answer is named to be sent again", async () => {
     batches.retrieve.mockResolvedValue({ processing_status: "ended" });
     for (const type of ["errored", "canceled", "expired"] as const) {
       batches.results.mockReturnValue(lines({ custom_id: "review-1", result: { type } }));
@@ -126,7 +126,7 @@ describe("reading the review's batch", () => {
     expect(await collectReview("msgbatch_1", "review-1", REVIEW, false)).toEqual({ state: "ended", again: "missing" });
   });
 
-  it("returns a refused or cut-off review as read, with its reason, rather than paying for it twice", async () => {
+  it("a review the model refused or cut short is kept with its reason rather than paid for twice", async () => {
     batches.retrieve.mockResolvedValue({ processing_status: "ended" });
     batches.results.mockReturnValue(lines({ custom_id: "review-1", result: { type: "succeeded", message: message("{", "max_tokens") } }));
     expect(await collectReview("msgbatch_1", "review-1", REVIEW, false)).toEqual({
@@ -135,7 +135,7 @@ describe("reading the review's batch", () => {
     });
   });
 
-  it("never throws, and calls nothing without a key", async () => {
+  it("when the batch cannot be read, the clock is told so instead of Rahat stopping with an error, and nothing is called without a model key", async () => {
     batches.retrieve.mockRejectedValue(new MockAPIError("not found"));
     expect(await collectReview("msgbatch_1", "review-1", REVIEW, false)).toEqual({ state: "failed", reason: "failed" });
     batches.retrieve.mockResolvedValue({ processing_status: "ended" });
