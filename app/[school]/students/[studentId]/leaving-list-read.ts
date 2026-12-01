@@ -26,7 +26,7 @@ export async function readChildLeavingStands(supabase: ServerSupabase, schoolId:
       case "group":
         return [{ kind: "group", group: group(r.group_id) }];
       case "test":
-        return [{ kind: "test", title: r.title ?? "A test", group: group(r.group_id), on: r.on_day }];
+        return [{ kind: "test", title: r.title, group: group(r.group_id), on: r.on_day }];
       case "notice":
         return r.on_day ? [{ kind: "notice", title: r.title ?? "A notice", due: r.on_day }] : [];
       case "signing":

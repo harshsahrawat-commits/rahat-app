@@ -170,7 +170,8 @@ export function standLine(item: StandItem): { what: string; then: string } {
 /** One thing that already depends on a child after the day being typed, with names already read. */
 export type ChildStandItem =
   | { kind: "group"; group: string }
-  | { kind: "test"; title: string; group: string; on: string | null }
+  /** A test the person may not open comes with no name or day (assessments_read). */
+  | { kind: "test"; title: string | null; group: string; on: string | null }
   | { kind: "notice"; title: string; due: string }
   | { kind: "signing"; title: string }
   | { kind: "meeting"; title: string; next: string }
@@ -190,7 +191,12 @@ export function childStandLine(item: ChildStandItem): { what: string; then: stri
   switch (item.kind) {
     case "test":
       return {
-        what: item.on ? `${item.title} in ${item.group}, held ${dayOfWeek(item.on)}, has a mark for them` : `${item.title} in ${item.group}, not yet dated, has a mark for them`,
+        what:
+          item.title === null
+            ? `A test in ${item.group} has a mark for them`
+            : item.on
+              ? `${item.title} in ${item.group}, held ${dayOfWeek(item.on)}, has a mark for them`
+              : `${item.title} in ${item.group}, not yet dated, has a mark for them`,
         then: "Rahat refuses this last day while the mark stands: choose a later day, or ask the teacher about the mark.",
       };
     case "group":

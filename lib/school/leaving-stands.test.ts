@@ -174,5 +174,9 @@ describe("the list before Save (L7b)", () => {
     expect(childStandLine({ kind: "group", group: "Chess club" }).then).toBe("Their place in it ends on their last day.");
     expect(childStandLine({ kind: "signing", title: "Transfer certificate" }).then).toBe("The signing carries on after their last day.");
   });
+
+  it("tells the office that a test in Chess club it may not open yet holds Aarav's mark, without its name or day", () => {
+    expect(childStandLine({ kind: "test", title: null, group: "Chess club", on: null }).what).toBe("A test in Chess club has a mark for them");
+  });
 });
 
