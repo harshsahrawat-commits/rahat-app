@@ -157,14 +157,14 @@ export default async function NoticePage({
       <h1 className="mt-6 font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight">{n.title}</h1>
       <div className="mt-3 space-y-1 text-[15px] leading-[1.5] text-muted">
         <p>
-          {copy.page.to(n.audienceLabel)} · {n.mine ? copy.page.sentByYou(when) : copy.page.sentBy(n.senderName, when)}
+          {copy.page.to(n.audienceLabel)} · {n.mine && !n.takenOver ? copy.page.sentByYou(when) : copy.page.sentBy(n.senderName, when)}
         </p>
         {due ? <p>{n.leadDays ? copy.page.dueWithLead(due, n.leadDays) : copy.page.due(due)}</p> : null}
       </div>
 
       {withdrawnDay ? (
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
-          {n.mine ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.senderName, withdrawnDay)}
+          {n.mine && !n.takenOver ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.senderName, withdrawnDay)}
         </p>
       ) : null}
 
@@ -202,7 +202,11 @@ export default async function NoticePage({
             {n.dueOn ? <p className="text-[18px] leading-[1.5] text-text">{copy.page.done(n.done, n.recipients)}</p> : null}
             {n.mine && n.remindedAt ? (
               <p className="text-[15px] leading-[1.5] text-text">
-                {n.toParents ? REMINDER_WORDS.families.sent(dayOf(n.remindedAt)) : REMINDER_WORDS.sent(dayOf(n.remindedAt))}
+                {n.takenOver
+                  ? REMINDER_WORDS.wasReminded(dayOf(n.remindedAt), n.toParents)
+                  : n.toParents
+                    ? REMINDER_WORDS.families.sent(dayOf(n.remindedAt))
+                    : REMINDER_WORDS.sent(dayOf(n.remindedAt))}
               </p>
             ) : null}
             <p className="text-[15px] leading-[1.5] text-muted">{copy.page.noReadState}</p>
@@ -212,7 +216,7 @@ export default async function NoticePage({
           ) : null}
           {reached?.for_me ? <DoneOrKnown school={school} schoolId={actor.schoolId} row={reached} copy={copy} terms={terms} myCopy={myCopy} /> : null}
           {reached && offersReply(reached) ? <ReplyToSender school={school} row={reached} /> : null}
-          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} /> : null}
+          {n.mine && !n.withdrawnAt ? <WithdrawNotice school={school} noticeId={n.id} terms={terms} takenOver={n.takenOver} /> : null}
         </aside>
       </div>
     </section>

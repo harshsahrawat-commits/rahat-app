@@ -730,6 +730,7 @@ export const SIGNING_SCREEN_WORDS = {
   iTap: "I tap Complete once everyone has signed",
   iTapHint: "You don't sign; your tap issues it.",
   you: (name: string) => `${name} (you)`,
+  inPlaceOf: (holder: string, leaver: string) => `${holder}, in place of ${leaver}, who has left`,
   whatHappens: (child: string | null) =>
     `Rahat gives it the school's next number and today's date and prints it once as a PDF. Nobody can change it after: each signature is added to that PDF, and once it is complete it is filed ${child ? `on ${child}'s record` : "with the school's documents"}. To change it, withdraw it and send the new version.`,
   send: "Send for signing",
@@ -783,6 +784,9 @@ export const SIGNING_SCREEN_WORDS = {
   itemEveryone: "Everyone has signed",
   itemOpenSign: "Open and sign",
   itemOpenComplete: "Open and complete",
+  itemPassed: (title: string) => `A signer has left: ${title}`,
+  itemPassedAs: (role: string) => `Whoever holds their post now signs as ${role}, or the admin`,
+  itemOpenPassed: "Open the signing",
 } as const;
 
 /**
@@ -1047,3 +1051,14 @@ export const FAMILY_SIGNATURE_PHOTO_WORDS = {
     notYours: "Rahat keeps a signature only for a school your children are at.",
   },
 } as const;
+
+/**
+ * The name on a signer's line: the signer, or, once a leaver's place has
+ * passed to her post's next holder, "Mr Rao, in place of Mrs Sharma, who has
+ * left". The reader's own name says "(you)".
+ */
+export function signerWho(x: { userId: string | null; name: string | null; holderId: string | null; holderName: string | null }, me: string | null): string {
+  const named = (id: string | null, name: string) => (id !== null && id === me ? SIGNING_SCREEN_WORDS.you(name) : name);
+  if (x.holderId && x.holderName && x.holderId !== x.userId) return SIGNING_SCREEN_WORDS.inPlaceOf(named(x.holderId, x.holderName), x.name ?? "a colleague");
+  return x.name ? named(x.userId, x.name) : "";
+}

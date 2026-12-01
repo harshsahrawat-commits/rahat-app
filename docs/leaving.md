@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at ca4fd70
+verified: 2026-12-01 at 25b8ae4
 ---
 # When someone leaves the school
 
@@ -498,12 +498,11 @@ whose access has closed.
 | verification_tasks | student_id | child | kept | A doubt about his record stays with the office, as his record stays. |  |
 | verification_tasks | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | verification_tasks | resolved_by | staff | kept | A record of who did it, kept with their name. |  |
-| workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, when Rahat's clock runs `documents_pass_on_leavers()` (its clock step arrives with the leaving plan's L7a code change; until then nothing runs it), to the colleague the admin chose, else the colleague who took her Class teacher post with Apply, else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver. Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
+| workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, on Rahat's clock (`documents_pass_on_leavers()`, run hourly from `app/api/clock/route.ts`), to the colleague the admin chose, else the colleague who took her Class teacher post with Apply, else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver. Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
 | workspace_documents | locked_by | staff | stops | Her edit lock runs out by itself. |  |
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
 The open rows today, by the step that settles them: the lessons (L6b,
-#1106); signatures, notices and working files to the post's next holder (L7,
-#1107, #1108, #1109); what a family keeps and loses (L10, #453); and the rest,
+#1106); what a family keeps and loses (L10, #453); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).

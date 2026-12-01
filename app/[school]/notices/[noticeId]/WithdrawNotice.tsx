@@ -8,6 +8,10 @@
  * anything happens (the two-step of ../../admin/ui/buttons.tsx), and the page
  * then loads afresh.
  *
+ * A notice taken over from a colleague who left (L7a) is withdrawn only: it
+ * is not the holder's to write again, and once withdrawn it is no longer
+ * theirs to open, so the page they land on is Notices.
+ *
  * It builds its own words from the school's terms: the page's words hold
  * functions, and a function can't travel from the server to the browser.
  */
@@ -18,7 +22,7 @@ import { noticesCopy } from "@/lib/notices/compose";
 import type { Terms } from "@/lib/terms";
 import { ConfirmRemove } from "../../admin/ui/buttons";
 
-export default function WithdrawNotice({ school, noticeId, terms }: { school: string; noticeId: string; terms: Terms }) {
+export default function WithdrawNotice({ school, noticeId, terms, takenOver = false }: { school: string; noticeId: string; terms: Terms; takenOver?: boolean }) {
   const copy = noticesCopy(terms).page;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +36,11 @@ export default function WithdrawNotice({ school, noticeId, terms }: { school: st
         return;
       }
       window.location.assign(
-        then === "correct" ? `/${school}/notices/new?from=${encodeURIComponent(noticeId)}` : `/${school}/notices/${encodeURIComponent(noticeId)}`,
+        then === "correct"
+          ? `/${school}/notices/new?from=${encodeURIComponent(noticeId)}`
+          : takenOver
+            ? `/${school}/notices`
+            : `/${school}/notices/${encodeURIComponent(noticeId)}`,
       );
     });
   }
@@ -56,7 +64,7 @@ export default function WithdrawNotice({ school, noticeId, terms }: { school: st
           onCancel={() => setError(null)}
         />
       ) : null}
-      {asking !== "withdraw" ? (
+      {asking !== "withdraw" && !takenOver ? (
         <ConfirmRemove
           label={copy.correct}
           ariaLabel={copy.correct}

@@ -8,6 +8,7 @@ import { runDocumentsClock } from "@/lib/documents/clock";
 import { runRahatClock } from "@/lib/agent/clock";
 import { runRequestsClock } from "@/lib/requests/clock";
 import { runRecheckClock } from "@/lib/recheck/clock";
+import { runLeaversClock } from "@/lib/leaving/clock";
 import { runBoardClock } from "@/lib/board-circulars/watch";
 import { runReaderClock } from "@/lib/board-circulars/reader";
 
@@ -17,7 +18,7 @@ import { runReaderClock } from "@/lib/board-circulars/reader";
 // answer carries counts only. Memory's work itself is lib/memory/clock.test.ts,
 // habits' is lib/habits/clock.test.ts, the Workspace's is
 // lib/documents/clock.test.ts, Rahat's own records' is lib/agent/clock.test.ts,
-// requests' is lib/requests/clock.test.ts.
+// requests' is lib/requests/clock.test.ts, a leaver's files' is lib/leaving/clock.test.ts.
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/memory/operations", () => ({ memoryCopy: vi.fn(() => null) }));
 vi.mock("@/lib/memory/clock", async (importOriginal) => {
@@ -47,6 +48,10 @@ vi.mock("@/lib/board-circulars/reader", async (importOriginal) => {
 vi.mock("@/lib/board-circulars/watch", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/board-circulars/watch")>();
   return { ...actual, runBoardClock: vi.fn() };
+});
+vi.mock("@/lib/leaving/clock", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/leaving/clock")>();
+  return { ...actual, runLeaversClock: vi.fn() };
 });
 vi.mock("@/lib/recheck/clock", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/recheck/clock")>();
@@ -96,6 +101,7 @@ const BOARD = { outcome: "unchanged" as const, kept: 0, notFetched: 0 };
 const BOARD_READING = { read: 0, failed: 0, waiting: 0 };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
+const LEAVERS = { failed: false, passed: 1 };
 
 /** Wire clock_runs: insert().select().single() and update().eq(). */
 function wireRuns(startError: { code: string; message: string } | null = null) {
@@ -126,6 +132,7 @@ beforeEach(() => {
   vi.mocked(runRahatClock).mockReset().mockResolvedValue({ ...RAHAT });
   vi.mocked(runRequestsClock).mockReset().mockResolvedValue({ ...REQUESTS });
   vi.mocked(runRecheckClock).mockReset().mockResolvedValue({ ...RECHECK });
+  vi.mocked(runLeaversClock).mockReset().mockResolvedValue({ ...LEAVERS });
   vi.mocked(runBoardClock).mockReset().mockResolvedValue({ ...BOARD });
   vi.mocked(runReaderClock).mockReset().mockResolvedValue({ ...BOARD_READING });
   vi.stubEnv("RAHAT_CLOCK_SECRET", SECRET);
@@ -169,7 +176,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, board: BOARD, boardReading: BOARD_READING });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, board: BOARD, boardReading: BOARD_READING });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -180,7 +187,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, board: BOARD, boardReading: BOARD_READING }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, habits: HABITS, documents: DOCUMENTS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, board: BOARD, boardReading: BOARD_READING }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -223,6 +230,7 @@ describe("POST /api/clock", () => {
     vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
     vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
     vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
     vi.mocked(runBoardClock).mockResolvedValueOnce({ outcome: "failed", kept: 0, notFetched: 0 });
     vi.mocked(runReaderClock).mockResolvedValueOnce({ read: 0, failed: 1, waiting: 0 });
     const res = await call(`Bearer ${SECRET}`);
@@ -238,6 +246,7 @@ describe("POST /api/clock", () => {
       vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
       vi.mocked(runRequestsClock).mockResolvedValueOnce({ failed: true, upkeep: null, counters: null });
       vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
     };
     wireRuns();
     // Switched off: neither part runs.
@@ -284,6 +293,7 @@ describe("POST /api/clock", () => {
     expect(vi.mocked(runRequestsClock).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runRecheckClock).mock.invocationCallOrder[0]);
 
     vi.mocked(runRecheckClock).mockResolvedValueOnce({ failed: true, counts: null });
+    vi.mocked(runLeaversClock).mockResolvedValueOnce({ failed: true, passed: 0 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial", recheck: { failed: true } });
   });
 

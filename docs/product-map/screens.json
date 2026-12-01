@@ -14374,6 +14374,7 @@
     "The heading 'Notices', the button 'Write a notice', and 'Notices you send reach the families and staff you choose, on their home page and in their bell.'",
     "'Notices you sent', newest first, from the last year: each row the title, 'To Parents of 8-B' (or 'All staff', 'Aarav Sharma's parents'…) · '29 October 2026 at 4:10 pm' · 'Deadline: …' when there is one; on the right 'Urgent' with a red dot, 'Needs them' or 'For information', or 'Withdrawn', and '34 families · 30 done' ('12 members of staff' for staff) A notice that asked for a reply says 'Replied', 'No reply yet', or 'No reply' once replies have closed, in place of how many are done",
     "With none: 'You haven't sent a notice yet.'",
+    "Only when there are some: 'Notices you took over from colleagues who left', the notices still collecting answers of a colleague whose last day has passed that the person holds as their post's next holder or as the admin (notices_held_for_me(), L7a), each row as above beginning 'From Meena Sharma'",
     "The side menu, where 'Notices' is marked as the current place"
    ],
    "actions": [],
@@ -14382,13 +14383,13 @@
      "label": "Write a notice",
      "to": "/[school]/notices/new",
      "when": null,
-     "at": "app/[school]/notices/page.tsx:50"
+     "at": "app/[school]/notices/page.tsx:51"
     },
     {
      "label": "A notice's row",
      "to": "/[school]/notices/[noticeId]",
-     "when": "Every notice the person sent",
-     "at": "app/[school]/notices/page.tsx:86"
+     "when": "Every notice the person sent or took over",
+     "at": "app/[school]/notices/page.tsx:101"
     },
     {
      "label": "Go to your home",
@@ -14446,7 +14447,7 @@
      ],
      "result": "opens",
      "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
-     "at": "app/[school]/notices/page.tsx:34",
+     "at": "app/[school]/notices/page.tsx:35",
      "text": "if (kinds.length === 0) {"
     },
     {
@@ -14456,12 +14457,12 @@
      ],
      "result": "refused",
      "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/notices/page.tsx:39",
+     "at": "app/[school]/notices/page.tsx:40",
      "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
     }
    ],
    "differences": "Everyone who may write a notice sees the same page with their own sent notices; what they may write to shows on 'Write a notice'. Everyone else on staff is told who the page is for.",
-   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. A notice loaded from the school's history is the person's by their staff record, as it carries no sign-in account (migration 20261031130000, #443). Whether to show the page comes from notice_audiences(). Rahat keeps no read state."
+   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. A notice loaded from the school's history is the person's by their staff record, as it carries no sign-in account (migration 20261031130000, #443). The notices they took over from colleagues who left come from notices_held_for_me() (migration 20261201140000). Whether to show the page comes from notice_audiences(). Rahat keeps no read state."
   },
   {
    "route": "/[school]/notices/new",
@@ -14615,12 +14616,12 @@
    "purpose": "Shows its sender (and the principal and the school's admin, who read every notice) one notice: its words, whom it went to and when, its deadline, how urgent it is and how it is going, and for a notice to parents with a deadline which families haven't done it; and lets the sender withdraw it, or withdraw it and write it again, and remind once. Shows a member of staff it reached the notice, with Done or 'I know'.",
    "shows": [
     "'Notices' (back), or 'Notices to 4-A's families' when opened from a Section's notices in Classes; just after sending, 'Sent to 34 families.' with how many have no parent on Rahat yet",
-    "The title, 'To Parents of 8-B · Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma…' for the principal and the admin), and 'Deadline: 14 November 2026, about 3 days of work'",
+    "The title, 'To Parents of 8-B · Sent by you on 29 October 2026 at 4:10 pm' (or 'Sent by Ritu Sharma…' for the principal and the admin, and for a colleague who took the notice over after Ritu Sharma's last day), and 'Deadline: 14 November 2026, about 3 days of work'",
     "A withdrawn notice: 'Withdrawn by you on 30 October 2026.'",
     "The text, kept as written ('No text beyond the title.' if none)",
     "Under the text of a notice that asked for a reply, 'Their reply': 'Aarav Sharma's parents replied on 30 October 2026 at 9:10 am.' and the reply as they wrote it; before one comes, 'No reply yet. Replies close on 5 November 2026.'; after replies close with none, 'No reply came. Replies closed on 5 November 2026.'",
     "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
-    "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens",
+    "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens. A colleague who took it over after its sender's last day, or the admin (L7a), gets 'Withdraw' alone, which returns them to Notices; a reminder they or she sent reads 'The families who hadn't done it were reminded on …'",
     "For the sender of a notice to staff with a deadline not yet done by everyone (requests, R10): 'Remind the 5 who haven't', asking once ('Remind the 5 who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once, and Rahat won't show you who they are.', 'Not now', 'Remind them'), never naming them; once pressed, 'You reminded everyone who hadn't done it on 12 November 2026.' under the counts",
     "For a notice to parents with a deadline (requests, R10; decisions 11 and 19), to its sender, the principal and the admin: under the text, 'Families who haven't done it' with '4 families haven't done it yet.', each child by name, headed by Section ('3-A · 2 families') when it reached several, 'No parent on Rahat yet' beside a family with none, and, for the sender, 'Message Aarav's family'; once all have, 'Every family it reached has done it.'; and 'Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.'",
     "For its sender, while some of those families have a parent on Rahat: 'Remind the 4 families who haven't', asking once ('Remind the 4 families who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once.', adding '2 more families have no parent on Rahat yet, so they won't see it.' when so); once pressed, 'You reminded the families who hadn't done it on 12 November 2026.'",
@@ -14670,7 +14671,7 @@
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:370"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:374"
     },
     {
      "label": "Withdraw",

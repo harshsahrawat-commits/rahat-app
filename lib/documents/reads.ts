@@ -163,7 +163,9 @@ export async function listWorkspace(db: Db, w: { schoolId: string; userId: strin
       savedAt: versions.get(r.id)?.savedAt ?? null,
       savedByName: versions.has(r.id) ? who(versions.get(r.id)!.savedBy) : null,
       sharedWith: mine
-        ? shareRows.filter((s) => s.document_id === r.id).map((s) => ({ name: who(s.user_id), access: s.access as ShareAccess }))
+        ? // A share to the owner themself is left out: it is kept when a leaver's files pass to a colleague who had
+          // the document shared with them, so moving her last day later gives back the access they had (L7a).
+          shareRows.filter((s) => s.document_id === r.id && s.user_id !== w.userId).map((s) => ({ name: who(s.user_id), access: s.access as ShareAccess }))
         : [],
       deletedAt: r.deleted_at,
     };
@@ -278,7 +280,8 @@ export async function readDocument(
   const a = readData(access);
   if (a !== "own" && a !== "edit" && a !== "view") return null;
   const v = readData(version) as { body: Json; saved_at: string; saved_by: string | null } | null;
-  const shareRows = readData(shares) ?? [];
+  // A share row of the owner's own (a leaver's file that passed to someone it was shared with, L7a) is not a share.
+  const shareRows = (readData(shares) ?? []).filter((s) => s.user_id !== doc.owner_id);
   const commentRows = readData(comments) ?? [];
   const f = readData(file) as { id: string; original_name: string; content_type: string; size_bytes: number } | null;
   const lockLive = isLive(doc.locked_until, now) && doc.locked_by !== null;

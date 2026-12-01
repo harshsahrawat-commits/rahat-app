@@ -118,6 +118,23 @@ describe("listWorkspace", () => {
     );
   });
 
+  it("does not list the person among those their own document is shared with, as when a leaver's files passed to Mr Rao, who had it shared with him before", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: [doc(1)] },
+      "document_shares.select": (chain) =>
+        chain.some((c) => c.method === "in")
+          ? {
+              data: [
+                { document_id: id(101), user_id: ME, access: "view", shared_at: "2026-10-28T09:00:00Z" },
+                { document_id: id(101), user_id: MEENA, access: "edit", shared_at: "2026-10-29T09:00:00Z" },
+              ],
+            }
+          : { data: [] },
+    });
+    const w = await listWorkspace(supabase as never, { schoolId: SCHOOL, userId: ME, now: NOW });
+    expect(w.mine[0]!.sharedWith).toEqual([{ name: "Meena Iyer", access: "edit" }]);
+  });
+
   it("does not show a lock that has run out", async () => {
     const supabase = db({
       "workspace_documents.select": { data: [doc(1, { locked_by: MEENA, locked_until: "2026-11-02T09:59:00Z" })] },
@@ -171,6 +188,23 @@ describe("readDocument", () => {
       file: null,
     });
     expect(supabase.callsFor("document_versions")).toContainEqual(expect.objectContaining({ method: "eq", args: ["version_no", 3] }));
+  });
+
+  it("does not list the owner among those their document is shared with, as when a leaver's files passed to Mr Rao, who had it shared with him before", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: { ...row, owner_id: ME, locked_by: null, locked_until: null } },
+      "rpc.document_access": { data: "own" },
+      "document_versions.select": { data: { body: { type: "doc", content: [] }, saved_at: "2026-11-02T09:58:00Z", saved_by: MEENA } },
+      "document_shares.select": {
+        data: [
+          { user_id: ME, access: "view", shared_at: "2026-10-28T09:00:00Z" },
+          { user_id: MEENA, access: "edit", shared_at: "2026-10-29T09:00:00Z" },
+        ],
+      },
+      "document_comments.select": { data: [] },
+    });
+    const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
+    expect(view?.shares).toEqual([{ userId: MEENA, name: "Meena Iyer", access: "edit", sharedAt: "2026-10-29T09:00:00Z" }]);
   });
 
   it("answers nothing when row-level security finds no document, or the person has no access", async () => {

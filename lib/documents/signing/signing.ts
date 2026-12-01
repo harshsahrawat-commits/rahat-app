@@ -52,6 +52,9 @@ export type SignerView = {
   role: string;
   userId: string | null;
   name: string | null;
+  /** Who signs the place now: whoever signed it, or for a leaver's place still to sign her post's next holder (L7a). */
+  holderId: string | null;
+  holderName: string | null;
   signedAt: string | null;
   typedName: string | null;
   box: StampBox | null;
@@ -90,6 +93,8 @@ function asSigners(raw: unknown): SignerView[] {
       role: String(x.role),
       userId: typeof x.user_id === "string" ? x.user_id : null,
       name: typeof x.name === "string" ? x.name : null,
+      holderId: typeof x.holder_id === "string" ? x.holder_id : null,
+      holderName: typeof x.holder_name === "string" ? x.holder_name : null,
       signedAt: typeof x.signed_at === "string" ? x.signed_at : null,
       typedName: typeof x.typed_name === "string" ? x.typed_name : null,
       box: box ? { page: box.page!, x: box.x!, y: box.y!, w: box.w!, h: box.h! } : null,
@@ -192,7 +197,7 @@ export async function requestSigningCode(
     console.error("[documents/signing] reading the school's name failed:", error);
     return { ok: false, error: couldntReach };
   }
-  const sent = await sendSigningCode({ to: input.email, name: signer.name ?? "", code, number: view.number, title: view.title, school });
+  const sent = await sendSigningCode({ to: input.email, name: signer.holderName ?? signer.name ?? "", code, number: view.number, title: view.title, school });
   if (!sent.ok) return { ok: false, error: e.codeNotSent };
   return { ok: true };
 }
@@ -262,7 +267,7 @@ export async function signDocument(
       download(view.latestPath),
     ]);
     const stamp = await print(
-      await stampHtml({ font: look.font, name: signer.name ?? typedName, role: signer.role, typedName, signedAt: new Date(), image: image?.dataAddress ?? null }),
+      await stampHtml({ font: look.font, name: signer.holderName ?? signer.name ?? typedName, role: signer.role, typedName, signedAt: new Date(), image: image?.dataAddress ?? null }),
     );
     let next: Uint8Array;
     if (signer.box) {
@@ -278,7 +283,14 @@ export async function signDocument(
               font: look.font,
               number: view.number,
               title: view.title,
-              places: unplaced.map((s, i) => ({ position: s.position, slot: i + 1, role: s.role, name: s.name })),
+              // The page is printed once and never changes: a place still to sign keeps its signer's
+              // own name, since who signs a leaver's place in her stead can still change (L7a).
+              places: unplaced.map((s, i) => ({
+                position: s.position,
+                slot: i + 1,
+                role: s.role,
+                name: s.id === signer.id || s.signedAt ? (s.holderName ?? s.name) : s.name,
+              })),
             }),
           )
         : null;
