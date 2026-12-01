@@ -36804,7 +36804,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
-  describe("feedback and ideas reach the Rahat team alone (20261130190000)", () => {
+  describe("feedback and ideas reach the Rahat team alone (20261201180000)", () => {
     const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000f1"; // on the Rahat team
     const SEND = "select send_feedback($1, $2, $3, $4) as id";
     const send = async (school: string, side: string, words: string, key: string = randomUUID()) =>

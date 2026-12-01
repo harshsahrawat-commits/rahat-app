@@ -11,7 +11,7 @@ export const runtime = "nodejs";
  * (docs/adapting-plan.md, section 5.8, pull request F1; the owner, 28
  * November 2026): what they tell the Rahat team, in their own words. The
  * staff side's twin is app/actions/feedback.ts. The database holds every rule
- * (migration 20261130190000): a parent sends to a school where they have said
+ * (migration 20261201180000): a parent sends to a school where they have said
  * yes to a child, reads back only their own, and nobody at the school reads
  * any of it.
  *

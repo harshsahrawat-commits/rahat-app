@@ -1,6 +1,6 @@
 /**
  * The rules of sending feedback that a screen checks before it asks the
- * database (send_feedback(), migration 20261130190000), and the database's
+ * database (send_feedback(), migration 20261201180000), and the database's
  * refusals in words. Pure, so both sides' screens and the parent endpoint
  * share them and a test reads them without a database. The database checks
  * everything again; these only spare a round trip and put its answer into
