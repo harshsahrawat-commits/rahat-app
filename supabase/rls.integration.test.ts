@@ -14707,7 +14707,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       it("her notice to a department is held by the department's head today, who also reads the files colleagues gave in reply; other members do not", async () => {
         await inTx(async (as) => {
           await setUp(as);
-          const dept = one(await client.query<{ id: string }>("select id from departments where school_id = $1 order by created_at, id limit 1", [S1])).id;
+          // The library: neither colleague below is in it yet.
+          const dept = one(await client.query<{ id: string }>("select id from departments where school_id = $1 and built_in_key = 'library'", [S1])).id;
           await client.query(
             `insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from)
              select $1, $2, id, ${TODAYD} - 1, user_id = $3, case when user_id = $3 then ${TODAYD} - 1 end from staff where school_id = $1 and user_id in ($3, $4)`,
@@ -14732,7 +14733,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await heldBy(notice)).toBe(true);
           expect((await client.query("select 1 from notice_files where notice_id = $1", [notice])).rowCount).toBe(1);
           expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount).toBe(1);
-          for (const uid of [TSEC, P1]) {
+          // The office colleague is a member, not its head: they do not hold it and read no colleague's submission through it.
+          for (const uid of [OFF, TSEC, P1]) {
             await as(uid);
             expect(await heldBy(notice), uid).toBe(false);
             expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount, uid).toBe(0);
@@ -23675,6 +23677,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await asServer();
           expect(await make(TSEC, w.first)).toBe("signing_turn");
           expect(await make(ADM, w.first)).toBe("no error");
+        });
+      });
+
+      it("a TC withdrawn before Mrs Sharma signed it does not reach Mr Rao after her last day: no signing, signer or signature of it", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(P1);
+          expect(await hintFrom("select withdraw_signing($1)", [w.signing])).toBe("no error");
+          await as(null);
+          await client.query("update enrollments set valid_to = $3::date - 1, status = 'withdrawn' where student_id = $1 and section_id = $2", [s.stuPriA, s.secPriA, w.leftOn]);
+          await as(TSEC);
+          expect((await client.query("select 1 from document_signings where id = $1", [w.signing])).rowCount).toBe(0);
+          expect((await client.query("select 1 from document_signers where signing_id = $1", [w.signing])).rowCount).toBe(0);
+          expect((await client.query("select 1 from document_signatures where signer_id = $1", [w.first])).rowCount).toBe(0);
         });
       });
 
