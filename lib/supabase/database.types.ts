@@ -6534,6 +6534,39 @@ export type Database = {
           },
         ]
       }
+      leaver_files: {
+        Row: {
+          chosen_at: string | null
+          chosen_by: string | null
+          chosen_id: string | null
+          passed_at: string | null
+          passed_documents: string[]
+          passed_to: string | null
+          school_id: string
+          staff_id: string
+        }
+        Insert: {
+          chosen_at?: string | null
+          chosen_by?: string | null
+          chosen_id?: string | null
+          passed_at?: string | null
+          passed_documents?: string[]
+          passed_to?: string | null
+          school_id: string
+          staff_id: string
+        }
+        Update: {
+          chosen_at?: string | null
+          chosen_by?: string | null
+          chosen_id?: string | null
+          passed_at?: string | null
+          passed_documents?: string[]
+          passed_to?: string | null
+          school_id?: string
+          staff_id?: string
+        }
+        Relationships: []
+      }
       notice_plan_changes: {
         Row: {
           applied_at: string
@@ -12872,6 +12905,10 @@ export type Database = {
       // Kept by hand as nullable: null for anyone but the notice's sender,
       // the principal and the admin (migration 20261111210000).
       notice_done_count: { Args: { p_notice_id: string }; Returns: number | null }
+      notice_held_by_me: { Args: { p_notice: string }; Returns: boolean }
+      choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
+      // Rahat's server only (the service role).
+      documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {
@@ -12925,6 +12962,26 @@ export type Database = {
       }
       // Called only inside the notices' functions (no grant to anyone).
       notice_whole_school: { Args: { s: string }; Returns: boolean }
+      notices_held_for_me: {
+        Args: { s: string }
+        Returns: {
+          asks_reply: boolean
+          audience: string
+          audience_label: string
+          done_count: number
+          due_on: string | null
+          level: string
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+          reply_count: number
+          sender_name: string
+          sent_at: string
+          title: string
+          withdrawn_at: string | null
+        }[]
+      }
+      notices_i_hold: { Args: Record<PropertyKey, never>; Returns: string[] }
       notices_i_sent: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand as nullable: a teacher's send carries their name and
       // Rahat's carries none, and a child not placed has no Section
@@ -14057,6 +14114,20 @@ export type Database = {
       signing_staff_today: {
         Args: { s: string; u: string }
         Returns: boolean
+      }
+      signings_passed_for_me: {
+        Args: { p_school_id: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          issue_id: string
+          number: string
+          role_label: string | null
+          sent_at: string
+          sent_by_name: string | null
+          signing_id: string
+          title: string
+          waiting_for: string
+        }[]
       }
       signings_waiting_for_me: {
         Args: { p_school_id: string }
