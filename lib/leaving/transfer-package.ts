@@ -123,6 +123,15 @@ export function packageLine(firstName: string, rows: readonly PackageRow[]): str
   return TRANSFER_WORDS.line(firstName, parts.filter((p) => p.ready).length, parts.length);
 }
 
+/**
+ * Whether the UDISE+ reminder stands for this leaving of the child: transfer_udise_waiting() can still list an
+ * earlier stay that mark_udise_released() (which marks the newest admission) never clears, so it is matched by
+ * the last day too.
+ */
+export function udiseWaitingFor(waiting: readonly { student_id: string; last_day: string }[], studentId: string, lastDay: string): boolean {
+  return waiting.some((w) => w.student_id === studentId && w.last_day === lastDay);
+}
+
 /** A child waiting to be released in UDISE+, as transfer_udise_waiting() returns them. */
 export type UdiseWaiting = { studentId: string; name: string; lastDay: string; tcNumber: string | null; tcIssuedOn: string | null };
 

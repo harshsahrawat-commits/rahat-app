@@ -8,6 +8,7 @@ import {
   packageParts,
   transferClockState,
   udiseItem,
+  udiseWaitingFor,
   type PackageRow,
 } from "./transfer-package";
 import { coverPage, progressRecordPage, type CoverData, type ProgressData } from "./transfer-pages";
@@ -171,5 +172,14 @@ describe("the cover page Rahat prints", () => {
     const text = words(coverPage({ ...data, apaar_id: null, pen: null }));
     expect(text).toContain("APAAR ID: ____________");
     expect(text).toContain("PEN: ____________");
+  });
+});
+
+describe("the office's UDISE+ button on Aarav's page belongs to this leaving only", () => {
+  it("when Aarav left, rejoined and left again, a reminder still listed for his first stay does not keep the button on his page", () => {
+    const waiting = [{ student_id: "aarav", last_day: "2026-10-20" }];
+    expect(udiseWaitingFor(waiting, "aarav", "2026-12-15")).toBe(false);
+    expect(udiseWaitingFor([...waiting, { student_id: "aarav", last_day: "2026-12-15" }], "aarav", "2026-12-15")).toBe(true);
+    expect(udiseWaitingFor([{ student_id: "riya", last_day: "2026-12-15" }], "aarav", "2026-12-15")).toBe(false);
   });
 });

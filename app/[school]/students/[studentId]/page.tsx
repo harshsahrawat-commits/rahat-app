@@ -46,7 +46,7 @@ import { ERROR_COPY } from "./copy";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
-import { transferClockState, type PackageRow } from "@/lib/leaving/transfer-package";
+import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
 import TransferPackage from "./TransferPackage";
 
 export const metadata = { title: "Student — Rahat" };
@@ -326,7 +326,7 @@ export default async function StudentRecordPage({
   let udise: "waiting" | { on: string } | null = null;
   if (packageDay?.recorded && packageDay.last_day <= today) {
     const waiting = readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? [];
-    if (waiting.some((w) => w.student_id === studentId)) udise = "waiting";
+    if (udiseWaitingFor(waiting, studentId, packageDay.last_day)) udise = "waiting";
     else {
       // The mark of this leaving only: releases are kept per admission, and his newest admission is the one that ended.
       const admission = readData(
