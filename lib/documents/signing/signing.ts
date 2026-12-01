@@ -283,7 +283,14 @@ export async function signDocument(
               font: look.font,
               number: view.number,
               title: view.title,
-              places: unplaced.map((s, i) => ({ position: s.position, slot: i + 1, role: s.role, name: s.holderName ?? s.name })),
+              // The page is printed once and never changes: a place still to sign keeps its signer's
+              // own name, since who signs a leaver's place in her stead can still change (L7a).
+              places: unplaced.map((s, i) => ({
+                position: s.position,
+                slot: i + 1,
+                role: s.role,
+                name: s.id === signer.id || s.signedAt ? (s.holderName ?? s.name) : s.name,
+              })),
             }),
           )
         : null;

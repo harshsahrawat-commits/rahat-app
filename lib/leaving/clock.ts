@@ -2,8 +2,8 @@
  * A leaver's working files on Rahat's clock (L7a of docs/leaving-plan.md;
  * migration 20261201140000): what /api/clock runs each hour, as
  * service_role. The day after a member of staff's last day, her working
- * files pass to the colleague who took her Class teacher post, else the
- * colleague the admin chose, else the admin (documents_pass_on_leavers()).
+ * files pass to the colleague the admin chose, else the colleague who took
+ * her Class teacher post, else the admin (documents_pass_on_leavers()).
  * Counts only, never a name. Nothing here throws: a failed call is logged,
  * and the next hour tries again.
  */

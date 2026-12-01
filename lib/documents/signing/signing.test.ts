@@ -271,6 +271,15 @@ describe("signing", () => {
     expect(htmls.join("")).not.toContain("Anil Checker, Checked by");
   });
 
+  it("lines a later place a leaver held under her own name on the printed signatures page, since who signs it in her stead may still change", async () => {
+    const [first, second] = page().signers as Row[];
+    const { db } = fakeDb({ page: page({ signers: [first, { ...second, holder_id: "rao", holder_name: "Arjun Rao" }] }) });
+    expect(await signDocument(db, signInput(), COULDNT)).toEqual({ ok: true, completed: false, warning: null });
+    const htmls = mockPrintPdf.mock.calls.map((c) => c[0] as string);
+    expect(htmls[1]).toContain("2. Principal: Meera Principal");
+    expect(htmls[1]).not.toContain("Arjun Rao");
+  });
+
   it("stamps a signer with a place in the document there, adding no signatures page", async () => {
     const box = { page: 1, x: 56.7, y: 400, w: 250, h: 54 };
     const { db } = fakeDb({ page: page({ signers: [{ ...(page().signers as Row[])[0], box }, (page().signers as Row[])[1]] }) });

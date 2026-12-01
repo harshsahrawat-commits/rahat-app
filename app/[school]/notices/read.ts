@@ -103,6 +103,10 @@ export type OneNotice = SentNotice & {
   senderName: string;
   /** The signed-in person sent it, or their staff record did, or they hold it for a sender who has left (L7a): they may remind and withdraw. */
   mine: boolean;
+  /** It is the person's only because its sender left and they hold it now (L7a): it still says she sent it. */
+  takenOver: boolean;
+  /** Who withdrew it, once withdrawn: the person, or a name (the sender, or whoever held it after she left). */
+  withdrawnBy: { you: boolean; name: string } | null;
   /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
   targets: string[];
   /** The family's reply to a notice that asked for one, or null. */
@@ -146,6 +150,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     : undefined;
   const sent = n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId);
   const held = !sent && (readData(await actor.supabase.rpc("notice_held_by_me", { p_notice: id })) ?? false);
+  const withdrawnBy = n.withdrawn_at ? await whoWithdrew(actor, n, sent) : null;
   const audience = n.audience as NoticeAudience;
   const one = (v: string | null) => (v ? [v] : []);
   const targets =
@@ -182,12 +187,45 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     // By their account, or by their staff record for a notice loaded from the school's history (#443);
     // or, once its sender's last day has passed, held by her post's next holder or the admin (L7a).
     mine: sent || held,
+    takenOver: held,
+    withdrawnBy,
     targets,
     asksReply: n.asks_reply,
     replies: replied ? 1 : 0,
     reply: replied?.reply_text && replied.replied_at ? { text: replied.reply_text, at: replied.replied_at } : null,
     remindedAt: n.reminded_at,
   };
+}
+
+/**
+ * Who withdrew a notice. Until L7a only its sender could; since then whoever
+ * holds it after its sender's last day can too (withdraw_notice(), migration
+ * 20261201140000), so the ledger's notice.withdrawn line says who it was.
+ */
+async function whoWithdrew(
+  actor: StaffActor,
+  n: { id: string; sender_name: string; sender_staff_id: string | null },
+  sent: boolean,
+): Promise<{ you: boolean; name: string }> {
+  const line = (
+    readData(
+      await actor.supabase
+        .from("events")
+        .select("actor_id")
+        .eq("school_id", actor.schoolId)
+        .eq("entity_type", "notice")
+        .eq("entity_id", n.id)
+        .eq("action", "notice.withdrawn")
+        .limit(1),
+    ) ?? []
+  )[0] as { actor_id: string | null } | undefined;
+  const by = line?.actor_id ?? null;
+  if (by !== null && by === actor.staffId) return { you: true, name: actor.fullName ?? n.sender_name };
+  if (by === null || by === n.sender_staff_id) return sent ? { you: true, name: n.sender_name } : { you: false, name: n.sender_name };
+  const who = readData(await actor.supabase.from("staff").select("full_name").eq("school_id", actor.schoolId).eq("id", by).maybeSingle()) as {
+    full_name: string;
+  } | null;
+  return { you: false, name: who?.full_name ?? n.sender_name };
 }
 
 /**

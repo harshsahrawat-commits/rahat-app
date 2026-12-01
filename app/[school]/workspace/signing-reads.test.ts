@@ -31,6 +31,11 @@ describe("the person's signing items", () => {
     ]);
   });
 
+  it("when the admin who sent Aarav's TC now signs Mrs Sharma's place themselves, they see one item, Sign, not also a note that someone else signs it", () => {
+    const items = signingToDos([row({})], [row({ waiting_for: "passed" })]);
+    expect(items.map((i) => [i.signingId, i.waitingFor])).toEqual([["s1", "sign"]]);
+  });
+
   it("keeps Complete for a signing everyone has signed, and names a colleague whose name is gone as A colleague", () => {
     const [item] = signingToDos([row({ waiting_for: "complete", role_label: null, sent_by_name: null })], []);
     expect(item).toMatchObject({ waitingFor: "complete", role: null, sentByName: "A colleague" });

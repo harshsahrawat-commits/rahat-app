@@ -190,6 +190,23 @@ describe("readDocument", () => {
     expect(supabase.callsFor("document_versions")).toContainEqual(expect.objectContaining({ method: "eq", args: ["version_no", 3] }));
   });
 
+  it("does not list the owner among those their document is shared with, as when a leaver's files passed to Mr Rao, who had it shared with him before", async () => {
+    const supabase = db({
+      "workspace_documents.select": { data: { ...row, owner_id: ME, locked_by: null, locked_until: null } },
+      "rpc.document_access": { data: "own" },
+      "document_versions.select": { data: { body: { type: "doc", content: [] }, saved_at: "2026-11-02T09:58:00Z", saved_by: MEENA } },
+      "document_shares.select": {
+        data: [
+          { user_id: ME, access: "view", shared_at: "2026-10-28T09:00:00Z" },
+          { user_id: MEENA, access: "edit", shared_at: "2026-10-29T09:00:00Z" },
+        ],
+      },
+      "document_comments.select": { data: [] },
+    });
+    const view = await readDocument(supabase as never, { schoolId: SCHOOL, documentId: id(101), userId: ME, now: NOW });
+    expect(view?.shares).toEqual([{ userId: MEENA, name: "Meena Iyer", access: "edit", sharedAt: "2026-10-29T09:00:00Z" }]);
+  });
+
   it("answers nothing when row-level security finds no document, or the person has no access", async () => {
     expect(await readDocument(db({ "workspace_documents.select": { data: null } }) as never, { schoolId: SCHOOL, documentId: id(101), userId: ME })).toBeNull();
     const noAccess = db({ "workspace_documents.select": { data: row }, "rpc.document_access": { data: null } });

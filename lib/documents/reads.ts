@@ -280,7 +280,8 @@ export async function readDocument(
   const a = readData(access);
   if (a !== "own" && a !== "edit" && a !== "view") return null;
   const v = readData(version) as { body: Json; saved_at: string; saved_by: string | null } | null;
-  const shareRows = readData(shares) ?? [];
+  // A share row of the owner's own (a leaver's file that passed to someone it was shared with, L7a) is not a share.
+  const shareRows = (readData(shares) ?? []).filter((s) => s.user_id !== doc.owner_id);
   const commentRows = readData(comments) ?? [];
   const f = readData(file) as { id: string; original_name: string; content_type: string; size_bytes: number } | null;
   const lockLive = isLive(doc.locked_until, now) && doc.locked_by !== null;

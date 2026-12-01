@@ -47,7 +47,12 @@ export function signingToDos(waiting: readonly SigningRow[], passed: readonly Si
     sentByName: r.sent_by_name || SOMEONE,
     sentAt: r.sent_at,
   });
-  return [...waiting.map((r) => item(r, r.waiting_for === "complete" ? "complete" : "sign")), ...passed.map((r) => item(r, "passed"))].sort((a, b) =>
+  // An issuer who holds the leaver's place themselves signs it: the Sign item says all.
+  const toSign = new Set(waiting.filter((r) => r.waiting_for !== "complete").map((r) => r.signing_id));
+  return [
+    ...waiting.map((r) => item(r, r.waiting_for === "complete" ? "complete" : "sign")),
+    ...passed.filter((r) => !toSign.has(r.signing_id)).map((r) => item(r, "passed")),
+  ].sort((a, b) =>
     a.sentAt.localeCompare(b.sentAt),
   );
 }

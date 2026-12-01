@@ -58214,7 +58214,7 @@
     },
     {
      "action": "notices.withdrawNotice",
-     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:16",
+     "at": "app/[school]/notices/[noticeId]/WithdrawNotice.tsx:20",
      "from": "screen"
     },
     {
