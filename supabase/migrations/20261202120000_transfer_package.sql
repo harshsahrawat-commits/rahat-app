@@ -61,11 +61,13 @@ grant select (id, name) on public.schools to service_role;
 -- The same test as looksLikeTransferCertificate() in lib/admissions/leaving.ts,
 -- which finds the school's TC format by its name. Written with the letters,
 -- digits and underscore of JavaScript's \b rather than Postgres's \m and \M,
--- which count letters such as é as part of a word, so the two agree on every
--- title (the tenant-isolation suite runs the same titles through both).
+-- which count letters such as é as part of a word, and with JavaScript's
+-- spaces (a no-break space pasted from Word among them) where Postgres's \s
+-- has only the plain ones, so the two agree on every title (the
+-- tenant-isolation suite runs the same titles through both).
 create or replace function public.transfer_is_tc_title(p_title text) returns boolean
 language sql immutable set search_path = '' as $$
-  select coalesce(p_title ~* '(^|[^a-z0-9_])(transfer|leaving)($|[^a-z0-9_])|(^|[^a-z0-9_])t\.?\s?c\.?(?![a-z])', false);
+  select coalesce(p_title ~* '(^|[^a-z0-9_])(transfer|leaving)($|[^a-z0-9_])|(^|[^a-z0-9_])t\.?[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]?c\.?(?![a-z])', false);
 $$;
 revoke execute on function public.transfer_is_tc_title(text) from public, anon, authenticated, service_role;
 comment on function public.transfer_is_tc_title(text) is

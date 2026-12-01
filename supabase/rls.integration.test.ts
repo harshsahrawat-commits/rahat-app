@@ -24144,7 +24144,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("transfer_is_tc_title() knows a transfer certificate by its name exactly as lib/admissions/leaving.ts does", async () => {
+      it("the database knows a transfer certificate by its name exactly as the office's screen does", async () => {
         for (const { name, tc } of TC_TITLE_CASES) {
           expect(one(await client.query<{ tc: boolean }>("select transfer_is_tc_title($1) as tc", [name])).tc, name).toBe(tc);
         }

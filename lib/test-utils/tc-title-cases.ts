@@ -21,5 +21,9 @@ export const TC_TITLE_CASES: readonly { name: string; tc: boolean }[] = [
   { name: "éTC", tc: true },
   { name: "Ötransfer", tc: true },
   { name: "TCS", tc: false },
+  // A no-break space, as text pasted from Word often carries: JavaScript's \s takes it.
+  { name: "T\u00a0C", tc: true },
+  { name: "T\u202fC", tc: true },
+  { name: "T\tC", tc: true },
   { name: "Transfers list", tc: false },
 ];
