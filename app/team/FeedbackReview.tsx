@@ -15,7 +15,7 @@ import { ClearIssueButton, GroupAnswerForm, IssueForm, PlacePieceForm, TakeOutBu
  *
  * FOR THE TEAM ONLY: the team's home checks first, and team_feedback_reviews()
  * and team_feedback_review() refuse anyone else before anything is read
- * (migration 20261130100000). Nobody at any school reads any of it.
+ * (migration 20261202150000). Nobody at any school reads any of it.
  */
 
 const w = REVIEW_COPY;

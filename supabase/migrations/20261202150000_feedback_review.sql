@@ -46,7 +46,7 @@
 -- production calls changes, and nothing calls this until the code that
 -- comes with it is deployed. It reads rahat_modules (migration
 -- 20261128200000) for the library. Its reverse is
--- supabase/reverse/20261130100000_feedback_review.sql.
+-- supabase/reverse/20261202150000_feedback_review.sql.
 
 set lock_timeout = '10s';
 

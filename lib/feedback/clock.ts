@@ -1,6 +1,6 @@
 /**
  * The fortnightly review of Feedback and ideas on Rahat's clock
- * (docs/adapting-plan.md, section 5.8, F2; migration 20261130100000): what
+ * (docs/adapting-plan.md, section 5.8, F2; migration 20261202150000): what
  * /api/clock runs each hour, as service_role, after its other work.
  *
  * Each hour does one step at most, all of them quick calls:

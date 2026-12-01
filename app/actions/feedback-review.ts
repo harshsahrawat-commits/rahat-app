@@ -6,7 +6,7 @@
  * address of the GitHub issue a group the team chose to build became, and
  * placing a piece in a group by hand or taking it out. Who is asking is read
  * again from their sign-in and the database is asked whether they are on the
- * team; the team's functions (migration 20261130100000) ask the same before
+ * team; the team's functions (migration 20261202150000) ask the same before
  * anything is read or changed, and refuse anyone else.
  */
 

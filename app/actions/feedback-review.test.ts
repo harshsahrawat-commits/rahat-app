@@ -8,7 +8,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * are on the Rahat team, changes the review only through the team's functions,
  * turns each of their refusals into the screen's words on the right field,
  * and refreshes the team's home. Who may change what is the database's,
- * proven in the tenant-isolation suite (migration 20261130100000).
+ * proven in the tenant-isolation suite (migration 20261202150000).
  */
 
 const { mockCreateClient, mockRevalidatePath } = vi.hoisted(() => ({ mockCreateClient: vi.fn(), mockRevalidatePath: vi.fn() }));

@@ -1,4 +1,4 @@
--- Reverse of migration 20261130100000_feedback_review.sql: takes away the
+-- Reverse of migration 20261202150000_feedback_review.sql: takes away the
 -- fortnightly review of Feedback and ideas (feedback_reviews,
 -- feedback_groups, feedback_group_pieces and their functions). The feedback
 -- itself, in feedback_to_rahat, stays.

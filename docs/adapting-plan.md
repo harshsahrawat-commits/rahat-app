@@ -1318,7 +1318,7 @@ implementation"):
   uses.
 
 **As built (F2's records, clock and screen, 29 November 2026).** Migration
-`20261130100000_feedback_review.sql` adds three tables nobody signed in
+`20261202150000_feedback_review.sql` adds three tables nobody signed in
 reaches: `feedback_reviews`, one row per review with the fortnight as it was
 read, its batch, where it stands (`sent`, `saved` or `failed`, with why), how
 many times it was sent and what it cost; `feedback_groups`, each group with
@@ -1331,7 +1331,7 @@ group left with no piece is not kept). Rahat's clock runs it each hour
 (`lib/feedback/clock.ts`; `docs/operations.md`, "Rahat's clock"). A review
 that came back unanswered is sent again as a new batch, three times at most,
 rather than asked directly, so it always costs the batch price. Its reverse
-is `supabase/reverse/20261130100000_feedback_review.sql`.
+is `supabase/reverse/20261202150000_feedback_review.sql`.
 
 The Rahat team reads the reviews under its list of schools on `/team` and
 opens one at `/team?review=<id>` (`app/team/FeedbackReview.tsx`), because

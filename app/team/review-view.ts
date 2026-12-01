@@ -2,7 +2,7 @@
  * The Rahat team's fortnightly review of Feedback and ideas, as its screens
  * show it (docs/adapting-plan.md, section 5.8, F2): what
  * team_feedback_reviews() and team_feedback_review() answer (migration
- * 20261130100000), read into typed rows, with each group's counts, where it
+ * 20261202150000), read into typed rows, with each group's counts, where it
  * points, the schools that asked it and a GitHub issue filled in from it.
  * Anything not in the expected shape is left out rather than drawn wrong.
  */
