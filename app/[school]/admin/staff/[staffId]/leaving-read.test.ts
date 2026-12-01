@@ -31,7 +31,7 @@ const read = (chosen: string | null) =>
   );
 
 describe("who receives a leaver's working files, on her page", () => {
-  it("keeps showing Mr Rao, whom the admin chose before he was given a last day of his own, rather than Nobody chosen, without promising him the files", async () => {
+  it("keeps showing Mr Rao, whom the admin chose before he was given a last day of his own, rather than Nobody chosen", async () => {
     const view = await read("rao");
     expect(view.chosenId).toBe("rao");
     expect(view.earlier).toEqual({ id: "rao", name: "Vikram Rao" });
