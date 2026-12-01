@@ -32539,6 +32539,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("with nobody holding Leave approver, a teacher's leave waits on the principal; when the principal's own last day is typed, the list says nobody decides it after her", async () => {
+      await inTx(async (as) => {
+        const w = await world();
+        const p1 = await staffOf(P1);
+        await client.query("delete from responsibility_assignments where id = $1", [w.approver]);
+        await as(TSEC);
+        await client.query(
+          "select apply_leave($1, $2, (select id from leave_types where school_id = $1 and built_in_key = 'casual'), $3::date, $3::date, null, null, gen_random_uuid())",
+          [S1, w.tsec, await day(20)],
+        );
+        await as(ADM);
+        const leave = (
+          await client.query<{ person_id: string; takers: string[] }>(
+            "select person_id, takers from staff_leaving_stands($1, $2, $3::date) where item = 'leave'",
+            [S1, p1, await day(3)],
+          )
+        ).rows.filter((r) => r.person_id === w.tsec);
+        expect(leave.map((r) => r.takers)).toEqual([[]]);
+      });
+    });
+
     it("with her last day typed five days ago, a Finance colleague who left two days ago is named neither for her Payslips job, nor as head after her, nor to decide the leave waiting on her (#1151)", async () => {
       await inTx(async (as) => {
         const w = await world();
