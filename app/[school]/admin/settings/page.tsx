@@ -12,7 +12,7 @@ import { settingsCopy } from "./copy";
 import SettingsManager from "./SettingsManager";
 
 // Settings (docs/school-architecture.md, part 10): the school's details (its
-// name, board and UDISE code), then its word for Class, its word for Section,
+// name, board, UDISE code and affiliation number), then its word for Class, its word for Section,
 // its pass mark, and Messages' two settings (whom parents may write to, and
 // how long a teacher's answer may be given again), each a small form of its
 // own. This server page only reads; the client component saves.
@@ -37,7 +37,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
   const supabase = await createClient();
 
   const [schoolRes, classesRes, sectionRes] = await Promise.all([
-    supabase.from("schools").select("name, board, udise_code").eq("id", found.id).maybeSingle(),
+    supabase.from("schools").select("name, board, udise_code, affiliation_no").eq("id", found.id).maybeSingle(),
     // The Classes' names, in the school's order: the word card offers to
     // rename those named with the old word, and shows the first and last.
     supabase
@@ -70,7 +70,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ schoo
       <p className={`mt-4 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.intro}</p>
       <SettingsManager
         school={found.slug}
-        details={{ name: details?.name ?? "", board: details?.board ?? "", udise: details?.udise_code ?? "" }}
+        details={{ name: details?.name ?? "", board: details?.board ?? "", udise: details?.udise_code ?? "", affiliation: details?.affiliation_no ?? "" }}
         settings={settings}
         terms={terms}
         classes={classes.map((c) => ({ id: c.id, name: c.name }))}

@@ -66,4 +66,17 @@ describe("the school's details", () => {
     expect(checkSchoolDetails(null)).toEqual({ ok: false, field: "name", reason: "missing" });
     expect(checkSchoolDetails({})).toEqual({ ok: false, field: "name", reason: "missing" });
   });
+
+  it("keeps NextGen's affiliation number 2130456 as typed and trimmed, and an empty box as none", () => {
+    expect(checkSchoolDetails({ name: "NextGen School", board: "CBSE", udise: "", affiliation: "  2130456 " })).toMatchObject({ ok: true, affiliation: "2130456" });
+    expect(checkSchoolDetails({ name: "NextGen School", board: "CBSE", udise: "", affiliation: "  " })).toMatchObject({ ok: true, affiliation: null });
+  });
+
+  it("refuses an affiliation number longer than the database keeps", () => {
+    expect(checkSchoolDetails({ name: "NextGen School", board: "", udise: "", affiliation: "1".repeat(41) })).toEqual({ ok: false, field: "affiliation", reason: "too_long" });
+  });
+
+  it("leaves the affiliation number out when the caller sent none, so it stays as it is", () => {
+    expect(checkSchoolDetails({ name: "NextGen School", board: "", udise: "" })).not.toHaveProperty("affiliation");
+  });
 });

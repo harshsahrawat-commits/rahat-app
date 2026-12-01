@@ -20,7 +20,7 @@
 
 import type { Terms } from "@/lib/terms";
 import { FIELD_LIMITS } from "@/lib/text-input";
-import { UDISE_DIGITS } from "./details";
+import { AFFILIATION_MAX, UDISE_DIGITS } from "./details";
 import type { ClassRename } from "./rename";
 
 /**
@@ -50,14 +50,17 @@ export function settingsCopy(t: Terms) {
       suggestions: "Suggestions for the board",
       udise: "UDISE code",
       udiseHint: `Your school's ${UDISE_DIGITS}-digit code.`,
+      affiliation: "Affiliation number",
+      affiliationHint: "The number your board gave your school. It is printed on the cover page of a leaving child's school transfer package.",
       optional: "Optional",
-      notUsed: `Rahat keeps your UDISE code but does not use it yet. Your board is used only to suggest the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there.`,
+      notUsed: `Your board, UDISE code and affiliation number are printed on the cover page of a leaving child's school transfer package. Your board also suggests the Board's attendance rule for ${t.Classes} 10 and 12 on Attendance rules, and nothing changes until you save that rule there.`,
       saved: "Saved.",
       errors: {
         nameMissing: "Write your school's name.",
         nameTooLong: `That name is too long. Keep it to ${FIELD_LIMITS.schoolName} letters or fewer.`,
         boardTooLong: `That is too long for a board. Keep it to ${FIELD_LIMITS.board} letters or fewer.`,
         notUdise: `A UDISE code is ${UDISE_DIGITS} digits. Check it, or leave it empty.`,
+        affiliationTooLong: `That is too long for an affiliation number. Keep it to ${AFFILIATION_MAX} letters or fewer.`,
       },
     },
     classWord: {

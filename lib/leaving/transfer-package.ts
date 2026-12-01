@@ -50,6 +50,12 @@ export const TRANSFER_WORDS = {
     late: "Not made: Rahat makes it only up to 60 days after the last day",
     no_prefix: "Rahat makes it once the admin sets the number prefix for the school's documents",
   } as Record<string, string>,
+  family: {
+    download: "Download the whole package",
+    joining: (got: number, of: number) => `Putting the package together: ${got} of ${of}`,
+    failed: "The package could not be put together. Download each document below instead.",
+    fileName: (name: string) => `${name}'s school transfer package`,
+  },
   ready: (number: string | null, on: string | null) =>
     number ? `Ready: ${number}${on ? ` of ${dayInWords(on) ?? on}` : ""}` : "Ready",
   udise: {
@@ -130,6 +136,50 @@ export function packageLine(firstName: string, rows: readonly PackageRow[]): str
  */
 export function udiseWaitingFor(waiting: readonly { student_id: string; last_day: string }[], studentId: string, lastDay: string): boolean {
   return waiting.some((w) => w.student_id === studentId && w.last_day === lastDay);
+}
+
+/** One of the family's documents, as the documents endpoint lists it (lib/parent/documents.ts). */
+type FamilyDocument = { id: string; kind: string; number: string; title: string; replacedBy: string | null };
+
+/**
+ * The family's side of the package (L8c): the line, and the documents of the
+ * single download in the order a new school reads them: the cover page first,
+ * then the transfer certificate, a character certificate, each report card
+ * and the progress record. These are the documents the cover page lists
+ * (transfer_cover_parts()): for the TC, character certificate, progress record
+ * and cover page, the one transfer_package() names for the family; for report
+ * cards, each one not replaced by a correction the family has been shown. (The
+ * cover can also list an older TC or character certificate of the same stay,
+ * which the package does not name: #1163.) A
+ * document's "Replaced by" names a printed correction even before it is shown
+ * to the family, so it counts as replaced only once that correction is in
+ * their list. Null when the child is not leaving.
+ */
+export function familyPackage(firstName: string, rows: readonly PackageRow[], documents: readonly FamilyDocument[]): { line: string; ids: string[] } | null {
+  if (rows.length === 0) return null;
+  const listed = new Set(documents.map((d) => d.id));
+  const numbers = new Set(documents.map((d) => d.number));
+  const standing = (d: FamilyDocument) => d.replacedBy === null || !numbers.has(d.replacedBy);
+  // A parent who also works in the office (pupils.admit) is given the office's view by transfer_package(), which
+  // names a correction printed but not yet shown to families. Then the part holds the copy the family was shown that
+  // this correction replaces, as the cover page lists it; never another document only because of its name.
+  const ready = (part: string): string[] => {
+    const r = rows.find((x) => x.part === part);
+    if (!r || !r.applies || !r.ready) return [];
+    if (r.issue_id && listed.has(r.issue_id)) return [r.issue_id];
+    const shown = r.number ? documents.find((d) => d.replacedBy === r.number && standing(d)) : undefined;
+    return shown ? [shown.id] : [];
+  };
+  const cards = rows.some((r) => r.part === "report_cards" && r.applies)
+    ? documents.filter((d) => d.kind === "report_card" && standing(d)).map((d) => d.id).reverse()
+    : [];
+  // Counted from what the family's own list holds, not from transfer_package()'s ready: a parent who also works
+  // in the office is given the office's view there, which counts documents not yet shown to families.
+  const applying = rows.filter((r) => r.applies);
+  const readyCount = applying.filter((r) => (r.part === "report_cards" ? cards.length > 0 : ready(r.part).length > 0)).length;
+  // One certificate can stand for two parts ("Transfer Certificate cum Character Certificate"): it goes in once.
+  const ids = [...ready("cover_page"), ...ready("transfer_certificate"), ...ready("character_certificate"), ...cards, ...ready("progress_record")];
+  return { line: TRANSFER_WORDS.line(firstName, readyCount, applying.length), ids: [...new Set(ids)] };
 }
 
 /** A child waiting to be released in UDISE+, as transfer_udise_waiting() returns them. */

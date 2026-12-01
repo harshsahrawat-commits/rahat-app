@@ -12,6 +12,7 @@ import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
 import type { ChildAttendance } from "./attendance-view";
 import type { ChildDocuments } from "./documents-view";
+import type { PackageRow } from "@/lib/leaving/transfer-package";
 import type { ChildRemarks } from "./remarks-view";
 import type { ChildResults } from "./results-view";
 import type { ChildRecord, ChildRow, GuideSchool, Loaded, PendingRow } from "./parent-view";
@@ -187,6 +188,11 @@ export function fetchDocuments(studentId: string): Promise<Loaded<ChildDocuments
     `/api/parent/children/${encodeURIComponent(studentId)}/documents`,
     (b) => ({ documents: (b.documents ?? []) as ChildDocuments["documents"], signed: (b.signed ?? []) as ChildDocuments["signed"] }),
   );
+}
+
+/** A leaving child's school transfer package: each part and its standing issue; empty when the child is not leaving (L8c). */
+export function fetchTransferPackage(studentId: string): Promise<Loaded<PackageRow[]>> {
+  return request(`/api/parent/children/${encodeURIComponent(studentId)}/transfer-package`, (b) => (b.parts ?? []) as PackageRow[]);
 }
 
 /** Where one of a child's documents downloads from, as the PDF printed on issue. */
