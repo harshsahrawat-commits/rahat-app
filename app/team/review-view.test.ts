@@ -222,6 +222,29 @@ describe("the link that opens a new GitHub issue", () => {
     expect(link.length).toBeLessThanOrEqual(7500);
     expect(new URL(link).searchParams.get("body")!.endsWith("…")).toBe(true);
   });
+
+  it("never says the role of whoever sent the feedback, so Mrs Rao, Sunrise's only Accountant, is not pointed at by \"Build it for this school\"", () => {
+    const link = issueLink(
+      {
+        title: "Payslips in Rahat",
+        ask: "Accounts wants to make payslips in Rahat.",
+        look: "new",
+        lookWords: w.looks.new,
+        place: null,
+        need: "A payslip page.",
+        why: null,
+        answer: "build_for_this_school",
+        counts: { pieces: 1, schools: 1, staff: 1, parents: 0, roles: ["Accountant"] },
+      },
+      "Sunrise School",
+      "30 Nov 2026",
+    );
+    const body = new URL(link).searchParams.get("body")!;
+    expect(body).toContain(`${w.answers.build_for_this_school}: Sunrise School`);
+    expect(body).toContain(w.group.counts(1, 1, 1, 0));
+    expect(body).not.toContain("Accountant");
+    expect(body).not.toContain(w.group.roles(["Accountant"]));
+  });
 });
 
 describe("the review's address on the team page", () => {

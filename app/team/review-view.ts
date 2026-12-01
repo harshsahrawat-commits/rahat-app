@@ -214,8 +214,9 @@ export function reviewView(data: unknown): ReviewView | null {
 /**
  * A new GitHub issue filled in from a group the team chose to build: its
  * title, what is asked, Rahat's first look, what it would need, why, how
- * widely it is asked and the team's answer. Never a word anyone wrote, nor
- * who wrote it: those stay with the Rahat team. The body is shortened to keep
+ * widely it is asked (counts only) and the team's answer. Never a word
+ * anyone wrote, who wrote it, nor their role, which at a school with one
+ * Accountant would name them: those stay with the Rahat team. The body is shortened to keep
  * the address within what GitHub opens.
  */
 export function issueLink(group: Pick<GroupView, "title" | "ask" | "look" | "lookWords" | "place" | "need" | "why" | "answer" | "counts">, schoolName: string | null, reviewDay: string): string {
@@ -228,7 +229,8 @@ export function issueLink(group: Pick<GroupView, "title" | "ask" | "look" | "loo
     `**${b.look}:** ${group.lookWords}${group.place ? ` (${group.place})` : ""}`,
     group.need ? `**${group.look === "not_working" ? b.broken : b.need}:** ${group.need}` : null,
     group.why ? `**${b.why}:** ${group.why}` : null,
-    `**${b.widely}:** ${w.group.counts(c.pieces, c.schools, c.staff, c.parents)}. ${w.group.roles(c.roles)}.`,
+    // Counts only: a role held by one person at a school (its only Accountant) would name them beside "Build it for this school".
+    `**${b.widely}:** ${w.group.counts(c.pieces, c.schools, c.staff, c.parents)}.`,
     `**${b.answer}:** ${answer}`,
     "",
     b.footer(reviewDay),
