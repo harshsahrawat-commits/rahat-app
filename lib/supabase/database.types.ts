@@ -11986,6 +11986,16 @@ export type Database = {
           what: string
         }[]
       }
+      child_leaving_stands: {
+        Args: { p_day: string; p_school: string; p_student: string }
+        Returns: {
+          group_id: string | null
+          item: string
+          on_day: string | null
+          ref: string
+          title: string | null
+        }[]
+      }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -12071,7 +12081,9 @@ export type Database = {
         Returns: string
       }
       // Called only inside staff_leaving_stands() (no grant to anyone).
-      cover_arrangers_on: { Args: { p_day: string; p_school: string; p_section: string }; Returns: string[] }
+      cover_arrangers_on:
+        | { Args: { p_day: string; p_school: string; p_section: string }; Returns: string[] }
+        | { Args: { p_day: string; p_leaver: string; p_school: string; p_section: string }; Returns: string[] }
       create_document: {
         Args: {
           p_body?: Json
@@ -12324,6 +12336,7 @@ export type Database = {
         }[]
       }
       file_readable: { Args: { p_file: string }; Returns: boolean }
+      files_receiver_choices: { Args: { p_school: string; p_staff: string }; Returns: string[] }
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
@@ -14148,21 +14161,37 @@ export type Database = {
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand as nullable: each kind of row fills only its own columns.
-      staff_leaving_stands: {
-        Args: { p_school: string; p_staff: string }
-        Returns: {
-          dept_id: string | null
-          group_id: string | null
-          item: string
-          on_day: string | null
-          period_id: string | null
-          person_id: string | null
-          ref: string
-          takers: string[]
-          title: string | null
-          until_day: string | null
-        }[]
-      }
+      staff_leaving_stands:
+        | {
+            Args: { p_school: string; p_staff: string }
+            Returns: {
+              dept_id: string | null
+              group_id: string | null
+              item: string
+              on_day: string | null
+              period_id: string | null
+              person_id: string | null
+              ref: string | null
+              takers: string[]
+              title: string | null
+              until_day: string | null
+            }[]
+          }
+        | {
+            Args: { p_day: string | null; p_school: string; p_staff: string }
+            Returns: {
+              dept_id: string | null
+              group_id: string | null
+              item: string
+              on_day: string | null
+              period_id: string | null
+              person_id: string | null
+              ref: string | null
+              takers: string[]
+              title: string | null
+              until_day: string | null
+            }[]
+          }
       staff_meetings: {
         Args: { s: string }
         Returns: {
