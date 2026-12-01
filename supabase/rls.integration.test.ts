@@ -46,6 +46,9 @@ import { classTeachersForPlan, handoverDay, noticeItems, noticePlan } from "../l
 import { FIELD_LIMITS } from "../lib/text-input";
 import { libraryFoundFits } from "../lib/adapting/library-found";
 import { isCbse } from "../lib/attendance-rules/setup";
+import { reviewView } from "../app/team/review-view";
+import { ANSWERS } from "../app/team/review-copy";
+import { forSaving } from "../lib/feedback/clock";
 
 const DB_URL = process.env.RLS_TEST_DATABASE_URL;
 const rlsDescribe = DB_URL ? describe : describe.skip;
@@ -37704,6 +37707,35 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("after a review the model refused or cut short, the next reads the older half of what it read, and a piece that failed a review on its own is set aside", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        for (const words of ["One.", "Two.", "Three.", "Four."]) await send(S1, "staff", words);
+        await as(null);
+        await backdate(15);
+        await asServer(as);
+        const ids = async () => ((await fortnight())!.pieces as Array<{ id: string }>).map((p) => p.id);
+        const all = await ids();
+        expect(all).toHaveLength(4);
+        const failed = async (daysBack: number, pieces: string[], reason: string) => {
+          const review = await keep(await daysAgo(daysBack), pieces);
+          await client.query("update feedback_reviews set state = 'failed', reason = $2, ended_at = now() where id = $1", [review, reason]);
+        };
+        // A batch that could not be sent says nothing about the pieces: the next review reads them all.
+        await failed(4, all, "not_sent");
+        expect(await ids()).toEqual(all);
+        // Refused with all four: the next reads the older two.
+        await failed(3, all, "refused");
+        expect(await ids()).toEqual(all.slice(0, 2));
+        // Cut short with those two: the next reads the oldest one.
+        await failed(2, all.slice(0, 2), "too_long");
+        expect(await ids()).toEqual(all.slice(0, 1));
+        // Refused with that one alone: it is set aside, and the next reads the other three.
+        await failed(1, all.slice(0, 1), "refused");
+        expect(await ids()).toEqual(all.slice(1));
+      });
+    });
+
     it("the Rahat team reads a review, answers its groups, keeps an issue and places a piece by hand; anyone else is refused", async () => {
       await inTx(async (as) => {
         await makeTeam(as);
@@ -37782,6 +37814,90 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(err?.hint, `${uid} ${sql}`).toBe("feedback_team_only");
           }
         }
+      });
+    });
+
+    it("the review screen offers a group for placing, a new issue and a school exactly where the database takes them, for every answer", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const b = await send(S1, "staff", "Attendance in each lesson.");
+        await as(P2);
+        const c = await send(S2, "staff", "From the other school.");
+        await asServer(as);
+        const review = await keep(await daysAgo(1), [a, b, c]);
+        await save(review, { joined: [], groups: [group([a])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+
+        await as(TEAM);
+        const ANSWER = "select team_feedback_answer($1, $2, $3)";
+        const ISSUE = "select team_feedback_issue($1, $2)";
+        const PLACE = "select team_feedback_place($1, $2)";
+        const screen = async () =>
+          reviewView(one(await client.query<{ r: unknown }>("select team_feedback_review($1) as r", [review])).r)!.groups[0]!;
+        const groupId = (await screen()).id;
+        for (const answer of [null, ...ANSWERS]) {
+          await client.query(ANSWER, [groupId, answer, answer === "build_for_this_school" ? S1 : null]);
+          const view = await screen();
+          expect(view.answer, String(answer)).toBe(answer);
+
+          // "Place this piece" lists the group exactly when team_feedback_place() takes a piece into it.
+          const placed = await hintFrom(PLACE, [b, groupId]);
+          expect(placed === "no error", `place, ${answer}`).toBe(view.open);
+          if (placed === "no error") await client.query(PLACE, [b, null]);
+          else expect(placed).toBe("feedback_group_closed");
+
+          // The new-issue link is offered exactly when team_feedback_issue() keeps an issue for the group.
+          const issue = await hintFrom(ISSUE, [groupId, "https://github.com/harshsahrawat-commits/rahat-app/issues/1101"]);
+          expect(issue === "no error", `issue, ${answer}`).toBe(view.newIssue !== null);
+          if (issue === "no error") await client.query(ISSUE, [groupId, null]);
+          else expect(issue).toBe("feedback_issue_not_build");
+
+          // The schools "Build it for this school" offers are the ones team_feedback_answer() takes, and no other.
+          expect(view.schools.map((sc) => sc.id)).toEqual([S1]);
+          expect(await hintFrom(ANSWER, [groupId, "build_for_this_school", S2])).toBe("feedback_answer_school");
+        }
+        expect(await hintFrom(ANSWER, [groupId, "build_for_this_school", S1])).toBe("no error");
+      });
+    });
+
+    it("an answer with every text far past its limit is clipped by the clock to what the database keeps, and saved", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        await asServer(as);
+        const review = await keep(await daysAgo(1), [a]);
+        const long = (n: number) => `${"🙂 ".repeat(n)}word`;
+        const thought = {
+          joined: [],
+          groups: [
+            {
+              title: long(400), ask: long(3000), pieceIds: [a], look: "new" as const, place: long(400), need: long(3000), why: long(3000), unsure: long(4000),
+              counts: { pieces: 1, schools: 1, staff: 1, parents: 0, roles: ["Class teacher"] },
+            },
+          ],
+          ungrouped: [],
+          brief: { patterns: [long(800)], urgent: [long(800)] },
+          dropped: { joined: 0, groups: 0, pieces: 0 },
+        };
+        expect(await save(review, forSaving(thought))).toBe(1);
+        await as(null);
+        const kept = one(
+          await client.query<Record<string, number>>(
+            `select char_length(title) as title, char_length(ask) as ask, char_length(place) as place, char_length(need) as need,
+                    char_length(why) as why, char_length(unsure) as unsure
+               from feedback_groups where review_id = $1`,
+            [review],
+          ),
+        );
+        // Each is at its column's limit, give or take the space trimmed after the last emoji.
+        for (const [column, limit] of Object.entries({ title: 120, ask: 2000, place: 200, need: 2000, why: 2000, unsure: 3000 })) {
+          expect(kept[column], column).toBeGreaterThanOrEqual(limit - 1);
+          expect(kept[column], column).toBeLessThanOrEqual(limit);
+        }
+        const briefKept = one(await client.query<{ b: { patterns: string[]; urgent: string[] } }>("select brief as b from feedback_reviews where id = $1", [review])).b;
+        expect(Array.from(briefKept.patterns[0]!).length).toBeLessThanOrEqual(500);
+        expect(Array.from(briefKept.urgent[0]!).length).toBeGreaterThanOrEqual(499);
       });
     });
 
