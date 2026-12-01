@@ -148,7 +148,9 @@ type FamilyDocument = { id: string; kind: string; number: string; replacedBy: st
  * and the progress record. These are the documents the cover page lists
  * (transfer_cover_parts()): for the TC, character certificate, progress record
  * and cover page, the one transfer_package() names for the family; for report
- * cards, each one not replaced by a correction the family has been shown. A
+ * cards, each one not replaced by a correction the family has been shown. (The
+ * cover can also list an older TC or character certificate of the same stay,
+ * which the package does not name: #1163.) A
  * document's "Replaced by" names a printed correction even before it is shown
  * to the family, so it counts as replaced only once that correction is in
  * their list. Null when the child is not leaving.
@@ -164,10 +166,13 @@ export function familyPackage(firstName: string, rows: readonly PackageRow[], do
   const cards = rows.some((r) => r.part === "report_cards" && r.applies)
     ? documents.filter((d) => d.kind === "report_card" && (d.replacedBy === null || !numbers.has(d.replacedBy))).map((d) => d.id).reverse()
     : [];
-  return {
-    line: packageLine(firstName, rows),
-    ids: [...ready("cover_page"), ...ready("transfer_certificate"), ...ready("character_certificate"), ...cards, ...ready("progress_record")],
-  };
+  // Counted from what the family's own list holds, not from transfer_package()'s ready: a parent who also works
+  // in the office is given the office's view there, which counts documents not yet shown to families.
+  const applying = rows.filter((r) => r.applies);
+  const readyCount = applying.filter((r) => (r.part === "report_cards" ? cards.length > 0 : ready(r.part).length > 0)).length;
+  // One certificate can stand for two parts ("Transfer Certificate cum Character Certificate"): it goes in once.
+  const ids = [...ready("cover_page"), ...ready("transfer_certificate"), ...ready("character_certificate"), ...cards, ...ready("progress_record")];
+  return { line: TRANSFER_WORDS.line(firstName, readyCount, applying.length), ids: [...new Set(ids)] };
 }
 
 /** A child waiting to be released in UDISE+, as transfer_udise_waiting() returns them. */

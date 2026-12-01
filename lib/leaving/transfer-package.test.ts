@@ -210,6 +210,22 @@ describe("the family's school transfer package in Documents", () => {
     expect(familyPackage("Aarav", rows, docs)?.ids).toEqual(["tp", "tc", "rc1", "pr"]);
   });
 
+  it("a combined \"Transfer Certificate cum Character Certificate\" goes into Aarav's download once", () => {
+    const both = [
+      { ...row("transfer_certificate", true, true, "NGPS/CT/2026-27/0004"), issue_id: "tc" },
+      row("report_cards", false, false),
+      { ...row("progress_record", true, true, "NGPS/PR/2026-27/0001"), issue_id: "pr" },
+      { ...row("character_certificate", true, true, "NGPS/CT/2026-27/0004"), issue_id: "tc" },
+      { ...row("cover_page", true, true, "NGPS/TP/2026-27/0001"), issue_id: "tp" },
+    ];
+    expect(familyPackage("Aarav", both, [doc("tp", "transfer_cover"), doc("tc", "certificate"), doc("pr", "progress_record")])?.ids).toEqual(["tp", "tc", "pr"]);
+  });
+
+  it("for a parent who also works in the office, counts as ready only what Aarav's family has been shown: his TC printed but not shown leaves 3 of 4", () => {
+    const docs = [doc("tp", "transfer_cover"), doc("pr", "progress_record"), doc("rc1", "report_card")];
+    expect(familyPackage("Aarav", rows, docs)).toEqual({ line: "Aarav's school transfer package: 3 of 4 ready", ids: ["tp", "rc1", "pr"] });
+  });
+
   it("shows nothing for a child who is not leaving", () => {
     expect(familyPackage("Aarav", [], [])).toBeNull();
   });

@@ -24214,6 +24214,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      /** Inside inTx: Aarav's one-file download as his family's page works it out, and what his cover page lists, each sorted. */
+      const downloadAndCover = async (as: (uid: string | null) => Promise<void>) => {
+        await as(GPAR);
+        const rows = (await client.query<PackageRow>(
+          "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
+          [S1, s.stuPriA],
+        )).rows;
+        const docs = (await client.query<{ id: string; kind: string; number: string; replaced_by: string | null }>(
+          "select id, kind, number, replaced_by from parent_child_documents($1)",
+          [s.stuPriA],
+        )).rows.map((d) => ({ id: d.id, kind: d.kind, number: d.number, replacedBy: d.replaced_by }));
+        const download = familyPackage("Aarav", rows, docs)?.ids ?? [];
+        await as(null);
+        const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
+        return [[...download].sort(), [...listed].sort()];
+      };
+
       it("the family's one-file download holds exactly the documents his cover page lists: his TC while its correction is printed but hidden, then the correction once shown", async () => {
         await inTx(async (as) => {
           await as(null);
@@ -24227,25 +24244,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ));
           await asServer();
           await client.query("select finish_issue($1, $2)", [fix.id, await serverFile("issued")]);
-          const compare = async () => {
-            await as(GPAR);
-            const rows = (await client.query<PackageRow>(
-              "select part, applies, ready, issue_id, number, issued_on::text, last_day::text, recorded from transfer_package($1, $2)",
-              [S1, s.stuPriA],
-            )).rows;
-            const docs = (await client.query<{ id: string; kind: string; number: string; replaced_by: string | null }>(
-              "select id, kind, number, replaced_by from parent_child_documents($1)",
-              [s.stuPriA],
-            )).rows.map((d) => ({ id: d.id, kind: d.kind, number: d.number, replacedBy: d.replaced_by }));
-            const download = familyPackage("Aarav", rows, docs)?.ids ?? [];
-            await as(null);
-            const listed = (await client.query<{ id: string }>("select id from transfer_cover_parts($1, $2)", [S1, s.stuPriA])).rows.map((r) => r.id);
-            return [[...download].sort(), [...listed].sort()];
-          };
-          expect(await compare()).toEqual([[tc.id], [tc.id]]);
+          expect(await downloadAndCover(as)).toEqual([[tc.id], [tc.id]]);
           await as(null);
           await client.query("update issued_documents set family_visible_from = now() where id = $1", [fix.id]);
-          expect(await compare()).toEqual([[fix.id], [fix.id]]);
+          expect(await downloadAndCover(as)).toEqual([[fix.id], [fix.id]]);
+        });
+      });
+
+      it("a combined \"Transfer Certificate cum Character Certificate\" is in Aarav's one-file download once, as his cover page lists it once", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer Certificate cum Character Certificate", true);
+          expect(await downloadAndCover(as)).toEqual([[tc.id], [tc.id]]);
         });
       });
 
