@@ -40,8 +40,8 @@ beforeEach(() => {
   mockRevalidatePath.mockReset();
 });
 
-describe("answerFeedbackGroup", () => {
-  it("refuses a malformed request before reading anyone", async () => {
+describe("the Rahat team answering a group", () => {
+  it("a request not in the right form is refused before anyone is looked up", async () => {
     expect(await answerFeedbackGroup({ groupId: "nope", answer: "setting" })).toEqual({ ok: false, error: r.gone });
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "maybe" })).toEqual({ ok: false, error: r.gone, field: "answer" });
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "build_for_this_school", schoolId: "nope" })).toEqual({ ok: false, error: r.school, field: "school" });
@@ -58,7 +58,7 @@ describe("answerFeedbackGroup", () => {
     expect(mockRevalidatePath).not.toHaveBeenCalled();
   });
 
-  it("answers through the team's function, naming the school only for a build for one school", async () => {
+  it("the team's answer is saved by the database, and names a school only for \"Build it for this school\"", async () => {
     const s = setup();
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "build_for_this_school", schoolId: SCHOOL })).toEqual({ ok: true, value: undefined });
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "setting", schoolId: SCHOOL })).toEqual({ ok: true, value: undefined });
@@ -72,7 +72,7 @@ describe("answerFeedbackGroup", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/team");
   });
 
-  it("puts each refusal of the database on its field, and anything else as try again", async () => {
+  it("each thing the database refuses is shown beside its own box, and anything else as try again", async () => {
     setup({ "rpc.team_feedback_answer": { data: null, error: { code: "22023", hint: "feedback_answer_school", message: "x" } } });
     expect(await answerFeedbackGroup({ groupId: GROUP, answer: "build_for_this_school", schoolId: SCHOOL })).toEqual({ ok: false, error: r.school, field: "school" });
     setup({ "rpc.team_feedback_answer": { data: null, error: { code: "P0002", hint: "feedback_group_none", message: "x" } } });
@@ -87,15 +87,15 @@ describe("answerFeedbackGroup", () => {
   });
 });
 
-describe("keepFeedbackIssue", () => {
-  it("takes only the address of an issue on GitHub, before reading anyone", async () => {
+describe("the Rahat team keeping a group's GitHub issue", () => {
+  it("only the address of an issue on GitHub is taken, checked before anyone is looked up", async () => {
     for (const url of ["https://example.com/issues/1", "http://github.com/a/b/issues/1", "https://github.com/a/b/pull/1", `${ISSUE}#x`, 12]) {
       expect(await keepFeedbackIssue({ groupId: GROUP, url })).toEqual({ ok: false, error: r.url, field: "url" });
     }
     expect(mockCreateClient).not.toHaveBeenCalled();
   });
 
-  it("keeps the address trimmed, and clears it with an empty one", async () => {
+  it("the address is kept without spaces around it, and an empty box clears it", async () => {
     const s = setup();
     expect(await keepFeedbackIssue({ groupId: GROUP, url: `  ${ISSUE} ` })).toEqual({ ok: true, value: undefined });
     expect(await keepFeedbackIssue({ groupId: GROUP, url: "" })).toEqual({ ok: true, value: undefined });
@@ -105,14 +105,14 @@ describe("keepFeedbackIssue", () => {
     ]);
   });
 
-  it("says to choose a build first when the group was not chosen to build", async () => {
+  it("a group the team did not choose to build asks for that choice first", async () => {
     setup({ "rpc.team_feedback_issue": { data: null, error: { code: "22023", hint: "feedback_issue_not_build", message: "x" } } });
     expect(await keepFeedbackIssue({ groupId: GROUP, url: ISSUE })).toEqual({ ok: false, error: r.notBuild, field: "url" });
   });
 });
 
-describe("placeFeedbackPiece", () => {
-  it("places a piece in a group, or takes it out with no group", async () => {
+describe("the Rahat team placing a piece by hand", () => {
+  it("a piece is placed in a group, or taken out when no group is chosen", async () => {
     const s = setup();
     expect(await placeFeedbackPiece({ pieceId: PIECE, groupId: GROUP })).toEqual({ ok: true, value: undefined });
     expect(await placeFeedbackPiece({ pieceId: PIECE, groupId: null })).toEqual({ ok: true, value: undefined });
@@ -123,7 +123,7 @@ describe("placeFeedbackPiece", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith("/team");
   });
 
-  it("refuses a malformed piece or group, and says when the group is closed", async () => {
+  it("a piece or group not in the right form is refused, and a closed group says it is closed", async () => {
     expect(await placeFeedbackPiece({ pieceId: "nope", groupId: GROUP })).toEqual({ ok: false, error: r.gone });
     expect(await placeFeedbackPiece({ pieceId: PIECE })).toEqual({ ok: false, error: r.gone, field: "group" });
     expect(mockCreateClient).not.toHaveBeenCalled();

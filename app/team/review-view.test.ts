@@ -91,8 +91,8 @@ const data = () => ({
   ungrouped: [piece(5, "staff", HILLTOP, "Hilltop School", { review_id: null }), { id: id(199), side: "teacher" }],
 });
 
-describe("reviewList", () => {
-  it("reads the reviews in order, leaving out a row not in the expected shape", () => {
+describe("the list of fortnightly reviews on the team page", () => {
+  it("shows the reviews in order, leaving out one Rahat cannot read", () => {
     const list = reviewList([
       { id: REVIEW, review_on: "2026-11-30", state: "saved", reason: null, pieces: 12, groups: 3, unanswered: 2 },
       { id: EARLIER, review_on: "2026-11-16", state: "failed", reason: "expired", pieces: 4, groups: 0, unanswered: 0 },
@@ -107,16 +107,16 @@ describe("reviewList", () => {
   });
 });
 
-describe("stateWords", () => {
-  it("names why a review failed, and passes an unknown reason through", () => {
+describe("the words for where a review stands", () => {
+  it("says in plain words why a review failed, and shows a reason it does not know as it came", () => {
     expect(stateWords("failed", "too_big")).toBe(`Rahat could not read it: ${w.reasons.too_big}`);
     expect(stateWords("failed", "something_new")).toBe("Rahat could not read it: something_new");
     expect(stateWords("sent", "expired")).toBe(w.state.sent);
   });
 });
 
-describe("placeWords", () => {
-  it("names a set-up area, a staff screen or a parent screen, and keeps anything else as it came", () => {
+describe("the words for a first look's place", () => {
+  it("names a School set-up area, a staff page or a parent page by its title, and shows anything else as it came", () => {
     expect(placeWords(null)).toBeNull();
     expect(placeWords("session")).toBe(PLACES.session);
     expect(placeWords("/your-class")).toBe(`${SCREEN_TITLES["/your-class"]} (/your-class)`);
@@ -125,8 +125,8 @@ describe("placeWords", () => {
   });
 });
 
-describe("reviewView", () => {
-  it("reads one review: its state, cost, what Rahat left out and what stands out", () => {
+describe("one fortnightly review on the team page", () => {
+  it("shows where the review stands, what it cost, what Rahat left out and what stands out", () => {
     const v = reviewView(data())!;
     expect(v.id).toBe(REVIEW);
     expect(v.state).toBe("saved");
@@ -138,7 +138,7 @@ describe("reviewView", () => {
     expect(v.brief).toEqual({ patterns: ["Homework comes up at three schools"], urgent: ["A parent cannot sign in"] });
   });
 
-  it("counts each group's pieces, schools and senders, and keeps a build open and a settled answer closed", () => {
+  it("counts a group's 3 pieces from Sunrise and Hilltop; Asha's \"Build it for this school\" keeps it open, and \"About the school, not Rahat\" closes a group", () => {
     const [build, closed, ...rest] = reviewView(data())!.groups;
     expect(rest).toEqual([]);
     expect(build!.counts).toEqual({ pieces: 3, schools: 2, staff: 2, parents: 1, roles: ["Class teacher", "Parent"] });
@@ -163,7 +163,7 @@ describe("reviewView", () => {
     expect(closed!.answerWords).toBe(w.answer.answered(w.answers.about_school, null, dayInIndia("2026-11-17T05:00:00+00:00")));
   });
 
-  it("names the sender and school of each piece, and leaves out a piece not in the expected shape", () => {
+  it("shows the team who sent each piece and from which school, and leaves out a piece Rahat cannot read", () => {
     const v = reviewView(data())!;
     expect(v.ungrouped.map((p) => p.id)).toEqual([id(105)]);
     expect(v.ungrouped[0]!.from).toBe(w.group.from("Teacher 5", "Class teacher", "Hilltop School", dayInIndia("2026-11-20T06:00:00+00:00")));
@@ -186,13 +186,13 @@ describe("reviewView", () => {
     }
   });
 
-  it("is null when there is no such review or it is not in the expected shape", () => {
+  it("shows nothing when there is no such review or Rahat cannot read it", () => {
     expect(reviewView(null)).toBeNull();
     expect(reviewView({ ...data(), state: "lost" })).toBeNull();
     expect(reviewView({ ...data(), id: "nope" })).toBeNull();
   });
 
-  it("says why a review in flight was sent again, and shows no cost before anything came back", () => {
+  it("says why a review still with the model was sent again, and shows no cost before an answer came back", () => {
     const v = reviewView({ ...data(), state: "sent", reason: "expired", sends: 2, input_tokens: 0, output_tokens: 0, brief: null, dropped: null, groups: [], ungrouped: [] })!;
     expect(v.againWords).toBe(w.inFlightReason(w.reasons.expired!));
     expect(v.cost).toBeNull();
@@ -201,7 +201,7 @@ describe("reviewView", () => {
   });
 });
 
-describe("issueLink", () => {
+describe("the link that opens a new GitHub issue", () => {
   it("shortens a long summary so the address stays within what GitHub opens", () => {
     const long = "the same long sentence about homework ".repeat(600);
     const link = issueLink(
@@ -224,8 +224,8 @@ describe("issueLink", () => {
   });
 });
 
-describe("isReviewId", () => {
-  it("takes a uuid in either case and nothing else", () => {
+describe("the review's address on the team page", () => {
+  it("opens only a review's own code, in capitals or not, and nothing else", () => {
     expect(isReviewId(REVIEW)).toBe(true);
     expect(isReviewId(REVIEW.toUpperCase())).toBe(true);
     expect(isReviewId(`${REVIEW} `)).toBe(false);

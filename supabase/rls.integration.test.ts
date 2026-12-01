@@ -37557,7 +37557,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const daysAgo = async (n: number) =>
       one(await client.query<{ d: string }>("select to_char((now() at time zone 'Asia/Kolkata')::date - $1::int, 'YYYY-MM-DD') as d", [n])).d;
 
-    it("nobody signed in reads or writes the review's tables, and the server writes only what moves a review along", async () => {
+    it("nobody signed in reads or writes the review's tables, and Rahat's server writes only what moves a review along", async () => {
       await inTx(async (as) => {
         for (const table of ["feedback_reviews", "feedback_groups", "feedback_group_pieces"]) {
           expect(one(await client.query<{ on: boolean }>("select relrowsecurity as on from pg_class where oid = $1::regclass", [`public.${table}`])).on, table).toBe(true);
@@ -37785,7 +37785,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("its functions are the server's or the team's, and its helpers nobody's", async () => {
+    it("its functions are for Rahat's server or the Rahat team, and its helpers for nobody else", async () => {
       const can = async (role: string, fn: string) =>
         one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       for (const fn of ["feedback_review_fortnight()", "feedback_review_save(uuid,jsonb,text,integer,integer)"]) {
