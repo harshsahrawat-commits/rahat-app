@@ -260,10 +260,10 @@ export const LEAVING_LIST_WORDS = {
   filesPassed: "Their working files have passed already.",
   filesHeading: "Who receives their working files",
   filesIntro:
-    "The day after their last day, their working files pass to the colleague who takes their Class teacher post, else to the colleague chosen here, else to the admin. Their diary and their chats with Rahat never pass.",
+    "The day after their last day, their working files pass to the colleague chosen here, else to the colleague who takes their Class teacher post, else to the admin. Their diary and their chats with Rahat never pass.",
   filesLabel: "Colleague who receives them",
   filesNobody: "Nobody chosen (the admin)",
   filesSave: "Save",
-  filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the admin, unless someone takes their Class teacher post."),
+  filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the colleague who takes their Class teacher post, else to the admin."),
   filesPassedTo: (name: string, on: string) => `Their working files passed to ${name} on ${day(on)}.`,
 } as const;

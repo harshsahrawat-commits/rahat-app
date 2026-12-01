@@ -4,8 +4,8 @@
  * Who receives a leaver's working files, on their page in School set-up
  * (L7a and L7b of docs/leaving-plan.md, Part 4): the admin chooses a
  * colleague (choose_files_receiver(), through chooseFilesReceiver()), or
- * leaves it to the admin. The colleague who takes their Class teacher post
- * with Apply comes first all the same, as the hourly clock decides
+ * leaves it to the colleague who takes their Class teacher post with
+ * Apply, else the admin, as the hourly clock decides
  * (leaver_files_receiver()). Shown once a last day is saved; once the files
  * have passed it says to whom.
  */

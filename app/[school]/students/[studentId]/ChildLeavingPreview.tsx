@@ -7,7 +7,7 @@
  * rules for the typed day (previewChildLeaving()): his groups, which end;
  * a test after the day with a mark for him, which would refuse the save;
  * notices waiting on his family, documents being signed for him, meetings
- * that invite him by name and open requests, which go on. It moves nothing.
+ * the reader set up that invite him by name, and open requests, which go on. It moves nothing.
  */
 
 import { useEffect, useState } from "react";
