@@ -16,7 +16,9 @@
  * for. It is sent three times at most; after that, or when the answer was
  * refused or cut short, it is recorded as failed with why, the Rahat team
  * sees it on its review screen, and the database offers the next review the
- * day after. A batch still running a day and an hour after it was sent, past
+ * day after: after a refused, cut-short or unsaved answer, one of the older
+ * half of the pieces, with a piece that failed a review on its own set aside
+ * (feedback_review_fortnight()), so one such piece cannot fail every review. A batch still running a day and an hour after it was sent, past
  * its own expiry, is asked to stop, and one that still cannot be looked at
  * two days after it was sent is given up as failed.
  *

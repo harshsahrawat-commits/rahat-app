@@ -40,7 +40,10 @@
 -- that no group holds: fourteen days after the day the last saved review
 -- began, or the day after a failed one, or, before the first review,
 -- fourteen days after the oldest waiting piece was sent. One review a day at
--- most, and one in flight at a time.
+-- most, and one in flight at a time. After a review the model refused or
+-- cut short, or whose answer the tables would not keep, the next reads the
+-- older half of what it read, and a piece that made a review fail that way
+-- on its own is set aside, so one such piece never stops every later review.
 --
 -- SAFE FOR THE DEPLOYED APP. Everything here is new; nothing the app on
 -- production calls changes, and nothing calls this until the code that
@@ -221,6 +224,8 @@ declare
   v_last public.feedback_reviews;
   v_oldest date;
   v_pieces jsonb;
+  v_limit integer := 500;
+  v_read integer;
 begin
   if exists (select 1 from public.feedback_reviews r where r.state = 'sent') then
     return null;
@@ -230,6 +235,15 @@ begin
     if v_last.review_on >= v_today
        or (v_last.state = 'saved' and v_last.review_on > v_today - 14) then
       return null;
+    end if;
+    -- An answer the model refused or cut short, or one the tables would not
+    -- keep, would come back the same from the same pieces: the next review
+    -- reads the older half of what that one read, so a piece that causes it
+    -- is soon read on its own (and then set aside, below) and the rest go
+    -- through.
+    v_read := jsonb_array_length(coalesce(v_last.review -> 'pieces', '[]'::jsonb));
+    if v_last.state = 'failed' and v_last.reason in ('refused', 'too_long', 'not_saved') and v_read > 1 then
+      v_limit := v_read / 2;
     end if;
   else
     select min((f.sent_at at time zone 'Asia/Kolkata')::date) into v_oldest
@@ -250,8 +264,16 @@ begin
         from public.feedback_to_rahat f
         cross join lateral public.feedback_sender(f.id) s
        where not exists (select 1 from public.feedback_group_pieces gp where gp.piece_id = f.id)
+         -- A piece that alone made a review fail that way is set aside: the
+         -- team sees it on that review's page and can place it by hand.
+         and not exists (
+           select 1 from public.feedback_reviews r
+            where r.state = 'failed' and r.reason in ('refused', 'too_long', 'not_saved')
+              and jsonb_array_length(coalesce(r.review -> 'pieces', '[]'::jsonb)) = 1
+              and r.review -> 'pieces' -> 0 ->> 'id' = f.id::text
+         )
        order by f.sent_at, f.id
-       limit 500
+       limit v_limit
     ) w;
   if jsonb_array_length(v_pieces) = 0 then
     return null;
