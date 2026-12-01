@@ -24003,6 +24003,43 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("when the office, to whom Apply gave her 3-A post, has its own last day before hers, the list names Mr Rao, 3-A's Class teacher the day after, not the office", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const off = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, section_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'class_teacher', $3, $4, $5::date + 1, $6)`,
+            [S1, w.sharma, s.secPriA, off, w.typed, adm],
+          );
+          await client.query("update staff set left_on = $2::date - 1 where id = $1", [off, w.typed]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, w.typed), "class_teacher").filter((r) => r.ref === s.secPriA).map((r) => r.takers)).toEqual([[w.rao]]);
+        });
+      });
+
+      it("a class whose group closes the day after her last day is not listed as needing a substitute", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          await client.query("update teaching_groups set closed_on = $2::date + 1 where id = $1", [s.grpPriA, w.typed]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, w.typed), "lesson")).toEqual([]);
+        });
+      });
+
+      it("her files in her Deleted list are counted too, since they pass to Mr Rao with the rest", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          await client.query("insert into workspace_documents (school_id, owner_id, kind, title, deleted_at, deleted_by) values ($1, $2, 'document', 'Old draft', now(), $2)", [S1, TPRI]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, w.typed), "files").map((r) => r.takers)).toEqual([[w.rao], [w.rao]]);
+        });
+      });
+
       it("it lists her 3-A English, not handed over, which needs a substitute from whoever arranges substitutions for 3-A", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
@@ -24142,6 +24179,30 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await as(OFF);
           expect((await childStands("2099-02-01")).filter((r) => r.item === "notice")).toEqual([]);
           expect((await childStands(w.today)).filter((r) => r.item === "request")).toEqual([]);
+        });
+      });
+
+      it("a meeting about Aarav that the counsellor set up, inviting only him, is left out of the office's list; one the office set up itself is listed", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const meeting = async (organiser: string, title: string) => {
+            const id = await insId(
+              `insert into meetings (school_id, organiser_staff_id, request_key, title, starts_on, starts_at, minutes)
+               values ($1, (select id from staff where user_id = $2 and school_id = $1), gen_random_uuid(), $3, ${TODAYD} + 5, '10:00', 30) returning id`,
+              [S1, organiser, title],
+            );
+            await client.query("insert into meeting_invites (meeting_id, school_id, audience, targets, label) values ($1, $2, 'child', $3, 'Aarav')", [
+              id,
+              S1,
+              [s.stuPriA],
+            ]);
+            return id;
+          };
+          await meeting(CNS, "Meeting about Aarav at home");
+          const mine = await meeting(OFF, "Bus pass meeting");
+          await as(OFF);
+          expect((await childStands(w.today)).filter((r) => r.item === "meeting").map((r) => [r.ref, r.title])).toEqual([[mine, "Bus pass meeting"]]);
         });
       });
 

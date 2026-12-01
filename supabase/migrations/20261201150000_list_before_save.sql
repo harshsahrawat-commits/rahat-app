@@ -213,8 +213,9 @@ grant execute on function public.notice_held_by_me(uuid) to authenticated;
 comment on function public.notice_held_by_me(uuid) is
   'Whether the signed-in member of staff holds a notice still collecting answers (not withdrawn, due today or later) whose sender''s last day has passed, to remind about it or withdraw it: the admin, or the next holder of what it was sent to today (notice_next_holders()). L7a, #1109.';
 
--- Whom a leaver's files would pass to on p_on: the colleague who took her
--- Class teacher post with Apply, else the admin's choice, else the admin;
+-- Whom a leaver's files would pass to on p_on: the colleague the admin
+-- chose, else the colleague who took her Class teacher post with Apply,
+-- else the admin;
 -- each only while their own last day has not passed by then.
 create or replace function public.leaver_files_receiver_on(p_school uuid, p_staff uuid, p_on date) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -236,7 +237,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.leaver_files_receiver_on(uuid, uuid, date) from public, anon, authenticated, service_role;
 comment on function public.leaver_files_receiver_on(uuid, uuid, date) is
-  'Who would receive a member of staff''s working files on a day: the colleague who took her Class teacher post (notice_plan_changes), else the colleague the admin chose (leaver_files), else the admin; each only while their own last day has not passed by then (L7a; L7b). Called only by leaver_files_receiver() and staff_leaving_stands().';
+  'Who would receive a member of staff''s working files on a day: the colleague the admin chose (leaver_files), else the colleague who took her Class teacher post (notice_plan_changes), else the admin; each only while their own last day has not passed by then (L7a; L7b). Called only by leaver_files_receiver() and staff_leaving_stands().';
 
 create or replace function public.leaver_files_receiver(p_school uuid, p_staff uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -500,9 +501,14 @@ begin
             where gs.teaching_group_id = g.teaching_group_id and gs.school_id = p_school
          ), '{}'::uuid[]) end
     from (
+      -- A lesson runs until its own end, else its session's, and not on or
+      -- after its group's closing day (notice_plan_apply(), the recheck).
       select l.teaching_group_id
         from public.lessons l
-       where l.school_id = p_school and l.staff_id = p_staff and (l.valid_to is null or l.valid_to > v_left)
+        join public.academic_sessions ses on ses.id = l.session_id and ses.school_id = l.school_id
+        join public.teaching_groups tg on tg.id = l.teaching_group_id and tg.school_id = l.school_id
+       where l.school_id = p_school and l.staff_id = p_staff and coalesce(l.valid_to, ses.ends_on) > v_left
+         and (tg.closed_on is null or tg.closed_on > v_after)
       union
       select c.teaching_group_id
         from public.notice_plan_changes c
@@ -511,8 +517,11 @@ begin
     left join lateral (
       select c.staff_id, c.from_on
         from public.notice_plan_changes c
+        -- Only a colleague still here then: one whose own last day comes first takes nothing.
+        join public.staff hs on hs.id = c.staff_id and hs.school_id = c.school_id
        where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'group'
          and c.teaching_group_id = g.teaching_group_id and c.last_change <> 'given_back'
+         and (hs.left_on is null or hs.left_on >= v_after)
        order by c.applied_at desc, c.id
        limit 1
     ) hand on true
@@ -527,8 +536,10 @@ begin
            null::uuid, null::uuid, null::uuid, null::uuid,
            coalesce(
              (select array[c.staff_id] from public.notice_plan_changes c
+                join public.staff cs on cs.id = c.staff_id and cs.school_id = c.school_id
                where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'class_teacher'
                  and c.section_id = ra.section_id and c.last_change <> 'given_back'
+                 and (cs.left_on is null or cs.left_on >= v_next)
                order by c.applied_at desc, c.id limit 1),
              (select array[nx.staff_id] from public.responsibility_assignments nx
                 join public.staff st on st.id = nx.staff_id and st.school_id = nx.school_id
@@ -574,7 +585,8 @@ begin
                 and st.id <> p_staff
            ), '{}'::uuid[])
       from public.workspace_documents d
-     where d.school_id = p_school and d.owner_id = v_user and d.deleted_at is null
+     -- Every one she owns, those in her Deleted list too, as documents_pass_on_leavers() moves them all.
+     where d.school_id = p_school and d.owner_id = v_user
      order by d.created_at, d.id;
   end if;
 
@@ -707,6 +719,8 @@ begin
          and not exists (select 1 from public.meeting_days_off o where o.meeting_id = m.id and o.on_date = gd.day::date)
     ) nd
    where m.school_id = p_school and m.cancelled_at is null and nd.day is not null
+     -- Only meetings the person set up: nobody else is shown whom a meeting invites (staff_meetings()).
+     and m.organiser_staff_id = public.my_staff_id(p_school)
      and exists (
        select 1 from public.meeting_invites mi
         where mi.meeting_id = m.id and mi.school_id = p_school and mi.audience = 'child' and p_student = any(mi.targets))
