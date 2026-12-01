@@ -11,6 +11,7 @@ import {
 } from "./leaving";
 import type { SchoolFormat } from "@/lib/documents/layouts";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { TC_TITLE_CASES } from "@/lib/test-utils/tc-title-cases";
 
 /**
  * A child leaving the school (the signing tail, S3): the last day and the
@@ -54,11 +55,8 @@ describe("the last day and the reason", () => {
 
 describe("which of the school's documents is its transfer certificate", () => {
   it("knows a transfer certificate by its name, however the school writes it", () => {
-    for (const name of ["Transfer certificate", "TRANSFER CERTIFICATE (Annexure-I)", "School Leaving Certificate", "T.C.", "TC 2026-27"]) {
-      expect(looksLikeTransferCertificate(name)).toBe(true);
-    }
-    for (const name of ["Bonafide certificate", "Character certificate", "Etc. certificate", "Sports day form"]) {
-      expect(looksLikeTransferCertificate(name)).toBe(false);
+    for (const { name, tc } of TC_TITLE_CASES) {
+      expect(looksLikeTransferCertificate(name), name).toBe(tc);
     }
   });
 
