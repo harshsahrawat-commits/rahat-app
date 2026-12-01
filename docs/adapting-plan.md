@@ -3,7 +3,7 @@ purpose: The agreed plan for capability 6, Rahat adapting itself to each school 
 read_when: Building any part of onboarding a school (the school case file, the document reader, the nightly run, emailed questions, the week-two plan, loading a real school) or the route by which a person suggests something to Rahat
 kind: plan
 delete_when: Every pull request in section 8 is merged and docs/adapting.md describes capability 6 as built
-verified: 2026-11-30 at 7ad30f8
+verified: 2026-11-30 at 3a86903
 ---
 # Capability 6: Rahat adapts and molds itself to your school
 
@@ -72,7 +72,7 @@ not reopened.
 | 8 | The school's heads never see what individual staff said | "I don't want the principal or any school head to see what the staff said or what different employees of the school said." |
 | 9 | Rahat is both the product and a colleague at the school. It writes warmly as "Rahat", says truthfully that it is software if anyone asks, and never claims to be human | "I think Rahat can both be the name of the product and a person ... employed at the school as part of capability 6." The wording is option (a) of the fourth question |
 | 10 | Any user can email Rahat, or use a place in the product, to suggest a workflow or give feedback | "any user of Rahat ... could email Rahat to suggest a workflow that they want to be included, or provide any feedback or review they have. Or we could have this built into the product itself for each user." |
-| 11 | After go-live Rahat keeps adapting from that feedback. A small set-up change goes to the school's admin in one tap; a bigger one goes to the owner | "yes, I wanted to keep adapting and improving itself, depending on the feedback, reviews, or recommendations that the users of each school keep sending our way." The split is option (a) of the third question |
+| 11 | After go-live Rahat keeps adapting from that feedback. Every piece comes to the Rahat team first and never goes straight to the school, its admin or its principal, a wish that is already an admin's setting included, because there may be a technical reason or an earlier product decision behind why something is not there. The team looks at everything together every two weeks, decides whether and to whom at the school to propose a change, and builds it or switches it on only after the school's yes (28 November 2026, in place of the admin's one tap of 20 November; section 5.8) | 20 November: "yes, I wanted to keep adapting and improving itself, depending on the feedback, reviews, or recommendations that the users of each school keep sending our way." 28 November 2026, 15:06 UTC: "Any feedback that any user shares should not be directly sent to the school or the principal. It should only come to the Rahat team. Reason being, there can be technical difficulties, reasons, or product decisions that already explain why a certain feature or an idea (which is shared as feedback) has not been built." And on a wish that is already a setting the admin has switched off: "Even in that case the Rahat team should be the first one who gets aware of the feedback and then decides whether to send it to the admin, the principal, or any other decision maker at the school" |
 | 12 | Customising changes only the school's set-up, its written procedures and its rulebook, and switches on modules the one product already has. What Rahat cannot do yet goes to the owner, and a yes is built into the one product, as a module switched on for this school or as a feature for every school. Never a separate copy or a code path for one school | Option (a) of the first question. It is the boundary rule of 29 September 2026 ([what Rahat is](rahat-product-architecture.md), section 1), kept; since 28 November 2026 a yes can also be a module for this school alone ("one Rahat, many loadouts", the founder, 28 November 2026), in place of "built for every school" |
 | 13 | The build order: the school case file, the document reader and the nightly run, with the owner's own notes as the first answers; then emailed questions and reading replies | Option (a) of the fifth question |
 | 14 | When: straight after the departments groundwork, before the next type of user | Option (a) of the sixth question |
@@ -106,7 +106,9 @@ changed decisions carries the same three with their sources.
    onboarding nobody at the school approves piece by piece. The owner checks
    the one plan, the school's heads give one go-ahead, and Rahat is
    customised after it. What did not change: nothing is applied without a
-   person's yes, and after go-live a set-up change is still the admin's tap.
+   person's yes. After go-live a set-up change still waits for the school's
+   yes, now proposed by the Rahat team after it has read the feedback
+   (decision 11 as the owner changed it on 28 November 2026).
 3. **Rahat starting contact (16 October 2026).** The line "agent-initiated
    contact with parents or children" was left out of the first version
    ([the agents plan](agents-memory-learning-proactive-plan.md), "Not in the
@@ -198,7 +200,7 @@ school's accounts, which the onboarding plan already asked for (its item 3).
 It is the first account in Rahat that is not a school's or a family's, so its
 pull request is a careful one.
 
-The case file stays open after go-live: feedback lands in it (5.8).
+The case file stays open after go-live. Feedback is kept behind the same wall, by school, whether or not a case is open (5.8).
 
 **As built (A1, 24 November 2026).** Migration
 `20261124010000_case_file_and_rahat_team.sql`, with its reverse in
@@ -1216,28 +1218,67 @@ database change:
 - **With no product key** (`SUPERMEMORY_PRODUCT_KEY`), or when Supermemory
   fails, nothing is sent and the night goes as it was read, with no hints.
 
-### 5.8 After go-live: suggesting something to Rahat
+### 5.8 After go-live: Feedback and ideas
 
-Two doors, one place they lead:
+The owner's ask of 28 November 2026: every member of staff and every parent
+at a school has a row in the side menu, "Feedback and ideas", to tell the
+Rahat team what would make Rahat better or what is not working, in their own
+words. The Rahat team looks at everything together every two weeks, finds
+what goes together, as it does with the interview answers, and plans the
+changes from it. A change is of one of two kinds: a setting the school's
+admin switches, or a new feature, screen or database change the Rahat team
+builds with Claude Code, which can be a module switched on for one school.
 
-- **In the product**, for every member of staff and every parent: a place to
-  tell Rahat what would help or what is not right, in their own words.
-- **By email** to Rahat's address, from the address the person signs in with.
+**Nothing goes straight to the school** (decision 11, as the owner changed it
+on 28 November 2026). Every piece comes to the Rahat team first, a wish that
+is already a setting included. The team decides whether and to whom at the
+school to propose it (the admin, the principal or another decision maker),
+and builds it or switches it on only after the school's yes. Nobody at the
+school, the admin and the principal included, reads who wrote what: it is the
+same wall as the case file's (decisions 8 and 18). Each person reads back only
+what they sent: no shared board and no votes. Something about the school, not
+Rahat, stays with the team, and the page points the person to Messages.
 
-Both land in the school's case file. Rahat reads each one and sorts it by the
-same three outcomes:
+The build, in order:
 
-- **It fits** (a setting, a list, a procedure): Rahat prepares the change and
-  the school's admin sees it as one card, with who asked for it by role only
-  where at least three people at the school hold that role (the rule of
-  section 5.5; otherwise the card names no source), and
-  taps Approve. This is the one-tap of decision 11.
-- **It is bigger**, or it would change who can see what in a way the school
-  has not agreed: it goes to the owner's list.
-- **It is a gap**: it joins the gap list (section 6).
+| # | Pull request | Database |
+| --- | --- | --- |
+| F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
+| F1b | A screenshot or photo with a piece of feedback | Maybe (its storage rules) |
+| F2 | The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses | Yes |
+| F3 | Hearing back: each piece's state on the person's page ("Sent", "Planned", "Now in Rahat") and in their bell, and the team's proposal to the school's chosen decision maker with their yes | Not expected |
+| Later | Feedback by email to Rahat's address, once reading replies (A10) is live, and "I have an idea" from the Rahat bar | No |
 
-The person who wrote hears back in Rahat's voice either way: done, with the
-admin, or "Rahat does not do this yet, and I have passed it on."
+**As built (F1, 28 November 2026).** Migration
+`20261201180000_feedback_and_ideas.sql` adds `feedback_to_rahat`, one row per
+piece, written only by `send_feedback()` and never changed or deleted. Its
+writer reads their own rows; nobody holds insert, update or delete on it.
+Removing a sender from the school is never blocked by what they sent: the
+piece stays with the team, and the team's list names them as no longer at
+the school.
+`send_feedback(school, side, words, key)` takes a piece from a member of the
+school's staff today (the staff side) or from a parent who has said yes to a
+child at the school who is still there (the parent side); a repeated Send with
+the same key finds the first row, and twenty a day to one school is the most
+one person sends. `team_feedback(school)` gives the Rahat team a school's
+feedback, newest first, with who sent it (their name, and their kind of
+account or "Parent"), and refuses anyone else. The migration also adds
+`/feedback` to the side menu's places in `habits_suggest_links()`, so Rahat
+never suggests it as a Quick link. Its reverse is
+`supabase/reverse/20261201180000_feedback_and_ideas.sql`.
+
+The screens: the staff page `app/[school]/feedback/` (sent through
+`app/actions/feedback.ts`), the parent page `app/parent/(family)/feedback/`
+(through `GET` and `POST /api/parent/feedback`), one box for both
+(`components/app/FeedbackForm.tsx`) and one set of words for both
+(`lib/feedback/words.ts`). The row sits at the foot of both side menus, above
+My details, on the parent side once there is a child. The Rahat team reads a
+school's feedback at `app/team/[school]/feedback/`, linked from the school's
+case page whether or not a case is open. Feedback is kept by school rather
+than inside a case, because it arrives after go-live, when a case may never
+have been opened; F2 brings it beside the interview answers in the school's
+own Supermemory space (section 5.7). The thank-you promises only what is
+built: the team reads everything every two weeks. Hearing back comes with F3.
 
 ### 5.9 A real school on the live system
 
@@ -1313,10 +1354,10 @@ pass US$10 waits for the owner's yes.
 
 "Database" marks a pull request that carries a migration; one database change
 is in flight at a time. Every pull request that carries a migration (A1, A6,
-A9, A12, A13, A14, A16 and A17) is sensitive under [the review rules](code-review.md),
+A9, A12, A13, A16, A17, F1 and F2) is sensitive under [the review rules](code-review.md),
 and so is A10, whose public webhook decides which school's case an outside
 email enters. Each of these runs on a careful thread and gets the security
-review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
+review; A1, A9, A12, A13, F1 and F2 also touch who can see what or signing in.
 
 | # | Pull request | Database |
 | --- | --- | --- |
@@ -1333,12 +1374,13 @@ review; A1, A9, A12, A13 and A14 also touch who can see what or signing in.
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
 | A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system as the team's action), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists. Still to come in part 2: the readings through the loader's import code, the procedures as school skills, and the settings a line names in words. Part 3: the rulebook for the admin and the bar | Change 4 (part 1) |
 | A13 | A real school on the live system: `school:create` on production and the Rahat-team action that applies an approved plan to one school, after #135's checklist | Change 5 |
-| A14 | Suggesting something to Rahat: the place in the product for staff and parents, email from a signed-in address, the three outcomes, the admin's one-tap card, the owner's list, and the reply to the person | Change 6 |
+| A14 | Replaced by F1 to F3, Feedback and ideas (section 5.8; the owner, 28 November 2026). F1 is built | Change 6 (F1), and F2 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |
 | A16 | Built (section 5.5, "As built (A16)"). Modules for one school (the founder, 28 November 2026): the per-school switch for a module built into the one product, off by default and switched on for a school, and the owner's third answer on a gap, "build it for this school", on the plan screen and in the heads' plan | Change 7 |
 | A17 | Checking the library before a gap: each gap marked as already built, partly built or new after a look at the code, the code graph, the shared development memory and the product map, with what was found; the plan cannot be checked while a gap is unmarked | Change 8 |
 
-Seventeen pull requests and about eight database changes, counted from this table;
+Seventeen pull requests and about eight database changes, counted from this table
+before A14 became F1 to F3;
 a pull request that proves too large is split, as elsewhere.
 
 **Built ahead of the database slot (21 November 2026).** While the groundwork
@@ -1348,7 +1390,7 @@ Each pull request that wires them into the case uses them as they are:
 
 | Part | What | Of | Where |
 | --- | --- | --- | --- |
-| N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, A14 | `lib/adapting/attribution.ts` |
+| N1 | The rule of section 5.5: a role shown only where at least three people in the group hold it and at least two of them do not back the finding, with a count; otherwise no source | A11, F2 | `lib/adapting/attribution.ts` |
 | N2 | The staff list reader: a school's own staff sheet into import records, every post placed or named, every row that does not fit named, and a head of one part of the school ("In-charge (Primary Wing)", a Headmistress under a "JUNIOR WING" heading) kept on the principal's side and marked for the Rahat team to give "In charge of a part of the school" with its Classes (decision of 24 November 2026), and a phone that is nobody's ("9999999999") left off the person and named | A4 | `lib/adapting/staff-list.ts` |
 | N3 | The student list reader: a school's own list of its children into import records (the Classes and Sections the list holds, each child with their place, their parents and the links), every row that does not fit named, and nothing about a child or a family made up | A4 | `lib/adapting/student-list.ts` |
 | N4 | Memory's re-index leaving `school-<id>-onboarding` alone | A7 | `scripts/memory/memory-reindex.mjs`, `onboardingNamespace()` in `lib/memory/copy.mjs` |
@@ -1361,10 +1403,11 @@ Each pull request that wires them into the case uses them as they are:
 
 A1 to A8 are what the first school needs for a Rahat that learns from the
 owner's visits and the school's papers. A9 and A10 move the asking from the
-owner to Rahat. A11 to A13 are needed before any real school goes live. A14
-and A15 are used after go-live and are built here, in order.
+owner to Rahat. A11 to A13 are needed before any real school goes live. F1
+to F3 (in place of A14) and A15 are used after go-live and are built here, in
+order.
 
-Where capability 6 ends for the build order: with A1 to A12, A14 and A15
+Where capability 6 ends for the build order: with A1 to A12, F1 to F3 and A15
 merged. A13 is built and rehearsed on a local database with the rest; its run
 on production waits for #135's checklist and the owner's go, and that wait
 does not hold up the first type of user ([the build plan](build-plan.md),
@@ -1385,7 +1428,8 @@ below. Each can be changed in the planning session that opens the build.
 - The rulebook the school's admin reads carries no names. Who said what stays
   in the case file.
 - The place inside the product is open to parents as well as staff, because
-  the owner said parents give feedback as users.
+  the owner said parents give feedback as users (built in F1, the owner's ask
+  of 28 November 2026).
 - The owner sees each morning's questions before they are emailed, for the
   first five schools.
 - The Rahat team's area is `/team`. A team account is its own kind, made

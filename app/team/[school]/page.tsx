@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { caseRows } from "@/lib/adapting/case-db";
 import { todayInIndia } from "@/lib/attendance/register";
+import { TEAM_FEEDBACK_WORDS } from "@/lib/feedback/words";
 import { PROSE } from "@/lib/page-frame";
 import { isRahatTeam } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
@@ -30,7 +31,9 @@ import { readLines } from "./reading-view";
  * it and checks the reading. Above them is last night's reading (A6): the
  * owner's brief, this morning's questions, approved and emailed from here
  * (A9), and the contradictions found. The week-two plan has its own page
- * (plan/page.tsx, A11), linked under the lead.
+ * (plan/page.tsx, A11), linked under the lead, and so does the school's
+ * Feedback and ideas (feedback/page.tsx, F1), linked whether or not a case is
+ * open, since feedback arrives after go-live.
  *
  * FOR THE TEAM ONLY, as the layout says: the check is repeated here because
  * Next builds this page whether or not the layout renders it, and for anyone
@@ -86,6 +89,12 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
         <p className="mt-10 text-[18px] leading-[1.55] text-text">{CASE_COPY.notOpen.lead}</p>
         <p className={`${PROSE} mt-3 text-[18px] leading-[1.55] text-muted`}>{CASE_COPY.notOpen.explain}</p>
         <OpenCaseButton slug={school.slug} />
+        <p className="mt-4 text-[18px] leading-[1.55]">
+          <Link href={`/team/${school.slug}/feedback`} className="font-semibold text-text underline decoration-1 underline-offset-4 hover:text-primary-hover">
+            {TEAM_FEEDBACK_WORDS.toFeedback}
+          </Link>
+          <span className="text-muted">{`: ${TEAM_FEEDBACK_WORDS.toFeedbackLead}`}</span>
+        </p>
       </>
     );
   }
@@ -153,6 +162,12 @@ export default async function CasePage({ params }: { params: Promise<{ school: s
           {PLAN_COPY.toPlan}
         </Link>
         <span className="text-muted">{`: ${PLAN_COPY.toPlanLead}`}</span>
+      </p>
+      <p className="mt-4 text-[18px] leading-[1.55]">
+        <Link href={`/team/${school.slug}/feedback`} className="font-semibold text-text underline decoration-1 underline-offset-4 hover:text-primary-hover">
+          {TEAM_FEEDBACK_WORDS.toFeedback}
+        </Link>
+        <span className="text-muted">{`: ${TEAM_FEEDBACK_WORDS.toFeedbackLead}`}</span>
       </p>
 
       <LastNight view={night} slug={school.slug} emails={emails} />

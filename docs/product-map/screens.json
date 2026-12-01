@@ -94,121 +94,127 @@
      "label": "Home",
      "to": "/[school]",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:137"
+     "at": "components/app/SideMenu.tsx:138"
     },
     {
      "label": "Your Class",
      "to": "/[school]/your-class",
      "when": "A Class teacher today",
-     "at": "components/app/SideMenu.tsx:142"
+     "at": "components/app/SideMenu.tsx:143"
     },
     {
      "label": "Classes",
      "to": "/[school]/classes",
      "when": "The principal and the admin",
-     "at": "components/app/SideMenu.tsx:148"
+     "at": "components/app/SideMenu.tsx:149"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Marks",
      "to": "/[school]/marks",
      "when": "Staff who keep a group's marks or see published results: teachers with a group, and by default the office and the counsellor; the principal and the admin only when they keep a group's marks, since Classes holds every Section's results",
-     "at": "components/app/SideMenu.tsx:156"
+     "at": "components/app/SideMenu.tsx:157"
     },
     {
      "label": "Remarks",
      "to": "/[school]/remarks",
      "when": "Staff who hold 'Write remarks about children' and are a Class teacher or teach a group today: by default teachers with a class",
-     "at": "components/app/SideMenu.tsx:161"
+     "at": "components/app/SideMenu.tsx:162"
     },
     {
      "label": "Notices",
      "to": "/[school]/notices",
      "when": "Staff who may write a notice to anyone: the admin, and by default the Principal kind, the office and teachers with a group or Section",
-     "at": "components/app/SideMenu.tsx:166"
+     "at": "components/app/SideMenu.tsx:167"
     },
     {
      "label": "Messages",
      "to": "/[school]/messages",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:171"
+     "at": "components/app/SideMenu.tsx:172"
     },
     {
      "label": "Calendar",
      "to": "/[school]/calendar",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:175"
+     "at": "components/app/SideMenu.tsx:176"
     },
     {
      "label": "Workspace",
      "to": "/[school]/workspace",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:179"
+     "at": "components/app/SideMenu.tsx:180"
     },
     {
      "label": "Substitution",
      "to": "/[school]/cover",
      "when": "Whoever arranges substitutions for a Section of this school today: the Arrangement in-charge of some Classes, or the principal for any Class without one (sections_i_arrange())",
-     "at": "components/app/SideMenu.tsx:183"
+     "at": "components/app/SideMenu.tsx:184"
     },
     {
      "label": "Leave",
      "to": "/[school]/leave",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:188"
+     "at": "components/app/SideMenu.tsx:189"
     },
     {
      "label": "Admissions",
      "to": "/[school]/admissions",
      "when": "The admin and staff who admit children (the office by default)",
-     "at": "components/app/SideMenu.tsx:192"
+     "at": "components/app/SideMenu.tsx:193"
     },
     {
      "label": "Salaries",
      "to": "/[school]/salaries",
      "when": "Whoever looks after salaries at the school today, and the admin (schools_i_pay(); the Accounts kind by default; #1051)",
-     "at": "components/app/SideMenu.tsx:197"
+     "at": "components/app/SideMenu.tsx:198"
     },
     {
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Admin only",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Your chats",
      "to": "/[school]/chats",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:211"
+     "at": "components/app/SideMenu.tsx:212"
     },
     {
      "label": "My memory",
      "to": "/[school]/memory",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:214"
+     "at": "components/app/SideMenu.tsx:215"
     },
     {
      "label": "My pay",
      "to": "/[school]/pay",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:218"
+     "at": "components/app/SideMenu.tsx:219"
+    },
+    {
+     "label": "Feedback and ideas",
+     "to": "/[school]/feedback",
+     "when": "Every member of staff",
+     "at": "components/app/SideMenu.tsx:223"
     },
     {
      "label": "My details",
      "to": "/[school]/me",
      "when": "Every member of staff",
-     "at": "components/app/SideMenu.tsx:221"
+     "at": "components/app/SideMenu.tsx:226"
     },
     {
      "label": "Switch to parent side",
      "to": "/parent",
      "when": "Staff who are also a parent of a child at a school using Rahat; never the admin",
-     "at": "components/app/SideMenu.tsx:226"
+     "at": "components/app/SideMenu.tsx:231"
     }
    ]
   },
@@ -545,61 +551,67 @@
      "label": "Home",
      "to": "/parent",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:89"
+     "at": "app/parent/ParentSideMenu.tsx:90"
     },
     {
      "label": "[each child's full name]",
      "to": "/parent/children/[studentId]",
      "when": "Each child the parent has said yes to, grouped by school (the parent endpoint's children)",
-     "at": "app/parent/ParentSideMenu.tsx:94"
+     "at": "app/parent/ParentSideMenu.tsx:95"
     },
     {
      "label": "Notices",
      "to": "/parent/notices",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:104"
+     "at": "app/parent/ParentSideMenu.tsx:105"
     },
     {
      "label": "Messages",
      "to": "/parent/messages",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:109"
+     "at": "app/parent/ParentSideMenu.tsx:110"
     },
     {
      "label": "Calendar",
      "to": "/parent/calendar",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:114"
+     "at": "app/parent/ParentSideMenu.tsx:115"
     },
     {
      "label": "Welcome guide",
      "to": "/parent/guide",
      "when": "A parent with at least one confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:119"
+     "at": "app/parent/ParentSideMenu.tsx:120"
     },
     {
      "label": "Your chats",
      "to": "/parent/chats",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:129"
+     "at": "app/parent/ParentSideMenu.tsx:130"
     },
     {
      "label": "My memory",
      "to": "/parent/memory",
      "when": "Once there is a confirmed child",
-     "at": "app/parent/ParentSideMenu.tsx:135"
+     "at": "app/parent/ParentSideMenu.tsx:136"
+    },
+    {
+     "label": "Feedback and ideas",
+     "to": "/parent/feedback",
+     "when": "Once there is a confirmed child",
+     "at": "app/parent/ParentSideMenu.tsx:142"
     },
     {
      "label": "My details",
      "to": "/parent/me",
      "when": "Everyone on the parent side",
-     "at": "app/parent/ParentSideMenu.tsx:139"
+     "at": "app/parent/ParentSideMenu.tsx:146"
     },
     {
      "label": "Switch to staff side",
      "to": "/app",
      "when": "Someone who is also on a school's staff (the parent endpoint's staff field)",
-     "at": "app/parent/ParentSideMenu.tsx:143"
+     "at": "app/parent/ParentSideMenu.tsx:150"
     }
    ]
   },
@@ -1446,13 +1458,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, every staff member",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Sign out on this device",
@@ -1805,6 +1817,79 @@
    ],
    "differences": null,
    "asBuilt": "Search and 'Related' read Supermemory (the memory plan, pull request 8), and nothing it answers shows unless the person's own reads returned that row; a page waits for it 3 seconds at most. With no key, out of credit, down or slow, the words are matched in the person's own notes and 'Related' is not offered (no key) or finds nothing. Only a note's current wording is shown, so a match on its older wording alone does not bring it up. A promise with a By date also waits in 'Waiting for you' and the bell, with its own Done, until it is done or no longer true (the memory plan, Q1)."
+  },
+  {
+   "route": "/[school]/feedback",
+   "name": "Feedback and ideas",
+   "area": "Staff",
+   "purpose": "Where a member of staff tells the Rahat team, in their own words, what would make Rahat better or what is not working, and reads back what they have sent. Only the Rahat team reads it: nobody at the school does, the admin and the principal included, and nothing goes straight to the school (the owner, 28 November 2026). From the foot of the side menu, above My details.",
+   "shows": [
+    "The heading 'Feedback and ideas' and 'Tell the Rahat team what would make Rahat better for you, or what isn't working. Only the Rahat team reads what you write: nobody at your school sees it. The team reads everything together every two weeks.'",
+    "'For something about a child, a class or someone at school, write to the school in Messages.'",
+    "Across a wide screen, two columns: the box on the left, 'Your feedback or idea' ('In your own words, up to 4,000 characters.') with 'Send to the Rahat team'; and 'What you have sent' on the right, newest first, each with 'Sent on 28 November 2026' and its words, or 'Nothing yet.'",
+    "After a Send: the box empties and says 'Thank you. It's with the Rahat team, who read everything together every two weeks.'; a refusal in words under the box ('Write something first.', 'That is longer than 4,000 characters. …', 'You have sent 20 today. Send the rest tomorrow.', 'Couldn't send it just now. Try again.')"
+   ],
+   "actions": [
+    {
+     "label": "Send to the Rahat team",
+     "does": "Sends the words to the Rahat team as one piece of feedback from the staff side (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most",
+     "calls": "app/actions/feedback.sendStaffFeedback",
+     "at": "app/[school]/feedback/StaffFeedback.tsx:14"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Messages",
+     "to": "/[school]/messages",
+     "when": "For something about a child, a class or someone at school",
+     "at": "app/[school]/feedback/page.tsx:48"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not signed in, so sent to sign in, with this address kept to return to.",
+     "at": "lib/supabase/middleware.ts:200",
+     "text": "return tidy(NextResponse.redirect(signInAddress(request, why)));"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom"
+     ],
+     "result": "opens",
+     "note": "Every member of staff opens their own: the box, and only what they themselves sent from the staff side. Nobody reads anyone else's, the admin and the principal included.",
+     "at": "app/[school]/feedback/page.tsx:26",
+     "text": "const actor = await staffForPage(school);"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "refused",
+     "note": "Not staff of this school: 'This page is for the school's staff.' and 'You're signed in as a parent.'",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    },
+    {
+     "people": [
+      "other-school-staff"
+     ],
+     "result": "refused",
+     "note": "Staff of another school: 'This page belongs to a school you don't work at.' Their own details are under their own school's address.",
+     "at": "app/[school]/layout.tsx:144",
+     "text": "if (await schoolExists(school)) {"
+    }
+   ],
+   "differences": "Each person sees only what they sent (the owner's answer 3a, 28 November 2026): no shared board, no votes.",
+   "asBuilt": "Sent through send_feedback() and read back from feedback_to_rahat, whose one rule lets the writer alone read a row (migration 20261201180000); nobody is granted insert, update or delete on it. The Rahat team reads a school's on /team/[school]/feedback. The fortnightly review (F2) and hearing back (F3) come later (docs/adapting-plan.md, section 5.8)."
   },
   {
    "route": "/[school]/cover",
@@ -3178,13 +3263,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu, staff",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -3539,13 +3624,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "See what changed (the one-time notice)",
@@ -3726,13 +3811,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -3995,13 +4080,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -4225,13 +4310,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -4473,13 +4558,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -4692,13 +4777,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -5004,13 +5089,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -5234,13 +5319,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -5490,13 +5575,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -5747,13 +5832,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -6017,13 +6102,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -6239,13 +6324,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -6600,13 +6685,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -6871,13 +6956,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -7278,13 +7363,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -7518,13 +7603,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -7776,13 +7861,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -8050,13 +8135,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -8265,13 +8350,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -8462,13 +8547,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -8694,13 +8779,13 @@
      "label": "School set-up (side menu)",
      "to": "/[school]/admin",
      "when": null,
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students (side menu)",
      "to": "/[school]/students",
      "when": null,
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     }
    ],
    "access": [
@@ -8883,7 +8968,7 @@
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Back to your home page",
@@ -10903,7 +10988,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Go to your Rahat home",
@@ -11073,13 +11158,13 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Students",
      "to": "/[school]/students",
      "when": "Side menu",
-     "at": "components/app/SideMenu.tsx:152"
+     "at": "components/app/SideMenu.tsx:153"
     },
     {
      "label": "Go to your home",
@@ -11311,7 +11396,7 @@
      "label": "School set-up",
      "to": "/[school]/admin",
      "when": "Side menu, admin only",
-     "at": "components/app/SideMenu.tsx:202"
+     "at": "components/app/SideMenu.tsx:203"
     },
     {
      "label": "Back to your home page",
@@ -15101,7 +15186,7 @@
      "label": "← Schools",
      "to": "/team",
      "when": null,
-     "at": "app/team/[school]/page.tsx:48"
+     "at": "app/team/[school]/page.tsx:56"
     },
     {
      "label": "A file's name (a document or a photo)",
@@ -15120,7 +15205,19 @@
      "label": "The week-two plan",
      "to": "/team/[school]/plan",
      "when": "once the case file is open",
-     "at": "app/team/[school]/page.tsx:141"
+     "at": "app/team/[school]/page.tsx:150"
+    },
+    {
+     "label": "Feedback and ideas",
+     "to": "/team/[school]/feedback",
+     "when": "whether or not the case file is open",
+     "at": "app/team/[school]/page.tsx:156"
+    },
+    {
+     "label": "Feedback and ideas (before the case file is open)",
+     "to": "/team/[school]/feedback",
+     "when": "no case file is open yet",
+     "at": "app/team/[school]/page.tsx:91"
     }
    ],
    "access": [
@@ -15371,6 +15468,61 @@
    ],
    "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
    "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page and every action ask is_rahat_team() again (lib/adapting/case-member.ts). The case is read and written only through the team's functions as the member. The plan is made by makePlan() in lib/adapting/plan.ts (N8), with who backs a line by N1's rule (lib/adapting/attribution.ts), from what the case still stands by: the people not taken off the list, the sources not removed, the findings not struck out, and the readings the team checked against the file (app/team/[school]/plan/plan-view.ts). Each version is kept in case_plans and never changes; the database stamps who checked it and who recorded the go-ahead, and holds the go-ahead to one checked version of a case (migration 20261124010000). Applying the plan comes with A12 (docs/adapting-plan.md, section 8). Not indexed by search engines."
+  },
+  {
+   "route": "/team/[school]/feedback",
+   "name": "Feedback and ideas (Rahat team)",
+   "area": "Getting in",
+   "purpose": "A school's Feedback and ideas, for the Rahat team: everything the school's staff and parents sent from their own Feedback and ideas page, newest first, with who sent it. The team reads it all together every two weeks and proposes to the school only what it chooses to (the owner, 28 November 2026). Read whether or not a case file is open, since feedback arrives after go-live. Nothing at the school changes here.",
+   "shows": [
+    "The team's bar, then '← Back to the case file', 'Feedback and ideas' as the heading, the school's name, and 'Everything this school's staff and parents sent the Rahat team, newest first. Nobody at the school reads it, the admin and the principal included. Nothing here goes to the school unless the team proposes it.'",
+    "Across a wide screen, two cards a row: each piece with who sent it and their kind of account ('Mrs Sharma, Class teacher', 'Mr Gupta, Parent') and the day ('28 Nov 2026'), then their words",
+    "'Nobody at this school has sent anything yet.' when there is nothing; 'Rahat has no school at this address.' with '← Schools' when the address names no school"
+   ],
+   "actions": [],
+   "leadsTo": [
+    {
+     "label": "← Back to the case file",
+     "to": "/team/[school]",
+     "when": null,
+     "at": "app/team/[school]/feedback/page.tsx:52"
+    },
+    {
+     "label": "← Schools",
+     "to": "/team",
+     "when": "when the address names no school on Rahat",
+     "at": "app/team/[school]/feedback/page.tsx:37"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this page's address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:195",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "admin",
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "parent",
+      "other-school-staff"
+     ],
+     "result": "not-found",
+     "note": "Everyone who is not on the Rahat team, the school's admin and principal included: 'This page doesn't exist.', so nobody at a school reads who sent what. A member of the Rahat team, a kind of person this map does not show yet (the seed's team@rahat.test), sees the page.",
+     "at": "app/team/layout.tsx:45",
+     "text": "if (!(await isRahatTeam())) {"
+    }
+   ],
+   "differences": "Only a member of the Rahat team sees this page; every other signed-in person sees 'This page doesn't exist.' Every member of the team sees the same thing. The Rahat team is not one of the kinds of person this map shows (#1004).",
+   "asBuilt": "The team's layout answers 'This page doesn't exist.' before this page is built, and the page asks is_rahat_team() again; the list comes from team_feedback() (migration 20261201180000), which refuses anyone not on the team before it reads anything. The fortnightly review across schools (F2) comes later (docs/adapting-plan.md, section 5.8). Not indexed by search engines."
   },
   {
    "route": "/apply/[school]",
@@ -17693,6 +17845,107 @@
    ],
    "differences": "A parent sees only their own diary at each school where they have a confirmed child; never the school's notes on record about the child (decision 1).",
    "asBuilt": "Everything comes from GET /api/parent/memory, which reads my_memory_list (migration 20261031120000) for the signed-in parent; writes go through POST /api/parent/memory and /api/parent/memory/[entryId]. Parents keep notes and preferences only: no promises with a date, nothing for the record."
+  },
+  {
+   "route": "/parent/feedback",
+   "name": "Feedback and ideas (parent)",
+   "area": "Parents",
+   "purpose": "Where a parent tells the Rahat team, in their own words, what would make Rahat better or what is not working, at each school their children are at, and reads back what they have sent. Only the Rahat team reads it: not the school, not the teachers (the owner, 28 November 2026). From the side menu, once there is a child.",
+   "shows": [
+    "The heading 'Feedback and ideas', the same lead as the staff side, and 'For something about a child, a class or someone at school, write to the school in Messages.'",
+    "'One moment.' while loading; 'Couldn't load' with the server's own message if the family can't be read",
+    "For each school (under its name when there is more than one): the box, 'Your feedback or idea' with 'Send to the Rahat team', and 'What you have sent' there, newest first, each with 'Sent on 28 November 2026', or 'Nothing yet.'",
+    "After a Send: 'Thank you. It's with the Rahat team, who read everything together every two weeks.', and the list read again",
+    "The parent side menu, with 'Feedback and ideas' marked"
+   ],
+   "actions": [
+    {
+     "label": "Send to the Rahat team",
+     "does": "Sends the words to the Rahat team as one piece of feedback from the parent side, at that school (send_feedback()); a second press of the same Send writes nothing new, and twenty a day to one school is the most",
+     "calls": "POST /api/parent/feedback",
+     "at": "app/parent/FamilyFeedback.tsx:101"
+    }
+   ],
+   "leadsTo": [
+    {
+     "label": "Messages",
+     "to": "/parent/messages",
+     "when": "For something about a child, a class or someone at school",
+     "at": "app/parent/FamilyFeedback.tsx:49"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/parent",
+     "when": "a school is still waiting for an answer, or nothing is linked",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "automatic redirect",
+     "to": "/app",
+     "when": "a member of staff with no family here (on to their own home)",
+     "at": "app/parent/FamilyGate.tsx:58"
+    },
+    {
+     "label": "Sign out on this device",
+     "to": "/sign-in",
+     "when": null,
+     "at": "components/app/SignOutButton.tsx:104"
+    }
+   ],
+   "access": [
+    {
+     "people": [
+      "visitor"
+     ],
+     "result": "redirect:/sign-in",
+     "note": "Not a public page. A signed-out person is sent to sign in, and this address is kept as the place to come back to.",
+     "at": "lib/supabase/middleware.ts:195",
+     "text": "if (isProtected && !user) {"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "opens",
+     "note": "Opens when the parent has at least one confirmed child and nothing waiting, and shows only what they themselves sent from the parent side.",
+     "at": "app/parent/parent-view.ts:246",
+     "text": "return { kind: \"family\", groups: model.groups, total: model.total };"
+    },
+    {
+     "people": [
+      "parent"
+     ],
+     "result": "redirect:/parent",
+     "note": "If a school is still waiting for an answer, or nothing is linked, the page shows 'One moment.' and then sends them back to /parent.",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "admin"
+     ],
+     "result": "redirect:/[school]/admin",
+     "note": "The school's admin with no family here lands on School set-up, by way of /app (the owner's decision, #202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    },
+    {
+     "people": [
+      "principal",
+      "teacher",
+      "office",
+      "counselor",
+      "custom",
+      "other-school-staff"
+     ],
+     "result": "redirect:/[school]",
+     "note": "A member of staff with no family here lands on their own school's home, by way of /app (#202, gap 5).",
+     "at": "app/parent/FamilyGate.tsx:58",
+     "text": "if (leaveFor) router.replace(leaveFor);"
+    }
+   ],
+   "differences": "A parent sends and reads back only their own, at each school where they have a confirmed child; never anyone else's (the owner's answer 3a, 28 November 2026).",
+   "asBuilt": "Everything comes from GET /api/parent/feedback, which reads feedback_to_rahat for the signed-in parent; a Send goes through POST /api/parent/feedback to send_feedback() (migration 20261201180000), which takes it only from a parent who has said yes to a child at that school who is still there."
   },
   {
    "route": "/parent/notices/[noticeId]",
