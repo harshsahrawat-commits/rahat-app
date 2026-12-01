@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-12-01 at 1623ce1
+verified: 2026-12-02 at 5f03db9
 ---
 
 # The re-check
@@ -72,7 +72,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | A leave application waiting on them | A person's last day | Note to the admin, with who decides it after them | `staff_leaving_stands()` with `leave_approvers()` |
 | A request to them, or one they handle | A person's last day | Note to the admin, with where it goes | `staff_leaving_stands()` |
 | A department job or headship they hold | A person's last day | Note to the admin, with who holds it after them | `staff_leaving_stands()` |
-| Classes, a Class teacher post, signatures, open notices and working files | A person's last day | Note to the admin, with who takes each on, and before Save for the day being typed (L7b) | `staff_leaving_stands(school, staff, day)` (migrations `20261201150000`, `20261201160000`) |
+| Classes, a Class teacher post, signatures, open notices and working files | A person's last day | Note to the admin, with who takes each on, and before Save for the day being typed (L7b) | `staff_leaving_stands(school, staff, day)` (migrations `20261201150000`, `20261201160000`, `20261202160000`) |
 | What their last day ended | Their last day moved later or cleared | Given back up to the new day; the save tells the admin what came back | `staff_left_back()` with `staff_leaving_ends` |
 | A meeting or class that invites a teaching group | The group closes | Note to its organiser, in "For your information" | `meetingReachNotes()` (`lib/recheck/reach-notes.ts`) |
 | Whom a meeting invites | A child moves Section | Recount: invitations name a group and are read each day | `audience_children()` (migration `20261029180000`) |
