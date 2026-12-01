@@ -10,6 +10,7 @@
  * Pure: no Supabase, no React.
  */
 
+import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { dayInWords } from "@/lib/school/dates";
 import type { WaitingItem } from "@/lib/waiting/items";
 
@@ -139,7 +140,7 @@ export function udiseWaitingFor(waiting: readonly { student_id: string; last_day
 }
 
 /** One of the family's documents, as the documents endpoint lists it (lib/parent/documents.ts). */
-type FamilyDocument = { id: string; kind: string; number: string; replacedBy: string | null };
+type FamilyDocument = { id: string; kind: string; number: string; title: string; replacedBy: string | null };
 
 /**
  * The family's side of the package (L8c): the line, and the documents of the
@@ -159,12 +160,24 @@ export function familyPackage(firstName: string, rows: readonly PackageRow[], do
   if (rows.length === 0) return null;
   const listed = new Set(documents.map((d) => d.id));
   const numbers = new Set(documents.map((d) => d.number));
-  const ready = (part: string) => {
+  const standing = (d: FamilyDocument) => d.replacedBy === null || !numbers.has(d.replacedBy);
+  // A parent who also works in the office (pupils.admit) is given the office's view by transfer_package(), which
+  // names a correction printed but not yet shown to families. Then the TC or character certificate the family was
+  // shown is the newest standing one of its name in their own list, as the cover page lists it.
+  const shownInstead: Record<string, (d: FamilyDocument) => boolean> = {
+    transfer_certificate: (d) => looksLikeTransferCertificate(d.title),
+    character_certificate: (d) => /\bcharacter\b/i.test(d.title),
+  };
+  const ready = (part: string): string[] => {
     const r = rows.find((x) => x.part === part);
-    return r && r.applies && r.ready && r.issue_id && listed.has(r.issue_id) ? [r.issue_id] : [];
+    if (!r || !r.applies || !r.ready) return [];
+    if (r.issue_id && listed.has(r.issue_id)) return [r.issue_id];
+    const named = shownInstead[part];
+    const own = named ? documents.find((d) => d.kind === "certificate" && standing(d) && named(d)) : undefined;
+    return own ? [own.id] : [];
   };
   const cards = rows.some((r) => r.part === "report_cards" && r.applies)
-    ? documents.filter((d) => d.kind === "report_card" && (d.replacedBy === null || !numbers.has(d.replacedBy))).map((d) => d.id).reverse()
+    ? documents.filter((d) => d.kind === "report_card" && standing(d)).map((d) => d.id).reverse()
     : [];
   // Counted from what the family's own list holds, not from transfer_package()'s ready: a parent who also works
   // in the office is given the office's view there, which counts documents not yet shown to families.

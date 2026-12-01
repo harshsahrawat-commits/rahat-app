@@ -193,7 +193,7 @@ describe("the family's school transfer package in Documents", () => {
     row("character_certificate", false, false),
     { ...row("cover_page", true, true, "NGPS/TP/2026-27/0001"), issue_id: "tp" },
   ];
-  const doc = (id: string, kind: string, replacedBy: string | null = null, number = `N-${id}`) => ({ id, kind, number, replacedBy });
+  const doc = (id: string, kind: string, replacedBy: string | null = null, number = `N-${id}`, title = kind === "certificate" ? "Transfer certificate" : kind) => ({ id, kind, number, title, replacedBy });
 
   it("on the evening of his last day, Aarav's family downloads the cover page, his TC, his report cards and his progress record as one file (check 6)", () => {
     const docs = [doc("tp", "transfer_cover"), doc("pr", "progress_record"), doc("tc", "certificate"), doc("rc2", "report_card"), doc("rc1", "report_card")];
@@ -224,6 +224,12 @@ describe("the family's school transfer package in Documents", () => {
   it("for a parent who also works in the office, counts as ready only what Aarav's family has been shown: his TC printed but not shown leaves 3 of 4", () => {
     const docs = [doc("tp", "transfer_cover"), doc("pr", "progress_record"), doc("rc1", "report_card")];
     expect(familyPackage("Aarav", rows, docs)).toEqual({ line: "Aarav's school transfer package: 3 of 4 ready", ids: ["tp", "rc1", "pr"] });
+  });
+
+  it("for a parent who also works in the office, while a correction of Aarav's TC is printed but hidden, keeps the TC his family was shown: 4 of 4", () => {
+    const office = rows.map((r) => (r.part === "transfer_certificate" ? { ...r, issue_id: "tc-fix", number: "NGPS/CT/2026-27/0011" } : r));
+    const docs = [doc("tp", "transfer_cover"), doc("pr", "progress_record"), doc("tc", "certificate", "NGPS/CT/2026-27/0011"), doc("rc1", "report_card")];
+    expect(familyPackage("Aarav", office, docs)).toEqual({ line: "Aarav's school transfer package: 4 of 4 ready", ids: ["tp", "tc", "rc1", "pr"] });
   });
 
   it("shows nothing for a child who is not leaving", () => {
