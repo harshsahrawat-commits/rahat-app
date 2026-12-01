@@ -15039,11 +15039,18 @@
    "route": "/team",
    "name": "Rahat team",
    "area": "Getting in",
-   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. For everyone else the page does not exist.",
+   "purpose": "The home of the Rahat team: Rahat's own people, who are on no school's staff, sign in at /sign-in/team and are the only ones who read a school's onboarding case file. It lists every school on Rahat and whether its case file is open, and a school's name leads to its case file. Under the schools it lists the fortnightly reviews of Feedback and ideas, and /team?review=<id> opens one review in the schools' place, where the team answers each group of alike pieces. For everyone else the page does not exist.",
    "shows": [
     "For a member of the Rahat team: a bar across the top with the wordmark 'Rahat', 'Rahat team' beside it, the member's name as the team recorded it, and a 'Sign out' button",
     "Heading 'Schools' and the line 'Every school on Rahat, and whether its case file is open. Choose a school to open its case file. A case file is the Rahat team's alone: nobody at the school reads it.'",
     "A table across the page, one row for each school in order of name: 'School' (its name, a link to its case file), 'Web address' (/dev-school) and 'Case file' ('Open since 12 Nov 2026', by the date in India, or 'Not opened yet')",
+    "Under the schools, heading 'Feedback and ideas, every two weeks' and a line saying nobody at a school reads any of it; a table, newest first: 'Review' ('Review of 30 Nov 2026', a link to that review), 'Where it stands' ('Rahat is reading it now', 'Ready to read' or 'Rahat could not read it: ' and why), 'Pieces read', 'Groups' and 'Waiting for an answer'; with none yet: 'No review yet. The first comes two weeks after the first piece of feedback arrives.'",
+    "One review (/team?review=<id>): '← Back to the schools', heading 'Feedback review of 30 Nov 2026', where it stands, what it cost ('Sent once at the batch price; … tokens read and … written.'), what Rahat's checks left out, and 'What stands out' ('Look at first' and 'Patterns')",
+    "For a review ready to read: 'Groups', one card per group with its title, what is asked, how many pieces from how many schools (staff and parents) and who sent them by kind of account, 'Rahat's first look', 'Where', 'What Rahat would need' (or 'What goes wrong'), 'Why', a 'Look closely' box when Rahat marked it, 'Read the pieces (N)' with each piece's sender, school and day and 'Take it out of this group', and 'The team's answer' with 'Save the answer'",
+    "A group the team chose to build: 'GitHub issue', 'Open a new issue on GitHub with this group filled in', 'The issue's address' with 'Keep the address'; a group no longer built that kept an address shows it with 'Clear it'",
+    "'Pieces in no group': each with its sender and words and 'Place in a group' over the open groups, with 'Place it'; or 'Every piece this review read is in a group.'",
+    "For a review Rahat could not read: why, and what follows it: the same pieces tomorrow, the older half of them, or for one piece that made the review fail on its own, 'Set aside' with that piece, 'Place in a group' over every open group from any review with 'Place it', and 'Send it back to the next review'; once placed or sent back, the page says so",
+    "With no such review: 'Rahat has no such review.'",
     "With no school on Rahat: 'No school is on Rahat yet.'",
     "For anyone else who is signed in, a school's admin and principal included: 'This page doesn't exist.' under the bare wordmark, with 'Go to your Rahat home'; the tab says 'Page not found — Rahat'",
     "If the list can't be read: 'Couldn't reach Rahat just now.' with 'Try again'"
@@ -15054,6 +15061,42 @@
      "does": "Signs the member out on this device and goes to the sign-in page.",
      "calls": "auth.signOut",
      "at": "app/team/layout.tsx:78"
+    },
+    {
+     "label": "Save the answer",
+     "does": "Keeps the team's answer for a group (Rahat already does this, It is a setting, Build it for one school with the school, Build it for every school, About the school, not Rahat, Not planned), or takes it back with 'Not answered yet'.",
+     "calls": "app/actions/feedback-review.answerFeedbackGroup",
+     "at": "app/team/ReviewForms.tsx:42"
+    },
+    {
+     "label": "Keep the address",
+     "does": "Keeps the address of the GitHub issue a group the team chose to build became, or clears it when empty.",
+     "calls": "app/actions/feedback-review.keepFeedbackIssue",
+     "at": "app/team/ReviewForms.tsx:100"
+    },
+    {
+     "label": "Clear it",
+     "does": "Clears the issue address kept on a group whose answer is no longer a build.",
+     "calls": "app/actions/feedback-review.keepFeedbackIssue",
+     "at": "app/team/ReviewForms.tsx:132"
+    },
+    {
+     "label": "Place it",
+     "does": "Places a piece no group holds in one of the review's open groups, marked as placed by the team.",
+     "calls": "app/actions/feedback-review.placeFeedbackPiece",
+     "at": "app/team/ReviewForms.tsx:151"
+    },
+    {
+     "label": "Take it out of this group",
+     "does": "Takes a piece out of its group, so the next review reads it again.",
+     "calls": "app/actions/feedback-review.placeFeedbackPiece",
+     "at": "app/team/ReviewForms.tsx:182"
+    },
+    {
+     "label": "Send it back to the next review",
+     "does": "On a failed review's page, sends back the piece Rahat set aside, so the next review reads it again (the same call as taking a piece out of its group).",
+     "calls": "app/actions/feedback-review.placeFeedbackPiece",
+     "at": "app/team/ReviewForms.tsx:182"
     }
    ],
    "leadsTo": [
@@ -15061,7 +15104,41 @@
      "label": "A school's name (the table)",
      "to": "/team/[school]",
      "when": null,
-     "at": "app/team/page.tsx:50"
+     "at": "app/team/page.tsx:57"
+    },
+    {
+     "label": "Review of … (the reviews' table)",
+     "to": "/team",
+     "when": null,
+     "at": "app/team/FeedbackReview.tsx:52",
+     "toNote": "the same page with ?review=<the review's id>, which shows that review"
+    },
+    {
+     "label": "← Back to the schools",
+     "to": "/team",
+     "when": "On one review",
+     "at": "app/team/FeedbackReview.tsx:75"
+    },
+    {
+     "label": "Open a new issue on GitHub with this group filled in",
+     "to": null,
+     "when": "A group the team chose to build; opens in a new tab",
+     "at": "app/team/ReviewForms.tsx:91",
+     "toNote": "GitHub's new-issue page for Rahat's repository, filled in from Rahat's summary of the group, never a word anyone wrote nor who wrote it"
+    },
+    {
+     "label": "The issue (its address)",
+     "to": null,
+     "when": "A group that kept an issue's address; opens in a new tab",
+     "at": "app/team/FeedbackReview.tsx:262",
+     "toNote": "the GitHub issue the team made"
+    },
+    {
+     "label": "The issue (its address, kept after the answer changed)",
+     "to": null,
+     "when": "A group no longer built that kept an issue's address; opens in a new tab",
+     "at": "app/team/FeedbackReview.tsx:276",
+     "toNote": "the GitHub issue the team made"
     }
    ],
    "access": [
@@ -15092,7 +15169,7 @@
     }
    ],
    "differences": "Only a member of the Rahat team sees the list; every other signed-in person sees 'This page doesn't exist.' The Rahat team is not one of the kinds of person this map shows (#1004).",
-   "asBuilt": "Who is on the team is is_rahat_team() in the database (migration 20261124010000), asked by the layout and again by the page; the list is team_schools(), which answers nothing for anyone else. The not-found view is returned by the layout, never thrown. A member is put on the team only by `npm run team:add`, never by a screen. 'team' is one of Rahat's own page names, which no school's address may take (lib/school/reserved-slugs.ts). A school's case file is at /team/<the school's address> (docs/adapting-plan.md, section 5.1). Not indexed by search engines."
+   "asBuilt": "Who is on the team is is_rahat_team() in the database (migration 20261124010000), asked by the layout and again by the page; the list is team_schools(), which answers nothing for anyone else. The not-found view is returned by the layout, never thrown. A member is put on the team only by `npm run team:add`, never by a screen. 'team' is one of Rahat's own page names, which no school's address may take (lib/school/reserved-slugs.ts). A school's case file is at /team/<the school's address> (docs/adapting-plan.md, section 5.1). Not indexed by search engines. The reviews are team_feedback_reviews() and one review team_feedback_review() (migration 20261202150000), which refuse anyone else; every change goes through app/actions/feedback-review.ts and the team's functions. One review sits on this page at ?review=<id> rather than at an address of its own, because every other address under /team is a school's (docs/adapting-plan.md, section 5.8, F2)."
   },
   {
    "route": "/team/[school]",

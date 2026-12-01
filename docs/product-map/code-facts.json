@@ -84639,8 +84639,49 @@
    "links": [
     {
      "kind": "link",
+     "written": "/team",
+     "pattern": "/team",
+     "at": "app/team/FeedbackReview.tsx:75",
+     "from": "screen",
+     "targets": [
+      "/team"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "r.href",
+     "at": "app/team/FeedbackReview.tsx:52",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "g.issueUrl",
+     "at": "app/team/FeedbackReview.tsx:262",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "g.issueUrl",
+     "at": "app/team/FeedbackReview.tsx:276",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "computed": "newIssue",
+     "at": "app/team/ReviewForms.tsx:91",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
      "computed": "s.caseHref",
-     "at": "app/team/page.tsx:50",
+     "at": "app/team/page.tsx:57",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
      "from": "screen"
     },
     {
@@ -84722,6 +84763,26 @@
     }
    ],
    "actions": [
+    {
+     "action": "feedback-review.answerFeedbackGroup",
+     "at": "app/team/ReviewForms.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "feedback-review.keepFeedbackIssue",
+     "at": "app/team/ReviewForms.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "feedback-review.placeFeedbackPiece",
+     "at": "app/team/ReviewForms.tsx:13",
+     "from": "screen"
+    },
+    {
+     "action": "feedback-review.ReviewField",
+     "at": "app/team/ReviewForms.tsx:13",
+     "from": "screen"
+    },
     {
      "action": "auth.signOut",
      "at": "app/team/layout.tsx:4",
