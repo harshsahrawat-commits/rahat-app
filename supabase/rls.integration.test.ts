@@ -24035,6 +24035,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const w = await setUp(as);
           await as(null);
           const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          // Apply needs a saved last day, and only a change to a saved day moves its hand-overs.
+          await client.query("update staff set left_on = $2::date where id = $1", [w.sharma, w.typed]);
           await client.query(
             `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
              values ($1, $2, 'group', $3, $4, $5::date + 1, $6)`,
@@ -24060,6 +24062,45 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const kept = one(await client.query<{ d: string }>(`select ($1::date + 1)::text as d`, [w.typed])).d;
           await as(ADM);
           expect(ofKind(await stands(w.sharma, null), "lesson").map((r) => [r.group_id, r.person_id, r.on_day])).toEqual([[s.grpPriA, w.rao, kept]]);
+        });
+      });
+
+      it("a hand-over Rahat kept on its own day keeps it when the admin types another day, and so does one with no saved last day, since saving moves neither", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          const day = one(await client.query<{ own: string; later: string }>(`select ($1::date + 1)::text as own, ($1::date + 20)::text as later`, [w.typed]));
+          const row = await insId(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'group', $3, $4, $5::date + 1, $6) returning id`,
+            [S1, w.sharma, s.grpPriA, w.rao, w.typed, adm],
+          );
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, day.later), "lesson").map((r) => r.on_day)).toEqual([day.own]);
+          await as(null);
+          await client.query("update staff set left_on = $2::date + 10 where id = $1", [w.sharma, w.typed]);
+          await client.query("update notice_plan_changes set last_change = 'kept', from_on = $2::date + 1 where id = $1", [row, w.typed]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, day.later), "lesson").map((r) => r.on_day)).toEqual([day.own]);
+        });
+      });
+
+      it("a class handed over to Mr Rao, whose own last day has passed since, is listed as needing a substitute, not as his", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          const d = one(await client.query<{ her: string; his: string }>(`select (${TODAYD} - 5)::text as her, (${TODAYD} - 2)::text as his`));
+          await client.query("update staff set left_on = $2::date where id = $1", [w.sharma, d.her]);
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'group', $3, $4, $5::date + 1, $6)`,
+            [S1, w.sharma, s.grpPriA, w.rao, d.her, adm],
+          );
+          await client.query("update staff set left_on = $2::date where id = $1", [w.rao, d.his]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, null), "lesson").map((r) => [r.group_id, r.person_id])).toEqual([[s.grpPriA, null]]);
         });
       });
 

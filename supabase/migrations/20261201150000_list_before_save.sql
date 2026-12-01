@@ -520,21 +520,24 @@ begin
          and ses.ends_on >= v_after and (tg.closed_on is null or tg.closed_on > v_after)
     ) g
     left join lateral (
-      -- A hand-over not yet begun moves with a day typed in place of the
-      -- saved one, as notice_plan_follows_last_day() moves it once that day
-      -- is saved; otherwise it keeps its own day (one Rahat kept included).
+      -- A hand-over not yet begun moves with a day typed in place of a saved
+      -- one, as notice_plan_follows_last_day() moves it once that day is
+      -- saved; otherwise it keeps its own day: with no saved day (saving a
+      -- first day moves nothing) or one Rahat kept (refused again on save).
       select c.staff_id, hd.d as from_on
         from public.notice_plan_changes c
         join public.staff hs on hs.id = c.staff_id and hs.school_id = c.school_id
         cross join lateral (
-          select case when c.from_on > v_today and p_day is not null and p_day is distinct from v_saved
+          select case when c.from_on > v_today and c.last_change <> 'kept'
+                           and p_day is not null and v_saved is not null and p_day <> v_saved
                       then greatest(v_next, v_today + 1, coalesce(hs.joined_on, v_next))
                       else c.from_on end as d
         ) hd
        where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'group'
          and c.teaching_group_id = g.teaching_group_id and c.last_change <> 'given_back'
-         -- Only a colleague still here on that day: one whose own last day comes first takes nothing.
-         and (hs.left_on is null or hs.left_on >= hd.d)
+         -- Only a colleague still here then (the day shown, or the day after
+         -- hers if later): one whose own last day comes first takes nothing.
+         and (hs.left_on is null or hs.left_on >= greatest(hd.d, v_after))
        order by c.applied_at desc, c.id
        limit 1
     ) hand on true
