@@ -66,6 +66,36 @@ export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> 
   }));
 }
 
+/** A notice still collecting answers that a colleague who left passed to the person (L7a), with its sender's name. */
+export type HeldNotice = SentNotice & { senderName: string };
+
+/**
+ * The notices still collecting answers that colleagues whose last day has
+ * passed left to the person: as their post's next holder or as the admin
+ * (notices_held_for_me(), migration 20261201140000). Never part of the
+ * notices they sent.
+ */
+export async function readHeldNotices(actor: StaffActor): Promise<HeldNotice[]> {
+  const rows = readData(await actor.supabase.rpc("notices_held_for_me", { s: actor.schoolId })) ?? [];
+  return rows.map((r) => ({
+    id: r.notice_id,
+    audience: r.audience as NoticeAudience,
+    audienceLabel: r.audience_label,
+    title: r.title,
+    sentAt: r.sent_at,
+    dueOn: r.due_on,
+    level: r.level as NoticeLevel,
+    withdrawnAt: r.withdrawn_at,
+    recipients: r.recipient_count,
+    noSignIn: r.no_sign_in_count,
+    done: r.done_count,
+    toParents: reachesParents(r.audience as NoticeAudience),
+    asksReply: r.asks_reply,
+    replies: r.reply_count,
+    senderName: r.sender_name,
+  }));
+}
+
 export type OneNotice = SentNotice & {
   body: string;
   leadDays: number | null;

@@ -14374,6 +14374,7 @@
     "The heading 'Notices', the button 'Write a notice', and 'Notices you send reach the families and staff you choose, on their home page and in their bell.'",
     "'Notices you sent', newest first, from the last year: each row the title, 'To Parents of 8-B' (or 'All staff', 'Aarav Sharma's parents'…) · '29 October 2026 at 4:10 pm' · 'Deadline: …' when there is one; on the right 'Urgent' with a red dot, 'Needs them' or 'For information', or 'Withdrawn', and '34 families · 30 done' ('12 members of staff' for staff) A notice that asked for a reply says 'Replied', 'No reply yet', or 'No reply' once replies have closed, in place of how many are done",
     "With none: 'You haven't sent a notice yet.'",
+    "Only when there are some: 'Notices you took over from colleagues who left', the notices still collecting answers of a colleague whose last day has passed that the person holds as their post's next holder or as the admin (notices_held_for_me(), L7a), each row as above beginning 'From Meena Sharma'",
     "The side menu, where 'Notices' is marked as the current place"
    ],
    "actions": [],
@@ -14382,13 +14383,13 @@
      "label": "Write a notice",
      "to": "/[school]/notices/new",
      "when": null,
-     "at": "app/[school]/notices/page.tsx:50"
+     "at": "app/[school]/notices/page.tsx:51"
     },
     {
      "label": "A notice's row",
      "to": "/[school]/notices/[noticeId]",
-     "when": "Every notice the person sent",
-     "at": "app/[school]/notices/page.tsx:86"
+     "when": "Every notice the person sent or took over",
+     "at": "app/[school]/notices/page.tsx:101"
     },
     {
      "label": "Go to your home",
@@ -14446,7 +14447,7 @@
      ],
      "result": "opens",
      "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
-     "at": "app/[school]/notices/page.tsx:34",
+     "at": "app/[school]/notices/page.tsx:35",
      "text": "if (kinds.length === 0) {"
     },
     {
@@ -14456,12 +14457,12 @@
      ],
      "result": "refused",
      "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Go to your home', beside the side menu (#228)",
-     "at": "app/[school]/notices/page.tsx:39",
+     "at": "app/[school]/notices/page.tsx:40",
      "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
     }
    ],
    "differences": "Everyone who may write a notice sees the same page with their own sent notices; what they may write to shows on 'Write a notice'. Everyone else on staff is told who the page is for.",
-   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. A notice loaded from the school's history is the person's by their staff record, as it carries no sign-in account (migration 20261031130000, #443). Whether to show the page comes from notice_audiences(). Rahat keeps no read state."
+   "asBuilt": "The person's notices come from sent_notices() (migration 20261029180000) with their counts: how many it reached, how many have no parent on Rahat, how many are done. A notice loaded from the school's history is the person's by their staff record, as it carries no sign-in account (migration 20261031130000, #443). The notices they took over from colleagues who left come from notices_held_for_me() (migration 20261201140000). Whether to show the page comes from notice_audiences(). Rahat keeps no read state."
   },
   {
    "route": "/[school]/notices/new",
