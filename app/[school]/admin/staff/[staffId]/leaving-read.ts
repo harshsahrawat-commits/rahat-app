@@ -11,6 +11,7 @@
  */
 
 import { dayInIndia } from "@/lib/attendance-rules/section";
+import { todayInIndia } from "@/lib/attendance/register";
 import type { BackItem, StandItem } from "@/lib/school/leaving-stands";
 import type { createClient } from "@/lib/supabase/server";
 import { sectionLabel } from "@/lib/school/labels";
@@ -107,6 +108,8 @@ export async function readLeavingStands(supabase: ServerSupabase, schoolId: stri
         items.push({ kind: "head", dept: dept(r.dept_id), takers: who(r.takers) });
         break;
       case "lesson":
+        // On her page once her day is saved, a class whose hand-over has begun no longer stands on her.
+        if (day === null && r.person_id && r.on_day && r.on_day <= todayInIndia()) break;
         items.push({
           kind: "lesson",
           lesson: (r.group_id && groups?.labels.get(r.group_id)) || "a class",

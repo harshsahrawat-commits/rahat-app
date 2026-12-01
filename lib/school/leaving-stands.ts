@@ -266,12 +266,12 @@ export const LEAVING_LIST_WORDS = {
   filesPassed: "Their working files have passed already.",
   filesHeading: "Who receives their working files",
   filesIntro:
-    "The day after their last day, their working files pass to the colleague chosen here, else to the colleague who takes their Class teacher post, else to the admin. Their diary and their chats with Rahat never pass.",
+    "The day after their last day, their working files pass to the colleague chosen here, else to the colleague given their Class teacher post with the plan for their notice period, else to the admin. Their diary and their chats with Rahat never pass.",
   filesLabel: "Colleague who receives them",
-  filesNobody: "Nobody chosen (the next Class teacher, else the admin)",
-  filesEarlier: (name: string) => `${name} (chosen before; receives them unless they leave first)`,
-  filesEarlierStays: (name: string) => `${name} stays chosen. Choose someone else to change it.`,
+  filesNobody: "Nobody chosen (the colleague given their Class teacher post with the plan, else the admin)",
+  filesEarlier: (name: string) => `${name} (chosen before; no longer on offer)`,
+  filesEarlierStays: (name: string) => `${name} stays chosen, but receives the files only if still at the school, signing in, the day after this person's last day. Choose someone else to be sure.`,
   filesSave: "Save",
-  filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the colleague who takes their Class teacher post, else to the admin."),
+  filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the colleague given their Class teacher post with the plan for their notice period, else to the admin."),
   filesPassedTo: (name: string, on: string) => `Their working files passed to ${name} on ${day(on)}.`,
 } as const;

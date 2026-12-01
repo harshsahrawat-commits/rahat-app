@@ -175,6 +175,11 @@ describe("the list before Save (L7b)", () => {
     expect(childStandLine({ kind: "signing", title: "Transfer certificate" }).then).toBe("The signing carries on after their last day.");
   });
 
+  it("marks Mr Rao, chosen before he stopped being on offer, without promising him Mrs Sharma's files, and says when he would still receive them", () => {
+    expect(LEAVING_LIST_WORDS.filesEarlier("Vikram Rao")).toBe("Vikram Rao (chosen before; no longer on offer)");
+    expect(LEAVING_LIST_WORDS.filesEarlierStays("Vikram Rao")).toContain("only if still at the school, signing in, the day after this person's last day");
+  });
+
   it("tells the office that a test in Chess club it may not open yet holds Aarav's mark, without its name or day", () => {
     expect(childStandLine({ kind: "test", title: null, group: "Chess club", on: null }).what).toBe("A test in Chess club has a mark for them");
   });
