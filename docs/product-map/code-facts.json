@@ -48291,32 +48291,32 @@
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/waiting.ts:187",
+     "at": "app/[school]/waiting.ts:191",
      "from": "layout"
     },
     {
      "gate": "takesAttendance",
-     "at": "app/[school]/waiting.ts:194",
+     "at": "app/[school]/waiting.ts:198",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:196",
+     "at": "app/[school]/waiting.ts:200",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:197",
+     "at": "app/[school]/waiting.ts:201",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:230",
+     "at": "app/[school]/waiting.ts:235",
      "from": "layout"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/waiting.ts:381",
+     "at": "app/[school]/waiting.ts:389",
      "from": "layout"
     },
     {
