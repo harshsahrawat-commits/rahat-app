@@ -1,3 +1,4 @@
+import { format } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -288,9 +289,8 @@ describe("a review sent to the model", () => {
     await run(fakeDb({ open: inFlight(), saveError: { code: "23514", message: "violates check constraint" } }).db);
     await run(fakeDb({ due: FORTNIGHT, insertError: { code: "42501", message: "permission denied" } }).db);
     expect(vi.mocked(console.error).mock.calls.length).toBeGreaterThan(0);
-    // Read as the log would print them, an Error by its message and anything else whole.
-    const logged = vi.mocked(console.error).mock.calls.flat().map((x) => (x instanceof Error ? String(x) : typeof x === "string" ? x : JSON.stringify(x)));
-    expect(logged.join(" ").toLowerCase()).not.toContain("aarav");
+    // Read exactly as the log prints them (console.error formats its arguments this way).
+    expect(vi.mocked(console.error).mock.calls.map((args) => format(...args)).join(" ").toLowerCase()).not.toContain("aarav");
   });
 });
 
