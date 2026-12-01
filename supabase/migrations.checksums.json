@@ -173,6 +173,6 @@
     "20261201130000_substitute_for_a_leaver.sql": "sha256:ffc7f69c9e6b3c677a9aa09fd287943a83024f756f87ec2871add486ca11487c",
     "20261201140000_leavers_work_passes_on.sql": "sha256:0209db7c1dad03de0d8567c0f6b84a7dceb9a3d9a45367c8adee1e44d0b490a9",
     "20261201150000_list_before_save.sql": "sha256:d2f345f5e97d5e2bfd38eb41d3c13efdbe988c8e448ac2289a7d8a1b93fd9b0e",
-    "20261201160000_list_before_save_posts.sql": "sha256:28c0d893bc5efaa4e9e772431abbeb67adfd6f473fcdee4ebbde29c7610212af"
+    "20261201160000_list_before_save_posts.sql": "sha256:fd14a14553c53a082c3714d99890728abf45f73fd299f43bf0c9fc671efbe617"
   }
 }

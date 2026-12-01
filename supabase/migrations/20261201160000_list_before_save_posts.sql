@@ -2,11 +2,14 @@
 -- still at the school then (#1151, part 2).
 --
 -- WHY. staff_leaving_stands(school, staff, day) (20261201150000) checks the
--- colleague who takes a Class teacher post against the day after her last
--- day. With a last day typed in the past that day has gone, so a colleague
--- whose own last day passed since was still named. The post is now checked
--- against the day after hers or today, whichever is later, as her classes
--- already are.
+-- colleague who takes over against the day after her last day. With a last
+-- day typed in the past that day has gone, so a colleague whose own last day
+-- passed since was still named, and one who took a post since was missed.
+-- Who takes a Class teacher post, a department job, a headship or a leave
+-- decision is now found on the day after hers or today, whichever is later
+-- (v_after), as her classes and requests already are. A post Apply gave to a
+-- colleague is checked on the day it reaches them, moved with a typed day as
+-- a class handed over is.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. The same function, signature and
 -- answers but for that case.
@@ -81,7 +84,7 @@ begin
            l.staff_id, null::uuid, null::uuid, null::uuid,
            coalesce((
              select array_agg(a.who order by a.who)
-               from public.leave_approvers(p_school, l.staff_id, v_next) as a(who)
+               from public.leave_approvers(p_school, l.staff_id, v_after) as a(who)
               where a.who <> p_staff
            ), '{}'::uuid[])
       from public.staff_leaves l
@@ -144,9 +147,9 @@ begin
                join public.department_members m2 on m2.id = j2.member_id and m2.school_id = j2.school_id
                join public.staff st2 on st2.id = m2.staff_id and st2.school_id = m2.school_id
               where j2.job_id = j.job_id and j2.school_id = p_school and m2.staff_id <> p_staff
-                and m2.valid_from <= v_next and (m2.valid_to is null or m2.valid_to >= v_next)
-                and (st2.joined_on is null or st2.joined_on <= v_next)
-                and (st2.left_on is null or st2.left_on >= v_next)
+                and m2.valid_from <= v_after and (m2.valid_to is null or m2.valid_to >= v_after)
+                and (st2.joined_on is null or st2.joined_on <= v_after)
+                and (st2.left_on is null or st2.left_on >= v_after)
            ), '{}'::uuid[])
       from public.department_members m
       join public.department_member_jobs j on j.member_id = m.id and j.school_id = m.school_id
@@ -163,9 +166,9 @@ begin
                from public.department_members m2
                join public.staff st2 on st2.id = m2.staff_id and st2.school_id = m2.school_id
               where m2.department_id = m.department_id and m2.school_id = p_school and m2.staff_id <> p_staff
-                and m2.is_head and m2.head_from <= v_next
-                and least(coalesce(m2.head_to, 'infinity'::date), coalesce(m2.valid_to, 'infinity'::date)) >= v_next
-                and (st2.left_on is null or st2.left_on >= v_next)
+                and m2.is_head and m2.head_from <= v_after
+                and least(coalesce(m2.head_to, 'infinity'::date), coalesce(m2.valid_to, 'infinity'::date)) >= v_after
+                and (st2.left_on is null or st2.left_on >= v_after)
            ), '{}'::uuid[])
       from public.department_members m
      where m.school_id = p_school and m.staff_id = p_staff and m.is_head
@@ -239,15 +242,23 @@ begin
            coalesce(
              (select array[c.staff_id] from public.notice_plan_changes c
                 join public.staff cs on cs.id = c.staff_id and cs.school_id = c.school_id
+                -- The day the post reaches the colleague, moved with a typed
+                -- day as for her classes above.
+                cross join lateral (
+                  select case when c.from_on > v_today and c.last_change <> 'kept'
+                                   and p_day is not null and v_saved is not null and p_day <> v_saved
+                              then greatest(v_next, v_today + 1, coalesce(cs.joined_on, v_next))
+                              else c.from_on end as d
+                ) hd
                where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'class_teacher'
                  and c.section_id = ra.section_id and c.last_change <> 'given_back'
-                 and (cs.left_on is null or cs.left_on >= greatest(v_next, v_after))
+                 and (cs.left_on is null or cs.left_on >= greatest(hd.d, v_after))
                order by c.applied_at desc, c.id limit 1),
              (select array[nx.staff_id] from public.responsibility_assignments nx
                 join public.staff st on st.id = nx.staff_id and st.school_id = nx.school_id
                where nx.school_id = p_school and nx.section_id = ra.section_id and nx.code = 'class_teacher'
-                 and nx.staff_id <> p_staff and nx.valid_from <= v_next and (nx.valid_to is null or nx.valid_to >= v_next)
-                 and (st.left_on is null or st.left_on >= greatest(v_next, v_after))
+                 and nx.staff_id <> p_staff and nx.valid_from <= v_after and (nx.valid_to is null or nx.valid_to >= v_after)
+                 and (st.left_on is null or st.left_on >= v_after)
                order by nx.valid_from desc, nx.id limit 1),
              '{}'::uuid[])
       from public.responsibility_assignments ra
