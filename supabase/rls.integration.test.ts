@@ -14595,6 +14595,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         }
       });
 
+      it("when Mr Rao withdraws Mrs Sharma's notice, it keeps that he withdrew it, by his account and his name, and nobody can change that afterwards (#1149)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(TSEC);
+          await client.query("select withdraw_notice($1)", [w.notice]);
+          await as(null);
+          const raoName = one(await client.query<{ n: string }>("select full_name as n from staff where id = $1", [w.rao])).n;
+          expect(
+            one(await client.query<{ withdrawn_by_user_id: string; withdrawn_by_name: string }>("select withdrawn_by_user_id, withdrawn_by_name from notices where id = $1", [w.notice])),
+          ).toEqual({ withdrawn_by_user_id: TSEC, withdrawn_by_name: raoName });
+          for (const set of ["withdrawn_by_name = 'Someone else'", `withdrawn_by_user_id = '${ADM}'`]) {
+            expect((await attempt(`update notices set ${set} where id = $1`, [w.notice]))?.hint, set).toBe("notice_withdrawn");
+          }
+        });
+      });
+
       it("Mr Rao reads which of 3-A's families it reached, as its sender did", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);

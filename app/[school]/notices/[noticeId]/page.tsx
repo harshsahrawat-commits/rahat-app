@@ -164,7 +164,7 @@ export default async function NoticePage({
 
       {withdrawnDay ? (
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
-          {n.mine && !n.takenOver ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.senderName, withdrawnDay)}
+          {n.withdrawnByMe ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.withdrawnByName ?? n.senderName, withdrawnDay)}
         </p>
       ) : null}
 

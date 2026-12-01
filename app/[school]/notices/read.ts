@@ -111,6 +111,14 @@ export type OneNotice = SentNotice & {
   reply: { text: string; at: string } | null;
   /** When its sender reminded those not done, once (lib/notices/reminder.ts), or null. */
   remindedAt: string | null;
+  /**
+   * Who withdrew it, by name that day, as the notice keeps it (#1149); null
+   * for one not withdrawn, or withdrawn before Rahat kept who did, when the
+   * page names its sender as before.
+   */
+  withdrawnByName: string | null;
+  /** The signed-in person withdrew it themselves. */
+  withdrawnByMe: boolean;
 };
 
 /**
@@ -123,7 +131,7 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     await actor.supabase
       .from("notices")
       .select(
-        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, department_id, asks_reply, reminded_at",
+        "id, audience, audience_label, title, body, sent_at, due_on, lead_days, level, sender_urgent, sender_name, sender_user_id, sender_staff_id, withdrawn_at, withdrawn_by_user_id, withdrawn_by_name, recipient_count, no_sign_in_count, class_level_ids, section_id, teaching_group_id, student_id, subject_id, department_id, asks_reply, reminded_at",
       )
       .eq("school_id", actor.schoolId)
       .eq("id", id)
@@ -190,6 +198,9 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     replies: replied ? 1 : 0,
     reply: replied?.reply_text && replied.replied_at ? { text: replied.reply_text, at: replied.replied_at } : null,
     remindedAt: n.reminded_at,
+    withdrawnByName: n.withdrawn_at ? n.withdrawn_by_name : null,
+    // A notice withdrawn before Rahat kept who did was withdrawn by its sender, as it then could only be.
+    withdrawnByMe: n.withdrawn_at !== null && (n.withdrawn_by_user_id !== null ? n.withdrawn_by_user_id === userId : sent),
   };
 }
 

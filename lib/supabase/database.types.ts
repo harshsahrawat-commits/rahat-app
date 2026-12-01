@@ -7024,6 +7024,8 @@ export type Database = {
           teaching_group_id: string | null
           title: string
           withdrawn_at: string | null
+          withdrawn_by_name: string | null
+          withdrawn_by_user_id: string | null
         }
         Insert: {
           asks_reply?: boolean
@@ -7058,6 +7060,8 @@ export type Database = {
           teaching_group_id?: string | null
           title: string
           withdrawn_at?: string | null
+          withdrawn_by_name?: string | null
+          withdrawn_by_user_id?: string | null
         }
         Update: {
           asks_reply?: boolean
@@ -7092,6 +7096,8 @@ export type Database = {
           teaching_group_id?: string | null
           title?: string
           withdrawn_at?: string | null
+          withdrawn_by_name?: string | null
+          withdrawn_by_user_id?: string | null
         }
         Relationships: [
           {
