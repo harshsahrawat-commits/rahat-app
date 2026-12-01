@@ -268,7 +268,9 @@ export const LEAVING_LIST_WORDS = {
   filesIntro:
     "The day after their last day, their working files pass to the colleague chosen here, else to the colleague who takes their Class teacher post, else to the admin. Their diary and their chats with Rahat never pass.",
   filesLabel: "Colleague who receives them",
-  filesNobody: "Nobody chosen (the admin)",
+  filesNobody: "Nobody chosen (the next Class teacher, else the admin)",
+  filesEarlier: (name: string) => `${name} (chosen before; receives them unless they leave first)`,
+  filesEarlierStays: (name: string) => `${name} stays chosen. Choose someone else to change it.`,
   filesSave: "Save",
   filesSaved: (name: string | null) => (name ? `Their working files will pass to ${name}.` : "Their working files will pass to the colleague who takes their Class teacher post, else to the admin."),
   filesPassedTo: (name: string, on: string) => `Their working files passed to ${name} on ${day(on)}.`,

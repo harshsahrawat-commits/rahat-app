@@ -30,6 +30,8 @@ export default function FilesReceiver({ school, staffId, view }: { school: strin
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
+    // The earlier choice stands as it is: Rahat would not accept it again, so nothing is saved.
+    if (view.earlier && chosen === view.earlier.id) return setDone(w.filesEarlierStays(view.earlier.name));
     setBusy(true);
     setError(null);
     setDone(null);
@@ -63,6 +65,7 @@ export default function FilesReceiver({ school, staffId, view }: { school: strin
               width={WIDTH.name}
             >
               <option value="">{w.filesNobody}</option>
+              {view.earlier ? <option value={view.earlier.id}>{w.filesEarlier(view.earlier.name)}</option> : null}
               {view.colleagues.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

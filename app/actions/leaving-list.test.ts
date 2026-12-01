@@ -110,15 +110,20 @@ describe("the list before Save on a child's leaving", () => {
     const db = office({
       "rpc.child_leaving_stands": {
         data: [
+          { item: "test", ref: id(91), on_day: "2027-01-02", title: "Chess quiz", group_id: id(90) },
+          { item: "test", ref: id(92), on_day: null, title: null, group_id: id(90) },
           { item: "signing", ref: id(93), on_day: null, title: "Transfer certificate", group_id: null },
           { item: "notice", ref: id(94), on_day: "2099-01-10", title: "Bus form", group_id: null },
         ],
         error: null,
       },
+      "teaching_groups.select": { data: [{ id: id(90), kind: "custom", name: "Chess club", subject_id: id(89), closed_on: null }], error: null },
     });
     expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({
       ok: true,
       items: [
+        { kind: "test", title: "Chess quiz", group: "Chess club", on: "2027-01-02" },
+        { kind: "test", title: null, group: "Chess club", on: null },
         { kind: "signing", title: "Transfer certificate" },
         { kind: "notice", title: "Bus form", due: "2099-01-10" },
       ],

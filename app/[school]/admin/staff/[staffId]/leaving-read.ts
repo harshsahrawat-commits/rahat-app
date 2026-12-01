@@ -187,6 +187,12 @@ export type FilesReceiverView = {
   passed: { name: string; on: string } | null;
   /** The colleagues choose_files_receiver() accepts (files_receiver_choices()). */
   colleagues: { id: string; name: string }[];
+  /**
+   * The colleague chosen before, when Rahat no longer offers them (they have
+   * a last day of their own, say): the choice stands until they have gone
+   * (leaver_files_receiver_on()), so the box keeps showing it.
+   */
+  earlier: { id: string; name: string } | null;
 };
 
 export async function readFilesReceiver(supabase: ServerSupabase, schoolId: string, staffId: string): Promise<FilesReceiverView> {
@@ -200,6 +206,7 @@ export async function readFilesReceiver(supabase: ServerSupabase, schoolId: stri
   const nameOf = (r: { full_name: string | null; email: string | null }) => r.full_name?.trim() || r.email || SOMEONE;
   const receiver = row?.passed_to ? staff.find((x) => x.user_id === row.passed_to) : undefined;
   const ids = new Set(offered);
+  const chosen = row?.chosen_id && !ids.has(row.chosen_id) ? staff.find((x) => x.id === row.chosen_id) : undefined;
   return {
     chosenId: row?.chosen_id ?? null,
     passed: row?.passed_at ? { name: receiver ? nameOf(receiver) : SOMEONE, on: dayInIndia(row.passed_at) } : null,
@@ -207,5 +214,6 @@ export async function readFilesReceiver(supabase: ServerSupabase, schoolId: stri
       .filter((x) => ids.has(x.id))
       .map((x) => ({ id: x.id, name: nameOf(x) }))
       .sort((a, b) => a.name.localeCompare(b.name)),
+    earlier: chosen ? { id: chosen.id, name: nameOf(chosen) } : null,
   };
 }
