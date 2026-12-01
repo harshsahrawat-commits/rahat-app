@@ -14544,8 +14544,19 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, $4::date + 1)",
           [S1, rao, s.secPriA, leftOn],
         );
-        return { notice, sharma };
+        return { notice, sharma, rao, leftOn };
       };
+      /** On the owner connection: a notice from Mrs Sharma as Rahat stored it, sent to `audience` (one target column set). */
+      const herNotice = (audience: string, column: string, target: string, o: { sentOn?: string; due?: string; title?: string } = {}) =>
+        insId(
+          `insert into notices (school_id, sender_staff_id, sender_name, request_key, audience, ${column}, audience_label,
+                                title, sent_on, due_on, level, recipient_count)
+           select $1, id, 'Meena Sharma', gen_random_uuid(), $3, $4, 'Her notice', $5, coalesce($6::date, ${TODAYD}), coalesce($7::date, '2099-01-10'), 'waiting', 1
+             from staff where user_id = $2 and school_id = $1
+           returning id`,
+          [S1, TPRI, audience, target, o.title ?? "Book money", o.sentOn ?? null, o.due ?? null],
+        );
+      const heldBy = async (notice: string) => one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [notice])).held;
 
       it("Mrs Sharma's notice to 3-A can be reminded by Mr Rao, 3-A's Class teacher from the day after her last day, and by nobody else but the admin", async () => {
         await inTx(async (as) => {
@@ -14555,8 +14566,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await hintFrom("select remind_notice($1)", [w.notice]), uid).toBe("notice_not_yours");
           }
           await as(TSEC);
-          // It is among the notices Mr Rao follows, until it is done with.
-          expect((await client.query<{ notice_id: string }>("select notice_id from sent_notices($1)", [S1])).rows.map((r) => r.notice_id)).toContain(w.notice);
+          // He follows it among the notices he holds for colleagues who left, with her name; it is never listed as one he sent.
+          expect((await client.query<{ notice_id: string; sender_name: string }>("select notice_id, sender_name from notices_held_for_me($1)", [S1])).rows).toEqual([
+            { notice_id: w.notice, sender_name: expect.any(String) },
+          ]);
+          expect((await client.query("select 1 from sent_notices($1) where notice_id = $2", [S1, w.notice])).rowCount).toBe(0);
           expect(await hintFrom("select remind_notice($1)", [w.notice])).toBe("no error");
           expect(one(await client.query<{ n: number | null }>("select notice_done_count($1) as n", [w.notice])).n).toBe(0);
           expect((await client.query("select 1 from notices where id = $1", [w.notice])).rowCount).toBe(1);
@@ -14615,6 +14629,114 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await hintFrom("select withdraw_notice($1)", [w.notice])).toBe("notice_not_yours");
           await as(TPRI);
           expect(await hintFrom("select remind_notice($1)", [w.notice])).toBe("no error");
+        });
+      });
+
+      it("the admin finds every leaver's notice among the notices they hold, never among the notices they sent", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(ADM);
+          expect((await client.query("select 1 from sent_notices($1) where notice_id = $2", [S1, w.notice])).rowCount).toBe(0);
+          expect((await client.query("select 1 from notices_held_for_me($1) where notice_id = $2", [S1, w.notice])).rowCount).toBe(1);
+          for (const uid of [TPRI, CNS, P1]) {
+            await as(uid);
+            expect((await client.query("select 1 from notices_held_for_me($1)", [S1])).rowCount, uid).toBe(0);
+          }
+        });
+      });
+
+      it("Mr Rao reads what came with her notice to 3-A, as its sender did", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query("insert into notice_attachments (notice_id, school_id, asks_file) values ($1, $2, 'The signed trip letter')", [w.notice, S1]);
+          await as(TSEC);
+          expect((await client.query("select 1 from notice_attachments where notice_id = $1", [w.notice])).rowCount).toBe(1);
+          await as(CNS);
+          expect((await client.query("select 1 from notice_attachments where notice_id = $1", [w.notice])).rowCount).toBe(0);
+        });
+      });
+
+      it("a notice of hers past its due day does not pass: nobody holds it, the admin included", async () => {
+        await inTx(async (as) => {
+          await setUp(as);
+          const late = await herNotice("section", "section_id", s.secPriA, {
+            sentOn: one(await client.query<{ d: string }>(`select (${TODAYD} - 5)::text as d`)).d,
+            due: one(await client.query<{ d: string }>(`select (${TODAYD} - 1)::text as d`)).d,
+            title: "Late fee",
+          });
+          for (const uid of [TSEC, ADM]) {
+            await as(uid);
+            expect(await heldBy(late), uid).toBe(false);
+          }
+        });
+      });
+
+      it("3-A's Class teacher of an earlier year does not hold her notice; only its Class teacher today does", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from, valid_to) select $1, id, 'class_teacher', $2, '2025-04-01', '2026-03-31' from staff where user_id = $3 and school_id = $1",
+            [S1, s.secPriA, CNS],
+          );
+          await as(CNS);
+          expect(await heldBy(w.notice)).toBe(false);
+          await as(TSEC);
+          expect(await heldBy(w.notice)).toBe(true);
+        });
+      });
+
+      it("her notice to English for 3-A is held by whoever teaches that group the day after her last day, and by nobody else but the admin", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const notice = await herNotice("group", "teaching_group_id", s.grpPriA);
+          const period = await insId(
+            "insert into timetable_periods (school_id, session_id, name, starts_at, ends_at) values ($1, $2, 'Period 1', '08:00', '08:40') returning id",
+            [S1, s.sess1],
+          );
+          await client.query(
+            "insert into lessons (school_id, session_id, period_id, weekday, teaching_group_id, staff_id, valid_from) values ($1, $2, $3, 1, $4, $5, $6::date + 1)",
+            [S1, s.sess1, period, s.grpPriA, w.rao, w.leftOn],
+          );
+          for (const [uid, held] of [[TSEC, true], [ADM, true], [CNS, false], [OFF, false], [P1, false]] as const) {
+            await as(uid);
+            expect(await heldBy(notice), uid).toBe(held);
+          }
+        });
+      });
+
+      it("her notice to a department is held by the department's head today, who also reads the files colleagues gave in reply; other members do not", async () => {
+        await inTx(async (as) => {
+          await setUp(as);
+          const dept = one(await client.query<{ id: string }>("select id from departments where school_id = $1 order by created_at, id limit 1", [S1])).id;
+          await client.query(
+            `insert into department_members (school_id, department_id, staff_id, valid_from, is_head, head_from)
+             select $1, $2, id, ${TODAYD} - 1, user_id = $3, case when user_id = $3 then ${TODAYD} - 1 end from staff where school_id = $1 and user_id in ($3, $4)`,
+            [S1, dept, CNS, OFF],
+          );
+          const notice = await herNotice("staff_department", "department_id", dept);
+          const file = randomUUID();
+          await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'made.pdf', $5)", [
+            S1,
+            file,
+            `${S1}/submissions/${file}.pdf`,
+            createHash("sha256").update(file).digest("hex"),
+            OFF,
+          ]);
+          await client.query("insert into notice_files (notice_id, school_id, staff_id, file_id) select $1, $2, id, $3 from staff where user_id = $4 and school_id = $2", [
+            notice,
+            S1,
+            file,
+            OFF,
+          ]);
+          await as(CNS);
+          expect(await heldBy(notice)).toBe(true);
+          expect((await client.query("select 1 from notice_files where notice_id = $1", [notice])).rowCount).toBe(1);
+          expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount).toBe(1);
+          for (const uid of [TSEC, P1]) {
+            await as(uid);
+            expect(await heldBy(notice), uid).toBe(false);
+            expect((await client.query("select 1 from notice_files_given($1)", [notice])).rowCount, uid).toBe(0);
+          }
         });
       });
     });
@@ -23533,6 +23655,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(await make(TPRI, w.first)).toBe("no error");
         });
       });
+
+      it("on her last day itself the place is still Mrs Sharma's: she signs it, and neither Mr Rao nor the admin can yet", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, { next: false });
+          await as(null);
+          await client.query(`update staff set left_on = ${TODAYD} where id = $1`, [w.sharma]);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAYD} where staff_id = $1 and code = 'class_teacher'`, [w.sharma]);
+          await asServer();
+          expect(await make(TSEC, w.first)).toBe("signing_turn");
+          expect(await make(ADM, w.first)).toBe("signing_turn");
+          expect(await make(TPRI, w.first)).toBe("no error");
+        });
+      });
+
+      it("a place Mrs Sharma holds under another title, such as Vice Principal, goes to the admin after her last day, not to 3-A's next Class teacher", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, { role: "Vice Principal" });
+          await asServer();
+          expect(await make(TSEC, w.first)).toBe("signing_turn");
+          expect(await make(ADM, w.first)).toBe("no error");
+        });
+      });
+
+      it("a place Mrs Sharma already signed does not give Mr Rao a signing of a child no longer in 3-A", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          await asServer();
+          const code = await codeFor(TPRI, w.first, null);
+          await client.query(RECORD, [code, "Meena Sharma", "I sign this transfer certificate.", null, null, await serverFile()]);
+          await as(null);
+          await client.query("update enrollments set valid_to = $3::date - 1, status = 'withdrawn' where student_id = $1 and section_id = $2", [s.stuPriA, s.secPriA, w.leftOn]);
+          await client.query("update staff set left_on = $2::date where id = $1", [w.sharma, w.leftOn]);
+          await as(TSEC);
+          expect((await client.query("select 1 from document_signatures where signer_id = $1", [w.first])).rowCount).toBe(0);
+          expect((await client.query("select 1 from document_signings where id = $1", [w.signing])).rowCount).toBe(0);
+          expect((await client.query("select 1 from signing_page($1)", [w.signing])).rowCount).toBe(0);
+        });
+      });
     });
 
     describe("a leaver's working files pass the day after her last day (20261201140000)", () => {
@@ -23651,6 +23813,20 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await client.query("update staff set left_on = null where id = $1", [w.sharma]);
           expect(await owner(w.doc)).toBe(TPRI);
           expect(shared && (await client.query("select 1 from document_shares where document_id = $1 and user_id = $2", [w.doc, TSEC])).rowCount).toBe(1);
+        });
+      });
+
+      it("a file Mr Rao had already handed to the office stays with the office when her last day moves later", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as, 1);
+          await as(ADM);
+          await client.query("select choose_files_receiver($1, $2, $3)", [S1, w.sharma, w.rao]);
+          await asServer();
+          await client.query(PASS);
+          await as(null);
+          await client.query("update workspace_documents set owner_id = $2 where id = $1", [w.doc, OFF]);
+          await client.query("update staff set left_on = null where id = $1", [w.sharma]);
+          expect(await owner(w.doc)).toBe(OFF);
         });
       });
     });

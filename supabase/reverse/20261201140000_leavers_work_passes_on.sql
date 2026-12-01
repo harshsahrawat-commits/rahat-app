@@ -392,31 +392,51 @@ grant execute on function public.notice_done_count(uuid) to authenticated;
 comment on function public.notice_done_count(uuid) is
   'How many of those a notice reached have pressed Done, a family counting once: a number for its sender, the school''s principal and its admin, and null for anyone else. Never who (decision 19; #743).';
 
-create or replace function public.sent_notices(s uuid)
-returns table (
-  notice_id uuid, audience text, audience_label text, title text, sent_at timestamptz,
-  due_on date, level text, asks_reply boolean, withdrawn_at timestamptz,
-  recipient_count integer, no_sign_in_count integer, done_count integer, reply_count integer
-)
+drop function public.notices_held_for_me(uuid);
+
+drop policy notice_attachments_read on public.notice_attachments;
+create policy notice_attachments_read on public.notice_attachments for select to authenticated
+  using (
+    notice_id in (select public.notices_i_sent())
+    or school_id in (select public.schools_i_admin())
+    or school_id in (select public.schools_i_principal())
+    or public.notice_reaches_me(notice_id)
+  );
+
+drop policy notice_files_read on public.notice_files;
+create policy notice_files_read on public.notice_files for select to authenticated
+  using (
+    given_by = (select auth.uid())
+    or notice_id in (select public.notices_i_sent())
+    or (student_id is not null and (
+          public.is_guardian_of(school_id, student_id)
+          or (public.is_school_staff(school_id)
+              and (public.is_admin(school_id)
+                   or school_id in (select public.schools_i_principal())
+                   or student_id in (select public.children_in_scope('pupils.details'))))))
+  );
+
+create or replace function public.notice_files_given(p_notice uuid)
+returns table (file_row_id uuid, student_id uuid, staff_id uuid, name text, file_id uuid, original_name text, storage_path text, given_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select n.id, n.audience, n.audience_label, n.title, n.sent_at,
-         n.due_on, n.level, n.asks_reply, n.withdrawn_at,
-         n.recipient_count, n.no_sign_in_count,
-         (select count(*) from public.notice_recipients r
-           where r.notice_id = n.id and r.school_id = n.school_id and r.done_at is not null)::integer,
-         (select count(*) from public.notice_recipients r
-           where r.notice_id = n.id and r.school_id = n.school_id and r.reply_text is not null)::integer
-  from public.notices n
-  where n.school_id = s
-    and (n.sender_user_id = (select auth.uid()) or n.sender_staff_id = (select public.my_staff_id(s)))
-    and public.is_school_staff(s)
-    and n.sent_at > now() - interval '365 days'
-  order by n.sent_at desc;
+  select nf.id, nf.student_id, nf.staff_id,
+         coalesce((select stu.full_name from public.students stu where stu.id = nf.student_id),
+                  (select st.full_name from public.staff st where st.id = nf.staff_id)),
+         f.id, f.original_name, f.storage_path, nf.given_at
+    from public.notice_files nf
+    join public.files f on f.id = nf.file_id and f.erasing_since is null
+   where nf.notice_id = p_notice
+     and (nf.notice_id in (select public.notices_i_sent())
+          or (nf.student_id is not null and public.is_school_staff(nf.school_id)
+              and (public.is_admin(nf.school_id)
+                   or nf.school_id in (select public.schools_i_principal())
+                   or nf.student_id in (select public.children_in_scope('pupils.details')))))
+   order by nf.given_at desc;
 $$;
-revoke execute on function public.sent_notices(uuid) from public, anon;
-grant execute on function public.sent_notices(uuid) to authenticated;
-comment on function public.sent_notices(uuid) is
-  'The notices the signed-in member of staff sent in a school, from the last year, by their account or (loaded from the school''s history) their staff record, with how many each reached, how many of those have no parent on Rahat, and how many are done and replied. No read state.';
+revoke execute on function public.notice_files_given(uuid) from public, anon;
+grant execute on function public.notice_files_given(uuid) to authenticated;
+comment on function public.notice_files_given(uuid) is
+  'The files given to a notice, newest first, with who gave them (the child, or the member of staff), the file''s name and its path: every one for the notice''s sender; a family''s upload also for the admin, the principal and staff who may read the child. A member of staff''s submission is the private reply to the sender alone.';
 
 drop function public.signings_passed_for_me(uuid);
 drop function public.notices_i_hold();

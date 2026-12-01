@@ -12962,6 +12962,25 @@ export type Database = {
       }
       // Called only inside the notices' functions (no grant to anyone).
       notice_whole_school: { Args: { s: string }; Returns: boolean }
+      notices_held_for_me: {
+        Args: { s: string }
+        Returns: {
+          asks_reply: boolean
+          audience: string
+          audience_label: string
+          done_count: number
+          due_on: string | null
+          level: string
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+          reply_count: number
+          sender_name: string
+          sent_at: string
+          title: string
+          withdrawn_at: string | null
+        }[]
+      }
       notices_i_hold: { Args: Record<PropertyKey, never>; Returns: string[] }
       notices_i_sent: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand as nullable: a teacher's send carries their name and

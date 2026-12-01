@@ -6,9 +6,10 @@
 -- working files stayed in her Workspace, which nobody opens.
 --
 --   §1 A signature waiting on her is signed, from the day after her last day,
---      by her post's next holder: the Class teacher that day of the Section
---      of the document's child, when she was its Class teacher; the
---      principal, when she was the principal; otherwise the admin
+--      by her post's next holder: for a place titled Class teacher, the
+--      Class teacher that day of the Section of the document's child, when
+--      she was its Class teacher; the principal, when she was the
+--      principal; otherwise the admin
 --      (signing_place_holder()). Worked out when read: the signer's row stays
 --      hers, so moving her last day later gives the place back by itself.
 --      The signature records who signed, in the place's role. The issuer
@@ -18,9 +19,13 @@
 --      from the day after, by the next holder of what it was sent to (a
 --      Section's or a child's: the Section's Class teacher; a teaching
 --      group's: whoever teaches it; a department's: its head) and by the
---      admin (notice_held_by_me()). Also worked out when read.
---   §3 Her working files pass the day after her last day, on Rahat's clock
---      (documents_pass_on_leavers()), to the colleague the admin chose
+--      admin (notice_held_by_me()), who also read what came with it and
+--      the files given in answer, and find it among the notices they hold
+--      (notices_held_for_me()), never among the notices they sent. Also
+--      worked out when read.
+--   §3 Her working files pass the day after her last day, when Rahat's clock
+--      runs documents_pass_on_leavers() (its step arrives with the code
+--      change that follows this migration), to the colleague the admin chose
 --      (choose_files_receiver()), else the colleague who took her Class
 --      teacher post (notice_plan_changes), else the admin; leaver_files keeps
 --      what passed, so a last day moved later gives back what is still with
@@ -31,8 +36,9 @@
 -- signatures and the same answers while nobody's last day has passed with
 -- something waiting, and once one has, only rows the deployed app already
 -- reads the right way ('sign' for whoever holds the place now); two more keys
--- in a signing page's signers, which it ignores; a new table and new
--- functions it never calls, signings_passed_for_me() among them.
+-- in a signing page's signers, which it ignores; sent_notices() untouched;
+-- a new table and new functions it never calls, signings_passed_for_me()
+-- and notices_held_for_me() among them.
 --
 -- REVERSE: supabase/reverse/20261201140000_leavers_work_passes_on.sql.
 
@@ -62,18 +68,17 @@ begin
   if v_staff is null or v_left is null or v_left >= v_today then
     return x.user_id;
   end if;
-  -- Class teacher, on her last day, of a Section the document's child was in:
-  -- that Section's Class teacher today. A principal's place passes by her post
-  -- instead, unless it is the Class teacher's place: a principal who is also a
-  -- Section's Class teacher and signs a TC as "Principal" is followed by the
-  -- principal, not by the Section's next Class teacher.
-  if v_role = 'principal' and lower(regexp_replace(btrim(x.role_label), '\s+', ' ', 'g')) <> 'class teacher' then
-    v_child := null;
-  else
-  select i.student_id into v_child
-    from public.document_signings g
-    join public.issued_documents i on i.id = g.issue_id and i.school_id = g.school_id
-   where g.id = x.signing_id;
+  -- A place titled "Class teacher", held by the Class teacher on her last day
+  -- of a Section the document's child was in: that Section's Class teacher
+  -- today. A place under any other title ("Principal", "Vice Principal")
+  -- does not follow the Section: a Class teacher who signs a TC as Vice
+  -- Principal is followed by the principal or the admin, never by a junior
+  -- colleague who took her Section.
+  if lower(regexp_replace(btrim(coalesce(x.role_label, '')), '\s+', ' ', 'g')) = 'class teacher' then
+    select i.student_id into v_child
+      from public.document_signings g
+      join public.issued_documents i on i.id = g.issue_id and i.school_id = g.school_id
+     where g.id = x.signing_id;
   end if;
   if v_child is not null then
     select nst.user_id into v_next
@@ -110,7 +115,7 @@ end;
 $$;
 revoke execute on function public.signing_place_holder(uuid) from public, anon, authenticated, service_role;
 comment on function public.signing_place_holder(uuid) is
-  'Who signs a signer''s place today: the signer until her last day has passed; then the Class teacher today of the Section of the document''s child, when she was its Class teacher on her last day (for a principal, only when the place is the Class teacher''s); else the principal, when she was the principal; else the admin (L7a, #1107). Called only by the signing functions.';
+  'Who signs a signer''s place today: the signer until her last day has passed; then, for a place titled Class teacher, the Class teacher today of the Section of the document''s child, when she was its Class teacher on her last day; else the principal, when she was the principal; else the admin (L7a, #1107). Called only by the signing functions.';
 
 create or replace function public.signing_code_make(
   p_code_id uuid, p_user uuid, p_signer uuid, p_copy uuid, p_code_hash text
@@ -279,14 +284,26 @@ language sql stable security definer set search_path = '' as $$
      where g.id = p_signing and public.is_school_staff(g.school_id)
        and (g.sent_by = (select auth.uid())
             or exists (select 1 from public.document_signers x
-                        where x.signing_id = g.id and public.signing_place_holder(x.id) = (select auth.uid()))
+                        where x.signing_id = g.id and x.user_id = (select auth.uid()))
+            -- A place someone signed in a leaver's stead stays readable to them.
+            or exists (select 1 from public.document_signatures d
+                        join public.document_signers x on x.id = d.signer_id
+                        where x.signing_id = g.id and d.user_id = (select auth.uid()))
+            -- Whoever holds a leaver's place reaches the signing only while that
+            -- place still waits to be signed on an open signing, never what she
+            -- signed herself or a signing that is over (L7a).
+            or (g.printed_at is not null and g.completed_at is null and g.withdrawn_at is null
+                and exists (select 1 from public.document_signers x
+                             where x.signing_id = g.id
+                               and not exists (select 1 from public.document_signatures d where d.signer_id = x.id)
+                               and public.signing_place_holder(x.id) = (select auth.uid())))
             or public.issued_document_readable(g.issue_id))
   );
 $$;
 revoke execute on function public.signing_reaches_me(uuid) from public, anon;
 grant execute on function public.signing_reaches_me(uuid) to authenticated;
 comment on function public.signing_reaches_me(uuid) is
-  'Whether the signed-in member of staff may read a signing: its sender, a signer or whoever holds a leaver''s place now, or whoever may read its issue (issued_document_readable()), while current staff of the school.';
+  'Whether the signed-in member of staff may read a signing: its sender, a signer, whoever signed a place on it, whoever holds a leaver''s place still to sign on an open signing (signing_place_holder()), or whoever may read its issue (issued_document_readable()), while current staff of the school.';
 
 create or replace function public.signings_waiting_for_me(p_school_id uuid)
 returns table (signing_id uuid, issue_id uuid, number text, title text, waiting_for text, role_label text, sent_by_name text, sent_at timestamptz)
@@ -560,37 +577,6 @@ grant execute on function public.notice_done_count(uuid) to authenticated;
 comment on function public.notice_done_count(uuid) is
   'How many of those a notice reached have pressed Done, a family counting once: a number for its sender (or, after a sender''s last day, whoever holds her notice: notice_held_by_me()), the school''s principal and its admin, and null for anyone else. Never who (decision 19; #743).';
 
-create or replace function public.sent_notices(s uuid)
-returns table (
-  notice_id uuid, audience text, audience_label text, title text, sent_at timestamptz,
-  due_on date, level text, asks_reply boolean, withdrawn_at timestamptz,
-  recipient_count integer, no_sign_in_count integer, done_count integer, reply_count integer
-)
-language sql stable security definer set search_path = '' as $$
-  select n.id, n.audience, n.audience_label, n.title, n.sent_at,
-         n.due_on, n.level, n.asks_reply, n.withdrawn_at,
-         n.recipient_count, n.no_sign_in_count,
-         (select count(*) from public.notice_recipients r
-           where r.notice_id = n.id and r.school_id = n.school_id and r.done_at is not null)::integer,
-         (select count(*) from public.notice_recipients r
-           where r.notice_id = n.id and r.school_id = n.school_id and r.reply_text is not null)::integer
-  from public.notices n
-  where n.school_id = s
-    and (n.sender_user_id = (select auth.uid()) or n.sender_staff_id = (select public.my_staff_id(s))
-         -- A leaver's notice still collecting answers, for her post's next holder or the admin (L7a).
-         or (n.withdrawn_at is null and n.due_on >= (now() at time zone 'Asia/Kolkata')::date
-             and n.sender_staff_id in (select st.id from public.staff st
-                                        where st.school_id = s and st.left_on < (now() at time zone 'Asia/Kolkata')::date)
-             and public.notice_held_by_me(n.id)))
-    and public.is_school_staff(s)
-    and n.sent_at > now() - interval '365 days'
-  order by n.sent_at desc;
-$$;
-revoke execute on function public.sent_notices(uuid) from public, anon;
-grant execute on function public.sent_notices(uuid) to authenticated;
-comment on function public.sent_notices(uuid) is
-  'The notices the signed-in member of staff sent in a school, from the last year, by their account or (loaded from the school''s history) their staff record, with how many each reached, how many of those have no parent on Rahat, and how many are done and replied; and the notices still collecting answers of a sender whose last day has passed that they hold (notice_held_by_me()). No read state.';
-
 -- The notices the signed-in person holds for a sender whose last day has
 -- passed, as one list: a policy reads it once (as it reads
 -- notices_i_sent()), so every other notice row costs nothing extra. Only a
@@ -609,6 +595,38 @@ revoke execute on function public.notices_i_hold() from public, anon;
 grant execute on function public.notices_i_hold() to authenticated;
 comment on function public.notices_i_hold() is
   'The notices still collecting answers of a sender whose last day has passed that the signed-in person holds (notice_held_by_me()), for the notices policies to read once. L7a, #1109.';
+
+-- The notices the signed-in person holds for colleagues whose last day has
+-- passed, for their Notices page, with each one's sender. A function of its
+-- own, not more rows of sent_notices(): the app deployed before this
+-- migration lists every row of that as "Notices you sent" (expand, then
+-- migrate).
+create or replace function public.notices_held_for_me(s uuid)
+returns table (
+  notice_id uuid, audience text, audience_label text, title text, sent_at timestamptz,
+  due_on date, level text, asks_reply boolean, withdrawn_at timestamptz,
+  recipient_count integer, no_sign_in_count integer, done_count integer, reply_count integer,
+  sender_name text
+)
+language sql stable security definer set search_path = '' as $$
+  select n.id, n.audience, n.audience_label, n.title, n.sent_at,
+         n.due_on, n.level, n.asks_reply, n.withdrawn_at,
+         n.recipient_count, n.no_sign_in_count,
+         (select count(*) from public.notice_recipients r
+           where r.notice_id = n.id and r.school_id = n.school_id and r.done_at is not null)::integer,
+         (select count(*) from public.notice_recipients r
+           where r.notice_id = n.id and r.school_id = n.school_id and r.reply_text is not null)::integer,
+         n.sender_name
+  from public.notices n
+  where n.school_id = s
+    and n.id in (select public.notices_i_hold())
+    and public.is_school_staff(s)
+  order by n.sent_at desc;
+$$;
+revoke execute on function public.notices_held_for_me(uuid) from public, anon;
+grant execute on function public.notices_held_for_me(uuid) to authenticated;
+comment on function public.notices_held_for_me(uuid) is
+  'The notices still collecting answers of a sender whose last day has passed that the signed-in member of staff holds in a school (notices_i_hold()), with the counts sent_notices() gives and the sender''s name. Never part of sent_notices(), which lists only the notices they sent. L7a, #1109.';
 
 drop policy notices_sender_principal_or_admin_read on public.notices;
 create policy notices_sender_principal_or_admin_read on public.notices for select
@@ -634,6 +652,57 @@ create policy notice_recipients_family_rows_read on public.notice_recipients for
       or notice_id in (select public.notices_i_hold())
     )
   );
+
+-- What came with a held notice, and the files colleagues gave in answer to a
+-- held department notice: the holder reads them as its sender did, since she
+-- reminds about it and withdraws it (L7a).
+drop policy notice_attachments_read on public.notice_attachments;
+create policy notice_attachments_read on public.notice_attachments for select to authenticated
+  using (
+    notice_id in (select public.notices_i_sent())
+    or school_id in (select public.schools_i_admin())
+    or school_id in (select public.schools_i_principal())
+    or public.notice_reaches_me(notice_id)
+    or notice_id in (select public.notices_i_hold())
+  );
+
+drop policy notice_files_read on public.notice_files;
+create policy notice_files_read on public.notice_files for select to authenticated
+  using (
+    given_by = (select auth.uid())
+    or notice_id in (select public.notices_i_sent())
+    or notice_id in (select public.notices_i_hold())
+    or (student_id is not null and (
+          public.is_guardian_of(school_id, student_id)
+          or (public.is_school_staff(school_id)
+              and (public.is_admin(school_id)
+                   or school_id in (select public.schools_i_principal())
+                   or student_id in (select public.children_in_scope('pupils.details'))))))
+  );
+
+create or replace function public.notice_files_given(p_notice uuid)
+returns table (file_row_id uuid, student_id uuid, staff_id uuid, name text, file_id uuid, original_name text, storage_path text, given_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select nf.id, nf.student_id, nf.staff_id,
+         coalesce((select stu.full_name from public.students stu where stu.id = nf.student_id),
+                  (select st.full_name from public.staff st where st.id = nf.staff_id)),
+         f.id, f.original_name, f.storage_path, nf.given_at
+    from public.notice_files nf
+    join public.files f on f.id = nf.file_id and f.erasing_since is null
+   where nf.notice_id = p_notice
+     and (nf.notice_id in (select public.notices_i_sent())
+          -- A leaver's notice, for whoever holds it now (L7a).
+          or nf.notice_id in (select public.notices_i_hold())
+          or (nf.student_id is not null and public.is_school_staff(nf.school_id)
+              and (public.is_admin(nf.school_id)
+                   or nf.school_id in (select public.schools_i_principal())
+                   or nf.student_id in (select public.children_in_scope('pupils.details')))))
+   order by nf.given_at desc;
+$$;
+revoke execute on function public.notice_files_given(uuid) from public, anon;
+grant execute on function public.notice_files_given(uuid) to authenticated;
+comment on function public.notice_files_given(uuid) is
+  'The files given to a notice, newest first, with who gave them (the child, or the member of staff), the file''s name and its path: every one for the notice''s sender, and after a sender''s last day for whoever holds her notice (notices_i_hold()); a family''s upload also for the admin, the principal and staff who may read the child. A member of staff''s submission is otherwise the private reply to the sender alone.';
 
 -- ─── §3 working files ───────────────────────────────────────────────────────
 
