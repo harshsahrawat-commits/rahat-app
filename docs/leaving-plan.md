@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-11-30 at 6a5f212
+verified: 2026-12-01 at 4d6e168
 ---
 # When someone leaves the school
 
@@ -186,7 +186,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | L5 | The notice period: the school's two notice settings and the two days for leavers, "Give notice" on My details for staff, "Tell the school Aarav is leaving" for families, the short-notice warning (Part 1). In two pull requests: the database first (built: migration `20261130120000`, described in `docs/leaving.md`, "The notice period"), then the screens, with no database change, in two pull requests: staff first ("Give notice", the admin's Confirm, the principal told, the Notice period settings, #1139), then families ("Tell the school Aarav is leaving", the office's Record leaving filled in from it) | yes | In order, database slot; Mac |
 | L6 | In two parts, each a database pull request and then a code pull request (L6a's database part is #1143). L6a: the notice-period plan underneath: free periods, the one- or two-lesson swaps, the next Class teacher, and Apply, which hands everything over from the day after the last day (Part 3, answer A). L6b: whoever arranges substitutions can confirm a day-by-day substitute for a leaver's lesson nobody has taken over (`confirm_cover()` accepting a teacher who has left by that day; moved here from L3) | yes | In order, after L5; L6b after L6a; Mac |
 | L7 | The list before Save for staff and for a child, and the handover of signatures, notices and working files to the post's next holder, else the admin (Part 4; #1107, #1108, #1109). Ships as L7a (the handover on the day after) and L7b (the list before Save), each a database pull request and then a code pull request | yes | In order, after L6 and L2; Mac |
-| L8 | The school transfer package: this session's progress record, the cover page, "4 of 5 ready" for the office, the family's download, the UDISE+ reminder, and the record of each time it is sent (Part 7) | yes | In order, after L7; Mac |
+| L8 | The school transfer package: this session's progress record, the cover page, "4 of 5 ready" for the office, the family's download, the UDISE+ reminder, and the record of each time it is sent (Part 7). In three pull requests: the database first (L8a, migration `20261202120000`, described in `docs/leaving.md`, "The school transfer package"), then Rahat issuing its two documents with the office's side (L8b), then the family's side (L8c), with no database change | yes | In order, after L7; Mac |
 | L10 | What a family keeps for 90 days, and the two days' "Your time at the school" page for staff (Parts 8 and 9, answer C; #453) | yes; a sensitive change (signing in, children's data), reviewed on Opus 5.5 at high | In order, after L8; Mac |
 | L11 | The relieving letter, Rahat's first document about a member of staff (Part 9) | yes | In order, after L10; Mac |
 | L14 | The day-after card in the admin's "Waiting for you", moving up the line if ignored (Part 6) | yes | In order, after L11 and L2; Mac |

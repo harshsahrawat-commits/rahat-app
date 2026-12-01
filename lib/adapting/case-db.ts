@@ -54,7 +54,13 @@ export type CaseChangeTable =
 /** The two tables of links, the only rows of a case that are ever taken out. */
 export type CaseLinkTable = "case_contradiction_findings" | "case_question_findings";
 
-type Db = Pick<SupabaseClient<Database>, "rpc">;
+// Any client with rpc(): the server's signed-in client and the stand-ins the
+// tests use. Asking TypeScript whether a client's rpc() matches
+// SupabaseClient<Database>'s made it compare the whole list of database
+// functions for every call, which grew too deep (TS2589) once the schema
+// passed a certain size; each call below goes through the typed client.
+type Db = { rpc: (...args: never[]) => unknown };
+const typed = (db: Db) => db as unknown as Pick<SupabaseClient<Database>, "rpc">;
 export type CaseError = { message: string; code?: string; hint?: string | null };
 export type CaseAnswer<T> = { data: T; error: null } | { data: null; error: CaseError };
 
@@ -63,13 +69,13 @@ const answer = <T>(got: { data: unknown; error: CaseError | null }): CaseAnswer<
 
 /** Every row of one case table for one case, oldest first. An empty list when the case holds none. */
 export async function caseRows<T extends CaseReadTable>(db: Db, table: T, caseId: string): Promise<CaseAnswer<Tables<T>[]>> {
-  const got = await db.rpc("case_rows", { p_table: table, p_case: caseId });
+  const got = await typed(db).rpc("case_rows", { p_table: table, p_case: caseId });
   return answer<Tables<T>[]>({ data: got.data ?? [], error: got.error });
 }
 
 /** Adds one row and hands it back as saved. Columns the row does not name take their defaults. */
 export async function caseAdd<T extends CaseAddTable>(db: Db, table: T, row: TablesInsert<T>): Promise<CaseAnswer<Tables<T>>> {
-  return answer<Tables<T>>(await db.rpc("case_add", { p_table: table, p_row: row as Json }));
+  return answer<Tables<T>>(await typed(db).rpc("case_add", { p_table: table, p_row: row as Json }));
 }
 
 /**
@@ -84,11 +90,11 @@ export async function caseChange<T extends CaseChangeTable>(
   id: string,
   change: TablesUpdate<T>,
 ): Promise<CaseAnswer<Tables<T> | null>> {
-  return answer<Tables<T> | null>(await db.rpc("case_change", { p_table: table, p_case: caseId, p_id: id, p_change: change as Json }));
+  return answer<Tables<T> | null>(await typed(db).rpc("case_change", { p_table: table, p_case: caseId, p_id: id, p_change: change as Json }));
 }
 
 /** Takes a finding off a contradiction or a question of one case. True when it was linked. */
 export async function caseUnlink(db: Db, table: CaseLinkTable, caseId: string, from: string, finding: string): Promise<CaseAnswer<boolean>> {
-  const got = await db.rpc("case_unlink", { p_table: table, p_case: caseId, p_from: from, p_finding: finding });
+  const got = await typed(db).rpc("case_unlink", { p_table: table, p_case: caseId, p_from: from, p_finding: finding });
   return answer<boolean>({ data: got.data === true, error: got.error });
 }

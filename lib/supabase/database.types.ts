@@ -9374,6 +9374,7 @@ export type Database = {
       }
       schools: {
         Row: {
+          affiliation_no: string | null
           academic_year_start_month: number | null
           board: string | null
           created_at: string
@@ -9385,6 +9386,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          affiliation_no?: string | null
           academic_year_start_month?: number | null
           board?: string | null
           created_at?: string
@@ -9396,6 +9398,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          affiliation_no?: string | null
           academic_year_start_month?: number | null
           board?: string | null
           created_at?: string
@@ -11311,6 +11314,63 @@ export type Database = {
           },
         ]
       }
+      transfer_package_sends: {
+        Row: {
+          id: string
+          issue_ids: string[]
+          school_id: string
+          sent_at: string
+          sent_by_staff_id: string | null
+          student_id: string
+          to_email: string
+        }
+        Insert: {
+          id?: string
+          issue_ids: string[]
+          school_id: string
+          sent_at?: string
+          sent_by_staff_id?: string | null
+          student_id: string
+          to_email: string
+        }
+        Update: {
+          id?: string
+          issue_ids?: string[]
+          school_id?: string
+          sent_at?: string
+          sent_by_staff_id?: string | null
+          student_id?: string
+          to_email?: string
+        }
+        Relationships: []
+      }
+      transfer_udise_releases: {
+        Row: {
+          admission_id: string
+          id: string
+          marked_at: string
+          marked_by_staff_id: string | null
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          admission_id: string
+          id?: string
+          marked_at?: string
+          marked_by_staff_id?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          admission_id?: string
+          id?: string
+          marked_at?: string
+          marked_by_staff_id?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
       verification_tasks: {
         Row: {
           claim_id: string | null
@@ -12567,6 +12627,10 @@ export type Database = {
       late_work_step_days: { Args: { s: string }; Returns: number }
       late_work_steps: { Args: { p_today: string }; Returns: number }
       leave_approvers: { Args: { p_day: string; p_school: string; p_staff: string }; Returns: string[] }
+      leave_approvers_without: {
+        Args: { p_day: string; p_leaver: string; p_school: string; p_staff: string }
+        Returns: string[]
+      }
       leave_back_today: { Args: { p_leave: string }; Returns: undefined }
       leave_balances: {
         Args: { p_day: string; p_school: string; p_staff: string }
@@ -12633,6 +12697,7 @@ export type Database = {
         Returns: { batch_id: string; saved: number; unchanged: number }[]
       }
       mark_request_done: { Args: { p_request_id: string }; Returns: undefined }
+      mark_udise_released: { Args: { p_school: string; p_student: string }; Returns: string }
       // Kept by hand as nullable: "All staff" has no target.
       meeting_audiences: {
         Args: { s: string }
@@ -13574,6 +13639,11 @@ export type Database = {
         Args: { p_application_id: string; p_kinds: string[] }
         Returns: number
       }
+      // Kept by hand: p_sent_by may be empty, as sent_by_staff_id may.
+      record_transfer_package_send: {
+        Args: { p_issue_ids: string[]; p_school: string; p_sent_by: string | null; p_student: string; p_to_email: string }
+        Returns: string
+      }
       schedule_entry_draws:
         | {
             Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
@@ -14434,6 +14504,89 @@ export type Database = {
       }
       tests_i_mark: { Args: Record<PropertyKey, never>; Returns: string[] }
       tests_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      transfer_cover_data: { Args: { p_school: string; p_student: string }; Returns: Json }
+      transfer_cover_parts: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          id: string
+          issued_on: string
+          kind: string
+          number: string
+          shown_at: string
+          title: string
+        }[]
+      }
+      // Kept by hand: replaces is empty when no printed cover is replaced.
+      transfer_cover_wanted: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          replaces: string | null
+          wanted: boolean
+        }[]
+      }
+      transfer_is_tc_title: { Args: { p_title: string }; Returns: boolean }
+      transfer_issue_shown: { Args: { p_issue: string }; Returns: undefined }
+      transfer_ids_missing: {
+        Args: { p_school: string; p_student: string }
+        Returns: string[]
+      }
+      transfer_issue_start: {
+        Args: { p_code_hash: string; p_kind: string; p_school: string; p_student: string }
+        Returns: {
+          id: string
+          issued_on: string
+          number: string
+        }[]
+      }
+      // Kept by hand: admission_id is empty for a leaving only his family
+      // has told (no admission ended yet).
+      transfer_last_day: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          admission_id: string | null
+          last_day: string
+          recorded: boolean
+          since: string
+        }[]
+      }
+      // Kept by hand: issue_id, number and issued_on are empty for a part
+      // with no standing issue (a LEFT join); Postgres records no
+      // nullability for a RETURNS TABLE column.
+      transfer_package: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          applies: boolean
+          issue_id: string | null
+          issued_on: string | null
+          last_day: string
+          number: string | null
+          part: string
+          ready: boolean
+          recorded: boolean
+        }[]
+      }
+      transfer_packages_due: {
+        Args: { p_limit: number }
+        Returns: {
+          kind: string
+          last_day: string
+          school_id: string
+          student_id: string
+        }[]
+      }
+      transfer_progress_data: { Args: { p_school: string; p_student: string }; Returns: Json }
+      // Kept by hand: tc_number and tc_issued_on are empty while no
+      // transfer certificate stands (a LEFT join).
+      transfer_udise_waiting: {
+        Args: { p_school: string }
+        Returns: {
+          full_name: string
+          last_day: string
+          student_id: string
+          tc_issued_on: string | null
+          tc_number: string | null
+        }[]
+      }
       unlock_document: { Args: { p_document: string }; Returns: undefined }
       unpin_page: { Args: { p_pin: string }; Returns: undefined }
       unshare_document: { Args: { p_document: string; p_user: string }; Returns: undefined }
