@@ -13670,6 +13670,9 @@ export type Database = {
         }
         Returns: { batch_id: string; saved: number; unchanged: number }[]
       }
+      // Kept by hand: p_uploaded_by is null for a file Rahat makes on its
+      // own, such as a leaving child's progress record; files.uploaded_by
+      // allows it, and the generator types every argument as never empty.
       record_server_file: {
         Args: {
           p_content_type: string
@@ -13679,7 +13682,7 @@ export type Database = {
           p_sha256: string
           p_size_bytes: number
           p_storage_path: string
-          p_uploaded_by: string
+          p_uploaded_by: string | null
         }
         Returns: string
       }

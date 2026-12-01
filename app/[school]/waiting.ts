@@ -89,7 +89,9 @@
  *     docs/leaving-plan.md, Part 1); and, for whoever records a child
  *     leaving by their own place (the office), each family's notice that a
  *     child is leaving, from the day it can be recorded until it is
- *     (lib/leaving/family-notice.ts).
+ *     (lib/leaving/family-notice.ts), and each leaving child to mark "Left
+ *     School with TC" in UDISE+, from the last day until marked
+ *     (lib/leaving/transfer-package.ts, L8b).
  * The school's calendar (./calendar-reads.ts) decides which days are school
  * days: for the registers, the marks deadlines, and the bell's two days
  * before a deadline (lib/waiting/items.ts, inSchoolDays).
@@ -175,7 +177,8 @@ import { circularItems, circularsUnreadItem } from "@/lib/board-circulars/items"
 import { staffBoardCircularsForLists } from "./circulars-read";
 import { noticeWaitingItem } from "@/lib/leaving/notice";
 import { familyNoticeItem } from "@/lib/leaving/family-notice";
-import { readOpenFamilyNotices, readOpenStaffNotices } from "./leaving-notice-reads";
+import { readOpenFamilyNotices, readOpenStaffNotices, readUdiseWaiting } from "./leaving-notice-reads";
+import { udiseItem } from "@/lib/leaving/transfer-package";
 
 export type StaffWaiting = {
   /** Today in India, the day the list was read for. */
@@ -235,6 +238,8 @@ export const staffWaiting = cache(async (slug: string): Promise<StaffWaiting | n
       isAdminRole(actor.role) ? readOpenStaffNotices(actor).then((open) => open.map((n) => noticeWaitingItem(slug, n))) : [],
       // By the person's own codes, as the admissions work is: the admin may record a leaving too but is not asked to (#1025).
       own.then((codes) => (can({ codes }, "pupils.admit") ? readOpenFamilyNotices(actor) : [])).then((open) => open.flatMap((n) => familyNoticeItem(slug, n, today) ?? [])),
+      // The UDISE+ reminder from each leaving child's last day, by the same own codes (L8b).
+      own.then((codes) => (can({ codes }, "pupils.admit") ? readUdiseWaiting(actor) : [])).then((list) => list.map((w) => udiseItem(w, slug))),
     ]).then((lists) => lists.flat()),
   ]);
   const fromNotices = noticeWaitingItems(slug, notices ?? []);

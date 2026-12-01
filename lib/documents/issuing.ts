@@ -330,10 +330,11 @@ export async function printIssue(input: PrintInput, issue: NumberedIssue, opts: 
 /**
  * A PDF Rahat's server made, kept in the private bucket at a path in a
  * folder only the server writes (issued or signing) and recorded with its
- * fingerprint (record_server_file(), the secret key). Returns the file's id;
+ * fingerprint (record_server_file(), the secret key), with whoever it was
+ * made for, or none for a document Rahat makes on its own. Returns the file's id;
  * throws when either step fails.
  */
-export async function fileServerPdf(d: { schoolId: string; userId: string; path: string; bytes: Uint8Array; name: string }): Promise<string> {
+export async function fileServerPdf(d: { schoolId: string; userId: string | null; path: string; bytes: Uint8Array; name: string }): Promise<string> {
   const admin = createAdminClient();
   const stored = await admin.storage.from(WORKSPACE_BUCKET).upload(d.path, d.bytes, { contentType: "application/pdf", upsert: false });
   if (stored.error) throw stored.error;

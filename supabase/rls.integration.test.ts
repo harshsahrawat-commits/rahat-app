@@ -37,6 +37,7 @@ import {
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
+import { transferClockState } from "../lib/leaving/transfer-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24258,6 +24259,30 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           );
           await asServer();
           expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+        });
+      });
+
+      it("the office's card promises Aarav's progress record and cover page exactly while Rahat's clock still lists them: 60 days after his last day yes, 61 no, and never at a school with no number prefix", async () => {
+        for (const ago of [60, 61]) {
+          await inTx(async (as) => {
+            await as(null);
+            await prefix();
+            const last = await dayIs(-ago);
+            const today = await dayIs(0);
+            await recordLeaving(as, last);
+            await asServer();
+            const listed = ((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount ?? 0) > 0;
+            expect(transferClockState(last, today, true) === "on", `${ago} days`).toBe(listed);
+          });
+        }
+        await inTx(async (as) => {
+          await as(null);
+          await client.query("update document_settings set number_prefix = null where school_id = $1", [S1]);
+          const last = await dayIs(-1);
+          await recordLeaving(as, last);
+          await asServer();
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
+          expect(transferClockState(last, await dayIs(0), false)).toBe("no_prefix");
         });
       });
 

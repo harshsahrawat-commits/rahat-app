@@ -13,6 +13,7 @@
 
 import { onTheRollFor, type OpenFamilyNotice, type RollAdmission } from "@/lib/leaving/family-notice";
 import type { OpenStaffNotice, SettledStaffNotice } from "@/lib/leaving/notice";
+import type { UdiseWaiting } from "@/lib/leaving/transfer-package";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
 
@@ -122,4 +123,15 @@ export async function readOpenFamilyNotices(reader: Reader): Promise<OpenFamilyN
     toldByName: r.told_by_name,
     toldAt: r.told_at,
   }));
+}
+
+/**
+ * Each child whose recorded last day has come and who is not yet marked
+ * "Left School with TC" in UDISE+, with the standing TC's number and date,
+ * for the office's reminder (transfer_udise_waiting(), migration
+ * 20261202120000; lib/leaving/transfer-package.ts, udiseItem).
+ */
+export async function readUdiseWaiting(reader: Reader): Promise<UdiseWaiting[]> {
+  const rows = readData(await reader.supabase.rpc("transfer_udise_waiting", { p_school: reader.schoolId })) ?? [];
+  return rows.map((r) => ({ studentId: r.student_id, name: r.full_name, lastDay: r.last_day, tcNumber: r.tc_number, tcIssuedOn: r.tc_issued_on }));
 }
