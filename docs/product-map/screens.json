@@ -14621,7 +14621,7 @@
     "The text, kept as written ('No text beyond the title.' if none)",
     "Under the text of a notice that asked for a reply, 'Their reply': 'Aarav Sharma's parents replied on 30 October 2026 at 9:10 am.' and the reply as they wrote it; before one comes, 'No reply yet. Replies close on 5 November 2026.'; after replies close with none, 'No reply came. Replies closed on 5 November 2026.'",
     "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
-    "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens. A colleague who took it over after its sender's last day, or the admin (L7a), gets 'Withdraw' alone, which returns them to Notices; once withdrawn, 'Withdrawn by …' names whoever withdrew it",
+    "For the sender, while it stands: 'Withdraw' and 'Withdraw and correct', each asking once before anything happens. A colleague who took it over after its sender's last day, or the admin (L7a), gets 'Withdraw' alone, which returns them to Notices; a reminder they or she sent reads 'The families who hadn't done it were reminded on …'",
     "For the sender of a notice to staff with a deadline not yet done by everyone (requests, R10): 'Remind the 5 who haven't', asking once ('Remind the 5 who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once, and Rahat won't show you who they are.', 'Not now', 'Remind them'), never naming them; once pressed, 'You reminded everyone who hadn't done it on 12 November 2026.' under the counts",
     "For a notice to parents with a deadline (requests, R10; decisions 11 and 19), to its sender, the principal and the admin: under the text, 'Families who haven't done it' with '4 families haven't done it yet.', each child by name, headed by Section ('3-A · 2 families') when it reached several, 'No parent on Rahat yet' beside a family with none, and, for the sender, 'Message Aarav's family'; once all have, 'Every family it reached has done it.'; and 'Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.'",
     "For its sender, while some of those families have a parent on Rahat: 'Remind the 4 families who haven't', asking once ('Remind the 4 families who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once.', adding '2 more families have no parent on Rahat yet, so they won't see it.' when so); once pressed, 'You reminded the families who hadn't done it on 12 November 2026.'",
@@ -14671,7 +14671,7 @@
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:370"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:374"
     },
     {
      "label": "Withdraw",

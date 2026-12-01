@@ -57,7 +57,7 @@ export type CreateFileActions = {
 // The Workspace's actions are loaded only when a card is carried out, so
 // everything that reaches the change runtimes (and its tests) does not load
 // the documents actions' server-only modules with them.
-const REAL: CreateFileActions = {
+export const REAL: CreateFileActions = {
   make: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceDocument(...a),
   makeSheet: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceSheet(...a),
   makeDeck: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceDeck(...a),

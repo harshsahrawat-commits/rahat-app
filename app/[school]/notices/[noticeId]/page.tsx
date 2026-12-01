@@ -164,7 +164,7 @@ export default async function NoticePage({
 
       {withdrawnDay ? (
         <p className="mt-6 max-w-[44rem] rounded-md border border-edge bg-bg px-5 py-4 text-[18px] font-medium text-text">
-          {n.withdrawnBy?.you ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.withdrawnBy?.name ?? n.senderName, withdrawnDay)}
+          {n.mine && !n.takenOver ? copy.page.withdrawnByYou(withdrawnDay) : copy.page.withdrawn(n.senderName, withdrawnDay)}
         </p>
       ) : null}
 
@@ -202,7 +202,11 @@ export default async function NoticePage({
             {n.dueOn ? <p className="text-[18px] leading-[1.5] text-text">{copy.page.done(n.done, n.recipients)}</p> : null}
             {n.mine && n.remindedAt ? (
               <p className="text-[15px] leading-[1.5] text-text">
-                {n.toParents ? REMINDER_WORDS.families.sent(dayOf(n.remindedAt)) : REMINDER_WORDS.sent(dayOf(n.remindedAt))}
+                {n.takenOver
+                  ? REMINDER_WORDS.wasReminded(dayOf(n.remindedAt), n.toParents)
+                  : n.toParents
+                    ? REMINDER_WORDS.families.sent(dayOf(n.remindedAt))
+                    : REMINDER_WORDS.sent(dayOf(n.remindedAt))}
               </p>
             ) : null}
             <p className="text-[15px] leading-[1.5] text-muted">{copy.page.noReadState}</p>

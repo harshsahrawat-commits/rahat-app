@@ -83,7 +83,7 @@ describe("one notice a colleague who left passed on", () => {
   it("Mr Rao opens Mrs Sharma's Trip money notice he took over: he may remind and withdraw it, and it is marked as taken over, not as sent by him", async () => {
     const { me } = actor({ "notices.select": { data: tripRow() }, "rpc.notice_done_count": { data: 30 }, "rpc.notice_held_by_me": { data: true } });
     const n = await readNotice(me, "n1", "rao");
-    expect(n).toEqual(expect.objectContaining({ mine: true, takenOver: true, senderName: "Meena Sharma", withdrawnBy: null }));
+    expect(n).toEqual(expect.objectContaining({ mine: true, takenOver: true, senderName: "Meena Sharma" }));
   });
 
   it("Mrs Sharma's own notice, opened by her, is hers and not taken over", async () => {
@@ -94,34 +94,18 @@ describe("one notice a colleague who left passed on", () => {
     expect(supabase.callsFor("rpc.notice_held_by_me")).toEqual([]);
   });
 
-  it("the admin opens Mrs Sharma's notice that Mr Rao withdrew after her last day: it says Mr Rao withdrew it, not Mrs Sharma", async () => {
+  it("the admin opens a withdrawn notice of Mrs Sharma's without reading the ledger, which signed-in people cannot read", async () => {
     const supabase = createMockSupabase({
       user: { id: "adm" },
       responses: {
         "notices.select": { data: tripRow({ withdrawn_at: "2026-11-28T05:00:00+00:00" }) },
         "rpc.notice_done_count": { data: 30 },
         "rpc.notice_held_by_me": { data: false },
-        "events.select": { data: [{ actor_id: "s-rao" }] },
-        "staff.select": { data: { full_name: "Arjun Rao" } },
       },
     });
     const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
     const n = await readNotice(me, "n1", "adm");
-    expect(n?.withdrawnBy).toEqual({ you: false, name: "Arjun Rao" });
-  });
-
-  it("the admin opens a notice Mrs Sharma withdrew herself: it names her, as before", async () => {
-    const supabase = createMockSupabase({
-      user: { id: "adm" },
-      responses: {
-        "notices.select": { data: tripRow({ withdrawn_at: "2026-11-18T05:00:00+00:00" }) },
-        "rpc.notice_done_count": { data: 30 },
-        "rpc.notice_held_by_me": { data: false },
-        "events.select": { data: [{ actor_id: "s-sharma" }] },
-      },
-    });
-    const me = { supabase, schoolId: SCHOOL, slug: "sunrise", staffId: "s-adm", userId: "adm", role: "admin", fullName: "Office Admin", codes: [] } as unknown as StaffActor;
-    const n = await readNotice(me, "n1", "adm");
-    expect(n?.withdrawnBy).toEqual({ you: false, name: "Meena Sharma" });
+    expect(n).toEqual(expect.objectContaining({ mine: false, takenOver: false, withdrawnAt: "2026-11-28T05:00:00+00:00" }));
+    expect(supabase.callsFor("events")).toEqual([]);
   });
 });

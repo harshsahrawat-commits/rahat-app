@@ -35,6 +35,11 @@ export const REMINDER_WORDS = {
   sent: (day: string) => `You reminded everyone who hadn't done it on ${day}.`,
   /** The notice's page, for whoever it reached and has not done it. */
   received: (sender: string, day: string) => `${sender} reminded everyone who hadn't done it on ${day}.`,
+  /**
+   * A notice taken over from a colleague who left (L7a): it was reminded once, by her
+   * or by whoever holds it now, and Rahat does not say which.
+   */
+  wasReminded: (day: string, families: boolean) => `${families ? "The families" : "Everyone"} who hadn't done it ${families ? "were" : "was"} reminded on ${day}.`,
   /** The card in "Waiting for you". */
   item: (day: string) => `Reminded on ${day}`,
   /** A notice to parents, whose page names the families not done. */

@@ -57518,7 +57518,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:370",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:374",
      "from": "screen",
      "targets": [
       "/[school]",

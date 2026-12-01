@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { ServerSupabase } from "../tools/context";
 import { blockFingerprint, documentBlocks } from "@/lib/documents/editor/blocks";
 import { createFileChange, createSummary, editSummary, editTextChange, firstWords, type CreateFile, type EditText } from "./documents";
-import { createFileRuntime, EDIT_REFUSED, editTextRuntime, type CreateFileActions, type EditTextActions } from "./documents-run";
+import { createFileRuntime, EDIT_REFUSED, editTextRuntime, REAL, type CreateFileActions, type EditTextActions } from "./documents-run";
+import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
 import type { Deck } from "@/lib/slides/model";
 import { deckFromOutline } from "@/lib/slides/rahat";
 import { sheetFromRows } from "@/lib/sheets/rahat";
@@ -328,5 +329,20 @@ describe("Undo of a change", () => {
     });
     expect(await editTextRuntime(raced).undo(change, ctx)).toEqual({ ok: true, outcome: "changed_since" });
     expect(await editTextRuntime(edits()).undo({ after: null, undoWith: null }, ctx)).toMatchObject({ ok: false });
+  });
+});
+
+describe("whether a file counts as shared, before a card deletes it", () => {
+  const file = { title: "3-A reading list", owner_id: "rao", version_no: 2, deleted_at: null, locked_until: null };
+  it("does not count Mr Rao's own share row on a file that passed to him from a colleague who left as a share", async () => {
+    const own = createMockSupabase({ user: { id: "rao" }, responses: { "workspace_documents.select": { data: file }, "document_shares.select": { data: [{ user_id: "rao" }] } } });
+    expect(await REAL.read(own as never, DOC)).toEqual(expect.objectContaining({ shared: false }));
+  });
+  it("counts a share with a colleague as a share", async () => {
+    const other = createMockSupabase({
+      user: { id: "rao" },
+      responses: { "workspace_documents.select": { data: file }, "document_shares.select": { data: [{ user_id: "rao" }, { user_id: "iyer" }] } },
+    });
+    expect(await REAL.read(other as never, DOC)).toEqual(expect.objectContaining({ shared: true }));
   });
 });
