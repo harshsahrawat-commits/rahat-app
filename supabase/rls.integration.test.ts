@@ -24020,6 +24020,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("with her last day typed five days ago, the office, given her 3-A post with Apply but gone two days ago, is not named as taking it (#1151)", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const off = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          const d = one(await client.query<{ her: string; his: string }>(`select (${TODAYD} - 5)::text as her, (${TODAYD} - 2)::text as his`));
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, section_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'class_teacher', $3, $4, $5::date + 1, $6)`,
+            [S1, w.sharma, s.secPriA, off, d.her, adm],
+          );
+          await client.query("update staff set left_on = $2::date where id = $1", [off, d.his]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, d.her), "class_teacher").filter((r) => r.ref === s.secPriA).map((r) => r.takers)).toEqual([[]]);
+        });
+      });
+
       it("a class whose group closes the day after her last day is not listed as needing a substitute", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
