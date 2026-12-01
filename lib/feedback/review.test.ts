@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { format } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -269,7 +270,7 @@ describe("reading the model's answer", () => {
     // A bad JSON answer's error quotes only its first characters, so the words start the answer.
     expect(readReviewMessage(message("Canteen food is cold."), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
     expect(readReviewMessage(message('{"groups": "The canteen food is cold."}'), REVIEW)).toEqual({ ok: false, reason: "failed", model: "claude-opus-5-5", usage });
-    // Read as the log would print them: an Error kept whole would show its message here.
-    expect(vi.mocked(console.error).mock.calls.flat().map(String).join(" ").toLowerCase()).not.toContain("canteen");
+    // Read exactly as the log prints them (console.error formats its arguments this way), so an Error or an object kept whole shows here.
+    expect(vi.mocked(console.error).mock.calls.map((args) => format(...args)).join(" ").toLowerCase()).not.toContain("canteen");
   });
 });
