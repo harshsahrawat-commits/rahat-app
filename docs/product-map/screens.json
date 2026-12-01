@@ -1650,7 +1650,7 @@
      ],
      "result": "opens",
      "note": "Opens with the admissions work, for whoever holds 'admit children' by their own place in the school (the Office kind's tick by default; not the admin, who may do the work but is not asked to, #1025): new applications, parents' questions and each entry Class's claims to check in 'Waiting for you', counted in the bell. No attendance parts unless the person also takes attendance",
-     "at": "app/[school]/waiting.ts:199",
+     "at": "app/[school]/waiting.ts:202",
      "text": "own.then((codes) => (can({ codes }, \"pupils.admit\") ? admissionsItems(actor, slug, today) : NO_ADMISSIONS)),"
     }
    ],
@@ -11491,7 +11491,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it; what it shows follows what reaches this child for them (codes_for_child, #64). The school is the one in the address",
-     "at": "app/[school]/students/[studentId]/page.tsx:167",
+     "at": "app/[school]/students/[studentId]/page.tsx:172",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -11505,7 +11505,7 @@
      ],
      "result": "not-found",
      "note": "When the child in the address is not in the person's school. Shown beside the side menu",
-     "at": "app/[school]/students/[studentId]/page.tsx:180",
+     "at": "app/[school]/students/[studentId]/page.tsx:185",
      "text": "if (!student) notFound();"
     },
     {
@@ -11519,7 +11519,7 @@
      ],
      "result": "not-found",
      "note": "An address that is not a child's id at all (mistyped or cut short): 'This page doesn't exist.' beside the side menu (#202, gap 9).",
-     "at": "app/[school]/students/[studentId]/page.tsx:166",
+     "at": "app/[school]/students/[studentId]/page.tsx:171",
      "text": "if (!isUuid(studentId)) notFound();"
     }
    ],
@@ -15123,14 +15123,14 @@
      "label": "The issue (its address)",
      "to": null,
      "when": "A group that kept an issue's address; opens in a new tab",
-     "at": "app/team/FeedbackReview.tsx:240",
+     "at": "app/team/FeedbackReview.tsx:262",
      "toNote": "the GitHub issue the team made"
     },
     {
      "label": "The issue (its address, kept after the answer changed)",
      "to": null,
      "when": "A group no longer built that kept an issue's address; opens in a new tab",
-     "at": "app/team/FeedbackReview.tsx:254",
+     "at": "app/team/FeedbackReview.tsx:276",
      "toNote": "the GitHub issue the team made"
     }
    ],

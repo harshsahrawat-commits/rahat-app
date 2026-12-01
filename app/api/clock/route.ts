@@ -7,6 +7,9 @@ import { memoryOutcome, runMemoryClock } from "@/lib/memory/clock";
 import { memoryCopy } from "@/lib/memory/operations";
 import { recheckOutcome, runRecheckClock } from "@/lib/recheck/clock";
 import { leaversOutcome, runLeaversClock } from "@/lib/leaving/clock";
+import { runTransferClock, transferOutcome } from "@/lib/leaving/transfer-clock";
+import { fileServerPdf, printIssue } from "@/lib/documents/issuing";
+import { readDocumentLook } from "@/lib/documents/look-read";
 import { boardOutcome, runBoardClock } from "@/lib/board-circulars/watch";
 import { firecrawlFile, firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { readCircularPdf, readerOutcome, runReaderClock } from "@/lib/board-circulars/reader";
@@ -81,6 +84,14 @@ export async function POST(request: Request) {
   const recheck = await runRecheckClock(db);
   // A leaver's working files, the day after her last day: one quick call.
   const leavers = await runLeaversClock(db);
+  // A leaving child's progress record and cover page, from the evening of
+  // the last day: a few prints at most, started only before the moment to stop.
+  const transfer = await runTransferClock(db, {
+    look: (schoolId) => readDocumentLook(db, schoolId),
+    print: printIssue,
+    file: fileServerPdf,
+    stopBy: runStarted + STOP_STARTING_MS,
+  });
   // CBSE's page, once a day from early morning in India; a few downloads at
   // most, started only before the run's moment to stop. Off until switched on
   // (boardCircularsEnabled), when it reports itself skipped.
@@ -111,6 +122,7 @@ export async function POST(request: Request) {
     requestsOutcome(requests),
     recheckOutcome(recheck),
     leaversOutcome(leavers),
+    transferOutcome(transfer),
     // The circulars' parts count only when they ran: skipped (switched off,
     // outside the morning, or already done today) or with nothing to read,
     // they would turn a run whose every other part failed into a "partial".
@@ -125,14 +137,14 @@ export async function POST(request: Request) {
   if (started.data) {
     const finished = await db
       .from("clock_runs")
-      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, board, boardReading, feedback } })
+      .update({ finished_at: new Date().toISOString(), outcome, summary: { memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback } })
       .eq("id", started.data.id);
     if (finished.error) {
       console.error("[clock] recording the run's end failed:", finished.error.code, finished.error.message);
     }
   }
 
-  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, board, boardReading, feedback }, outcome === "failed" ? 500 : 200);
+  return answer({ ok: outcome !== "failed", outcome, memory, habits, documents, rahat, requests, recheck, leavers, transfer, board, boardReading, feedback }, outcome === "failed" ? 500 : 200);
 }
 
 type Outcome = "ok" | "partial" | "failed";

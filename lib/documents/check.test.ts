@@ -69,3 +69,11 @@ describe("checking a code", () => {
     expect(await checkIssuedDocument("K7P29QXM4DHT")).toEqual({ state: "failed" });
   });
 });
+
+describe("the check page names a leaving child's documents Rahat makes itself", () => {
+  it("a new school scanning Aarav's progress record or cover page reads their names, never a code", async () => {
+    const { CHECK_WORDS } = await import("./words");
+    expect(CHECK_WORDS.kinds.progress_record).toBe("Progress record");
+    expect(CHECK_WORDS.kinds.transfer_cover).toBe("School transfer package (cover page)");
+  });
+});

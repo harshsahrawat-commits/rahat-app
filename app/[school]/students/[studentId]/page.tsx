@@ -46,6 +46,8 @@ import { ERROR_COPY } from "./copy";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
+import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
+import TransferPackage from "./TransferPackage";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -121,7 +123,10 @@ export const metadata = { title: "Student — Rahat" };
  * children records the last day and the reason, and once recorded, the
  * office and whoever may issue for the child make the transfer certificate
  * from the school's own format (Leaving.tsx). The part shows the day and the
- * reason to everyone who may read the child's admission.
+ * reason to everyone who may read the child's admission. Then the school
+ * transfer package shows the office and the admin which documents stand and
+ * which still wait, and from the last day takes "Marked in UDISE+"
+ * (TransferPackage.tsx, L8b).
  */
 
 type Row = { label: string; value: string | null; numbers?: true };
@@ -301,6 +306,53 @@ export default async function StudentRecordPage({
   const tcFormats = mayMakeTc ? transferCertificateFormats(await readSchoolFormats(supabase, schoolId)) : [];
   const tcTerms = tcFormats.some((f) => f.needs.term) ? await readCardTerms(supabase, schoolId, today) : { terms: [], first: null };
   const terms = termsFor(settings);
+  // The school transfer package (L8b): for the office and the admin (who holds pupils.admit) once the last day is
+  // recorded, with "Marked in UDISE+" from that day until marked (migration 20261202120000).
+  const packageRows: PackageRow[] =
+    canChange && leaving?.leftOn && !takenBack
+      ? ((readData(await supabase.rpc("transfer_package", { p_school: schoolId, p_student: studentId })) ?? []) as PackageRow[])
+      : [];
+  const packageDay = packageRows[0];
+  // Which of his APAAR ID and PEN the cover page would leave blank, while it is still to come (reading 3 of the L8 plan).
+  const coverToCome = packageRows.some((r) => r.part === "cover_page" && r.applies && !r.ready);
+  const idsMissing = coverToCome ? (readData(await supabase.rpc("transfer_ids_missing", { p_school: schoolId, p_student: studentId })) ?? []) : [];
+  // Whether Rahat's clock will still make his progress record and cover page (transfer_packages_due()): the card
+  // promises them only then.
+  const rahatToCome = packageRows.some((r) => (r.part === "progress_record" || r.part === "cover_page") && r.applies && !r.ready);
+  const prefixSet = rahatToCome
+    ? Boolean(readData(await supabase.from("document_settings").select("number_prefix").eq("school_id", schoolId).maybeSingle())?.number_prefix)
+    : true;
+  const clock = packageDay ? transferClockState(packageDay.last_day, today, prefixSet) : "on";
+  let udise: "waiting" | { on: string } | null = null;
+  if (packageDay?.recorded && packageDay.last_day <= today) {
+    const waiting = readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? [];
+    if (udiseWaitingFor(waiting, studentId, packageDay.last_day)) udise = "waiting";
+    else {
+      // The mark of this leaving only: releases are kept per admission, and his newest admission is the one that ended.
+      const admission = readData(
+        await supabase
+          .from("student_admissions")
+          .select("id")
+          .eq("school_id", schoolId)
+          .eq("student_id", studentId)
+          .is("entered_in_error_at", null)
+          .order("admitted_on", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      );
+      const marked = admission
+        ? readData(
+            await supabase
+              .from("transfer_udise_releases")
+              .select("marked_at")
+              .eq("school_id", schoolId)
+              .eq("admission_id", admission.id)
+              .maybeSingle(),
+          )
+        : null;
+      if (marked) udise = { on: istDayOf(marked.marked_at) };
+    }
+  }
   // Leave: recording is for a child on the roll; the part shows to whoever records or has a leave to read.
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
@@ -523,6 +575,8 @@ export default async function StudentRecordPage({
             today={today}
           />
         ) : null}
+
+        {packageRows.length > 0 ? <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} /> : null}
 
         {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}
 
