@@ -507,15 +507,23 @@ begin
         from public.lessons l
         join public.academic_sessions ses on ses.id = l.session_id and ses.school_id = l.school_id
         join public.teaching_groups tg on tg.id = l.teaching_group_id and tg.school_id = l.school_id
-       where l.school_id = p_school and l.staff_id = p_staff and coalesce(l.valid_to, ses.ends_on) > v_left
+       where l.school_id = p_school and l.staff_id = p_staff and coalesce(l.valid_to, ses.ends_on) >= v_after
          and (tg.closed_on is null or tg.closed_on > v_after)
       union
+      -- A class handed over with Apply, while its group still runs after the day.
       select c.teaching_group_id
         from public.notice_plan_changes c
+        join public.teaching_groups tg on tg.id = c.teaching_group_id and tg.school_id = c.school_id
+        join public.academic_sessions ses on ses.id = tg.session_id and ses.school_id = tg.school_id
        where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'group' and c.last_change <> 'given_back'
+         and ses.ends_on >= v_after and (tg.closed_on is null or tg.closed_on > v_after)
     ) g
     left join lateral (
-      select c.staff_id, c.from_on
+      -- A hand-over not yet begun moves with the day being typed, as
+      -- notice_plan_follows_last_day() moves it once the day is saved.
+      select c.staff_id,
+             case when c.from_on > v_today then greatest(v_next, v_today + 1, coalesce(hs.joined_on, v_next))
+                  else c.from_on end as from_on
         from public.notice_plan_changes c
         -- Only a colleague still here then: one whose own last day comes first takes nothing.
         join public.staff hs on hs.id = c.staff_id and hs.school_id = c.school_id
@@ -657,11 +665,18 @@ begin
   -- the day, or, for a membership that begins after the day and so is
   -- removed, held from its first day or not yet given a date.
   return query
-  select distinct on (a.id) 'test'::text, a.id, a.conducted_on, a.name, a.teaching_group_id
+  -- Its name and day only when the person may read the test (assessments_read):
+  -- otherwise the group alone, so the list tells nobody more.
+  select distinct on (a.id) 'test'::text, a.id,
+         case when rd.ok then a.conducted_on end, case when rd.ok then a.name end, a.teaching_group_id
     from public.subject_enrollments se
     join public.assessments a on a.teaching_group_id = se.teaching_group_id and a.school_id = se.school_id
     join public.marks mk on mk.assessment_id = a.id and mk.student_id = p_student
     join public.academic_sessions ses on ses.id = se.session_id and ses.school_id = se.school_id
+    cross join lateral (
+      select a.teaching_group_id in (select public.groups_i_may_mark())
+             or (a.published_at is not null and a.teaching_group_id in (select public.groups_i_see_published())) as ok
+    ) rd
    where se.school_id = p_school and se.student_id = p_student and se.status = 'active'
      and se.teaching_group_id is not null and se.valid_to is null
      and p_day between ses.starts_on and ses.ends_on

@@ -24030,6 +24030,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a class handed over to Mr Rao that has not begun moves with the day being typed: typed ten days later, Mr Rao takes it from the day after that", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'group', $3, $4, $5::date + 1, $6)`,
+            [S1, w.sharma, s.grpPriA, w.rao, w.typed, adm],
+          );
+          const later = one(await client.query<{ d: string; after: string }>(`select ($1::date + 10)::text as d, ($1::date + 11)::text as after`, [w.typed]));
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, later.d), "lesson").map((r) => [r.group_id, r.person_id, r.on_day])).toEqual([[s.grpPriA, w.rao, later.after]]);
+        });
+      });
+
+      it("a class handed over with Apply whose group closes the day after her last day is not listed", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query("update lessons set valid_to = $2::date where teaching_group_id = $1 and staff_id = $3", [s.grpPriA, w.typed, w.sharma]);
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by)
+             values ($1, $2, 'group', $3, $4, $5::date + 1, $6)`,
+            [S1, w.sharma, s.grpPriA, w.rao, w.typed, adm],
+          );
+          await client.query("update teaching_groups set closed_on = $2::date + 1 where id = $1", [s.grpPriA, w.typed]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, w.typed), "lesson")).toEqual([]);
+        });
+      });
+
+      it("a last day typed in the past leaves out her class whose lessons ended yesterday", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const days = one(await client.query<{ past: string; yesterday: string }>(`select (${TODAYD} - 3)::text as past, (${TODAYD} - 1)::text as yesterday`));
+          await client.query("update lessons set valid_to = $2::date where teaching_group_id = $1 and staff_id = $3", [s.grpPriA, days.yesterday, w.sharma]);
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, days.past), "lesson")).toEqual([]);
+        });
+      });
+
       it("her files in her Deleted list are counted too, since they pass to Mr Rao with the rest", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);
@@ -24137,7 +24181,39 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           expect(rows.filter((r) => r.item === "group").map((r) => r.ref)).toContain(w.club);
           expect(rows.filter((r) => r.item === "signing").map((r) => r.ref)).toEqual([w.signing]);
           expect(rows.filter((r) => r.item === "notice").map((r) => [r.ref, r.on_day])).toEqual([[w.notice, "2099-01-10"]]);
-          expect(rows.filter((r) => r.item === "test").map((r) => [r.ref, r.title])).toEqual([[w.quiz, "Chess quiz"]]);
+          // The office may not open the unpublished Chess quiz (assessments_read), so it is named by its group alone (#1150 review).
+          expect(rows.filter((r) => r.item === "test").map((r) => [r.ref, r.title, r.on_day])).toEqual([[w.quiz, null, null]]);
+        });
+      });
+
+      it("the admin, who keeps Chess club's marks, sees the Chess quiz by its name and day; the office, who may not open it before it is published, does not", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          const tomorrow = one(await client.query<{ d: string }>(`select (${TODAYD} + 1)::text as d`)).d;
+          await as(ADM);
+          expect((await childStands(w.today)).filter((r) => r.item === "test").map((r) => [r.title, r.on_day])).toEqual([["Chess quiz", tomorrow]]);
+          await as(OFF);
+          expect((await childStands(w.today)).filter((r) => r.item === "test").map((r) => [r.title, r.on_day])).toEqual([[null, null]]);
+        });
+      });
+
+      it("Mrs Sharma's notice to 3-A waiting on Aarav's family is listed for the admin, and left out for the office, who did not send it", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const sharma = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [TPRI, S1])).id;
+          const trip = await insId(
+            `insert into notices (school_id, sender_staff_id, sender_user_id, sender_name, request_key, audience, section_id,
+                                  audience_label, title, body, due_on, level, recipient_count)
+             values ($1, $2, $3, 'Mrs Sharma', gen_random_uuid(), 'section', $4, '3-A', 'Trip money', 'Please send it.', '2099-01-12', 'waiting', 1)
+             returning id`,
+            [S1, sharma, TPRI, s.secPriA],
+          );
+          await client.query("insert into notice_recipients (school_id, notice_id, student_id, on_rahat) values ($1, $2, $3, true)", [S1, trip, s.stuPriA]);
+          await as(ADM);
+          expect((await childStands(w.today)).filter((r) => r.item === "notice").map((r) => r.ref).sort()).toEqual([w.notice, trip].sort());
+          await as(OFF);
+          expect((await childStands(w.today)).filter((r) => r.item === "notice").map((r) => r.ref)).toEqual([w.notice]);
         });
       });
 
