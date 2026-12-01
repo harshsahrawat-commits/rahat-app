@@ -176,6 +176,21 @@ export const NIGHTLY_RUN_MODEL = "claude-opus-5-5";
 export const NIGHTLY_RUN_EFFORT = "high";
 
 /**
+ * The model of the fortnightly review of Feedback and ideas
+ * (lib/feedback/review.ts; docs/adapting-plan.md, section 5.8, F2): every two
+ * weeks it reads what staff and parents at every school sent the Rahat team,
+ * puts alike pieces together across schools and gives each group a first
+ * look. The nightly run's model, as the plan proposes: like the night it
+ * connects many people's words and nobody is waiting for it, so it goes
+ * through Message Batches at half the usual price. A proposal to test with the
+ * owner; no paid run has used it yet.
+ */
+export const FEEDBACK_REVIEW_MODEL: string = NIGHTLY_RUN_MODEL;
+
+/** Sent with FEEDBACK_REVIEW_MODEL: "high", as the nightly run, until the owner's test settles it. */
+export const FEEDBACK_REVIEW_EFFORT = NIGHTLY_RUN_EFFORT;
+
+/**
  * The model that reads a school's letterhead from a picture of its own paper
  * ("Read it from your paper", lib/documents/letterhead-reader.ts): the name
  * and up to three lines, the nearest of three layouts and four fonts, and a
