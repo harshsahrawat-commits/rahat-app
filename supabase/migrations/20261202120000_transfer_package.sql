@@ -59,10 +59,13 @@ grant select (id, name) on public.schools to service_role;
 
 -- ── 3. A transfer certificate, by its title ──────────────────────────────
 -- The same test as looksLikeTransferCertificate() in lib/admissions/leaving.ts,
--- which finds the school's TC format by its name.
+-- which finds the school's TC format by its name. Written with the letters,
+-- digits and underscore of JavaScript's \b rather than Postgres's \m and \M,
+-- which count letters such as é as part of a word, so the two agree on every
+-- title (the tenant-isolation suite runs the same titles through both).
 create or replace function public.transfer_is_tc_title(p_title text) returns boolean
 language sql immutable set search_path = '' as $$
-  select coalesce(p_title ~* '\mtransfer\M|\mleaving\M|\mT\.?\s?C\.?(?![a-z])', false);
+  select coalesce(p_title ~* '(^|[^a-z0-9_])(transfer|leaving)($|[^a-z0-9_])|(^|[^a-z0-9_])t\.?\s?c\.?(?![a-z])', false);
 $$;
 revoke execute on function public.transfer_is_tc_title(text) from public, anon, authenticated, service_role;
 comment on function public.transfer_is_tc_title(text) is
@@ -149,6 +152,18 @@ begin
   cards as (
     select count(*) as n, max(s.issued_on) as last_on from standing s where s.kind = 'report_card'
   ),
+  -- Whether a part applies does not depend on who reads: a report card or a
+  -- character certificate printed for him applies for his family too, ready
+  -- for them only once shown, so the office and the family count alike.
+  printed as (
+    select i.kind, i.title, i.issued_on from public.issued_documents i
+     where i.school_id = p_school and i.student_id = p_student and i.pdf_file_id is not null
+       and not exists (select 1 from public.issued_documents n where n.replaces_id = i.id and n.pdf_file_id is not null)
+  ),
+  applying as (
+    select exists (select 1 from printed x where x.kind = 'report_card') as has_cards,
+           exists (select 1 from printed x where x.kind = 'certificate' and x.title ~* '\mcharacter\M' and x.issued_on >= v_since) as has_character
+  ),
   progress as (
     select s.id, s.number, s.issued_on from standing s
      where s.kind = 'progress_record' and s.issued_on >= v_last order by s.issued_at desc limit 1
@@ -169,14 +184,14 @@ begin
   select 'transfer_certificate'::text, true, tc.id is not null, tc.id, tc.number, tc.issued_on, v_last, v_recorded
     from (select 1) one left join tc on true
   union all
-  select 'report_cards', cards.n > 0, cards.n > 0, null::uuid, null::text, cards.last_on, v_last, v_recorded from cards
+  select 'report_cards', applying.has_cards, cards.n > 0, null::uuid, null::text, cards.last_on, v_last, v_recorded from cards, applying
   union all
   select 'progress_record', true, progress.id is not null, progress.id, progress.number, progress.issued_on, v_last, v_recorded
     from (select 1) one left join progress on true
   union all
-  select 'character_certificate', character_layout.has or character_cert.id is not null, character_cert.id is not null,
+  select 'character_certificate', character_layout.has or applying.has_character, character_cert.id is not null,
          character_cert.id, character_cert.number, character_cert.issued_on, v_last, v_recorded
-    from character_layout left join character_cert on true
+    from character_layout cross join applying left join character_cert on true
   union all
   select 'cover_page', true, cover.id is not null, cover.id, cover.number, cover.issued_on, v_last, v_recorded
     from (select 1) one left join cover on true;
@@ -266,12 +281,14 @@ language sql stable security definer set search_path = '' as $$
     and (not exists (select 1 from printed)
          or exists (select 1 from public.transfer_cover_parts(p_school, p_student) x, printed
                      where x.shown_at > printed.issued_at)),
+    -- Only a printed correction holds the name (issued_documents_one_correction),
+    -- so a try whose printing failed does not stop the next one replacing it.
     (select printed.id from printed
-      where not exists (select 1 from public.issued_documents n where n.replaces_id = printed.id));
+      where not exists (select 1 from public.issued_documents n where n.replaces_id = printed.id and n.pdf_file_id is not null));
 $$;
 revoke execute on function public.transfer_cover_wanted(uuid, uuid) from public, anon, authenticated, service_role;
 comment on function public.transfer_cover_wanted(uuid, uuid) is
-  'Whether a leaving child''s transfer package cover page is due (L8): once this leaving''s progress record is printed, while no cover is printed, or again when a document the cover lists reached his family after the printed one; with that printed cover, which the new one replaces (empty when an unprinted try already names it). An unprinted try in the last hour holds it. Called only by the transfer package functions.';
+  'Whether a leaving child''s transfer package cover page is due (L8): once this leaving''s progress record is printed, while no cover is printed, or again when a document the cover lists reached his family after the printed one; with that printed cover, which the new one replaces. An unprinted try in the last hour holds it. Called only by the transfer package functions.';
 
 -- Children whose recorded last day has come (from 6 PM India time on the day
 -- itself, so the day's attendance is in) within the last 60 days, at a school

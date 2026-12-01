@@ -36,6 +36,7 @@ import {
   isValidSettingValue,
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
+import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24140,6 +24141,123 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             expect(await hintFrom("select * from transfer_udise_waiting($1)", [S1]), uid).toBe("transfer_not_allowed");
             expect((await client.query("select id from transfer_udise_releases")).rowCount, uid).toBe(0);
           }
+        });
+      });
+
+      it("transfer_is_tc_title() knows a transfer certificate by its name exactly as lib/admissions/leaving.ts does", async () => {
+        for (const { name, tc } of TC_TITLE_CASES) {
+          expect(one(await client.query<{ tc: boolean }>("select transfer_is_tc_title($1) as tc", [name])).tc, name).toBe(tc);
+        }
+      });
+
+      it("a cover page whose printing failed does not stop the next one replacing the first, so his family is left with one cover page", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          await rahatIssues("progress_record");
+          const first = await rahatIssues("transfer_cover");
+          await backdate(first.id, "issued_at = issued_at - interval '1 day'");
+          await certificate(as, "Transfer certificate", true);
+          await asServer();
+          // Started two hours ago, replacing the first, and never printed.
+          const failed = one(await client.query<{ id: string }>("select id from transfer_issue_start($1, $2, 'transfer_cover', $3)", [S1, s.stuPriA, sha(randomUUID())]));
+          await backdate(failed.id, "issued_at = issued_at - interval '2 hours'");
+          await asServer();
+          const third = await rahatIssues("transfer_cover");
+          await client.query("reset role");
+          expect(one(await client.query<{ r: string | null }>("select replaces_id as r from issued_documents where id = $1", [third.id])).r).toBe(first.id);
+          await as(GPAR);
+          const docs = (await client.query<{ number: string; replaced_by: string | null }>("select number, replaced_by from parent_child_documents($1)", [s.stuPriA])).rows;
+          expect(docs.find((d) => d.number === first.number)?.replaced_by).toBe(third.number);
+        });
+      });
+
+      it("a report card and a character certificate printed but not yet shown to his family apply for them too, not ready, so the office and the family count out of the same five", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          await as(P1);
+          const card = await startIssue({ kind: "report_card", title: "Term 1 report card" });
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [card.id, await serverFile("issued")]);
+          await certificate(as, "Character certificate");
+          await as(OFF);
+          const office = marks(await pkg());
+          await as(GPAR);
+          const family = marks(await pkg());
+          expect([office.report_cards, office.character_certificate]).toEqual([[true, true], [true, true]]);
+          expect([family.report_cards, family.character_certificate]).toEqual([[true, false], [true, false]]);
+        });
+      });
+
+      it("a correction of his TC printed but not yet shown to his family leaves them the TC they were shown, still ready, while the office sees the correction", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate", true);
+          await as(P1);
+          const fix = one(await client.query<{ id: string; number: string }>(
+            "select id, number from start_issue($1, 'certificate', 'Transfer certificate', $2, null, null, $3, $4)",
+            [S1, s.stuPriA, tc.id, sha(randomUUID())],
+          ));
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [fix.id, await serverFile("issued")]);
+          await as(GPAR);
+          const family = (await pkg()).find((r) => r.part === "transfer_certificate");
+          expect([family?.ready, family?.number]).toEqual([true, tc.number]);
+          await as(OFF);
+          expect((await pkg()).find((r) => r.part === "transfer_certificate")?.number).toBe(fix.number);
+        });
+      });
+
+      it("a package sent to the new school may carry only Aarav's own printed documents: not another child's, nor one of his still being printed", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-1));
+          await as(P1);
+          const other = await startIssue({ title: "Transfer certificate", student: s.stuPriB });
+          const unprinted = await startIssue({ title: "Character certificate" });
+          await asServer();
+          await client.query("select finish_issue($1, $2)", [other.id, await serverFile("issued")]);
+          const SEND = "select record_transfer_package_send($1, $2, 'office@newschool.test', $3::uuid[], null)";
+          expect(await hintFrom(SEND, [S1, s.stuPriA, [other.id]])).toBe("transfer_send_documents");
+          expect(await hintFrom(SEND, [S1, s.stuPriA, [unprinted.id]])).toBe("transfer_send_documents");
+        });
+      });
+
+      it("Rahat's \"show to the family\" shows only its own progress record or cover page: his TC printed and not yet shown stays hidden from his family", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(10));
+          const tc = await certificate(as, "Transfer certificate");
+          await asServer();
+          await client.query("select transfer_issue_shown($1)", [tc.id]);
+          await client.query("reset role");
+          expect(one(await client.query<{ v: string | null }>("select family_visible_from as v from issued_documents where id = $1", [tc.id])).v).toBeNull();
+        });
+      });
+
+      it("a child who left and was admitted again is no longer due a progress record or cover page for the leaving he came back from", async () => {
+        await inTx(async (as) => {
+          await as(null);
+          await prefix();
+          await recordLeaving(as, await dayIs(-5));
+          await asServer();
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBeGreaterThan(0);
+          await client.query("reset role");
+          await client.query(
+            `insert into student_admissions (school_id, student_id, admitted_on, class_level_id)
+             select school_id, student_id, ${TODAYD} - 1, class_level_id from student_admissions
+              where student_id = $1 and entered_in_error_at is null order by admitted_on desc limit 1`,
+            [s.stuPriA],
+          );
+          await asServer();
+          expect((await client.query("select 1 from transfer_packages_due(500) where student_id = $1", [s.stuPriA])).rowCount).toBe(0);
         });
       });
 
