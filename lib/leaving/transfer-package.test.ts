@@ -232,6 +232,12 @@ describe("the family's school transfer package in Documents", () => {
     expect(familyPackage("Aarav", office, docs)).toEqual({ line: "Aarav's school transfer package: 4 of 4 ready", ids: ["tp", "tc", "rc1", "pr"] });
   });
 
+  it("for a parent who also works in the office, a TC from Aarav's earlier stay at the school never stands in for this stay's TC still hidden from his family", () => {
+    const office = rows.map((r) => (r.part === "transfer_certificate" ? { ...r, issue_id: "tc-new", number: "NGPS/CT/2026-27/0012" } : r));
+    const docs = [doc("tp", "transfer_cover"), doc("pr", "progress_record"), doc("old", "certificate", null, "NGPS/CT/2025-26/0004"), doc("rc1", "report_card")];
+    expect(familyPackage("Aarav", office, docs)).toEqual({ line: "Aarav's school transfer package: 3 of 4 ready", ids: ["tp", "rc1", "pr"] });
+  });
+
   it("shows nothing for a child who is not leaving", () => {
     expect(familyPackage("Aarav", [], [])).toBeNull();
   });

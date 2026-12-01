@@ -10,7 +10,6 @@
  * Pure: no Supabase, no React.
  */
 
-import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { dayInWords } from "@/lib/school/dates";
 import type { WaitingItem } from "@/lib/waiting/items";
 
@@ -162,19 +161,14 @@ export function familyPackage(firstName: string, rows: readonly PackageRow[], do
   const numbers = new Set(documents.map((d) => d.number));
   const standing = (d: FamilyDocument) => d.replacedBy === null || !numbers.has(d.replacedBy);
   // A parent who also works in the office (pupils.admit) is given the office's view by transfer_package(), which
-  // names a correction printed but not yet shown to families. Then the TC or character certificate the family was
-  // shown is the newest standing one of its name in their own list, as the cover page lists it.
-  const shownInstead: Record<string, (d: FamilyDocument) => boolean> = {
-    transfer_certificate: (d) => looksLikeTransferCertificate(d.title),
-    character_certificate: (d) => /\bcharacter\b/i.test(d.title),
-  };
+  // names a correction printed but not yet shown to families. Then the part holds the copy the family was shown that
+  // this correction replaces, as the cover page lists it; never another document only because of its name.
   const ready = (part: string): string[] => {
     const r = rows.find((x) => x.part === part);
     if (!r || !r.applies || !r.ready) return [];
     if (r.issue_id && listed.has(r.issue_id)) return [r.issue_id];
-    const named = shownInstead[part];
-    const own = named ? documents.find((d) => d.kind === "certificate" && standing(d) && named(d)) : undefined;
-    return own ? [own.id] : [];
+    const shown = r.number ? documents.find((d) => d.replacedBy === r.number && standing(d)) : undefined;
+    return shown ? [shown.id] : [];
   };
   const cards = rows.some((r) => r.part === "report_cards" && r.applies)
     ? documents.filter((d) => d.kind === "report_card" && standing(d)).map((d) => d.id).reverse()
