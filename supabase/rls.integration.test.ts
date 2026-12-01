@@ -24046,6 +24046,23 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("a hand-over Rahat kept on its own day when her saved last day moved shows that day, with no new day typed", async () => {
+        await inTx(async (as) => {
+          const w = await setUp(as);
+          await as(null);
+          const adm = one(await client.query<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [ADM, S1])).id;
+          await client.query("update staff set left_on = $2::date + 10 where id = $1", [w.sharma, w.typed]);
+          await client.query(
+            `insert into notice_plan_changes (school_id, leaver_id, kind, teaching_group_id, staff_id, from_on, applied_by, last_change)
+             values ($1, $2, 'group', $3, $4, $5::date + 1, $6, 'kept')`,
+            [S1, w.sharma, s.grpPriA, w.rao, w.typed, adm],
+          );
+          const kept = one(await client.query<{ d: string }>(`select ($1::date + 1)::text as d`, [w.typed])).d;
+          await as(ADM);
+          expect(ofKind(await stands(w.sharma, null), "lesson").map((r) => [r.group_id, r.person_id, r.on_day])).toEqual([[s.grpPriA, w.rao, kept]]);
+        });
+      });
+
       it("a class handed over with Apply whose group closes the day after her last day is not listed", async () => {
         await inTx(async (as) => {
           const w = await setUp(as);

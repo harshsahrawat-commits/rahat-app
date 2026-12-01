@@ -338,6 +338,7 @@ language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   v_left date;
+  v_saved date;
   v_today date := (now() at time zone 'Asia/Kolkata')::date;
   v_after date;
   v_next date;
@@ -349,7 +350,7 @@ begin
       using errcode = 'insufficient_privilege', hint = 'leaving_not_admin';
   end if;
   -- The day being typed, or else the one saved.
-  select coalesce(p_day, st.left_on), st.user_id into v_left, v_user
+  select coalesce(p_day, st.left_on), st.left_on, st.user_id into v_left, v_saved, v_user
     from public.staff st where st.id = p_staff and st.school_id = p_school;
   if v_left is null then
     return;
@@ -519,17 +520,21 @@ begin
          and ses.ends_on >= v_after and (tg.closed_on is null or tg.closed_on > v_after)
     ) g
     left join lateral (
-      -- A hand-over not yet begun moves with the day being typed, as
-      -- notice_plan_follows_last_day() moves it once the day is saved.
-      select c.staff_id,
-             case when c.from_on > v_today then greatest(v_next, v_today + 1, coalesce(hs.joined_on, v_next))
-                  else c.from_on end as from_on
+      -- A hand-over not yet begun moves with a day typed in place of the
+      -- saved one, as notice_plan_follows_last_day() moves it once that day
+      -- is saved; otherwise it keeps its own day (one Rahat kept included).
+      select c.staff_id, hd.d as from_on
         from public.notice_plan_changes c
-        -- Only a colleague still here then: one whose own last day comes first takes nothing.
         join public.staff hs on hs.id = c.staff_id and hs.school_id = c.school_id
+        cross join lateral (
+          select case when c.from_on > v_today and p_day is not null and p_day is distinct from v_saved
+                      then greatest(v_next, v_today + 1, coalesce(hs.joined_on, v_next))
+                      else c.from_on end as d
+        ) hd
        where c.school_id = p_school and c.leaver_id = p_staff and c.kind = 'group'
          and c.teaching_group_id = g.teaching_group_id and c.last_change <> 'given_back'
-         and (hs.left_on is null or hs.left_on >= v_after)
+         -- Only a colleague still here on that day: one whose own last day comes first takes nothing.
+         and (hs.left_on is null or hs.left_on >= hd.d)
        order by c.applied_at desc, c.id
        limit 1
     ) hand on true
