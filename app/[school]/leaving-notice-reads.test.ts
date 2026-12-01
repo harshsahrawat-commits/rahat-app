@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
-import { readOpenFamilyNotices } from "./leaving-notice-reads";
+import { readOpenFamilyNotices, readUdiseWaiting } from "./leaving-notice-reads";
 
 const notice = (id: string, studentId: string) => ({
   id,
@@ -60,5 +60,31 @@ describe("the office's list of families' notices", () => {
       },
     });
     expect(await readOpenFamilyNotices({ supabase: supabase as never, schoolId: "s1" })).toEqual([]);
+  });
+});
+
+describe("the office's UDISE+ reminder list", () => {
+  it("lists Aarav, whose last day has come, with his TC's number and date, for the school asked about", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "office-1" },
+      responses: {
+        "rpc.transfer_udise_waiting": {
+          data: [{ student_id: "aarav", full_name: "Aarav Mehta", last_day: "2026-12-15", tc_number: "NGPS/CT/2026-27/0004", tc_issued_on: "2026-12-14" }],
+          error: null,
+        },
+      },
+    });
+    expect(await readUdiseWaiting({ supabase: supabase as never, schoolId: "s1" })).toEqual([
+      { studentId: "aarav", name: "Aarav Mehta", lastDay: "2026-12-15", tcNumber: "NGPS/CT/2026-27/0004", tcIssuedOn: "2026-12-14" },
+    ]);
+    expect(supabase.calls.find((c) => c.method === "rpc")?.args[0]).toEqual({ p_school: "s1" });
+  });
+
+  it("a refused read is an error, never an empty list", async () => {
+    const supabase = createMockSupabase({
+      user: { id: "office-1" },
+      responses: { "rpc.transfer_udise_waiting": { data: null, error: { code: "42501", message: "denied" } } },
+    });
+    await expect(readUdiseWaiting({ supabase: supabase as never, schoolId: "s1" })).rejects.toThrow();
   });
 });
