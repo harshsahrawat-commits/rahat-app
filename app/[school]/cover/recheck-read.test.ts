@@ -124,9 +124,28 @@ describe("readRecheckCards", () => {
       period: "Period 4",
       lesson: expect.stringContaining("Maths"),
       sections: [expect.any(String)],
+      // An absence stands behind it: Mr Mehta is away, not gone (L6b).
+      teacherLeft: false,
     });
     // Raised at 00:30 in India on the 23rd, after midnight UTC's 22nd.
     expect(shown[1]).toMatchObject({ step: "put_back", raisedOn: TODAY, substitute: "Mr Das" });
+  });
+
+  it("says Mr Das's Put back stands in for a teacher who has left when its substitution has no absence behind it, and Ms Rao's Call off for one who is away", async () => {
+    const left: MockResponses = {
+      ...DATA,
+      "substitutions.select": (chain) => {
+        const base = (DATA["substitutions.select"] as (c: CallRecord[]) => { data: Record<string, unknown>[] })(chain);
+        return { data: base.data.map((s) => (s.id === "s3" && "absence_id" in s ? { ...s, absence_id: null } : s)) };
+      },
+    };
+    const shown = await readRecheckCards(actor(left), TODAY, "07:30");
+    expect(shown.map((c) => [c.id, c.teacherLeft])).toEqual([
+      ["c1", false],
+      ["c3", true],
+      ["c5", false],
+      ["c7", false],
+    ]);
   });
 
   it("leaves out a Call off once its period is over, and a Put back once its period has begun", async () => {

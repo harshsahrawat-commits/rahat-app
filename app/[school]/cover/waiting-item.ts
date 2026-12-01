@@ -36,9 +36,9 @@ export function coverWaitingItems(slug: string, needs: readonly CoverNeedDay[], 
  * One item for each teacher whose lessons in the person's Sections will have
  * no teacher in the next 14 days, because her last day passes and nobody has
  * taken them over (#1106): due on the first such day, opening the
- * Substitution page on it. It stays until the admin gives each lesson to
- * another teacher in the timetable, since a substitute can be confirmed only
- * for a teacher who is away. Before her last day it says to do that the day
+ * Substitution page on it. It stays until each such lesson has a substitute
+ * for its day (confirm_cover(), L6b) or the admin gives it to another teacher
+ * in the timetable. Before her last day it says to give them away the day
  * after: a change in the timetable starts the day it is made.
  */
 export function leftWaitingItems(slug: string, left: readonly LeftNeed[], today: string, terms: Terms): WaitingItem[] {

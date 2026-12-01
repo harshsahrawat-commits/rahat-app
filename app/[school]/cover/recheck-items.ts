@@ -28,6 +28,8 @@ export type RecheckCardView = {
   lesson: string;
   /** The Sections the lesson's group draws from: "4-A". */
   sections: string[];
+  /** The lesson's teacher has left the school by that day: the cover has no absence behind it (L6b). */
+  teacherLeft: boolean;
 };
 
 export function recheckWaitingItems(slug: string, cards: readonly RecheckCardView[], today: string, terms: Terms): WaitingItem[] {
@@ -38,7 +40,7 @@ export function recheckWaitingItems(slug: string, cards: readonly RecheckCardVie
     return {
       key: `recheck:${c.id}`,
       what: c.step === "call_off" ? w.callOff(c.substitute, c.period, c.lesson, when) : w.putBack(c.substitute, c.period, c.lesson, when),
-      detail: c.step === "call_off" ? w.callOffDetail(sections) : w.putBackDetail(c.sections.length === 1 ? sections : null, c.teacher),
+      detail: c.step === "call_off" ? w.callOffDetail(sections) : w.putBackDetail(c.sections.length === 1 ? sections : null, c.teacher, c.teacherLeft),
       dueOn: c.onDate,
       arrivedOn: c.raisedOn,
       arrived: null,

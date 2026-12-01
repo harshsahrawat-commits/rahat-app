@@ -16,7 +16,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
-import { readLeavingStands } from "./leaving-read";
+import { readFilesReceiver, readLeavingStands } from "./leaving-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
 
 // One member of staff (#225, docs/staff-kinds.md section 8): their details,
@@ -80,12 +80,14 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const titles = readData(titlesRes) ?? [];
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
-  const [roles, work, stands, notices] = await Promise.all([
+  const [roles, work, stands, notices, files] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
-    // What stands on them after their last day, once one is saved (C3).
+    // What stands on them after their last day, once one is saved (C3, L7b).
     person.left_on ? readLeavingStands(supabase, found.id, staffId) : [],
     readOpenNotices(supabase, found.id, staffId),
+    // Who receives their working files, once a last day is saved, for someone who signs in (L7a).
+    person.left_on && person.user_id ? readFilesReceiver(supabase, found.id, staffId) : null,
   ]);
   const mine = work.get(staffId) ?? { teaching: [], duties: [] };
 
@@ -178,6 +180,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         abilityChoices={abilityChoices}
         abilitiesOpen={abilitiesOpen}
         stands={stands}
+        files={files}
       />
     </div>
   );

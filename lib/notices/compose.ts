@@ -252,6 +252,12 @@ export function noticesCopy(terms: Terms) {
       noReplyYet: "No reply yet",
       noReply: "No reply",
     },
+    /** Notices still collecting answers that a colleague who left passed to the person (L7a). */
+    held: {
+      heading: "Notices you took over from colleagues who left",
+      intro: "You can remind the ones who haven't done it yet, or withdraw the notice, until its deadline.",
+      from: (name: string) => `From ${name}`,
+    },
     kinds: {
       school: "Parents of the whole school",
       classes: `Parents of some ${terms.Classes}`,

@@ -277,15 +277,18 @@ export function coverCopy(t: Terms) {
     /**
      * A teacher whose last day has passed, whose lessons nobody has taken
      * over (#1106): on the Substitution page and in "Waiting for you". A
-     * substitute is confirmed only for a teacher who is away
-     * (confirm_cover()), so the way out is the admin's timetable.
+     * substitute can be confirmed for each day (confirm_cover(), L6b) until
+     * the admin gives the lessons to another teacher in the timetable.
      */
     left: {
       heading: "Lessons of teachers who have left",
-      hint: "A substitution here is only for a teacher who is away. Until the admin gives each of these lessons to another teacher in School set-up › Timetable, find someone to take the class.",
-      /** Her last day has passed (today is after it); otherwise the page is looking ahead. */
-      lastDay: (day: string, passed: boolean) =>
-        passed ? `Their last day was ${day}. Nobody teaches these lessons now.` : `Their last day is ${day}. Nobody teaches these lessons after it.`,
+      hint: "Until the admin gives each of these lessons to another teacher in School set-up › Timetable, choose a substitute for the day. Confirm saves them with the rest.",
+      /**
+       * Her last day has passed (today is after it); otherwise the page is
+       * looking ahead. It claims no more: each row says whether a substitute
+       * teaches it, since one can be confirmed for each day (L6b).
+       */
+      lastDay: (day: string, passed: boolean) => (passed ? `Their last day was ${day}.` : `Their last day is ${day}.`),
       /**
        * A change in the timetable starts the day it is made
        * (app/actions/setup-lessons.ts), so giving a lesson away before her
@@ -338,6 +341,9 @@ export function coverCopy(t: Terms) {
         // Her leave ends early (cancelled, or back sooner), so the class a colleague held for it is hers again (migration
         // 20261122010000). Not by name either: the lesson's teacher is her by now, or still the colleague until the day before.
         plan_ended: () => "Its own teacher teaches it again: their leave ends earlier than planned.",
+        // Apply on the plan for a leaver's notice period, or her last day moved after it, gave the lesson that day to
+        // another teacher, or moved a colleague's own lesson for a swap (migration 20261201120000). Not "on leave": she has left.
+        notice_plan: () => "The timetable changed for that day, so this substitution is no longer needed.",
       },
       /** Called off because the school closed that day, and the closure since taken back: the cover stays off. */
       offReopened: "It was called off when the school closed that day. That day is a school day again.",
@@ -353,7 +359,8 @@ export function coverCopy(t: Terms) {
       },
       /** The Section's Class teacher. */
       inClass: (name: string, period: string, section: string, when: string) => `${name} takes ${period} in ${section} ${when}`,
-      inClassDetail: (lesson: string, teacher: string, times: string) => `${lesson} · ${teacher} is away · ${times}`,
+      /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
+      inClassDetail: (lesson: string, teacher: string, times: string, left: boolean) => `${lesson} · ${teacher} ${left ? "has left the school" : "is away"} · ${times}`,
       openClass: "Open Your Class",
     },
     /**
@@ -368,8 +375,9 @@ export function coverCopy(t: Terms) {
       callOffDetail: (sections: string) => `The calendar now closes that day for ${sections}. The substitution stands until you call it off.`,
       putBack: (who: string, period: string, lesson: string, when: string) => `Put ${who}'s substitution for ${period}, ${lesson} back ${when}?`,
       /** A lesson of one Section names it; one drawn from several is open again once any of them is, so names none. */
-      putBackDetail: (sections: string | null, teacher: string) =>
-        sections === null ? `That day is a school day again, and ${teacher} is still away.` : `That day is a school day again for ${sections}, and ${teacher} is still away.`,
+      /** `left`: the lesson's teacher has left the school by that day (L6b), so is not away but gone. */
+      putBackDetail: (sections: string | null, teacher: string, left: boolean) =>
+        `That day is a school day again${sections === null ? "" : ` for ${sections}`}, and ${teacher} ${left ? "has left the school" : "is still away"}.`,
       /** When the lesson's group draws from no Section a name can be given to. */
       theClass: `this ${t.Class}`,
       action: { call_off: "Call off", put_back: "Put back" } satisfies Record<"call_off" | "put_back", string>,
@@ -393,7 +401,7 @@ export function coverCopy(t: Terms) {
       coverWhen: "Substitutions are arranged for today and the next 14 days.",
       past: "That period is already over.",
       pastChosen: "A period you chose is already over. Reload the page to see the periods that still need a substitute.",
-      teacherPresent: "The teacher is no longer away then. Reload the page.",
+      teacherPresent: "The teacher is no longer away then, or their last day has moved. Reload the page.",
       absenceOver: "That absence is already over.",
       note: "What happened is at most 300 characters.",
       newDay: "The day has changed since this page opened. Check the form and press again.",

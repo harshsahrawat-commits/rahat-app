@@ -36,7 +36,7 @@ import type { CoverKind } from "@/lib/timetable/suggest";
 import { coverCopy, whenSaid } from "./copy";
 
 /** Why a cover was called off (substitutions_cancelled_why_check). */
-export type CalledOffWhy = "changed" | "absence_withdrawn" | "substitute_away" | "lesson_ended" | "cancelled" | "school_closed" | "plan_applied" | "plan_ended";
+export type CalledOffWhy = "changed" | "absence_withdrawn" | "substitute_away" | "lesson_ended" | "cancelled" | "school_closed" | "plan_applied" | "plan_ended" | "notice_plan";
 
 /** One cover of today or the next 14 days, with its lesson in words. */
 export type CoverNewsRow = {
@@ -51,7 +51,7 @@ export type CoverNewsRow = {
   cancelledAt: string | null;
   cancelledBy: string | null;
   cancelledWhy: CalledOffWhy | null;
-  /** The lesson's own teacher, who is away. */
+  /** The lesson's own teacher, who is away, or has left the school by that day (teacherLeft). */
   teacherId: string;
   period: string;
   /** "HH:MM". */
@@ -78,6 +78,12 @@ export type CoverNewsRow = {
    * timetable change ended still tells why.
    */
   dayClosed: boolean;
+  /**
+   * Whether the cover stands in for a teacher who has left the school by that
+   * day rather than one who is away: it has no absence behind it
+   * (substitutions.absence_id is empty, confirm_cover(), L6b).
+   */
+  teacherLeft: boolean;
 };
 
 export type CoverNewsFacts = {
@@ -154,7 +160,7 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
       information.push({
         key: `cover-class:${r.id}`,
         what: w.inClass(r.substitute, r.period, mine.label, when),
-        detail: w.inClassDetail(r.lesson, r.teacher, times(r)),
+        detail: w.inClassDetail(r.lesson, r.teacher, times(r), r.teacherLeft),
         arrivedAt: r.confirmedAt,
         href: `/${slug}/your-class?section=${mine.id}`,
         action: w.openClass,
@@ -165,7 +171,8 @@ export function coverNews(slug: string, rows: readonly CoverNewsRow[], f: CoverN
   for (const r of rows) {
     // Whoever called it off knows, except when it went as a side effect of saying a colleague is back from a long leave
     // (plan_ended, leave_plan_end()): the approver who pressed "Back today" may be the substitute of a class that came back.
-    if (r.cancelledAt === null || r.cancelledWhy === null || r.onDate < f.today || (r.cancelledBy === f.me && r.cancelledWhy !== "plan_ended")) continue;
+    // So may the admin who pressed Apply on the plan for a leaver's notice period (notice_plan, apply_notice_plan()).
+    if (r.cancelledAt === null || r.cancelledWhy === null || r.onDate < f.today || (r.cancelledBy === f.me && r.cancelledWhy !== "plan_ended" && r.cancelledWhy !== "notice_plan")) continue;
     // On a day the calendar closes for the lesson's Sections there was nothing to cover, so a cover called off then is no
     // news, unless whoever arranges it called it off because of the closure (docs/recheck.md): then it is the news.
     if (r.dayClosed && r.cancelledWhy !== "school_closed") continue;

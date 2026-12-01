@@ -3,7 +3,7 @@ purpose: The agreed plan for what Rahat does when a member of staff or a child l
 read_when: Building any part of someone leaving the school (the notice period, the plan for the notice period, the list before a last day is saved, the school transfer package, what a leaver or a family keeps afterwards, the relieving letter, the day-after card), or adding a table that names a member of staff, a child or a family
 kind: plan
 delete_when: Every pull request in section 6 has merged and a living document describes leaving as built
-verified: 2026-11-30 at 7ad30f8
+verified: 2026-11-30 at 6a5f212
 ---
 # When someone leaves the school
 
@@ -176,16 +176,16 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 |---|---|---|---|
 | L1 | The agreed leaving design and its checks, written into `docs/` as this plan (deleted when the last pull request here merges) | no | Parallel |
 | L2 | The registry of every link a person can have, and the check that fails when a new table names a person without saying what happens on a last day (Part 2) | no | Parallel |
-| L3 | Safety net: from the day after a teacher's last day, each of her lessons nobody has taken over shows on the Substitution page as needing a teacher (#1106). A warning only: the database saves a substitute only for a teacher who is absent (`confirm_cover()`, `cover_teacher_present`; `substitutions.absence_id` is not null), so the fix it points to is the admin giving the lesson to another teacher in the timetable. Day-by-day substitutes for a leaver's lessons join L6 (coordinator, 29 Nov 22:19Z) | no | Parallel; Mac browser check |
+| L3 | Safety net: from the day after a teacher's last day, each of her lessons nobody has taken over shows on the Substitution page as needing a teacher (#1106). A warning only: until L6b's database change (20261201130000) the database saved a substitute only for a teacher who is absent (`confirm_cover()`, `cover_teacher_present`; `substitutions.absence_id` was not null), so the fix it points to is the admin giving the lesson to another teacher in the timetable. Day-by-day substitutes for a leaver's lessons join L6 (coordinator, 29 Nov 22:19Z) | no | Parallel; Mac browser check |
 | L4 | Rahat's emails can carry attached files (for L9 and L13). Built: `attachments` on `sendEmail()` and `sendTrackedEmail()`, `lib/email/resend.ts`; described in `docs/leaving.md` | no | Parallel |
 
 **The database lane, one at a time**
 
 | # | Pull request | Database change | Mark |
 |---|---|---|---|
-| L5 | The notice period: the school's two notice settings and the two days for leavers, "Give notice" on My details for staff, "Tell the school Aarav is leaving" for families, the short-notice warning (Part 1). In two pull requests: the database first (built: migration `20261130120000`, described in `docs/leaving.md`, "The notice period"), then the screens, with no database change, in two pull requests: staff first ("Give notice", the admin's Confirm, the principal told, the Notice period settings), then families | yes | In order, database slot; Mac |
-| L6 | The notice-period plan underneath: free periods, the one- or two-lesson swaps, the next Class teacher, and Apply, which hands everything over from the day after the last day (Part 3, answer A). Also: whoever arranges substitutions can confirm a day-by-day substitute for a leaver's lesson nobody has taken over (`confirm_cover()` accepting a teacher who has left by that day; moved here from L3) | yes | In order, after L5; Mac |
-| L7 | The list before Save for staff and for a child, and the handover of signatures, notices and working files to the post's next holder, else the admin (Part 4; #1107, #1108, #1109) | yes | In order, after L6 and L2; Mac |
+| L5 | The notice period: the school's two notice settings and the two days for leavers, "Give notice" on My details for staff, "Tell the school Aarav is leaving" for families, the short-notice warning (Part 1). In two pull requests: the database first (built: migration `20261130120000`, described in `docs/leaving.md`, "The notice period"), then the screens, with no database change, in two pull requests: staff first ("Give notice", the admin's Confirm, the principal told, the Notice period settings, #1139), then families ("Tell the school Aarav is leaving", the office's Record leaving filled in from it) | yes | In order, database slot; Mac |
+| L6 | In two parts, each a database pull request and then a code pull request (L6a's database part is #1143). L6a: the notice-period plan underneath: free periods, the one- or two-lesson swaps, the next Class teacher, and Apply, which hands everything over from the day after the last day (Part 3, answer A). L6b: whoever arranges substitutions can confirm a day-by-day substitute for a leaver's lesson nobody has taken over (`confirm_cover()` accepting a teacher who has left by that day; moved here from L3) | yes | In order, after L5; L6b after L6a; Mac |
+| L7 | The list before Save for staff and for a child, and the handover of signatures, notices and working files to the post's next holder, else the admin (Part 4; #1107, #1108, #1109). Ships as L7a (the handover on the day after) and L7b (the list before Save), each a database pull request and then a code pull request | yes | In order, after L6 and L2; Mac |
 | L8 | The school transfer package: this session's progress record, the cover page, "4 of 5 ready" for the office, the family's download, the UDISE+ reminder, and the record of each time it is sent (Part 7) | yes | In order, after L7; Mac |
 | L10 | What a family keeps for 90 days, and the two days' "Your time at the school" page for staff (Parts 8 and 9, answer C; #453) | yes; a sensitive change (signing in, children's data), reviewed on Opus 5.5 at high | In order, after L8; Mac |
 | L11 | The relieving letter, Rahat's first document about a member of staff (Part 9) | yes | In order, after L10; Mac |

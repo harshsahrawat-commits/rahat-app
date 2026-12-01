@@ -32,6 +32,7 @@ function row(over: Partial<CoverNewsRow> = {}): CoverNewsRow {
     teacher: "Mrs Sharma",
     taught: true,
     dayClosed: false,
+    teacherLeft: false,
     ...over,
   };
 }
@@ -159,6 +160,13 @@ describe("the Class teacher", () => {
     expect(news([{ ...maths, cancelledAt: "2026-11-17T02:30:00Z", cancelledBy: "mehta", cancelledWhy: "cancelled" }], { me: "sharma", classSections: new Set(["3a"]) }).information).toEqual([]);
   });
 
+  it("is told Mr Iyer has left the school, not that he is away, when the substitute takes a lesson of his after his last day", () => {
+    const maths = row({ teacherId: "iyer", teacher: "Mr Iyer", lesson: "Maths, 3-A", teacherLeft: true });
+    expect(news([maths], { me: "sharma", classSections: new Set(["3a"]) }).information).toEqual([
+      expect.objectContaining({ key: "cover-class:c1", detail: "Maths, 3-A · Mr Iyer has left the school · 8:40 am to 9:20 am, in Room 12" }),
+    ]);
+  });
+
   it("tells nobody else, and tells a Class teacher who covers it or whose lesson it is only once", () => {
     expect(news([row()], { me: "kapoor" })).toEqual({ waiting: [], information: [] });
     expect(news([row({ onDate: "2026-11-18" })], { me: "rao", classSections: new Set(["3a"]) }).information.map((i) => i.key)).toEqual(["cover-yours:c1"]);
@@ -198,6 +206,13 @@ describe("a lesson the school does not teach that day", () => {
     ]);
     // Any other reason: whoever called it off is not told what they did.
     expect(news([{ ...ended, cancelledWhy: "cancelled" }])).toEqual({ waiting: [], information: [] });
+  });
+
+  it("tells the substitute the timetable changed for that day when a leaving teacher's class is handed over, also when they pressed Apply", () => {
+    const handed = row({ onDate: "2026-11-19", cancelledAt: "2026-11-17T04:00:00Z", cancelledBy: "rao", cancelledWhy: "notice_plan" });
+    expect(news([handed]).information.map((i) => [i.key, i.what, i.detail])).toEqual([
+      ["cover-off:c1", "Your substitution for Period 2, English, 3-A on Thursday 19 November is called off", "The timetable changed for that day, so this substitution is no longer needed."],
+    ]);
   });
 
   it("tells both when whoever arranges cover called it off because the calendar now closes the day (docs/recheck.md)", () => {

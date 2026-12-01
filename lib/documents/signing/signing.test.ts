@@ -31,6 +31,7 @@ vi.mock("@/lib/email/signing-code", () => ({ sendSigningCode: mockSend }));
 import { SIGNING_WORDS } from "../words";
 import { isPrefix, signaturesPageOf } from "./pdf";
 import { completeSigning, requestSigningCode, signDocument, tapToComplete, withdrawSigning } from "./signing";
+import { signerWho } from "../words";
 
 const SCHOOL = "bbbbbbbb-0000-4000-8000-000000000001";
 const SIGNING = "bbbbbbbb-0000-4000-8000-0000000000a9";
@@ -258,6 +259,27 @@ describe("signing", () => {
     expect(adminNames()).not.toContain("complete_signing");
   });
 
+  it("stamps, emails and lines the signatures page with Mr Rao's name when he signs in place of a checker who has left", async () => {
+    const [first, second] = page().signers as Row[];
+    const { db } = fakeDb({ page: page({ signers: [{ ...first, holder_id: "rao", holder_name: "Arjun Rao" }, second] }) });
+    expect(await requestSigningCode(db, { signingId: SIGNING, userId: CHECKER, email: "rao@dev-school.test" }, COULDNT)).toEqual({ ok: true });
+    expect((mockSend.mock.calls[0]![0] as { name: string }).name).toBe("Arjun Rao");
+    expect(await signDocument(db, signInput(), COULDNT)).toEqual({ ok: true, completed: false, warning: null });
+    const htmls = mockPrintPdf.mock.calls.map((c) => c[0] as string);
+    expect(htmls[0]).toContain("Arjun Rao, Checked by");
+    expect(htmls[1]).toContain("1. Checked by: Arjun Rao");
+    expect(htmls.join("")).not.toContain("Anil Checker, Checked by");
+  });
+
+  it("lines a later place a leaver held under her own name on the printed signatures page, since who signs it in her stead may still change", async () => {
+    const [first, second] = page().signers as Row[];
+    const { db } = fakeDb({ page: page({ signers: [first, { ...second, holder_id: "rao", holder_name: "Arjun Rao" }] }) });
+    expect(await signDocument(db, signInput(), COULDNT)).toEqual({ ok: true, completed: false, warning: null });
+    const htmls = mockPrintPdf.mock.calls.map((c) => c[0] as string);
+    expect(htmls[1]).toContain("2. Principal: Meera Principal");
+    expect(htmls[1]).not.toContain("Arjun Rao");
+  });
+
   it("stamps a signer with a place in the document there, adding no signatures page", async () => {
     const box = { page: 1, x: 56.7, y: 400, w: 250, h: 54 };
     const { db } = fakeDb({ page: page({ signers: [{ ...(page().signers as Row[])[0], box }, (page().signers as Row[])[1]] }) });
@@ -387,5 +409,20 @@ describe("completing, tapping and withdrawing", () => {
     expect(await withdrawSigning(fake.db, SIGNING, COULDNT)).toEqual({ ok: false, error: e.notIssuer });
     fake = fakeDb({ withdraw: { hint: "signing_not_open" } });
     expect(await withdrawSigning(fake.db, SIGNING, COULDNT)).toEqual({ ok: false, error: e.notOpen });
+  });
+});
+
+// L7a: a leaver's place on a signing passes to her post's next holder.
+describe("who a signer's line names on the signing's page", () => {
+  const place = { userId: "sharma", name: "Mrs Sharma", holderId: "rao", holderName: "Mr Rao" };
+
+  it("names Mr Rao in place of Mrs Sharma once her last day has passed, and says it is the reader when it is him", () => {
+    expect(signerWho(place, "p1")).toBe("Mr Rao, in place of Mrs Sharma, who has left");
+    expect(signerWho(place, "rao")).toBe("Mr Rao (you), in place of Mrs Sharma, who has left");
+  });
+
+  it("names the signer alone while the place is still hers", () => {
+    expect(signerWho({ ...place, holderId: "sharma", holderName: "Mrs Sharma" }, "sharma")).toBe("Mrs Sharma (you)");
+    expect(signerWho({ ...place, holderId: null, holderName: null }, "p1")).toBe("Mrs Sharma");
   });
 });

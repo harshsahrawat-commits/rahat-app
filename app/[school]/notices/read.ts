@@ -66,13 +66,45 @@ export async function readSentNotices(actor: StaffActor): Promise<SentNotice[]> 
   }));
 }
 
+/** A notice still collecting answers that a colleague who left passed to the person (L7a), with its sender's name. */
+export type HeldNotice = SentNotice & { senderName: string };
+
+/**
+ * The notices still collecting answers that colleagues whose last day has
+ * passed left to the person: as their post's next holder or as the admin
+ * (notices_held_for_me(), migration 20261201140000). Never part of the
+ * notices they sent.
+ */
+export async function readHeldNotices(actor: StaffActor): Promise<HeldNotice[]> {
+  const rows = readData(await actor.supabase.rpc("notices_held_for_me", { s: actor.schoolId })) ?? [];
+  return rows.map((r) => ({
+    id: r.notice_id,
+    audience: r.audience as NoticeAudience,
+    audienceLabel: r.audience_label,
+    title: r.title,
+    sentAt: r.sent_at,
+    dueOn: r.due_on,
+    level: r.level as NoticeLevel,
+    withdrawnAt: r.withdrawn_at,
+    recipients: r.recipient_count,
+    noSignIn: r.no_sign_in_count,
+    done: r.done_count,
+    toParents: reachesParents(r.audience as NoticeAudience),
+    asksReply: r.asks_reply,
+    replies: r.reply_count,
+    senderName: r.sender_name,
+  }));
+}
+
 export type OneNotice = SentNotice & {
   body: string;
   leadDays: number | null;
   urgent: boolean;
   senderName: string;
-  /** The signed-in person sent it, or their staff record did: they may withdraw it. */
+  /** The signed-in person sent it, or their staff record did, or they hold it for a sender who has left (L7a): they may remind and withdraw. */
   mine: boolean;
+  /** It is the person's only because its sender left and they hold it now (L7a): it still says she sent it. */
+  takenOver: boolean;
   /** What it was sent to, so "Withdraw and correct" can fill the form in again. */
   targets: string[];
   /** The family's reply to a notice that asked for one, or null. */
@@ -114,6 +146,8 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
           .limit(1),
       ) ?? [])[0]
     : undefined;
+  const sent = n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId);
+  const held = !sent && (readData(await actor.supabase.rpc("notice_held_by_me", { p_notice: id })) ?? false);
   const audience = n.audience as NoticeAudience;
   const one = (v: string | null) => (v ? [v] : []);
   const targets =
@@ -147,8 +181,10 @@ export async function readNotice(actor: StaffActor, id: string, userId: string):
     done,
     toParents: reachesParents(audience),
     senderName: n.sender_name,
-    // By their account, or by their staff record for a notice loaded from the school's history (#443).
-    mine: n.sender_user_id === userId || (n.sender_staff_id !== null && n.sender_staff_id === actor.staffId),
+    // By their account, or by their staff record for a notice loaded from the school's history (#443);
+    // or, once its sender's last day has passed, held by her post's next holder or the admin (L7a).
+    mine: sent || held,
+    takenOver: held,
     targets,
     asksReply: n.asks_reply,
     replies: replied ? 1 : 0,

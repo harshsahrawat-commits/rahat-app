@@ -22,7 +22,7 @@ import { ArrowLeft } from "lucide-react";
 import { completeSigningByTap, requestCodeToSign, signWithCode, withdrawDocumentSigning } from "@/app/actions/signing";
 import Button from "@/components/ui/Button";
 import type { SigningView } from "@/lib/documents/signing/signing";
-import { COULDNT_REACH, SIGNING_SCREEN_WORDS as w, SIGNING_WORDS, signedAtInWords, TYPED_NAME_MAX } from "@/lib/documents/words";
+import { COULDNT_REACH, SIGNING_SCREEN_WORDS as w, SIGNING_WORDS, signedAtInWords, signerWho, TYPED_NAME_MAX } from "@/lib/documents/words";
 import { TextButton } from "../../admin/ui/buttons";
 import { TextField, WIDTH } from "../../admin/ui/fields";
 
@@ -56,7 +56,7 @@ export default function SigningScreen({
   // The next signer in order, for "Their turn".
   const next = open ? (view.signers.find((x) => x.signedAt === null) ?? null) : null;
 
-  const [typedName, setTypedName] = useState(mine?.name ?? "");
+  const [typedName, setTypedName] = useState(mine?.holderName ?? mine?.name ?? "");
   const [useImage, setUseImage] = useState(hasImage);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
@@ -125,7 +125,7 @@ export default function SigningScreen({
   const placeState = (x: SigningView["signers"][number]) => {
     if (x.signedAt) return w.signedAt(signedAtInWords(x.signedAt));
     if (!open || x.id !== next?.id) return w.notYet;
-    return x.userId === me ? w.yourTurn : w.turn;
+    return (x.holderId ?? x.userId) === me ? w.yourTurn : w.turn;
   };
 
   return (
@@ -186,7 +186,7 @@ export default function SigningScreen({
                 <li key={x.id} className="flex flex-col rounded-md bg-surface px-3 py-2 text-[15px] leading-[1.45]">
                   <span className="font-medium text-text">
                     {x.position}. {x.role}
-                    {x.name ? ` · ${x.userId === me ? w.you(x.name) : x.name}` : ""}
+                    {signerWho(x, me) ? ` · ${signerWho(x, me)}` : ""}
                   </span>
                   <span className={x.signedAt ? "text-text" : "text-muted"}>{placeState(x)}</span>
                 </li>

@@ -6592,6 +6592,158 @@ export type Database = {
           },
         ]
       }
+      leaver_files: {
+        Row: {
+          chosen_at: string | null
+          chosen_by: string | null
+          chosen_id: string | null
+          passed_at: string | null
+          passed_documents: string[]
+          passed_to: string | null
+          school_id: string
+          staff_id: string
+        }
+        Insert: {
+          chosen_at?: string | null
+          chosen_by?: string | null
+          chosen_id?: string | null
+          passed_at?: string | null
+          passed_documents?: string[]
+          passed_to?: string | null
+          school_id: string
+          staff_id: string
+        }
+        Update: {
+          chosen_at?: string | null
+          chosen_by?: string | null
+          chosen_id?: string | null
+          passed_at?: string | null
+          passed_documents?: string[]
+          passed_to?: string | null
+          school_id?: string
+          staff_id?: string
+        }
+        Relationships: []
+      }
+      notice_plan_changes: {
+        Row: {
+          applied_at: string
+          applied_by: string
+          assignment_ids: string[]
+          changed_at: string
+          ended: Json
+          from_on: string
+          id: string
+          kind: string
+          last_change: string
+          leaver_id: string
+          lesson_id: string | null
+          made_lessons: string[]
+          post_id: string | null
+          school_id: string
+          section_id: string | null
+          staff_id: string
+          teaching_group_id: string | null
+          to_period_id: string | null
+          to_weekday: number | null
+          whole_lessons: string[]
+        }
+        Insert: {
+          applied_at?: string
+          applied_by: string
+          assignment_ids?: string[]
+          changed_at?: string
+          ended?: Json
+          from_on: string
+          id?: string
+          kind: string
+          last_change?: string
+          leaver_id: string
+          lesson_id?: string | null
+          made_lessons?: string[]
+          post_id?: string | null
+          school_id: string
+          section_id?: string | null
+          staff_id: string
+          teaching_group_id?: string | null
+          to_period_id?: string | null
+          to_weekday?: number | null
+          whole_lessons?: string[]
+        }
+        Update: {
+          applied_at?: string
+          applied_by?: string
+          assignment_ids?: string[]
+          changed_at?: string
+          ended?: Json
+          from_on?: string
+          id?: string
+          kind?: string
+          last_change?: string
+          leaver_id?: string
+          lesson_id?: string | null
+          made_lessons?: string[]
+          post_id?: string | null
+          school_id?: string
+          section_id?: string | null
+          staff_id?: string
+          teaching_group_id?: string | null
+          to_period_id?: string | null
+          to_weekday?: number | null
+          whole_lessons?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_plan_changes_applied_by_school_id_fkey"
+            columns: ["applied_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_leaver_id_school_id_fkey"
+            columns: ["leaver_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_lesson_id_school_id_fkey"
+            columns: ["lesson_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "lessons"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_section_id_school_id_fkey"
+            columns: ["section_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "sections"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_staff_id_school_id_fkey"
+            columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_teaching_group_id_school_id_fkey"
+            columns: ["teaching_group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_plan_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notice_recipients: {
         Row: {
           done_at: string | null
@@ -10850,7 +11002,7 @@ export type Database = {
       }
       substitutions: {
         Row: {
-          absence_id: string
+          absence_id: string | null
           cancelled_at: string | null
           cancelled_by: string | null
           cancelled_why: string | null
@@ -10864,7 +11016,7 @@ export type Database = {
           staff_id: string
         }
         Insert: {
-          absence_id: string
+          absence_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           cancelled_why?: string | null
@@ -10878,7 +11030,7 @@ export type Database = {
           staff_id: string
         }
         Update: {
-          absence_id?: string
+          absence_id?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
           cancelled_why?: string | null
@@ -11669,6 +11821,10 @@ export type Database = {
         Args: { p_absence: string; p_class_teachers: Json; p_groups: Json }
         Returns: number
       }
+      apply_notice_plan: {
+        Args: { p_class_teachers: Json; p_groups: Json; p_staff: string }
+        Returns: number
+      }
       arranges_for_staff: {
         Args: { p_from: string; p_school: string; p_staff: string; p_to: string }
         Returns: boolean
@@ -11888,6 +12044,16 @@ export type Database = {
           what: string
         }[]
       }
+      child_leaving_stands: {
+        Args: { p_day: string; p_school: string; p_student: string }
+        Returns: {
+          group_id: string | null
+          item: string
+          on_day: string | null
+          ref: string
+          title: string | null
+        }[]
+      }
       children_i_class_teach: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -11973,7 +12139,9 @@ export type Database = {
         Returns: string
       }
       // Called only inside staff_leaving_stands() (no grant to anyone).
-      cover_arrangers_on: { Args: { p_day: string; p_school: string; p_section: string }; Returns: string[] }
+      cover_arrangers_on:
+        | { Args: { p_day: string; p_school: string; p_section: string }; Returns: string[] }
+        | { Args: { p_day: string; p_leaver: string; p_school: string; p_section: string }; Returns: string[] }
       create_document: {
         Args: {
           p_body?: Json
@@ -12226,6 +12394,7 @@ export type Database = {
         }[]
       }
       file_readable: { Args: { p_file: string }; Returns: boolean }
+      files_receiver_choices: { Args: { p_school: string; p_staff: string }; Returns: string[] }
       // Rahat's server only (the service role).
       finish_issue: { Args: { p_file: string; p_issue: string }; Returns: undefined }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
@@ -12807,6 +12976,10 @@ export type Database = {
       // Kept by hand as nullable: null for anyone but the notice's sender,
       // the principal and the admin (migration 20261111210000).
       notice_done_count: { Args: { p_notice_id: string }; Returns: number | null }
+      notice_held_by_me: { Args: { p_notice: string }; Returns: boolean }
+      choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
+      // Rahat's server only (the service role).
+      documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {
@@ -12860,6 +13033,26 @@ export type Database = {
       }
       // Called only inside the notices' functions (no grant to anyone).
       notice_whole_school: { Args: { s: string }; Returns: boolean }
+      notices_held_for_me: {
+        Args: { s: string }
+        Returns: {
+          asks_reply: boolean
+          audience: string
+          audience_label: string
+          done_count: number
+          due_on: string | null
+          level: string
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+          reply_count: number
+          sender_name: string
+          sent_at: string
+          title: string
+          withdrawn_at: string | null
+        }[]
+      }
+      notices_i_hold: { Args: Record<PropertyKey, never>; Returns: string[] }
       notices_i_sent: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand as nullable: a teacher's send carries their name and
       // Rahat's carries none, and a child not placed has no Section
@@ -13997,6 +14190,20 @@ export type Database = {
         Args: { s: string; u: string }
         Returns: boolean
       }
+      signings_passed_for_me: {
+        Args: { p_school_id: string }
+        Returns: {
+          // Kept by hand as nullable: a function's columns carry no "may be empty".
+          issue_id: string
+          number: string
+          role_label: string | null
+          sent_at: string
+          sent_by_name: string | null
+          signing_id: string
+          title: string
+          waiting_for: string
+        }[]
+      }
       signings_waiting_for_me: {
         Args: { p_school_id: string }
         Returns: {
@@ -14016,21 +14223,37 @@ export type Database = {
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }
       // Kept by hand as nullable: each kind of row fills only its own columns.
-      staff_leaving_stands: {
-        Args: { p_school: string; p_staff: string }
-        Returns: {
-          dept_id: string | null
-          group_id: string | null
-          item: string
-          on_day: string | null
-          period_id: string | null
-          person_id: string | null
-          ref: string
-          takers: string[]
-          title: string | null
-          until_day: string | null
-        }[]
-      }
+      staff_leaving_stands:
+        | {
+            Args: { p_school: string; p_staff: string }
+            Returns: {
+              dept_id: string | null
+              group_id: string | null
+              item: string
+              on_day: string | null
+              period_id: string | null
+              person_id: string | null
+              ref: string | null
+              takers: string[]
+              title: string | null
+              until_day: string | null
+            }[]
+          }
+        | {
+            Args: { p_day: string | null; p_school: string; p_staff: string }
+            Returns: {
+              dept_id: string | null
+              group_id: string | null
+              item: string
+              on_day: string | null
+              period_id: string | null
+              person_id: string | null
+              ref: string | null
+              takers: string[]
+              title: string | null
+              until_day: string | null
+            }[]
+          }
       staff_meetings: {
         Args: { s: string }
         Returns: {

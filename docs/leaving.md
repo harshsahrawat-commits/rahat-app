@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-11-30 at 7ad30f8
+verified: 2026-12-01 at 1623ce1
 ---
 # When someone leaves the school
 
@@ -124,7 +124,7 @@ told first is settled by the Save or Record leaving that follows, and one
 that comes after them is refused or taken back with its own words.
 
 The screens (L5's second pull request; the words and sums in
-`lib/leaving/notice.ts`):
+`lib/leaving/notice.ts` and `lib/leaving/family-notice.ts`):
 
 - **Mrs Gupta, on My details**, has "Leaving the school": "Give notice" with
   her last day and a note for the admin (`app/[school]/me/GiveNotice.tsx`,
@@ -145,13 +145,103 @@ The screens (L5's second pull request; the words and sums in
   the admin's banner and on the edit form (counted from the notice, or from
   today when there is none, as for Mr Khan), and is still saved. The edit
   form says nothing when it moves a last day already saved, or for a day
-  already past, which catches the records up.
+  already past, which catches the records up. The office sees the same words
+  for a family's notice short of `family_notice_days`.
+- **Aarav's parents**, on his page, have "Leaving the school": "Tell the
+  school Aarav is leaving" with his last day, the reason and the new school
+  if they know it (`app/parent/LeavingSection.tsx`,
+  `/api/parent/children/[studentId]/leaving`), then the notice and "Take
+  back" until the office records the leaving. Parents cannot read the
+  school's settings, so their page names no number of days.
+- **The office** (whoever records a child leaving by their own place, not the
+  admin, as for admissions: #1025) has an item in Waiting for you for each
+  family's open notice, from the day it can be recorded: the day it was told,
+  or 60 days before the last day when that is later, since Record leaving
+  takes a day at most 60 days ahead (`LEAVING_DAYS_AHEAD`, an application
+  rule; `withdraw_student()` sets no limit ahead). On Aarav's page the notice
+  shows above Record leaving, which is filled in with his last day, once it
+  can be recorded, and the family's reason. A notice for a child with no open
+  admission (one ended as entered in error leaves the notice open) brings no
+  item, since there is nothing to record.
 - **School set-up, Settings** has "Notice period", the two boxes for staff
   and families; an empty box is Rahat's 30 days. `leaver_access_days` gets
   its box with L10, when it starts to do something.
 
-The family's screens ("Tell the school Aarav is leaving" on his page, and the
-office's Record leaving filled in from it) follow in the next pull request.
+## The plan for the notice period
+
+Once Mrs Gupta's last day is saved, the admin sees how her classes carry on
+from the day after it (the plan's Part 3, built in L6; the admin's screen,
+"After Mrs Gupta leaves", is L12). Rahat proposes and the admin applies.
+
+- **The plan** (`lib/leaving/notice-plan.ts`, pure). Each of her classes goes
+  to a colleague who already teaches its subject and is free in all its
+  periods, by the long-leave plan's rules with no end date
+  (`lib/leave/long-leave-plan.ts`, with `subjectOnly`): the school's
+  substitution order, at most its "substitutions a day" of extra periods on
+  any one day, never the principal unless the school allows it. A period a
+  colleague is already booked as a substitute in, on any day from the
+  handover on, is not free, as the timetable's guard counts it (one for
+  her own lessons too: Apply calls it off only after moving a swap's
+  lessons). A colleague
+  with a last day of their own, or who joins after the handover day, takes
+  nothing. Where nobody is free, Rahat
+  looks for a swap: a colleague who teaches the subject and whose clash is
+  one or two of their own lessons, each of which can move to a period of the
+  week where the colleague, that lesson's Sections and its room are free
+  (the same day first); only a lesson that has begun by the handover day
+  moves, as Apply allows. Swaps follow the same order as the classes: the
+  principal only when nobody else's swap fits, then the fewest moves, then
+  the school's substitution order. Each Section she is Class teacher of on
+  her last day gets a proposed next Class teacher, by the long-leave plan's
+  stand-in rule, judged by every post colleagues hold from the handover day
+  on, whatever day it begins; a Section the admin has already given a Class
+  teacher from that day or a later one is left out (`classTeachersForPlan()`). What is left becomes a new teacher's job, in words the admin can
+  copy (`hireWords()`), and each colleague's week is shown as it is now,
+  with the plan and with the swaps.
+- **The read** (`app/[school]/admin/staff/[staffId]/notice-plan-read.ts`)
+  makes the plan from the timetable of the session the handover day falls
+  in: the day after her last day, never before tomorrow (`handoverDay()`,
+  the day Apply records). A class or post
+  Apply has handed over already is not planned again.
+- **Apply** (`app/actions/notice-plan.ts`, the admin's alone) makes the plan
+  again and hands over only what the admin saw: each class Rahat found a
+  colleague for, a swap's class only when the admin approved that swap
+  (`noticeItems()`), and each Class teacher post with a next holder. If the
+  plan changed since the page opened, nothing is applied. The database's
+  `apply_notice_plan()` (migration `20261201120000_notice_plan_apply.sql`)
+  checks everything again, all or nothing, with every check the timetable's
+  guards make, and takes the lock the Save of her last day takes. From the
+  day after her last day (or the colleague's joining day, if later): an
+  approved swap's lessons move to their new periods; her lessons of each
+  class become the colleague's (a lesson of hers that only begins later is
+  given whole), and the colleague's teaching assignment
+  covers them; substitutions already arranged for those lessons from then
+  are called off; the colleague's Class teacher post begins. Her refusals
+  are worded in `lib/leaving/notice-plan-refusals.ts`.
+- **A moved last day moves the handover** (check 10). Each change is a row of
+  `notice_plan_changes`, which the admin, she and the colleague read. Moving
+  her last day later or sooner moves every handover that has not begun to
+  the day after the new last day; clearing it gives back everything that has
+  not begun, and a handover that has begun stays. The last day is always
+  saved. Each row moves on its own: one the timetable cannot follow (a clash
+  on the new days), or one whose lessons or post the admin changed in the
+  timetable after Apply, is left as it is and marked kept, and the admin
+  changes it in the timetable. So is one whose new day would pass the set
+  end of a lesson or teaching assignment it handed over, because that part
+  could not be made again if the day came back. A lesson of hers that a
+  moved day split, and that a sooner day reaches back before, goes back to
+  the colleague whole. The two triggers that do this,
+  `staff_left_a_notice_plan_waits` and
+  `staff_left_notice_plan_comes_sooner`, are named so they run on either side
+  of `staff_left_back` and `staff_left_ends_assignments`.
+
+## The list before Save
+
+Once the day is saved, the person's page shows the same kinds for the saved day, leaving out a class whose hand-over has already begun; the list for a day being typed still shows such a class, with the colleague teaching it. Before the admin saves a member of staff's last day, the edit form on the Staff page and the person's page lists, for the day being typed, what would stand on them after it and where each goes (`staff_leaving_stands(school, staff, day)`, migrations `20261201150000` and `20261201160000`; `app/[school]/admin/staff/LeavingPreview.tsx`). Both lists show these kinds besides substitutions, meetings, leave, requests and department jobs: each class she teaches (handed over with Apply, and to whom, or not, and who arranges its substitutes), her Class teacher posts and who holds each after her, signatures waiting on her and who signs in her place, her notices still collecting answers and who can remind about them besides the admin, and how many working files she has and whom they pass to (counted only: the admin never reads their names). It asks the same rules the day after uses (`signing_place_next_holder()`, `notice_next_holders()`, `leaver_files_receiver_on()`), for the day after the typed day, leaving her out of who arranges substitutions (`cover_arrangers_on(school, section, day, leaver)`) as the save would, so the list and what happens agree. A day typed in the past still lists the posts, jobs and headships the save would end. For a day typed in the past, the day after hers has already gone, so whoever takes each post, job, headship or leave decision is found on today instead, and a colleague whose own last day has passed since is never named (#1151). Once a last day is saved, the person's page also lets the admin choose the colleague who receives her working files from exactly those Rahat accepts (`files_receiver_choices()`, `choose_files_receiver()`; `FilesReceiver.tsx`).
+
+Before the office records a child leaving, "Record leaving" lists what already depends on him after the typed day (`child_leaving_stands()`; `app/[school]/students/[studentId]/ChildLeavingPreview.tsx`): his groups, which end; a test after the day with a mark of his, which would refuse the save (first, as it is what to settle; named, with its day, only when the person may open the test, else by its group alone); notices waiting on his family, documents being signed for him, meetings that invite him by name and open requests about him or his family, which go on. Notices, signings and requests appear only when the person may already read them, and meetings only when the person organised them, so the list tells nobody more than Rahat already shows them. It moves nothing.
+
+`lib/leaving/list-before-save.ts` says, for each row of the registry below that is not simply kept, which line of either list shows it or why none does; its test fails when a row has neither.
 
 ## Emails that carry files
 
@@ -245,7 +335,7 @@ whose access has closed.
 | document_shares | user_id | staff | closes | A document shared with her: from the day after her last day she can no longer open it, as she reads nothing of the school. The row stays. | `document_access()` |
 | document_shares | shared_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_signatures | user_id | account | kept | The certificate of a signature she gave, write-once. |  |
-| document_signers | user_id | account | open | A signing waiting for her signature gets stuck: she can no longer sign, and nobody is told. | L7, #1107 |
+| document_signers | user_id | account | moves | A place she still has to sign is signed, from the day after her last day, by her post's next holder: for a place titled Class teacher, the Class teacher then of the child's Section when she was its Class teacher; else the principal when she was the principal, else the admin. The row stays hers, so a last day moved later gives it back; the signature records who signed, and the issuer can read whom the place passed to (`signings_passed_for_me()`). The next holder reads the signing only while her place waits on an open signing, never what she already signed. | `signing_place_holder()`, `signing_reaches_me()` |
 | document_signings | sent_by | staff | kept | A record of who did it, kept with their name. |  |
 | document_signings | tapped_by | account | kept | A record of who did it, kept with their name. |  |
 | document_signings | withdrawn_by | staff | kept | A record of who did it, kept with their name. |  |
@@ -287,28 +377,35 @@ whose access has closed.
 | leave_plan_changes | ended_by | staff | kept | A record of who did it, kept with their name. |  |
 | leave_staff_days | staff_id | staff | kept | Her leave days and balances are kept. |  |
 | leave_staff_days | updated_by | staff | kept | A record of who did it, kept with their name. |  |
-| lessons | staff_id | staff | open | Her timetable lessons stay hers after her last day and go untaught. The Substitution page lists them under "Lessons of teachers who have left", and the Waiting list tells whoever arranges substitution, until the admin gives each lesson to another teacher in the timetable (L3). Handing them over day by day comes with L6. | L6, #1106 |
+| leaver_files | staff_id | staff | kept | The record of her working files: whom the admin chose and what passed to whom, kept for the admin and for her two read-only days (L10). | `documents_pass_on_leavers()` |
+| leaver_files | chosen_id | staff | kept | The colleague the admin chose to receive someone's files, who comes before the one given her Class teacher post with the plan for her notice period (a Class teacher set in Roles alone does not count, #1153); if their own last day comes first, the files go to that Class teacher, else the admin. | `leaver_files_receiver()` |
+| leaver_files | chosen_by | account | kept | A record of who did it. |  |
+| leaver_files | passed_to | account | kept | Who received her files, kept as a record; the files themselves are theirs now. |  |
+| lessons | staff_id | staff | open | Each lesson of hers that the admin hands over with Apply on the plan for her notice period ends on her last day, and the colleague's begins the day after; a moved last day moves both (`apply_notice_plan()`, L6). One not handed over stays hers and shows on the Substitution page under "Lessons of teachers who have left", with a card in Waiting for you for whoever arranges substitution (L3), until each of her lessons still to come has a substitute for its day (`confirm_cover()`, L6b). | L6b, #1106 |
 | marks | student_id | child | kept | His marks are kept. A test held after his last day with a mark for him refuses the leaving. | `withdraw_student()` |
 | meeting_cant_come | student_id | child | kept | A family's "I can't come", kept. |  |
 | meeting_cant_come | staff_id | staff | kept | Her "I can't come", kept. |  |
 | meeting_cant_come | answered_by | account | kept | A record of who did it, kept with their name. |  |
-| meeting_invites | targets | several | open | A meeting that invites Aarav by name keeps inviting his family after his last day (`audience_children()` drops only an archived child). An invitation to Mrs Sharma by name stops reaching her after her last day, as a staff group does (`meeting_reaches_staff()`). The list before Save shows each one of his still to come. | L7 |
+| meeting_invites | targets | several | open | A meeting that invites Aarav by name keeps inviting his family after his last day (`audience_children()` drops only an archived child). An invitation to Mrs Sharma by name stops reaching her after her last day, as a staff group does (`meeting_reaches_staff()`). The list before Save shows those still to come that the person reading it organised (`child_leaving_stands()`). | L7 |
 | meetings | organiser_staff_id | staff | stops | A meeting or class she organises is not held after her last day; her page tells the admin. | `staff_leaving_stands()` |
 | note_tellings | student_id | child | kept | Who was told about a note on his record, kept. |  |
 | note_tellings | writer_user_id | staff | kept | A record of who did it, kept with their name. |  |
 | note_tellings | sent_by | account | kept | A record of who did it, kept with their name. |  |
 | note_tellings | wrong_by | account | kept | A record of who did it, kept with their name. |  |
-| notice_copies | staff_id | staff | open | Her copy of a notice's template is in her Workspace, which nobody can hand over yet. | L7, #1108 |
+| notice_copies | staff_id | staff | moves | Her copy of a notice's template is a working file in her Workspace: it passes with her other files the day after her last day, and the row stays hers. | `documents_pass_on_leavers()` (L7a, #1108) |
 | notice_files | student_id | child | kept | A file his family gave in answer to a notice, kept on his record. |  |
 | notice_files | staff_id | staff | kept | A file she gave in answer to a notice, kept as the sender's reply. |  |
 | notice_files | given_by | account | kept | A record of who did it, kept with their name. |  |
-| notice_recipients | student_id | child | open | A notice still waiting for his family's reply stays open, and the sender's count shows them as not done. | L7, L14 |
+| notice_plan_changes | leaver_id | staff | kept | What the plan for her notice period handed over from the day after her last day, kept as applied; a moved last day moves it, a cleared one gives back what has not begun. | `notice_plan_follows_last_day()` |
+| notice_plan_changes | staff_id | staff | kept | What a leaving colleague's plan gave her, kept as applied; the teaching and post it gave her end with the rest on her own last day. | `staff_left_ends_assignments()` |
+| notice_plan_changes | applied_by | staff | kept | A record of who did it, kept with their name. |  |
+| notice_recipients | student_id | child | open | A notice still waiting for his family's reply stays open, and the sender's count shows them as not done; the list before Save shows it. | L7b, L14 |
 | notice_recipients | staff_id | staff | open | A notice still waiting for her answer stays open, and the sender's count shows her as not done. | L15, L14 |
 | notice_recipients | done_by | account | kept | A record of who did it, kept with their name. |  |
 | notice_recipients | replied_by | account | kept | A record of who did it, kept with their name. |  |
-| notices | sender_staff_id | staff | open | Her notices still collecting answers have no owner: only the sender can remind or withdraw. | L7, #1109 |
+| notices | sender_staff_id | staff | moves | Her notices still collecting answers can be reminded, withdrawn and read (with what came with them and the files given in answer), from the day after her last day, by the next holder of what each was sent to (a Section's or a child's Class teacher, a teaching group's teacher, a department's head) and by the admin, who find them among the notices they hold, never among the notices they sent; the rest stay as she left them. Worked out when read, so a last day moved later gives them back. | `notice_held_by_me()`, `notices_i_hold()`, `notices_held_for_me()` |
 | notices | sender_user_id | staff | kept | Her sign-in on a notice she sent, kept as it was sent; what it still waits on is the row above. |  |
-| notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open. | L7, L14 |
+| notices | student_id | child | open | A notice to his family alone, still waiting for them, stays open; the list before Save shows it. | L7b, L14 |
 | onboarding_cases | added_by | team | kept | A Rahat team member, never a school's staff or family; kept with their name. |  |
 | pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. | `docs/pay.md` |
@@ -322,7 +419,7 @@ whose access has closed.
 | rahat_promise_reads | owner_user_id | staff | kept | Which of her notes Rahat read a promise from; no words. |  |
 | rahat_remembered_sign_ins | user_id | account | kept | Devices she asked Rahat to remember; nothing runs for her after her last day. |  |
 | rahat_reminders | user_id | staff | kept | Her reminders show only to her, so they stop showing; they are not erased. |  |
-| rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves. | L7, L14 |
+| rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves; it is hers alone, so the list before Save leaves it out. | L14 |
 | rahat_runs | user_id | account | kept | Numbers only (model, tokens, cost), kept when the chat goes. |  |
 | rahat_scheduled_tasks | user_id | account | open | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's keep running. | L10 |
 | rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. |  |
@@ -349,14 +446,14 @@ whose access has closed.
 | request_messages | author_user_id | account | kept | A record of who did it, kept with their name. |  |
 | request_messages | author_staff_id | staff | kept | A record of who did it, kept with their name. |  |
 | request_recipients | staff_id | staff | moves | A request to her moves to the new Class teacher or teacher, or else to the office, and the asker is told. | `requests_upkeep()` |
-| request_recipients | student_id | child | open | A request to his family stays open after he leaves. | L7, L10 |
+| request_recipients | student_id | child | open | A request to his family stays open after he leaves; the list before Save shows it. | L7b, L10 |
 | request_recipients | claimed_by | staff | moves | A department's request she took is waiting for everyone in the department again. | `requests_upkeep()` |
 | request_recipients | accepted_by | account | kept | A record of who did it, kept with their name. |  |
-| request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | L7, L14 |
-| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody. | L7, L14 |
-| requests | asker_student_id | child | open | A message from his family stays open after he leaves. | L7, L10 |
+| request_standing_answers | author_staff_id | staff | open | Whether a typed answer she kept for parents is still given after her last day is not settled yet. | L14 |
+| requests | asker_staff_id | staff | open | A request she sent stays open, and its answer reaches nobody. | L14 |
+| requests | asker_student_id | child | open | A message from his family stays open after he leaves; the list before Save shows it. | L7b, L10 |
 | requests | sent_by | account | kept | A record of who did it, kept with their name. |  |
-| requests | about_student_id | child | open | A request about him stays open after he leaves. | L7, L14 |
+| requests | about_student_id | child | open | A request about him stays open after he leaves; the list before Save shows it. | L7b, L14 |
 | requests | closed_by | account | kept | A record of who did it, kept with their name. |  |
 | responsibility_assignments | staff_id | staff | ends | Class teacher and her other responsibilities end on her last day; the admin's Waiting for you says when nobody takes one over. | `staff_left_ends_assignments()` |
 | school_modules | switched_on_by | team | kept | A Rahat team member who switched a module on for the school, never a school's staff or family; kept with their name. |  |
@@ -397,7 +494,7 @@ whose access has closed.
 | student_guardians | confirmed_by | account | kept | A record of who did it, kept with their name. |  |
 | student_guardians | denied_by | account | kept | A record of who did it, kept with their name. |  |
 | student_health | student_id | child | kept | His health notes are kept. |  |
-| student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | L7, L14 |
+| student_leaves | student_id | child | open | Leave told ahead for days after his last day stays. | L14 |
 | student_leaves | told_by_user_id | account | kept | A record of who did it, kept with their name. |  |
 | student_leaves | told_by_guardian_id | family | kept | A record of who did it, kept with their name. |  |
 | student_leaves | told_by_staff_id | staff | kept | A record of who did it, kept with their name. |  |
@@ -412,12 +509,11 @@ whose access has closed.
 | verification_tasks | student_id | child | kept | A doubt about his record stays with the office, as his record stays. |  |
 | verification_tasks | created_by | staff | kept | A record of who did it, kept with their name. |  |
 | verification_tasks | resolved_by | staff | kept | A record of who did it, kept with their name. |  |
-| workspace_documents | owner_id | staff | open | Her working documents stay in her Workspace: Rahat can hand them over, but no screen offers it. | L7, #1108 |
+| workspace_documents | owner_id | staff | moves | Her working documents pass, the day after her last day, on Rahat's clock (`documents_pass_on_leavers()`, run hourly from `app/api/clock/route.ts`), to the colleague the admin chose, else the colleague who took her Class teacher post with Apply, else the admin; `leaver_files` keeps what passed, so a last day moved later gives back what is still with its receiver. Her diary and her chats with Rahat never pass. | `documents_pass_on_leavers()`, `leaver_files_receiver()` |
 | workspace_documents | locked_by | staff | stops | Her edit lock runs out by itself. |  |
 | workspace_documents | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
-The open rows today, by the step that settles them: the lessons (L6,
-#1106); signatures, notices and working files to the post's next holder (L7,
-#1107, #1108, #1109); what a family keeps and loses (L10, #453); and the rest,
+The open rows today, by the step that settles them: the lessons (L6b,
+#1106); what a family keeps and loses (L10, #453); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).

@@ -85,3 +85,10 @@ describe("a reminded notice in the bell", () => {
     expect(remindedStartsBefore("2026-11-22", "2026-11-20", 2)).toBeUndefined();
   });
 });
+
+describe("a notice taken over from a colleague who left, once reminded", () => {
+  it("says the families were reminded on the day, without saying the person who took it over reminded them", () => {
+    expect(REMINDER_WORDS.wasReminded("12 November 2026", true)).toBe("The families who hadn't done it were reminded on 12 November 2026.");
+    expect(REMINDER_WORDS.wasReminded("12 November 2026", false)).toBe("Everyone who hadn't done it was reminded on 12 November 2026.");
+  });
+});

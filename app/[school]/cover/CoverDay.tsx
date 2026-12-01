@@ -16,6 +16,11 @@
  * periods still to come. A period already over today shows what happened and
  * offers nothing.
  *
+ * After those away come the teachers whose last day has passed, each with
+ * her lessons that day nobody has taken over (L6b, #1106): they are chosen
+ * and confirmed in the same way, with no absence behind them, until the
+ * admin gives the lessons to another teacher in the timetable.
+ *
  * A teacher away on approved leave shows "On leave", never its kind
  * (docs/leave.md). Marking her back ends her leave, so only she or whoever
  * approves her leave is offered it (withdraw_absence() refuses anyone else,
@@ -23,6 +28,7 @@
  */
 
 import { useState } from "react";
+import { addDays } from "@/lib/calendar/days";
 import { cancelCover, confirmCovers, withdrawAbsence } from "@/app/actions/cover";
 import type { AbsentTeacher, CoverRow, DayPeriod } from "@/lib/timetable/cover-day";
 import type { CoverKind, CoverSuggestion } from "@/lib/timetable/suggest";
@@ -30,7 +36,7 @@ import type { Terms } from "@/lib/terms";
 import { clockInIndia, clockInWords } from "@/lib/timetable/times";
 import { PrimaryButton, SecondaryButton, TextButton } from "../admin/ui/buttons";
 import { FormMessage } from "../admin/ui/fields";
-import { absenceSaid, coverCopy, type CoverCopy } from "./copy";
+import { absenceSaid, coverCopy, dayNamed, type CoverCopy } from "./copy";
 import type { CoverLabels } from "./read";
 import { useCoverAction } from "./voice";
 
@@ -128,14 +134,20 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
   }
 
   const needs = rows.some((r) => r.status === "needs") || changing.size > 0;
+  const away = teachers.filter((t) => !t.leftOn);
+  const left = teachers.filter((t) => t.leftOn);
 
-  return (
-    <div className="mt-8 space-y-8">
-      {teachers.map((t) => (
-        <section key={t.staffId} aria-labelledby={`away-${t.staffId}`} className="rounded-xl border border-border bg-surface p-5">
-          <h3 id={`away-${t.staffId}`} className="font-heading text-[22px] font-semibold leading-[1.25] text-text">
+  const card = (t: AbsentTeacher) => (
+        <section key={`${t.leftOn ? "left" : "away"}-${t.staffId}`} aria-labelledby={`${t.leftOn ? "left" : "away"}-${t.staffId}`} className="rounded-xl border border-border bg-surface p-5">
+          <h3 id={`${t.leftOn ? "left" : "away"}-${t.staffId}`} className="font-heading text-[22px] font-semibold leading-[1.25] text-text">
             {names[t.staffId] ?? ""}
           </h3>
+          {t.leftOn ? (
+            <>
+              <p className="mt-2 text-[16px] leading-[1.45] text-text">{copy.left.lastDay(dayNamed(t.leftOn), t.leftOn < today)}</p>
+              {t.leftOn < today ? null : <p className="mt-1 text-[16px] leading-[1.45] text-muted">{copy.left.notYet(dayNamed(addDays(t.leftOn, 1)))}</p>}
+            </>
+          ) : null}
           <ul className="mt-2 space-y-2">
             {t.absences.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -250,7 +262,22 @@ export default function CoverDay({ slug, terms, day, today, periods, teachers, n
             </table>
           )}
         </section>
-      ))}
+  );
+
+  return (
+    <div className="mt-8 space-y-8">
+      {away.map(card)}
+      {left.length > 0 ? (
+        <section aria-labelledby="left-heading" className="space-y-8 pt-4">
+          <div>
+            <h2 id="left-heading" className="font-heading text-[26px] font-semibold text-text">
+              {copy.left.heading}
+            </h2>
+            <p className="mt-3 max-w-[48rem] text-[16px] leading-[1.55] text-muted">{copy.left.hint}</p>
+          </div>
+          {left.map(card)}
+        </section>
+      ) : null}
 
       {needs ? (
         <div className="space-y-2">

@@ -36,6 +36,7 @@ import { ConfirmRemove, PrimaryButton, TextButton } from "../ui/buttons";
 import { FormMessage, SelectField, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { staffCopy, type StaffCopy } from "./copy";
+import LeavingPreview from "./LeavingPreview";
 
 export type StaffView = {
   id: string;
@@ -553,6 +554,8 @@ function StaffEditForm({
           frameClassName="w-full sm:w-auto"
         />
       </div>
+      {/* The list before Save: what the typed last day would leave, and where each goes (L7b). */}
+      <LeavingPreview school={school} staffId={person.id} day={leftOn} savedDay={person.leftOn} />
       <div className="flex flex-wrap items-center gap-3">
         <PrimaryButton type="submit" busy={action.pending}>
           {action.pending ? copy.list.saving : copy.list.save}

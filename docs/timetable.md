@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Arrangement in-charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first period's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Arrangement in-charge, the cover settings, School set-up's timetable or its Excel upload, "I can't come today" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-11-30 at 3bbb23e
+verified: 2026-11-30 at 9dc62db
 ---
 # The timetable and cover
 
@@ -229,8 +229,10 @@ teaching assignments and responsibilities, lets that caller's row by. The
 exceptions are Apply on the plan for a long leave (`apply_long_leave_plan()`,
 migration 20261121160000, `docs/leave.md`), run by the Arrangement in-charge,
 and giving that plan back when her leave ends early (`leave_plan_end()`,
-migration 20261122010000), run for whoever said she was back: each
-sets the transaction-local `rahat.checked_writer`, and while that is set
+migration 20261122010000), run for whoever said she was back, and Apply on
+the plan for a leaver's notice period (`apply_notice_plan()`, with the
+moves that follow her last day, migration 20261201120000, `docs/leaving.md`),
+run by the admin: each sets the transaction-local `rahat.checked_writer`, and while that is set
 the three guards check its writes as they check the admin's. The setting can
 only turn checks on.
 
@@ -310,7 +312,14 @@ calendar now closes the day (`docs/recheck.md`), and since migration
 the class to a colleague for her leave: its substitute reads "A colleague now
 teaches this class while its teacher is on leave", and since migration
 `20261122010000` `plan_ended`, when her leave ended early and the class came
-back to her, `docs/leave.md`, "The plan for a long leave"). One live cover per lesson and
+back to her, `docs/leave.md`, "The plan for a long leave"), and since migration
+`20261201120000` `notice_plan`, when Apply on the plan for a leaver's notice
+period, or her last day moved after it, gave the class's lesson that day to
+another teacher, or moved a colleague's own lesson to another period for an
+approved swap, and since migration `20261201130000` also when a leaver's last
+day moved later or was cleared, or the admin gave her lesson to another
+teacher or ended it, for a substitute still to come with no absence behind it,
+`docs/leaving.md`). One live cover per lesson and
 date. Every member of staff reads
 them, as they read the staffroom board; the reason for the absence is not on
 this row.
@@ -319,7 +328,9 @@ this row.
   lesson, a date, a kind and a person; all are saved or none. For each, the
   person confirming arranges cover for that lesson's Section, the date is today
   up to 14 days ahead and the lesson falls on it and has not ended, its teacher
-  is away then, and whoever covers is on the staff, not the admin, has not
+  is away then or has left the school by then (a leaver's lesson nobody has
+  taken over: the substitution has no absence behind it, migration
+  20261201130000), and whoever covers is on the staff, not the admin, has not
   left, is not away and is free: no lesson of their own in that period that
   day and no other cover then. Reading the absence waits for an "I'm back"
   pressed at the same moment, and reading the lesson waits for an admin
@@ -437,23 +448,34 @@ inside each save, so the screens only propose.
   (#856): "Substitution called off." and "Mrs Sharma is marked back." show under the
   day's heading, since their row or card goes, and each new action clears
   what an earlier one said (`app/[school]/cover/voice.tsx`).
-  `app/[school]/cover/CoverDay.tsx`. Below them, "Lessons of teachers who
-  have left" (#1106): for each teacher whose last day has passed, the lessons
+  `app/[school]/cover/CoverDay.tsx`. Below them, in the same form, "Lessons of teachers who
+  have left" (#1106; L6b of `docs/leaving-plan.md`): for each teacher whose last day has passed, the lessons
   that day in the person's Sections that are still hers in the timetable,
-  "Their last day was Monday 30 November. Nobody teaches these lessons now.",
-  each lesson with "Nobody", or "Over" once its period has ended today. It
-  only shows them: `confirm_cover()` saves a substitute only for a teacher who
-  is away, and `report_absence()` refuses an absence after a last day, so the
-  page says the admin gives each lesson to another teacher here in School
-  set-up › Timetable (on the Section's week, Edit), and that until then someone
-  has to take each class. On a day ahead whose teacher's last day has not
+  "Their last day was Monday 30 November.",
+  each lesson with Rahat's suggestion and whom else the person may choose, as
+  for a teacher who is away, or "Over" once its period has ended today. One
+  Confirm saves them with the rest: `confirm_cover()` (migration
+  `20261201130000`) accepts a lesson whose teacher has left the school by that
+  day, with no absence behind it (`substitutions.absence_id` is empty), and
+  makes every other check it makes for an absence. If her last day is then
+  moved later or cleared, the substitutes for periods still to come on the days
+  she teaches again are called off (`notice_plan`); one already taught stays
+  on record and counts, and so does a substitute arranged for an absence of hers. When the admin ends her lesson in the timetable, or
+  gives it to another teacher, its substitutes for the days it no longer
+  covers are called off as the change is saved (`notice_plan`), instead of
+  the change being refused. Rahat suggests for those away first and for her
+  lessons only from whoever is still free after them, and a lesson of hers
+  with a substitute for its day no longer counts for her card in Waiting for
+  you (`leftOnDay()`). The page still says the admin gives each lesson
+  to another teacher in School set-up › Timetable (on the Section's week,
+  Edit). On a day ahead whose teacher's last day has not
   passed yet, it reads "Their last day is …" and says the admin gives the
   lessons away the day after it, since a change in the timetable starts the
   day it is made and would take them off her early. A lesson the admin gave to another teacher has ended
   and is that teacher's lesson from then, so it leaves the list; a lesson an
   absence of hers still takes her out of stays on her card among those away.
-  Day-by-day substitutes for a leaver's lessons come with the leaving plan's
-  handover (L6). `app/[school]/cover/LeftLessons.tsx`. Reached from "Substitution" in the side menu,
+  The Rahat bar's "Arrange substitutions" still covers only those away.
+  Reached from "Substitution" in the side menu,
   after Workspace, for whoever arranges cover at the school
   (`readMenuReach()` in `app/[school]/menu-reach.ts`; migration
   `20261116213000` keeps it out of habits' suggested Quick links), from
@@ -486,8 +508,10 @@ teacher out of that period, as `confirm_cover()` reads it: an absence taken
 back counts for the periods that began before she said she was back, to the
 second, so a teacher back at 10:05 still leaves her 9:40 period to cover and
 is free from the next. The lessons of a teacher whose last day has passed,
-in periods no absence of hers takes her out of, are read apart
-(`leftOnDay()`); the strip of days counts only those away.
+in periods no absence of hers takes her out of, are read on the same
+reading with `leavers` (`buildCoverDay()`, L6b), and apart for Waiting for
+you (`leftOnDay()`), where a lesson whose substitute has herself left by that
+day still counts as needing one; the strip of days counts only those away.
 The strip of days counts as the day's list shows
 (`listedFor()`): someone marked back counts only when that took her out of one
 of her lessons in the person's Sections, so back at 8:50 with her only lesson

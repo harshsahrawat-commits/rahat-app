@@ -2,7 +2,7 @@
 purpose: The re-check as built so far. When something Rahat arranged for a day stands on a fact that later changes, the owner gets one card with the step proposed and Keep beside it; the cases so far are a cover, a meeting or class, a test, and an exam week's "Marks due by" on a day the calendar closes, a note to a notice's sender when its deadline closes, for a person's last day, what stands on them after it, told to the admin, and what the day ended, given back when it moves later or is cleared, and a note to a meeting's organiser when a teaching group it invites closes. The registry, the record of cards, when they are raised, withdrawn and offered back, who answers, and what is still to build
 read_when: Changing recheck_cards, recheck_covers(), answer_recheck(), recheck_all(), class_open_on(), calendar_closes_lesson(), lib/recheck, the cards in "Waiting for you" (app/[school]/cover/recheck-*.ts, app/[school]/recheck-reads.ts, components/app/RecheckButtons.tsx, components/app/DatedRecheckButtons.tsx, app/actions/recheck-dated.ts), the calendar's triggers, staff_leaving_stands(), staff_leaving_ends or the last-day triggers (staff_left_ends_assignments(), staff_left_ends_departments(), staff_left_back()), the person's page in School set-up, or lib/recheck/reach-notes.ts; or building a flow that arranges something for a day, a Section or a person
 kind: living
-verified: 2026-11-24 at bfd7646
+verified: 2026-12-01 at 1623ce1
 ---
 
 # The re-check
@@ -28,6 +28,10 @@ a card is offered back:
 > **From Rahat** Put Ms Rao's substitution for Period 4, Maths, 4-A back on Friday 27 November?
 > That day is a school day again for 4-A, and Mr Mehta is still away.
 > [Leave it off] [Put back]
+
+For a substitute standing in for a teacher who has left the school by that
+day (L6b, no absence behind it), the second line ends "and Mrs Gupta has
+left the school." instead (`putBackDetail()` in `app/[school]/cover/copy.ts`).
 
 That card was the first case, built in the first of the layer's five pull
 requests, C1 to C5. C2 added the same card for a meeting or class, a test and
@@ -68,6 +72,7 @@ answered from the flow's own records, so nothing keeps a second copy. Today:
 | A leave application waiting on them | A person's last day | Note to the admin, with who decides it after them | `staff_leaving_stands()` with `leave_approvers()` |
 | A request to them, or one they handle | A person's last day | Note to the admin, with where it goes | `staff_leaving_stands()` |
 | A department job or headship they hold | A person's last day | Note to the admin, with who holds it after them | `staff_leaving_stands()` |
+| Classes, a Class teacher post, signatures, open notices and working files | A person's last day | Note to the admin, with who takes each on, and before Save for the day being typed (L7b) | `staff_leaving_stands(school, staff, day)` (migrations `20261201150000`, `20261201160000`) |
 | What their last day ended | Their last day moved later or cleared | Given back up to the new day; the save tells the admin what came back | `staff_left_back()` with `staff_leaving_ends` |
 | A meeting or class that invites a teaching group | The group closes | Note to its organiser, in "For your information" | `meetingReachNotes()` (`lib/recheck/reach-notes.ts`) |
 | Whom a meeting invites | A child moves Section | Recount: invitations name a group and are read each day | `audience_children()` (migration `20261029180000`) |
@@ -138,7 +143,10 @@ as they stand, so running it twice changes nothing:
   teacher is still away as `confirm_cover()` asks it (the absence the cover
   was arranged for stands, and belongs to the teacher the lesson names now,
   since the admin can give a lesson not yet taught to another teacher in
-  place). So a lesson the admin ended or gave to someone else meanwhile is
+  place). A leaver's substitution, which has no absence behind it, is
+  offered back while the lesson's teacher has still left the school by that
+  day, again as `confirm_cover()` asks it (migration 20261201130000), and its
+  Call off card is answered like any other. So a lesson the admin ended or gave to someone else meanwhile is
   never offered back for a Put back that would be refused. A cover arranged since,
   standing or called off, speaks for the lesson instead: a cover the
   in-charge replaced is never offered back, and one lesson never gets two

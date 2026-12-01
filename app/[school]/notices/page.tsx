@@ -10,7 +10,7 @@ import { signedInAs } from "@/lib/school/signed-in-as";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readSchoolSettings } from "@/lib/settings/read";
 import { termsFor } from "@/lib/terms";
-import { readAudienceKinds, readSentNotices, type SentNotice } from "./read";
+import { readAudienceKinds, readHeldNotices, readSentNotices, type SentNotice } from "./read";
 
 export const metadata = { title: "Notices — Rahat" };
 
@@ -18,7 +18,8 @@ export const metadata = { title: "Notices — Rahat" };
  * Notices (docs/build-plan.md, decision 6; the owner's answers of 29 October
  * 2026): "Write a notice", and the notices the person sent, each with whom it
  * went to, when, and how it is going ("34 families · 30 done"). Never who has
- * read it: Rahat keeps no read state.
+ * read it: Rahat keeps no read state. Below them, the notices still
+ * collecting answers that colleagues who left passed to the person (L7a).
  *
  * For whoever may write a notice to anyone (notice_audiences(), migration
  * 20261029180000); everyone else is told who the page is for (#228). The
@@ -40,7 +41,7 @@ export default async function NoticesPage({ params }: { params: Promise<{ school
   }
 
   const copy = noticesCopy(termsFor(settings));
-  const sent = await readSentNotices(actor);
+  const [sent, held] = await Promise.all([readSentNotices(actor), readHeldNotices(actor)]);
 
   return (
     <section className={`${PAGE_GUTTER} py-12 md:py-16`}>
@@ -69,12 +70,26 @@ export default async function NoticesPage({ params }: { params: Promise<{ school
           <p className="mt-3 text-text text-[18px] leading-[1.55]">{copy.sent.none}</p>
         )}
       </section>
+
+      {held.length > 0 && (
+        <section aria-labelledby="held" className="mt-10">
+          <h2 id="held" className="font-heading font-semibold text-text text-[26px]">
+            {copy.held.heading}
+          </h2>
+          <p className={`mt-2 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{copy.held.intro}</p>
+          <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+            {held.map((n) => (
+              <SentRow key={n.id} notice={n} school={school} copy={copy} from={copy.held.from(n.senderName)} />
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }
 
-/** One notice the person sent: its title, whom and when, and how it is going. */
-function SentRow({ notice: n, school, copy }: { notice: SentNotice; school: string; copy: ReturnType<typeof noticesCopy> }) {
+/** One notice the person sent, or took over from a colleague who left (`from`): its title, whom and when, and how it is going. */
+function SentRow({ notice: n, school, copy, from }: { notice: SentNotice; school: string; copy: ReturnType<typeof noticesCopy>; from?: string }) {
   const progress = [peopleCount(n.recipients, n.toParents)];
   if (n.asksReply) {
     if (n.replies > 0) progress.push(copy.sent.replied);
@@ -89,6 +104,7 @@ function SentRow({ notice: n, school, copy }: { notice: SentNotice; school: stri
         <div className="min-w-0">
           <p className="font-medium text-text text-[18px] leading-[1.4]">{n.title}</p>
           <p className="mt-1 text-muted text-[15px] leading-[1.5]">
+            {from ? `${from} · ` : ""}
             {copy.sent.to(n.audienceLabel)} · {sentInWords(n.sentAt)}
             {n.dueOn ? ` · ${copy.page.due(dayInWords(n.dueOn) ?? n.dueOn)}` : ""}
           </p>

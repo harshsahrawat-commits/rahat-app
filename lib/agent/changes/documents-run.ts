@@ -57,15 +57,15 @@ export type CreateFileActions = {
 // The Workspace's actions are loaded only when a card is carried out, so
 // everything that reaches the change runtimes (and its tests) does not load
 // the documents actions' server-only modules with them.
-const REAL: CreateFileActions = {
+export const REAL: CreateFileActions = {
   make: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceDocument(...a),
   makeSheet: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceSheet(...a),
   makeDeck: async (...a) => (await import("@/app/actions/documents")).makeWorkspaceDeck(...a),
   remove: async (...a) => (await import("@/app/actions/documents")).deleteWorkspaceDocument(...a),
   async read(db, documentId) {
     const [doc, shares] = await Promise.all([
-      db.from("workspace_documents").select("title, version_no, deleted_at, locked_until").eq("id", documentId).maybeSingle(),
-      db.from("document_shares").select("user_id").eq("document_id", documentId).limit(1),
+      db.from("workspace_documents").select("title, owner_id, version_no, deleted_at, locked_until").eq("id", documentId).maybeSingle(),
+      db.from("document_shares").select("user_id").eq("document_id", documentId).limit(2),
     ]);
     const row = readData(doc);
     if (!row) return null;
@@ -75,7 +75,8 @@ const REAL: CreateFileActions = {
       deletedAt: row.deleted_at,
       // Someone pressed Edit and holds its lock now (lock_document()).
       editing: row.locked_until !== null && new Date(row.locked_until).getTime() > Date.now(),
-      shared: (readData(shares) ?? []).length > 0,
+      // Its owner's own share row (a leaver's file that passed to someone it was shared with, L7a) is not a share.
+      shared: (readData(shares) ?? []).some((s) => s.user_id !== row.owner_id),
     };
   },
 };
