@@ -111,7 +111,15 @@ export type ReviewView = {
   brief: { patterns: string[]; urgent: string[] } | null;
   groups: GroupView[];
   ungrouped: PieceView[];
+  /** For a failed review: what follows it, in words (the same pieces, the older half, or its one piece set aside, placed or sent back). */
+  nextWords: string | null;
+  /** True while the one piece it read is set aside: the page offers placing it, or sending it back. */
+  setAside: boolean;
+  /** The open groups, from every review, that a set-aside piece may be placed in. */
+  placeGroups: { id: string; title: string }[];
 };
+
+const NEXTS = ["all", "older_half", "set_aside", "placed", "sent_back"] as const;
 
 /** Where a group points, in words: a set-up area or setting, a staff screen, a parent screen, or a module's key. */
 export function placeWords(place: string | null): string | null {
@@ -152,6 +160,8 @@ export function reviewView(data: unknown): ReviewView | null {
   const dropped = left && left.groups + left.pieces + left.joined > 0 ? w.page.dropped(left.groups, left.pieces, left.joined) : null;
   const reason = str(data.reason);
   const sends = num(data.sends);
+  // A failed review whose follow-up Rahat does not know reads as the plain "the same pieces again".
+  const next = NEXTS.find((n) => n === data.next) ?? "all";
   const groups = (Array.isArray(data.groups) ? data.groups : []).flatMap((g): GroupView[] => {
     if (!isObject(g) || !isReviewId(g.id) || str(g.title) === null || str(g.ask) === null) return [];
     const look = LOOKS.find((l) => l === g.look) ?? "unclear";
@@ -208,6 +218,12 @@ export function reviewView(data: unknown): ReviewView | null {
     brief,
     groups,
     ungrouped: pieces(data.ungrouped),
+    nextWords: state === "failed" ? w.next[next] : null,
+    setAside: state === "failed" && next === "set_aside",
+    placeGroups:
+      state === "failed" && next === "set_aside" && Array.isArray(data.open_groups)
+        ? data.open_groups.flatMap((g) => (isObject(g) && isReviewId(g.id) && str(g.title) !== null ? [{ id: g.id, title: str(g.title)! }] : []))
+        : [],
   };
 }
 

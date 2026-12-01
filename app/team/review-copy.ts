@@ -69,7 +69,19 @@ export const REVIEW_COPY = {
     no_key: "Rahat has no key for the model",
     unreachable: "the batch could not be looked at for two days",
   } as Readonly<Record<string, string>>,
-  againLater: "The next review is tried tomorrow, with these pieces in it.",
+  next: {
+    all: "The next review is tried tomorrow, with these pieces in it.",
+    older_half: "The same pieces would fail the same way, so the next review reads the older half of them, and the rest wait for a later one.",
+    set_aside:
+      "This piece made the review fail on its own, so Rahat set it aside: no review reads it until the team places it in a group below or sends it back to the next review.",
+    placed: "This piece was set aside, and the team has placed it in a group.",
+    sent_back: "This piece was set aside, and the team sent it back: the next review reads it again.",
+  },
+  setAside: {
+    heading: "Set aside",
+    back: "Send it back to the next review",
+    backBusy: "Sending back…",
+  },
   inFlightReason: (why: string) => `Sent again, because ${why}.`,
   looks: {
     already_does: "Rahat may already do this",

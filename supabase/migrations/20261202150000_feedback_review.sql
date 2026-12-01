@@ -82,6 +82,9 @@ create table public.feedback_reviews (
   brief jsonb,
   dropped jsonb,
   ended_at timestamptz,
+  -- When the team sent back the one piece a failed review read on its own
+  -- (team_feedback_place() with no group), so later reviews read it again.
+  returned_at timestamptz,
   constraint feedback_reviews_review_check check (jsonb_typeof(review) = 'object' and octet_length(review::text) <= 8388608),
   constraint feedback_reviews_batch_check check (batch_id is null or batch_id ~ '^[A-Za-z0-9_-]{1,200}$'),
   constraint feedback_reviews_sent_check check ((batch_id is null) = (batch_sent_at is null)),
@@ -95,6 +98,7 @@ create table public.feedback_reviews (
   constraint feedback_reviews_ended_check check ((state in ('saved', 'failed')) = (ended_at is not null)),
   constraint feedback_reviews_sends_check check (sends between 0 and 10),
   constraint feedback_reviews_model_check check (model is null or char_length(model) between 1 and 100),
+  constraint feedback_reviews_returned_check check (returned_at is null or state = 'failed'),
   constraint feedback_reviews_tokens_check check (
     (input_tokens is null or input_tokens >= 0) and (output_tokens is null or output_tokens >= 0)
   )
@@ -217,6 +221,24 @@ comment on function public.feedback_sender(uuid) is
 -- piece may join, newest first and at most three hundred; and the library's
 -- modules. The server leaves out the newest pieces when the whole is too long
 -- for one call (lib/feedback/clock.ts); they wait for the next review.
+-- The one piece a review read, when that review failed in a way the same
+-- piece would fail again (the model refused or cut short its answer, or the
+-- tables would not keep it) and the team has not sent the piece back: such
+-- a piece is set aside, read by no later review until the team places it in
+-- a group or sends it back. Null for any other review.
+create or replace function public.feedback_review_set_aside(p_review public.feedback_reviews) returns uuid
+language sql immutable set search_path = '' as $$
+  select case
+    when p_review.state = 'failed' and p_review.reason in ('refused', 'too_long', 'not_saved')
+     and p_review.returned_at is null
+     and jsonb_array_length(coalesce(p_review.review -> 'pieces', '[]'::jsonb)) = 1
+    then (p_review.review -> 'pieces' -> 0 ->> 'id')::uuid
+  end;
+$$;
+revoke execute on function public.feedback_review_set_aside(public.feedback_reviews) from public, anon, authenticated, service_role;
+comment on function public.feedback_review_set_aside(public.feedback_reviews) is
+  'Inside the review functions only: the one piece a review read when that review failed as refused, too_long or not_saved and the team has not sent the piece back; null otherwise. No grant to anyone.';
+
 create or replace function public.feedback_review_fortnight() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -265,13 +287,9 @@ begin
         cross join lateral public.feedback_sender(f.id) s
        where not exists (select 1 from public.feedback_group_pieces gp where gp.piece_id = f.id)
          -- A piece that alone made a review fail that way is set aside: the
-         -- team sees it on that review's page and can place it by hand.
-         and not exists (
-           select 1 from public.feedback_reviews r
-            where r.state = 'failed' and r.reason in ('refused', 'too_long', 'not_saved')
-              and jsonb_array_length(coalesce(r.review -> 'pieces', '[]'::jsonb)) = 1
-              and r.review -> 'pieces' -> 0 ->> 'id' = f.id::text
-         )
+         -- team sees it on that review's page, places it in a group or sends
+         -- it back (team_feedback_review(), team_feedback_place()).
+         and not exists (select 1 from public.feedback_reviews r where public.feedback_review_set_aside(r) = f.id)
        order by f.sent_at, f.id
        limit v_limit
     ) w;
@@ -468,13 +486,41 @@ create or replace function public.team_feedback_review(p_review uuid) returns js
 language plpgsql stable security definer set search_path = '' as $$
 declare
   v_review public.feedback_reviews;
+  v_read integer;
+  v_lone uuid;
+  v_next text;
 begin
   perform public.feedback_team_only();
   select * into v_review from public.feedback_reviews r where r.id = p_review;
   if not found then
     return null;
   end if;
+  -- What follows a failed review, for its page: the same pieces again, the
+  -- older half of them, or, for one piece read alone, set aside until the
+  -- team places it (placed) or sends it back (sent_back).
+  v_read := jsonb_array_length(coalesce(v_review.review -> 'pieces', '[]'::jsonb));
+  v_lone := case when v_read = 1 then (v_review.review -> 'pieces' -> 0 ->> 'id')::uuid end;
+  v_next := case
+    when v_review.state <> 'failed' then null
+    when v_review.reason not in ('refused', 'too_long', 'not_saved') then 'all'
+    when v_read > 1 then 'older_half'
+    when exists (select 1 from public.feedback_group_pieces gp where gp.piece_id = v_lone) then 'placed'
+    when public.feedback_review_set_aside(v_review) is not null then 'set_aside'
+    else 'sent_back'
+  end;
   return jsonb_build_object(
+    'next', v_next,
+    -- The groups a set-aside piece may be placed in, from every review.
+    'open_groups', case when v_next = 'set_aside' then coalesce((
+      select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title) order by o.made_at desc, o.id)
+        from (
+          select g.id, g.title, g.made_at
+            from public.feedback_groups g
+           where g.answer is null or g.answer in ('build_for_this_school', 'build_for_every_school')
+           order by g.made_at desc, g.id
+           limit 300
+        ) o
+    ), '[]'::jsonb) else '[]'::jsonb end,
     'id', v_review.id, 'review_on', v_review.review_on, 'state', v_review.state, 'reason', v_review.reason,
     'sends', v_review.sends, 'started_at', v_review.started_at, 'ended_at', v_review.ended_at,
     'model', v_review.model, 'input_tokens', v_review.input_tokens, 'output_tokens', v_review.output_tokens,
@@ -512,7 +558,7 @@ $$;
 revoke execute on function public.team_feedback_review(uuid) from public, anon, service_role;
 grant execute on function public.team_feedback_review(uuid) to authenticated;
 comment on function public.team_feedback_review(uuid) is
-  'For the Rahat team: one fortnightly review (its brief, where it stands and what it cost), every group it made or added a piece to with all of that group''s pieces, and the pieces it read that no group holds now; null when there is no such review. Refuses anyone else (42501, hint feedback_team_only) before anything is read.';
+  'For the Rahat team: one fortnightly review (its brief, where it stands and what it cost, and for a failed one what follows it: all, older_half, set_aside, placed or sent_back, with the open groups a set-aside piece may join), every group it made or added a piece to with all of that group''s pieces, and the pieces it read that no group holds now; null when there is no such review. Refuses anyone else (42501, hint feedback_team_only) before anything is read.';
 
 -- The team's answer for a group, or null to take it back. "Build it for this
 -- school" names one of the schools whose people asked it.
@@ -598,6 +644,10 @@ begin
   end if;
   if p_group is null then
     delete from public.feedback_group_pieces gp where gp.piece_id = p_piece;
+    -- A set-aside piece taken out, or sent back from its review's page, is
+    -- read by the next review again like any other.
+    update public.feedback_reviews r set returned_at = now()
+     where public.feedback_review_set_aside(r) = p_piece;
     return;
   end if;
   if not exists (
@@ -617,4 +667,4 @@ $$;
 revoke execute on function public.team_feedback_place(uuid, uuid) from public, anon, service_role;
 grant execute on function public.team_feedback_place(uuid, uuid) to authenticated;
 comment on function public.team_feedback_place(uuid, uuid) is
-  'For the Rahat team: places a piece of feedback in a group by hand (moving it from the group it was in), or takes it out of every group with a null group so the next review reads it again. A piece joins only a group not yet answered or one the team chose to build (hint feedback_group_closed). Refuses anyone else (42501, hint feedback_team_only).';
+  'For the Rahat team: places a piece of feedback in a group by hand (moving it from the group it was in), or takes it out of every group with a null group so the next review reads it again, a piece a failed review set aside included. A piece joins only a group not yet answered or one the team chose to build (hint feedback_group_closed). Refuses anyone else (42501, hint feedback_team_only).';

@@ -94,7 +94,7 @@ export async function FeedbackReview({ id }: { id: string }) {
       <p className={`${PROSE} mt-3 text-[18px] leading-[1.55] text-muted`}>{w.page.lead}</p>
       <p className="mt-4 text-[18px] leading-[1.55] text-text">
         {review.stateWords}
-        {review.state === "failed" ? ` ${w.againLater}` : ""}
+        {review.nextWords ? ` ${review.nextWords}` : ""}
       </p>
       {review.againWords ? <p className="mt-1 text-[15px] text-muted">{review.againWords}</p> : null}
       {review.cost ? <p className="mt-1 text-[15px] text-muted">{review.cost}</p> : null}
@@ -109,6 +109,28 @@ export async function FeedbackReview({ id }: { id: string }) {
             {review.brief.urgent.length > 0 ? <BriefList heading={w.page.urgent} lines={review.brief.urgent} /> : null}
             {review.brief.patterns.length > 0 ? <BriefList heading={w.page.patterns} lines={review.brief.patterns} /> : null}
           </div>
+        </section>
+      ) : null}
+
+      {review.setAside && review.ungrouped.length > 0 ? (
+        // A piece that made a review fail on its own waits here for the team: placed in an open group from any review, or sent back.
+        <section aria-labelledby="review-set-aside" className="mt-12">
+          <h2 id="review-set-aside" className="font-heading text-[24px] font-semibold leading-[1.25] tracking-tight text-text">
+            {w.setAside.heading}
+          </h2>
+          <ul className="mt-6 grid gap-5 xl:grid-cols-2">
+            {review.ungrouped.map((p) => (
+              <li key={p.id} className="rounded-md border border-border p-5 sm:p-6">
+                <Piece piece={p} />
+                <div className="mt-4">
+                  <PlacePieceForm pieceId={p.id} groups={review.placeGroups} />
+                </div>
+                <div className="mt-3">
+                  <TakeOutButton pieceId={p.id} sendBack />
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

@@ -170,13 +170,17 @@ export function PlacePieceForm({ pieceId, groups }: { pieceId: string; groups: r
   );
 }
 
-/** Takes a piece out of its group, so the next review reads it again. */
-export function TakeOutButton({ pieceId }: { pieceId: string }) {
+/**
+ * Takes a piece out of its group, so the next review reads it again; for a
+ * piece a failed review set aside, the same call sends it back to the next
+ * review (team_feedback_place() with no group).
+ */
+export function TakeOutButton({ pieceId, sendBack = false }: { pieceId: string; sendBack?: boolean }) {
   const { pending, rest, run } = useCaseAction<ReviewField>();
   return (
     <div>
       <TextButton type="button" busy={pending} onClick={() => run(() => placeFeedbackPiece({ pieceId, groupId: null }))}>
-        {pending ? w.place.outBusy : w.place.out}
+        {sendBack ? (pending ? w.setAside.backBusy : w.setAside.back) : pending ? w.place.outBusy : w.place.out}
       </TextButton>
       <FormMessage error={rest} />
     </div>

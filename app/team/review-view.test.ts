@@ -201,6 +201,32 @@ describe("one fortnightly review on the team page", () => {
   });
 });
 
+describe("what follows a review Rahat could not read", () => {
+  const failed = (next: unknown, extra: Record<string, unknown> = {}) =>
+    reviewView({ ...data(), state: "failed", reason: "refused", brief: null, dropped: null, groups: [], ungrouped: [piece(9, "parent", SUNRISE, "Sunrise School")], next, ...extra })!;
+
+  it("says the next review reads the same pieces, the older half of them, or that one piece was set aside, placed or sent back", () => {
+    expect(failed("all").nextWords).toBe(w.next.all);
+    expect(failed("older_half").nextWords).toBe(w.next.older_half);
+    expect(failed("set_aside").nextWords).toBe(w.next.set_aside);
+    expect(failed("placed").nextWords).toBe(w.next.placed);
+    expect(failed("sent_back").nextWords).toBe(w.next.sent_back);
+    expect(failed("something new").nextWords).toBe(w.next.all);
+    expect(reviewView(data())!.nextWords).toBeNull();
+  });
+
+  it("offers a set-aside piece every open group to be placed in, and no groups otherwise", () => {
+    const groups = [{ id: G_BUILD, title: "See homework on the phone" }, { id: "nope", title: "Not a group" }, { id: G_CLOSED }];
+    const aside = failed("set_aside", { open_groups: groups });
+    expect(aside.setAside).toBe(true);
+    expect(aside.placeGroups).toEqual([{ id: G_BUILD, title: "See homework on the phone" }]);
+    expect(aside.ungrouped.map((p) => p.id)).toEqual([id(109)]);
+    const back = failed("sent_back", { open_groups: groups });
+    expect(back.setAside).toBe(false);
+    expect(back.placeGroups).toEqual([]);
+  });
+});
+
 describe("the link that opens a new GitHub issue", () => {
   it("shortens a long summary so the address stays within what GitHub opens", () => {
     const long = "the same long sentence about homework ".repeat(600);

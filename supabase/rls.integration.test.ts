@@ -37720,6 +37720,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         const failed = async (daysBack: number, pieces: string[], reason: string) => {
           const review = await keep(await daysAgo(daysBack), pieces);
           await client.query("update feedback_reviews set state = 'failed', reason = $2, ended_at = now() where id = $1", [review, reason]);
+          return review;
         };
         // A batch that could not be sent says nothing about the pieces: the next review reads them all.
         await failed(4, all, "not_sent");
@@ -37733,6 +37734,57 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // Refused with that one alone: it is set aside, and the next reads the other three.
         await failed(1, all.slice(0, 1), "refused");
         expect(await ids()).toEqual(all.slice(1));
+        await as(null);
+        await client.query("delete from feedback_reviews");
+
+        // An answer the tables would not keep halves the next review the same way.
+        await asServer(as);
+        await failed(3, all, "not_saved");
+        expect(await ids()).toEqual(all.slice(0, 2));
+      });
+    });
+
+    it("the Rahat team sees a set-aside piece on its review's page, and places it in an open group or sends it back to the next review", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const a = await send(S1, "staff", "Attendance every period.");
+        const odd = await send(S1, "staff", "Something the model will not answer.");
+        await as(null);
+        await backdate(15);
+        await asServer(as);
+        const earlier = await keep(await daysAgo(20), [a]);
+        await save(earlier, { joined: [], groups: [group([a])], brief, dropped: { joined: 0, groups: 0, pieces: 0 } });
+        const failed = async (daysBack: number, pieces: string[], reason: string) => {
+          const review = await keep(await daysAgo(daysBack), pieces);
+          await client.query("update feedback_reviews set state = 'failed', reason = $2, ended_at = now() where id = $1", [review, reason]);
+          return review;
+        };
+        const halved = await failed(2, [odd, a], "refused");
+        const lone = await failed(1, [odd], "refused");
+        expect(await fortnight()).toBeNull();
+
+        await as(TEAM);
+        const page = async (review: string) => one(await client.query<{ r: Record<string, unknown> }>("select team_feedback_review($1) as r", [review])).r;
+        expect(await page(halved)).toMatchObject({ state: "failed", next: "older_half", open_groups: [] });
+        const setAside = await page(lone);
+        expect(setAside).toMatchObject({ state: "failed", next: "set_aside" });
+        expect((setAside.ungrouped as Array<{ id: string }>).map((p) => p.id)).toEqual([odd]);
+        const groupId = (setAside.open_groups as Array<{ id: string; title: string }>)[0]!.id;
+        expect(setAside.open_groups).toEqual([{ id: groupId, title: "Attendance in every period" }]);
+        // The page offers placing it in exactly the groups team_feedback_place() takes it into.
+        expect(reviewView(setAside)).toMatchObject({ setAside: true, placeGroups: [{ id: groupId, title: "Attendance in every period" }] });
+        expect(await page(earlier)).toMatchObject({ next: null, open_groups: [] });
+
+        // Placed in an open group: no longer waiting, and the page says so.
+        await client.query("select team_feedback_place($1, $2)", [odd, groupId]);
+        expect(await page(lone)).toMatchObject({ next: "placed", open_groups: [] });
+
+        // Taken out again, it goes back to the next review, as any piece taken out of a group does.
+        await client.query("select team_feedback_place($1, null)", [odd]);
+        expect(await page(lone)).toMatchObject({ next: "sent_back", open_groups: [] });
+        await asServer(as);
+        expect(((await fortnight())!.pieces as Array<{ id: string }>).map((p) => p.id)).toEqual([odd]);
       });
     });
 

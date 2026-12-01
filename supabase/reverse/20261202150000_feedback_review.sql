@@ -28,6 +28,7 @@ drop function if exists public.feedback_team_only();
 drop function if exists public.feedback_review_save(uuid, jsonb, text, integer, integer);
 drop function if exists public.feedback_review_fortnight();
 drop function if exists public.feedback_sender(uuid);
+drop function if exists public.feedback_review_set_aside(public.feedback_reviews);
 drop table if exists public.feedback_group_pieces;
 drop table if exists public.feedback_groups;
 drop table if exists public.feedback_reviews;
