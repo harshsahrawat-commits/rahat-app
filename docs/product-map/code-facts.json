@@ -13886,7 +13886,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff",
      "pattern": "/*/admin/staff",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:156",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:176",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff"
@@ -14353,27 +14353,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:49",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:52",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:78",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:81",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:47",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:50",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:36",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:39",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:35",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:38",
      "from": "screen"
     },
     {
@@ -14666,6 +14666,16 @@
     {
      "action": "leaving-list.chooseFilesReceiver",
      "at": "app/[school]/admin/staff/[staffId]/FilesReceiver.tsx:16",
+     "from": "screen"
+    },
+    {
+     "action": "notice-plan.applyNoticePlan",
+     "at": "app/[school]/admin/staff/[staffId]/NoticePlan.tsx:24",
+     "from": "screen"
+    },
+    {
+     "action": "notice-plan.giveTheRest",
+     "at": "app/[school]/admin/staff/[staffId]/NoticePlan.tsx:24",
      "from": "screen"
     },
     {

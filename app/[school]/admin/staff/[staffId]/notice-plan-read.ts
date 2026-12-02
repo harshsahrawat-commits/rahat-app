@@ -55,6 +55,8 @@ export type NoticePlanPage =
       rules: PlanRules;
       /** What Apply has handed over already, classes first. */
       handedOver: NoticeHandedOver[];
+      /** The session's periods by name ("Period 3"), for the swaps in words. */
+      periodNames: Record<string, string>;
     };
 
 /** The plan for the notice period of one member of staff, for the admin. */
@@ -161,7 +163,8 @@ export async function readNoticePlan(
     }))
     .sort((a, b) => (a.kind === b.kind ? a.label.localeCompare(b.label, "en", { numeric: true }) : a.kind === "group" ? -1 : 1));
 
-  return { kind: "plan", leftOn, session: { name: session.name, endsOn: session.endsOn }, plan, rules, handedOver };
+  const periodNames = Object.fromEntries(data.periods.map((p) => [p.id, p.name] as const));
+  return { kind: "plan", leftOn, session: { name: session.name, endsOn: session.endsOn }, plan, rules, handedOver, periodNames };
 }
 
 /**

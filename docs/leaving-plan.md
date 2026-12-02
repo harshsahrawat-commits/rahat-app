@@ -197,7 +197,7 @@ Marked as the plan-before-starting rule asks. **Parallel:** needs nothing from a
 | # | Pull request | Database change | Mark |
 |---|---|---|---|
 | L9 | "Send to the new school" for the office (Part 7, answer B). Built: `sendTransferPackage()`, described in `docs/leaving.md`, "The school transfer package" | no | In order, after L8 and L4; Mac browser check |
-| L12 | "After Mrs Gupta leaves" in School set-up: share, swaps to approve, hire text, Apply, "Give her the rest" (Part 3) | no | In order, after L6 and L7 (both change the leaver's page in School set-up); Mac browser check |
+| L12 | "After Mrs Gupta leaves" in School set-up: share, swaps to approve, hire text, Apply, "Give her the rest" (Part 3). Built: `NoticePlan.tsx`, described in `docs/leaving.md`, "The plan for the notice period" | no | In order, after L6 and L7 (both change the leaver's page in School set-up); Mac browser check |
 | L13 | Later payslips and the relieving letter emailed to the leaver (Part 9) | no | In order, after L10, L11 and L4 |
 | L15 | "Before your last day" on the leaver's home page (Part 5) | no | In order, after L7; Mac browser check |
 

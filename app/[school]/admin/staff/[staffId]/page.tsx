@@ -16,7 +16,10 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
+import { schoolCalendars } from "@/app/[school]/calendar-reads";
 import { readFilesReceiver, readLeavingStands } from "./leaving-read";
+import NoticePlanSection, { type RestCandidate } from "./NoticePlan";
+import { readNoticePlan } from "./notice-plan-read";
 import PersonManager, { type AbilityView } from "./PersonManager";
 
 // One member of staff (#225, docs/staff-kinds.md section 8): their details,
@@ -80,7 +83,8 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
   const titles = readData(titlesRes) ?? [];
   const currentSession = sessions.sessions.find((s) => s.id === sessions.currentId) ?? null;
   const labels = new Map(responsibilityKinds.map((k) => [k.code, k.label] as const));
-  const [roles, work, stands, notices, files] = await Promise.all([
+  const today = todayInIndia();
+  const [roles, work, stands, notices, files, noticePlan, restRows] = await Promise.all([
     readRolesContext(supabase, found.id, currentSession),
     readStaffWork(supabase, found.id, labels, staffId),
     // What stands on them after their last day, once one is saved (C3, L7b).
@@ -88,7 +92,23 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
     readOpenNotices(supabase, found.id, staffId),
     // Who receives their working files, once a last day is saved, for someone who signs in (L7a).
     person.left_on && person.user_id ? readFilesReceiver(supabase, found.id, staffId) : null,
+    // "After Mrs Gupta leaves": Rahat's plan for their classes, once a last day is saved (L12).
+    person.left_on ? readNoticePlan(supabase, found.id, staffId, today, await schoolCalendars(found.id)) : null,
+    // Whom "Give her the rest" can choose: on the staff, not the admin, not leaving; the newest first.
+    person.left_on
+      ? supabase
+          .from("staff")
+          .select("id, full_name, email, joined_on")
+          .eq("school_id", found.id)
+          .is("left_on", null)
+          .neq("role", "admin")
+          .neq("id", staffId)
+          .order("joined_on", { ascending: false, nullsFirst: false })
+          .order("full_name")
+          .then((r) => readData(r) ?? [])
+      : [],
   ]);
+  const restCandidates: RestCandidate[] = restRows.map((p) => ({ id: p.id, name: p.full_name ?? p.email ?? "", joinedOn: p.joined_on }));
   const mine = work.get(staffId) ?? { teaching: [], duties: [] };
 
   const kind = kinds.find((k) => k.id === person.kind_id) ?? null;
@@ -166,7 +186,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         school={found.slug}
         terms={terms}
         person={view}
-        noticeRule={{ days: settings.staffNoticeDays, today: todayInIndia() }}
+        noticeRule={{ days: settings.staffNoticeDays, today }}
         kinds={kindOptions}
         designations={designationOptions}
         kindKey={kind?.built_in_key ?? null}
@@ -182,6 +202,17 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         stands={stands}
         files={files}
       />
+      {noticePlan?.kind === "plan" ? (
+        <NoticePlanSection
+          school={found.slug}
+          staffId={staffId}
+          name={view.name}
+          plan={noticePlan.plan}
+          periodNames={noticePlan.periodNames}
+          handedOver={noticePlan.handedOver}
+          candidates={restCandidates}
+        />
+      ) : null}
     </div>
   );
 }
