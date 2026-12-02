@@ -107,6 +107,7 @@ import { leaveNewsItems, leaveTileWords, readLeaveAhead, readLeaveTile, type Lea
 import { schoolCalendars } from "./calendar-reads";
 import SchoolNewsSwitch from "./SchoolNewsSwitch";
 import { staffWaiting } from "./waiting";
+import { readBeforeLastDay } from "./before-last-day-read";
 import { staffGuesses } from "./guesses";
 import { readShowsHabitsNotice } from "./me/habits/read";
 import { coverCopy } from "./cover/copy";
@@ -161,7 +162,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, officeToday] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, officeToday, beforeLastDay] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -227,6 +228,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     readCircularsTile(actor, school, today),
     // "The office today" for whoever is in the Office department (lib/school/office-today.ts); null for everyone else.
     readOfficeToday(actor, today),
+    // "Before your last day" for a member of staff whose last day is saved and still to come,
+    // from her own "Waiting for you" (read once for the request) and what only she can finish (L15).
+    staffWaiting(school).then((w) => (w ? readBeforeLastDay(actor, school, today, w.items) : null)),
   ]);
   if (!waiting || !information || !notices) notFound();
   const rahatThings = rahatDid ? thingsSinceYesterday(rahatDid, new Date()) : 0;
@@ -359,6 +363,34 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
           rule gave with the side menu open. */}
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 @min-[55rem]:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="min-w-0 space-y-12">
+          {beforeLastDay ? (
+            <section aria-labelledby="before-last-day">
+              <h2 id="before-last-day" className="font-heading font-semibold text-text text-[26px]">
+                {beforeLastDay.heading}
+              </h2>
+              <p className={`mt-2 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{beforeLastDay.intro}</p>
+              {beforeLastDay.lines.length > 0 ? (
+                <ul className="mt-5 divide-y divide-border rounded-md border border-border bg-surface">
+                  {beforeLastDay.lines.map((line) => (
+                    <li key={line.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+                      <div className="min-w-0">
+                        <p className="text-[18px] font-medium leading-[1.4] text-text">{line.what}</p>
+                        {line.detail ? <p className="mt-1 text-[15px] leading-[1.5] text-muted">{line.detail}</p> : null}
+                      </div>
+                      <Link
+                        href={line.href}
+                        className="inline-flex min-h-[44px] items-center text-[16px] font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                      >
+                        {line.action}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-[18px] leading-[1.55] text-text">{beforeLastDay.none}</p>
+              )}
+            </section>
+          ) : null}
           <section aria-labelledby="waiting">
             <h2 id="waiting" className="font-heading font-semibold text-text text-[26px]">
               {BELL_COPY.heading}
