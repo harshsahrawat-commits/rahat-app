@@ -5,13 +5,15 @@
  *   1. Leavers. A member of staff's diary at a school goes on the seventh day
  *      after their last day there, and a family's seven days after the 90 days
  *      that follow their last child's last day there (migration
- *      20261202210000; the leaving plan, Part 8; #453). Staff first, then
- *      families, in one share of the run. Its Supermemory space goes first, then the
+ *      20261202210000; the leaving plan, Part 8; #453). Both lists are read
+ *      first and taken as one, in one share of the run. Each diary's
+ *      Supermemory space goes first, then the
  *      rows, so a failure leaves the rows to try again next hour. Without a
  *      product key there is no space to remove; the rows still go, and the
- *      re-index command clears any copy left from a time a key was set. They
- *      are taken in a fresh order each hour, so one whose removal keeps
- *      failing cannot keep the others waiting.
+ *      re-index command clears any copy left from a time a key was set. Staff
+ *      and families are shuffled together into a fresh order each hour, so
+ *      one whose removal keeps failing cannot keep the others waiting, of
+ *      either kind.
  *   2. Unsent copies. Versions whose copy is waiting or failed, oldest first,
  *      sent as the writer's own next save would send them; a version deleted
  *      while it was being sent has its new copy removed again.
@@ -60,7 +62,8 @@ export type MemoryClockCounts = {
   outOfCredit: number;
   /** Unsent copies read but not tried, after a 402 or when time ran out: the next hour sends them. */
   copiesPutOff: number;
-  /** Reads that failed, so a step did not run. */
+  /** Reads tried, and those that failed, so a step did not run. */
+  readsTried: number;
   readsFailed: number;
 };
 
@@ -72,6 +75,7 @@ const zero = (): MemoryClockCounts => ({
   copiesFailed: 0,
   outOfCredit: 0,
   copiesPutOff: 0,
+  readsTried: 0,
   readsFailed: 0,
 });
 
@@ -120,38 +124,41 @@ async function removeLeavers(
   counts: MemoryClockCounts,
   until: Until & { random: () => number },
 ): Promise<void> {
+  const due: Array<{ kind: (typeof LEAVERS)[number]; leaver: { school_id: string; owner_user_id: string } }> = [];
   for (const kind of LEAVERS) {
-    if (until.now() >= until.before) return;
+    counts.readsTried += 1;
     const { data, error } = await db.rpc(kind.due);
     if (error) {
       console.error("[clock] reading the leavers due failed:", error.code, error.message);
       counts.readsFailed += 1;
       continue;
     }
-    const leavers = shuffled(data ?? [], until.random);
-    for (const [i, leaver] of leavers.entries()) {
-      if (until.now() >= until.before) {
-        counts.leaversWaiting += leavers.length - i;
-        break;
-      }
-      if (copy && !(await copy.removeNamespace(diaryNamespace(leaver.school_id, kind.side, leaver.owner_user_id)))) {
-        counts.leaversWaiting += 1;
-        continue;
-      }
-      const removed = await db.rpc(kind.remove, { s: leaver.school_id, p_user: leaver.owner_user_id });
-      if (removed.error) {
-        console.error("[clock] removing a leaver's diary failed:", removed.error.code, removed.error.hint ?? removed.error.message);
-        counts.leaversWaiting += 1;
-        continue;
-      }
-      counts.leaversRemoved += 1;
-      counts.versionsRemoved += removed.data ?? 0;
+    for (const leaver of data ?? []) due.push({ kind, leaver });
+  }
+  const leavers = shuffled(due, until.random);
+  for (const [i, { kind, leaver }] of leavers.entries()) {
+    if (until.now() >= until.before) {
+      counts.leaversWaiting += leavers.length - i;
+      break;
     }
+    if (copy && !(await copy.removeNamespace(diaryNamespace(leaver.school_id, kind.side, leaver.owner_user_id)))) {
+      counts.leaversWaiting += 1;
+      continue;
+    }
+    const removed = await db.rpc(kind.remove, { s: leaver.school_id, p_user: leaver.owner_user_id });
+    if (removed.error) {
+      console.error("[clock] removing a leaver's diary failed:", removed.error.code, removed.error.hint ?? removed.error.message);
+      counts.leaversWaiting += 1;
+      continue;
+    }
+    counts.leaversRemoved += 1;
+    counts.versionsRemoved += removed.data ?? 0;
   }
 }
 
 async function sendUnsent(db: Db, copy: MemoryCopy | null, counts: MemoryClockCounts, until: Until): Promise<void> {
   if (!copy) return;
+  counts.readsTried += 1;
   const { data, error } = await db.rpc("memory_unsent_copies", { p_limit: SENDS_PER_RUN });
   if (error) {
     console.error("[clock] reading the unsent copies failed:", error.code, error.message);
@@ -186,9 +193,9 @@ async function sendUnsent(db: Db, copy: MemoryCopy | null, counts: MemoryClockCo
   if (counts.outOfCredit > 0) console.error("[clock] Supermemory refused a copy for want of credit (402); the rest wait for the next hour");
 }
 
-/** How a run went: failed when nothing could be read, partial when something waits. */
+/** How a run went: failed when every read it tried failed, partial when something waits. */
 export function memoryOutcome(counts: MemoryClockCounts): "ok" | "partial" | "failed" {
-  if (counts.readsFailed >= 2) return "failed";
+  if (counts.readsFailed > 0 && counts.readsFailed >= counts.readsTried) return "failed";
   if (
     counts.readsFailed > 0 ||
     counts.leaversWaiting > 0 ||

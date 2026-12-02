@@ -83,6 +83,7 @@ const COUNTS = {
   copiesFailed: 0,
   outOfCredit: 0,
   copiesPutOff: 0,
+  readsTried: 3,
   readsFailed: 0,
 };
 
@@ -223,7 +224,7 @@ describe("POST /api/clock", () => {
     vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, copiesFailed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
 
-    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 3 });
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ ok: true, outcome: "partial" });
@@ -237,11 +238,11 @@ describe("POST /api/clock", () => {
     vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, behind: 4 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
 
-    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 3 });
     vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
     expect(await (await call(`Bearer ${SECRET}`)).json()).toMatchObject({ ok: true, outcome: "partial" });
 
-    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+    vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 3 });
     vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
     vi.mocked(runDocumentsClock).mockResolvedValueOnce({ ...DOCUMENTS, purged: 0, erased: 0, callsFailed: 1 });
     vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
@@ -259,7 +260,7 @@ describe("POST /api/clock", () => {
 
   it("leaves the circulars out of the run's word when they did not run, so every other part failing is still a 500", async () => {
     const failAllButCirculars = () => {
-      vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+      vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 3 });
       vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
       vi.mocked(runDocumentsClock).mockResolvedValueOnce({ ...DOCUMENTS, purged: 0, erased: 0, callsFailed: 1 });
       vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });
@@ -296,7 +297,7 @@ describe("POST /api/clock", () => {
     ];
     for (const idle of idleHours) {
       wireRuns();
-      vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 2 });
+      vi.mocked(runMemoryClock).mockResolvedValueOnce({ ...COUNTS, readsFailed: 3 });
       vi.mocked(runHabitsClock).mockResolvedValueOnce({ ...HABITS, nights: 0, callsFailed: 1 });
       vi.mocked(runDocumentsClock).mockResolvedValueOnce({ ...DOCUMENTS, purged: 0, erased: 0, callsFailed: 1 });
       vi.mocked(runRahatClock).mockResolvedValueOnce({ failed: true });

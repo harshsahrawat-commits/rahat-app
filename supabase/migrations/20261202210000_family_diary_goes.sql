@@ -225,7 +225,10 @@ begin
       union select c.school_id, c.user_id from public.rahat_cards c where c.side = 'parent'
       union select t.school_id, t.user_id from public.rahat_scheduled_tasks t where t.side = 'parent'
       union select k.school_id, k.owner_user_id from public.rahat_skills k where k.side = 'parent'
-      union select r.school_id, r.user_id from public.rahat_runs r where r.side = 'parent'
+      -- Steps through their run, as for staff: runs are kept, so a run on its
+      -- own would bring a family already cleared back every hour.
+      union select r.school_id, r.user_id from public.rahat_steps s join public.rahat_runs r on r.id = s.run_id
+             where r.side = 'parent'
     ) x
      where public.family_leaver_due(x.school_id, x.user_id)
   loop
