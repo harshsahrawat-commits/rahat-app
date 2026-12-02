@@ -258,6 +258,8 @@ export const CHILD_LEAVE_WORDS = {
   /** The parent's page: the child's own page, above the register. */
   parent: {
     intro: (child: string) => `Tell the school ahead when ${child} will be away, or on the day itself. Nobody needs to approve it.`,
+    /** After the child's last day: only the leaves still waiting for their reason are left. */
+    introAfterLastDay: (child: string) => `${child}'s last day has passed. Give the reason for the days ${child} was away.`,
     open: (child: string) => `Tell the school ${child} will be away`,
     openHint: null as string | null,
     submit: "Tell the school",
@@ -359,6 +361,17 @@ export function reasonGivenBy(leave: Pick<ChildLeave, "reasonGivenSource" | "rea
 
 /** Whether a leave still waits for its reason: told without one, and not taken back. */
 export const waitsForReason = (leave: Pick<ChildLeave, "reason" | "withdrawnAt">) => leave.reason === null && leave.withdrawnAt === null;
+
+/**
+ * The leaves that stay on a child's page after his last day: those still
+ * waiting for their reason, so the family can give it, and "Tell the school
+ * why Aarav is away" in their Waiting for you can be cleared, for the 90 days
+ * they read his page (docs/leaving-plan.md, Part 8: what is open stays open).
+ * Nothing new is told and nothing is taken back then.
+ */
+export function leavesAfterLastDay<T extends Pick<ChildLeave, "reason" | "withdrawnAt">>(leaves: readonly T[]): T[] {
+  return leaves.filter(waitsForReason);
+}
 
 /**
  * The leaves in the order a list shows them: those still standing by their

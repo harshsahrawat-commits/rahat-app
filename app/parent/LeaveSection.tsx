@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import LeavePanel from "@/components/children-leave/LeavePanel";
-import { CHILD_LEAVE_WORDS } from "@/lib/children-leave/leave";
+import { CHILD_LEAVE_WORDS, leavesAfterLastDay } from "@/lib/children-leave/leave";
 import type { ChildLeave } from "@/lib/children-leave/leave";
 import { PROSE } from "@/lib/page-frame";
 import { fetchChildLeaves, fetchChildTests, giveChildLeaveReason, takeBackChildLeave, tellChildLeave } from "./parent-api";
@@ -28,15 +28,23 @@ const words = CHILD_LEAVE_WORDS.parent;
  * until the new list arrives. The family's "Waiting for you" is read again
  * then too, since "Tell the school why Aarav is away" comes and goes with a
  * leave's reason.
+ *
+ * After the child's last day (`left`) it shows only the leaves still waiting
+ * for their reason, each with "Give the reason", and nothing at all when none
+ * waits: the family tells no new leave and takes none back, but what Waiting
+ * for you asks of them can still be done (leavesAfterLastDay).
  */
 export default function LeaveSection({
   studentId,
   childName,
   rules,
   onToldChanged,
+  left = false,
 }: {
   studentId: string;
   childName: string;
+  /** The child's last day has passed: only leaves still waiting for a reason, with "Give the reason". */
+  left?: boolean;
   /** The child's attendance rules, read once for the page (ChildDashboard.tsx): what the form counts a leave against. */
   rules: Loaded<ChildRules> | null;
   /** Called after a telling or a taking back, so the page reads the rules again: a leave told changes what the child can miss. */
@@ -70,12 +78,14 @@ export default function LeaveSection({
     };
   }, [read]);
 
+  if (left && (result === null || !result.ok || leavesAfterLastDay(result.value.leaves).length === 0)) return null;
+
   return (
     <section id="leave" aria-labelledby="leave-heading" className="scroll-mt-6">
       <h2 id="leave-heading" className="font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight">
         {CHILD_LEAVE_WORDS.heading}
       </h2>
-      <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{words.intro(childName)}</p>
+      <p className={`mt-2 text-muted text-[15px] leading-[1.55] ${PROSE}`}>{left ? words.introAfterLastDay(childName) : words.intro(childName)}</p>
       {result === null ? (
         <p role="status" aria-live="polite" className="mt-5 text-muted text-[18px]">
           {PARENT_COPY.loading}
@@ -88,8 +98,9 @@ export default function LeaveSection({
           reader="family"
           child={childName}
           today={result.value.today}
-          leaves={result.value.leaves}
+          leaves={left ? leavesAfterLastDay(result.value.leaves) : result.value.leaves}
           mayChange
+          reasonsOnly={left}
           onTell={(telling) => tellChildLeave(studentId, telling)}
           onTakeBack={async (leaveId) => {
             const answer = await takeBackChildLeave(studentId, leaveId);

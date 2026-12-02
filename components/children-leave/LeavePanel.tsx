@@ -56,6 +56,12 @@ type Props = {
   /** Whether the reader may tell the school of a leave and take one back. */
   mayChange: boolean;
   /**
+   * After the child's last day: the reader may only give a reason still
+   * waiting, and neither tells a new leave nor takes one back
+   * (leavesAfterLastDay, lib/children-leave/leave.ts).
+   */
+  reasonsOnly?: boolean;
+  /**
    * A member of staff who is also the child's parent: the database saves
    * what they tell as the family's, so the form says so and never promises
    * that only the school reads their words.
@@ -77,7 +83,7 @@ type Props = {
 
 const ROW = "flex flex-wrap items-start justify-between gap-x-8 gap-y-2 py-4";
 
-export default function LeavePanel({ reader, child, today, leaves, mayChange, ownChild = false, onTell, onTakeBack, onGiveReason, onChanged, about }: Props) {
+export default function LeavePanel({ reader, child, today, leaves, mayChange, reasonsOnly = false, ownChild = false, onTell, onTakeBack, onGiveReason, onChanged, about }: Props) {
   const words = reader === "family" ? W.parent : W.staff;
   const { standing, earlier } = leavesInOrder(leaves, today);
   const [telling, setTelling] = useState(false);
@@ -99,6 +105,7 @@ export default function LeavePanel({ reader, child, today, leaves, mayChange, ow
               child={child}
               today={today}
               mayChange={mayChange}
+              mayTakeBack={mayChange && !reasonsOnly}
               asFamily={asFamily}
               onTakeBack={onTakeBack}
               onGiveReason={onGiveReason}
@@ -115,7 +122,7 @@ export default function LeavePanel({ reader, child, today, leaves, mayChange, ow
         {done ?? ""}
       </p>
 
-      {mayChange ? (
+      {mayChange && !reasonsOnly ? (
         telling ? (
           <TellForm
             reader={reader}
@@ -181,6 +188,7 @@ function LeaveRow({
   child,
   today,
   mayChange,
+  mayTakeBack,
   asFamily,
   onTakeBack,
   onGiveReason,
@@ -191,6 +199,8 @@ function LeaveRow({
   child: string;
   today: string;
   mayChange: boolean;
+  /** Whether "Take it back" and "Aarav is back" are offered: not after the child's last day. */
+  mayTakeBack: boolean;
   asFamily: boolean;
   onTakeBack: Props["onTakeBack"];
   onGiveReason: Props["onGiveReason"];
@@ -202,7 +212,7 @@ function LeaveRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lines = leaveLines(leave, reader);
-  const kind = mayChange ? takeBackKind(leave, today) : null;
+  const kind = mayTakeBack ? takeBackKind(leave, today) : null;
   const days = leaveDays(leave.startsOn, leave.endsOn);
 
   async function takeBack() {
