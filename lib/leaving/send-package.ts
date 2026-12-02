@@ -36,7 +36,8 @@ export const SEND_WORDS = {
   email: "The new school's email address",
   send: "Send to the new school",
   sending: "Sending…",
-  confirm: (email: string) => `Email every ready document of the package to ${email}? The new school sees the address you send from.`,
+  confirm: (email: string) =>
+    `Email the cover page and every document it lists to ${email}? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.`,
   yes: "Yes, send it",
   no: "Not yet",
   nothingReady: "Nothing in the package is ready to send yet.",
@@ -48,6 +49,10 @@ export const SEND_WORDS = {
     notAllowed: "Only the office and the admin can send a child's transfer package.",
     notRecorded: "Record the child's leaving first.",
     nothingReady: "Nothing in the package is ready to send yet.",
+    unreadable: "Some of the package's documents are ones you can't open, so nothing was sent. Ask the admin to send it.",
+    coverBehind: "The cover page is being reprinted to list a document the family was shown since it was made. Nothing was sent. Please try again in an hour.",
+    coverOutOfDate:
+      "The cover page no longer lists every document the family was shown, and Rahat reprints it only in the 60 days after the last day. Nothing was sent. Download the documents from this page and send them another way.",
     noEmail: "Rahat can't send emails right now, so nothing was sent. Please try again later.",
     tooLarge: "The documents are too large to send in one email. Download them and send them another way.",
     failed: "The email didn't go. Nothing was sent. Please try again.",
@@ -56,8 +61,8 @@ export const SEND_WORDS = {
   },
 } as const;
 
-/** One of the child's printed issues, as the action reads them (issued_documents). */
-export type SendIssue = { id: string; kind: string; number: string; title: string; issued_at: string };
+/** One of the child's printed issues, as the action reads them (issued_documents), with when the family was shown it. */
+export type SendIssue = { id: string; kind: string; number: string; title: string; issued_at: string; family_visible_from?: string | null };
 
 /** Where a listed document goes in the email: the TC, other certificates, report cards, the progress record. */
 function rank(i: SendIssue): number {
@@ -78,6 +83,29 @@ export function packageToSend(rows: readonly PackageRow[], issues: readonly Send
     .sort((a, b) => rank(a) - rank(b) || a.issued_at.localeCompare(b.issued_at) || a.number.localeCompare(b.number))
     .map((i) => i.id);
   return [...new Set([...(cover ? [cover] : []), ...inside])];
+}
+
+/**
+ * Why the package must not go as it stands, or null when it may:
+ *   - "unreadable": the person cannot open the cover page or a document it
+ *     lists (an office member who is also in charge of some Classes, say),
+ *     so the email would carry less than the cover page says;
+ *   - "cover_behind": a document the cover page lists now was shown to the
+ *     family after the printed cover page was made (a corrected TC), so the
+ *     attached cover page would not list it. The clock reprints the cover
+ *     page then, as transfer_cover_wanted() says (migration
+ *     20261202120000), within 60 days of the last day.
+ */
+export function packageProblem(rows: readonly PackageRow[], issues: readonly SendIssue[], listed: readonly string[]): "unreadable" | "cover_behind" | null {
+  const coverId = rows.find((r) => r.part === "cover_page" && r.applies && r.ready && r.issue_id)?.issue_id ?? null;
+  const cover = coverId ? issues.find((i) => i.id === coverId) : null;
+  if (coverId && !cover) return "unreadable";
+  const byNumber = new Map(issues.map((i) => [i.number, i] as const));
+  if (listed.some((n) => !byNumber.has(n))) return "unreadable";
+  // As moments, not text: the database writes some with microseconds and some without.
+  const made = cover ? Date.parse(cover.issued_at) : NaN;
+  if (cover && listed.some((n) => Date.parse(byNumber.get(n)!.family_visible_from ?? "") > made)) return "cover_behind";
+  return null;
 }
 
 /** The address the office typed, trimmed, or why it is not one. */

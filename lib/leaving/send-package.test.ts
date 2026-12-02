@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PackageRow } from "./transfer-package";
-import { checkNewSchoolEmail, packageEmail, packageFileName, packageToSend, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
+import { checkNewSchoolEmail, packageEmail, packageFileName, packageProblem, packageToSend, sentLine, SEND_WORDS, type SendIssue } from "./send-package";
 
 /**
  * "Send to the new school" (L9 of docs/leaving-plan.md, Part 7, the owner's
@@ -54,6 +54,40 @@ describe("the documents the office sends to Aarav's new school", () => {
 
   it("sends nothing for a child with nothing ready", () => {
     expect(packageToSend([], ISSUES, [])).toEqual([]);
+  });
+});
+
+describe("the office never sends a package that disagrees with its own cover page, or less than the cover page lists", () => {
+  const shown = (i: SendIssue, at: string): SendIssue => ({ ...i, family_visible_from: at });
+
+  it("with every listed document shown to his family before the cover page was printed, the package can go", () => {
+    const issues = ISSUES.map((i) => shown(i, "2026-12-15T09:00:00Z"));
+    expect(packageProblem(ROWS, issues, ALL_LISTED)).toBeNull();
+  });
+
+  it("when a corrected TC was shown to his family after the cover page was printed, nothing goes until the cover page lists it", () => {
+    const tc2 = shown(issue("tc2", "certificate", "2026-12-16T09:00:00Z", "Transfer Certificate"), "2026-12-16T09:00:00Z");
+    const issues = [...ISSUES.filter((i) => i.id !== "tc").map((i) => shown(i, "2026-12-15T09:00:00Z")), tc2];
+    expect(packageProblem(ROWS, issues, ["NGPS/tc2", "NGPS/cc", "NGPS/rc1", "NGPS/rc2", "NGPS/pr"])).toBe("cover_behind");
+  });
+
+  it("when the office cannot open a document the cover page lists, such as a report card outside its reach, nothing goes, even before the cover page is printed", () => {
+    const issues = ISSUES.filter((i) => i.kind !== "report_card");
+    expect(packageProblem(ROWS, issues, ALL_LISTED)).toBe("unreadable");
+    const rows = ROWS.map((r) => (r.part === "cover_page" ? row("cover_page", null) : r));
+    expect(packageProblem(rows, issues, ALL_LISTED)).toBe("unreadable");
+  });
+
+  it("when the office cannot open the cover page itself, nothing goes", () => {
+    expect(packageProblem(ROWS, ISSUES.filter((i) => i.id !== "tp"), ALL_LISTED)).toBe("unreadable");
+  });
+});
+
+describe("what the office reads before it sends", () => {
+  it("says the cover page and what it lists go, and that a document the family has not been shown yet stays behind", () => {
+    expect(SEND_WORDS.confirm("office@punepublic.edu.in")).toBe(
+      "Email the cover page and every document it lists to office@punepublic.edu.in? A document the family has not been shown yet, such as a report card held for the parent-teacher meeting, stays behind. The new school sees the address you send from.",
+    );
   });
 });
 

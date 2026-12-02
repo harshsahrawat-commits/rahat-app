@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 import { TRANSFER_WORDS } from "@/lib/leaving/transfer-package";
 
@@ -246,5 +246,49 @@ describe("Aarav's parents give the new school's email address and ask, and the o
     sendSetup();
     mockSendTrackedEmail.mockResolvedValue({ ok: false, skipped: false, error: "attachments_too_large" });
     expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.tooLarge });
+  });
+
+  it("when the office cannot open a report card the cover page lists, nothing goes rather than a package with less than its cover page says", async () => {
+    sendSetup({ "issued_documents.select": { data: AARAV_ISSUES.filter((i) => i.id !== RC), error: null } });
+    expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.unreadable });
+    expect(mockSendTrackedEmail).not.toHaveBeenCalled();
+  });
+
+  it("before the cover page is printed, a TC alone never goes when the office cannot open the report cards it would list", async () => {
+    sendSetup({
+      "rpc.transfer_package": { data: AARAV_PACKAGE.map((r) => (r.part === "cover_page" ? part("cover_page", null) : r)), error: null },
+      "issued_documents.select": { data: AARAV_ISSUES.filter((i) => i.kind !== "report_card" && i.id !== TP), error: null },
+    });
+    expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.unreadable });
+    expect(mockSendTrackedEmail).not.toHaveBeenCalled();
+  });
+
+  describe("when a corrected TC reached Aarav's family after his cover page was printed", () => {
+    const TC2 = id(25);
+    const withCorrection = [
+      ...AARAV_ISSUES.filter((i) => i.id !== TC).map((i) => ({ ...i, family_visible_from: "2026-12-15T09:00:00Z" })),
+      { ...issueRow(TC2, "certificate", "NGPS/CT/2026-27/0005", "Transfer Certificate", "2026-12-16T09:00:00Z"), family_visible_from: "2026-12-16T09:00:00Z" },
+    ];
+    const listsCorrection = { documents: ["NGPS/CT/2026-27/0005", "NGPS/RC/2026-27/0101", "NGPS/PR/2026-27/0001"].map((number) => ({ number, title: "x", issued_on: "2026-12-16" })) };
+    beforeEach(() => {
+      mockAdminRpc.mockImplementation(async (fn: string) => (fn === "transfer_cover_data" ? { data: listsCorrection, error: null } : { data: id(30), error: null }));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("within 60 days of his last day, nothing goes and the office is told to try again once the cover page is reprinted", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-16T10:00:00Z"));
+      sendSetup({ "issued_documents.select": { data: withCorrection, error: null } });
+      expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.coverBehind });
+      expect(mockSendTrackedEmail).not.toHaveBeenCalled();
+    });
+
+    it("more than 60 days after his last day, when Rahat no longer reprints it, nothing goes and the office is told to send the documents another way", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2027-02-14T10:00:00Z"));
+      sendSetup({ "issued_documents.select": { data: withCorrection, error: null } });
+      expect(await sendTransferPackage("ngps", CHILD, "office@punepublic.edu.in")).toEqual({ ok: false, error: SENT.coverOutOfDate });
+      expect(mockSendTrackedEmail).not.toHaveBeenCalled();
+    });
   });
 });

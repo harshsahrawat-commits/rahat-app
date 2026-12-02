@@ -38,7 +38,7 @@ import {
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
-import { packageToSend, type SendIssue } from "../lib/leaving/send-package";
+import { packageProblem, packageToSend, type SendIssue } from "../lib/leaving/send-package";
 import { buildCoverDay, lastDayTo, markableOn, offeredFrom } from "../lib/timetable/cover-day";
 import { absenceFormDays, leaveFormDays, type FormDays } from "../lib/leave/form-days";
 import { checkFamilyTelling, onTheRollFor } from "../lib/leaving/family-notice";
@@ -24831,6 +24831,32 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const sentNow = packageToSend(rows, issuesNow, again.documents.map((d) => d.number));
           expect(sentNow).toContain(tc.id);
           expect(sentNow).not.toContain(tcFix.id);
+          // The office's check that the cover page lists what the family was shown agrees with the clock's
+          // (transfer_cover_wanted()): fine now, and behind once the corrected TC reaches his family an hour
+          // after the cover page was printed, until the clock reprints it.
+          const officeSees = async () => {
+            await as(OFF);
+            const read = (await client.query<SendIssue>(
+              "select id, kind, number, title, to_json(issued_at) #>> '{}' as issued_at, to_json(family_visible_from) #>> '{}' as family_visible_from from issued_documents where school_id = $1 and student_id = $2 and pdf_file_id is not null",
+              [S1, s.stuPriA],
+            )).rows;
+            await asServer();
+            const d = one(await client.query<{ d: { documents: { number: string }[] } }>("select transfer_cover_data($1, $2) as d", [S1, s.stuPriA])).d;
+            await as(null);
+            const wanted = one(await client.query<{ wanted: boolean }>("select wanted from transfer_cover_wanted($1, $2)", [S1, s.stuPriA])).wanted;
+            return [packageProblem(rows, read, d.documents.map((x) => x.number)), wanted];
+          };
+          expect(await officeSees()).toEqual([null, false]);
+          await backdate(cover.id, "issued_at = issued_at - interval '1 hour'");
+          await as(null);
+          const shownEarlier = (await client.query<{ id: string }>(
+            "select id from issued_documents where school_id = $1 and student_id = $2 and family_visible_from is not null and id <> all($3::uuid[])",
+            [S1, s.stuPriA, [cover.id, tcFix.id]],
+          )).rows;
+          for (const d of shownEarlier) await backdate(d.id, "family_visible_from = now() - interval '2 hours'");
+          expect(await officeSees()).toEqual([null, false]);
+          await backdate(tcFix.id, "family_visible_from = now()");
+          expect(await officeSees()).toEqual(["cover_behind", true]);
         });
       });
 

@@ -29,7 +29,9 @@ import { revalidatePath } from "next/cache";
 import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { checkPageInWords } from "@/lib/documents/issue-print";
 import { sendEmail, sendTrackedEmail, type EmailAttachment } from "@/lib/email/resend";
-import { checkNewSchoolEmail, packageEmail, packageToSend, SEND_WORDS, type SendIssue } from "@/lib/leaving/send-package";
+import { checkNewSchoolEmail, packageEmail, packageProblem, packageToSend, SEND_WORDS, type SendIssue } from "@/lib/leaving/send-package";
+import { addDays } from "@/lib/calendar/days";
+import { todayInIndia } from "@/lib/attendance/register";
 import { can } from "@/lib/permissions/check";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction } from "@/lib/school/staff-actor";
@@ -88,7 +90,7 @@ export async function sendTransferPackage(
     const [issued, coverData] = await Promise.all([
       supabase
         .from("issued_documents")
-        .select("id, kind, number, title, issued_at, pdf_file_id")
+        .select("id, kind, number, title, issued_at, family_visible_from, pdf_file_id")
         .eq("school_id", schoolId)
         .eq("student_id", id)
         .not("pdf_file_id", "is", null),
@@ -100,12 +102,19 @@ export async function sendTransferPackage(
     const listed = (((coverData.data as { documents?: { number?: unknown }[] } | null)?.documents ?? []) as { number?: unknown }[]).flatMap((d) =>
       typeof d.number === "string" ? [d.number] : [],
     );
+    // Never less than the cover page lists, nor a cover page behind what the family was shown:
+    // the clock reprints a cover page that is behind, but only in the 60 days after the last day.
+    const problem = packageProblem(rows, issues, listed);
+    if (problem === "unreadable") return { ok: false, error: SEND_ERRORS.unreadable };
+    if (problem === "cover_behind") {
+      return { ok: false, error: todayInIndia() > addDays(rows[0]!.last_day, 60) ? SEND_ERRORS.coverOutOfDate : SEND_ERRORS.coverBehind };
+    }
     ids = packageToSend(rows, issues, listed);
     if (ids.length === 0) return { ok: false, error: SEND_ERRORS.nothingReady };
     const byId = new Map(issues.map((i) => [i.id, i] as const));
     const chosen = ids.map((x) => byId.get(x)).filter((x): x is SendIssue & { pdf_file_id: string } => x !== undefined);
-    // A part the package names whose issue the person cannot read: send nothing rather than less than it says.
-    if (chosen.length !== ids.length) return { ok: false, error: SEND_ERRORS.tryAgain };
+    // packageProblem() found every one; kept so a send can never carry less than it names.
+    if (chosen.length !== ids.length) return { ok: false, error: SEND_ERRORS.unreadable };
 
     const [files, child, school] = await Promise.all([
       supabase.from("files").select("id, storage_path").eq("school_id", schoolId).in("id", chosen.map((i) => i.pdf_file_id)),
