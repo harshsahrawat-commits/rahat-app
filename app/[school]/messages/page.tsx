@@ -14,12 +14,14 @@ import {
 import { readMyDepartments, readRequests, type RequestSummary } from "@/lib/requests/read";
 import { isAdminRole } from "@/lib/roles";
 import { staffForPage } from "@/lib/school/staff-actor";
+import { familiesWaitingForOffice, OFFICE_TODAY_WORDS } from "@/lib/school/office-today";
 import ConversationRow from "./ConversationRow";
 import { readNames, type ConversationNames } from "./names";
 
 export const metadata = { title: "Messages — Rahat" };
 
 const words = MESSAGES_WORDS;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FOCUS = "focus:outline-none focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2";
 
 /**
@@ -52,7 +54,7 @@ export default async function MessagesPage({
   searchParams,
 }: {
   params: Promise<{ school: string }>;
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; from?: string | string[]; to?: string | string[] }>;
 }) {
   const { school } = await params;
   const asked = await searchParams;
@@ -78,7 +80,9 @@ export default async function MessagesPage({
   // The list reads every open message apart from the closed ones (readRequests, #949, #960), so the
   // closed ones never hide one that has waited long: "Nobody handling yet", its count and "Everything open".
   const open = inbox ? requests.filter((r) => r.state === "open") : [];
-  const shown = inView(view === "waiting" || view === "open" ? open : requests, view, actor.staffId, runs);
+  // "The office today" opens "Nobody handling yet" narrowed to families' messages to the Office (lib/school/office-today.ts).
+  const narrowTo = view === "waiting" && asked.from === "families" && typeof asked.to === "string" && UUID.test(asked.to) ? asked.to : null;
+  const shown = narrowTo ? familiesWaitingForOffice(open, narrowTo) : inView(view === "waiting" || view === "open" ? open : requests, view, actor.staffId, runs);
   const names = await readNames(actor, shown, myDepartments);
   const now = Date.now();
 
@@ -99,6 +103,14 @@ export default async function MessagesPage({
 
       {inbox ? <Views school={school} views={views} view={view} waiting={waitingCount(open)} /> : null}
       {view === "open" ? <p className={`mt-6 text-muted text-[18px] leading-[1.55] ${PROSE}`}>{words.openLine(admin)}</p> : null}
+      {narrowTo ? (
+        <p className={`mt-6 text-muted text-[18px] leading-[1.55] ${PROSE}`}>
+          {OFFICE_TODAY_WORDS.narrowed}{" "}
+          <a href={`/${school}/messages?view=waiting`} className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary">
+            {OFFICE_TODAY_WORDS.showAll}
+          </a>
+        </p>
+      ) : null}
 
       {shown.length === 0 ? (
         <p className="mt-8 text-text text-[18px] leading-[1.55]">
