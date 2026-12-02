@@ -502,7 +502,8 @@ comment on function public.documents_for_change(uuid, text) is
 
 -- 20261112200000's, and in his last days a leaver reads the upload or the
 -- pictures of a document he may view (document_access() above), and no other
--- file: not even his own uploads elsewhere, which may be a child's.
+-- file: not even his own uploads elsewhere, which may be a child's, and no
+-- picture a colleague added after his last day.
 create or replace function public.file_readable(p_file uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
@@ -528,10 +529,12 @@ language sql stable security definer set search_path = '' as $$
            exists (select 1 from public.workspace_documents d
                     where d.file_id = f.id and public.document_access(d.id) is not null)
            or exists (select 1 from public.deck_pictures p
-                       where p.file_id = f.id and public.document_access(p.document_id) is not null)
+                       where p.file_id = f.id and public.document_access(p.document_id) is not null
+                         and p.added_at < (select min(l.last_day + 1)::timestamp at time zone 'Asia/Kolkata'
+                                             from public.my_leaving_days() l where l.school_id = f.school_id))
          ))
        )
   );
 $$;
 comment on function public.file_readable(uuid) is
-  'Whether the signed-in person may read a file. A member of staff: their own upload, an upload or original in a document they may open, an example card (the admin), the school''s logo, the PDF of an issued document they may read, a picture of a presentation they may open, or a picture of the school''s slide template. In their last days after leaving: the upload or pictures of a document of theirs they may view, nothing else. Parents read their child''s PDFs through parent_child_documents().';
+  'Whether the signed-in person may read a file. A member of staff: their own upload, an upload or original in a document they may open, an example card (the admin), the school''s logo, the PDF of an issued document they may read, a picture of a presentation they may open, or a picture of the school''s slide template. In their last days after leaving: the upload of a document of theirs they may view, or a picture added to it by the end of their last day, nothing else. Parents read their child''s PDFs through parent_child_documents().';

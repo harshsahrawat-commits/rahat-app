@@ -39735,7 +39735,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
-    it("on Tuesday 17 November Mr Khan opens his own files read-only, including one Rahat passed to Mrs Sharma the day after his last day; he cannot change, share or delete them, and a colleague's file shared with him, a file made for a child, and what Mrs Sharma adds after (a new version, a comment, a share) stay closed", async () => {
+    it("on Tuesday 17 November Mr Khan opens his own files read-only, including one Rahat passed to Mrs Sharma the day after his last day; he cannot change, share or delete them, and a colleague's file shared with him, a file made for a child, and what Mrs Sharma adds after (a new version, a comment, a share, a picture in his slides) stay closed", async () => {
       await inTx(async (as) => {
         const khan = await khanJoins(as);
         const tpri = await staffOf(TPRI);
@@ -39769,6 +39769,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           [plans, S1, sha("his plans"), KHAN],
         );
         await client.query("update workspace_documents set version_no = 1 where id = $1", [plans]);
+        // His slides of 7-A's class photos, with a photo he added three days ago.
+        const slides = await insId("insert into workspace_documents (school_id, owner_id, kind, title) values ($1, $2, 'slides', '7-A class photos') returning id", [S1, KHAN]);
+        const hisPhoto = randomUUID();
+        await client.query(
+          `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
+           values ($1, $2, $3, 'image/jpeg', 1000, $4, 'class.jpg', $5)`,
+          [hisPhoto, S1, `${S1}/uploads/${KHAN}/${hisPhoto}.jpg`, sha("class photo"), KHAN],
+        );
+        await client.query("insert into deck_pictures (document_id, file_id, school_id, added_at) values ($1, $2, $3, now() - interval '3 days')", [slides, hisPhoto, S1]);
         await khanLeft(as, khan, 1);
         await as(ADM);
         await client.query("select choose_files_receiver($1, $2, $3)", [S1, khan, tpri]);
@@ -39786,10 +39795,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("update workspace_documents set version_no = 2 where id = $1", [plans]);
         await client.query("insert into document_comments (document_id, school_id, author_id, body) values ($1, $2, $3, 'Aarav needs week 3 again')", [plans, S1, TPRI]);
         await client.query("insert into document_shares (document_id, school_id, user_id, access) values ($1, $2, $3, 'view')", [plans, S1, TSEC]);
+        // And adds a photo of the 7-A children to the slides, which passed to her too.
+        const herPhoto = randomUUID();
+        await client.query(
+          `insert into files (id, school_id, storage_path, content_type, size_bytes, sha256, original_name, uploaded_by)
+           values ($1, $2, $3, 'image/jpeg', 1000, $4, 'children.jpg', $5)`,
+          [herPhoto, S1, `${S1}/uploads/${TPRI}/${herPhoto}.jpg`, sha("children photo"), TPRI],
+        );
+        await client.query("insert into deck_pictures (document_id, file_id, school_id) values ($1, $2, $3)", [slides, herPhoto, S1]);
 
         await as(KHAN);
-        expect((await client.query<{ id: string }>("select id from workspace_documents order by title")).rows.map((r) => r.id).sort()).toEqual([plans, upload].sort());
-        for (const doc of [plans, upload]) {
+        expect((await client.query<{ id: string }>("select id from workspace_documents order by title")).rows.map((r) => r.id).sort()).toEqual([plans, upload, slides].sort());
+        for (const doc of [plans, upload, slides]) {
           expect(one(await client.query<{ a: string | null }>("select document_access($1) as a", [doc])).a).toBe("view");
         }
         for (const doc of [theirs, binned, forAarav]) {
@@ -39799,6 +39816,10 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query<{ version_no: number }>("select version_no from document_versions where document_id = $1 order by version_no", [plans])).rows.map((r) => r.version_no)).toEqual([1]);
         expect((await client.query("select 1 from document_comments where document_id = $1", [plans])).rowCount).toBe(0);
         expect((await client.query("select 1 from document_shares where document_id = $1", [plans])).rowCount).toBe(0);
+        // Of the slides he reads his own photo, and not the one of the 7-A children Mrs Sharma added since.
+        expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [hisPhoto])).ok).toBe(true);
+        expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [herPhoto])).ok).toBe(false);
+        expect((await client.query("select 1 from files where id = $1", [herPhoto])).rowCount).toBe(0);
         expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [stray])).ok).toBe(false);
         expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [file])).ok).toBe(true);
         expect((await client.query("select 1 from files where id = $1", [file])).rowCount).toBe(1);
@@ -39820,6 +39841,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect((await client.query<{ version_no: number }>("select version_no from document_versions where document_id = $1 order by version_no", [plans])).rows.map((r) => r.version_no)).toEqual([1, 2]);
         expect((await client.query("select 1 from document_comments where document_id = $1", [plans])).rowCount).toBe(1);
         expect((await client.query("select 1 from document_shares where document_id = $1 and user_id = $2", [plans, TSEC])).rowCount).toBe(1);
+        expect(one(await client.query<{ ok: boolean }>("select file_readable($1) as ok", [herPhoto])).ok).toBe(true);
         expect(await hintFrom("select rename_document($1, '7-A lesson plans (from Mr Khan)')", [plans])).toBe("no error");
       });
     });
