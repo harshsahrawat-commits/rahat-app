@@ -2,7 +2,7 @@
 purpose: The runbooks for Rahat's hosted services and its development chores (production reads, promotion and undoing a migration, types, deployments and the two addresses, backups, the wipe, the five document buckets, Launching soon and the team's sign-in, the Rahat team's accounts, the robot check on sign-in and the public forms, NextGen's own local stack, memory's copy in Supermemory, Rahat's clock, when Claude does not answer, the checks on the Mac)
 read_when: Before any operation on the hosted project, Vercel or a backup, when regenerating the database types, or when setting up or loading NextGen's local stack
 kind: living
-verified: 2026-12-02 at bc9692e
+verified: 2026-12-02 at c4be1ce
 ---
 
 # Operations
@@ -698,6 +698,7 @@ Some work has to happen when nobody is using Rahat, so one database job calls on
 Its work is memory's (`lib/memory/clock.ts`), then habits' (`lib/habits/clock.ts`), then the Workspace's (`lib/documents/clock.ts`), then Rahat's own records' (`lib/agent/clock.ts`), then requests' (`lib/requests/clock.ts`), then the re-check of covers (`lib/recheck/clock.ts`), then leavers' (`lib/leaving/clock.ts`) and leaving children's transfer papers (`lib/leaving/transfer-clock.ts`), then CBSE's circulars (`lib/board-circulars/watch.ts`, `lib/board-circulars/reader.ts`), then the fortnightly review of feedback (`lib/feedback/clock.ts`). Memory's:
 
 - **A leaver's diary.** On the seventh day after a member of staff's last day at a school (`staff.left_on`, India's date), their diary there goes for good: its Supermemory space first, then its rows (`memory_leavers_due`, `memory_remove_leaver`). If the space cannot be removed the rows stay, and the next hour tries again. Leavers are taken in a fresh order each hour, so one that keeps failing cannot hold the others back. Their notes on record stay: the shared file belongs to the school. Moving the leaving date later, before the seventh day, keeps the diary.
+- **A family's diary.** Seven days after the 90 days that follow their last child's last day at a school (that last day plus 97, India's date; only last days the office recorded count, and a child still there or a link they never said yes to keeps or does not keep it as `family_leaver_due()` says), the parent's diary there goes the same way: its parent-side Supermemory space first, then its rows (`memory_family_leavers_due`, `memory_remove_family_leaver`; migration `20261202210000`). Staff are taken first, then families, inside the leavers' half of the run.
 - **Unsent copies.** Versions whose copy is waiting or failed, noted at least five minutes earlier, oldest first, at most 200 a run (`memory_unsent_copies`, `memory_copy_recorded`). Sending stops at Supermemory's first 402.
 
 One time limit covers each run: it stops starting new work a minute and a half after it starts, and leavers may use only the first half, so a slow Supermemory can neither cut a run off nor let the leavers use up the hour's sending. What is left waits for the next hour, and the run says `partial`.
@@ -718,8 +719,8 @@ The Workspace's is three database functions of the documents' core (migration `2
 Rahat's own records' is one database function, `rahat_records_upkeep()` (migration `20261104120000`, §10; the Rahat bar, pull request 7), called once each run after the Workspace's:
 
 - **Chats after 30 days.** A chat with Rahat goes 30 days after its last message, with its messages (the owner's answer 9, 4 November 2026); a step Rahat took goes 30 days after it was taken, and a card 30 days after it was decided. Runs keep their numbers, for the school's cost.
-- **Cards after 7 days.** A card nobody answered expires; a leaver's waiting cards are cancelled and their scheduled tasks stop after their last day.
-- **A leaver's records.** Their chats, steps, cards, scheduled tasks and own skills at a school go on the day their diary does.
+- **Cards after 7 days.** A card nobody answered expires; a leaver's waiting cards are cancelled and their scheduled tasks stop after their last day, and a family's after their last child's last day at the school (`family_cards_cancelled`, `family_tasks_stopped`).
+- **A leaver's records.** Their chats, steps, cards, scheduled tasks and own skills at a school go on the day their diary does, a family's included (`family_chats_removed` and the rest).
 
 Requests' is one database function, `requests_upkeep()` (migration `20261110150000`, §10; `docs/communication.md`), called once each run after Rahat's own records', then the counters:
 

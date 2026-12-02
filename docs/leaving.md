@@ -2,7 +2,7 @@
 purpose: What Rahat does when a member of staff or a child leaves the school, as built, starting with the registry of every link a person can have and what happens to each on the person's last day
 read_when: Adding or changing a table that names a member of staff, a child, a family or a sign-in (npm test fails until its row is here), changing what a last day does, or building any part of docs/leaving-plan.md
 kind: living
-verified: 2026-12-02 at e612d2a
+verified: 2026-12-02 at c4be1ce
 ---
 # When someone leaves the school
 
@@ -269,7 +269,7 @@ Built (L10 of [leaving-plan.md](leaving-plan.md), Part 8, check 7; migration `20
 - **From the day after his last day**, Wednesday 16 December, the family's Rahat bar, chats and diary at the school are off (`memory_side_open()` asks for a child still at the school, `child_still_at_school()`), and they write about him only to the office and the principal (`request_people()`). Anything already open, a notice, a meeting or a signature, can still be answered for the 90 days.
 - **A family with another child still at the school** keeps everything for that child, the Rahat bar included: Diya stays at the school.
 - **On the family's pages**, `parent_children_display()` gives each child's last day, the last day his family reads him (`reads_until`) and whether he is still at the school (`at_school`). His page says "Last day at the school: 15 Dec 2026" and until when the family reads it, leaves out the form to tell the school he is leaving, and keeps in "Leave" only the leaves still waiting for their reason, with "Give the reason" and nothing else, so "Tell the school why Aarav is away" can still be cleared (`ChildDashboard.tsx`, `leavesAfterLastDay()` in `lib/children-leave/leave.ts`); the Rahat bar, Your chats with Rahat, My memory and Feedback and ideas show only while a child of theirs is still at a school (`rahatOn()`, `schoolForBar()`, `app/parent/parent-view.ts`), and My memory and Feedback and ideas list only such a school (`FamilyMemory.tsx`, `FamilyFeedback.tsx`).
-- **Still to come:** erasing the family's diary, chats and Rahat's other records of them seven days after the 90 days (#453).
+- **Seven days after the 90 days**, on Monday 22 March 2027, the family's diary at the school goes, with its Supermemory copy, and so do their chats, steps, cards, scheduled tasks and own skills there; the runs keep their numbers (`family_leaver_due()`: their last child's last day plus 97; `memory_family_leavers_due()`, `memory_remove_family_leaver()`, `rahat_records_upkeep()`, `lib/memory/clock.ts`; migration `20261202210000`, #453). From the day after the last day their waiting cards there are cancelled and their scheduled tasks stop. A family with a child still at the school, or one whose last day the office has not recorded, keeps everything; a link the parent never said yes to does not count.
 
 ## Emails that carry files
 
@@ -441,21 +441,21 @@ whose access has closed.
 | pay_batches | recorded_by | staff | kept | A record of who did it, kept with their name. |  |
 | payslips | staff_id | staff | kept | Her payslips are kept, and her last month's is still made. | `docs/pay.md` |
 | person_state | user_id | account | kept | When she was last seen in Rahat at the school. |  |
-| personal_memory | owner_user_id | account | open | A member of staff's diary is erased seven days after her last day. A family's diary is hidden from the day after their last child's last day there (`memory_side_open()`, 20261202200000) and not yet erased. | L10, #453 |
+| personal_memory | owner_user_id | account | erased | A member of staff's diary is erased seven days after her last day. A family's diary is hidden from the day after their last child's last day there (`memory_side_open()`, 20261202200000) and erased seven days after their 90 days (`family_leaver_due()`, `memory_remove_family_leaver()`), with its Supermemory copy. | 20261202210000 |
 | personal_memory | student_id | child | kept | A note about him in someone's diary stays theirs. |  |
 | personal_memory | staff_id | staff | kept | A note about her in a colleague's diary stays the colleague's. |  |
 | rahat_away_switches | user_id | staff | stops | Nothing runs for her after her last day: her scheduled tasks stop. | `rahat_records_upkeep()` |
-| rahat_cards | user_id | account | open | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet erased. | L10 |
-| rahat_chats | user_id | account | open | A member of staff's chats are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet erased. | L10 |
+| rahat_cards | user_id | account | erased | A member of staff's waiting cards are cancelled the day after her last day and erased seven days later; a family's are cancelled the day after their last child's last day there and erased seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
+| rahat_chats | user_id | account | erased | A member of staff's chats are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and erased, with their steps, seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
 | rahat_promise_reads | owner_user_id | staff | kept | Which of her notes Rahat read a promise from; no words. |  |
 | rahat_remembered_sign_ins | user_id | account | kept | Devices she asked Rahat to remember; nothing runs for her after her last day. |  |
 | rahat_reminders | user_id | staff | kept | Her reminders show only to her, so they stop showing; they are not erased. |  |
 | rahat_reminders | student_id | child | open | A teacher's reminder about him stays open after he leaves; it is hers alone, so the list before Save leaves it out. | L14 |
 | rahat_runs | user_id | account | kept | Numbers only (model, tokens, cost), kept when the chat goes. |  |
-| rahat_scheduled_tasks | user_id | account | open | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet stopped. | L10 |
+| rahat_scheduled_tasks | user_id | account | erased | A member of staff's scheduled tasks stop the day after her last day and are erased seven days later; a family's stop the day after their last child's last day there and are erased seven days after their 90 days (`rahat_records_upkeep()`). | 20261202210000 |
 | rahat_skill_offers | user_id | staff | kept | Routines Rahat might offer her as a skill, kept. |  |
 | rahat_skill_versions | written_by | account | kept | A record of who did it, kept with their name. |  |
-| rahat_skills | owner_user_id | account | open | A member of staff's own skills are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and not yet erased. School skills stay the school's. | L10 |
+| rahat_skills | owner_user_id | account | erased | A member of staff's own skills are erased seven days after her last day; a family's are hidden from the day after their last child's last day there (`memory_side_open()`) and erased seven days after their 90 days (`rahat_records_upkeep()`). School skills stay the school's. | 20261202210000 |
 | rahat_skills | proposed_by | staff | kept | A school skill she proposed stays the school's. |  |
 | rahat_skills | decided_by | staff | kept | A record of who did it, kept with their name. |  |
 | rahat_team_members | user_id | team | kept | A Rahat team account, never a school's staff or family. |  |
@@ -550,5 +550,5 @@ whose access has closed.
 | workspace_documents | student_id | child | kept | A working document about him stays where it is. |  |
 
 The open rows today, by the step that settles them: the lessons (L6b,
-#1106); erasing a family's diary and Rahat's records of them (L10, #453); and the rest,
+#1106); and the rest,
 listed before a last day is saved (L7) and caught by the day-after card (L14).

@@ -13040,12 +13040,17 @@ export type Database = {
         Returns: boolean
       }
       memory_done: { Args: { p_done: boolean; p_entry: string }; Returns: undefined }
+      memory_family_leavers_due: {
+        Args: Record<PropertyKey, never>
+        Returns: { entries: number; owner_user_id: string; school_id: string }[]
+      }
       // Called only inside memory_leavers_due and memory_remove_leaver (no grant to anyone).
       memory_leaver_due: { Args: { p_user: string; s: string }; Returns: boolean }
       memory_leavers_due: {
         Args: Record<PropertyKey, never>
         Returns: { entries: number; owner_user_id: string; school_id: string }[]
       }
+      memory_remove_family_leaver: { Args: { p_user: string; s: string }; Returns: number }
       memory_remove_leaver: { Args: { p_user: string; s: string }; Returns: number }
       memory_side_open: { Args: { p_side: string; s: string }; Returns: boolean }
       memory_unsent_copies: {

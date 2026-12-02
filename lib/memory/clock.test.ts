@@ -68,7 +68,9 @@ function fakeDb(answers: Record<string, (args: Record<string, unknown>) => Answe
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
   const rpc = vi.fn(async (fn: string, args: Record<string, unknown> = {}) => {
     calls.push({ fn, args });
-    const answerFor = answers[fn];
+    // A family's diary (20261202210000) is due nowhere unless a test says so.
+    const defaults: Record<string, (args: Record<string, unknown>) => Answer> = { memory_family_leavers_due: () => ok([]) };
+    const answerFor = { ...defaults, ...answers }[fn];
     if (!answerFor) throw new Error(`unexpected rpc ${fn}`);
     return answerFor(args);
   });
@@ -98,10 +100,33 @@ describe("runMemoryClock: a leaver's diary", () => {
     const counts = await runMemoryClock(db, copy);
 
     expect(copy.namespaces.has(space)).toBe(false);
-    expect(calls.map((c) => c.fn)).toEqual(["memory_leavers_due", "memory_remove_leaver", "memory_unsent_copies"]);
+    // Families' diaries are read next (20261202210000); none is due here.
+    expect(calls.map((c) => c.fn)).toEqual(["memory_leavers_due", "memory_remove_leaver", "memory_family_leavers_due", "memory_unsent_copies"]);
     expect(calls[1].args).toEqual({ s: SCHOOL, p_user: LEAVER });
     expect(counts).toMatchObject({ leaversRemoved: 1, versionsRemoved: 3, leaversWaiting: 0 });
     expect(memoryOutcome(counts)).toBe("ok");
+  });
+
+  it("Aarav's parents' diary, due on 22 March, seven days after their 90 days: their parent-side space goes, then their rows, and a staff diary of theirs is not touched", async () => {
+    const copy = createStandInCopy();
+    const theirs = diaryNamespace(SCHOOL, "parent", LEAVER);
+    const asStaff = diaryNamespace(SCHOOL, "staff", LEAVER);
+    await copy.send(theirs, { id: id(8), content: "x", date: "2026-10-01", metadata: {}, context: "" });
+    await copy.send(asStaff, { id: id(7), content: "y", date: "2026-10-01", metadata: {}, context: "" });
+    const { db, calls } = fakeDb({
+      memory_leavers_due: () => ok([]),
+      memory_family_leavers_due: () => ok([{ school_id: SCHOOL, owner_user_id: LEAVER, entries: 2 }]),
+      memory_remove_family_leaver: () => ok(2),
+      memory_unsent_copies: () => ok([]),
+    });
+
+    const counts = await runMemoryClock(db, copy);
+
+    expect(copy.namespaces.has(theirs)).toBe(false);
+    expect(copy.namespaces.has(asStaff)).toBe(true);
+    expect(calls.map((c) => c.fn)).toEqual(["memory_leavers_due", "memory_family_leavers_due", "memory_remove_family_leaver", "memory_unsent_copies"]);
+    expect(calls[2].args).toEqual({ s: SCHOOL, p_user: LEAVER });
+    expect(counts).toMatchObject({ leaversRemoved: 1, versionsRemoved: 2, leaversWaiting: 0 });
   });
 
   it("keeps the rows when the space could not be removed, so the next hour tries again", async () => {
@@ -127,7 +152,7 @@ describe("runMemoryClock: a leaver's diary", () => {
 
     const counts = await runMemoryClock(db, null);
 
-    expect(calls.map((c) => c.fn)).toEqual(["memory_leavers_due", "memory_remove_leaver"]);
+    expect(calls.map((c) => c.fn)).toEqual(["memory_leavers_due", "memory_remove_leaver", "memory_family_leavers_due"]);
     expect(counts).toMatchObject({ leaversRemoved: 1, versionsRemoved: 2, copiesSent: 0 });
   });
 
