@@ -74010,7 +74010,12 @@
     },
     {
      "action": "transfer-package.markUdiseReleased",
-     "at": "app/[school]/students/[studentId]/TransferPackage.tsx:18",
+     "at": "app/[school]/students/[studentId]/TransferPackage.tsx:24",
+     "from": "screen"
+    },
+    {
+     "action": "transfer-package.sendTransferPackage",
+     "at": "app/[school]/students/[studentId]/TransferPackage.tsx:24",
      "from": "screen"
     },
     {
