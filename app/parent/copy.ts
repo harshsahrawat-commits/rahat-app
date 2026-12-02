@@ -66,6 +66,16 @@ export const PARENT_COPY = {
     cancel: "Go back",
   },
 
+  /**
+   * A child who has left the school (docs/leaving-plan.md, Part 8). Rendered
+   * as "<lastDayWas><date>." then "<readUntil><date><readUntilEnd>".
+   */
+  left: {
+    lastDayWas: "Last day at the school: ",
+    readUntil: "You can read these pages and documents, and write to the office and the principal, until ",
+    readUntilEnd: ". After that they close, and the school keeps its records.",
+  },
+
   family: {
     heading: "Your children",
     /** The way out of a child's page that would not open. */

@@ -336,8 +336,11 @@ describe("what the parents' menu holds", () => {
     expect(parentMenu).toMatch(/\{family\.staff \? \(\s*<li>\s*<MenuLink href="\/app"/);
   });
 
-  it("offers Feedback and ideas once there is a child, after My memory and before My details (docs/adapting-plan.md, section 5.8)", () => {
-    expect(parentMenu).toMatch(/\{family\.children\.length > 0 \? \(\s*<li>\s*<MenuLink href=\{FEEDBACK_PATH\}/);
+  // Once there is a child still at a school: send_feedback() takes a parent's feedback only while a child of
+  // theirs is still there, and a family whose children have all left keeps 90 days of reading without Rahat
+  // (docs/leaving-plan.md, Part 8).
+  it("offers Feedback and ideas once there is a child still at a school, after My memory and before My details (docs/adapting-plan.md, section 5.8)", () => {
+    expect(parentMenu).toMatch(/\{rahatOn\(family\.children\) \? \(\s*<li>\s*<MenuLink href=\{FEEDBACK_PATH\}/);
     expect(parentMenu.indexOf("href={FEEDBACK_PATH}")).toBeGreaterThan(parentMenu.indexOf("href={MEMORY_PATH}"));
     expect(parentMenu.indexOf("href={FEEDBACK_PATH}")).toBeLessThan(parentMenu.indexOf('href="/parent/me"'));
   });
